@@ -9,14 +9,15 @@ public import Demonstrandum.Semantics.Exits
 # The run of code whose services answer as a function
 
 The services of an assembly are random functions. A run of code gets an answer from them that they
-draw, or one that they hold since they gave it before. So what a run was answered is read off the
-state that it leaves.
+draw, or one that they hold since they gave it before. So the state that a run leaves holds every
+answer that the run was given, and those that were given before it.
 
 - **A state agrees with a function** where each answer that the services hold is the function's
   (`Assembly.Agrees`). The first state of a game holds none, so it agrees with every function
   (`Assembly.agrees_initial`).
 - **A run that leaves such a state is the run at the function** (`Assembly.run_answered`): it ends
-  as `Process.answered` says, from whatever state it begins.
+  as `Process.answered` says. The state in which it began agrees with the function too, since the
+  services lose no answer.
 - **There is such a run** from each state that agrees with a function that answers every operation
   (`Assembly.exists_run`), where each service can follow any function (`World.FollowsAny`).
 
@@ -147,9 +148,9 @@ theorem agrees_initial (valid : a.valid = true) (answer : AnswerFunction a.model
   obtain ⟨recipe, -, rfl⟩ := List.mem_map.mp ref.mem
   exact absurd held (recipe.remembers.fresh _ _)
 
-/-- **A run that leaves a state that agrees with a function is the run at the function**, from
-whatever state it begins, and that state agrees with the function too. The process performs
-operations of the services alone. -/
+/-- **A run that leaves a state that agrees with a function is the run at the function**, and the
+state in which it began agrees with the function too. The process performs operations of the services
+alone. -/
 theorem run_answered (valid : a.valid = true) {answer : AnswerFunction a.model.interpretation}
     {α : Type} {process : Process a.model.interpretation α}
     (only : Effects.Only (a.model.ideals.flatMap (·.provides)) process)

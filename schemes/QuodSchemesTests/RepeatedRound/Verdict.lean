@@ -17,7 +17,8 @@ bytes that somebody holds.
 **A run in the game ends with the verdict** where the hash answers as the named function
 (`run_verdict`), at every count of rounds and every top value, and there is such a run from the
 first state. One in which it answers as another function ends with another verdict
-(`other_verdict`).
+(`other_verdict`). Of a run that begins after such an answer the law says nothing, whatever claim
+and proof the verifier is given (`silent_after_other`), since the hash holds that answer to the end.
 
 **Every claim and every proof has a verdict** (`exists_verdict`), at every count and top value: the
 library's law at this instance.
@@ -123,6 +124,15 @@ theorem zeros_accept : ((meaning assembly.model.interpretation verifierCode [2, 
     (given 2 255 false [1, 0, 1, 0])).answered zeros).bind verdict = some true := by
   decide +kernel
 
+/-- The verifier asks the hash alone. -/
+theorem asks_hash (count top : Nat) (claim : Bool) (proof : List UInt8) :
+    Effects.Only (assembly.model.ideals.flatMap (·.provides))
+      (meaning assembly.model.interpretation verifierCode [count, top]
+        (given count top claim proof)) :=
+  have runs := runsAt count top
+  asks_alone runs.verifies.1
+    (QuodSchemes.asks_services runs.formed runs.meant runs.verifies.1) _ _
+
 /-- From the first state there is a run in which the hash answers as a function that answers all it
 may be asked, and that run ends as the verifier does at the function. -/
 theorem exists_played (count top : Nat) (claim : Bool) (proof : List UInt8)
@@ -134,9 +144,7 @@ theorem exists_played (count top : Nat) (claim : Bool) (proof : List UInt8)
       assembly.Agrees answer last ∧
       (meaning assembly.model.interpretation verifierCode [count, top]
         (given count top claim proof)).answered answer = some ended := by
-  have runs := runsAt count top
-  have only := asks_alone runs.verifies.1 (QuodSchemes.asks_services runs.formed runs.meant
-    runs.verifies.1) [count, top] (given count top claim proof)
+  have only := asks_hash count top claim proof
   obtain ⟨ended, last, possible, agrees⟩ := Assembly.exists_run assembly_valid
     (Catalogue.followsAny_of_assembly QuodSchemes.catalogue_followsAny meant) answers only
     (Assembly.agrees_initial assembly_valid answer)
@@ -166,6 +174,18 @@ theorem other_verdict : ∃ ended last,
   have rejects := (run_verdict 2 255 false [1, 0, 1, 0]).2 possible agrees
   rw [accepts] at rejects
   cases rejected.symm.trans rejects
+
+/-- **Of a run after another answer the law says nothing.** A player that asks what the verifier
+asks may leave the state of `other_verdict`. From there no run of the verifier ends in a state that
+agrees with the named function, whatever claim and proof it is given. -/
+theorem silent_after_other : ∃ first,
+    (∃ ended, (ended, first) ∈ support (played 2 255 false [1, 0, 1, 0])) ∧
+      ∀ (claim : Bool) (proof : List UInt8) {ended last},
+        (ended, last) ∈ support ((assembly.model.runs verifierCode [2, 255]
+          (given 2 255 claim proof)).run first) → ¬ assembly.Agrees (named 2 255) last := by
+  obtain ⟨ended, first, possible, -, -, other⟩ := other_verdict
+  exact ⟨first, ⟨ended, possible⟩, fun claim proof {_ _} possible agrees =>
+    other (Assembly.run_answered assembly_valid (asks_hash 2 255 claim proof) possible agrees).1⟩
 
 /-! ## A verifier that stops -/
 

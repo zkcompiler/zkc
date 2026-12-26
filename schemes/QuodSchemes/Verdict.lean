@@ -10,8 +10,9 @@ public import QuodLibrary.Transport.Answers
 At the library's catalogue the laws of a verdict need no premise of the catalogue or of what a
 verifier asks:
 
-- a run of the verifier in the game ends with the verdict where the hashes answered as the functions
-  that the deployment names (`verdict_of_run`), and there is such a run (`exists_run`);
+- a run of the verifier in the game ends with the verdict where every answer that the hashes hold at
+  its end, those given before the run included, is that of the functions that the deployment names
+  (`verdict_of_run`), and there is such a run from the first state (`exists_run`);
 - what a published statement asks of an instance (`Quod.Datum.Instance.RunsAt`) is enough for a
   verdict of every claim and every proof (`verdict_isSome_iff`).
 
@@ -109,9 +110,9 @@ theorem catalogue_followsAny : catalogue.FollowsAny := by
   · cases ((arithmetic_supplies (capacity := capacity) means).1 I).symm.trans served
     exact fun _ inside => absurd inside List.not_mem_nil
 
-/-- **A run of the verifier in the game ends with the verdict of the instance, where the hashes
-answered as the functions that the deployment names**: each answer that they hold in the state that
-the run leaves is the function's. The run is at the tag of the instance and from whatever state. -/
+/-- **A run of the verifier in the game ends with the verdict of the instance, where every answer
+that the hashes hold at its end is that of the functions that the deployment names**, those given
+before the run included. The run is at the tag of the instance. -/
 theorem verdict_of_run (formed : deployed.wellFormed catalogue = true)
     (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
       some ⟨v, a⟩)

@@ -12,11 +12,14 @@ function. Whoever holds the instance runs the same code with the function that t
 in its place, and gets the verdict of the instance (`Instance.verdict`).
 
 **The function is the one difference** (`Instance.verdict_of_run`): a run of the verifier in the
-game, at the tag of the instance, ends with the verdict of the instance where the services answered
-as the named functions do. Which answers they gave is read off the state that the run leaves, since
-they hold each of them (`Assembly.Agrees`). **There is such a run** (`Instance.exists_run`) from
-each state whose answers are those of the named functions, as is the first state of a game, which
-holds none. A run in which they answer as another function may end with another verdict.
+game, at the tag of the instance, ends with the verdict of the instance where every answer that the
+services hold at its end is that of the named functions (`Assembly.Agrees`). They hold each answer
+that they gave, those given before the run included. So where a player got another answer before,
+the law says nothing of the run, even if the verifier does not ask for that answer.
+
+**There is such a run** (`Instance.exists_run`) from each state whose answers are those of the named
+functions, as is the first state of a game, which holds none. A run in which the services answer as
+another function may end with another verdict.
 
 **Every claim and every proof has a verdict** (`Instance.RunsAt.verdict_isSome_iff`), and no other
 bytes in the place of a claim have one: every run of the verifier in the game ends with an
@@ -54,11 +57,10 @@ theorem asks_alone {code : Resolved} {naturals : List Nat}
   simp only [Model.runsCode, Bool.and_eq_true] at runs
   exact (Effects.of_checked a.model.interpretation false code runs.1.1 given values).mono asks
 
-/-- **A run of the verifier in the game ends with the verdict of the instance, where the services
-answered as the functions that the deployment names**: each answer that they hold in the state that
-the run leaves is the function's. The run is at the tag of the instance and from whatever state, and
-the verifier asks the services alone. The instance has what one with a verdict has
-(`Instance.of_verdict`). -/
+/-- **A run of the verifier in the game ends with the verdict of the instance, where every answer
+that the services hold at its end is that of the functions that the deployment names**, those given
+before the run included. The run is at the tag of the instance, and the verifier asks the services
+alone. The instance has what one with a verdict has (`Instance.of_verdict`). -/
 theorem _root_.Quod.Datum.Instance.verdict_of_run (formed : deployed.wellFormed catalogue = true)
     (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
       some ⟨v, a⟩)

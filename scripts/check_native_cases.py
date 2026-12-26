@@ -109,8 +109,8 @@ BEFORE = re.compile(
     r"\s*(?:@\[[^\]]*\]|(?:public|private|protected|meta|noncomputable|local|scoped)\b)")
 # Commands that define nothing that an answer is computed with.
 NOT_DEFINING = re.compile(r"\s*(?:theorem|lemma|example|import|module)\b|\s*#guard\b")
-# A digest in a source of Lean, as the statement of a theorem has it.
-DIGEST = re.compile(r"\b0x([0-9a-f]{64})\b")
+# A numeral in hexadecimal, in lower case and with no `_`.
+HEXADECIMAL = re.compile(r"\b0x([0-9a-f]+)\b")
 # A digest that is told of a program and of an instance in the files of cases.
 TOLD = re.compile(r"^(?:digest |instance 0x)([0-9a-f]{64})$", re.M)
 # A line in the first column that goes on with the command before it.
@@ -256,10 +256,13 @@ def published() -> dict[str, str]:
 
 def digests_of(name: str, source: str) -> list[str]:
     """The digests that a source has outside its comments, but for that of a text in the module of
-    its data."""
+    its data: the numerals in hexadecimal of more than 128 bits and no more than 256. Lean reads
+    digits of either case, `_` between them, and as many zeros before them as there are."""
     if name == MODULE_OF_DATA:
         source = DIGEST_OF_TEXT.sub("", source)
-    return DIGEST.findall(without_comments(source))
+    read = without_comments(source).replace("_", "").lower()
+    numbers = [int(digits, 16) for digits in HEXADECIMAL.findall(read)]
+    return [f"{number:064x}" for number in numbers if 128 < number.bit_length() <= 256]
 
 
 def in_no_case(asked: Iterable[str], cases: str) -> list[str]:
@@ -310,6 +313,11 @@ OWN_DIGESTS: tuple[tuple[str, str, str, list[str]], ...] = (
     ("A.lean", f"theorem a : Sound b 0x{'5a' * 32} c\n",
      f"instance 0x{'5b' * 32}\nproof {'5a' * 32}\n", ["5a" * 32]),
     ("A.lean", f"/-- At 0x{'5a' * 32}. -/\ntheorem a : b = 0x5a\n", "", []),
+    ("A.lean", f"theorem a : Sound b 0x{'5A' * 32} c\n", "", ["5a" * 32]),
+    ("A.lean", f"theorem a : Sound b 0X{'5a_' * 31}5a c\n", "", ["5a" * 32]),
+    ("A.lean", f"theorem a : Sound b 0x{'5a' * 31} c\n", "", ["00" + "5a" * 31]),
+    ("A.lean", f"theorem a : Sound b 0x{'5A' * 32} c\n", f"digest {'5a' * 32}\n", []),
+    ("A.lean", f"theorem a : b = 0x{'5a' * 33} + 0x{'5a' * 16}\n", "", []),
     (MODULE_OF_DATA, OF_TEXT, "", []),
     ("A.lean", OF_TEXT, "", ["5a" * 32]),
     (MODULE_OF_DATA, OF_TEXT.replace("fileDigest", "other"), "", ["5a" * 32]),

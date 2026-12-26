@@ -203,11 +203,12 @@ info: 'QuodSchemesTests.EqualRatioLine.Published.complete_small' depends on axio
 #print axioms QuodSchemesTests.EqualRatioLine.Published.complete_small
 
 /-! How the verdict of an instance (`Quod.Datum.Instance.verdict`) stands to the runs of its game,
-at every instance: a run ends with the verdict where the services answered as the functions that the
-deployment names; there is such a run from the first state; at the library's catalogue every claim
-and every proof has a verdict; and an instance with a verdict has what a statement asks of it, but
-for the end of every run. The kernel decides a verdict of the repeated round, and one of the
-published equal ratio over the line, on the bytes of a claim and of a proof. -/
+at every instance: a run ends with the verdict where every answer that the services hold at its end
+is that of the functions that the deployment names; there is such a run from the first state; at the
+library's catalogue every claim and every proof has a verdict; and an instance with a verdict has
+what a statement asks of it, but for the end of every run. The kernel decides a verdict of the
+repeated round, and one of the published equal ratio over the line, on the bytes of a claim and of a
+proof. -/
 
 /--
 info: 'Quod.Datum.Instance.verdict_of_run' depends on axioms: [propext,
