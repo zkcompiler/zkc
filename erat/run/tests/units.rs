@@ -1,0 +1,221 @@
+//! Uses of units: which rows compute them, at which arguments, and with which declarations.
+
+use erat_cases::runs::{UseLine, key};
+use erat_code::{Key, OperationKey, UnitName, Vocabulary};
+use erat_run::{Declared, LIBRARY, Refused, Units, Use};
+use num_bigint::BigUint;
+
+/// A use of a unit in the cases.
+fn case(unit: &str) -> UseLine {
+    let file = match unit {
+        "arithmetic" => "fields.txt",
+        "tests" => "runs.txt",
+        _ => "schemes.txt",
+    };
+    UseLine::first(file, unit)
+}
+
+/// That use at the units of the library, where the unit declares some things.
+fn declaring(unit: &str, declared: Declared) -> Result<Use, Refused> {
+    let one = case(unit);
+    let name = UnitName {
+        key: one.unit,
+        version: one.version,
+    };
+    Use::new(&LIBRARY, one.key, name, one.arguments, declared)
+}
+
+fn refusal(name: Key, version: impl Into<BigUint>) -> Refused {
+    let version = version.into();
+    Refused::Unit { name, version }
+}
+
+/// What computes a unit is found by the name and the version of the unit. One that declares a
+/// function or a type is refused where nothing computes it, and one that declares neither is not.
+#[test]
+fn a_unit_is_computed_by_its_name_and_its_version() {
+    let rows = |one: UseLine| one.supplied().map(|one| one.computed().map(|row| row.name));
+    let versions = [0_u128, 2, 257, (1 << 32) + 1, (1 << 64) + 1];
+    for unit in LIBRARY.map(|unit| unit.name) {
+        assert_eq!(rows(case(unit)), Ok(Some(unit)));
+        for name in ["", &unit[1..], &format!("{unit}s"), &unit.to_uppercase()] {
+            let mut one = case(unit);
+            one.unit = key(name);
+            assert_eq!(rows(one), Err(refusal(key(name), 1_u8)));
+        }
+        for version in versions {
+            let mut one = case(unit);
+            one.version = version.into();
+            assert_eq!(rows(one), Err(refusal(key(unit), version)));
+        }
+    }
+    let tree = || case("tree");
+    for (unit, version) in [("tree", 1_u8), ("tree", 2), ("trees", 1)] {
+        let (unit, version) = (key(unit), version.into());
+        assert_eq!(
+            rows(UseLine {
+                unit,
+                version,
+                ..tree()
+            }),
+            Ok(None)
+        );
+    }
+}
+
+/// The line takes one argument, which is not zero.
+#[test]
+fn a_unit_takes_its_arguments() {
+    let line = |arguments: &[u32]| {
+        let arguments = arguments.iter().map(|one| (*one).into()).collect();
+        let one = case("transport");
+        UseLine { arguments, ..one }.supplied().map(drop)
+    };
+    for arguments in [[1], [256], [u32::MAX]] {
+        assert_eq!(line(&arguments), Ok(()));
+    }
+    for arguments in [&[][..], &[0], &[1, 1], &[0, 1]] {
+        assert_eq!(line(arguments), Err(refusal(key("transport"), 1_u8)));
+    }
+}
+
+/// Each function that a unit declares is computed here, and its types are those that are computed
+/// at its arguments, in their order. A unit may declare less than the functions that there are.
+#[test]
+fn a_unit_declares_what_is_computed() {
+    type Change = fn(&mut Vocabulary);
+    let with = |unit: &str, change: Change| {
+        let mut declared = case(unit).declared;
+        change(&mut declared);
+        declaring(unit, Declared::alone(declared)).map(drop)
+    };
+    let refused: [(&str, Change); 9] = [
+        ("arithmetic", |own| own.types.clear()),
+        ("arithmetic", |own| own.types[0].coin = false),
+        ("arithmetic", |own| own.types[0].key = key("elements")),
+        ("arithmetic", |own| own.types.push(own.types[0].clone())),
+        ("arithmetic", |own| own.functions[0].key = key("field.sub")),
+        ("arithmetic", |own| {
+            own.functions[1].key = key("frames.valid")
+        }),
+        ("transport", |own| own.functions[0].key = key("field.add")),
+        ("transport", |own| {
+            own.types = case("arithmetic").declared.types;
+        }),
+        ("tree", |own| {
+            own.functions = case("transport").declared.functions;
+        }),
+    ];
+    for (unit, change) in refused {
+        assert_eq!(with(unit, change), Err(refusal(key(unit), 1_u8)));
+    }
+    let taken: [(&str, Change); 4] = [
+        ("arithmetic", |own| own.functions.truncate(1)),
+        ("arithmetic", |own| own.functions.clear()),
+        ("transport", |own| own.functions.reverse()),
+        ("tree", |own| own.operations.clear()),
+    ];
+    for (unit, change) in taken {
+        assert_eq!(with(unit, change), Ok(()), "{unit}");
+    }
+}
+
+/// What a unit declares stands in what it is written over, in the order there: each type, each
+/// function, each operation and each kind. Other things may stand there before it and after it.
+#[test]
+fn what_is_declared_stands_in_what_it_is_written_over() {
+    // A type, two functions, an operation and two kinds, and the same of other names.
+    let (tests, tree) = (case("tests").declared, case("tree").declared);
+    let own = Vocabulary {
+        operations: tests.operations,
+        kinds: tests.kinds,
+        ..case("arithmetic").declared
+    };
+    let other = Vocabulary {
+        types: vec![],
+        functions: case("transport").declared.functions,
+        operations: tree.operations,
+        kinds: vec![],
+    };
+    let over = |change: &dyn Fn(&mut Vocabulary)| {
+        let mut fragment = own.clone();
+        change(&mut fragment);
+        let vocabulary = own.clone();
+        let declared = Declared {
+            vocabulary,
+            fragment,
+        };
+        declaring("arithmetic", declared).map(drop)
+    };
+    let taken: [&dyn Fn(&mut Vocabulary); 3] = [
+        &|_| (),
+        &|all| {
+            all.functions.extend(other.functions.clone());
+            all.operations.extend(other.operations.clone());
+        },
+        &|all| {
+            all.functions.insert(1, other.functions[0].clone());
+            all.functions.insert(0, other.functions[1].clone());
+            all.operations.insert(0, other.operations[0].clone());
+        },
+    ];
+    for change in taken {
+        assert_eq!(over(change), Ok(()));
+    }
+    let refused: [&dyn Fn(&mut Vocabulary); 9] = [
+        &|all| all.types.clear(),
+        &|all| all.functions.truncate(1),
+        &|all| all.functions.reverse(),
+        &|all| all.functions.push(own.functions[0].clone()),
+        &|all| all.functions[1].guarded = true,
+        &|all| all.operations.clear(),
+        &|all| all.operations = other.operations.clone(),
+        &|all| drop(all.kinds.remove(0)),
+        &|all| all.kinds.reverse(),
+    ];
+    for (place, change) in refused.into_iter().enumerate() {
+        let refused = Err(refusal(key("arithmetic"), 1_u8));
+        assert_eq!(over(change), refused, "the change at {place}");
+    }
+}
+
+/// No two units declare one type, one function or one operation, and the first that two declare is
+/// told. Things of two sorts may have one name. So may a kind of messages in two units: no unit
+/// computes one, and which commitment it has is asked of a deployment.
+#[test]
+fn a_name_is_declared_by_one_unit() {
+    type Change = fn(&mut Vocabulary);
+    let whole: Change = |_| ();
+    let one = |(unit, change): (&str, Change)| {
+        let mut declared = case(unit).declared;
+        change(&mut declared);
+        declaring(unit, Declared::alone(declared)).expect("a use")
+    };
+    let both = |uses: [(&str, Change); 2]| Units::new(uses.map(one).into()).map(drop);
+    let twice = |unit, change, name| {
+        let refused = Err(Refused::Twice(key(name)));
+        assert_eq!(both([(unit, whole), (unit, change)]), refused);
+        assert_eq!(both([(unit, change), (unit, whole)]), refused);
+    };
+    twice("arithmetic", |own| own.functions.clear(), "field");
+    twice("transport", |own| own.operations.clear(), "seed.slot");
+    twice("transport", |own| own.functions.clear(), "line.hash");
+    twice(
+        "transport",
+        |own| drop(own.functions.remove(0)),
+        "frames.valid",
+    );
+    let of_the_name = |own: &mut Vocabulary| {
+        own.operations[0].key = OperationKey::Declared {
+            key: key("seed.slot"),
+        };
+        own.kinds = case("tests").declared.kinds;
+        own.operations.truncate(1);
+    };
+    assert_eq!(both([("transport", whole), ("tree", of_the_name)]), Ok(()));
+    let of_the_kind = |own: &mut Vocabulary| own.kinds = case("tests").declared.kinds;
+    assert_eq!(
+        both([("transport", of_the_kind), ("tree", of_the_name)]),
+        Ok(())
+    );
+}

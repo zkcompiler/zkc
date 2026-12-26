@@ -1,18 +1,19 @@
-//! The units of the library: what each declares, and what its functions compute.
+//! The units of a deployment: what each declares at its use, and what computes that.
 //!
-//! A unit is known by its name and its version. A program holds the declarations of what it takes
-//! from a unit, and so does Lean's record of the unit; the two are compared whole before anything
-//! is run, and the tests compare those here with Lean's.
+//! What a unit declares is data, which Lean's record of the unit gives at a use. A program holds
+//! the declarations of what it takes from a unit, and the two are compared whole before anything is
+//! run. What no data gives is here: the functions of a unit and the values of its primitive types,
+//! in a row for each unit that declares one ([`Unit`]). Any other unit needs no row: a hash answers
+//! its operations, and nothing computes a kind of oracle message.
 
 use crate::end::{End, Refused, Run};
 use crate::ground::Family;
 use crate::natural::{Limit, Natural, at_place};
 use crate::primitive::{Basis, Primitive};
 use crate::value::Value;
-use alloc::{boxed::Box, rc::Rc, vec, vec::Vec};
+use alloc::{collections::BTreeSet, rc::Rc, vec, vec::Vec};
 use erat_code::{
-    Atom, Bytes, Digest, FunctionDecl, Key, OperationDecl, OperationKey, OperationStatics, Size,
-    StaticSignature, Term, Ty, TypeDecl, Vocabulary, natural_prefix,
+    Bytes, Digest, FunctionDecl, Key, OperationKey, Ty, UnitName, Vocabulary, natural_prefix,
 };
 use num_bigint::BigUint;
 
@@ -35,25 +36,18 @@ pub type Function = fn(Call<'_>) -> Run<Value>;
 /// What a unit declares at a use, as its record in Lean says it (`Quod.Datum.UnitData`).
 #[derive(Debug, Clone)]
 pub struct Declared {
-    /// The name that it is declared under: that of the unit, or one under the key of the use where
-    /// a deployment can use the unit more than once.
-    pub name: Key,
     /// The types, the functions, the operations and the kinds that it declares.
     pub vocabulary: Vocabulary,
     /// All that these are written over: these, in this order, and what other uses are to declare.
     pub fragment: Vocabulary,
-    /// Each of the primitive types that it declares, with what its values are.
-    pub primitives: Vec<Primitive>,
 }
 
 impl Declared {
     /// What is written over nothing else.
-    pub fn alone(name: Key, vocabulary: Vocabulary, primitives: Vec<Primitive>) -> Self {
+    pub fn alone(vocabulary: Vocabulary) -> Self {
         Self {
-            name,
             fragment: vocabulary.clone(),
             vocabulary,
-            primitives,
         }
     }
 
@@ -81,8 +75,8 @@ pub enum Part {
     Protocol,
 }
 
-/// A unit at a version, as its record in Lean has it (`Quod.Datum.UnitRecord`), with what computes
-/// its functions.
+/// What computes a unit that declares functions or primitive types. The name, the version, the part
+/// and the meaning are those of the unit's record in Lean (`Quod.Datum.UnitRecord`).
 #[derive(Debug)]
 pub struct Unit {
     /// Its name.
@@ -91,35 +85,86 @@ pub struct Unit {
     pub version: u32,
     /// What it is for.
     pub part: Part,
-    /// How many functions it leaves open, each of which a use answers by the name of a hash.
-    pub opens: usize,
-    /// The digest of its meaning in Lean, which the functions here compute and the rule of a hash
-    /// asks: a record that has another digest means something else, and is not served. None for a
-    /// unit without a record.
+    /// The digest of its meaning in Lean, which is computed here: a record that has another digest
+    /// means something else. None for a unit without a record.
     pub meaning: Option<Digest>,
-    /// What it declares at the key of a use, its arguments and the capacity of a block of coins;
-    /// nothing where it does not take them.
-    pub declares: fn(&Key, &[BigUint], &BigUint) -> Option<Declared>,
+    /// The primitive types that it declares at the arguments of a use, in the order in which it
+    /// declares them; nothing where it does not take the arguments.
+    pub types: fn(&[BigUint]) -> Option<Vec<Primitive>>,
     /// Its functions by name: one for each that it declares.
     pub function: fn(&[u8]) -> Option<Function>,
 }
 
-/// A use of a unit in a deployment.
+/// A use of a unit in a deployment. All that the unit declares there is computed here, or is an
+/// operation or a kind.
 #[derive(Debug, Clone)]
 pub struct Use {
     /// The key of the use.
     pub key: Key,
     /// The unit.
-    pub unit: &'static Unit,
+    pub unit: UnitName,
     /// The arguments.
     pub arguments: Vec<BigUint>,
     /// What the unit declares there.
     pub declared: Declared,
+    computed: Option<&'static Unit>,
+    primitives: Vec<Primitive>,
 }
 
-/// The units that programs are run with. They stand together: each is declared under a name of its
-/// own, and what one is written over another declares. A program takes what a unit declares by its
-/// name alone, so no two units here declare one name.
+impl Use {
+    /// The use of a unit that declares some things there. It is refused:
+    ///
+    /// - where the unit has a row among some, and the row does not take the arguments, computes
+    ///   other primitive types than are declared, or lacks a function that is declared;
+    /// - where it has none, and a function or a primitive type is declared;
+    /// - where a primitive type has no value, or has one that its bytes do not hold;
+    /// - where what is declared does not stand in what it is written over.
+    pub fn new(
+        units: &[&'static Unit],
+        key: Key,
+        unit: UnitName,
+        arguments: Vec<BigUint>,
+        declared: Declared,
+    ) -> Result<Self, Refused> {
+        let is_named =
+            |row: &&Unit| row.name.as_bytes() == unit.key.0.0 && unit.version == row.version.into();
+        let computed = units.iter().copied().find(is_named);
+        let types = computed.map_or(Some(vec![]), |row| (row.types)(&arguments));
+        let whole = |types: &Vec<Primitive>| {
+            // Each of these types has ranks, so there are coins of it.
+            let ranked = types.iter().map(|ty| (&ty.key, true));
+            let own = &declared.vocabulary;
+            let function = |one: &FunctionDecl| (computed?.function)(&one.key.0.0);
+            own.types.iter().map(|ty| (&ty.key, ty.coin)).eq(ranked)
+                && own.functions.iter().all(|one| function(one).is_some())
+                && types.iter().all(Primitive::fits)
+                && declared.stands()
+        };
+        match types.filter(whole) {
+            Some(primitives) => Ok(Self {
+                key,
+                unit,
+                arguments,
+                declared,
+                computed,
+                primitives,
+            }),
+            None => Err(Refused::Unit {
+                name: unit.key,
+                version: unit.version,
+            }),
+        }
+    }
+
+    /// The row that computes the functions and the primitive types of the unit, if it has one.
+    pub fn computed(&self) -> Option<&'static Unit> {
+        self.computed
+    }
+}
+
+/// The units that programs are run with. They stand together: what one is written over another
+/// declares. A program takes what a unit declares by its name alone, so no two units here declare
+/// one name.
 #[derive(Debug)]
 pub struct Units {
     uses: Vec<Use>,
@@ -139,24 +184,16 @@ fn names(declared: &Vocabulary) -> impl Iterator<Item = (u8, &Key)> {
 }
 
 impl Units {
-    /// Some units that stand together. They are refused at a name that two of them declare or are
-    /// declared under, and at something that one of them is written over and none declares alike.
+    /// Some units that stand together. They are refused at a name that two of them declare, and at
+    /// something that one of them is written over and none declares alike.
     pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
-        let mut under = vec![];
-        for name in uses.iter().map(|one| &one.declared.name) {
-            if under.contains(&name) {
-                return Err(Refused::Under(name.clone()));
-            }
-            under.push(name);
-        }
-        let mut seen = vec![];
+        let mut seen = BTreeSet::new();
         for name in uses.iter().flat_map(|one| names(&one.declared.vocabulary)) {
-            if seen.contains(&name) {
+            if !seen.insert(name) {
                 return Err(Refused::Twice(name.1.clone()));
             }
-            seen.push(name);
         }
-        let primitives = uses.iter().flat_map(|one| &one.declared.primitives);
+        let primitives = uses.iter().flat_map(|one| &one.primitives);
         let primitives = Rc::new(primitives.cloned().map(Rc::new).collect());
         let units = Self { uses, primitives };
         match units.missing() {
@@ -237,144 +274,24 @@ impl Units {
             let mut declared = one.declared.vocabulary.functions.iter();
             declared.any(|own| own.key == *key)
         })?;
-        (found.unit.function)(&key.0.0)
+        (found.computed?.function)(&key.0.0)
     }
 }
 
-impl Unit {
-    /// A use of the unit at a key and arguments, in a deployment of a capacity. It is refused where
-    /// the unit does not take them, where what it declares there does not stand in what that is
-    /// written over, or where a primitive type of it has no value or has one that its bytes do not
-    /// hold.
-    pub fn used(
-        &'static self,
-        key: Key,
-        arguments: Vec<BigUint>,
-        capacity: &BigUint,
-    ) -> Result<Use, Refused> {
-        let declared = (self.declares)(&key, &arguments, capacity);
-        let typed = |declared: &Declared| declared.primitives.iter().all(Primitive::fits);
-        match declared.filter(Declared::stands).filter(typed) {
-            Some(declared) => Ok(Use {
-                key,
-                unit: self,
-                arguments,
-                declared,
-            }),
-            None => Err(Refused::Unit {
-                name: named(self.name),
-                version: self.version.into(),
-            }),
-        }
-    }
-}
+/// What computes the units of the library.
+pub static LIBRARY: [&Unit; 2] = [&ARITHMETIC, &TRANSPORT];
 
-/// The units of the library.
-pub static LIBRARY: [&Unit; 3] = [&ARITHMETIC, &TRANSPORT, &TREE];
-
-/// The unit of some units with a name and a version.
-pub fn unit_named(
-    units: &[&'static Unit],
-    name: &Key,
-    version: &BigUint,
-) -> Result<&'static Unit, Refused> {
-    let mut units = units.iter();
-    units
-        .find(|unit| unit.name.as_bytes() == name.0.0 && *version == unit.version.into())
-        .copied()
-        .ok_or_else(|| Refused::Unit {
-            name: name.clone(),
-            version: version.clone(),
-        })
-}
-
-fn named(name: &str) -> Key {
-    Key(Bytes(name.as_bytes().to_vec()))
-}
-
-/// The key of a declaration of a use: the key of the use, a slash and the name.
-fn within(of: &Key, name: &str) -> Key {
-    Key(Bytes([&of.0.0, b"/".as_slice(), name.as_bytes()].concat()))
-}
-
-/// The sum of one term, or of none where the coefficient is zero.
-fn one_term(coefficient: BigUint, atoms: Vec<Atom>) -> Size {
-    let exponent = Size { terms: vec![] };
-    let term = Term {
-        coefficient,
-        atoms,
-        exponent,
-    };
-    let terms = if term.coefficient.bits() == 0 {
-        vec![]
-    } else {
-        vec![term]
-    };
-    Size { terms }
-}
-
-fn literal(value: &BigUint) -> Size {
-    one_term(value.clone(), vec![])
-}
-
-fn parameter(position: u8) -> Size {
-    let position = position.into();
-    one_term(1_u8.into(), vec![Atom::Parameter { position }])
-}
-
-/// The type of strings of bytes of a length, each byte a natural below 256.
-pub fn byte_string(length: Size) -> Ty {
-    let item = Box::new(Ty::Bounded {
-        bound: literal(&256_u16.into()),
-    });
-    Ty::Sequence { item, length }
-}
-
-fn function(name: &str, naturals: u8, parameters: Vec<Ty>, result: Ty) -> FunctionDecl {
-    FunctionDecl {
-        key: named(name),
-        statics: StaticSignature {
-            naturals: naturals.into(),
-            families: vec![],
-        },
-        parameters,
-        result,
-        guarded: false,
-        statement_only: false,
-    }
-}
-
-/// An operation with no static parameter.
-fn operation(key: Key, parameters: Vec<Ty>, reply: Ty) -> OperationDecl {
-    OperationDecl {
-        key: OperationKey::Declared { key },
-        statics: OperationStatics {
-            naturals: 0_u8.into(),
-            types: vec![],
-        },
-        parameters,
-        reply,
-    }
-}
-
-/// The type of a seed: slots of bytes.
-fn seed(width: Size, capacity: Size) -> Ty {
-    let item = Box::new(byte_string(width));
-    Ty::Sequence {
-        item,
-        length: capacity,
-    }
-}
-
-/// The unit of the line. Its argument is the width of a slot of a seed, which has as many slots as
-/// a block may have coins. It takes no slots of no bytes, of which every coin would be the same.
+/// The unit of the line. Its argument is the width of a slot of a seed. It takes no slots of no
+/// bytes, of which every coin would be the same.
 pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
     part: Part::Transport,
-    opens: 1,
     meaning: Digest::named("0x23dffe83e62e3d4d9049f10efd205e56c66053ecc7ebc85a1d18266a9fcb7f01"),
-    declares: transport,
+    types: |arguments| match arguments {
+        [width] if width.bits() > 0 => Some(vec![]),
+        _ => None,
+    },
     function: |name| {
         let found: Function = match name {
             b"seed.slot" => seed_slot,
@@ -384,35 +301,6 @@ pub static TRANSPORT: Unit = Unit {
         Some(found)
     },
 };
-
-fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Declared> {
-    let [width] = arguments else {
-        return None;
-    };
-    if width.bits() == 0 {
-        return None;
-    }
-    let empty = Ty::Tuple { items: vec![] };
-    let found = Ty::Tuple {
-        items: vec![Ty::Bytes, Ty::Nat],
-    };
-    let slot = function(
-        "seed.slot",
-        2,
-        vec![seed(parameter(0), parameter(1)), Ty::Nat],
-        Ty::Variant {
-            cases: vec![empty, found],
-        },
-    );
-    let line = seed(literal(width), literal(capacity));
-    let vocabulary = Vocabulary {
-        types: vec![],
-        functions: vec![slot, function("frames.valid", 0, vec![Ty::Bytes], Ty::Bool)],
-        operations: vec![operation(named("line.hash"), vec![Ty::Bytes], line)],
-        kinds: vec![],
-    };
-    Some(Declared::alone(named("transport"), vocabulary, vec![]))
-}
 
 const ARGUMENTS: End = End::Fault("the arguments of a function of a unit");
 
@@ -459,35 +347,6 @@ fn bytes_of(value: &Value) -> Run<Vec<u8>> {
     bytes.ok_or(End::Fault("a byte that is none"))
 }
 
-/// The unit of the hash tree. Its argument is the width of a digest. Its operations are declared
-/// under the key of the use, so two uses of it are two trees.
-pub static TREE: Unit = Unit {
-    name: "tree",
-    version: 1,
-    part: Part::Commitment,
-    opens: 1,
-    meaning: None,
-    declares: tree,
-    function: |_| None,
-};
-
-fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
-    let [width] = arguments else {
-        return None;
-    };
-    let digest = || byte_string(literal(width));
-    let vocabulary = Vocabulary {
-        types: vec![],
-        functions: vec![],
-        operations: vec![
-            operation(within(of, "tree.leaf"), vec![Ty::Bytes], digest()),
-            operation(within(of, "tree.node"), vec![digest(), digest()], digest()),
-        ],
-        kinds: vec![],
-    };
-    Some(Declared::alone(within(of, "tree"), vocabulary, vec![]))
-}
-
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
 /// that an integer is written in, which hold each of them. Whether the modulus is a prime is not
 /// asked, here or in Lean's library: a theorem over a field proves it of the modulus that it names.
@@ -496,9 +355,17 @@ pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,
     part: Part::Protocol,
-    opens: 0,
     meaning: Digest::named("0x911f3af6099abc4ab1a222bc01380f59a1705b1105ac3795febd4ded57fa230f"),
-    declares: arithmetic,
+    types: |arguments| {
+        let [modulus, width] = arguments else {
+            return None;
+        };
+        Some(vec![Primitive {
+            key: Key(Bytes(b"field".to_vec())),
+            size: modulus.clone(),
+            width: usize::try_from(width).ok()?,
+        }])
+    },
     function: |name| {
         let found: Function = match name {
             b"field.add" => |call| elements(&call, Natural::sum_modulo),
@@ -508,31 +375,6 @@ pub static ARITHMETIC: Unit = Unit {
         Some(found)
     },
 };
-
-fn arithmetic(_: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
-    let [modulus, width] = arguments else {
-        return None;
-    };
-    let key = named("field");
-    let primitive = Primitive {
-        key: key.clone(),
-        size: modulus.clone(),
-        width: usize::try_from(width).ok()?,
-    };
-    let field = || Ty::Primitive { key: key.clone() };
-    let two = |name| function(name, 0, vec![field(), field()], field());
-    let vocabulary = Vocabulary {
-        types: vec![TypeDecl {
-            key: key.clone(),
-            coin: true,
-        }],
-        functions: vec![two("field.add"), two("field.mul")],
-        operations: vec![],
-        kinds: vec![],
-    };
-    let name = named("arithmetic");
-    Some(Declared::alone(name, vocabulary, vec![primitive]))
-}
 
 /// The value at the rank that two values of one type give, reduced by how many the type has.
 fn elements(call: &Call<'_>, give: fn(&Natural, &Natural, &BigUint) -> Run<Natural>) -> Run<Value> {

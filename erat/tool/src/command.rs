@@ -37,15 +37,17 @@ A digest says which program is run, and what an accepted proof says. Give one th
 statement of a theorem: the command does not know whether a digest does, and the theorems that a
 release names are not looked up. Not all that a theorem asks of a verifier is asked here: not that
 its program is well typed, nor that the deployment carries it, so that it hashes the purpose of its
-line. One that Lean refuses is run, and may accept anything. A prover is given the witness.
+line, nor that Lean's library has the units of the deployment, with what the release says that they
+declare. One that Lean refuses is run, and may accept anything. A prover is given the witness.
 
 The limit bounds the numbers and the strings of a run, and is 1 MiB where none is given. How long a
-run takes, and how much memory, rests on the program that the digest leads to. The digests that
-`check` starts from are those that the release names.";
+run takes, and how much memory, rests on what the digest leads to. The digests that `check` starts
+from are those that the release names.";
 
 /// What `check` does not ask of a release.
 const UNCHECKED: &str = "\
-not checked: that the programs are well typed, and that a verifier hashes the purpose of its line";
+not checked: that the programs are well typed, that a verifier hashes the purpose of its line, and \
+that Lean's library has the units, with what they declare";
 
 /// The limit of a run where the command names none: 1 MiB.
 const LIMIT: Limit = Limit(1 << 20);

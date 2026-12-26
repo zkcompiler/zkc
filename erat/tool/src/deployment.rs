@@ -1,12 +1,13 @@
 //! A deployment: the units of a program and the hash functions that compute their operations.
 
-use crate::digest::{DECLARATIONS, hashed};
 use crate::hash::{Hash, hash_named};
 use crate::refusal::Refusal;
+use crate::release::Release;
 use crate::rule;
-use erat_code::{Carrier, ClosedDeployment, Implementation, OperationKey, Pin, Resolved, UnitUse};
-use erat_run::{Operation, Part, Program, Refused, Run, Unit, Units, Value, unit_named};
-use num_bigint::BigUint;
+use erat_code::{
+    Carrier, ClosedDeployment, Digest, Implementation, OperationKey, Pin, Resolved, UnitUse,
+};
+use erat_run::{Declared, Operation, Part, Program, Refused, Run, Unit, Units, Value};
 use std::collections::BTreeSet;
 use std::slice;
 
@@ -69,39 +70,39 @@ fn served(commitments: &[UnitUse], uses: &[Use]) -> Result<(), Refusal> {
 }
 
 impl Use {
-    /// The use that a record of a deployment has at a part and a capacity: the unit as it is here,
-    /// if it has the part, takes the use and is what the pin says, and if the hash of the use
-    /// answers all that the unit declares.
+    /// The use that a record of a deployment has in a part, at a unit that declares some things
+    /// there and has a meaning. What is computed here of the unit is to be for that part and to
+    /// have that meaning, and the hash of the use is to answer all that the unit asks. A use names
+    /// no hash of which its unit asks nothing.
     fn pinned(
         units: &[&'static Unit],
         part: Part,
         record: &UnitUse,
-        pin: &Pin,
-        capacity: &BigUint,
+        declared: Declared,
+        meaning: Digest,
     ) -> Result<Self, Refusal> {
         let key = || record.key.clone();
-        let unit = unit_named(units, &record.unit.key, &record.unit.version)?;
-        if unit.part != part || unit.opens != record.implementations.len() {
-            return Err(Refusal::Use(key()));
-        }
-        let meaning = unit.meaning.ok_or_else(|| Refusal::Unserved(key()))?;
         let hash = match record.implementations.as_slice() {
             [] => None,
             [Implementation::Named { function }] => Some(hash_named(function)?),
             _ => return Err(Refusal::Use(key())),
         };
-        let unit = unit.used(key(), record.arguments.clone(), capacity)?;
-        // The declarations that a unit makes, and then all that they are written over.
-        let declared = &unit.declared;
-        let both = (declared.vocabulary.clone(), declared.fragment.clone());
-        if hashed(DECLARATIONS, &both) != pin.declarations {
-            return Err(Refusal::Declarations(key()));
+        let (name, arguments) = (record.unit.clone(), record.arguments.clone());
+        let unit = erat_run::Use::new(units, key(), name, arguments, declared)?;
+        if let Some(computed) = unit.computed() {
+            if computed.part != part {
+                return Err(Refusal::Use(key()));
+            }
+            if computed.meaning != Some(meaning) {
+                return Err(Refusal::Meaning(key()));
+            }
         }
-        if meaning != pin.meaning {
-            return Err(Refusal::Meaning(key()));
+        let operations = &unit.declared.vocabulary.operations;
+        if operations.is_empty() && hash.is_some() {
+            return Err(Refusal::Use(key()));
         }
-        let mut operations = declared.vocabulary.operations.iter();
-        if operations.all(|one| hash.is_some_and(|hash| hash.answers(one))) {
+        let answers = |one| hash.is_some_and(|hash| hash.answers(one));
+        if operations.iter().all(answers) {
             Ok(Self { unit, hash })
         } else {
             Err(Refusal::Unanswered(key()))
@@ -117,23 +118,36 @@ impl Use {
 }
 
 impl Deployment {
-    /// The deployment that a record says, at some units. At the units of the library it is served
-    /// where Lean closes it at the records of its library (`Quod.Datum.ClosedDeployment.closed`),
-    /// but where no line carries the proof, where a hash is not known or does not answer all that
-    /// its unit declares, and where the value of a primitive type has more bytes than a `usize`
-    /// counts: these are refused here.
+    /// The deployment that a record says, with what a release holds of what its units declare. It
+    /// is served where what its programs rest on is known here: the format of values, the hash of
+    /// each operation, and the functions and the primitive types that its units declare, each unit
+    /// among some that compute them and with the meaning that its pin names.
     ///
-    /// At units in general the two differ in more. Lean counts the arguments of a use, which is
-    /// left here to what the unit takes. It checks what the units declare together, and what each
-    /// is written over, as a vocabulary, such as that the function which reads a kind is declared.
-    /// And it refuses two classes of queries that are counted under one name, which say nothing of
-    /// a run. Here alone it is asked that a unit leaves one function open at the most, since no
-    /// rule says which of two hashes an operation asks, and that a primitive type has a value and
-    /// that its bytes hold each. No statement is about an instance where a use names two hashes, or
-    /// one that is not known or does not answer all that its unit declares
-    /// (`Demonstrandum.HashRule.answerAll`).
+    /// Lean closes a deployment at the records of its library
+    /// (`Quod.Datum.ClosedDeployment.closed`). One that it closes is refused here:
+    ///
+    /// - where the release has not what a unit declares, and where no line carries the proof;
+    /// - where a use names two hashes, since no rule says which of them an operation asks, or one
+    ///   that is not known or does not answer all that its unit declares. No statement is about
+    ///   such an instance (`Demonstrandum.HashRule.answerAll`);
+    /// - where a use names a hash and its unit declares no operation;
+    /// - where a primitive type has no value, or has one that its bytes do not hold or that has
+    ///   more bytes than a `usize` counts.
+    ///
+    /// One that it does not close may be served, since this is not asked:
+    ///
+    /// - of a unit that nothing here computes, whether the library has it, whether it is for the
+    ///   part in which it stands, takes the arguments and has the meaning that its pin names;
+    /// - whether a unit declares, at its key, its arguments and the capacity, what its pin names;
+    /// - whether what the units declare together, and what each is written over, is a vocabulary,
+    ///   such as that the function which reads a kind is declared;
+    /// - whether two units are declared under one name, and whether two classes of queries are
+    ///   counted under one.
+    ///
+    /// That its deployment is closed is a part of what a theorem says of an instance.
     pub fn closed<'a>(
         units: &[&'static Unit],
+        release: &Release,
         record: &'a ClosedDeployment,
     ) -> Result<Self, Refusal> {
         let choices = &record.choices;
@@ -154,12 +168,13 @@ impl Deployment {
         if all.len() != record.pins.len() {
             return Err(Refusal::Pins);
         }
-        let pinned = |((part, one), pin): ((Part, &UnitUse), &Pin)| {
-            Use::pinned(units, part, one, pin, &record.capacity)
+        let declared = release.declared(&record.pins)?;
+        let pinned = |((part, one), (declared, pin)): (_, (_, &Pin))| {
+            Use::pinned(units, part, one, declared, pin.meaning)
         };
         let uses: Vec<Use> = all
             .into_iter()
-            .zip(&record.pins)
+            .zip(declared.into_iter().zip(&record.pins))
             .map(pinned)
             .collect::<Result<_, _>>()?;
         served(&choices.commitments, &uses)?;

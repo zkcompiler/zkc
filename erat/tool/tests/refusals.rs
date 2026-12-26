@@ -1,40 +1,25 @@
 //! What a deployment and a deployed run are refused for, and the hash on its own.
 
 use erat::{Deployment, Hash, Use, World, hash_named};
-use erat_cases::runs::{HASHES, LIMIT, hex, key};
+use erat_cases::build::{byte_string, literal};
+use erat_cases::runs::{LIMIT, UseLine, hex, key};
 use erat_code::{
     Body, Bytes, Def, Expression, Header, Interface, Key, KindDecl, KindOperation, NatExpr,
-    OperationDecl, OperationKey, OperationStatics, Resolved, Signature, Size, Statement,
-    StaticArgs, Ty, TypeClass, Vocabulary,
+    OperationDecl, OperationKey, OperationStatics, Resolved, Signature, Statement, StaticArgs, Ty,
+    TypeClass, UnitName, Vocabulary,
 };
-use erat_run::{
-    Declared, End, LIBRARY, Limit, Refused, TRANSPORT, TREE, Unit, byte_string, unit_named,
-};
-use num_bigint::BigUint;
-
-fn literal(value: u32) -> Size {
-    Size {
-        terms: vec![erat_code::Term {
-            coefficient: value.into(),
-            atoms: vec![],
-            exponent: Size { terms: vec![] },
-        }],
-    }
-}
+use erat_run::{Declared, End, Limit, Refused};
 
 fn sha256() -> Option<&'static Hash> {
     Some(hash_named(&key("sha2-256.mgf1")).expect("a known hash"))
 }
 
-/// A use of a unit of the library with arguments that are each one.
-fn used(name: &str, unit: &'static Unit, arguments: usize) -> Result<erat_run::Use, Refused> {
-    let one = BigUint::from(1_u8);
-    unit.used(key(name), vec![one.clone(); arguments], &one)
-}
-
-fn library(name: &str, unit: &'static Unit, arguments: usize) -> Use {
+/// A use of a unit in the cases of the schemes, under a key.
+fn library(name: &str, unit: &str) -> Use {
+    let mut one = UseLine::first("schemes.txt", unit);
+    one.key = key(name);
     Use {
-        unit: used(name, unit, arguments).expect("a use that the unit takes"),
+        unit: one.supplied().expect("a use of the library"),
         hash: sha256(),
     }
 }
@@ -55,13 +40,14 @@ fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
         }],
         kinds: vec![],
     };
+    let unit = UnitName {
+        key: key("notes"),
+        version: 1_u8.into(),
+    };
+    let declared = Declared::alone(vocabulary);
+    let unit = erat_run::Use::new(&[], key("notes"), unit, vec![], declared);
     Use {
-        unit: erat_run::Use {
-            key: key("notes"),
-            unit: &HASHES,
-            arguments: vec![],
-            declared: Declared::alone(key("notes"), vocabulary, vec![]),
-        },
+        unit: unit.expect("a unit that computes nothing"),
         hash: sha256(),
     }
 }
@@ -111,42 +97,21 @@ fn names_that_are_not_known_are_refused() {
         let unknown = hash_named(&key(name)).expect_err("no such hash");
         assert_eq!(unknown, Refused::Hash(key(name)));
     }
-    for (name, version) in [
-        ("transport", 2_u8),
-        ("transport", 0),
-        ("transports", 1),
-        ("line", 1),
-    ] {
-        let refused = unit_named(&LIBRARY, &key(name), &version.into()).expect_err("no such unit");
-        let (name, version) = (key(name), version.into());
-        assert_eq!(refused, Refused::Unit { name, version });
-    }
-    // A unit takes a number of arguments.
-    for (unit, arguments) in [(&TRANSPORT, 0), (&TRANSPORT, 2), (&TREE, 0), (&TREE, 2)] {
-        let refused = used("use", unit, arguments).expect_err("another number of arguments");
-        assert!(matches!(refused, Refused::Unit { .. }));
-    }
 }
 
-/// No two uses declare under one name, and no two declare one name.
+/// No two uses declare one name: the first that both have is told, a function of the line and an
+/// operation of the hash tree.
 #[test]
 fn two_uses_of_one_declaration_are_refused() {
-    let refused = |uses| Deployment::new(uses).expect_err("uses that do not stand together");
-    let line = |name| library(name, &TRANSPORT, 1);
-    let two = refused(vec![line("first"), line("second")]);
-    assert_eq!(two, Refused::Under(key("transport")));
-    let mut other = line("second");
-    other.unit.declared.name = key("other");
-    let two = refused(vec![line("first"), other]);
-    assert_eq!(two, Refused::Twice(key("seed.slot")));
-    let both = vec![line("line"), library("tree", &TREE, 1)];
+    let twice = |unit, name| {
+        let uses = vec![library("first", unit), library("second", unit)];
+        let refused = Deployment::new(uses).expect_err("uses that do not stand together");
+        assert_eq!(refused, Refused::Twice(key(name)));
+    };
+    twice("transport", "seed.slot");
+    twice("tree", "entries/tree.leaf");
+    let both = vec![library("line", "transport"), library("tree", "tree")];
     assert!(Deployment::new(both).is_ok());
-    // A tree declares its hashes under the key of its use, and so does its name stand there: two
-    // uses of it are two trees.
-    let tree = |name| library(name, &TREE, 1);
-    assert!(Deployment::new(vec![tree("first"), tree("second")]).is_ok());
-    let two = refused(vec![tree("first"), tree("first")]);
-    assert_eq!(two, Refused::Under(key("first/tree")));
 }
 
 /// An operation has an input where it takes data and its reply is bytes, at the types that it is
@@ -343,7 +308,7 @@ fn an_operation_that_is_no_hash_is_refused() {
     let coin = OperationKey::Declared {
         key: Key(Bytes(b"coin".to_vec())),
     };
-    let deployment = Deployment::new(vec![library("line", &TRANSPORT, 1)]).expect("a line");
+    let deployment = Deployment::new(vec![library("line", "transport")]).expect("a line");
     for (operation, reply, vocabulary) in [(coin, Ty::Bool, core), (received, handle(), flag)] {
         let code = performing(operation.clone(), &Ty::Bool, None, reply, &vocabulary);
         let program = deployment.program(&code).expect("a program of known units");

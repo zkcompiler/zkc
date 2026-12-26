@@ -146,6 +146,13 @@ pub fn rows(item: Ty, length: u64) -> Ty {
     }
 }
 
+/// The type of so many bytes.
+pub fn byte_string(length: Size) -> Ty {
+    let bound = literal(256);
+    let item = Box::new(Ty::Bounded { bound });
+    Ty::Sequence { item, length }
+}
+
 /// The type of the sequences of one item.
 pub fn row(ty: Ty) -> Ty {
     rows(ty, 1)

@@ -1,18 +1,22 @@
 //! A release: the sequences of bytes that were hashed for published digests.
 //!
 //! A release is a folder with two files of text. `items.txt` has one sequence of bytes on a line,
-//! in hexadecimal: the record of an instance, a node, a definition or a package, each once.
-//! `theorems.txt` names the theorems that speak of the digests.
+//! in hexadecimal: the record of an instance, what a unit declares at a use of its deployment, a
+//! node, a definition or a package, each once. `theorems.txt` names the theorems that speak of the
+//! digests.
 //!
 //! Neither file is trusted. An item is taken only by its SHA-256, and only where a digest names it
 //! that the caller asks for or that stands inside an item so taken. So what a digest leads to is
 //! what was hashed for it, or two sequences of bytes have one SHA-256.
 
-use crate::digest::{DEFINITION, INSTANCE, NODE_OF_DEFINITION, NODE_OF_PACKAGE, PACKAGE};
+use crate::digest::{
+    DECLARATIONS, DEFINITION, INSTANCE, NODE_OF_DEFINITION, NODE_OF_PACKAGE, PACKAGE,
+};
 use crate::refusal::Refusal;
 use erat_code::{
-    Canonical, Digest, InstanceRecord, Node, Resolved, ResolvedPackage, Size, decode_part,
+    Canonical, Digest, InstanceRecord, Node, Pin, Resolved, ResolvedPackage, Size, decode_part,
 };
+use erat_run::Declared;
 use sha2::{Digest as _, Sha256};
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -25,7 +29,8 @@ pub(crate) const MOST_TEXT: usize = 1 << 26;
 const MOST_LINES: usize = 1 << 16;
 
 /// The most bytes that the items of one program have, each counted as often as the program holds
-/// it. A program shares its items, and is written whole to be run.
+/// it. A program shares its items, and is written whole to be run. What the units of a deployment
+/// declare is counted so as well, and has no more; nor has the record of an instance.
 const MOST_BYTES: usize = 1 << 24;
 
 /// The most fillers inside each other.
@@ -156,6 +161,20 @@ impl Release {
     /// The record of the instance with a digest.
     pub fn instance(&self, digest: &Digest) -> Result<InstanceRecord, Refusal> {
         self.item(INSTANCE, digest, &mut { MOST_BYTES })
+    }
+
+    /// What the units of a deployment declare, each at the use of a pin: its own declarations, and
+    /// then all that they are written over.
+    pub(crate) fn declared(&self, pins: &[Pin]) -> Result<Vec<Declared>, Refusal> {
+        let mut left = MOST_BYTES;
+        let declared = |pin: &Pin| {
+            let (vocabulary, fragment) = self.item(DECLARATIONS, &pin.declarations, &mut left)?;
+            Ok(Declared {
+                vocabulary,
+                fragment,
+            })
+        };
+        pins.iter().map(declared).collect()
     }
 
     /// The program with a digest.

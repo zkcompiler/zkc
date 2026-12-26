@@ -15,6 +15,10 @@ holds the bytes of a record and the code of its verifier computes the digest wit
 or two different sequences of bytes among those that were hashed for them have one SHA-256
 (`Instance.eq_or_collide`).
 
+**What someone needs of an instance to run its verifier** (`Instance.items`) is what is hashed for
+its digest, and with it what is hashed of the declarations of its units, whose digests stand in the
+pins of its deployment. What the units mean is not there: a meaning is a definition in Lean.
+
 **The tag of a run** (`runTag`) is what a verifier is run with beside a claim and a proof: the
 digest of the instance's digest and of what the setup of the scheme gave. A line holds the tag after
 its root, so each coin depends on it. No published statement names a tag, since a game lets the
@@ -95,6 +99,13 @@ def digest (whole : Instance) : DigestNumber := whole.record.digest
 of its verifier. -/
 def inputs (whole : Instance) : List (List UInt8) :=
   partInput 4 whole.record.write :: whole.verifier.inputs
+
+/-- **The items of an instance** at a list of records: its record, what each unit of its deployment
+declares, in the order of the pins, and what is hashed for its verifier. None where the deployment
+has no items there (`ClosedDeployment.items`). -/
+def items (whole : Instance) (records : List UnitRecord) : Option (List (List UInt8)) :=
+  (whole.deployment.items records).map fun declared =>
+    partInput 4 whole.record.write :: declared ++ whole.verifier.inputs
 
 end Instance
 
