@@ -577,10 +577,11 @@ units and their hashes are known here, its proofs are carried by a line, and its
 closed: what Lean asks of a closed deployment at the records of its library
 (`Quod.Datum.ClosedDeployment.closed`) is asked again of the units here. A use of `arithmetic` whose
 element has more bytes than this machine counts is refused, and Lean closes it. Of units that are
-not in the library Lean asks more, such as that the function which reads a kind is declared, and the
-text of `Deployment::closed` (`tool/src/deployment.rs`) says what. Each unit declares what the pin
-of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY` holds the
-digest of the meaning that its functions are written for, as the unit's record in Lean has it
+not in the library the two ask different things in more places: Lean asks that the function which
+reads a kind is declared, and here a unit leaves one function open at the most. The text of
+`Deployment::closed` (`tool/src/deployment.rs`) has them all. Each unit declares what the pin of its
+use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY` holds the digest of
+the meaning that its functions are written for, as the unit's record in Lean has it
 (`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the new
 one: whoever writes it there reads whether the functions still have the meaning. The row of `tree`
 has none, since Lean's library has no record of this unit, and an instance that uses it is not

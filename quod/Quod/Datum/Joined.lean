@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Check.Code
+public import Quod.Datum.Check.Vocabulary
 public import Quod.Datum.Selection
 
 /-!

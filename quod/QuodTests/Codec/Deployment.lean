@@ -202,6 +202,11 @@ example : closes [] [{ taking [5] with implementations := [] }] = false := by de
 example : [key% "sha2-256.mgf1", key% "no such function", key% ""].map (fun name =>
     closes [] [{ taking [5] with implementations := [.named name] }]) = [true, true, true] := by
   decide +kernel
+-- One is given for each function that the unit leaves open, where it leaves two too.
+example : [[], [.named key% "c"], [.named key% "c", .named key% "d"]].map (fun implementations =>
+    ((beside [] [{ taking [5] with implementations }]).close
+      ({ loose with opens := [.bytes, .bytes] } :: records) 3).isSome) =
+        [false, false, true] := by decide +kernel
 -- The records have the unit, at the version that the use names.
 example : closes [] [{ taking [5] with unit := ⟨key% "absent", 1⟩ }] = false := by decide +kernel
 example : closes [] [{ taking [5] with unit := ⟨key% "loose", 2⟩ }] = false := by decide +kernel

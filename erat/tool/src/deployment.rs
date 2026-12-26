@@ -117,12 +117,14 @@ impl Deployment {
     /// hash is not known, and where the value of a primitive type has more bytes than a `usize`
     /// counts.
     ///
-    /// Of units in general Lean asks more than is asked here. It counts the arguments of a use,
-    /// which is left here to what the unit takes. It checks what the units declare together, and
-    /// what each is written over, as a vocabulary, such as that the function which reads a kind is
-    /// declared. And it refuses two classes of queries that are counted under one name, which say
-    /// nothing of a run. Here alone it is asked that a primitive type has a value and that its
-    /// bytes hold each.
+    /// At units in general the two differ in more. Lean counts the arguments of a use, which is
+    /// left here to what the unit takes. It checks what the units declare together, and what each
+    /// is written over, as a vocabulary, such as that the function which reads a kind is declared.
+    /// And it refuses two classes of queries that are counted under one name, which say nothing of
+    /// a run. Here alone it is asked that a unit leaves one function open at the most, since no
+    /// rule says which of two hashes an operation asks, and that a primitive type has a value and
+    /// that its bytes hold each. No statement is about an instance where a use names two hashes, or
+    /// one that is not known (`Demonstrandum.HashRule.known`).
     pub fn closed<'a>(
         units: &[&'static Unit],
         record: &'a ClosedDeployment,
