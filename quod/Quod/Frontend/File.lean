@@ -17,6 +17,9 @@ the declarations that stand before it. Two declarations have two names, and neit
 a declaration of a unit.
 
 The code of a definition and the description of a protocol hold the whole vocabulary of the text.
+What the units of a text declare passes the check of a vocabulary (`vocabulary_of_elaborateWith`). A
+vocabulary that `elaborate` is given is checked with the code of each definition and protocol, and
+not by itself.
 
 **What an accepted text gives is checked** (`checked_of_elaborateWith`): the code of a definition
 or of a relation has passed `Def.check` and the description of a protocol `Description.check`, and
@@ -306,6 +309,9 @@ theorem undeclared_of_using {units : List TextUnit} {records : List UnitRecord}
     {environment made : Environment} {item : UseItem} (empty : environment.Undeclared records)
     (accepted : environment.using units item = .ok made) : made.Undeclared records := by
   obtain ⟨unit, -, accepted⟩ := of_bind accepted
+  dsimp only at accepted
+  split at accepted
+  · nomatch accepted
   split at accepted
   · nomatch accepted
   split at accepted
@@ -373,6 +379,16 @@ theorem checked_of_elaborateWith {units : List TextUnit} {text : List Nat}
     (accepted : elaborateWith units text records = .ok made) : made.Checked records := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   exact checked_of_elaborateFile accepted
+
+/-- **The vocabulary of an accepted text passes the check**, whatever the text declares. -/
+theorem vocabulary_of_elaborateWith {units : List TextUnit} {text : List Nat}
+    {records : List UnitRecord} {made : Module}
+    (accepted : elaborateWith units text records = .ok made) : made.vocabulary.check = .ok () := by
+  obtain ⟨file, -, accepted⟩ := of_bind accepted
+  obtain ⟨around, used, accepted⟩ := of_bind accepted
+  obtain ⟨environment, -, accepted⟩ := of_bind accepted
+  cases accepted
+  exact (sound_of_usingAll (sound_of_none rfl rfl) used).vocabulary
 
 /-- The vocabulary of a text that is read at a given one is the given one. -/
 theorem vocabulary_of_elaborate {vocabulary : Vocabulary} {text : List Nat}
