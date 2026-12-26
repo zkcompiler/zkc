@@ -74,8 +74,8 @@ theorem guess_below (fits : reduces width modulus = true) (above : 1 < modulus) 
   rw [whole]
   exact ENNReal.div_lt_of_lt_mul (by rw [one_mul]; exact_mod_cast fewer)
 
-/-- The instance publishes the scheme at the scheme's assembly over the field of the integers modulo
-the prime, where a coin is the element at a uniform residue. -/
+/-- What the instance and the scheme have in common, at the scheme's assembly over the field of the
+integers modulo the prime, where a coin is the element at a uniform residue. -/
 theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero modulus]
     (takes : Takes modulus bytes) (wide : 0 < width) :
     letI := uniform modulus
@@ -103,7 +103,7 @@ theorem sound (decided : Decided width) [prime : Fact modulus.Prime]
   have : NeZero modulus := ⟨prime.out.ne_zero⟩
   let := uniform modulus
   exact (publishes decided takes (slot_positive fits prime.out.one_lt)).sound
-    (sound_holds (ZMod modulus) (presented modulus bytes takes) decided fits) rfl rfl
+    (sound_holds (ZMod modulus) (presented modulus bytes takes) decided fits) rfl
     (errorAt_sound width prime.out.pos)
     ⟨claimAt 1 1 0 1, fun (x : ZMod modulus) (related : 0 = x * 1 ∧ 1 = x * 1) =>
       zero_ne_one (related.1.trans related.2.symm)⟩
@@ -117,7 +117,7 @@ theorem complete (decided : Decided width) [prime : Fact modulus.Prime]
   have : NeZero modulus := ⟨prime.out.ne_zero⟩
   let := uniform modulus
   exact (publishes decided takes (slot_positive fits prime.out.one_lt)).complete
-    (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl rfl
+    (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl
     (programs takes decided) rfl errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 

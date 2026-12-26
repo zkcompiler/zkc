@@ -80,11 +80,18 @@ every field of prime order that the slot reduces to, and at one digest over the 
 the integers modulo it.
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
-[`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean). The
-scheme gives what they ask: that the deployment is closed and the catalogue means the scheme's model
-by it, that the instance has the generated verifier, what the scheme's relation computes as a
-proposition, the value of the goal's error, and that this is below one where nothing is asked. They
-are for a scheme with no setup and a goal with no reduction.
+[`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
+scheme with no setup. `Publishes` is what the instance and the scheme have in common:
+
+- the language is this one, the deployment is closed, and its line carries the verifier;
+- the catalogue means the scheme's model by the deployment;
+- the verifier is the generated one, runs alone, and reads no message by a name that was not issued;
+- the naturals are the scheme's, and the published relation is what the scheme's relation computes.
+
+Beside it a theorem takes the stated goal and the value of its error at every budget, which is the
+bound: a value that names no advantage of a solver, and that is below one for a player that asks
+nothing. Soundness takes a claim that has no witness, and completeness one that has, with the
+generated prover, which runs alone.
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem

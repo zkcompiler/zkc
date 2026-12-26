@@ -7,10 +7,10 @@ public import Quod.Datum.Selection
 # What units declare together
 
 The units of a deployment declare one vocabulary together (`UnitData.vocabulary`): what each
-declares of its own, in increasing order of keys, as a vocabulary is asked to be. Where no two of
-them declare one key, it does not depend on the order of the units. Two units that declare one key
-have no vocabulary that is checked, in either order, since each key of a vocabulary is below the
-next (`Quod.Datum.increasing`).
+declares of its own, in increasing order of keys, as a vocabulary is asked to be: each key below the
+next (`Quod.Datum.increasing`). So two units that declare one key are refused by the check of what
+they declare together, in either order. An operation of a kind has no place in that order, and the
+check refuses it where a unit declares it.
 -/
 
 namespace Quod.Datum

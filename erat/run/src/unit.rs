@@ -433,6 +433,7 @@ fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
 /// that an integer is written in, which hold each of them. Whether the modulus is a prime is not
 /// asked, here or in Lean's library: a theorem over a field proves it of the modulus that it names.
+/// A number of bytes that no `usize` holds is refused here, and Lean's library takes it.
 pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,

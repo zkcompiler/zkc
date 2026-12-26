@@ -72,7 +72,7 @@ The folders of `Demonstrandum`:
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
-| `Publication` (a module) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal with no reduction; the schemes, their tests and those of `Demonstrandum` import it |
+| `Publication` (a module) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; the schemes, their tests and those of `Demonstrandum` import it |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -526,13 +526,16 @@ theorems. It tells each instance that no theorem of soundness is named for, as `
 An **instance** (`tool/src/instance.rs`) is served where its language, its format of values, its
 units and their hashes are known here, its proofs are carried by a line, and its deployment is
 closed: what Lean asks of a closed deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again,
-but for the names under which queries are counted, which say nothing of a run. Each unit declares
-what the pin of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY`
-holds the digest of the meaning that its functions are written for, as the unit's record in Lean has
-it (`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the
-new one: whoever writes it there reads whether the functions still have the meaning. The row of
-`tree` has none, since Lean's library has no record of this unit, and an instance that uses it is
-not served.
+but for two things. The names under which queries are counted are not read, which say nothing of a
+run. And where Lean checks what the units declare together as one vocabulary, it is asked alone that
+no two declare one name: what each unit of the library declares passes that check by itself, and
+none declares a kind, which a function of another unit could read. Each unit declares what the pin
+of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY` holds the
+digest of the meaning that its functions are written for, as the unit's record in Lean has it
+(`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the new
+one: whoever writes it there reads whether the functions still have the meaning. The row of `tree`
+has none, since Lean's library has no record of this unit, and an instance that uses it is not
+served.
 
 The digest of an instance fixes its record. It does not fix what is known here by a number or a name
 of the record: the meaning of code by the number of the language, the formats of values by theirs,

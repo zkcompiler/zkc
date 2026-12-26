@@ -7,8 +7,8 @@ use erat_cases::deployments;
 use erat_cases::release::{self, HASH, line, used};
 use erat_cases::runs::key;
 use erat_code::{
-    Carrier, ClosedDeployment, Digest, Key, KindDecl, OperationStatics, Ty, UnitUse, Vocabulary,
-    decode,
+    Carrier, ClosedDeployment, Digest, FunctionDecl, Key, KindDecl, OperationStatics,
+    StaticSignature, Ty, UnitUse, Vocabulary, decode,
 };
 use erat_run::{Declared, End, LIBRARY, Part, Refused, TRANSPORT, TREE, Unit};
 use num_bigint::BigUint;
@@ -31,11 +31,22 @@ fn kind(name: &str) -> KindDecl {
     }
 }
 
-/// What a unit declares that has nothing but kinds.
+/// What a unit declares that has nothing but kinds and the function that reads them all.
 fn declared(kinds: Vec<KindDecl>) -> Option<Declared> {
+    let read = kinds.first().map(|kind| FunctionDecl {
+        key: kind.read.clone(),
+        statics: StaticSignature {
+            naturals: 0_u8.into(),
+            families: vec![],
+        },
+        parameters: vec![kind.payload.clone(), kind.index.clone()],
+        result: kind.answer.clone(),
+        guarded: false,
+        statement_only: false,
+    });
     let vocabulary = Vocabulary {
         types: vec![],
-        functions: vec![],
+        functions: read.into_iter().collect(),
         operations: vec![],
         kinds,
     };

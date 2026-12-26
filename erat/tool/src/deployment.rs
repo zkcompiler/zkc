@@ -113,8 +113,11 @@ impl Use {
 impl Deployment {
     /// The deployment that a record says, at some units. What Lean asks of a closed deployment at
     /// the records of a catalogue (`Quod.Datum.ClosedDeployment.closed`) is asked here at these
-    /// units, but for the names under which queries are counted, which say nothing of a run. A
-    /// proof that no line carries is refused, and a name of a hash that is not known.
+    /// units, but for two things. The names under which queries are counted are not read, which say
+    /// nothing of a run. And of what the units declare together it is asked alone that no two
+    /// declare one name, where Lean checks it as one vocabulary: a kind that is read by a function
+    /// that no unit declares is refused there and not here. No unit of the library declares a kind.
+    /// A proof that no line carries is refused, and a name of a hash that is not known.
     pub fn closed<'a>(
         units: &[&'static Unit],
         record: &'a ClosedDeployment,

@@ -1,5 +1,6 @@
 module
 
+public import QuodSchemes.OpenedEntry.Generated
 public import QuodSchemes.OpenedEntry.Installation
 public import QuodLibrary.Catalogue
 
@@ -7,10 +8,11 @@ public import QuodLibrary.Catalogue
 # The units of the opened entry as a catalogue
 
 The records and the meanings of the three units that the opened entry uses: the line whose readers
-of deployments read one with a commitment for each kind, at the units that the scheme serves; the
-hash tree, which is used under the key of the kind that it commits; and the kind of the scheme's
-sequence of entries. With the units of the library they are the catalogue that its deployment is
-closed at (`QuodSchemesTests.OpenedEntry.Instance`).
+of deployments read one with a commitment for each kind, at the units that the scheme serves, and
+which carries the scheme's verifier and no other; the hash tree, which is used under the key of the
+kind that it commits; and the kind of the scheme's sequence of entries. With the units of the
+library they are the catalogue that its deployment is closed at
+(`QuodSchemesTests.OpenedEntry.Instance`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Catalogue
@@ -22,7 +24,7 @@ open QuodLibrary
 
 /-- What the line supplies at the key of a use, for slots of a number of bytes and seeds of a number
 of slots: what the library's transport supplies, with the reader of commitments at the units that
-the scheme serves. -/
+the scheme serves. It carries the scheme's generated verifier alone, at the scheme's purpose. -/
 def linePlaced (width capacity : Nat) (key : Key) : PlacedUnit where
   declarations := Transport.declarations width capacity
   spec carrier _ := Transport.entryCommitted carrier width capacity served
@@ -32,6 +34,8 @@ def linePlaced (width capacity : Nat) (key : Key) : PlacedUnit where
         some (Transport.hash width capacity) then
       some [Transport.oracle I found key (key.counted Transport.hashClass)]
     else none
+  carries start format verifier :=
+    decide (start = purpose ∧ format = 0 ∧ verifier = Generated.verifierCode)
 
 /-- The meaning of the line at a use. -/
 def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=

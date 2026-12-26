@@ -21,8 +21,9 @@ what the games give them are no setup: a setup of a family linked at the natural
 A setup that takes no argument and calls the setup of a family is a stage, and its scheme is
 admitted.
 
-No instance publishes the scheme (`Publishes`), though its goal of soundness holds: the verifier of
-an instance takes a claim and a proof, and nothing of a setup.
+Nothing is published of an instance whose verifier is this one. The verifier of a published
+statement takes a tag, a claim and a proof, and this one takes the setup's output beside them. So
+`Publishes`, which carries a goal to an instance, is for a scheme with no setup.
 -/
 
 namespace DemonstrandumTests.Statement.Setup
@@ -191,8 +192,19 @@ theorem reads_sound : GoalStatement (setupBy readsOutput) install.model afterSet
     fun _ _ _ => ⟨0, by simp [afterSetup, soundGoal, first, errorAt, ratioTerms, NatExpr.eval?],
       le_rfl⟩
 
--- An instance has no place for what a setup gives, so none publishes the scheme, at any assembly,
--- catalogue and relation.
+-- No instance with this verifier is sound, at any catalogue, relation and bound: the verifier of a
+-- statement takes three values, and this one takes four.
+example {catalogue : Catalogue} {deployed : Quod.Datum.Instance}
+    (generated : deployed.verifier = readsOutput) {types : Carriers} {claim witness : GroundTy}
+    {relation : Relates types claim witness} {bound : Budget → ENNReal} :
+    ¬ deployed.Sound catalogue types claim witness relation bound := by
+  rintro ⟨-, -, _, _, runs, -⟩
+  have takes := congrArg List.length runs.verifies.2.2.1
+  rw [generated] at takes
+  simp [parametersAt, readsOutput, code, Resolved.signature, Signature.atInstance] at takes
+
+-- Nor is a goal of the scheme carried to an instance: what the two would have in common asks for a
+-- scheme with no setup.
 example (a : Assembly vocabulary) (catalogue : Catalogue) (deployed : Quod.Datum.Instance)
     {types : Carriers} {claim witness : GroundTy} (relation : Relates types claim witness) :
     ¬ Publishes a afterSetup catalogue deployed relation := fun tied => nomatch tied.verifier.bare

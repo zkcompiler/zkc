@@ -11,21 +11,23 @@ import Demonstrandum.Bridge.World.Total
 # From the statement of a goal to what is published of an instance
 
 The statement of a goal is about a scheme at an assembly, and what is published is about an instance
-at a catalogue. `Publishes` is what the two have to have in common: the catalogue means by the
-instance's deployment the model that the scheme is stated at, the instance has the generated
-verifier and the scheme's naturals, and the published relation is what the scheme's relation
-computes.
+at a catalogue. `Publishes` is what the two have in common. The instance is one that a statement can
+be about: it is in this language, its deployment is closed at the records of the catalogue, and its
+line carries its verifier for the purpose that the line has. The catalogue means by the deployment
+the model that the scheme is stated at. The instance has the generated verifier and the scheme's
+naturals, and the published relation is what the scheme's relation computes.
 
 Two things are asked of the verifier's code beside: that it runs alone, and that it reads no message
-by a name that was not issued. Each is decided on the code. The rest of what is asked of an instance
-follows from the goal. The admission of the scheme says that the verifier has no step that stops a
-run, the coverage of the goal that it is checked code and that the model answers what it asks, and
-the calling convention gives the types of its parameters. So every run of it ends with a verdict
-(`Publishes.runs`).
+by a name that was not issued. Each is decided on the code. That every run of the verifier ends with
+a verdict follows, where a goal of the scheme is stated (`Publishes.runs`). The admission of the
+scheme says that the verifier has no step that stops a run, the coverage of the goal that it is
+checked code and that the model answers what it asks, and the calling convention gives the types of
+its parameters.
 
-`Publishes.sound` and `Publishes.complete` are for a scheme with no setup and a goal with no
-reduction, whose error is a function of the budget alone (`GoalStatement.bounds`). A goal with a
-reduction has the advantage of a solver in its error, which a published bound has no place for.
+That a goal is stated is a premise of `Publishes.sound` and `Publishes.complete`, and no part of
+`Publishes`. The two are for a scheme with no setup, and for a goal whose error has a value that
+names no advantage of a solver (`GoalStatement.bounds`), since a published bound is a function of
+the budget alone.
 -/
 
 namespace Demonstrandum
@@ -57,11 +59,28 @@ theorem Assembly.of_statement {request : ModelRequest} {position : Fin scheme.go
     · cases denoted
   exact ⟨admitted, all _ member⟩
 
-/-- A goal with no reduction bounds every player within a budget by the value of its error there. -/
+/-- An error that has a value where no advantage is given has that value at any advantages. -/
+theorem errorAt_of_nil {naturals : List Nat} {budget : Budget} {error : Error} {bound : ENNReal}
+    (valued : errorAt naturals budget [] error = some bound) (advantages : List ENNReal) :
+    errorAt naturals budget advantages error = some bound := by
+  induction error generalizing bound with
+  | ratio => exact valued
+  | count => exact valued
+  | advantage => simp [errorAt] at valued
+  | add _ _ left right | mul _ _ left right =>
+    simp only [errorAt, Option.bind_eq_some_iff, Option.map_eq_some_iff] at valued ⊢
+    obtain ⟨_, first, _, second, rfl⟩ := valued
+    exact ⟨_, left first, _, right second, rfl⟩
+  | squareRoot _ inner =>
+    simp only [errorAt, Option.map_eq_some_iff] at valued ⊢
+    obtain ⟨_, value, rfl⟩ := valued
+    exact ⟨_, inner value, rfl⟩
+
+/-- Where the error of a goal has a value that names no advantage, that value bounds every player
+within the budget. -/
 theorem GoalStatement.bounds {model : Model v} {position : Fin scheme.goals.length}
     (holds : GoalStatement deployments model scheme position) {template : Template v}
-    (named : property scheme.goals[position].property = some template)
-    (plain : scheme.goals[position].reductions = []) {pieces : template.Pieces}
+    (named : property scheme.goals[position].property = some template) {pieces : template.Pieces}
     (prepared : template.prepare deployments scheme scheme.goals[position].construction =
       some pieces) {budget : Budget} {bound : ENNReal}
     (valued : errorAt scheme.naturals budget [] scheme.goals[position].error = some bound)
@@ -73,10 +92,8 @@ theorem GoalStatement.bounds {model : Model v} {position : Fin scheme.goals.leng
   obtain ⟨game, played, -, bounded⟩ := all budget
   rw [Template.play, prepared, Option.map_some] at played
   obtain rfl := Option.some.inj played
-  obtain ⟨solved, built, -, value, here, below⟩ := bounded player within
-  rw [plain] at built
-  obtain rfl : [] = solved := by simpa using built
-  exact below.trans (le_of_eq (Option.some.inj (here.symm.trans valued)))
+  obtain ⟨_, -, -, value, here, below⟩ := bounded player within
+  exact below.trans (le_of_eq (Option.some.inj (here.symm.trans (errorAt_of_nil valued _))))
 
 /-! ## The types of the generated programs -/
 
@@ -132,11 +149,14 @@ theorem CheckedScheme.GeneratedProver.types {verify prove : Resolved} {inputs : 
 
 /-! ## An instance of a scheme -/
 
-/-- **An instance publishes a scheme that is stated at an assembly**, at a relation. -/
+/-- **What an instance and a scheme at an assembly have in common**, at a relation. With a goal of
+the scheme that is stated there it gives what is published of the instance (`Publishes.sound`,
+`Publishes.complete`), and alone it says of no goal that it holds. -/
 structure Publishes (a : Assembly v) (scheme : CheckedScheme) (catalogue : Catalogue)
     (deployed : Instance) {types : Carriers} {claim witness : GroundTy}
     (relation : Relates types claim witness) : Prop where
-  /-- The instance is one that a statement can be about. -/
+  /-- The instance is one that a statement can be about: it is in this language, its deployment is
+  closed, and the line carries its verifier. -/
   formed : deployed.wellFormed catalogue = true
   /-- The catalogue means by its deployment the model that the scheme is stated at. -/
   meant : ∃ b : Assembly v, catalogue.assembly deployed.deployment.choices
@@ -194,11 +214,11 @@ theorem runsAt (tied : Publishes a scheme catalogue deployed relation)
     by rwa [same, tied.naturals]⟩
 
 /-- **Soundness is published of the instance** where the scheme's goal of soundness is stated at the
-assembly and has no reduction, and the bound is the value of its error at every budget. -/
+assembly, the bound is the value of its error at every budget, with no advantage of a solver, and is
+below one for a player that asks nothing, and some claim has no witness. -/
 theorem sound (tied : Publishes a scheme catalogue deployed relation)
     (stated : a.statement request scheme position)
     (named : scheme.goals[position].property = Property.soundness)
-    (plain : scheme.goals[position].reductions = [])
     (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
       some (bound budget))
     (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (below : bound (fun _ => 0) < 1) :
@@ -225,15 +245,15 @@ theorem sound (tied : Publishes a scheme catalogue deployed relation)
       have taken := soundness_prepared scheme tied.verifier.generated tied.verifier.bare
         tied.verifier.convention
       rw [← none] at taken
-      exact holds.bounds template plain taken (valued budget) player within
+      exact holds.bounds template taken (valued budget) player within
 
 /-- **Completeness is published of the instance and the generated prover** where the scheme's goal of
-completeness is stated at the assembly and has no reduction, the prover asks nothing of an
-interaction, and the bound is the value of the goal's error at every budget. -/
+completeness is stated at the assembly, the prover asks nothing of an interaction, the bound is the
+value of the goal's error at every budget, with no advantage of a solver, and is below one for a
+player that asks nothing, and some claim has a witness. -/
 theorem complete (tied : Publishes a scheme catalogue deployed relation)
     (stated : a.statement request scheme position)
-    (named : scheme.goals[position].property = Property.completeness)
-    (plain : scheme.goals[position].reductions = []) {prover : Resolved}
+    (named : scheme.goals[position].property = Property.completeness) {prover : Resolved}
     (programs : scheme.GeneratedProver v a.deployments deployed.verifier prover
       ⟨claim, .bytes, witness⟩) (alone : prover.alone = true)
     (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
@@ -265,7 +285,7 @@ theorem complete (tied : Publishes a scheme catalogue deployed relation)
       have taken := completeness_prepared scheme programs.generated programs.proving programs.bare
         programs.offline programs.convention
       rw [← none] at taken
-      exact holds.bounds template plain taken (valued budget) player within
+      exact holds.bounds template taken (valued budget) player within
 
 end Publishes
 

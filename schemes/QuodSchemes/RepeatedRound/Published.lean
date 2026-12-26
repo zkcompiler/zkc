@@ -53,7 +53,8 @@ theorem rounds_below {count size : Nat} (few : 17 * count < 16 * size) :
     div_lt_one (by positivity)]
   exact real
 
-/-- The instance publishes the scheme at the scheme's assembly. -/
+/-- What the instance and the scheme at its assembly have in common, at every count and top value:
+those too at which no goal is stated. -/
 theorem publishes (count top : Nat) : Publishes assembly (scheme count top) QuodLibrary.catalogue
     (deployed count top) (types := plainCarriers) (claim := .bool)
     (witness := .bounded (challengeSize top)) (fun claim _ => claim = true) where
@@ -75,7 +76,7 @@ theorem sound (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
       fun budget =>
         (budget key% "line.queries" + count) * (17 / 16 * (1 / (top + 1 : Nat))) := by
   rw [← challengeSize_eq top] at fits few ⊢
-  exact (publishes count top).sound (Soundness.sound_holds count fits) rfl rfl
+  exact (publishes count top).sound (Soundness.sound_holds count fits) rfl
     (fun budget => (Soundness.errorAt_goal count top budget).trans (by rw [div_one]; rfl))
     ⟨false, fun _ => Bool.false_ne_true⟩ (rounds_below few)
 
@@ -86,7 +87,7 @@ theorem complete (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
       (.bounded (top + 1)) (fun claim _ => claim = true) fun _ => 0 := by
   have some : 0 < challengeSize top := by rw [challengeSize_eq]; exact top.succ_pos
   rw [← challengeSize_eq top] at fits ⊢
-  exact (publishes count top).complete (Completeness.complete_holds count fits) rfl rfl
+  exact (publishes count top).complete (Completeness.complete_holds count fits) rfl
     (programs count top) (by decide +kernel) (Completeness.errorAt_complete count top)
     ⟨true, (⟨0, some⟩ : Fin (challengeSize top)), rfl⟩ zero_lt_one
 
