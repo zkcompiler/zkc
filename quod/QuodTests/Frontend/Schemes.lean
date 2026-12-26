@@ -294,7 +294,7 @@ def refusedUse (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
 
 example : refusedUse .name (.unknown .unit) (characters% "a = ¶vector 1") := by kernel_rfl
 
-example : refusedUse .name (.otherVersion 2) (characters% "a = ¶tree 1") := by kernel_rfl
+example : refusedUse .name (.otherVersion [2]) (characters% "a = ¶tree 1") := by kernel_rfl
 
 -- Two records under one name and version.
 example : refusedIn (elaborateWith [] · (records ++ records)) .name .twoUnits
