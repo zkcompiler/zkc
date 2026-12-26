@@ -39,14 +39,6 @@ def TypeClass.isData : TypeClass → Bool
   | .any => false
   | .data | .coin => true
 
-/-- Whether a class asks no more than another says: every type of the class `supplied` is of
-the class `asked`. -/
-def TypeClass.allows (asked supplied : TypeClass) : Bool :=
-  match asked with
-  | .any => true
-  | .data => supplied.isData
-  | .coin => supplied == .coin
-
 /-- Whether a written type is of a class: it has a value, data holds no handle, and a coin
 type is one. `coin` says which primitive types are coin types, and `parameters` the class of
 each family parameter in scope of the writing. A parameter has a value, is data where its

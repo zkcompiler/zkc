@@ -32,13 +32,42 @@ pub struct Call<'a> {
 /// What computes a function.
 pub type Function = fn(Call<'_>) -> Run<Value>;
 
-/// What a unit declares at a use.
+/// What a unit declares at a use, as its record in Lean says it (`Quod.Datum.UnitData`).
 #[derive(Debug, Clone)]
 pub struct Declared {
-    /// The types, the functions and the operations by name.
+    /// The name that it is declared under: that of the unit, or one under the key of the use where
+    /// a deployment can use the unit more than once.
+    pub name: Key,
+    /// The types, the functions, the operations and the kinds that it declares.
     pub vocabulary: Vocabulary,
-    /// Each of the primitive types, with what its values are.
+    /// All that these are written over: these, in this order, and what other uses are to declare.
+    pub fragment: Vocabulary,
+    /// Each of the primitive types that it declares, with what its values are.
     pub primitives: Vec<Primitive>,
+}
+
+impl Declared {
+    /// What is written over nothing else.
+    pub fn alone(name: Key, vocabulary: Vocabulary, primitives: Vec<Primitive>) -> Self {
+        Self {
+            name,
+            fragment: vocabulary.clone(),
+            vocabulary,
+            primitives,
+        }
+    }
+
+    /// Whether what is declared stands in what it is written over, in the order there.
+    fn stands(&self) -> bool {
+        fn in_order<T: PartialEq>(own: &[T], all: &[T]) -> bool {
+            all.iter().filter(|one| own.contains(one)).eq(own)
+        }
+        let (own, all) = (&self.vocabulary, &self.fragment);
+        in_order(&own.types, &all.types)
+            && in_order(&own.functions, &all.functions)
+            && in_order(&own.operations, &all.operations)
+            && in_order(&own.kinds, &all.kinds)
+    }
 }
 
 /// What a unit is for in a deployment.
@@ -88,8 +117,9 @@ pub struct Use {
     pub declared: Declared,
 }
 
-/// The units that programs are run with. A program takes what a unit declares by its name alone,
-/// so no two units here declare one name.
+/// The units that programs are run with. They stand together: each is declared under a name of its
+/// own, and what one is written over another declares. A program takes what a unit declares by its
+/// name alone, so no two units here declare one name.
 #[derive(Debug)]
 pub struct Units {
     uses: Vec<Use>,
@@ -109,8 +139,16 @@ fn names(declared: &Vocabulary) -> impl Iterator<Item = (u8, &Key)> {
 }
 
 impl Units {
-    /// Some units, or the name that two of them declare.
+    /// Some units that stand together. They are refused at a name that two of them declare or are
+    /// declared under, and at something that one of them is written over and none declares alike.
     pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
+        let mut under = vec![];
+        for name in uses.iter().map(|one| &one.declared.name) {
+            if under.contains(&name) {
+                return Err(Refused::Under(name.clone()));
+            }
+            under.push(name);
+        }
         let mut seen = vec![];
         for name in uses.iter().flat_map(|one| names(&one.declared.vocabulary)) {
             if seen.contains(&name) {
@@ -120,7 +158,23 @@ impl Units {
         }
         let primitives = uses.iter().flat_map(|one| &one.declared.primitives);
         let primitives = Rc::new(primitives.cloned().map(Rc::new).collect());
-        Ok(Self { uses, primitives })
+        let units = Self { uses, primitives };
+        match units.missing() {
+            Some(key) => Err(Refused::Over(key.clone())),
+            None => Ok(units),
+        }
+    }
+
+    /// The first thing that a unit here is written over and that none declares alike.
+    fn missing(&self) -> Option<&Key> {
+        let declared = self.uses.iter().map(|one| &one.declared.vocabulary);
+        let kinds: Vec<_> = declared.flat_map(|unit| &unit.kinds).collect();
+        self.uses.iter().find_map(|one| {
+            let fragment = &one.declared.fragment;
+            let kind = fragment.kinds.iter().find(|kind| !kinds.contains(kind));
+            let other = self.undeclared(fragment);
+            other.or_else(|| kind.map(|kind| &kind.key))
+        })
     }
 
     /// What the types and the values of a run with a limit are made with.
@@ -128,29 +182,38 @@ impl Units {
         Basis::new(limit, self.primitives.clone())
     }
 
-    /// Whether each primitive type, function and operation of a vocabulary is declared by a unit
-    /// here, and declared alike; the first that is not.
-    pub(crate) fn declare(&self, own: &Vocabulary) -> Result<(), Refused> {
+    /// The first primitive type, function or operation of a vocabulary that no unit here declares
+    /// alike.
+    fn undeclared<'a>(&self, own: &'a Vocabulary) -> Option<&'a Key> {
         let declared = self.uses.iter().map(|one| &one.declared.vocabulary);
         let has = |of: &dyn Fn(&Vocabulary) -> bool| declared.clone().any(of);
         for ty in &own.types {
             if !has(&|unit| unit.types.contains(ty)) {
-                return Err(Refused::Declaration(ty.key.clone()));
+                return Some(&ty.key);
             }
         }
         for function in &own.functions {
             if !has(&|unit| unit.functions.contains(function)) {
-                return Err(Refused::Declaration(function.key.clone()));
+                return Some(&function.key);
             }
         }
         for operation in &own.operations {
             if !has(&|unit| unit.operations.contains(operation)) {
                 let (OperationKey::Declared { key } | OperationKey::OfKind { kind: key, .. }) =
                     &operation.key;
-                return Err(Refused::Declaration(key.clone()));
+                return Some(key);
             }
         }
-        Ok(())
+        None
+    }
+
+    /// Whether each primitive type, function and operation of a vocabulary is declared by a unit
+    /// here, and declared alike; the first that is not.
+    pub(crate) fn declare(&self, own: &Vocabulary) -> Result<(), Refused> {
+        match self.undeclared(own) {
+            Some(key) => Err(Refused::Declaration(key.clone())),
+            None => Ok(()),
+        }
     }
 
     /// Whether each primitive type that a type is written with is declared by a unit here; the
@@ -180,8 +243,9 @@ impl Units {
 
 impl Unit {
     /// A use of the unit at a key and arguments, in a deployment of a capacity. It is refused where
-    /// the unit does not take them, or where a primitive type that it declares there has no value
-    /// or has one that its bytes do not hold.
+    /// the unit does not take them, where what it declares there does not stand in what that is
+    /// written over, or where a primitive type of it has no value or has one that its bytes do not
+    /// hold.
     pub fn used(
         &'static self,
         key: Key,
@@ -189,8 +253,8 @@ impl Unit {
         capacity: &BigUint,
     ) -> Result<Use, Refused> {
         let declared = (self.declares)(&key, &arguments, capacity);
-        let fits = |declared: &Declared| declared.primitives.iter().all(Primitive::fits);
-        match declared.filter(fits) {
+        let typed = |declared: &Declared| declared.primitives.iter().all(Primitive::fits);
+        match declared.filter(Declared::stands).filter(typed) {
             Some(declared) => Ok(Use {
                 key,
                 unit: self,
@@ -347,10 +411,7 @@ fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Decla
         operations: vec![operation(named("line.hash"), vec![Ty::Bytes], line)],
         kinds: vec![],
     };
-    Some(Declared {
-        vocabulary,
-        primitives: vec![],
-    })
+    Some(Declared::alone(named("transport"), vocabulary, vec![]))
 }
 
 const ARGUMENTS: End = End::Fault("the arguments of a function of a unit");
@@ -424,10 +485,7 @@ fn tree(of: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
         ],
         kinds: vec![],
     };
-    Some(Declared {
-        vocabulary,
-        primitives: vec![],
-    })
+    Some(Declared::alone(within(of, "tree"), vocabulary, vec![]))
 }
 
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
@@ -472,10 +530,8 @@ fn arithmetic(_: &Key, arguments: &[BigUint], _: &BigUint) -> Option<Declared> {
         operations: vec![],
         kinds: vec![],
     };
-    Some(Declared {
-        vocabulary,
-        primitives: vec![primitive],
-    })
+    let name = named("arithmetic");
+    Some(Declared::alone(name, vocabulary, vec![primitive]))
 }
 
 /// The value at the rank that two values of one type give, reduced by how many the type has.

@@ -123,7 +123,7 @@ theorem exists_declares (means : catalogue.assembly choices capacity = some ⟨v
     {key : OperationKey} (provided : key ∈ a.model.ideals.flatMap (·.provides)) :
     ∃ use ∈ choices.all, ∃ unit, catalogue.place capacity use = some unit ∧
       ∃ declaration ∈ unit.declarations.owned.operations, declaration.key = key := by
-  obtain ⟨placed, found, declares⟩ := placed_of_assembly means
+  obtain ⟨placed, found, -, declares⟩ := placed_of_assembly means
   obtain ⟨service, inside, provides⟩ := List.mem_flatMap.mp provided
   obtain ⟨port, one, rfl⟩ := List.mem_map.mp provides
   have routed := List.all_eq_true.mp
@@ -148,14 +148,14 @@ theorem declaration_eq (means : catalogue.assembly choices capacity = some ⟨v,
     (same : declaration.key = operation.declaration.key)
     (available : Ownership.available operation.declaration.key = true) :
     operation.declaration = declaration := by
-  obtain ⟨placed, found, declares⟩ := placed_of_assembly means
+  obtain ⟨placed, found, -, declares⟩ := placed_of_assembly means
   have among : unit.declarations ∈ a.library.declarations := by
     rw [declares]
     exact List.mem_map_of_mem (placed_mem found listed places)
   have valid := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (valid_of_assembly means)).1).1
   simp only [Ownership.valid, Bool.and_eq_true] at valid
   have fits := List.all_eq_true.mp valid.1.1.1.1.2 _ among
-  simp only [Ownership.fits, Bool.and_eq_true] at fits
+  simp only [UnitData.fits, Bool.and_eq_true] at fits
   have inside : declaration ∈ unit.declarations.fragment.operations := by
     have ordered := beq_iff_eq.mp fits.1.2
     rw [← ordered] at own
