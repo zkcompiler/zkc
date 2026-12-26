@@ -3,13 +3,14 @@ module
 public import QuodLibrary.HashTree.Vector
 public import QuodLibrary.HashTree.Law
 public import QuodLibrary.Commitment.Sides
+public import QuodLibrary.Commitment.Served
 public import Demonstrandum.Bridge.Opening.Shares
 
 /-!
 # The tree at the labels that a use serves
 
 A use of the tree serves every label of its kind, at each list of naturals of the kind's count
-(`Served`). The theory's tree over these labels (`hash`) has the length and the depth of the layout
+(`QuodLibrary.Commitment.Served`). The theory's tree over these labels (`hash`) has the length and the depth of the layout
 at the label's naturals, the items of the kind's answer type for replies, and their bytes in the
 format of the profile for leaves. Its rules are presented at the types of code (`presented`): a
 commitment is the digest, a position the index, a reply the answer, the evidence the siblings
@@ -32,18 +33,6 @@ open QuodLibrary QuodLibrary.Commitment
 
 variable {v : Vocabulary} (I : Interpretation v)
 
-/-- The labels that a use serves among the uses. -/
-abbrev Served (uses : List Use) (use : Use) : Type :=
-  { label : OracleLabel // useAt? uses label = some use }
-
-/-- A label that a use serves is of its kind, at no type and at the count of its naturals. -/
-theorem Served.facts {uses : List Use} {use : Use} (label : Served uses use) :
-    use.kind.key = label.val.kind ∧ label.val.types = [] ∧
-      label.val.naturals.length = use.kind.statics.naturals := by
-  have holds := List.find?_some label.property
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff, beq_iff_eq] at holds
-  exact ⟨holds.1.1, holds.1.2, holds.2⟩
-
 /-- **What the tree at the code's types asks of a use**, at the key of its hashes, a profile, the
 bytes of a digest, the primitive types of its item and a layout. -/
 structure Serves (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
@@ -59,11 +48,6 @@ structure Serves (use : Use) (key : Key) (profile width : Nat) (types : List Typ
 
 variable {I} {uses : List Use} {use : Use} {key : Key} {profile width : Nat}
   {types : List TypeDecl} {layout : Layout}
-
-/-- A value moved along an equation of types and back is itself. -/
-theorem cast_back {α β : Type} (there : α = β) (back : β = α) (value : β) :
-    cast there (cast back value) = value :=
-  (cast_cast back there value).trans (cast_eq _ value)
 
 /-- Two types of sequences are one where their lengths are equal and their items are, place by
 place. -/

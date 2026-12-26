@@ -14,7 +14,7 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Served Digest digestType D digestIs cast_back)
+open QuodLibrary.HashTree (Digest digestType D digestIs)
 
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
   {profile width : Nat} {types : List TypeDecl} {functions : List FunctionDecl}
@@ -106,10 +106,7 @@ theorem runs (counted : Key) (setups : SetupsOf I uses) (apart : (uses.map (·.k
     (holds : v.holds (code key profile width types functions use.kind).vocabulary = true)
     (answers : QueryImpl (List UInt8 →ₒ Digest width) Id)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    (same : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
-      (askAt I (payloadHash key width).key [.bytes bytes]) =
-        some (encode I.carrier (digestType width)
-          (cast (digestIs I width).symm (answers bytes.data.toList)))) :
+    (same : Answers I key width fixed answers) :
     (serves.honest uses counted).Runs (programsOf I setups) fixed answers where
   commit label payload := by
     have unit := serves.setup_unit setups inside

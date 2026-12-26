@@ -16,10 +16,20 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Served Digest digestType D digestIs cast_back)
+open QuodLibrary.HashTree (Digest digestType D digestIs)
 
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
   {profile width : Nat} {types : List TypeDecl} {functions : List FunctionDecl}
+
+/-- **Fixed functions whose answers at the hash are the theory's**: the hash of the use, asked at
+bytes, gives the answer of the theory's hash at them, written. -/
+def Answers (I : Interpretation v) (key : Key) (width : Nat)
+    (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
+    (answers : QueryImpl (List UInt8 →ₒ Digest width) Id) : Prop :=
+  ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
+    (askAt I (payloadHash key width).key [.bytes bytes]) =
+      some (encode I.carrier (digestType width)
+        (cast (digestIs I width).symm (answers bytes.data.toList)))
 
 namespace Serves
 
@@ -91,10 +101,7 @@ theorem tests (counted : Key) (setups : SetupsOf I uses) (apart : (uses.map (·.
     (holds : v.holds (code key profile width types functions use.kind).vocabulary = true)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (answers : QueryImpl (List UInt8 →ₒ Digest width) Id)
-    (same : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
-      (askAt I (payloadHash key width).key [.bytes bytes]) =
-        some (encode I.carrier (digestType width)
-          (cast (digestIs I width).symm (answers bytes.data.toList)))) :
+    (same : Answers I key width fixed answers) :
     TestsAt (lab := fun label : Served uses use => label.val) (testOf I setups) fixed
       ((serves.side uses counted).valid answers) := by
   classical

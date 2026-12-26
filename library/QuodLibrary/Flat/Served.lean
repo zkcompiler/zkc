@@ -16,7 +16,7 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Served Digest digestType D digestIs digest_eval cast_back)
+open QuodLibrary.HashTree (Digest digestType D digestIs digest_eval)
 
 variable {v : Vocabulary} (I : Interpretation v)
 

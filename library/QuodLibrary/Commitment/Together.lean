@@ -654,6 +654,84 @@ theorem Side.cons_tariff_second (p : L → Prop) [DecidablePred p] (hash : HashS
 
 end HonestTable
 
+/-! ## A side along a map of labels -/
+
+section Along
+
+variable {I g lab}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
+  {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
+  {K : Type} (into : K → L) (apart : Function.Injective into)
+
+/-- The rules of a side, presented at labels that go to its labels one to one: every value is
+itself. -/
+def Side.alongRules (side : Side I g lab prim world classes) :
+    Presentation (L := K) (C := fun k => ComOf I g (lab (into k)))
+      (E := fun k => EvidenceOf I g (lab (into k))) side.rules
+      (fun k => I.read (lab (into k))) where
+  label := into
+  com _ := id
+  position _ := id
+  reply _ := id
+  evidence _ := id
+  back _ := id
+  apart := by
+    rintro ⟨first, left⟩ ⟨second, right⟩ same
+    obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
+    obtain rfl := apart labels
+    exact congrArg _ (eq_of_heq values)
+  replies _ := fun _ _ same => same
+  reads k payload place :=
+    (congrFun (congrFun (congrFun side.reads (into k)) payload) place).symm
+
+/-- **A side along a one-to-one map of labels**: a side at some labels is a side at labels that go
+to them one to one, with its condition, its tariff and its loss. A commitment states its side at
+the labels that its use serves, and a deployment has it at its own type of them. -/
+noncomputable def Side.along (side : Side I g lab prim world classes) :
+    Side I g (fun k => lab (into k)) prim world classes where
+  rules := (side.alongRules into apart).rules
+  reads := rfl
+  valid answers assertion := side.valid answers ((side.alongRules into apart).item assertion)
+  separate answers := (side.alongRules into apart).separate answers _ (side.separate answers)
+  tariff k := side.tariff (into k)
+  loss := side.loss
+  bounded := fun count work =>
+    (side.alongRules into apart).game side.tariff count work _ ∅ _ _ (side.bounded count work)
+
+/-- A side that extracts, extracts along a map of labels. -/
+theorem Side.Extracts.along {side : Side I g lab prim world classes} (extracts : side.Extracts) :
+    (side.along into apart).Extracts :=
+  Presentation.rules_extracts _ extracts
+
+/-- The test decides the condition of a side along a map of labels where it decides the side's. -/
+theorem TestsAt.along {side : Side I g lab prim world classes}
+    {test : Occurrence I g → Process I Bool}
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    {answers : QueryImpl prim Id} (decided : TestsAt (lab := lab) test fixed (side.valid answers)) :
+    TestsAt (lab := fun k => lab (into k)) test fixed ((side.along into apart).valid answers) :=
+  fun k said => decided (into k) said
+
+/-- The honest prover of a side is that of the side along a map of labels. -/
+def Side.Honest.along {side : Side I g lab prim world classes} (A : side.Honest) :
+    (side.along into apart).Honest where
+  prover :=
+    { Kept := fun k => A.prover.Kept (into k)
+      commit := fun k payload => A.prover.commit (into k) payload
+      present := fun k payload kept place => A.prover.present (into k) payload kept place }
+  keptAs k := A.keptAs (into k)
+  honest answers k payload place := A.honest answers (into k) payload place
+
+/-- The programs run the prover of a side along a map of labels where they run the side's. -/
+theorem Side.Honest.Runs.along {side : Side I g lab prim world classes} {A : side.Honest}
+    {programs : Programs I g}
+    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
+    {answers : QueryImpl prim Id} (given : A.Runs programs fixed answers) :
+    (A.along into apart).Runs programs fixed answers where
+  commit k payload := given.commit (into k) payload
+  present k payload kept index := given.present (into k) payload kept index
+
+end Along
+
 section Deployment
 
 variable {I g} {ι : Type} {prim : OracleSpec.{0, 0} ι}
