@@ -135,18 +135,14 @@ deployed over the line. The transfer of the trivial provider, on which the deplo
 interaction with no oracle message and the goal of a verifier on hashed lines rest, is proved
 (`Provider.trivial_committed_le`), and so is the law of the sender of the line, the prover that
 the line's reader gives: its run is the speaking group's program under the writer of a proof of
-the theory (`senderInstance_process`). The transfer of a provider all of whose labels extract,
-on which the deployed route of the hash provider of the tests rests, is proved
-(`Provider.extracting_committed_le`): one noted play is coupled with the player built for it in
-the ideal game (`Provider.extracting_accepted_le`) and with the player built for it in the
-provider's game (`Provider.extracting_broken_le`), through cells drawn ahead
-(`aheadWorld_read`); at the provider of a commitment package a transfer of the same type is
-proved from the package's route. The bound of the game of the provider of a binary hash tree
-at one opening, on which its theorem and the deployed routes of the tree provider rest, is
-proved (`Provider.tree_bounded`): each draw of the hash breaks what the state of the hash keeps
-with at most the increase of a potential, and where the state keeps it a path verified against
-a root noted is a path of the vector extracted at the root's log, so the table of the check
-breaks no commitment.
+the theory (`senderInstance_process`). The transfer of rules all of whose labels extract, on
+which the goal of soundness of a scheme with a commitment rests, is proved
+(`Rules.committed_le`): one noted play is coupled with the player built for it in the ideal game
+and with the player built for it in the game of the commitments. The bound of that game over a
+hash is proved (`Hash.bounded`): each draw of the hash breaks what the state of the hash keeps
+with at most the increase of a potential, and where the state keeps it no claim is broken. Of a
+binary hash tree it takes that a path verified against a root noted is a path of the vector
+extracted at the root's log (`Opening.Tree.sound`).
 
 That the live program of a group of roles means what the group's local
 description means is proved (`ResolvedDescription.program_run`), an equation of processes at

@@ -344,4 +344,19 @@ example : ((((Provider.trivial BitHash (ZMod 5) Unit fun _ => ZMod 5).compile
   rw [Provider.trivial_hearing]
   rfl
 
+/-! ## The route to an ideal game at other payloads -/
+
+open DemonstrandumTests.Theory.Provider in
+/-- The ideal game of the point shape at the hash provider, from the ideal game whose payloads are
+lists of bits, read at a position with false beyond the list: a vector is carried to the list of
+its bits. A list of another length is carried from no vector, so the map is not onto. -/
+noncomputable example (drawing : Drawing Unit Positions) (valid : Bool → Prop) :
+    Route ((hashProvider Unit).ideal (point Vec) drawing valid)
+      [(point Vec).idealGame (Salted (fun _ => Digest) fun _ => Vec)
+        (fun _ (bits : List Bool) position => bits.getD position false) drawing valid] :=
+  (hashProvider Unit).payloadRoute (point Vec) _ (fun _ => List.ofFn)
+    (fun _ vector position => by
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_ofFn, position.isLt]
+      rfl) drawing valid
+
 end DemonstrandumTests.Theory.Provider.Route

@@ -20,8 +20,7 @@ Two kinds in one protocol: the hash provider and a provider that binds only, eac
 sum of their primitives, as one provider (`twoKinds`). What breaks a provider: an answer at the
 name of a commitment otherwise than the payload extracted, at the hash provider, and two answers
 at one name that no one payload agrees with, at the binding provider; the honest tables break
-neither. The deployed route at the hash provider, with its transfer as a term, is in
-`DemonstrandumTests.Theory.Provider.Extracting`. -/
+neither. -/
 
 namespace DemonstrandumTests.Theory.Provider
 
