@@ -6,7 +6,12 @@ Body.mk statements result
 BranchForm.boolean
 BranchForm.natural
 BranchForm.variant
+Carrier.channel
+Carrier.line purpose transport
+Carrier.transcript
+ClosedDeployment choices capacity pins
 Def header signature body
+DeploymentChoices format carrier commitments uses
 Exit.reject
 Exit.stop
 Expression.boolean value
@@ -22,6 +27,8 @@ Expression.tuple items
 FamilySignature arity bound
 FunctionDecl key statics parameters result guarded statementOnly
 Header vocabulary families interfaces slots packages
+Implementation.named function
+InstanceRecord language deployment naturals verifier
 Interface keys parameters
 InterfaceBound.any
 InterfaceBound.localOnly
@@ -49,6 +56,7 @@ OperationKey.ofKind kind operation
 OperationStatics naturals types
 Package header naturals parameters state uses operations holds
 PackageSignature naturals parameters state provides uses holds
+Pin declarations meaning
 Resolved.mk code naturals families interfaces slots packages
 ResolvedPackage.mk code naturals families interfaces slots packages
 Signature naturals parameters result interface
@@ -78,4 +86,6 @@ TypeClass.any
 TypeClass.coin
 TypeClass.data
 TypeDecl key coin
+UnitName key version
+UnitUse key unit arguments implementations
 Vocabulary types functions operations kinds

@@ -202,18 +202,46 @@ pub trait Canonical: Sized {
     fn write(&self, out: &mut Vec<u8>);
 }
 
+impl<'a> Reader<'a> {
+    /// The bytes after the version.
+    fn stored(bytes: &'a [u8]) -> Result<Self> {
+        let mut from = Self::new(bytes);
+        let version = from.natural()?;
+        if version == BigUint::from(VERSION) {
+            Ok(from)
+        } else {
+            Err(ReadError::Version(version))
+        }
+    }
+
+    /// The value that all the bytes are.
+    fn whole<T: Canonical>(mut self) -> Result<T> {
+        let value = T::read(&mut self)?;
+        if self.left.is_empty() {
+            Ok(value)
+        } else {
+            Err(ReadError::Trailing(self.left.len()))
+        }
+    }
+}
+
 /// The value whose stored bytes these are: the version, the value, and no byte left.
 pub fn decode<T: Canonical>(bytes: &[u8]) -> Result<T> {
-    let mut from = Reader::new(bytes);
-    let version = from.natural()?;
-    if version != BigUint::from(VERSION) {
-        return Err(ReadError::Version(version));
-    }
-    let value = T::read(&mut from)?;
-    if from.left.is_empty() {
-        Ok(value)
+    Reader::stored(bytes)?.whole()
+}
+
+/// The value whose bytes were hashed as these: the version, the byte that says what follows, the
+/// value, and no byte left.
+pub fn decode_part<T: Canonical>(kind: u8, bytes: &[u8]) -> Result<T> {
+    let mut from = Reader::stored(bytes)?;
+    let [found] = from.fixed()?;
+    if found == kind {
+        from.whole()
     } else {
-        Err(ReadError::Trailing(from.left.len()))
+        Err(ReadError::UnknownTag {
+            kind: "item of the kind that is asked for",
+            tag: found.into(),
+        })
     }
 }
 

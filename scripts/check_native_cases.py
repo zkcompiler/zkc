@@ -8,14 +8,15 @@ build: the index of the cases, `erat/cases/sources.txt`, holds the SHA-256 of th
 each module that an answer rests on, of the version of Lean and of each file of cases, and the
 check computes them again.
 
-The modules are those that the reader of code in hand, the digest and the meaning of code reach
-through their imports; the modules that say what a use of a unit is, what a unit of the cases
-declares there and what its functions compute; those that say in which library a scheme is run,
-which gives the meaning of code its formats and its ranks; and those of the tests that choose the
-programs and write the files. The version of Lean counts, since Lean derives the text of a tree
-from the definitions. A program of a scheme is among the cases as bytes that are read and run: what
-Lean says of them does not rest on how the scheme's code is made, so no module that writes it is
-here. Its digest says whether it is the scheme's: the check asks that the verifier and the prover of
+The modules are those that the reader of code in hand, the digests, the closing of a deployment and
+the meaning of code reach through their imports; the modules that say what a use of a unit is, which
+units the library has, what a unit of the cases declares there and what its functions compute; those
+that say in which library a scheme is run, which gives the meaning of code its formats and its
+ranks; and those of the tests that choose the programs and write the files. The version of Lean
+counts, since Lean derives the text of a tree from the definitions. A program of a scheme and what
+its author chooses of a deployment are among the cases as bytes that are read and run: what Lean
+says of them does not rest on how they are made, so no module that writes them is here. The digest
+of a program says whether it is the scheme's: the check asks that the verifier and the prover of
 each scheme are among the cases with the digests that the tests of the scheme pin.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
@@ -49,18 +50,18 @@ CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
 
 # What an answer is computed with, with all that it imports: the reader of code in hand, the
-# digest, and the meaning of code.
-ANSWERS = ("Quod.Codec.Digest", "Demonstrandum.Semantics.Spec.Eval")
-# What a use of a unit is, and what the units of the cases declare and compute, alone. The last is
-# the tests' own unit.
+# digests of a program and of an instance, the closing of a deployment, and the meaning of code.
+ANSWERS = ("Quod.Codec.Instance", "Demonstrandum.Semantics.Spec.Eval")
+# What a use of a unit is, and what the units of the library and of the cases declare and compute,
+# alone. The last is the tests' own unit.
 UNITS = (
-    "Quod.Datum.Selection", "Quod.Datum.Unit", "Quod.Datum.Deployment", "Quod.Codec.Deployment",
-    "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
+    "Quod.Datum.Selection", "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
     "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Arithmetic.Spec.Residues",
-    "QuodLibrary.Catalogue", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
-    "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Opening.Spec",
-    "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Unit",
-    "QuodSchemesTests.OpenedEntry.Catalogue", "DemonstrandumTests.Support.Kinds")
+    "QuodLibrary.Catalogue", "QuodLibrary.Catalogue.Datum", "QuodLibrary.HashTree.Datum",
+    "QuodLibrary.HashTree.Spec", "QuodLibrary.Transport.Datum",
+    "QuodLibrary.Transport.Opening.Spec", "QuodLibrary.Transport.Spec",
+    "QuodLibrary.Transport.Unit", "QuodSchemesTests.OpenedEntry.Catalogue",
+    "DemonstrandumTests.Support.Kinds")
 # What a library of units is, with the meaning that it gives code, and the libraries that the
 # schemes of the cases are run in, alone.
 LIBRARIES = (

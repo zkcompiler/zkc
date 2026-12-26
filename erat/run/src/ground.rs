@@ -181,7 +181,7 @@ impl Ground {
     /// Whether two types are one: where their parts are, and two types of sequences where their
     /// items are one at each position, however they are written. It is not known, and the run is
     /// refused, where the type of an item cannot be computed within the limit.
-    pub(crate) fn same(&self, other: &Self) -> Run<bool> {
+    pub fn same(&self, other: &Self) -> Run<bool> {
         match (self, other) {
             (Self::Bool, Self::Bool) | (Self::Nat, Self::Nat) | (Self::Bytes, Self::Bytes) => {
                 Ok(true)

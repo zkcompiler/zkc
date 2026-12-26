@@ -20,7 +20,7 @@ pub struct System;
 impl Random for System {
     fn fill(&mut self, bytes: &mut [u8]) -> Run<()> {
         let filled = getrandom::fill(bytes);
-        filled.map_err(|_| End::NotRun("the operating system gives no random bytes"))
+        filled.map_err(|_| End::NoSample("the operating system gives no random bytes"))
     }
 }
 
@@ -106,7 +106,7 @@ impl Sample<'_> {
                 return Ok(drawn);
             }
         }
-        Err(End::NotRun("the random bytes give no sample"))
+        Err(End::NoSample("the random bytes give no sample"))
     }
 
     fn refused(&self) -> End {

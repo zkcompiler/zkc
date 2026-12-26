@@ -104,9 +104,16 @@ fn the_hash_is_mgf1_with_sha256() {
 
 #[test]
 fn names_that_are_not_known_are_refused() {
-    let other = key("sha2-256.other");
-    let unknown = hash_named(&other).expect_err("no such hash");
-    assert_eq!(unknown, Refused::Hash(other));
+    for name in [
+        "sha2-256.other",
+        "sha2-256.mgf1x",
+        "sha2-256.mgf",
+        "SHA2-256.MGF1",
+        "",
+    ] {
+        let unknown = hash_named(&key(name)).expect_err("no such hash");
+        assert_eq!(unknown, Refused::Hash(key(name)));
+    }
     for (name, version) in [
         ("transport", 2_u8),
         ("transport", 0),
