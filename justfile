@@ -52,6 +52,16 @@ test-native:
 cases:
     python3 scripts/check_native_cases.py --write
 
+# Run a scheme of a text on a claim and a witness, natively, and say whether its goals are proved.
+[no-exit-message]
+[positional-arguments]
+path *words:
+    @python3 scripts/run_path.py "$@"
+
+# Compare how `just path` ends, on the text of the repeated round and on others.
+test-path:
+    python3 scripts/check_path.py
+
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests

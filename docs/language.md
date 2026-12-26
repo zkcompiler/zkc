@@ -342,6 +342,13 @@ uses need not stand in a line with `use`, which gives a text the names of a unit
 at the version of that line, or it is refused. The key of a use is a name of the deployment alone, and may be the name
 of something else that the text declares.
 
+The reader asks nothing of the units of a deployment together. Closing asks whether they stand together
+([`UnitData.together`](../quod/Quod/Datum/Joined.lean)). Two uses of one unit, at one version or at two, are refused
+where the unit declares under its own name, and stand together where it declares under the keys of its uses, as a tree
+does. The programs of a scheme are generated and checked in what the units of its deployment declare
+([`CheckedScheme.deployed`](../demonstrandum/Demonstrandum/Statement/Published/Scheme.lean)), so where a text is read
+with other declarations than its deployment has, the scheme has no instance.
+
 The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and the
 admission of a scheme whether its coins can be drawn from a slot of the line. Any string is taken as the name of what
 computes a function, by the reader and at the closing. The command `erat` refuses to run a deployment that names a
@@ -434,8 +441,77 @@ An expression gives what literals, the functions in use and the definitions of t
   definition of the text gives, by a loop of no rounds. Its items have one type, so `[[1], [1, 2]]` is refused.
 
 So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. Neither
-has the claim or the witness of a protocol that takes elements of the field. No command reads such an expression: `erat`
-takes a claim and a witness as [canonical bytes](development.md#the-native-side).
+has the claim or the witness of a protocol that takes elements of the field.
+[`just path`](#from-a-text-to-a-verdict-and-its-theorems) reads a claim and a witness as such expressions, and takes the
+[canonical bytes](development.md#the-native-side) of a value that has none, as `erat` does of each.
+
+## From a text to a verdict and its theorems
+
+`just path` runs a scheme of a text on a claim and a witness, and says which goals of the scheme are proved. Its words
+are the file, the scheme, the static naturals as a text has them, with a comma between two (`-` where there is none),
+the claim and the witness:
+
+```sh
+just path schemes/QuodSchemes/RepeatedRound/repeated_round.quod Rounds 2,255 true '"\xc8\x01"'
+```
+
+The text is read as `just data` reads it. The deployment that it chooses is closed at the library, and the verifier and
+the prover are generated from the scheme at the naturals. The command prints the digests of the instance and of the
+prover. The native tool `erat` makes a proof and verifies it, from the bytes of these programs. The verifier is run in
+Lean on the same claim and the same proof, and the two verdicts are compared. Then each goal of the scheme stands beside
+the name of the theorem that publishes it, which is that it states `GoalPublished` of it.
+
+The claim and the witness are [values beside the text](#a-value-beside-a-text). Where no expression gives a value, as
+is so of an index, of an element of the field and of what holds one, it is written as its canonical bytes, an expression
+of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with no words says how a value of
+each type is written. The words of a command can be read by others on the same computer, so the witness is to be no
+secret.
+
+| The code of the exit | Where |
+|---|---|
+| 0, proved | both verdicts accept the proof, and for every goal that the text states of the scheme a theorem without a premise publishes it of this instance |
+| 1, incomplete | both verdicts accept the proof, and no theorem without a premise publishes some goal, as at another count of rounds or with a smaller bound, or the scheme states no goal |
+| 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, or their types and that of the transcript are too large |
+| 3, failed | anything else: a build that fails, the native tool gives no proof that it accepts where the relation holds, or the two verdicts differ, and then both are said |
+
+The output has a line that begins with `proved:` or with `incomplete:` where the code is 0 or 1. Where it is 2 or 3 the
+errors say why. Where the command does not start, `just` ends with a code of its own, which is 1 where it finds no
+`bash`. So take a scheme as incomplete where the line `incomplete:` says so.
+
+**Which theorem is taken.** The library's theorems that state `GoalPublished`, have no premise and speak of no variable
+are read from Lean, with their proofs. One publishes a goal of the scheme where its instance, its relation and its goal
+with the bound are equal as data to those of the text, and for completeness its prover too (`published_of_proved`, in
+`QuodSchemesTests.Support.Path`). Soundness holds whatever the prover is. A text with a smaller bound, with another
+relation or with another prover can have the same instance: where a goal has no theorem, the command names the one that
+is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the
+repeated round and of the equal ratio over the line the kernel makes it, in the module `Path` of their tests.
+
+**Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
+that says it through a definition. So where a goal is incomplete, this list has no theorem for it, and no more is said.
+Nor is one found that has a premise, as a theorem at every count of rounds has on the static naturals. So the goals of
+the repeated round are proved at the naturals of the released scheme and are incomplete at others, also where the
+premises hold. To have them found at other naturals, state the theorem there, as `sound_bytes_goal` in
+[`QuodSchemes/RepeatedRound/Published.lean`](../schemes/QuodSchemes/RepeatedRound/Published.lean) does.
+
+**How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
+together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
+one is refused before anything is made for its rounds. How long a run takes is not bounded, and grows with the rounds.
+
+**What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms they rest on,
+and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask whether the kernel checked them,
+and a source of Lean can add a theorem with no such check. `just check` refuses the ways to do this that a reading of
+the sources finds, and `just check-sandbox` has the kernel check every declaration again. So "proved" rests on these two
+as well, in the tree that the command runs in, and it runs neither.
+
+**What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
+no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The
+theorems are about the instance, and none is about the claim that is run. In them the hash of the line is a random
+function, and a player is bounded by its queries and not by its time. The digest stands for the instance as far as
+SHA-256 has no collision. The verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`).
+That the native tool gives the same at every claim and proof is not proved.
+
+The command runs a scheme over a line that uses the transport of the library at slots of some bytes, with no commitment.
+It refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
 
 ## What has no form in a text
 
