@@ -319,6 +319,32 @@ theorem undeclared_of_usingAll {units : List TextUnit} {records : List UnitRecor
     obtain ⟨next, first, accepted⟩ := of_bind accepted
     exact undeclared_of_usingAll (undeclared_of_using empty first) accepted
 
+/-- One more line with `use` adds its unit, by its name and at its version. -/
+theorem units_of_using {units : List TextUnit} {environment made : Environment} {item : UseItem}
+    (accepted : environment.using units item = .ok made) :
+    made.units = environment.units ++ [⟨item.name.key, item.version⟩] := by
+  obtain ⟨unit, found, accepted⟩ := of_bind accepted
+  dsimp only at accepted
+  split at accepted
+  · nomatch accepted
+  split at accepted
+  · nomatch accepted
+  split at accepted
+  · nomatch accepted
+  obtain ⟨meanings, -, accepted⟩ := of_bind accepted
+  cases accepted
+  rw [(find_of_givenUnder found).1]
+
+/-- The units in use are those of the lines with `use`, in their order. -/
+theorem units_of_usingAll {units : List TextUnit} : ∀ {uses : List UseItem}
+    {environment made : Environment}, Environment.usingAll units environment uses = .ok made →
+    made.units = environment.units ++ uses.map fun item => ⟨item.name.key, item.version⟩
+  | [], _, _, accepted => by cases accepted; rw [List.map_nil, List.append_nil]
+  | _ :: _, _, _, accepted => by
+    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    rw [units_of_usingAll accepted, units_of_using first, List.append_assoc, List.map_cons,
+      List.singleton_append]
+
 /-- Whether everything that a text gives is checked, in the vocabulary of the text and at the
 records of the units that a deployment can use. -/
 structure Module.Checked (records : List UnitRecord) (made : Module) : Prop where
@@ -363,7 +389,9 @@ text uses:
   names (`SchemeDefinition.Of`). Its deployment has the keys of its uses in order, has each unit in
   the part that its record says, and gives it as many numbers as the record names and an
   implementation of each function that the unit leaves open, or of none; a commitment has the key of
-  a kind of the vocabulary. No two goals are of one property, and a bound is over the static
+  a kind of the vocabulary. A unit of the deployment whose name is that of a unit in use has the
+  version of that one. The units in use are those of the lines with `use`
+  (`uses_of_elaborateWith`). No two goals are of one property, and a bound is over the static
   naturals and the classes of queries that the deployment counts (`Bound`).
 
 It says nothing of a definition that is `= given` but that nothing is linked with it, nothing of
@@ -373,6 +401,19 @@ theorem checked_of_elaborateWith {units : List TextUnit} {text : List Nat}
     (accepted : elaborateWith units text records = .ok made) : made.Checked records := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   exact checked_of_elaborateFile accepted
+
+/-- **The units that an accepted text uses are those of its lines with `use`**, in their order, each
+by its name and at its version. -/
+theorem uses_of_elaborateWith {units : List TextUnit} {text : List Nat}
+    {records : List UnitRecord} {made : Module}
+    (accepted : elaborateWith units text records = .ok made) :
+    ∃ file, parse text = .ok file ∧
+      made.uses = file.uses.map fun item => ⟨item.name.key, item.version⟩ := by
+  obtain ⟨file, tree, accepted⟩ := of_bind accepted
+  obtain ⟨around, used, accepted⟩ := of_bind accepted
+  obtain ⟨environment, -, accepted⟩ := of_bind accepted
+  cases accepted
+  exact ⟨file, tree, units_of_usingAll used⟩
 
 /-! ## The schemes are those that the text says -/
 

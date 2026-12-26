@@ -210,9 +210,13 @@ example : refusedAt .text 1 2 .opening (tokensOf (characters% "f(a, g(b\nc")) = 
 #guard (Refusal.mk ⟨3, 7⟩ .leadingZero).shown =
   "3:7: text: a number is written without a zero in front"
 
--- A name that is not declared is shown, and so are two versions.
-#guard (Refusal.mk ⟨2, 5⟩ (.check (.undeclared key% "a.b" "function"))).shown =
-  "2:5: code: the check of the code refuses this: not declared, `a::b` (function)"
+-- What is not declared is shown, by its sort and its name, and so are two versions.
+#guard [Mention.function key% "a.b", .type key% "field", .kind key% "tree",
+    .operation (.declared key% "draw"), .operation (.ofKind key% "tree" .query)].map (fun mention =>
+      (Refusal.mk ⟨2, 5⟩ (.check (.undeclared mention "slot"))).shown) =
+  ["the function `a::b`", "the type `field`", "the kind `tree`", "the operation `draw`",
+    "the kind `tree`"].map (fun said =>
+      s!"2:5: code: the check of the code refuses this: not declared, {said} (slot)")
 #guard (Refusal.mk ⟨2, 5⟩ (.twoVersions key% "tree" 1 2)).shown =
   "2:5: scheme: the text uses `tree` at version 1, and its deployment at version 2"
 

@@ -126,8 +126,9 @@ and in a package also of the operations that it provides and of the kinds that i
 operation is declared everywhere, and the operations of a kind are declared with the kind. In the
 same way it declares every primitive type and every kind that a written type names, the function
 that reads a kind, and every function and operation that a body uses. The
-[check](../quod/Quod/Datum/Check/Code.lean) refuses the first of them without a declaration by its
-key, or by the key of its kind, and says which place names it: `.undeclared key% "draw" "slot"`.
+[check](../quod/Quod/Datum/Check/Code.lean) names one that has no declaration, as what it is, and
+the place that has it: `.undeclared (.kind key% "codeword") "slot"`. An operation of a kind is named
+as its kind. Where several have none, it is the first in the order in which the check reads.
 
 So code that performs nothing itself, and calls a helper that asks a hash, declares the hash. The
 least vocabulary of an item (`Def.least`) has what the interfaces list. An item that passes its

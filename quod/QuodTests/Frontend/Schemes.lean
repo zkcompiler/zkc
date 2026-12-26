@@ -500,16 +500,22 @@ theorem transport_fits {units : List TextUnit} {text : List Nat} {made : Module}
     .transport use (by simp [DeploymentChoices.parts, line, Carrier.transport?])
   exact ⟨record, fits.found, fits.part, fits.arguments⟩
 
-/-- `checked_of_elaborateWith` read at one version: where an accepted text uses the tree, and a
-commitment of its deployment is under the tree, the two are of one version. -/
+/-- `checked_of_elaborateWith` and `uses_of_elaborateWith` read at one version: a commitment of the
+deployment under the tree is at the version of each line of the text that uses the tree. -/
 theorem tree_version {units : List TextUnit} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
-    (found : scheme ∈ made.schemes) {use : UnitUse} {version : Nat}
-    (used : use ∈ scheme.deployment.commitments) (named : use.unit.key = key% "tree")
-    (line : ⟨key% "tree", version⟩ ∈ made.uses) : use.unit.version = version := by
+    (found : scheme ∈ made.schemes) {use : UnitUse}
+    (used : use ∈ scheme.deployment.commitments) (named : use.unit.key = key% "tree") :
+    ∃ file, parse text = .ok file ∧
+      ∀ line ∈ file.uses, line.name.key = key% "tree" → use.unit.version = line.version := by
   obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
     .commitment use (by simp [DeploymentChoices.parts, used])
-  rw [← fits.version _ line named.symm]
+  obtain ⟨file, tree, uses⟩ := uses_of_elaborateWith accepted
+  refine ⟨file, tree, fun line inside tree => ?_⟩
+  have used : ⟨line.name.key, line.version⟩ ∈ made.uses := by
+    rw [uses]
+    exact List.mem_map.mpr ⟨line, inside, rfl⟩
+  rw [← fits.version _ used (tree.trans named.symm)]
 
 /-- Where a scheme that a text says deploys the tree with two numbers and one name, a line of the
 text says the first number as `digest`, the second as `slot` and the name as `hash`. -/

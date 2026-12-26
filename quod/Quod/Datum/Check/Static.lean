@@ -5,9 +5,10 @@ public import Quod.Datum.Mention
 /-!
 # Why a datum is refused, and static arguments at a use
 
-What is mentioned with no declaration in scope is refused by its key, wherever it stands
+What is mentioned with no declaration in scope is refused as what it is, wherever it stands
 (`Vocabulary.refusal`): a primitive type or a kind in a written type, an operation or a kind in an
-interface, a function that reads a kind.
+interface, a function that reads a kind. The refusal has the mention, which is the key and the sort
+of the declaration that is missing, and the place that has it.
 
 Ordinary calls and the reader of a message kind use the same scope, arity and class
 checks. A reader has only the kind's parameters in scope.
@@ -21,9 +22,9 @@ namespace Quod.Datum
 inductive CheckError where
   | scope (what : String)
   | type (what : String)
-  /-- A key has no declaration in scope where it stands: in code, in a written type, or listed in an
-  interface. -/
-  | undeclared (key : Key) (place : String)
+  /-- What is mentioned has no declaration in scope where it stands: in code, in a written type, or
+  listed in an interface. -/
+  | undeclared (mention : Mention) (place : String)
   | order (what : String)
   /-- A role may not do this here. -/
   | role (what : String)
@@ -67,11 +68,6 @@ def OperationKey.kind? : OperationKey → Option Key
   | .ofKind kind _ => some kind
   | .declared _ => none
 
-/-- The key under which a vocabulary declares an operation: its own, or that of its kind. -/
-def OperationKey.declaration : OperationKey → Key
-  | .declared key => key
-  | .ofKind kind _ => kind
-
 /-! ## What is not declared -/
 
 /-- Whether what is mentioned is in scope of an item with this vocabulary: the vocabulary or the
@@ -84,17 +80,12 @@ def Vocabulary.declaresMention (vocabulary : Vocabulary) : Mention → Bool
   | .operation (.ofKind _ _) => false
   | .kind key => (vocabulary.kind? key).isSome
 
-/-- The key under which a vocabulary declares what is mentioned. -/
-def Mention.key : Mention → Key
-  | .type key | .function key | .kind key => key
-  | .operation key => key.declaration
-
 /-- Why something is refused that mentions these declarations: the first of them that is not in
-scope, by its key and with the place that mentions it, or `otherwise` where each is in scope. -/
+scope, with the place that mentions it, or `otherwise` where each is in scope. -/
 def Vocabulary.refusal (vocabulary : Vocabulary) (mentions : List Mention) (place : String)
     (otherwise : CheckError := .scope place) : CheckError :=
   match mentions.find? fun mention => !vocabulary.declaresMention mention with
-  | some mention => .undeclared mention.key place
+  | some mention => .undeclared mention place
   | .none => otherwise
 
 /-! ## A place -/

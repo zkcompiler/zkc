@@ -113,7 +113,7 @@ def Place.checkExpression (place : Place) (indices : Nat) (context : List Ty) (t
     Expression → Except CheckError Unit
   | .function key statics arguments =>
     match place.vocabulary.functionInScope? key with
-    | none => .error (.undeclared key "function")
+    | none => .error (.undeclared (.function key) "expression")
     | some declaration =>
       firstRefused ([(place.statement || !declaration.statementOnly, .role "statement only")] ++
         place.staticRules indices declaration.statics statics ++
@@ -298,7 +298,7 @@ def Place.checkStatement (place : Place) (allowed : Interface) (indices : Nat)
          (signature.interface.inside allowed, .role "interface")])
   | .op type key statics arguments =>
     match place.vocabulary.operationInScope? key with
-    | none => .error (.undeclared key.declaration "operation")
+    | none => .error (.undeclared key.mention "statement")
     | some declaration =>
       firstRefused ([(allowed.keys.contains key, .role "operation")] ++
         place.staticRules indices declaration.statics.signature statics ++
@@ -531,7 +531,7 @@ package does not hold the operation's kind. -/
 def Package.checkOperation (package : Package) (statement : Bool)
     (entry : OperationKey × Body) : Except CheckError Unit :=
   match package.vocabulary.operationInScope? entry.1 with
-  | none => .error (.undeclared entry.1.declaration "operation")
+  | none => .error (.undeclared entry.1.mention "operations")
   | some declaration => do
     let shape := package.shape declaration
     let result ← (package.place declaration statement).checkBody package.uses 0
@@ -543,7 +543,7 @@ vocabulary declares the kind, the type is written over the package's static para
 the kind's, and it is data at their classes, so that no handle is kept in the value. -/
 def Package.heldScoped (package : Package) (entry : Key × Ty) : List (Bool × CheckError) :=
   match package.vocabulary.kind? entry.1 with
-  | none => [(false, .undeclared entry.1 "held")]
+  | none => [(false, .undeclared (.kind entry.1) "held")]
   | some kind =>
     let families := package.families ++ kind.statics.signature.families
     [(package.vocabulary.forms (package.naturals + kind.statics.naturals) families 0 entry.2,

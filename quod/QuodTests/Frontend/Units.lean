@@ -328,10 +328,11 @@ use ¶lent 1") := by kernel_rfl
 
 -- A unit declares the types that its functions name, whatever a unit before it declares. The
 -- refusal names the type.
-example : refused .code (.check (.undeclared key% "group" "function"))
+example : refused .code (.check (.undeclared (.type key% "group") "function"))
     (characters% "use ¶open 1") := by kernel_rfl
 
-example : refused .code (.check (.undeclared key% "group" "function")) (characters% "use group 2
+example : refused .code (.check (.undeclared (.type key% "group") "function"))
+    (characters% "use group 2
 use ¶open 1") := by kernel_rfl
 
 /-- Whether a unit that declares and owns these is refused, for what it owns under a key. -/

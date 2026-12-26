@@ -350,11 +350,19 @@ def Noun.shown : Noun → String
   | .carrier => "carrier of a proof (`transcript`, `channel` or `line`)"
   | .queries => "class of queries"
 
+/-- What is mentioned, in words: the sort of its declaration and its key. An operation of a kind is
+mentioned as its kind. -/
+def mentionShown : Mention → String
+  | .type key => s!"the type {written key}"
+  | .function key => s!"the function {written key}"
+  | .operation (.declared key) => s!"the operation {written key}"
+  | .kind key | .operation (.ofKind key _) => s!"the kind {written key}"
+
 /-- What the check of the datum says. -/
 def checkShown : CheckError → String
   | .scope what => s!"out of scope, {what}"
   | .type what => s!"another type, {what}"
-  | .undeclared key place => s!"not declared, {written key} ({place})"
+  | .undeclared mention place => s!"not declared, {mentionShown mention} ({place})"
   | .order what => s!"out of order, {what}"
   | .role what => s!"not for this role, {what}"
   | .core key => s!"declared by the language, {written key}"

@@ -202,7 +202,7 @@ example : quiet.vocabulary.holds read.least.vocabulary = true :=
 least vocabulary is another. -/
 def silent : Def := { asksNothing with vocabulary := { wide with operations := [] } }
 
-example : silent.check = .error (.undeclared key% "ask" "signature") ∧
+example : silent.check = .error (.undeclared (.operation ask.key) "signature") ∧
     silent.least ≠ asksNothing.least := by decide +kernel
 
 /-- Two headers that declare one key in two ways: the check passes both, no vocabulary holds both,
@@ -235,8 +235,9 @@ definition, with its least vocabulary too. -/
 def undeclared : Def := { read with vocabulary := { wide with operations := [], kinds := [] } }
 
 example : undeclared.vocabulary.check = .ok () ∧
-    undeclared.check = .error (.undeclared word.key "signature") ∧
-    undeclared.least.check = .error (.undeclared word.key "signature") := by decide +kernel
+    undeclared.check = .error (.undeclared (.kind word.key) "signature") ∧
+    undeclared.least.check = .error (.undeclared (.kind word.key) "signature") := by
+  decide +kernel
 
 /-- **With which vocabularies the check passes a definition, by the law**: with one that declares
 what the definition mentions, though it is not the least; and with none that leaves out something
@@ -257,7 +258,7 @@ example : undeclared.check ≠ .ok () := fun passes =>
 operation where no kind of words is declared. With the least vocabulary the definition passes. -/
 def spoiled : Def := { same with vocabulary := { wide with kinds := [] } }
 
-example : spoiled.check = .error (.undeclared word.key "operation") ∧
+example : spoiled.check = .error (.undeclared (.kind word.key) "operation") ∧
     spoiled.least.check = .ok () := by decide +kernel
 
 /-! ## Packages and code in hand -/
@@ -322,7 +323,7 @@ example : colours.holds choosing.least.vocabulary = true ∧
     (by decide +kernel) (by decide +kernel), by decide +kernel⟩
 
 example : ({ choosing with vocabulary := { colours with operations := [] } } : Package).check =
-    .error (.undeclared choose.key.declaration "signature") := by decide +kernel
+    .error (.undeclared choose.key.mention "signature") := by decide +kernel
 example : ({ choosing with vocabulary := { colours with operations := [] } } : Package).check ≠
     .ok () := fun passes =>
   absurd ((Package.check_iff (package := choosing) (statement := false) (by decide +kernel)

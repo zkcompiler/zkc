@@ -7,9 +7,9 @@ public import Quod.Description.Description
 # What a description mentions
 
 A description mentions what its header, its signature, the signatures of the protocols that it calls
-and its steps write by key, as a definition does (`Quod.Datum.Mention`). Typing names the first
-mention that is not declared, and the least vocabulary of a description is computed from what it
-mentions (`Quod.Description.Least`).
+and its steps write by key, as a definition does (`Quod.Datum.Mention`). Typing asks that each is
+declared, and the least vocabulary of a description is computed from what it mentions
+(`Quod.Description.Least`).
 -/
 
 namespace Quod.Datum

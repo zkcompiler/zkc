@@ -175,17 +175,20 @@ example : [TypeClass.data, .any].map (fun bound =>
       List.replicate 3 true ++ false :: List.replicate 4 true] := by decide +kernel
 
 -- The kind that is held is declared, and what is held of it is written in scope, with sizes in
--- scope and types that the vocabulary declares, though no body gives a value of the type.
+-- scope, and with types and kinds that the vocabulary declares, though no body gives a value of the
+-- type.
 example : [.bool, .bounded (.parameter 99), .sequence .bool (.index 7),
-      .primitive key% "no.such.type"].map (fun held => (holding [(flag.key, held)]
+      .primitive key% "no.such.type", .handle key% "no.such.kind" [] []].map
+      (fun held => (holding [(flag.key, held)]
         [(flagQuery, .mk [.compute .bool (.boolean true),
           .compute (.tuple [.nat, .bool]) (.tuple [3, 0])] 0)]).check) =
     [.ok (), .error (.scope "held"), .error (.scope "held"),
-      .error (.undeclared key% "no.such.type" "held")] := by
+      .error (.undeclared (.type key% "no.such.type") "held"),
+      .error (.undeclared (.kind key% "no.such.kind") "held")] := by
   decide +kernel
 example : (holding [(key% "none", .bool)] []).heldRules.map (·.2) =
     [.order "holds", .role "queried", .role "taken", .role "held",
-      .undeclared key% "none" "held"] := by
+      .undeclared (.kind key% "none") "held"] := by
   decide +kernel
 
 /-- A package that holds a flag and answers its query alone, over a vocabulary. -/
@@ -193,18 +196,18 @@ def holdsFlag (vocabulary : Vocabulary) : Package :=
   { holding [(flag.key, .bool)] [(flagQuery, answerBody)] with vocabulary }
 
 example : ((holdsFlag vocabulary).check, (holdsFlag { vocabulary with kinds := [mark] }).check) =
-    (.ok (), .error (.undeclared flag.key "signature")) := by decide +kernel
+    (.ok (), .error (.undeclared (.kind flag.key) "signature")) := by decide +kernel
 
 /-- An operation and a kind of a key that the vocabulary does not declare. -/
 def misspelt : Key := key% "falg"
 
--- A package is refused for such a key before the rules of what is held, by the key: where a body
--- answers an operation of it, and where a kind of it is held.
+-- A package is refused for such a key before the rules of what is held: for the operation, where a
+-- body answers one of this key, and for the kind, where one is held.
 example : [holding [(flag.key, .bool)] [(flagQuery, answerBody), (.declared misspelt, sendBody)],
       holding [(misspelt, .bool)] [(flagQuery, answerBody)]].map (fun package =>
         (package.check, (firstRefused package.heldRules))) =
-    [(.error (.undeclared misspelt "signature"), .error (.role "taken")),
-      (.error (.undeclared misspelt "signature"), .error (.role "queried"))] := by
+    [(.error (.undeclared (.operation (.declared misspelt)) "signature"), .error (.role "taken")),
+      (.error (.undeclared (.kind misspelt) "signature"), .error (.role "queried"))] := by
   decide +kernel
 
 /-- A kind with a natural and a type parameter of a class: a sequence, read whole. -/

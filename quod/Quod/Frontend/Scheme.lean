@@ -18,11 +18,10 @@ beside the text: the settings, which are numbers, and what the unit leaves open,
 an implementation answers. A text says each by its name, in the order of the record, and it says all
 implementations of a use or none. What a use is in the deployment is the part of its unit, which the
 record has: the transport of a line, a commitment, or a unit of the protocol. A commitment is used
-under the key of the kind that it serves, which a unit of the text declares. A unit that the text
-uses stands in the deployment at the version of its line with `use`: the declarations that the
-protocol is written over and the code that serves them are of one version. A text has no form for
-the capacity of a block of coins, which closing a deployment is given, nor for a pin and a digest,
-which are computed.
+under the key of the kind that it serves, which a unit of the text declares. A unit that a line with
+`use` names stands in the deployment at the version of that line. This compares names and versions
+alone, and says nothing of a unit that no such line names. A text has no form for the capacity of a
+block of coins, which closing a deployment is given, nor for a pin and a digest, which are computed.
 
 **A goal** is a property and a bound of what a player gains. A bound is an expression over the
 static naturals, over classes of queries, `line::queries` for the class `queries` of the use `line`,

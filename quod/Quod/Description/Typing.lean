@@ -138,6 +138,8 @@ def invoke (d : Description) (indices : Nat) (context : List Bound)
     results.length == players.length) (.scope "called description")
   let records ← players.mapM (record d)
   firstRefused (d.place.naturalRules indices callee.naturals naturals)
+  demand ((output :: transcript :: results).all (d.place.scopes indices))
+    (d.vocabulary.refusal (Ty.mentionsAll (output :: transcript :: results)) "type")
   let inst := Ty.instantiate naturals []
   demand (heldBy context .everyone claim) unavailable
   demand (matchesAt context .everyone claim (inst callee.claim)) (.type "arguments")
@@ -146,8 +148,6 @@ def invoke (d : Description) (indices : Nat) (context : List Bound)
     matchesAt context (.roles [player]) witness (inst role.witness) &&
       result == inst role.result) (.type "arguments")
   demand (output == inst callee.output && transcript == inst callee.transcript) (.type "result")
-  demand ((output :: transcript :: results).all (d.place.scopes indices))
-    (d.vocabulary.refusal (Ty.mentionsAll (output :: transcript :: results)) "type")
   demand ((roles.zip records).all fun ((player, formal), actual) =>
     permits players player actual formal) (.role "interface")
   demand (callee.decisionInterface.inside d.signature.decisionInterface) (.role "interface")

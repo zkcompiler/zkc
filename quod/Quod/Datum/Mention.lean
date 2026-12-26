@@ -10,9 +10,9 @@ written type, a function, an operation or a kind in an expression or a statement
 operations and kinds that an interface or the signature of a package lists. What an instance
 supplies is not the item's: a type that fills a family is judged in the vocabulary of the use.
 
-The check asks that what is mentioned is declared, and names the first mention that is not
-(`Quod.Datum.Vocabulary.refusal`). The least vocabulary of an item is computed from what it mentions
-(`Quod.Datum.Least`).
+The check asks that what is mentioned is declared. Where something is not, it names one such mention
+and the place that has it (`Quod.Datum.Vocabulary.refusal`), in the order in which it reads the
+places. The least vocabulary of an item is computed from what it mentions (`Quod.Datum.Least`).
 -/
 
 namespace Quod.Datum
