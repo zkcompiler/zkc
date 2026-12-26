@@ -21,7 +21,7 @@ lacks it and has the others:
   verifier or of the catalogue, a transcript or a channel, and a verifier that is no line;
 - a deployment that the catalogue means nothing by, since two services of it answer one operation;
 - a verifier that is no program of the model: unchecked, at another number of naturals than it
-  takes, or of other types;
+  takes, of other types, or one that draws a coin in public;
 - a verifier of which a run stops;
 - a prover that asks what nothing answers, that may say something to a verifier or draw its coin, or
   that takes a witness of another type;
@@ -334,6 +334,14 @@ def answering : Resolved := deciding .bool []
 example : assembly.model.runsCode false [2, 255] answering = true ∧
     parametersAt answering [2, 255] = [.bytes, .bool, .bytes] := by decide +kernel
 example : NoProgram [2, 255] answering .bool := fun program => nomatch program.2.2.2
+
+/-- The line around a decision that draws a coin in public. It does not run alone, and it is no
+checked code either: the line leaves no operation of an interaction to its two programs. -/
+def tossing : Resolved := deciding Core.unit [Core.coin.key]
+  (.op .bool Core.coin.key ⟨[], [.bool]⟩ [] :: accept)
+
+example : shaped [2, 255] tossing = true ∧ tossing.checked vocabulary = false := by decide +kernel
+example : NoProgram [2, 255] tossing .bool := fun program => nomatch program.2.1
 
 /-! ## A verifier that stops -/
 
