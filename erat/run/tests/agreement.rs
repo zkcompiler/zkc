@@ -1,8 +1,8 @@
 //! The interpreter against Lean's on the same runs. The world gives the answers of the case.
 
 use erat_cases::file;
-use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, told};
-use erat_code::{Canonical, Resolved, decode};
+use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, key, told};
+use erat_code::{Canonical, Digest, Resolved, decode};
 use erat_run::{
     End, LIBRARY, Limit, Operation, Part, Program, Refused, Run, Unit, Units, Value, World,
 };
@@ -32,10 +32,11 @@ impl World for Told<'_> {
 /// Do something with each program of a file of cases and each of its runs.
 fn each_run(file: &str, mut each: impl FnMut(&Program<'_>, &RunCase)) {
     for deployment in deployments(file) {
-        let used = |one: &UseLine| one.supplied(&deployment.capacity);
-        let uses = deployment.uses.iter().map(used).collect();
-        let units =
-            Units::new(uses).unwrap_or_else(|why| panic!("{}: refused: {why}", deployment.name));
+        let uses = deployment.uses.iter().map(UseLine::supplied);
+        let units = uses
+            .collect::<Result<_, _>>()
+            .and_then(Units::new)
+            .unwrap_or_else(|why| panic!("{}: refused: {why}", deployment.name));
         for program in &deployment.programs {
             let code: Resolved = decode(&program.bytes).expect("a program of the cases");
             let ours = Program::new(&code, &units)
@@ -104,8 +105,9 @@ fn a_run_ends_as_in_lean_at_each_limit_or_is_refused() {
     assert!(refused > 0, "no run is refused");
 }
 
-/// The units here whose meaning is known are those of Lean's library, each with the part, the
-/// number of functions that it leaves open and the meaning that its record has there.
+/// The units that are computed here are those of Lean's library that declare a function or a
+/// primitive type, each with the part and the meaning that its record has there. Each unit of the
+/// library is used in the runs, which say what it declares.
 #[test]
 fn the_units_have_the_records_of_lean() {
     let line = |unit: &&Unit| {
@@ -114,41 +116,27 @@ fn the_units_have_the_records_of_lean() {
             Part::Commitment => "commitment",
             Part::Protocol => "protocol",
         };
-        let (name, version, opens) = (unit.name, unit.version, unit.opens);
-        let meaning = unit.meaning?;
-        Some(format!("unit {name} {version} {part} {opens} {meaning}"))
+        let meaning = unit.meaning.expect("the digest of a meaning");
+        format!("unit {} {} {part} {meaning}", unit.name, unit.version)
     };
-    let ours: BTreeSet<String> = LIBRARY.iter().filter_map(line).collect();
-    let leans: BTreeSet<String> = file("units.txt").lines().map(String::from).collect();
-    assert_eq!(
-        ours, leans,
-        "a unit has another meaning, or a record that is not here"
-    );
-}
+    let ours: BTreeSet<String> = LIBRARY.iter().map(line).collect();
 
-/// A unit of the library declares at a use what Lean's record of the unit does.
-#[test]
-fn the_units_declare_what_they_do_in_lean() {
-    let mut compared = vec![];
-    for deployment in FILES.into_iter().flat_map(deployments) {
-        for one in &deployment.uses {
-            if !["tests", "hashes"].contains(&one.unit.as_str()) {
-                let ours = one.supplied(&deployment.capacity);
-                assert_eq!(ours.declared.name, one.under, "{}", one.unit);
-                let declared = &ours.declared.vocabulary;
-                assert_eq!(*declared, one.declared, "{}", one.unit);
-                let named = ours.declared.primitives.iter().map(|ty| &ty.key);
-                assert!(named.eq(declared.types.iter().map(|ty| &ty.key)));
-                for function in &declared.functions {
-                    let found = (ours.unit.function)(&function.key.0.0);
-                    assert!(found.is_some(), "{}: no {:?}", one.unit, function.key);
-                }
-                compared.push(one.unit.clone());
-            }
-        }
-    }
-    compared.sort();
-    compared.dedup();
-    let library: Vec<_> = erat_run::LIBRARY.iter().map(|unit| unit.name).collect();
-    assert_eq!(compared, library, "the units of the library in the cases");
+    let deployments = FILES.into_iter().flat_map(deployments);
+    let uses: Vec<UseLine> = deployments.flat_map(|one| one.uses).collect();
+    let needs_a_row = |line: &&str| {
+        let [_, name, version, _, _] = line.split(' ').collect::<Vec<_>>()[..] else {
+            panic!("not a unit: {line}");
+        };
+        let is_used = |one: &&UseLine| one.unit == key(name) && one.version.to_string() == version;
+        let used: Vec<_> = uses.iter().filter(is_used).collect();
+        assert!(!used.is_empty(), "{line}: used in no run");
+        let own = |one: &&UseLine| one.declared.types.len() + one.declared.functions.len();
+        used.iter().any(|one| own(one) > 0)
+    };
+    // The hash tree declares operations alone, so a library that has it asks for no row.
+    let tree = format!("unit tree 1 commitment {}", Digest([0; 32]));
+    let units = file("units.txt");
+    let leans = units.lines().chain([&*tree]).filter(needs_a_row);
+    let leans: BTreeSet<String> = leans.map(String::from).collect();
+    assert_eq!(ours, leans, "a unit is another than its record");
 }

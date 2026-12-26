@@ -7,12 +7,11 @@ use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex
 use erat_cases::{declared, file};
 use erat_code::{OperationDecl, Resolved, decode};
 use erat_run::{End, Operation, Refused, Run, Value};
-use num_bigint::BigUint;
 
-fn use_of(line: &UseLine, capacity: &BigUint) -> Use {
+fn use_of(line: &UseLine) -> Use {
     let hash = line.hash.as_ref();
     Use {
-        unit: line.supplied(capacity),
+        unit: line.supplied().expect("a use of a known unit"),
         hash: hash.map(|name| hash_named(name).expect("a known hash")),
     }
 }
@@ -56,7 +55,7 @@ impl erat_run::World for Checked<'_> {
 fn agrees(file: &str) -> usize {
     let mut hashes = 0;
     for case in deployments(file) {
-        let uses = case.uses.iter().map(|line| use_of(line, &case.capacity));
+        let uses = case.uses.iter().map(use_of);
         let deployment = Deployment::new(uses.collect())
             .unwrap_or_else(|why| panic!("{}: refused: {why}", case.name));
         for program in &case.programs {

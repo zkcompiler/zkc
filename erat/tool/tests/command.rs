@@ -40,8 +40,9 @@ fn over_a_field() -> Instance {
 const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 
 /// What is said of a release that is whole.
-const WHOLE: &str = "whole\nnot checked: that the programs are well typed, and that a verifier \
-                     hashes the purpose of its line";
+const WHOLE: &str = "whole\nnot checked: that the programs are well typed, that a verifier hashes \
+                     the purpose of its line, and that Lean's library has the units, with what \
+                     they declare";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
 /// is the one that Lean has, but where the prover samples. A proof that the verifier rejects is not
@@ -220,7 +221,9 @@ fn the_commands_are_told() {
         "Not all that a theorem asks of a verifier is asked here",
         "its program is well typed",
         "that the deployment carries it",
-        "is run, and may accept anything",
+        "that Lean's library has the units of the deployment",
+        "with what the release says that they\ndeclare",
+        "One that Lean refuses is run, and may accept anything",
     ] {
         assert!(said.contains(told), "{said}");
     }
@@ -330,9 +333,12 @@ fn a_release_is_checked_whole() {
         refused(&without(place, &line[1..]), &theorems, &what);
     }
 
-    // An item that nothing leads to: one more, and those of the prover where no theorem names it.
+    // An item that nothing leads to: one more, as a definition or as what a unit declares, and
+    // those of the prover where no theorem names it.
     let unused = "no theorem of the release leads to 0x";
-    refused(&format!("{items}0000\n"), &theorems, unused);
+    for more in ["0000", "00050000000000000000"] {
+        refused(&format!("{items}{more}\n"), &theorems, unused);
+    }
     let mut sound = theorems.lines().filter(|line| line.starts_with("sound"));
     let sound = sound.next().expect("a theorem");
     refused(&items, sound, unused);
@@ -485,10 +491,11 @@ fn an_instance_is_shown() {
             .filter(|line| line.contains(digest))
             .collect();
         assert_eq!(named.len(), 2, "the theorems of the instance");
+        let coins = "coins 1, not compared with what the units declare, nor are their arguments";
         let lines = [
             &[&*first, "language 0", "format 0", &line],
             uses,
-            &["coins 1", naturals, verifier.expect("a verifier"), claim],
+            &[coins, naturals, verifier.expect("a verifier"), claim],
             &[NAMED],
             &named,
         ];

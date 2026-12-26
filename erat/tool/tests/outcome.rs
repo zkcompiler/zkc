@@ -97,7 +97,7 @@ fn a_refusal_says_what_is_refused() {
         ),
         (
             Refusal::Large(digest),
-            format!("the program at {hex} is too large"),
+            format!("what stands at {hex} is too large"),
         ),
         (
             Refusal::Unused(digest),
@@ -136,14 +136,6 @@ fn a_refusal_says_what_is_refused() {
             "the deployment has another number of pins than uses".into(),
         ),
         (
-            Refusal::Unserved(strange()),
-            format!("the unit of {named} is not served here"),
-        ),
-        (
-            Refusal::Declarations(strange()),
-            format!("the unit of {named} declares something else than its pin says"),
-        ),
-        (
             Refusal::Meaning(strange()),
             format!("the unit of {named} means something else than its pin says"),
         ),
@@ -157,7 +149,10 @@ fn a_refusal_says_what_is_refused() {
         ),
         (
             unit(2),
-            format!("no unit {named} is known at this version, 2, and these arguments"),
+            format!(
+                "no unit {named} is known at this version, 2, with these arguments and \
+                 declarations"
+            ),
         ),
         (
             unit(1 << 64),

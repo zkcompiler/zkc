@@ -53,10 +53,8 @@ def commas (words : List String) : String :=
 
 /-! ## A deployment -/
 
-/-- What a case has of a deployment: the capacity of a block of coins, and each use with what its
-unit declares there. -/
+/-- What a case has of a deployment: each use with what its unit declares there. -/
 structure Deployed where
-  capacity : Nat
   uses : List (UnitUse × UnitData)
 
 /-- The uses with what each declares itself. -/
@@ -76,7 +74,7 @@ def deployed (records : List UnitRecord) (capacity : Nat) (uses : List UnitUse) 
     match (UnitRecord.find? records use.unit).bind (·.declares use.key use.arguments capacity) with
     | some unit => .ok (use, unit)
     | none => .error s!"no unit takes the use {keyName use.key}"
-  return ⟨capacity, placed⟩
+  return ⟨placed⟩
 
 /-- The uses of a deployment that closes. An error where the choices do not close at the records of
 the units and the capacity. -/
@@ -167,14 +165,13 @@ structure Program where
   name : String
   code : Resolved
 
-/-- The line of a deployment and of each use, with the name that its unit declares under there and
-what it declares there itself. -/
+/-- The line of a deployment and of each use, with what its unit declares there itself. -/
 def deploymentLines (name : String) (deployment : Deployed) : List String :=
-  s!"deployment {name} {deployment.capacity}" :: deployment.uses.map fun (use, declared) =>
+  s!"deployment {name}" :: deployment.uses.map fun (use, declared) =>
     s!"use {keyName use.key} {keyName use.unit.key} {use.unit.version} " ++
       s!"{commas (use.arguments.map toString)} " ++
       s!"{commas (use.implementations.map fun (.named name) => keyName name)} " ++
-      s!"{keyName declared.name.key} {hex declared.owned.write}"
+      hex declared.owned.write
 
 def programLines (program : Program) : List String :=
   [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}",
