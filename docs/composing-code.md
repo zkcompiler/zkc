@@ -123,9 +123,11 @@ position that is already below a product divides by `bounded.split`.
 The vocabulary of an item declares every operation that an interface of the item lists, whether or
 not a body performs it. This is asked of the signature of a definition, of a slot and of a package,
 and in a package also of the operations that it provides and of the kinds that it holds. A core
-operation is declared everywhere, and the operations of a kind are declared with the kind. The
-[check](../quod/Quod/Datum/Check/Code.lean) refuses the first operation without a declaration by
-its key, or by the key of its kind, and says which place lists it: `.undeclared key% "draw" "slot"`.
+operation is declared everywhere, and the operations of a kind are declared with the kind. In the
+same way it declares every primitive type and every kind that a written type names, the function
+that reads a kind, and every function and operation that a body uses. The
+[check](../quod/Quod/Datum/Check/Code.lean) refuses the first of them without a declaration by its
+key, or by the key of its kind, and says which place names it: `.undeclared key% "draw" "slot"`.
 
 So code that performs nothing itself, and calls a helper that asks a hash, declares the hash. The
 least vocabulary of an item (`Def.least`) has what the interfaces list. An item that passes its

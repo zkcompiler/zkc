@@ -257,8 +257,8 @@ example : undeclared.check ≠ .ok () := fun passes =>
 operation where no kind of words is declared. With the least vocabulary the definition passes. -/
 def spoiled : Def := { same with vocabulary := { wide with kinds := [] } }
 
-example : spoiled.check = .error (.scope "operation") ∧ spoiled.least.check = .ok () := by
-  decide +kernel
+example : spoiled.check = .error (.undeclared word.key "operation") ∧
+    spoiled.least.check = .ok () := by decide +kernel
 
 /-! ## Packages and code in hand -/
 

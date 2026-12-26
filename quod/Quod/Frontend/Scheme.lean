@@ -18,7 +18,9 @@ beside the text: the settings, which are numbers, and what the unit leaves open,
 an implementation answers. A text says each by its name, in the order of the record, and it says all
 implementations of a use or none. What a use is in the deployment is the part of its unit, which the
 record has: the transport of a line, a commitment, or a unit of the protocol. A commitment is used
-under the key of the kind that it serves, which a unit of the text declares. A text has no form for
+under the key of the kind that it serves, which a unit of the text declares. A unit that the text
+uses stands in the deployment at the version of its line with `use`: the declarations that the
+protocol is written over and the code that serves them are of one version. A text has no form for
 the capacity of a block of coins, which closing a deployment is given, nor for a pin and a digest,
 which are computed.
 
@@ -102,12 +104,21 @@ structure ReadUse where
 def ofPart (part : UnitPart) (uses : List ReadUse) : List ReadUse :=
   uses.filter (·.record.part == part)
 
-/-- A use of a unit in a deployment, where these are the kinds of the text. A commitment stands
-under the key of one of them. -/
-def readUse (kinds : List Key) (records : List UnitRecord) (item : DeploymentUse) :
-    Except Refusal ReadUse := do
+/-- A unit stands in a deployment at the version at which the text uses it, where these are the
+units that the text uses. -/
+def sameVersion (place : Position) (units : List UnitName) (unit : UnitName) :
+    Except Refusal Unit :=
+  match units.find? fun used => used.key = unit.key && used ≠ unit with
+  | some used => refuse place (.twoVersions unit.key used.version unit.version)
+  | none => .ok ()
+
+/-- A use of a unit in a deployment, where these are the kinds of the text and the units that the
+text uses. A commitment stands under the key of one of the kinds. -/
+def readUse (kinds : List Key) (units : List UnitName) (records : List UnitRecord)
+    (item : DeploymentUse) : Except Refusal ReadUse := do
   let place := item.unit.name.position
   let record ← givenUnder (·.name) records item.unit
+  sameVersion place units record.name
   let (arguments, settings) ← numbersFirst place record.settings item.settings
   let implementations ← answers place record.opens settings
   if record.part = .commitment → item.key.key ∈ kinds then
@@ -115,10 +126,11 @@ def readUse (kinds : List Key) (records : List UnitRecord) (item : DeploymentUse
   else refuse item.key.position (.unknown .kind)
 
 /-- The uses of a deployment. -/
-def readUses (kinds : List Key) (records : List UnitRecord) :
+def readUses (kinds : List Key) (units : List UnitName) (records : List UnitRecord) :
     List DeploymentUse → Except Refusal (List ReadUse)
   | [] => .ok []
-  | first :: rest => do return (← readUse kinds records first) :: (← readUses kinds records rest)
+  | first :: rest => do
+    return (← readUse kinds units records first) :: (← readUses kinds units records rest)
 
 /-- Uses in increasing order of their keys with one more. -/
 def orderedWith (use : UnitUse) : List UnitUse → List UnitUse
@@ -159,9 +171,9 @@ def readCarrier (item : DeploymentItem) (transports : List ReadUse) :
 /-- **What a text chooses of a deployment**, and the classes of queries that its uses count. The
 commitments and the units of the protocol stand in the order of their keys, whatever the order of
 the text, and no two uses have one key. -/
-def readDeployment (kinds : List Key) (records : List UnitRecord) (item : DeploymentItem) :
-    Except Refusal (DeploymentChoices × List Key) := do
-  let uses ← readUses kinds records item.uses
+def readDeployment (kinds : List Key) (units : List UnitName) (records : List UnitRecord)
+    (item : DeploymentItem) : Except Refusal (DeploymentChoices × List Key) := do
+  let uses ← readUses kinds units records item.uses
   let (carrier, format) ← readCarrier item (ofPart .transport uses)
   let choices : DeploymentChoices :=
     ⟨format, carrier, inOrder (ofPart .commitment uses), inOrder (ofPart .protocol uses)⟩
@@ -241,9 +253,10 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
   if relation.protocol ≠ protocol.name then
     refuse item.relation.position (.relationOf relation.protocol)
   let some related := relation.definition.linked | refuse item.relation.position .elsewhere
-  let scope ← environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩)
-  let (deployment, classes) ←
-    readDeployment (environment.vocabulary.kinds.map (·.key)) environment.records item.deployment
+  let scope ←
+    environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩) .inScope
+  let (deployment, classes) ← readDeployment (environment.vocabulary.kinds.map (·.key))
+    environment.units environment.records item.deployment
   let goals ← readGoals scope classes item.goals
   if (goals.map (·.property)).Nodup then
     return {

@@ -180,7 +180,8 @@ example : [.bool, .bounded (.parameter 99), .sequence .bool (.index 7),
       .primitive key% "no.such.type"].map (fun held => (holding [(flag.key, held)]
         [(flagQuery, .mk [.compute .bool (.boolean true),
           .compute (.tuple [.nat, .bool]) (.tuple [3, 0])] 0)]).check) =
-    [.ok (), .error (.scope "held"), .error (.scope "held"), .error (.scope "held")] := by
+    [.ok (), .error (.scope "held"), .error (.scope "held"),
+      .error (.undeclared key% "no.such.type" "held")] := by
   decide +kernel
 example : (holding [(key% "none", .bool)] []).heldRules.map (·.2) =
     [.order "holds", .role "queried", .role "taken", .role "held",

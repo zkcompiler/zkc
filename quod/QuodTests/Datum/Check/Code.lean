@@ -252,8 +252,9 @@ example : (withKind (over [word] unit [say word] 0 [Core.send.key])).check =
     .error (.type "static family") := by decide +kernel
 example : (withKind (over [word] unit [nothing])).check = .ok () := by decide +kernel
 -- A type names a kind that the vocabulary declares: where it declares none, a handle is no
--- type of a parameter.
-example : (over [word] unit [nothing]).check = .error (.scope "signature") := by decide +kernel
+-- type of a parameter, and the refusal names the kind.
+example : (over [word] unit [nothing]).check =
+    .error (.undeclared key% "codeword" "signature") := by decide +kernel
 -- A type parameter is of the class that its family is declared with.
 example : (over [.parameter 0 []] unit [say (.parameter 0 [])] 0 [Core.send.key] 0 [] []
     [⟨0, .data⟩]).check = .ok () := rfl
@@ -469,6 +470,31 @@ example : (searching [.search found (.parameter 4) total 0 [] field attempt]).ch
     .error (.scope "bound") := rfl
 example : (searching [.search found (.parameter 0) (.bounded (.index 2)) 0 [] field
     attempt]).check = .error (.scope "state") := rfl
+
+/-! ### What a type names
+
+A written type names what the vocabulary declares. A primitive type or a kind with no declaration is
+named by the refusal, with the place at which the type is written, however deep in the type it
+stands. Where each is declared, the refusal is of the form of the type: the tests above. -/
+
+/-- A type that names a kind of oracle message with two letters exchanged. -/
+def misspelt : Ty := .sequence (.tuple [.bool, .handle key% "codewrod" [] []]) (.literal 2)
+
+example : [(over [.bool] .bool [.compute misspelt (.tuple [])] 1, "type"),
+    (over [.bool] unit [say misspelt] 0 [Core.send.key], "static family"),
+    (counting [.loop counted (.parameter 0) misspelt 0 [] unit step], "state"),
+    (counting [.loop counted (.parameter 0) total 0 [] misspelt step], "item"),
+    (searching [.search found (.parameter 0) misspelt 0 [] field attempt], "state"),
+    (searching [.search found (.parameter 0) total 0 [] misspelt attempt], "result"),
+    (over [misspelt] unit [nothing], "signature"),
+    (idle [] [⟨0, [misspelt], field, ⟨[], []⟩⟩], "slot"),
+    (idle [] [] [⟨0, [], misspelt, [], ⟨[], []⟩, []⟩], "package")].all (fun (code, place) =>
+      code.check = .error (.undeclared key% "codewrod" place)) = true := by decide +kernel
+-- Of two keys it is the first that the type writes.
+example : [[misspelt, .primitive key% "fild"], [.primitive key% "fild", misspelt]].map
+      (fun parts => (over [.tuple parts] unit [nothing]).check) =
+    [.error (.undeclared key% "codewrod" "signature"),
+      .error (.undeclared key% "fild" "signature")] := by decide +kernel
 
 /-! ### A call -/
 

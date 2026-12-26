@@ -210,6 +210,17 @@ example : refusedAt .text 1 2 .opening (tokensOf (characters% "f(a, g(b\nc")) = 
 #guard (Refusal.mk ⟨3, 7⟩ .leadingZero).shown =
   "3:7: text: a number is written without a zero in front"
 
+-- A name that is not declared is shown, and so are two versions.
+#guard (Refusal.mk ⟨2, 5⟩ (.check (.undeclared key% "a.b" "function"))).shown =
+  "2:5: code: the check of the code refuses this: not declared, `a::b` (function)"
+#guard (Refusal.mk ⟨2, 5⟩ (.twoVersions key% "tree" 1 2)).shown =
+  "2:5: scheme: the text uses `tree` at version 1, and its deployment at version 2"
+
+-- So is the name of a protocol that a declaration has as well.
+#guard (Refusal.mk ⟨2, 5⟩ (.inScope key% "n")).shown =
+  "2:5: name: the protocol has a static natural or a port `n`, which is in scope here: this " ++
+    "declaration and those before it have other names"
+
 -- A token is shown as a text writes it.
 #guard [Tok.string [97, 34, 10, 255], .path key% "a.b", .symbol key% "<="].map Tok.shown =
   ["`\"a\\x22\\x0a\\xff\"`", "`a::b`", "`<=`"]

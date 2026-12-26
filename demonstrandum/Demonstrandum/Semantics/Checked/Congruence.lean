@@ -68,10 +68,11 @@ theorem Environment.Agree.expression (agree : Environment.Agree place.families l
     have count : statics.families.length = declaration.statics.families.length := by
       simpa using rules (statics.families.length == declaration.statics.families.length,
         .scope "static families") (by simp [Place.staticRules])
-    have families := rules ((declaration.statics.families.zip statics.families).all (fun entry =>
-      place.scopes (indices + entry.1.arity) entry.2 &&
-        entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2),
-      .type "static family") (by simp [Place.staticRules])
+    have families := holds_of_rule checked
+      (holds := (declaration.statics.families.zip statics.families).all fun entry =>
+        place.scopes (indices + entry.1.arity) entry.2 &&
+          entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2)
+      (by simp [Place.staticRules])
     have step (sizes : List Nat) (args : List (Val I.carrier)) :
         I.apply key ⟨sizes, statics.families.map (Ty.family naturals left.families localIndices)⟩
           args =
@@ -87,9 +88,8 @@ theorem Environment.Agree.expression (agree : Environment.Agree place.families l
     simp only [evalExpression, step]
   | namedHandle kind statics name =>
     simp only [Place.checkExpression] at checked
-    have formed := Vocabulary.wellScoped_of_forms (holds_of_firstRefused _ checked
-      (place.scopes indices (.handle kind statics.naturals statics.families), .scope "handle")
-      (by simp))
+    have formed := Vocabulary.wellScoped_of_forms (holds_of_rule checked
+      (holds := place.scopes indices (.handle kind statics.naturals statics.families)) (by simp))
     simp only [Ty.wellScoped, Bool.and_eq_true] at formed
     have same := Ty.evalAll_congr_families place.naturals place.arities indices naturals
       left.families right.families localIndices
@@ -117,10 +117,11 @@ theorem Environment.Agree.operation (agree : Environment.Agree place.families le
   have count : statics.families.length = signature.families.length := by
     simpa using rules (statics.families.length == signature.families.length,
       .scope "static families") (by simp [Place.staticRules, signature])
-  have families := rules ((signature.families.zip statics.families).all (fun entry =>
-    place.scopes (indices + entry.1.arity) entry.2 &&
-      entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2),
-    .type "static family") (by simp [Place.staticRules, signature])
+  have families := holds_of_rule checked
+    (holds := (signature.families.zip statics.families).all fun entry =>
+      place.scopes (indices + entry.1.arity) entry.2 &&
+        entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2)
+    (by simp [Place.staticRules, signature])
   have same : statics.families.map (·.eval naturals left.families localIndices) =
       statics.families.map (·.eval naturals right.families localIndices) := by
     apply List.ext_getElem

@@ -317,6 +317,7 @@ import Quod.Datum.Instance
 import Quod.Datum.Joined
 import Quod.Datum.Key
 import Quod.Datum.Least
+import Quod.Datum.Mention
 import Quod.Datum.NatExpr
 import Quod.Description.Code
 import Quod.Description.Demand
@@ -327,6 +328,7 @@ import Quod.Description.Layout
 import Quod.Description.Least
 import Quod.Description.Linked
 import Quod.Description.Local
+import Quod.Description.Mention
 import Quod.Description.Packing
 import Quod.Description.Project
 import Quod.Description.Role

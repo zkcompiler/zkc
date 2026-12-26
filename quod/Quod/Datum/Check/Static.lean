@@ -1,9 +1,13 @@
 module
 
-public import Quod.Datum.Def
+public import Quod.Datum.Mention
 
 /-!
-# Static arguments at a use
+# Why a datum is refused, and static arguments at a use
+
+What is mentioned with no declaration in scope is refused by its key, wherever it stands
+(`Vocabulary.refusal`): a primitive type or a kind in a written type, an operation or a kind in an
+interface, a function that reads a kind.
 
 Ordinary calls and the reader of a message kind use the same scope, arity and class
 checks. A reader has only the kind's parameters in scope.
@@ -17,7 +21,8 @@ namespace Quod.Datum
 inductive CheckError where
   | scope (what : String)
   | type (what : String)
-  /-- A key has no declaration in scope where it stands: in code, or listed in an interface. -/
+  /-- A key has no declaration in scope where it stands: in code, in a written type, or listed in an
+  interface. -/
   | undeclared (key : Key) (place : String)
   | order (what : String)
   /-- A role may not do this here. -/
@@ -67,6 +72,33 @@ def OperationKey.declaration : OperationKey → Key
   | .declared key => key
   | .ofKind kind _ => kind
 
+/-! ## What is not declared -/
+
+/-- Whether what is mentioned is in scope of an item with this vocabulary: the vocabulary or the
+core declares it. An operation of a kind is mentioned as its kind, and no vocabulary lists it as an
+operation. -/
+def Vocabulary.declaresMention (vocabulary : Vocabulary) : Mention → Bool
+  | .type key => (vocabulary.type? key).isSome
+  | .function key => (vocabulary.functionInScope? key).isSome
+  | .operation (.declared key) => vocabulary.declaresOperation (.declared key)
+  | .operation (.ofKind _ _) => false
+  | .kind key => (vocabulary.kind? key).isSome
+
+/-- The key under which a vocabulary declares what is mentioned. -/
+def Mention.key : Mention → Key
+  | .type key | .function key | .kind key => key
+  | .operation key => key.declaration
+
+/-- Why something is refused that mentions these declarations: the first of them that is not in
+scope, by its key and with the place that mentions it, or `otherwise` where each is in scope. -/
+def Vocabulary.refusal (vocabulary : Vocabulary) (mentions : List Mention) (place : String)
+    (otherwise : CheckError := .scope place) : CheckError :=
+  match mentions.find? fun mention => !vocabulary.declaresMention mention with
+  | some mention => .undeclared mention.key place
+  | .none => otherwise
+
+/-! ## A place -/
+
 /-- The arities of the families of a place. -/
 def Place.arities (place : Place) : List Nat := place.families.map (·.arity)
 
@@ -95,7 +127,7 @@ def Place.staticRules (place : Place) (indices : Nat) (signature : StaticSignatu
    ((signature.families.zip statics.families).all fun entry =>
       place.scopes (indices + entry.1.arity) entry.2 &&
         entry.1.bound.admitsWritten place.vocabulary.coinType place.classes entry.2,
-    .type "static family")]
+    place.vocabulary.refusal statics.mentions "static family" (.type "static family"))]
 
 end
 

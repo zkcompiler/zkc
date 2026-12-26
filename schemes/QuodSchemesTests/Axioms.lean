@@ -209,8 +209,8 @@ it says the same in other words, the digest alone moves here. So it does before 
 where every published statement says of its instance what it said. -/
 
 /--
-info: language 0: 0x87f8801c01cbb04a41e082e706a988ff2febaa9cee95ddb319086f090aeb106c,
-over 2525 declarations
+info: language 0: 0xe4aaed3fc87492c6cea6a3be72a20bdd707d9963c69e8ae1830528bdf45e1dd2,
+over 2550 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Demonstrandum.HashRule.answer

@@ -103,11 +103,20 @@ declares, and a kind that it declares with the naturals and the types of the kin
 of the class that the kind declares for it. Each size is in normal form, so that two types
 written with sizes of one value are one datum. -/
 
--- A kind that the vocabulary does not declare, and a primitive type that it does not.
+-- A kind that the vocabulary does not declare, and a primitive type that it does not: the refusal
+-- names the key, in a function, in an operation and in a kind.
 example : (⟨[], [function key% "leak" [aWord] .nat], [], []⟩ : Vocabulary).check =
-    .error (.scope "function") := by decide +kernel
+    .error (.undeclared key% "word" "function") := by decide +kernel
 example : (⟨[], [function key% "pick" [.primitive key% "field"] .bool], [], []⟩ :
-    Vocabulary).check = .error (.scope "function") := by decide +kernel
+    Vocabulary).check = .error (.undeclared key% "field" "function") := by decide +kernel
+example : (⟨[], [], [⟨.declared key% "open", ⟨0, []⟩, [aWord], .bool⟩], []⟩ : Vocabulary).check =
+    .error (.undeclared key% "word" "operation") := by decide +kernel
+example : (withWords [] [] [⟨key% "marks", ⟨0, []⟩, .primitive key% "mark", .nat, .bool,
+      key% "word.at", ⟨[], []⟩⟩]).check = .error (.undeclared key% "mark" "kind") := by
+  decide +kernel
+-- Of two such keys it names the first, in the order of the declarations.
+example : (⟨[], [function key% "leak" [.primitive key% "field", aWord] .nat], [], []⟩ :
+    Vocabulary).check = .error (.undeclared key% "field" "function") := by decide +kernel
 example : (⟨[⟨key% "field", true⟩], [function key% "pick" [.primitive key% "field"] .bool], [],
     []⟩ : Vocabulary).check = .ok () := by decide +kernel
 -- A handle of another number of naturals or of types than its kind has.
@@ -244,7 +253,8 @@ example : (⟨[], [], [], [table Core.sequenceItem.key]⟩ : Vocabulary).check =
 example : (⟨[], [wordAt], [], [word key% "word.at"]⟩ : Vocabulary).check = .ok () := rfl
 
 -- A key that no function in scope has.
-example : (⟨[], [], [], [word key% "word.at"]⟩ : Vocabulary).check = .error (.type "read") := rfl
+example : (⟨[], [], [], [word key% "word.at"]⟩ : Vocabulary).check =
+    .error (.undeclared key% "word.at" "read") := rfl
 
 -- A Boolean word can use the core reader by supplying the missing family.
 def bits : KindDecl :=

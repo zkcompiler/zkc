@@ -91,6 +91,24 @@ def mayCall (s : DescriptionSignature) : Description :=
   refusedFor key "slot" { Thread.schnorr with
     slots := Thread.schnorr.slots ++ [⟨0, [], .bool, [operation]⟩] }
 
+-- A type that a step or a signature writes names what the vocabulary declares, and the refusal
+-- names what it does not. The kind of an oracle message is one of these.
+def misspelt : Ty := .handle key% "codewrod" [] []
+
+def doing (step : Step) : Description := { Thread.schnorr with body := .mk [step] [0, 0, 0] }
+
+#guard [(.sendOracle 0 key% "codewrod" ⟨[], []⟩ 1, "type"), (.coin 1 misspelt, "type"),
+    (.own 0 (.compute misspelt (.tuple [])), "type"), (.shared (.call misspelt 0 [] []), "type"),
+    (.perform 0 misspelt Core.sample.key ⟨[], [misspelt]⟩ [], "type"),
+    (.send 0 misspelt 1, "static family"),
+    (.loop (.literal 2) [⟨.everyone, misspelt, 2⟩] [] (.mk [] []), "state"),
+    (.branch .everyone .boolean 2 [⟨.everyone, misspelt⟩] [], "type")].all fun (step, place) =>
+  (doing step).typed = .error (.undeclared key% "codewrod" place)
+#guard { Thread.schnorr with signature.claim := misspelt }.typed =
+  .error (.undeclared key% "codewrod" "signature")
+#guard (mayCall { Thread.schnorr.signature with claim := misspelt }).typed =
+  .error (.undeclared key% "codewrod" "called description")
+
 -- So is what a parameter of an interface is bound to where the description is linked.
 def openDecision : Description := { Thread.schnorr with
   interfaces := [.queries]
