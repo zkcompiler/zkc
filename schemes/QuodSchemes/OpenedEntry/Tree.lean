@@ -120,20 +120,20 @@ theorem reprice {Result : Type} {cost : OracleLabel → Nat}
 /-! ## The tree at the scheme's use -/
 
 /-- The scheme's use. -/
-abbrev use : Use := ⟨entries, QuodLibrary.HashTree.code entries.key 0 1 [] entries layout⟩
+abbrev use : Use := ⟨entries, QuodLibrary.HashTree.code entries.key 0 digest [] entries layout⟩
 
 /-- **The tree serves the scheme's use**, at the interpretation of the scheme's library. -/
-theorem served : Serves L use entries.key 0 1 [] layout where
+theorem served : Serves L use entries.key 0 digest [] layout where
   declared := by decide +kernel
   shaped := shaped
   coded := rfl
   readsBack := SuppliedType.formats_readsBack [] 0
 
 /-- The scheme's vocabulary holds the vocabulary of the tree's code. -/
-theorem holds : vocabulary.holds (space entries.key 1 []) = true := by decide +kernel
+theorem holds : vocabulary.holds (space entries.key digest []) = true := by decide +kernel
 
 /-- The tree's hashes are installed. -/
-theorem installed : TreeInstallation L entries.key 1 :=
+theorem installed : TreeInstallation L entries.key digest :=
   QuodLibrary.HashTree.installed (types := []) holds
 
 /-- The labels that the scheme's use serves. -/
@@ -148,8 +148,8 @@ theorem unserved (label : { label : OracleLabel // ¬ Mine label }) :
     obtain rfl : other = use := List.mem_singleton.mp (List.mem_of_find?_eq_some found)
     exact (label.property found).elim
 
-/-- The primitive of the rules: the hashes of the table, the tree's two hashes at a digest of one
-byte. -/
+/-- The primitive of the rules: the hashes of the table, the tree's two hashes at a digest of 32
+bytes. -/
 abbrev Family := HashService.spec [treeHash]
 
 /-- **The side of the deployment's commitments**: the tree's at the labels that the use serves,
@@ -177,7 +177,7 @@ theorem extracts (label : OracleLabel) : rules.holding label = .extracts (extrac
 
 /-- The answers of the tree's primitive in answers of the rules' primitive. -/
 abbrev treeAnswers (answers : QueryImpl Family Id) :
-    QueryImpl (TreeHash (List UInt8) (Digest 1)) Id :=
+    QueryImpl (TreeHash (List UInt8) (Digest digest)) Id :=
   ⟨fun asked => answers (.inl asked)⟩
 
 /-- The condition of an occurrence at answers of the hashes: its opening passes the theory's
@@ -195,8 +195,8 @@ whose answers are the theory's. -/
 theorem tests (setups : SetupsOf L uses)
     {fixed : (operation : Operation L) → Option (El L.carrier operation.reply)}
     (answers : QueryImpl Family Id)
-    (same : TreeAnswers L entries.key 1 (digestType 1) fixed
-      (answersAlong (digestIs L 1) (treeAnswers answers))) :
+    (same : TreeAnswers L entries.key digest (digestType digest) fixed
+      (answersAlong (digestIs L digest) (treeAnswers answers))) :
     Tests L grounds (testOf L setups) fixed (valid answers) :=
   TestsAt.tests (TestsAt.cons Mine treeHash [] answers
     (served.tests treeCounted setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl) holds
@@ -215,7 +215,7 @@ theorem tariff_entries : tariff entriesLabel = 3 :=
 classes of the table's hashes. -/
 theorem bounded (count work : Nat) :
     (rules.game tariff count work Family.randomOracle ∅ (HashService.classes [treeHash])).bounded
-      (Hash.loss (Digest 1) treeCounted 3 count work) := by
+      (Hash.loss (Digest digest) treeCounted 3 count work) := by
   intro budget player held
   exact (whole.bounded count work budget player held).trans_eq (add_zero _)
 
@@ -247,8 +247,8 @@ theorem opens : Opening.Opens sent prover := honest.opens (groundsOf_only L uses
 answers are the theory's and that give nothing at an operation of the interaction. -/
 theorem commits (setups : SetupsOf L uses) (answers : QueryImpl Family Id)
     {fixed : (operation : Operation L) → Option (El L.carrier operation.reply)}
-    (same : TreeAnswers L entries.key 1 (digestType 1) fixed
-      (answersAlong (digestIs L 1) (treeAnswers answers)))
+    (same : TreeAnswers L entries.key digest (digestType digest) fixed
+      (answersAlong (digestIs L digest) (treeAnswers answers)))
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = none) :
     Commits L grounds (programsOf L setups) prover keptAs fixed answers :=

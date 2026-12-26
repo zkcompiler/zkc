@@ -12,7 +12,8 @@ public meta import QuodSchemesTests.Support.RunCases
 The prover and the verifier of the repeated round and of the opened entry, each deployed with
 SHA-256 as its hash. A prover is run on a claim and a witness, and the verifier on the proof that
 it gives and on damaged copies of it: each byte turned, the last one left out, a byte added, and
-the proof at another claim and another input of the run.
+the proof at another claim and another input of the run. The slots and digests of the opened entry
+have 32 bytes: each byte of its first proof is turned, and one byte in nine of its other proofs.
 
 The runs of a scheme are to show that its verifier accepts a proof and that it refuses one after
 each kind of damage. Whether they do rests on the coins, and so on every byte that is hashed.
@@ -128,7 +129,7 @@ its own. The proof of the first is accepted at the other input of the run too, s
 no position and all entries of that vector are the same; the proof of the second is refused there.
 The prover gives no proof of the last two, which have no entry zero. -/
 def vectors : List (List Nat) :=
-  [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 70, 3, 4]]
+  [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 130, 3, 4]]
 
 /-- The runs of the scheme's programs. They are not runs of the instance: the native side has a row
 neither for the line of the scheme nor for the unit of the kind, which computes nothing and is left
@@ -137,21 +138,22 @@ def lines : Except String (List String) := do
   let deployment ← deployed catalogue.records 3 [line, treeUse]
   let prover : Program := ⟨"opened-entry.prover", proverCode⟩
   let verifier : Program := ⟨"opened-entry.verifier", verifierCode⟩
-  let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat) =>
+  let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat)
+      (each : Nat) =>
     proveAndVerify library.interpretation deployment prover verifier name [] tag (.bool true)
-      (.sequence (vector.map Val.nat).toArray) [.bool false]
+      (.sequence (vector.map Val.nat).toArray) [.bool false] each
   let honest ← schemeLines "opened-entry" deployment prover verifier <|
     vectors.zipIdx.map fun (vector, place) =>
-      run prover s!"opened-entry.{place}" [7, place.toUInt8] vector
+      run prover s!"opened-entry.{place}" [7, place.toUInt8] vector (if place == 0 then 1 else 9)
   let swapped : Program := ⟨"opened-entry.prover-swapped", around speakerSwapped⟩
   -- At the input and the vector of the second honest run. The verifier refuses this proof, where it
   -- accepts the honest one.
-  let changed ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0]
+  let changed ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0] 9
   unless changed.ends.contains ("", false) do
     throw "no run shows a proof of the swapped speaking group that is refused"
   -- No program is run at these, but the declarations of the units are compared.
   let wider ← deployed catalogue.records 11
-    [{ line with arguments := [3] }, { treeUse with key := key% "codeword", arguments := [2] }]
+    [{ line with arguments := [48] }, { treeUse with key := key% "codeword", arguments := [64] }]
   -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
   return honest ++ changed.verified ++ programLines swapped ++ changed.proved ++
     deploymentLines "opened-entry-wider" wider

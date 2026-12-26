@@ -33,12 +33,13 @@ counts six, and two roots for each line asked and one more where the goal counts
 goal holds at the registry of the assembly's deployments (`goalHolds`), and with it its statement at
 the scheme's assembly (`sound_holds`).
 
-**Where the bound says something** (`error_range`). The goal's error is below one exactly at a
-budget of no query of the tree's hash and at most nine lines, of one query and at most five
-lines, or of two queries and at most two lines; at every other budget it is above one. The loss
-of the tree's hash is counted against a digest of one byte, and at three queries more than the route
-counts: the error of the route is below one at budgets at which the goal's is above it. The range is
-that of the stated bound and not of what a player attains.
+**Where the bound says something** (`error_real`). At a budget of at most 2 ^ 64 lines and at most
+2 ^ 64 queries of the tree's hash the goal's error is at most 2 ^ -60. The bound is written as a
+formula in the bytes of a slot, the bytes of a digest and the size of the natural drawn
+(`errorWith`). At a digest of one byte it is above one at three queries of the tree's hash, and at a
+natural drawn below 256 it is above one at 2 ^ 64 lines (`errorWith_small`). At the scheme's numbers
+it is above one at 2 ^ 129 lines (`errorOf_ends`): the bound ends near as many lines as the size.
+The number is that of the stated bound and not of what a player attains.
 -/
 
 namespace QuodSchemes.OpenedEntry.Soundness
@@ -87,8 +88,8 @@ noncomputable def line : Line Tagged (List UInt8) ByteArray :=
   Line.ofInjective (taggedLine L (lineRoot purpose) 0 [] .bool)
     (taggedLine_injective L _ 0 [] .bool Stage.written)
 
-/-- The drawing of the slots of the line: three slots of one byte. -/
-noncomputable abbrev drawing := slotDrawing L 1 3
+/-- The drawing of the slots of the line: three slots of 32 bytes. -/
+noncomputable abbrev drawing := slotDrawing L slot 3
 
 /-- The random function of the table's hashes. -/
 noncomputable abbrev world := table.prim.randomOracle
@@ -113,7 +114,7 @@ noncomputable abbrev commitmentGame := policy.game Tree.tariff 1 3 world ∅ cla
 /-- **The run of the scheme's verifier accepts at most as often as its proof on the line of wire
 messages**, at every submission and every two caches. -/
 theorem reads (submitted : ElAll table.model.interpretation.carrier [.bytes, .bool, .bytes])
-    (lineCache : (ByteArray →ₒ Seed 1 3).QueryCache) (hashCache : table.prim.QueryCache) :
+    (lineCache : (ByteArray →ₒ Seed slot 3).QueryCache) (hashCache : table.prim.QueryCache) :
     Pr{let accepted ← ((Demonstrandum.accepts <$> table.model.runs verifierCode []
       (encodeAll table.model.interpretation.carrier _ submitted)).run'
         (table.state lineCache hashCache))}[accepted = true] ≤
@@ -122,7 +123,7 @@ theorem reads (submitted : ElAll table.model.interpretation.carrier [.bytes, .bo
   have checked := verifier_checked
   have served := verifier_interface
   unfold verifierCode at checked served ⊢
-  exact @reads_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
+  exact @reads_of_inHand _ slot 3 table coins assembly_valid services_apart lineInstalled vocabulary
     uses _ policy 0 Stage.exact Stage.canonical said serves
     setups (lineRoot purpose) hearer decision setupsReader []
     [.bool, transcript, unit] .bool typed kindAt (kinds 0) hears asks carried
@@ -149,9 +150,9 @@ noncomputable def transfer : Route wireGame [idealGame, commitmentGame] :=
 noncomputable def idealEvidence : Route idealGame [] :=
   evidence policy.read 0 (ComOf L grounds) drawing
 
-/-- The loss of the scheme's commitment: that of the tree's hash over digests of one byte, at one
+/-- The loss of the scheme's commitment: that of the tree's hash over digests of 32 bytes, at one
 opening of three hashes. -/
-noncomputable abbrev loss := Hash.loss (Digest 1) treeCounted 3 1 3
+noncomputable abbrev loss := Hash.loss (Digest digest) treeCounted 3 1 3
 
 /-- **The game of the commitment is bounded by the loss of the tree's hash.** -/
 theorem commitment_bounded : commitmentGame.bounded loss :=
@@ -159,24 +160,43 @@ theorem commitment_bounded : commitmentGame.bounded loss :=
 
 /-! ## The error -/
 
-/-- The ratio of a block of three slots of one byte. -/
-theorem blockRatio : slotRatio 1 ^ 3 = 4913 / 4096 := by
-  rw [slotRatio_one, div_eq_mul_inv, mul_pow, ← ENNReal.inv_pow, div_eq_mul_inv]
+/-- **The bound of soundness as a formula** in the bytes of a slot, the bytes of a digest, the size
+of the natural drawn, the lines asked and the queries of the tree's hash: the guess, one in the size
+times the bias of a block of three slots, at the lines asked and four more; and the bound of the
+tree's loss, at the queries of the tree's hash and six more, and the roots noted. -/
+noncomputable def errorWith (slot digest size lines hashes : Nat) : ENNReal :=
+  ((lines : ENNReal) + 4) * (slotRatio slot ^ 3 * (1 / (size : ENNReal))) +
+    ((hashes : ENNReal) + 6) * (3 * ((hashes : ENNReal) + 6) + ((lines : ENNReal) * 2 + 2)) *
+      (((256 ^ digest : ℕ) : ENNReal))⁻¹
+
+/-- The value of the goal's error at a count of lines asked and a count of queries of the tree's
+hash: the formula at the scheme's widths and size. -/
+noncomputable def errorOf (lines hashes : Nat) : ENNReal := errorWith slot digest size lines hashes
+
+/-- The value of the goal's error at a budget. -/
+noncomputable def errorValue (budget : Budget) : ENNReal :=
+  errorOf (budget lineCharge) (budget hashCharge)
+
+/-- The ratio of a block of three slots of the scheme's bytes, as the text writes it. -/
+theorem blockRatio :
+    slotRatio slot ^ 3 = (((2 ^ 128 + 1) ^ 3 : ℕ) : ENNReal) / ((2 ^ 384 : ℕ) : ENNReal) := by
+  rw [slotRatio, div_eq_mul_inv, mul_pow, ← ENNReal.inv_pow, ← div_eq_mul_inv, ← Nat.cast_pow,
+    ← Nat.cast_pow, show (16 : ℕ) ^ slot = 2 ^ 128 from by decide +kernel, ← pow_mul]
+
+/-- The digests of the scheme's bytes, as the text counts them. -/
+theorem digests : (256 : ℕ) ^ digest = 2 ^ 256 := by decide +kernel
+
+/-- The size of the natural drawn, as the text writes it. -/
+theorem sizeValue : ((size : ℕ) : ENNReal) = 2 ^ 128 := by
+  rw [size]
   norm_num
 
-/-- The value of the goal's error at a budget: the guess, one in the size times the bias of the
-block at the lines asked and four more; and the bound of the tree's loss, at the queries of the
-tree's hash and six more, and the roots noted. -/
-noncomputable def errorValue (budget : Budget) : ENNReal :=
-  ((budget lineCharge : ENNReal) + 4) * (4913 / 4096 * (1 / (size : ENNReal))) +
-    ((budget hashCharge : ENNReal) + 6) *
-      (3 * ((budget hashCharge : ENNReal) + 6) + ((budget lineCharge : ENNReal) * 2 + 2)) *
-        (256 : ENNReal)⁻¹
-
+set_option exponentiation.threshold 400 in
 /-- The goal's error has its value at every budget. -/
 theorem errorAt_goal (budget : Budget) :
     errorAt [] budget [] goal.error = some (errorValue budget) := by
-  simp [errorValue, goal, Entry.goals, lineCharge, hashCharge, size, errorAt, ratioTerms,
+  rw [errorValue, errorOf, errorWith, blockRatio, digests, sizeValue]
+  simp [-Nat.reducePow, goal, Entry.goals, lineCharge, hashCharge, errorAt, ratioTerms,
     NatExpr.eval?]
 
 /-- **The error of the deployed route**: the evidence's error at four lines more than are asked,
@@ -185,9 +205,10 @@ asked and at two roots for each line asked and one more. -/
 theorem deployed_error (budget : Budget) :
     (deployedFrom policy names wire line drawing world ∅ classes valid Tree.tariff 1 3
       entry transfer idealEvidence (Route.ofBounded commitment_bounded)).error budget [] =
-      ((budget lineCharge + 4 : Nat) : ENNReal) * (4913 / 4096 * (1 / (size : ENNReal))) +
+      ((budget lineCharge + 4 : Nat) : ENNReal) * (slotRatio slot ^ 3 * (1 / (size : ENNReal))) +
         (((budget hashCharge + 3) *
-          (3 * (budget hashCharge + 3) + (budget lineCharge * 2 + 1)) : Nat) : ENNReal) / 256 := by
+          (3 * (budget hashCharge + 3) + (budget lineCharge * 2 + 1)) : Nat) : ENNReal) /
+            ((256 ^ digest : ℕ) : ENNReal) := by
   have paidLines : table.counts budget cells = budget lineCharge := by
     simp only [ServiceTable.counts, ↓reduceIte]
     rfl
@@ -198,8 +219,8 @@ theorem deployed_error (budget : Budget) :
     rw [ServiceTable.counts,
       ite_eq_right (by decide +kernel : CommitmentPackage.declared ≠ cells)]
     rfl
-  have ratio : drawing.ratio = 4913 / 4096 := blockRatio
-  have bytes : Fintype.card (Digest 1) = 256 := by simp [Digest]
+  have ratio : drawing.ratio = slotRatio slot ^ 3 := rfl
+  have bytes : Fintype.card (Digest digest) = 256 ^ digest := by simp [Digest]
   have asked : CommitmentPackage.extractionCounts 2 (table.counts budget) treeCounted =
       budget hashCharge := by
     rw [CommitmentPackage.extractionCounts,
@@ -215,7 +236,6 @@ theorem deployed_error (budget : Budget) :
     loss (CommitmentPackage.extractionCounts 2 (table.counts budget))].sum + 0 = _
   simp only [List.sum_cons, List.sum_nil, add_zero, loss, Hash.loss, lines, ratio, asked, noted,
     bytes, Nat.add_assoc, Nat.reduceAdd]
-  rfl
 
 /-- The goal's error is at least the error of the deployed route, at every budget. -/
 theorem stated (budget : Budget) :
@@ -224,69 +244,67 @@ theorem stated (budget : Budget) :
         entry transfer idealEvidence (Route.ofBounded commitment_bounded)).error budget [] ≤
           value := by
   refine ⟨_, errorAt_goal budget, ?_⟩
-  rw [deployed_error, errorValue, div_eq_mul_inv _ (256 : ENNReal)]
+  rw [deployed_error, errorValue, errorOf, errorWith,
+    div_eq_mul_inv _ ((256 ^ digest : ℕ) : ENNReal)]
   push_cast
   gcongr
   all_goals norm_num
 
-/-- The value of the goal's error at a count of lines asked and a count of queries of the tree's
-hash. -/
-noncomputable def errorOf (lines hashes : Nat) : ENNReal :=
-  ((lines : ENNReal) + 4) * (4913 / 4096 * (1 / (size : ENNReal))) +
-    ((hashes : ENNReal) + 6) * (3 * ((hashes : ENNReal) + 6) + ((lines : ENNReal) * 2 + 2)) *
-      (256 : ENNReal)⁻¹
-
-theorem errorOf_mono {lines more hashes further : Nat} (line : lines ≤ more)
-    (hash : hashes ≤ further) : errorOf lines hashes ≤ errorOf more further := by
-  unfold errorOf
+theorem errorWith_mono (slot digest size : Nat) {lines more hashes further : Nat}
+    (line : lines ≤ more) (hash : hashes ≤ further) :
+    errorWith slot digest size lines hashes ≤ errorWith slot digest size more further := by
+  unfold errorWith
   gcongr
 
-/-- The value of the goal's error on both sides of one, at the last budgets below it and the
-first above. -/
-theorem errorOf_edges :
-    errorOf 9 0 < 1 ∧ errorOf 5 1 < 1 ∧ errorOf 2 2 < 1 ∧
-      1 < errorOf 10 0 ∧ 1 < errorOf 6 1 ∧ 1 < errorOf 3 2 ∧ 1 < errorOf 0 3 := by
-  unfold errorOf size
-  repeat' constructor
-  all_goals
-    refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
-    rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+set_option exponentiation.threshold 400 in
+/-- **The bound at real counts.** At 2 ^ 64 lines asked and 2 ^ 64 queries of the tree's hash the
+goal's error is at most 2 ^ -60. -/
+theorem errorOf_real : errorOf (2 ^ 64) (2 ^ 64) ≤ ((2 : ENNReal) ^ 60)⁻¹ := by
+  rw [errorOf, errorWith, blockRatio, digests, sizeValue]
+  refine (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
 
-/-- **The range of the error of soundness**: the goal's error has a value below one exactly at
-a budget of no query of the tree's hash and at most nine lines, of one query and at most five
-lines, or of two queries and at most two lines. At every other budget it is above one, so at
-three queries of the tree's hash the goal bounds nothing: the loss of the tree's hash is counted
-against a digest of one byte, at six queries more than are asked. The range is that of the stated
-bound and not of what a player attains. -/
-theorem error_range (budget : Budget) :
-    (∃ value, errorAt [] budget [] goal.error = some value ∧ value < 1) ↔
-      (budget hashCharge = 0 ∧ budget lineCharge ≤ 9) ∨
-        (budget hashCharge = 1 ∧ budget lineCharge ≤ 5) ∨
-        (budget hashCharge = 2 ∧ budget lineCharge ≤ 2) := by
-  obtain ⟨nine, five, two, ten, six, three, hashed⟩ := errorOf_edges
-  rw [errorAt_goal, show errorValue budget = errorOf (budget lineCharge) (budget hashCharge)
-    from rfl]
+/-- **The goal's error at real budgets**: at most 2 ^ 64 lines and 2 ^ 64 queries of the tree's
+hash, the error has a value, and it is at most 2 ^ -60. -/
+theorem error_real (budget : Budget) (lines : budget lineCharge ≤ 2 ^ 64)
+    (hashes : budget hashCharge ≤ 2 ^ 64) :
+    ∃ value, errorAt [] budget [] goal.error = some value ∧ value ≤ ((2 : ENNReal) ^ 60)⁻¹ :=
+  ⟨_, errorAt_goal budget, (errorWith_mono slot digest size lines hashes).trans errorOf_real⟩
+
+/-- The formula bounds nothing at a digest of one byte, at three queries of the tree's hash, and
+nothing at a natural drawn below 256, at 2 ^ 64 lines, the other numbers being the scheme's: the
+bound at real counts is of the digest's bytes and of the size. The bytes of a slot enter by the bias
+of a block alone. -/
+theorem errorWith_small :
+    1 < errorWith slot 1 size 0 3 ∧ 1 < errorWith slot digest 256 (2 ^ 64) 0 := by
   constructor
-  · rintro ⟨value, same, below⟩
-    cases same
-    by_contra outside
-    refine absurd below (not_lt.mpr (le_of_lt ?_))
-    by_cases large : 3 ≤ budget hashCharge
-    · exact hashed.trans_le (errorOf_mono (Nat.zero_le _) large)
-    · have cases : budget hashCharge = 0 ∨ budget hashCharge = 1 ∨ budget hashCharge = 2 := by
-        omega
-      rcases cases with none | one | both
-      · rw [none] at outside ⊢
-        exact ten.trans_le (errorOf_mono (by omega) le_rfl)
-      · rw [one] at outside ⊢
-        exact six.trans_le (errorOf_mono (by omega) le_rfl)
-      · rw [both] at outside ⊢
-        exact three.trans_le (errorOf_mono (by omega) le_rfl)
-  · rintro (⟨none, lines⟩ | ⟨one, lines⟩ | ⟨both, lines⟩)
-    · exact ⟨_, rfl, none ▸ (errorOf_mono lines le_rfl).trans_lt nine⟩
-    · exact ⟨_, rfl, one ▸ (errorOf_mono lines le_rfl).trans_lt five⟩
-    · exact ⟨_, rfl, both ▸ (errorOf_mono lines le_rfl).trans_lt two⟩
+  · rw [errorWith]
+    calc (1 : ENNReal)
+        < ((3 : ℕ) + 6) * (3 * ((3 : ℕ) + 6) + (((0 : ℕ) : ENNReal) * 2 + 2)) *
+            (((256 ^ 1 : ℕ) : ENNReal))⁻¹ := by
+          refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+          norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+      _ ≤ _ := le_add_self
+  · rw [errorWith]
+    have biased : (1 : ENNReal) ≤ slotRatio slot ^ 3 := one_le_pow₀ (one_le_slotRatio slot)
+    calc (1 : ENNReal)
+        < (((2 ^ 64 : ℕ) : ENNReal) + 4) * (1 * (1 / ((256 : ℕ) : ENNReal))) := by
+          refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+          norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+      _ ≤ (((2 ^ 64 : ℕ) : ENNReal) + 4) *
+            (slotRatio slot ^ 3 * (1 / ((256 : ℕ) : ENNReal))) := by
+          gcongr
+      _ ≤ _ := le_self_add
+
+set_option exponentiation.threshold 400 in
+/-- **Where the bound ends in lines**: at the scheme's numbers, 2 ^ 129 lines and no query of the
+tree's hash, the formula is above one. -/
+theorem errorOf_ends : 1 < errorOf (2 ^ 129) 0 := by
+  rw [errorOf, errorWith, blockRatio, digests, sizeValue]
+  refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
 
 /-! ## The goal -/
 

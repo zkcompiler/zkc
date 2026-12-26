@@ -46,7 +46,7 @@ def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
 /-- The unit of the line with commitments. It declares what the library's transport declares. -/
 def lineUnit : CatalogueUnit where
   record := { lineRecord with
-    meaning := 0xbad3b6931af4ef9abe63f913f7b56c05bc38637fbb3af13071bf1a3e5064fb74 }
+    meaning := 0x21df98c2f08789786044a225edfeac2733fbf1295aa680a4c663c5ff91adc088 }
   meaning := lineMeaning
   declared := by
     intro use capacity placed means

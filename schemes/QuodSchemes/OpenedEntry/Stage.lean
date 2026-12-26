@@ -55,7 +55,8 @@ def Back (type : GroundTy) : Prop := ∀ (value : El L.carrier type) (rest : Lis
 
 theorem back_natural : Back .nat := Quod.Datum.Bytes.readNatural_writeNatural
 
-theorem back_digest : Back (digestType 1) := QuodLibrary.HashTree.digest_readsBefore L.formats 0 1
+theorem back_digest : Back (digestType digest) :=
+  QuodLibrary.HashTree.digest_readsBefore L.formats 0 digest
 
 /-- A pair of two types whose values are read back is read back. -/
 theorem back_pair {first second : GroundTy} (one : Back first) (two : Back second) :
@@ -117,8 +118,8 @@ theorem library_valid : Ownership.valid vocabulary library.declarations = true :
 
 /-- **The line's unit is installed** at the library, which holds it with the readers of the line and
 of commitments. -/
-theorem lineInstalled : LineInstallation L 1 3 :=
-  .ofReaders library library_valid lineFound [lineReader 1 3, commitmentReader 1 3 served]
+theorem lineInstalled : LineInstallation L slot 3 :=
+  .ofReaders library library_valid lineFound [lineReader slot 3, commitmentReader slot 3 served]
     (List.Mem.head _)
 
 theorem vocabulary_holds : vocabulary.holds vocabulary = true := by decide +kernel
@@ -161,13 +162,13 @@ theorem checkShares : ∀ entry ∈ withSetups L setups,
   have checked := verifier_checked
   unfold verifierCode at checked
   exact checkShares_inHand L vocabulary serves setups
-    (checking_checked vocabulary _ 0 1 3 _ _ _ 0 _ checked)
+    (checking_checked vocabulary _ 0 slot 3 _ _ _ 0 _ checked)
 
 /-- **The scheme's verifier is the stage under the handler that hears the root and tests the
 occurrence**, read by the line's reader from the bytes of the proof. -/
 theorem verifier_process (given : ElAll L.carrier [.bytes, .bool, .bytes]) :
     meaning L verifierCode [] (encodeAll L.carrier _ given) =
-      verifierProcess L 0 (lineDraw L 1 3)
+      verifierProcess L 0 (lineDraw L slot 3)
         (lineCell L lineInstalled.admitted (lineRoot purpose).data.toList
           (lineInput L 0 [] .bool given.1 given.2.1))
         grounds (testOf L setups)
@@ -222,8 +223,8 @@ noncomputable def side (answers : Answers) : QueryImpl Tree.Family Id :=
 
 /-- The fixed functions of a table answer the tree's hashes as the theory's primitive. -/
 theorem agrees (answers : Answers) :
-    TreeAnswers L entries.key 1 (digestType 1) (table.fixedAt answers)
-      (answersAlong (digestIs L 1) (Tree.treeAnswers (side answers))) where
+    TreeAnswers L entries.key digest (digestType digest) (table.fixedAt answers)
+      (answersAlong (digestIs L digest) (Tree.treeAnswers (side answers))) where
   type := rfl
   leaf bytes := by
     unfold askAt

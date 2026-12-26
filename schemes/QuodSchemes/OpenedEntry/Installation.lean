@@ -42,38 +42,38 @@ theorem distinct : assembly.names.units.Nodup := by
   decide
 
 /-- The library's readers read the scheme's deployment with the reader of commitments at one slot of
-one byte and three coins that serves the tree. -/
+32 bytes and three coins that serves the tree. -/
 theorem found : library.deploymentReaders.find? (·.reads scheme.deployment) =
-    some (commitmentReader 1 3 served) := by
-  have line : (lineReader 1 3).reads scheme.deployment = false := rfl
-  have tree : (commitmentReader 1 3 served).reads scheme.deployment = true := by decide +kernel
-  rw [show library.deploymentReaders = [lineReader 1 3, commitmentReader 1 3 served] from rfl,
+    some (commitmentReader slot 3 served) := by
+  have line : (lineReader slot 3).reads scheme.deployment = false := rfl
+  have tree : (commitmentReader slot 3 served).reads scheme.deployment = true := by decide +kernel
+  rw [show library.deploymentReaders = [lineReader slot 3, commitmentReader slot 3 served] from rfl,
     List.find?_cons, line, List.find?_cons, tree]
 
 /-- The class under which the game of the commitment counts the queries of the tree's hash. -/
 @[expose] def treeCounted : Key := key% "nodes"
 
 /-- The name of the unit that owns the tree's hashes. -/
-abbrev treeOwner : UnitName := (QuodLibrary.HashTree.declarations entries.key 1).name
+abbrev treeOwner : UnitName := (QuodLibrary.HashTree.declarations entries.key digest).name
 
 /-- The tree's hash as a service: a random function at the bytes of a leaf and at two digests. -/
 @[expose] noncomputable def treeHash : HashService library.interpretation where
-  Input := Asked 1
-  Digest := Digest 1
+  Input := Asked digest
+  Digest := Digest digest
   name := hashService
   charge := hashCharge
   counted := treeCounted
-  ports := [leafPort treeOwner entries.key 1, nodePort treeOwner entries.key 1]
+  ports := [leafPort treeOwner entries.key digest, nodePort treeOwner entries.key digest]
   port := treePort library.interpretation leafFound nodeFound
 
 /-- The view of the assembly's two services: the line's hash, and the tree's hash at its leaves
 and its nodes. -/
-@[expose] noncomputable def table : ServiceTable vocabulary ByteArray (Seed 1 3) where
+@[expose] noncomputable def table : ServiceTable vocabulary ByteArray (Seed slot 3) where
   library := library
   sampling := sampling
   lineName := lineService
   lineCharge := lineCharge
-  linePorts := [port 1 3]
+  linePorts := [port slot 3]
   linePort := linePort library.interpretation lineFound
   hashes := [treeHash]
 
@@ -89,10 +89,10 @@ theorem apart : (cells :: table.hashes.map (·.counted)).Nodup := by
 theorem table_assembly : table.assembly = assembly := rfl
 
 /-- **The generated verifier and prover** of the scheme, at every registry whose readers read its
-deployment with the reader of commitments at one slot of one byte and three coins that serves the
+deployment with the reader of commitments at one slot of 32 bytes and three coins that serves the
 tree: a Boolean claim, the bytes of a proof, and the vector as the witness. -/
 theorem programs {readers : List DeploymentReader} {sizes : Key → Option Nat}
-    (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader 1 3 served)) :
+    (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader slot 3 served)) :
     scheme.GeneratedProver vocabulary (.ofReaders readers sizes) verifierCode proverCode
       ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
   (CheckedScheme.GeneratedVerifier.of_types rfl

@@ -86,7 +86,7 @@ wrapper. -/
 def under (chosen : Vocabulary) : Option Resolved := do
   let stage ← claiming.claimStage
   let signature := stage.source.signature
-  return committedVerifierIn chosen uses purpose 0 1 3 signature (← claiming.hearer wider)
+  return committedVerifierIn chosen uses purpose 0 slot 3 signature (← claiming.hearer wider)
     (← claiming.decision wider) (← plainSetups signature.naturals signature.claim uses)
 
 /-- Whether the verifier with that header is checked code. -/
@@ -95,7 +95,7 @@ def passes (chosen : Vocabulary) : Bool := (under chosen).any (·.checked wider)
 -- It is with the whole vocabulary, and not with a header chosen without what stands under it: that
 -- one is the header of the opened entry.
 example : passes wider = true := by decide +kernel
-example : wrapperVocabulary wider 1 3 uses [] = vocabulary ∧ passes vocabulary = false := by
+example : wrapperVocabulary wider slot 3 uses [] = vocabulary ∧ passes vocabulary = false := by
   decide +kernel
 
 end QuodSchemesTests.OpenedEntry.Types

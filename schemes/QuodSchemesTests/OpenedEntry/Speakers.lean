@@ -10,7 +10,7 @@ that theorem, and the scheme's sender in hand around two other speaking groups (
 
 **The scheme's prover.** At the true claim and the vector of zeros, which are related, the honest
 run from caches that hold an answer to every query is an acceptance with certainty
-(`honest_accepted`), and at the fixed functions of the test library the verifier accepts the
+(`honest_accepted`), and at the fixed functions of the runs the verifier accepts the
 prover's proof at four offsets of the line's hash. At a vector of ones, which is not related, the
 prover gives no proof.
 
@@ -23,13 +23,14 @@ refusal with certainty (`fives_refused`, `fives_unaccepted`).
 of the first. The premise of the speaking group fails there (`swapped_fails`): at the chooser that
 gives the length of the path so far as a position, the hearing ends with the positions one and two,
 and the program gives two and two. The sender in hand around it opens the vector at twice the second
-position: at the vector five, zero, zero, zero and the offset one, the verifier refuses its proof,
+position: at the vector five, zero, zero, zero and the offset zero, the verifier refuses its proof,
 where it accepts the scheme's. At the vector of zeros the two give the same proof: a proof writes no
 position, and every leaf of that tree is the same.
 
-A slot of one byte reduces to a position below four and to a natural below the size, both sizes that
-divide the number of values of a byte, and to a position below three, a size up to sixteen; it
-reduces to no natural below 255, so a stage that draws one is not admitted over the line. -/
+A slot of 32 bytes reduces to a position below four and to a natural below the size, both sizes that
+divide `256 ^ 32`, the number of its values, and to a position below three, a size up to `16 ^ 32`;
+it reduces to no natural below `2 ^ 128 + 1`, so a stage that draws one is not admitted over the
+line. A slot of one byte reduces to no natural below the size. -/
 
 namespace QuodSchemesTests.OpenedEntry.Speakers
 
@@ -37,8 +38,6 @@ open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.Transport (Seed lineRoot senderInHand)
 open QuodLibrary.HashTree (Digest)
-open QuodLibraryTests (cellByte)
-open QuodLibraryTests.VectorStage (byteSum digestOf)
 open QuodSchemes.OpenedEntry
 open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
@@ -46,7 +45,7 @@ open QuodSchemes.OpenedEntry.Tree (grounds)
 open QuodSchemes.OpenedEntry (L)
 open QuodSchemes.OpenedEntry.Stage (Answers side)
 open QuodSchemes.OpenedEntry.Speaker (Named)
-open QuodSchemesTests.OpenedEntry.Prover (proofOn verdictOn)
+open QuodSchemesTests.OpenedEntry.Prover (seedOf leafOf nodeOf proofOn verdictOn rising framed)
 
 attribute [local instance] Stage.coins
 
@@ -56,7 +55,7 @@ attribute [local instance] Stage.coins
 
 /-- The sender in hand at the scheme's sizes, around a program of a speaking group. -/
 def around (speaker : Resolved) : Resolved :=
-  senderInHand vocabulary uses [] (lineRoot purpose) 0 1 3 speaker decision setupsReader 0 [0, 1]
+  senderInHand vocabulary uses [] (lineRoot purpose) 0 slot 3 speaker decision setupsReader 0 [0, 1]
     [.bool, vector, transcript, unit, .tuple [unit]]
 
 /-- What a speaking group gives: the transcript, the output and the results of the roles. -/
@@ -78,19 +77,15 @@ noncomputable abbrev honest (prover : Resolved) :=
   table.model.honest verifierCode prover [] .bytes [.bytes ⟨#[]⟩, .bool true]
     (.sequence #[.nat 0, .nat 0, .nat 0, .nat 0])
 
-/-- The cache of the line's hash that holds a seed at every line: at each place, the byte that the
-test library's line gives at that place. -/
-def fullLine : (ByteArray →ₒ Seed 1 3).QueryCache :=
-  ⟨fun line => some fun place _ =>
-    ⟨cellByte place.val line.data.toList, Nat.mod_lt _ (by decide)⟩⟩
+/-- The cache of the line's hash that holds a seed at every line: the one of the runs at the offset
+zero. -/
+def fullLine : (ByteArray →ₒ Seed slot 3).QueryCache :=
+  ⟨fun line => some (seedOf 0 line.data.toList)⟩
 
-/-- The cache of the tree's hash that holds the test library's answer at every query: at a leaf,
-one more than the sum of its bytes; at a node, three times the left byte, the right byte and
-seven. -/
+/-- The cache of the tree's hash that holds an answer at every query: the digest of the runs. -/
 def fullHash : table.prim.QueryCache := ⟨fun
-  | .inl (.inl bytes) => some (show Digest 1 from digestOf (byteSum 1 bytes))
-  | .inl (.inr (left, right)) =>
-    some (show Digest 1 from digestOf (3 * (left 0).val + (right 0).val + 7))
+  | .inl (.inl bytes) => some (show Digest digest from leafOf bytes)
+  | .inl (.inr (left, right)) => some (show Digest digest from nodeOf left right)
   | .inr asked => nomatch asked⟩
 
 /-! ## The scheme's prover -/
@@ -163,12 +158,15 @@ def speakerSwapped : Resolved := speaking [
 example : (around speakerSwapped).checked vocabulary false = true ∧
     (around speakerSwapped).signature.interface.keys ⊆ table.served := by decide +kernel
 
--- At the vector five, zero, zero, zero and the offset one, the proof of the scheme's prover, which
+-- At the vector five, zero, zero, zero and the offset zero, the proof of the scheme's prover, which
 -- the verifier accepts, and the proof of the sender around the swapped group, which it refuses.
-example : proofOn proverCode 1 true [5, 0, 0, 0] = some [1, 96, 3, 0, 6, 11] ∧
-    verdictOn verifierCode 1 true [1, 96, 3, 0, 6, 11] = some true ∧
-    proofOn (around speakerSwapped) 1 true [5, 0, 0, 0] = some [1, 96, 3, 0, 1, 26] ∧
-    verdictOn verifierCode 1 true [1, 96, 3, 0, 1, 26] = some false := by decide +kernel
+example :
+    let honest := framed (rising 96 16) [0] [rising 6 1, rising 11 4]
+    let swapped := framed (rising 96 16) [0] [rising 1 1, rising 26 4]
+    proofOn proverCode 0 true [5, 0, 0, 0] = some honest ∧
+      verdictOn verifierCode 0 true honest = some true ∧
+      proofOn (around speakerSwapped) 0 true [5, 0, 0, 0] = some swapped ∧
+      verdictOn verifierCode 0 true swapped = some false := by decide +kernel
 
 -- At the vector of zeros the two give the same proof, at each of four offsets.
 example : (List.range 4).map (proofOn (around speakerSwapped) · true [0, 0, 0, 0]) =
@@ -249,11 +247,14 @@ theorem swapped_fails (answers : Answers) (tape : Tape L) :
 
 /-! ## The coins that a slot gives -/
 
--- A slot of one byte reduces to a position below four, a natural below the size and a position
--- below three, and not to a natural below 255.
-example : slotSupports L 1 positionCoin = true ∧ slotSupports L 1 targetCoin = true ∧
-    slotSupports L 1 (⟨.bounded 3, by decide⟩ : CoinTypeOf vocabulary) = true ∧
-    slotSupports L 1 (⟨.bounded 255, by decide⟩ : CoinTypeOf vocabulary) = false := by
+-- A slot of 32 bytes reduces to a position below four, a natural below the size and a position
+-- below three, and not to a natural below `2 ^ 128 + 1`.
+example : slotSupports L slot positionCoin = true ∧ slotSupports L slot targetCoin = true ∧
+    slotSupports L slot (⟨.bounded 3, by decide⟩ : CoinTypeOf vocabulary) = true ∧
+    slotSupports L slot (⟨.bounded (2 ^ 128 + 1), by decide⟩ : CoinTypeOf vocabulary) = false := by
+  decide +kernel
+-- A slot of one byte gives no coin of the scheme's size, and it gives a position.
+example : slotSupports L 1 targetCoin = false ∧ slotSupports L 1 positionCoin = true := by
   decide +kernel
 
 end

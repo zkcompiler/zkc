@@ -11,10 +11,10 @@ gives the vector of the payload, and at a path that starts with a plain value it
 
 The error of a block is attained exactly at the ideal interaction: a player that commits zero,
 zero, zero and five with the true claim is accepted, over the two positions and the natural
-drawn, with three in four and one in a thousand and twenty-four, the error of a block, and the
-vector that the extractor reads is not in the relation. The vector of zeros with the true claim
-is in it. Under the relation that some entry is zero, that player's vector would be in it, and
-its acceptance no win.
+drawn, with three in four and one in `2 ^ 130`, the error of a block, and the vector that the
+extractor reads is not in the relation. The vector of zeros with the true claim is in it. Under
+the relation that some entry is zero, that player's vector would be in it, and its acceptance no
+win.
 
 The bound of soundness that knowledge gives is weaker than the record of soundness's own: at
 every budget, the cells asked and one times the error of a block is above the same count at one
@@ -63,10 +63,10 @@ example (chunk : List UInt8) (rest : Path (Heard (List UInt8) OracleLabel
 /-- Zero, zero, zero and five. -/
 def lastFive (position : Nat) : Nat := if position = 3 then 5 else 0
 
-/-- **The error of a block, in numbers**: three in four and one in a thousand and twenty-four. -/
-theorem knowledgeError_value : knowledgeError = 3 / 4 + 1 / 1024 := by
+/-- **The error of a block, in numbers**: three in four and one in `2 ^ 130`. -/
+theorem knowledgeError_value : knowledgeError = 3 / 4 + 1 / 2 ^ 130 := by
   unfold knowledgeError
-  rw [show ((length : Nat) : ENNReal) = 4 from rfl, show ((size : Nat) : ENNReal) = 256 from rfl,
+  rw [show ((length : Nat) : ENNReal) = 4 from rfl, QuodSchemes.OpenedEntry.Soundness.sizeValue,
     mul_add]
   congr 1
   · rw [ENNReal.div_eq_inv_mul]
@@ -191,21 +191,26 @@ open scoped Classical
 /-- **The bound of soundness that knowledge gives is weaker than the direct one**: at every
 budget at the scheme's table, the error of the evidence of soundness, the cells asked and one
 times one in the size, is below the bound of knowledge there (`knows_at_table`), the same count
-times the error of a block, three in four and one in a thousand and twenty-four, both at the
-ratio of a block of three slots. -/
+times the error of a block, three in four and one in `2 ^ 130`, both at the ratio of a block of
+three slots. -/
 example (budget : Budget) :
-    (evidence L.read 0 (ComOf L grounds) (slotDrawing L 1 3)).error budget [] <
-      ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
+    (evidence L.read 0 (ComOf L grounds) (slotDrawing L slot 3)).error budget [] <
+      ((budget cells + 1 : Nat) : ENNReal) * (slotRatio slot ^ 3 * knowledgeError) := by
+  have finite : slotRatio slot ^ 3 ≠ ⊤ := by
+    rw [blockRatio]
+    exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (Nat.cast_ne_zero.mpr (by positivity))
+  have positive : slotRatio slot ^ 3 ≠ 0 :=
+    (zero_lt_one.trans_le (one_le_pow₀ (one_le_slotRatio slot))).ne'
   rw [evidence_error,
-    show (slotDrawing L 1 3).ratio = 4913 / 4096 from blockRatio,
-    knowledgeError_value, show ((size : Nat) : ENNReal) = 256 from rfl, ← mul_assoc, ← mul_assoc,
-    mul_comm _ (1 / 256 : ENNReal), mul_comm _ (3 / 4 + 1 / 1024 : ENNReal)]
-  refine ENNReal.mul_lt_mul_left (by simp) (ENNReal.mul_ne_top (by simp)
-    (ENNReal.div_ne_top (by simp) (by simp))) ?_
-  calc (1 / 256 : ENNReal) < 3 / 4 :=
+    show (slotDrawing L slot 3).ratio = slotRatio slot ^ 3 from rfl,
+    knowledgeError_value, QuodSchemes.OpenedEntry.Soundness.sizeValue, ← mul_assoc, ← mul_assoc,
+    mul_comm _ (1 / 2 ^ 128 : ENNReal), mul_comm _ (3 / 4 + 1 / 2 ^ 130 : ENNReal)]
+  refine ENNReal.mul_lt_mul_left (mul_ne_zero (by simp) positive)
+    (ENNReal.mul_ne_top (by simp) finite) ?_
+  calc (1 / 2 ^ 128 : ENNReal) < 3 / 4 :=
         (ENNReal.toReal_lt_toReal (by simp) (ENNReal.div_ne_top (by simp) (by simp))).mp
           (by norm_num [ENNReal.toReal_div])
-    _ ≤ 3 / 4 + 1 / 1024 := le_self_add
+    _ ≤ 3 / 4 + 1 / 2 ^ 130 := le_self_add
 
 end Table
 

@@ -318,10 +318,10 @@ of the game of the commitment.
 The goal of soundness of `QuodSchemes.OpenedEntry` instantiates it, and is not selected. The claim
 is a Boolean, and the relation is that the claim is true and every entry of the vector is zero,
 the one relation of the scheme's goals; the prover sends one oracle message, a vector of four
-naturals of a kind of fixed vectors, committed by a tree over digests of one byte, and the
+naturals of a kind of fixed vectors, committed by a tree over digests of 32 bytes, and the
 verifier draws one block of three coins, two positions below the length and a natural below the
-size `256`, asks the vector at the sum of the two positions below the length, which the told check
-computes by the core's sum of two positions and its split of a position below a product, and
+size `2 ^ 128`, asks the vector at the sum of the two positions below the length, which the told
+check computes by the core's sum of two positions and its split of a position below a product, and
 accepts where the answer is the natural drawn, or the claim is true and the answer is zero. Its
 [statement at the scheme's assembly](../schemes/QuodSchemes/OpenedEntry/Soundness.lean)
 (`sound_holds`, at a table of the line's hash and the tree's hash, with the error one in the size
@@ -330,14 +330,15 @@ loss of the tree's hash) takes the author's evidence from the record of the idea
 one block, with the error one in the size whatever the positions drawn. The error of the deployed
 route is computed (`deployed_error`) and is at most the goal's at every budget (`stated`): the
 opening costs three hashes, where the goal's error counts six more than are asked. It rests on no
-[hole](holes.md). The stated error is below one only at small budgets (`error_range`): no query of
-the tree's hash and at most nine lines, one query and at most five lines, or two queries and at
-most two lines. At every other budget it is above one, so at three queries of the tree's hash the
-goal bounds nothing. The loss of the tree's hash is counted against a digest of one byte, and the
-goal counts three queries of that hash more than the route: at no line and five queries the error
-of the route is below one and the goal's is above it. A player that commits the vector of zeros
-and makes the false claim is accepted at the ideal interaction with exactly one in the size, at
-every two positions; at the positions one and two, the false claim is accepted exactly at the
+[hole](holes.md). At a budget of at most `2 ^ 64` lines and at most `2 ^ 64` queries of the tree's
+hash the stated error is at most `2 ^ -60` (`error_real`). The bytes of a digest and the size of
+the natural drawn give this: the same formula (`errorWith`) is above one at a digest of one byte and
+three queries of the tree's hash, and at a natural drawn below 256 and `2 ^ 64` lines
+(`errorWith_small`). The goal counts three queries of the tree's hash more than the route, so its
+error is above the route's, and at one budget the tests show the error of the route below one and
+the goal's above it. A player that commits the vector of zeros and makes the false claim is accepted
+at the ideal interaction with exactly one in the size, at every two positions; at the
+positions one and two, the false claim is accepted exactly at the
 entry at three ([tests](../schemes/QuodSchemesTests/OpenedEntry/Soundness.lean)).
 
 Straight-line knowledge of the scheme is stated at the ideal game of its commitment
@@ -346,15 +347,15 @@ player says each payload beside its commitment and no hash is asked, so the boun
 commitments of any type (`knows_bounded`). The extractor reads the vector of the commitment heard
 first, and the state-restoration game of knowledge, won where the decision accepts and the vector
 read is not in the relation, is bounded by the cells asked and one at the error of a block, three
-in four and one in a thousand and twenty-four, times the ratio of the bias of the block's slots at
+in four and one in `2 ^ 130`, times the ratio of the bias of the block's slots at
 the scheme's table. The check reads one entry, so a vector zero at all
 positions but one passes with a true claim wherever the sum of the positions is a zero; the
 record's error is that chance over the block's three coins, which a player attains exactly, not a
 union over the coins. It rests on no hole. The stated bound is below one only at a budget of no
 cell asked (`knows_range`): from one cell on it is above one, so at the scheme's length of four
-and size of 256 it says something of a player that asks nothing only. The bound of soundness that
-knowledge gives is weaker than the direct one: at the scheme's table the error of the evidence of
-soundness, one in the size a block at the same ratio, is below the bound of knowledge
+and size of `2 ^ 128` it says something of a player that asks nothing only. The bound of soundness
+that knowledge gives is weaker than the direct one: at the scheme's table the error of the
+evidence of soundness, one in the size a block at the same ratio, is below the bound of knowledge
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Knowledge.lean)); the theory carries a bound of
 knowledge to soundness at the model's games (`Model.sound_bounded_of_knows`) and not at the ideal
 game. Not stated: knowledge at the game over wire messages, and the goal of knowledge of the model
@@ -376,7 +377,7 @@ prover in hand writes (`QuodLibrary.Transport.accepts_of_inHand`), every premise
 At every table the programs of the tree are a prover of the theory whose openings its rules accept,
 and the test of an occurrence decides what the rules check. The program of the speaking group that
 projection gives sends the witness and awaits the three coins, so at a related claim it ends the
-hearing at a transcript that the ideal decision accepts (`speaker_ends`). A slot of one byte gives
+hearing at a transcript that the ideal decision accepts (`speaker_ends`). A slot of 32 bytes gives
 each coin, since the hearing draws one block of two positions below four and a natural below the
 size. The statement is proved and rests on no hole. The verifier in hand accepts the honest proof at
 the scheme's fixed test functions ([tests](../schemes/QuodSchemesTests/OpenedEntry/Prover.lean)).

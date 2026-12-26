@@ -28,7 +28,7 @@ theorem unmoved : Unmoved scheme vocabulary assembly.deployments
 /-- The opened entry whose prover asks the hash of the leaves by itself, of no byte. The published
 verifier asks the same operation in the check of its commitment. -/
 def asking : CheckedScheme :=
-  let leaf := QuodLibrary.HashTree.leafHash entries.key 1
+  let leaf := QuodLibrary.HashTree.leafHash entries.key digest
   { scheme with stages := [.mk { Opening.description with
       vocabulary := vocabulary
       signature := performing [leaf.key] Opening.description.signature
@@ -79,7 +79,8 @@ def withOther : Vocabulary :=
   let vocabulary := vocabulary
   { vocabulary with
     operations := vocabulary.operations ++
-      [QuodLibrary.HashTree.leafHash otherKind.key 1, QuodLibrary.HashTree.nodeHash otherKind.key 1]
+      [QuodLibrary.HashTree.leafHash otherKind.key digest,
+        QuodLibrary.HashTree.nodeHash otherKind.key digest]
     kinds := vocabulary.kinds ++ [otherKind] }
 
 /-- The opened entry whose protocol declares the kind, deployed with other providers too. -/
