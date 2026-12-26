@@ -71,20 +71,21 @@ theorem exactly_of_increasing {α β : Type} [DecidableEq β] (name : α → β)
   rw [← List.map_flatMap, exactly_perm _ (same.symm.map name)]
   simp only [exactly, distinct, within, decide_true, Bool.and_true]
 
-/-- **Units own the vocabulary that they declare together exactly where they stand together**: what
-closing a deployment asks of its uses is what a valid assembly asks of the units of its library. -/
-theorem valid_vocabulary (units : List UnitData) :
-    valid (UnitData.vocabulary units) units = UnitData.together units := by
+/-- **Units own the vocabulary that they declare together exactly where they stand together**, beside
+any kinds: what closing a deployment asks of its uses is what a valid assembly asks of the units of
+its library. -/
+theorem valid_vocabulary (kinds : List KindDecl) (units : List UnitData) :
+    valid (UnitData.vocabulary kinds units) units = UnitData.together kinds units := by
   unfold valid UnitData.together
-  cases checked : passed (UnitData.vocabulary units).check with
+  cases checked : passed (UnitData.vocabulary kinds units).check with
   | false => simp only [Bool.false_and]
   | true =>
-    have rules := holds_of_firstRefused _ (show (UnitData.vocabulary units).check = .ok () by
+    have rules := holds_of_firstRefused _ (show (UnitData.vocabulary kinds units).check = .ok () by
       revert checked
-      cases (UnitData.vocabulary units).check <;> simp [passed])
+      cases (UnitData.vocabulary kinds units).check <;> simp [passed])
     simp only [Vocabulary.formRules, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
       or_imp, forall_and, forall_eq] at rules
-    obtain ⟨⟨types, functions, operations, kinds, -⟩, -⟩ := rules
+    obtain ⟨⟨types, functions, operations, -, -⟩, -⟩ := rules
     have one := exactly_of_increasing (·.key) (·.key) (fun _ _ same => same)
       (orderBy_perm _ (units.flatMap (·.owned.types))) types
     have two := exactly_of_increasing (·.key) (·.key) (fun _ _ same => same)
@@ -92,10 +93,8 @@ theorem valid_vocabulary (units : List UnitData) :
     have three := exactly_of_increasing (·.key) (·.listedKey)
       (fun first second same => by rw [OperationDecl.listedKey, OperationDecl.listedKey, same])
       (orderBy_perm _ (units.flatMap (·.owned.operations))) (operations_of_rule operations).2
-    have four := exactly_of_increasing (·.key) (·.key) (fun _ _ same => same)
-      (orderBy_perm _ (units.flatMap (·.owned.kinds))) kinds
-    unfold UnitData.vocabulary at one two three four ⊢
-    simp only [one, two, three, four, Bool.and_true]
+    unfold UnitData.vocabulary at one two three ⊢
+    simp only [one, two, three, Bool.and_true]
 
 end Ownership
 
@@ -106,12 +105,13 @@ theorem Catalogue.together_of_assembly {catalogue : Catalogue} {choices : Deploy
     (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
     {found : List (UnitRecord × UnitData)}
     (finds : choices.found catalogue.records capacity = some found) :
-    UnitData.together (found.map (·.2)) = true := by
+    UnitData.together choices.kinds (found.map (·.2)) = true := by
   have valid := valid_of_assembly means
   simp only [Assembly.valid, Bool.and_eq_true] at valid
   obtain ⟨placed, -, rfl, declared⟩ := placed_of_assembly means
-  have same : UnitData.vocabulary a.library.declarations = PlacedUnit.vocabulary placed :=
-    congrArg UnitData.vocabulary declared
+  have same : UnitData.vocabulary choices.kinds a.library.declarations =
+      PlacedUnit.vocabulary choices.kinds placed :=
+    congrArg (UnitData.vocabulary choices.kinds) declared
   rw [found_of_assembly means finds, ← Ownership.valid_vocabulary, same]
   exact valid.1.1
 
@@ -193,7 +193,7 @@ theorem Library.function?_of_valid (library : Library v)
     exact List.mem_map.mpr ⟨found.1, List.mem_of_find?_eq_some listed, of_decide_eq_true keyed⟩
   simp only [Ownership.valid, Ownership.exactly, Bool.and_eq_true, List.all_eq_true,
     List.contains_iff_mem] at valid
-  have whole := valid.1.1.2.2 key (List.mem_flatMap.mpr
+  have whole := valid.1.2.2 key (List.mem_flatMap.mpr
     ⟨unit.declarations, List.mem_map_of_mem supplied, mine⟩)
   obtain ⟨declaration, inside, keyed⟩ := List.mem_map.mp whole
   exact ⟨declaration, inside, keyed⟩

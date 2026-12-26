@@ -99,7 +99,7 @@ variable [SampleableType F] (generator : G)
 
 /-- The unit beside the arithmetic unit, as a library. No type is written as bytes. -/
 noncomputable def library :
-    Library (UnitData.vocabulary [Arithmetic.declarations, declarations]) where
+    Library (UnitData.vocabulary [] [Arithmetic.declarations, declarations]) where
   checked := rfl
   carrier := carrier F G
   inhabited := inhabited F G

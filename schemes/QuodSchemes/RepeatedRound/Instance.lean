@@ -66,14 +66,14 @@ theorem answered : HashRule.answerAll (QuodLibrary.catalogue.owned deployment) =
 theorem deployment_choices : deployment.choices = Rounds.choices ∧ deployment.capacity = 1 := by
   decide +kernel
 
-theorem together : PlacedUnit.Together units := .of_found rfl
+theorem together : PlacedUnit.Together [] units := .of_found rfl
 
 /-- **What the deployment means.** -/
 theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.capacity =
     some ⟨vocabulary, deployedAssembly⟩ := by
   rw [deployment_choices.1, deployment_choices.2]
-  exact Catalogue.assembly_of_together (placed := units) rfl together (services := [service])
-    rfl (PlacedUnit.sampling_eq together plain sampling) assembly_valid
+  exact Catalogue.assembly_of_together (choices := Rounds.choices) (placed := units) rfl together
+    (services := [service]) rfl (PlacedUnit.sampling_eq together plain sampling) assembly_valid
 
 /-- **The model of the deployment is the scheme's.** -/
 theorem model_eq : deployedAssembly.model = assembly.model := rfl

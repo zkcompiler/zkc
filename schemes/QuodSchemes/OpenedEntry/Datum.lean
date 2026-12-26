@@ -134,8 +134,11 @@ def Entry.relation : Resolved := Zero.linked
 def Entry.choices : DeploymentChoices where
   format := 0
   carrier := .line [3] ⟨key% "line", ⟨key% "transport", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩
-  commitments := [⟨key% "entries", ⟨key% "tree", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩]
-  uses := [⟨key% "entry_kind", ⟨key% "entries", 1⟩, [], []⟩]
+  commitments := [
+    ⟨⟨key% "entries", ⟨0, []⟩, .sequence .nat (.literal 4), .bounded (.literal 4), .nat,
+      key% "sequence.item", ⟨[.literal 4], [.nat]⟩⟩, ⟨key% "tree", 1⟩, [32],
+      [.named key% "sha2-256.mgf1"]⟩]
+  uses := []
 
 /-- The goals of the scheme `Entry`. -/
 def Entry.goals : List (Goal Resolved) := [

@@ -25,8 +25,9 @@ the programs that it is made of are found in it, and no other purpose, format or
 gives the same verifier. So what holds of the services and of the verifier of a deployment is proved
 at every catalogue, whichever units it has (`Demonstrandum.Publication.Services`).
 
-**What a deployment means** is computed from its uses alone (`Catalogue.assembly`): the vocabulary
-that the uses declare together, and the assembly over it. Its library has the uses' units at the
+**What a deployment means** is computed from its choices alone (`Catalogue.assembly`): the
+vocabulary that the uses declare together beside the kinds of the commitments, and the assembly over
+it. Its library has the uses' units at the
 carriers that their primitive types give together (`SuppliedType.carriers`), its services are
 theirs, and the draw of a coin type is the value at a uniform rank. No part of it is of one scheme.
 It is none where a use names no unit of the catalogue, where a unit does not take its use, where the
@@ -196,16 +197,16 @@ abbrev Catalogue := List CatalogueUnit
 
 namespace PlacedUnit
 
-/-- The vocabulary that units placed declare together. -/
-def vocabulary (placed : List PlacedUnit) : Vocabulary :=
-  UnitData.vocabulary (placed.map (·.declarations))
+/-- The vocabulary that units placed declare together beside some kinds. -/
+def vocabulary (kinds : List KindDecl) (placed : List PlacedUnit) : Vocabulary :=
+  UnitData.vocabulary kinds (placed.map (·.declarations))
 
 /-- The primitive types of units placed, in their order. -/
 def supplied (placed : List PlacedUnit) : List SuppliedType := placed.flatMap (·.types)
 
 /-- A type that the vocabulary declares is supplied, and it is a coin type where it is ranked. -/
-theorem supplied_of_declared {placed : List PlacedUnit} {declared : TypeDecl}
-    (inside : declared ∈ (vocabulary placed).types) :
+theorem supplied_of_declared {kinds : List KindDecl} {placed : List PlacedUnit}
+    {declared : TypeDecl} (inside : declared ∈ (vocabulary kinds placed).types) :
     ∃ type ∈ supplied placed, type.declaration = declared := by
   obtain ⟨data, here, owned⟩ := List.mem_flatMap.mp (mem_orderBy.mp inside)
   obtain ⟨unit, member, rfl⟩ := List.mem_map.mp here
@@ -230,46 +231,48 @@ theorem declarations_specs {carrier : Carriers} : (placed : List PlacedUnit) →
     rw [specs, List.map_cons, List.map_cons, declarations_specs rest]
     rfl
 
-/-- **What is asked of units placed together**: that no two supply one type, that what they declare
-is a vocabulary, and that every function of it is supplied. This gives a library: that each kind is
+/-- **What is asked of units placed together beside some kinds**: that no two supply one type, that
+what all declare is a vocabulary, and that every function of it is supplied. This gives a library: that each kind is
 read by the function that it names is a part of the check of a vocabulary. What closing asks of
 units beside, that each has a name of its own and fits what they declare
 (`Quod.Datum.UnitData.together`), is asked of an assembly over it (`Assembly.valid`). -/
-structure Together (placed : List PlacedUnit) : Prop where
+structure Together (kinds : List KindDecl) (placed : List PlacedUnit) : Prop where
   distinct : ((supplied placed).map (·.key)).Nodup
-  checked : (vocabulary placed).check = .ok ()
+  checked : (vocabulary kinds placed).check = .ok ()
   whole : (FunctionMeanings.ofUnits ((specs (SuppliedType.carriers (supplied placed)) placed
     (SuppliedType.carriers_key _ distinct)).map UnitSpec.meanings)
-      (vocabulary placed).functions).isSome = true
+      (vocabulary kinds placed).functions).isSome = true
 
 /-- Whether units placed together give a library. -/
-def together? (placed : List PlacedUnit) : Option (PLift (Together placed)) :=
+def together? (kinds : List KindDecl) (placed : List PlacedUnit) :
+    Option (PLift (Together kinds placed)) :=
   if distinct : ((supplied placed).map (·.key)).Nodup then
-    if checked : passed (vocabulary placed).check = true then
+    if checked : passed (vocabulary kinds placed).check = true then
       if whole : (FunctionMeanings.ofUnits
           ((specs (SuppliedType.carriers (supplied placed)) placed
             (SuppliedType.carriers_key _ distinct)).map UnitSpec.meanings)
-          (vocabulary placed).functions).isSome = true then
-        some ⟨distinct, by revert checked; cases (vocabulary placed).check <;> simp [passed], whole⟩
+          (vocabulary kinds placed).functions).isSome = true then
+        some ⟨distinct,
+          by revert checked; cases (vocabulary kinds placed).check <;> simp [passed], whole⟩
       else none
     else none
   else none
 
 /-- Units that are found to give a library do. -/
-theorem Together.of_found {placed : List PlacedUnit}
-    (found : (together? placed).isSome = true) : Together placed :=
-  ((together? placed).get found).down
+theorem Together.of_found {kinds : List KindDecl} {placed : List PlacedUnit}
+    (found : (together? kinds placed).isSome = true) : Together kinds placed :=
+  ((together? kinds placed).get found).down
 
 /-- Units that give a library are found to. -/
-theorem together?_eq {placed : List PlacedUnit} (together : Together placed) :
-    together? placed = some ⟨together⟩ := by
+theorem together?_eq {kinds : List KindDecl} {placed : List PlacedUnit}
+    (together : Together kinds placed) : together? kinds placed = some ⟨together⟩ := by
   unfold together?
   rw [dite_eq_left together.distinct,
     dite_eq_left (by rw [together.checked]; rfl), dite_eq_left together.whole]
 
 /-- The library of units placed together. -/
-def library {placed : List PlacedUnit} (together : Together placed) :
-    Library (vocabulary placed) where
+def library {kinds : List KindDecl} {placed : List PlacedUnit} (together : Together kinds placed) :
+    Library (vocabulary kinds placed) where
   checked := together.checked
   carrier := SuppliedType.carriers (supplied placed)
   inhabited := SuppliedType.inhabited_carriers (supplied placed)
@@ -281,7 +284,7 @@ def library {placed : List PlacedUnit} (together : Together placed) :
   supplied := together.whole
 
 /-- The draws of the coin types of units placed: each the value at a uniform rank. -/
-def sampling {placed : List PlacedUnit} (together : Together placed) :
+def sampling {kinds : List KindDecl} {placed : List PlacedUnit} (together : Together kinds placed) :
     Sampling (library together).interpretation where
   primitive key coin := SuppliedType.draw (supplied placed) key (by
     unfold Vocabulary.coinType Vocabulary.type? at coin
@@ -294,8 +297,9 @@ def sampling {placed : List PlacedUnit} (together : Together placed) :
     · exact absurd coin Bool.false_ne_true)
 
 /-- Where no coin type is declared there is one family of draws. -/
-theorem sampling_eq {placed : List PlacedUnit} (together : Together placed)
-    (plain : ∀ key, (vocabulary placed).coinType key = false)
+theorem sampling_eq {kinds : List KindDecl} {placed : List PlacedUnit}
+    (together : Together kinds placed)
+    (plain : ∀ key, (vocabulary kinds placed).coinType key = false)
     (other : Sampling (library together).interpretation) : sampling together = other := by
   obtain ⟨draws⟩ := other
   exact congrArg Sampling.mk (funext fun key => funext fun coin =>
@@ -317,8 +321,9 @@ theorem allServices_cons {v : Vocabulary} {I : Interpretation v} {unit : PlacedU
   rw [allServices, first, others]
 
 /-- The assembly of units placed: their library, the draws of their types, and their services. -/
-def assembly? (placed : List PlacedUnit) : Option (Assembly (vocabulary placed)) :=
-  match together? placed with
+def assembly? (kinds : List KindDecl) (placed : List PlacedUnit) :
+    Option (Assembly (vocabulary kinds placed)) :=
+  match together? kinds placed with
   | none => none
   | some ⟨together⟩ =>
     match allServices (library together).interpretation placed with
@@ -352,17 +357,18 @@ def assembly (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : N
   match choices.all.mapM (catalogue.place capacity) with
   | none => none
   | some placed =>
-    match PlacedUnit.assembly? placed with
+    match PlacedUnit.assembly? choices.kinds placed with
     | none => none
     | some assembly =>
-      if assembly.valid = true then some ⟨PlacedUnit.vocabulary placed, assembly⟩ else none
+      if assembly.valid = true then some ⟨PlacedUnit.vocabulary choices.kinds placed, assembly⟩
+      else none
 
 /-- **What a deployment means, from what its uses supply**: the units placed, their library, the
 draws of their types and their services, where these are valid. -/
 theorem assembly_of_together {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
     {placed : List PlacedUnit}
     (here : choices.all.mapM (catalogue.place capacity) = some placed)
-    (together : PlacedUnit.Together placed)
+    (together : PlacedUnit.Together choices.kinds placed)
     {services : List (Ideal.Recipe (PlacedUnit.library together).interpretation)}
     (served : PlacedUnit.allServices (PlacedUnit.library together).interpretation placed =
       some services)
@@ -370,25 +376,16 @@ theorem assembly_of_together {catalogue : Catalogue} {choices : DeploymentChoice
     (drawn : PlacedUnit.sampling together = draws)
     (valid : (Assembly.mk (PlacedUnit.library together) draws services).valid = true) :
     catalogue.assembly choices capacity =
-      some ⟨PlacedUnit.vocabulary placed, ⟨PlacedUnit.library together, draws, services⟩⟩ := by
+      some ⟨PlacedUnit.vocabulary choices.kinds placed,
+        ⟨PlacedUnit.library together, draws, services⟩⟩ := by
   subst drawn
-  have made : PlacedUnit.assembly? placed =
+  have made : PlacedUnit.assembly? choices.kinds placed =
       some ⟨PlacedUnit.library together, PlacedUnit.sampling together, services⟩ := by
     unfold PlacedUnit.assembly?
     rw [PlacedUnit.together?_eq together]
-    change (match PlacedUnit.allServices (PlacedUnit.library together).interpretation placed with
-      | none => none
-      | some services => some (Assembly.mk (PlacedUnit.library together)
-          (PlacedUnit.sampling together) services)) = _
+    dsimp only
     rw [served]
   simp only [assembly, here, made, valid, ite_true]
-
-/-- **What a deployment means is a function of its uses in their order.** So it does not say in
-which part of the deployment a use stands. -/
-theorem assembly_of_all {catalogue : Catalogue} {first second : DeploymentChoices}
-    (same : first.all = second.all) (capacity : Nat) :
-    catalogue.assembly first capacity = catalogue.assembly second capacity := by
-  rw [assembly, assembly, same]
 
 /-- What a deployment means is a valid assembly. -/
 theorem valid_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
@@ -411,11 +408,12 @@ theorem exists_together {catalogue : Catalogue} {choices : DeploymentChoices} {c
     {v : Vocabulary} {a : Assembly v}
     (means : catalogue.assembly choices capacity = some ⟨v, a⟩) :
     ∃ placed, choices.all.mapM (catalogue.place capacity) = some placed ∧
-      ∃ (together : PlacedUnit.Together placed) (same : PlacedUnit.vocabulary placed = v),
+      ∃ (together : PlacedUnit.Together choices.kinds placed)
+        (same : PlacedUnit.vocabulary choices.kinds placed = v),
         ∃ services, PlacedUnit.allServices (PlacedUnit.library together).interpretation placed =
             some services ∧
           a = same ▸ (⟨PlacedUnit.library together, PlacedUnit.sampling together, services⟩ :
-            Assembly (PlacedUnit.vocabulary placed)) := by
+            Assembly (PlacedUnit.vocabulary choices.kinds placed)) := by
   unfold assembly at means
   split at means
   · cases means
@@ -434,13 +432,13 @@ theorem exists_together {catalogue : Catalogue} {choices : DeploymentChoices} {c
           cases made
           exact ⟨placed, here, together, rfl, services, supplied, rfl⟩
 
-/-- What a deployment means is over the vocabulary that its uses declare together, and the units of
-its library declare what the uses supply. -/
+/-- What a deployment means is over the vocabulary that its uses declare together beside its kinds,
+and the units of its library declare what the uses supply. -/
 theorem placed_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
     {v : Vocabulary} {a : Assembly v}
     (means : catalogue.assembly choices capacity = some ⟨v, a⟩) :
     ∃ placed, choices.all.mapM (catalogue.place capacity) = some placed ∧
-      v = PlacedUnit.vocabulary placed ∧
+      v = PlacedUnit.vocabulary choices.kinds placed ∧
       a.library.declarations = placed.map (·.declarations) := by
   obtain ⟨placed, here, _, rfl, _, -, rfl⟩ := exists_together means
   exact ⟨placed, here, rfl, PlacedUnit.declarations_specs placed _⟩

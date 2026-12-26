@@ -13,13 +13,14 @@ its unit has its part (`UnitPart`):
 
 - a line holds the use of its transport, so there is no line without a transport and no transport
   without a line;
-- a commitment is used under the key of the kind of messages that it serves, so the choices say
-  which commitment serves which kind;
-- a unit of the protocol itself, such as the one that declares a kind, is used under any other key.
+- a commitment holds the kind of messages that it serves (`CommitmentUse`), and its key is the key of
+  the kind. A kind is names and types and has no meaning of its own, so no unit declares one: the
+  function that reads it has a meaning, and that is of the core or of a unit;
+- a unit of the protocol itself is used under any other key.
 
 A key names one use of the deployment, and the empty key none. Closing refuses two uses under one
-key, uses whose units do not stand together (`UnitData.together`), a kind without a commitment, a
-commitment to no kind of the deployment, and a profile of formats that is not known (`formats`).
+key, uses whose units do not stand together beside the kinds (`UnitData.together`), and a profile of
+formats that is not known (`formats`).
 
 The closed deployment (`ClosedDeployment`) is the choices with the capacity of a block of coins and
 the pin of each use (`Pin`), which fixes the content of the unit's version: the digest of what the
@@ -49,6 +50,19 @@ structure UnitUse where
   implementations : List Implementation
   deriving DecidableEq
 
+/-- **A commitment in a deployment, with the kind of messages that it serves.** -/
+structure CommitmentUse where
+  kind : KindDecl
+  unit : UnitName
+  arguments : List Nat
+  /-- What answers each thing that the unit leaves open, in the unit's order. -/
+  implementations : List Implementation
+  deriving DecidableEq
+
+/-- The use of the unit of a commitment, under the key of the kind. -/
+def CommitmentUse.use (commitment : CommitmentUse) : UnitUse :=
+  ⟨commitment.kind.key, commitment.unit, commitment.arguments, commitment.implementations⟩
+
 /-- How a proof is carried and where the coins of the verifier come from. -/
 inductive Carrier where
   /-- The proof is the transcript, given whole, and the verifier draws no coin. -/
@@ -68,9 +82,9 @@ structure DeploymentChoices where
   /-- The profile of the format of every value that is written as bytes. -/
   format : Nat
   carrier : Carrier
-  /-- The uses of commitments, each under the key of the kind that it serves, in increasing order of
-  the keys. -/
-  commitments : List UnitUse
+  /-- The commitments, each with the kind that it serves, in increasing order of the keys of the
+  kinds. -/
+  commitments : List CommitmentUse
   /-- The uses of the units of the protocol itself, in increasing order of their keys. -/
   uses : List UnitUse
   deriving DecidableEq
@@ -96,11 +110,15 @@ def Carrier.transport? : Carrier → Option UnitUse
   | .line _ transport => some transport
   | _ => none
 
+/-- **The kinds of messages of a deployment**: those that its commitments serve. -/
+def DeploymentChoices.kinds (choices : DeploymentChoices) : List KindDecl :=
+  choices.commitments.map (·.kind)
+
 /-- Every use of a deployment with the part that its unit has there: the transport's first, then
 the commitments', then the protocol's. -/
 def DeploymentChoices.parts (choices : DeploymentChoices) : List (UnitPart × UnitUse) :=
   choices.carrier.transport?.toList.map (UnitPart.transport, ·) ++
-    choices.commitments.map (UnitPart.commitment, ·) ++ choices.uses.map (UnitPart.protocol, ·)
+    choices.commitments.map (UnitPart.commitment, ·.use) ++ choices.uses.map (UnitPart.protocol, ·)
 
 /-- Every use of a deployment, in the order of `DeploymentChoices.parts`. -/
 def DeploymentChoices.all (choices : DeploymentChoices) : List UnitUse :=
@@ -109,7 +127,7 @@ def DeploymentChoices.all (choices : DeploymentChoices) : List UnitUse :=
 /-- Whether the keys of the uses are in order: those of the commitments in increasing order, those
 of the protocol's units too, no two uses under one key, and none under the empty key. -/
 def DeploymentChoices.ordered (choices : DeploymentChoices) : Bool :=
-  decide ((choices.commitments.map (·.key.code)).Pairwise (· < ·)) &&
+  decide ((choices.kinds.map (·.key.code)).Pairwise (· < ·)) &&
     decide ((choices.uses.map (·.key.code)).Pairwise (· < ·)) &&
     decide (choices.all.map (·.key)).Nodup && choices.all.all (0 < ·.key.code)
 
@@ -134,13 +152,6 @@ gives none of one. -/
 def DeploymentChoices.found (choices : DeploymentChoices) (records : List UnitRecord)
     (capacity : Nat) : Option (List (UnitRecord × UnitData)) :=
   choices.parts.mapM fun (part, use) => use.find records capacity part
-
-/-- Whether the commitments serve the kinds that the uses declare: each kind has a commitment under
-its key, and each commitment has a kind. -/
-def DeploymentChoices.serves (choices : DeploymentChoices) (kinds : List KindDecl) : Bool :=
-  let served := choices.commitments.map (·.key)
-  let declared := kinds.map (·.key)
-  declared.all served.contains && served.all declared.contains
 
 /-- The names under which the uses count their classes of queries, at the records of their units in
 the same order. -/

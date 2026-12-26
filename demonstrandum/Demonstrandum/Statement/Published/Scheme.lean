@@ -37,7 +37,7 @@ the reader of a catalogue's registry takes both from the choices. -/
 def over (scheme : CheckedScheme) (choices : DeploymentChoices) (capacity : Nat) : CheckedScheme :=
   { scheme with deployment := {
       coins := .line [] ⟨choices.format, 0, capacity⟩
-      providers := choices.commitments.map fun use => ⟨use.key, use.unit.key, use.key⟩ } }
+      providers := choices.commitments.map fun use => ⟨use.kind.key, use.unit.key, use.kind.key⟩ } }
 
 /-- The instance of a scheme, and its prover, at a closed deployment and at what it means, where the
 scheme is admitted and a statement can be about the instance. The programs are what the deployment

@@ -120,10 +120,7 @@ def lineUse : UnitUse := choices.carrier.transport?.get rfl
 
 /-- The use of the tree that the text chooses, under the key of the kind that it serves: digests of
 32 bytes, and its hash by the name of the function that computes it. -/
-def treeUse : UnitUse := choices.commitments[0]
-
-/-- The use of the unit that declares the kind. -/
-def kindUse : UnitUse := choices.uses[0]
+def treeUse : CommitmentUse := choices.commitments[0]
 
 /-- **The deployment of the scheme is the one that the text chooses**, at blocks of three coins and
 at the units that the scheme serves: the line at its purpose, in its format and at its slot, with
@@ -133,9 +130,9 @@ the two hashes are no part of it: the statement takes each hash as a random func
 instance has the names. -/
 theorem chosen :
     QuodLibrary.Transport.commitmentDeployment? served choices 3 = some scheme.deployment ∧
-      choices.all = [lineUse, treeUse, kindUse] ∧
+      choices.all = [lineUse, treeUse.use] ∧
       choices.all.map (·.unit) =
-        [QuodLibrary.Transport.record.name, QuodLibrary.HashTree.record.name, kindRecord.name] :=
+        [QuodLibrary.Transport.record.name, QuodLibrary.HashTree.record.name] :=
   ⟨rfl, rfl, rfl⟩
 
 /-- The formats of the library: those where no unit supplies a primitive type. The vocabulary
@@ -150,7 +147,7 @@ def library : Library vocabulary where
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
   units := [QuodLibrary.Transport.entryCommitted _ slot 3 served,
-    QuodLibrary.HashTree.entry _ entries.key digest, kindUnit]
+    QuodLibrary.HashTree.entry _ entries.key digest]
   formats := formats
   readers := by exact ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
@@ -190,7 +187,7 @@ def hashService : Key := key% "entries"
 charged to `lineCharge`, and the tree's hash on its two ports, charged to `hashCharge`. -/
 def request : ModelRequest where
   units := [(QuodLibrary.Transport.declarations slot 3).name,
-    (QuodLibrary.HashTree.declarations entries.key digest).name, kindUnit.declarations.name]
+    (QuodLibrary.HashTree.declarations entries.key digest).name]
   services := [⟨lineService, Ideal.oracleKey, lineCharge, [QuodLibrary.Transport.port slot 3]⟩,
     ⟨hashService, Ideal.oracleKey, hashCharge,
       [QuodLibrary.HashTree.leafPort (QuodLibrary.HashTree.declarations entries.key digest).name

@@ -149,7 +149,7 @@ theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, 
     · obtain ⟨chosen, listed, gives⟩ := (mem_mapM_iff commitments).mp inside
       obtain ⟨-, -, unit, places, gives⟩ := of_useOf gives
       obtain ⟨_, -, lawful⟩ := lawful_of_place places
-      refine provided_of_assembly means (use := chosen) ?_ places
+      refine provided_of_assembly means (use := chosen.use) ?_ places
         (lawful.checks _ _ _ _ _ gives key checked)
       simp only [DeploymentChoices.all, DeploymentChoices.parts, List.map_append, List.mem_append,
         List.map_map]
@@ -243,7 +243,7 @@ theorem declaration_eq (means : catalogue.assembly choices capacity = some ⟨v,
     exact List.mem_map_of_mem ((mem_placed_iff found).mpr ⟨use, listed, places⟩)
   have valid := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (valid_of_assembly means)).1).1
   simp only [Ownership.valid, Bool.and_eq_true] at valid
-  have fits := List.all_eq_true.mp valid.1.1.1.1.2 _ among
+  have fits := List.all_eq_true.mp valid.1.1.1.2 _ among
   simp only [UnitData.fits, Bool.and_eq_true] at fits
   have inside : declaration ∈ unit.declarations.fragment.operations := by
     have ordered := beq_iff_eq.mp fits.1.2

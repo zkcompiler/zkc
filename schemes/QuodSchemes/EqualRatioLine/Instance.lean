@@ -99,8 +99,8 @@ theorem closes (decided : Decided width) (wide : 0 < width) (takes : Takes modul
       (choices width modulus bytes).ordered) = true :=
     show (formats.contains (choices 0 0 0).format && (choices 0 0 0).ordered) = true by
       decide +kernel
-  have together : UnitData.together [QuodLibrary.Transport.declarations width 1,
-      QuodLibrary.Arithmetic.declarations] = true := by
+  have together : UnitData.together (choices width modulus bytes).kinds
+      [QuodLibrary.Transport.declarations width 1, QuodLibrary.Arithmetic.declarations] = true := by
     rw [← Ownership.valid_vocabulary, Ownership.valid_perm _ (.swap ..)]
     exact (Bool.and_eq_true_iff.mp decided.owned).1
   rw [DeploymentChoices.close, ite_eq_left ordered, found, Option.bind_some]
@@ -173,7 +173,7 @@ variable [NeZero modulus] (takes : Takes modulus bytes)
 
 /-- The units give a library where the checks at the slot are decided. -/
 theorem together (decided : Decided width) :
-    PlacedUnit.Together (units width modulus bytes takes) where
+    PlacedUnit.Together [] (units width modulus bytes takes) where
   distinct := List.nodup_singleton _
   checked := decided.checked
   whole := rfl

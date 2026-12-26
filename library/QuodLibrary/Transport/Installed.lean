@@ -44,7 +44,7 @@ theorem table_of_means
   have valid := (Bool.and_eq_true_iff.mp
     (Bool.and_eq_true_iff.mp (Catalogue.valid_of_assembly means)).1).1
   have all : choices.all = ⟨key, record.name, [width], implementations⟩ ::
-      (choices.commitments ++ choices.uses) := by
+      (choices.commitments.map (·.use) ++ choices.uses) := by
     simp [DeploymentChoices.all, DeploymentChoices.parts, line, Carrier.transport?,
       Function.comp_def]
   obtain ⟨placed, here, together, rfl, services, supplied, rfl⟩ := Catalogue.exists_together means

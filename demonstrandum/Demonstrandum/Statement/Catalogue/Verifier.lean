@@ -11,9 +11,9 @@ A scheme says programs, and a deployment says what they are run over. Over a lin
 makes one verifier of the program that hears and draws and of the decision
 (`Catalogue.verifier`), and one prover of the decision and of the program that speaks
 (`Catalogue.prover`). It makes them at the vocabulary that the uses declare together, at the
-purpose and the format of the deployment, and at its commitments (`Catalogue.uses`): each use of a
-commitment gives the kind under its key, with the code that its unit gives for the kind
-(`Catalogue.of_uses`). So nothing of them is said beside the uses.
+purpose and the format of the deployment, and at its commitments (`Catalogue.uses`): each gives the
+kind that it holds, with the code that its unit gives for the kind (`Catalogue.of_uses`). So nothing
+of them is said beside the uses.
 
 **Which verifier a deployment carries** (`Catalogue.carries`) is one that it makes of some programs,
 and no other (`Catalogue.carries_iff`). The programs are read out of the verifier (`Wraps.inside`),
@@ -33,19 +33,17 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- What a use of a commitment gives: the kind under its key, with the code that its unit gives for
-the kind; none where there is no such kind or the unit does not serve it. A unit is given the types
-and the functions that the kind mentions, and no other of the vocabulary. -/
+/-- What a commitment gives: its kind, with the code that its unit gives for the kind; none where the
+unit does not serve it. A unit is given the types and the functions that the kind mentions, and no
+other of the vocabulary. -/
 def useOf (catalogue : Catalogue) (whole : Vocabulary) (format capacity : Nat)
-    (chosen : UnitUse) : Option Use :=
-  (whole.kind? chosen.key).bind fun kind =>
-    let needed := whole.mentioned [.kind kind.key]
-    (catalogue.place capacity chosen).bind fun unit =>
-      (unit.commits format needed.types needed.functions kind).bind fun code =>
-        if code.serves whole kind then some ⟨kind, code⟩ else none
+    (chosen : CommitmentUse) : Option Use :=
+  let needed := whole.mentioned [.kind chosen.kind.key]
+  (catalogue.place capacity chosen.use).bind fun unit =>
+    (unit.commits format needed.types needed.functions chosen.kind).bind fun code =>
+      if code.serves whole chosen.kind then some ⟨chosen.kind, code⟩ else none
 
-/-- **The commitments of a deployment**, in its order, each at the kind that it serves. That each
-kind has a commitment is asked by closing (`Quod.Datum.DeploymentChoices.serves`). -/
+/-- **The commitments of a deployment**, in its order, each at the kind that it serves. -/
 def uses (catalogue : Catalogue) (whole : Vocabulary) (choices : DeploymentChoices)
     (capacity : Nat) : Option (List Use) :=
   choices.commitments.mapM (catalogue.useOf whole choices.format capacity)
@@ -58,7 +56,7 @@ def verifier (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : N
   match choices.carrier with
   | .line purpose transport =>
     (choices.all.mapM (catalogue.place capacity)).bind fun placed =>
-      let whole := PlacedUnit.vocabulary placed
+      let whole := PlacedUnit.vocabulary choices.kinds placed
       (catalogue.uses whole choices capacity).bind fun uses =>
         ((catalogue.place capacity transport).bind (·.wraps)).bind fun wraps =>
           wraps.verifier whole uses purpose choices.format programs
@@ -71,7 +69,7 @@ def prover (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat
   match choices.carrier with
   | .line purpose transport =>
     (choices.all.mapM (catalogue.place capacity)).bind fun placed =>
-      let whole := PlacedUnit.vocabulary placed
+      let whole := PlacedUnit.vocabulary choices.kinds placed
       (catalogue.uses whole choices capacity).bind fun uses =>
         ((catalogue.place capacity transport).bind (·.wraps)).bind fun wraps =>
           wraps.prover whole uses purpose choices.format signature decision speaker
@@ -118,43 +116,42 @@ def carries (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Na
 
 variable {catalogue : Catalogue} {whole : Vocabulary} {choices : DeploymentChoices} {capacity : Nat}
 
-/-- What a use of a commitment gives is the kind under its key, at the code that its unit gives for
-the kind with the types and the functions that the kind mentions, and the code serves the kind. -/
-theorem of_useOf {format : Nat} {chosen : UnitUse} {use : Use}
+/-- What a commitment gives is its kind, at the code that its unit gives for the kind with the types
+and the functions that the kind mentions, and the code serves the kind. -/
+theorem of_useOf {format : Nat} {chosen : CommitmentUse} {use : Use}
     (gives : catalogue.useOf whole format capacity chosen = some use) :
-    whole.kind? chosen.key = some use.kind ∧ use.code.serves whole use.kind = true ∧ ∃ unit,
-      catalogue.place capacity chosen = some unit ∧
+    use.kind = chosen.kind ∧ use.code.serves whole use.kind = true ∧ ∃ unit,
+      catalogue.place capacity chosen.use = some unit ∧
         let needed := whole.mentioned [.kind use.kind.key]
         unit.commits format needed.types needed.functions use.kind = some use.code := by
   unfold Catalogue.useOf at gives
-  obtain ⟨kind, named, gives⟩ := Option.bind_eq_some_iff.mp gives
   obtain ⟨unit, places, gives⟩ := Option.bind_eq_some_iff.mp gives
   obtain ⟨code, commits, serves⟩ := Option.bind_eq_some_iff.mp gives
   split at serves <;> cases serves
-  exact ⟨named, ‹_›, unit, places, commits⟩
+  exact ⟨rfl, ‹_›, unit, places, commits⟩
 
-/-- **Each commitment of a deployment gives one use, in the order of the choices**: the kind under
-its key, at the code that the unit named gives for the kind, which serves the kind. -/
+/-- **Each commitment of a deployment gives one use, in the order of the choices**: its kind, at the
+code that the unit named gives for the kind, which serves the kind. -/
 theorem of_uses {uses : List Use} (found : catalogue.uses whole choices capacity = some uses) :
     List.Forall₂ (fun chosen use =>
-      whole.kind? chosen.key = some use.kind ∧ use.code.serves whole use.kind = true ∧ ∃ unit,
-        catalogue.place capacity chosen = some unit ∧
+      use.kind = chosen.kind ∧ use.code.serves whole use.kind = true ∧ ∃ unit,
+        catalogue.place capacity chosen.use = some unit ∧
           let needed := whole.mentioned [.kind use.kind.key]
           unit.commits choices.format needed.types needed.functions use.kind = some use.code)
       choices.commitments uses :=
   (List.mapM_eq_some_iff_forall₂.mp found).imp fun _ _ => of_useOf
 
-/-- The uses that commitments give stand under the keys of the commitments. -/
-theorem keys_of_uses {uses : List Use} (found : catalogue.uses whole choices capacity = some uses) :
-    uses.map (·.kind.key) = choices.commitments.map (·.key) := by
+/-- The uses that commitments give have the kinds of the deployment, in its order. -/
+theorem kinds_of_uses {uses : List Use}
+    (found : catalogue.uses whole choices capacity = some uses) :
+    uses.map (·.kind) = choices.kinds := by
   have each := of_uses found
   clear found
+  unfold DeploymentChoices.kinds
   generalize choices.commitments = commitments at each ⊢
   induction each with
   | nil => rfl
-  | cons first _ others =>
-    have same := List.find?_some (show whole.kinds.find? _ = _ from first.1)
-    rw [List.map_cons, List.map_cons, others, of_decide_eq_true same]
+  | cons first _ others => rw [List.map_cons, List.map_cons, others, first.1]
 
 /-- **A deployment carries what it makes of some programs**, and nothing else. -/
 theorem carries_iff {made : Resolved} : catalogue.carries choices capacity made = true ↔
@@ -182,7 +179,8 @@ theorem carries_iff {made : Resolved} : catalogue.carries choices capacity made 
 def checks (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat) :
     Option (List Resolved) :=
   (choices.all.mapM (catalogue.place capacity)).bind fun placed =>
-    (catalogue.uses (PlacedUnit.vocabulary placed) choices capacity).map (·.map (·.code.check))
+    (catalogue.uses (PlacedUnit.vocabulary choices.kinds placed) choices capacity).map
+      (·.map (·.code.check))
 
 /-- **Two deployments over one transport that carry one verifier have the same purpose, the same
 format and the same checks of their commitments.** -/
@@ -216,11 +214,13 @@ them, at the vocabulary and the commitments of the units placed. -/
 theorem verifier_of_placed {purpose : List UInt8} {transport : UnitUse}
     (over : choices.carrier = .line purpose transport) {placed : List PlacedUnit}
     (here : choices.all.mapM (catalogue.place capacity) = some placed) {uses : List Use}
-    (commits : catalogue.uses (PlacedUnit.vocabulary placed) choices capacity = some uses)
+    (commits : catalogue.uses (PlacedUnit.vocabulary choices.kinds placed) choices capacity =
+      some uses)
     {unit : PlacedUnit} (places : catalogue.place capacity transport = some unit) {wraps : Wraps}
     (transports : unit.wraps = some wraps) (programs : Programs) :
     catalogue.verifier choices capacity programs =
-      wraps.verifier (PlacedUnit.vocabulary placed) uses purpose choices.format programs := by
+      wraps.verifier (PlacedUnit.vocabulary choices.kinds placed) uses purpose choices.format
+        programs := by
   simp [verifier, over, here, commits, places, transports]
 
 end

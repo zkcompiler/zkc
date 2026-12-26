@@ -139,6 +139,13 @@ def UnitUse.write (use : UnitUse) : List UInt8 :=
   use.key.write ++ use.unit.write ++ writeList writeNatural use.arguments ++
     writeList Implementation.write use.implementations
 
+/-- The canonical bytes of a commitment: the kind that it serves, whose key is the key of the use,
+and then the use without its key. -/
+def CommitmentUse.write (commitment : CommitmentUse) : List UInt8 :=
+  commitment.kind.write ++ commitment.unit.write ++
+    writeList writeNatural commitment.arguments ++
+    writeList Implementation.write commitment.implementations
+
 /-- The canonical bytes of how a proof is carried. -/
 def Carrier.write : Carrier → List UInt8
   | .transcript => writeNatural 0
@@ -148,7 +155,7 @@ def Carrier.write : Carrier → List UInt8
 /-- The canonical bytes of what an author chooses. -/
 def DeploymentChoices.write (choices : DeploymentChoices) : List UInt8 :=
   writeNatural choices.format ++ choices.carrier.write ++
-    writeList UnitUse.write choices.commitments ++ writeList UnitUse.write choices.uses
+    writeList CommitmentUse.write choices.commitments ++ writeList UnitUse.write choices.uses
 
 /-- The canonical bytes of a pin. -/
 def Pin.write (pin : Pin) : List UInt8 :=
@@ -177,6 +184,13 @@ def UnitUse.read : Reader UnitUse := do
   let arguments ← list natural
   return ⟨key, unit, arguments, ← list Implementation.read⟩
 
+/-- A commitment. -/
+def CommitmentUse.read : Reader CommitmentUse := do
+  let kind ← KindDecl.readKind
+  let unit ← UnitName.read
+  let arguments ← list natural
+  return ⟨kind, unit, arguments, ← list Implementation.read⟩
+
 /-- How a proof is carried. -/
 def Carrier.read : Reader Carrier := do
   match ← natural with
@@ -191,7 +205,7 @@ def Carrier.read : Reader Carrier := do
 def DeploymentChoices.read : Reader DeploymentChoices := do
   let format ← natural
   let carrier ← Carrier.read
-  let commitments ← list UnitUse.read
+  let commitments ← list CommitmentUse.read
   return ⟨format, carrier, commitments, ← list UnitUse.read⟩
 
 /-- A pin. -/
@@ -237,6 +251,16 @@ theorem UnitUse.read_write : ReadsBack UnitUse.read UnitUse.write := by
     list_readsBack Implementation.read_write Implementation.write_ne_nil]
   rfl
 
+theorem CommitmentUse.write_ne_nil (commitment : CommitmentUse) : commitment.write ≠ [] := by
+  simp [CommitmentUse.write, UnitName.write, writeNatural_ne_nil]
+
+theorem CommitmentUse.read_write : ReadsBack CommitmentUse.read CommitmentUse.write := by
+  intro commitment rest
+  simp [CommitmentUse.read, CommitmentUse.write, StateT.run_bind, KindDecl.read_write,
+    UnitName.read_write, ok_bind, list_readsBack natural_readsBack writeNatural_ne_nil,
+    list_readsBack Implementation.read_write Implementation.write_ne_nil]
+  rfl
+
 theorem Carrier.read_write : ReadsBack Carrier.read Carrier.write := by
   intro carrier rest
   cases carrier <;> simp [Carrier.read, Carrier.write, StateT.run_bind, natural_write, bytes_write,
@@ -246,7 +270,8 @@ theorem DeploymentChoices.read_write :
     ReadsBack DeploymentChoices.read DeploymentChoices.write := by
   intro choices rest
   simp [DeploymentChoices.read, DeploymentChoices.write, StateT.run_bind, natural_write,
-    Carrier.read_write, list_readsBack UnitUse.read_write UnitUse.write_ne_nil, ok_bind]
+    Carrier.read_write, list_readsBack CommitmentUse.read_write CommitmentUse.write_ne_nil,
+    list_readsBack UnitUse.read_write UnitUse.write_ne_nil, ok_bind]
   rfl
 
 theorem Pin.write_ne_nil (pin : Pin) : pin.write ≠ [] := by
@@ -333,7 +358,7 @@ def DeploymentChoices.close (choices : DeploymentChoices) (records : List UnitRe
     (capacity : Nat) : Option ClosedDeployment :=
   if formats.contains choices.format && choices.ordered then
     (choices.found records capacity).bind fun found =>
-      if UnitData.together (found.map (·.2)) && choices.serves (found.flatMap (·.2.owned.kinds)) &&
+      if UnitData.together choices.kinds (found.map (·.2)) &&
           decide (choices.counted (found.map (·.1))).Nodup then
         some ⟨choices, capacity, found.map fun (record, data) => ⟨data.digest, record.meaning⟩⟩
       else none
