@@ -14,11 +14,12 @@ missing.
 
 namespace QuodTests.Cli.WriteData
 
+open QuodTests.Frontend
+
 /-- Write the module of data beside each text of the tests, whose folder is the one argument. -/
 public meta def main (arguments : List String) : IO UInt32 := do
   let [folder] := arguments | throw (IO.userError "one argument is needed: the folder of the tests")
-  Quod.Cli.writeAll QuodTests.Frontend.Units.units QuodTests.Frontend.Schemes.records
-    `QuodTests folder
+  Quod.Cli.writeAll Units.units (Units.records ++ Schemes.records) `QuodTests folder
   return 0
 
 end QuodTests.Cli.WriteData

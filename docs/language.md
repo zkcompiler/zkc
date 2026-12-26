@@ -142,31 +142,51 @@ nowhere in it. A list of new names holds no name twice.
 `use arithmetic 1` says that the text uses the unit `arithmetic` at its version 1. The units in use give the text its
 vocabulary: the types, the functions, the operations and the kinds of oracle message that they declare, those among
 them that a unit needs from another one, in one order whatever the order of the lines. A text says nothing else of a
-unit. What a unit declares, and which function each of its operators stands for, is data that is given beside the text
-([`TextUnit`](../quod/Quod/Frontend/Unit.lean)). Where the declarations of a unit depend on numbers, as those of a line
-on the width of a slot, the unit is given at its numbers, and a line with `use` does not say them. A deployment does
-([Schemes](#schemes)), and the reader does not compare its numbers with those at which the unit is given.
+unit. What a unit declares is data that is given beside the text
+([`UnitData`](../quod/Quod/Datum/Selection.lean)). Where the declarations of a unit depend on numbers, as those of a
+line on the width of a slot, the unit is given at its numbers, and a line with `use` does not say them. A deployment
+does ([Schemes](#schemes)), and the reader does not compare its numbers with those at which the unit is given.
 
 A second line with `use` for one unit is refused. So is a unit that is not given, or is given at other versions alone,
 and a name and version under which two units are given. A unit by itself declares whatever its declarations name, also
-what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. An operator of a unit is `+`,
-`-`, `*` or `^`, and it stands for a function that the unit owns, of two values and without a static argument. A unit
-that gives another one is refused. Two units are refused that declare one type, one function, one operation or one kind
-in two ways, and so are units that give one operator two meanings on the same types. One name may stand for one of each,
-and the place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and
-refuses a line with `use`.
+what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. Two units are refused that
+declare one type, one function, one operation or one kind in two ways. One name may stand for one of each, and the
+place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and refuses
+a line with `use`.
 
 What the units of an accepted text declare together passes the check of a vocabulary, whatever the text declares
-(`vocabulary_of_elaborateWith`). An operator stands for a function that is declared there, and for one alone on two
-values of given types (`sound_of_usingAll`).
+(`vocabulary_of_elaborateWith`).
 
 A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
 units that declare one function alike. Closing a deployment asks that of the units in it
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)), and the assembly of a goal has one owner for each declaration
 ([`Ownership.valid`](../demonstrandum/Demonstrandum/Statement/Ownership.lean)).
 
-The units of the library say no operator. The tests of the schemes say those that their texts are read with
-([`Units`](../schemes/QuodSchemesTests/Support/Units.lean)).
+### The operators of a unit
+
+The functions of a unit that a text writes `+`, `-`, `*` and `^` are said by the record of that version of the unit
+([`UnitRecord.operators`](../quod/Quod/Datum/Unit.lean)), which is found by the name and the version among the records
+beside the text. A unit that has no record there has no operators, and nothing else beside a text gives it one. An
+operator stands for a function that the unit owns, of two values and without a static argument, or the line with `use`
+is refused. So is that line where two records have the name and the version of the unit, and so are units that give one
+operator two meanings on the same types. In an accepted text an operator stands for a function that the units declare,
+and for one alone on two values of given types (`sound_of_usingAll`).
+
+In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. The unit of the
+group says `-` for the difference of two scalars, `+` for the sum of two elements, and `*` for the multiple of an
+element by the scalar on its left ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). The group is in no
+catalogue and has no record in the library, so the tests of the schemes make one with these operators
+([`group`](../schemes/QuodSchemesTests/Support/Units.lean)). When the group gets a place in the catalogue, its record
+there takes them, and the tests make none.
+
+The operators are in no bytes, so no digest tells a record from one with other operators. What refuses a wrong one:
+
+| What is wrong | What refuses it |
+|---|---|
+| the record of `arithmetic` has its two functions exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, and the one under `*` the product |
+| the same, and the data of the texts is as it was | the test of the [data of a text](#the-data-of-a-text): the kernel finds that the text gives other values |
+| two functions of the group are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
+| a text writes an operator that no record of a unit in use has for the types of the two operands | the reader, at the operator |
 
 ## Names
 
@@ -202,9 +222,9 @@ what an operation or a call is given before it.
   one type of data. A number and a static natural stand for values of the type `nat`, and a string for its bytes, of
   the type `bytes`.
 - `+`, `-`, `*` and `^` stand for functions of the units in use, and the types of the two operands say which. With
-  the operators that the tests of the schemes give to `arithmetic` and `group`, `z * g` is `field::mul(z, g)` of two
-  values of the field, and `group::scale(z, g)` where `g` is of the group. The code is the same as with the name of
-  the function. An operator that no unit in use gives for the two types is refused. There is no negation of a value.
+  the [operators](#the-operators-of-a-unit) of `arithmetic` and `group`, `z * g` is `field::mul(z, g)` of two values of
+  the field, and `group::scale(z, g)` where `g` is of the group. The code is the same as with the name of the function.
+  An operator that no unit in use gives for the two types is refused. There is no negation of a value.
 - `xs[e]` reads the item at an expression of static naturals that is known to be below the length. Under
   `for i in 0..n`, `xs[i]` with `n` items reads the item that the round is given.
 - `ask` puts a question of a unit, or the query of a kind, `codeword::query`. `asks (…)` lists what a definition
@@ -384,10 +404,10 @@ beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.qu
 [`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the
 [repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean) and of the
 [equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean). `just data` writes these modules, and
-nobody edits them. The texts of these two schemes are read beside the operators that
-[one list](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`) gives the units, and beside the records of the
-library. A module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations
-and the schemes give, of each sort in the order of the text:
+nobody edits them. The texts of these two schemes are read beside the units of
+[one list](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`) and the records of the library's catalogue. A
+module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations and the
+schemes give, of each sort in the order of the text:
 
 | Name | Value |
 |---|---|

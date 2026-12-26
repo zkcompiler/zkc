@@ -31,10 +31,11 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.EqualRatioLine
 file_gives_data "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod" textUnits
   QuodLibrary.records QuodSchemes.EqualRatioLine
 
-/-- What a text gives, read beside these units and the records of the library, seen through a
+/-- What a text gives, read beside the units of the texts and these records, seen through a
 function. -/
-def seen {α : Type} (units : List TextUnit) (read : Module → α) (text : List Nat) : Option α :=
-  valueOf read (elaborateWith units text QuodLibrary.records)
+def seen {α : Type} (records : List UnitRecord) (read : Module → α) (text : List Nat) :
+    Option α :=
+  valueOf read (elaborateWith textUnits text records)
 
 /-- The check and the relation are those of `QuodSchemes.EqualRatio`, where the challenge is an
 operation that the prover asks, over the vocabulary of this text. -/
@@ -61,7 +62,7 @@ scheme Narrow of Exchange:
 
 /-- **At other numbers a text says the scheme that is stated there**: its stages, its relation, what
 it chooses of the deployment, and its goals. -/
-example : seen textUnits (·.schemes.map fun made =>
+example : seen QuodLibrary.records (·.schemes.map fun made =>
       (made.stages, made.relation, made.deployment, made.goals)) longer =
     some [
       (Line.stages, Line.relation, Line.choices, Line.goals),
@@ -73,9 +74,9 @@ example : seen textUnits (·.schemes.map fun made =>
 
 /-- Which of these a text gives as the module has them: the check, the protocol, the relation, what
 is chosen of the deployment, and the bounds of the goals. -/
-def agrees (text : List Nat) (units : List TextUnit := textUnits) :
+def agrees (text : List Nat) (records : List UnitRecord := QuodLibrary.records) :
     Option (Bool × Bool × Bool × Bool × Bool) :=
-  seen units (fun made => (made.definitions.map (·.code) == [some check.code],
+  seen records (fun made => (made.definitions.map (·.code) == [some check.code],
     made.protocols.map (·.code) == [Exchange.description],
     made.schemes.map (·.relation) == [Line.relation],
     made.schemes.map (·.deployment) == [Line.choices],
@@ -130,11 +131,24 @@ example : agrees (changed% "(line::queries + 1)" "line::queries") =
 example : agrees (changed% "    goal completeness <= 0\n" "") =
     some (true, true, true, true, false) := by kernel_rfl
 
-/-- **A text does not say what the operators of a unit are**: beside a unit whose `*` is the sum,
-the same text gives another check, another protocol and another relation. -/
+/-- The records of the library, with these operators in that of the field. -/
+def operating (operators : List (UnitOperator × Key)) : List UnitRecord :=
+  QuodLibrary.records.map fun record =>
+    if record.name = QuodLibrary.Arithmetic.declarations.name then { record with operators }
+    else record
+
+/-- **A text does not say what the operators of a unit are.** The record of the unit says it: beside
+one in which the functions under `+` and `*` are exchanged, the same text gives another check,
+another protocol and another relation. -/
 example : agrees (file_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod")
-      [{ arithmetic with
-        operators := [(.plus, key% "field.add"), (.times, key% "field.add")] }] =
+      (operating [(.plus, key% "field.mul"), (.times, key% "field.add")]) =
     some (false, false, false, true, true) := by kernel_rfl
+
+/-- Beside one that lacks an operator, a text that writes it is refused at it. -/
+example : refusedIn (elaborateWith textUnits · (operating [(.times, key% "field.mul")]))
+    .type .operator (characters% "use arithmetic 1
+
+def response(r: field, c: field, x: field) -> field: r ¶+ c * x
+") = true := by kernel_rfl
 
 end QuodSchemesTests.EqualRatioLine.Text

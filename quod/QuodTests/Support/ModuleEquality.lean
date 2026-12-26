@@ -15,11 +15,6 @@ namespace Quod.Datum
 
 deriving instance BEq for Resolved, ResolvedPackage
 deriving instance BEq for ResolvedDescription
-deriving instance BEq for Error
-deriving instance BEq for Count
-deriving instance BEq for Constructed
-deriving instance BEq for Reduction
-deriving instance BEq for Goal
 
 end Quod.Datum
 

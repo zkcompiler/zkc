@@ -8,8 +8,8 @@ import QuodLibraryTests.Support.Primes
 
 A use gives a modulus and the bytes of an element. The unit takes them where there is a residue and
 the bytes hold every residue, and it takes a number that is no prime. What it declares is the same
-at each. Its functions are the sum and the product modulo the number, and a residue is written in
-the bytes that the use gives.
+at each. Its functions are the sum and the product modulo the number, its operators stand for them
+as the law of the operators says, and a residue is written in the bytes that the use gives.
 -/
 
 namespace QuodLibraryTests.Arithmetic.Unit
@@ -45,17 +45,32 @@ def sixes : PlacedUnit := placed (ZMod 6) (residuesIn 6 2 (by decide))
 
 example : unit.meaning (use [6, 2]) 1 = some sixes := rfl
 
-theorem alone : PlacedUnit.Together [sixes] := .of_found (by decide +kernel)
-
 /-- The unit alone, as a library. -/
 abbrev I : Interpretation (PlacedUnit.vocabulary [sixes]) :=
-  (PlacedUnit.library alone).interpretation
+  (PlacedUnit.library (alone _ _)).interpretation
 
 /-- A residue as a value. -/
 def residue (value : ZMod 6) : Val I.carrier := .primitive key% "field" value
 
 example : I.apply key% "field.add" ⟨[], []⟩ [residue 4, residue 5] = .ok (residue 3) := rfl
 example : I.apply key% "field.mul" ⟨[], []⟩ [residue 4, residue 5] = .ok (residue 2) := rfl
+
+/-- `operator_law` read at two values: what a text writes `4 * 5` is their product. -/
+example : (record.operators.map fun (operator, function) =>
+      (operator, I.apply function ⟨[], []⟩ [residue 4, residue 5])) =
+    [(.plus, .ok (residue (4 + 5))), (.times, .ok (residue (4 * 5)))] :=
+  operator_law (ZMod 6) (residuesIn 6 2 (by decide)) 4 5
+
+/-- The operators of the record with their functions exchanged. -/
+def exchanged : List (UnitOperator × Key) :=
+  [(.plus, key% "field.mul"), (.times, key% "field.add")]
+
+/-- The law refuses them: modulo six the sum of four and five is not their product. -/
+theorem exchanged_refused : ¬ OperatorLaw (ZMod 6) (residuesIn 6 2 (by decide)) exchanged := by
+  intro law
+  have first := congrArg Prod.snd (List.cons.inj (law 4 5)).1
+  have same : (4 * 5 : ZMod 6) = 4 + 5 := eq_of_heq (Val.primitive.inj (Except.ok.inj first)).2
+  exact absurd same (by decide)
 
 -- Four is written in two bytes, the low one first. Six is no residue.
 example : (I.formats.write 0 key% "field" (4 : ZMod 6)).data.toList = [4, 0] := by decide +kernel

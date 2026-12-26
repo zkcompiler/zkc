@@ -15,6 +15,6 @@ namespace QuodSchemesTests.Schnorr
 
 open Quod.Frontend
 
-printed_text (elaborateWith Text.units Text.text)
+printed_text (elaborateWith Text.units Text.text Text.records)
 
 end QuodSchemesTests.Schnorr

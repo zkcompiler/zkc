@@ -1,6 +1,7 @@
 module
 
 public import Quod.Frontend.File
+public import QuodLibrary.Catalogue.Datum
 public import QuodLibrary.MessageHash.Datum
 public import QuodSchemesTests.Support.Units
 import QuodSchemes.Schnorr.Datum
@@ -22,7 +23,10 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.Schnorr
 
 @[expose] public section
 
-def units : List TextUnit := [arithmetic, group, ⟨QuodLibrary.MessageHash.declarations, []⟩]
+def units : List UnitData := textUnits ++ [QuodLibrary.MessageHash.declarations]
+
+/-- The records of the library, and that of the group. -/
+def records : List UnitRecord := QuodLibrary.records ++ [group]
 
 /-- The text before the signing. -/
 abbrev before : List Nat := characters% "module schnorr_signature
@@ -74,31 +78,32 @@ abbrev text : List Nat := before ++ after
 end
 
 /-- The units in use declare the vocabulary of the scheme. -/
-example : valueOf (·.vocabulary) (elaborateWith units text) = some vocabulary := by kernel_rfl
+example : valueOf (·.vocabulary) (elaborateWith units text records) = some vocabulary := by
+  kernel_rfl
 
 /-- **The text gives the written protocols**, linked with their checks. -/
-example : valueOf (·.protocols.map (·.linked)) (elaborateWith units text) =
+example : valueOf (·.protocols.map (·.linked)) (elaborateWith units text records) =
     some [some keyStage, some signingStage] := by
   kernel_rfl
 
-example : valueOf (·.definitions.map (·.code)) (elaborateWith units text) =
+example : valueOf (·.definitions.map (·.code)) (elaborateWith units text records) =
     some [some check, some checkSignature, some extract] := by
   kernel_rfl
 
 example : valueOf (·.relations.map fun made => (made.protocol, made.definition.linked))
-      (elaborateWith units text) =
+      (elaborateWith units text records) =
     some [(key% "Signing", some linkedRelation)] := by
   kernel_rfl
 
 /-- A multiple is of an element of the group by a value of the field, in this order. -/
-example : refusedIn (elaborateWith units) .type .operator (characters% "use arithmetic 1
+example : refusedIn (elaborateWith units · records) .type .operator (characters% "use arithmetic 1
 use group 1
 
 def image(x: field) -> group: group::generator() ¶* x
 ") = true := by
   kernel_rfl
 
-example : gives units [keyGeneration, signing] text = some true := by kernel_rfl
+example : gives units [keyGeneration, signing] text records = some true := by kernel_rfl
 
 /-- Where the challenge is asked at the key, and not at the commitment, the text gives another
 protocol. -/
@@ -111,7 +116,7 @@ pub protocol Signing roles(Signer, public V)(claim: Claim @(Signer, V), x: field
         c <- ask message::challenge(claim.0, claim.1)
     signature <- send (commitment, r + c * x) to V
     guard @V check_signature(claim, signature)
-") = some false := by
+") records = some false := by
   kernel_rfl
 
 end QuodSchemesTests.Schnorr.Text

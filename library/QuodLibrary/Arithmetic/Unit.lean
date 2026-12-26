@@ -19,6 +19,11 @@ proves it of the modulus that it names, or takes it as a premise.
 The unit is given at any carriers that hold the integers at the key of the field (`unitAt`), so it
 stands beside units that supply other types. Alone, its type gives the carriers, the equality, the
 ranks and the formats of the unit's specification (`carriers_supplied` and the laws after it).
+
+**The operators of the record are those of the type** (`operator_law`): at every two values the
+function under `+` gives their sum and the function under `*` their product, by the operations of
+the type. The operators are in no digest, and this law is what refuses a record with another
+function under one of them.
 -/
 
 namespace QuodLibrary.Arithmetic
@@ -93,6 +98,37 @@ def placed (F : Type) [Nonempty F] [DecidableEq F] [Add F] [Mul F] (presented : 
   spec _ held := unitAt (F := F) (held _ List.mem_cons_self)
   aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services _ := some []
+
+/-! ## The operators -/
+
+section Operators
+
+variable (F : Type) [Nonempty F] [DecidableEq F] [Add F] [Mul F] (presented : Presented F)
+
+/-- The unit alone gives a library. -/
+theorem alone : PlacedUnit.Together [placed F presented] where
+  distinct := List.nodup_singleton _
+  checked := rfl
+  aligned _ member _ inside := by
+    rw [List.mem_singleton.mp member] at inside
+    exact absurd inside List.not_mem_nil
+  whole := rfl
+
+/-- Whether operators are the sum and the product of the type: these two are there, and at every two
+values the function under each gives what the operation of the type gives. -/
+def OperatorLaw (operators : List (UnitOperator × Key)) : Prop :=
+  let I := (PlacedUnit.library (alone F presented)).interpretation
+  let value (element : F) : Val I.carrier := .primitive key% "field" element
+  ∀ left right : F,
+    (operators.map fun (operator, function) =>
+      (operator, I.apply function ⟨[], []⟩ [value left, value right])) =
+    [(.plus, .ok (value (left + right))), (.times, .ok (value (left * right)))]
+
+/-- **The operators of the record are the sum and the product of the type.** The meaning of the unit
+at a use is this unit over the integers modulo a number (`meaning`). -/
+theorem operator_law : OperatorLaw F presented record.operators := fun _ _ => rfl
+
+end Operators
 
 /-- **The meaning of the unit** at a use: over the integers modulo the number that the use gives,
 each in the bytes that it gives. -/

@@ -40,6 +40,12 @@ def owned : Vocabulary where
 def declarations : UnitData :=
   ⟨⟨key% "group", 1⟩, { owned with types := Arithmetic.vocabulary.types ++ owned.types }, owned⟩
 
+/-- **What the operators of a text stand for** between two values: the difference of two scalars,
+the sum of two elements of the group, and the multiple of an element by the scalar on its left. The
+unit is in no catalogue and has no record there. A record of it takes this list. -/
+def operators : List (UnitOperator × Key) :=
+  [(.minus, key% "field.sub"), (.plus, key% "group.add"), (.times, key% "group.scale")]
+
 /-- The key of the problem of the discrete logarithm in the group. -/
 def discreteLogarithm : Key := key% "discrete.logarithm"
 

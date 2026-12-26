@@ -30,10 +30,10 @@ open Demonstrandum (CheckedScheme)
 
 /-- The unit of the line, at three slots of one byte, that of the tree, at the key of the kind and
 digests of one byte, and that of the kind. -/
-def units : List TextUnit := [
-  ⟨QuodLibrary.Transport.declarations 1 3, []⟩,
-  ⟨{ QuodLibrary.HashTree.declarations entries.key 1 with name := ⟨key% "tree", 1⟩ }, []⟩,
-  ⟨kindUnit.declarations, []⟩]
+def units : List UnitData := [
+  QuodLibrary.Transport.declarations 1 3,
+  { QuodLibrary.HashTree.declarations entries.key 1 with name := ⟨key% "tree", 1⟩ },
+  kindUnit.declarations]
 
 /-- The records of the library, and what a text reads of the records of the three units. The line is
 the one whose readers read a deployment with commitments. -/

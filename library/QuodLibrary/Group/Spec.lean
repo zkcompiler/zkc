@@ -15,6 +15,10 @@ of the group, which give the field where the arithmetic unit does.
 The problem of the discrete logarithm is the unit's: the game draws a scalar uniformly, shows
 the generator multiplied by it, and the player wins where it gives the scalar. Its advantage
 is small only where the group is: the unit states no bound of it.
+
+**The operators of the unit are those of the module** (`operator_law`): at all values the function
+under `-` gives the difference of two scalars, the one under `+` the sum of two elements, and the
+one under `*` the multiple of an element by a scalar.
 -/
 
 namespace QuodLibrary.Group
@@ -86,6 +90,45 @@ noncomputable def entry [SampleableType F] (generator : G) : UnitSpec (carrier F
      (.total fun _ _ => generator :
         FunctionMeaning (carrier F G) (function key% "group.generator" [] group)), ())
   problems := [(discreteLogarithm, logarithmGame F G generator)]
+
+/-! ## The operators -/
+
+section Operators
+
+variable [SampleableType F] (generator : G)
+
+/-- The unit beside the arithmetic unit, as a library. No type is written as bytes. -/
+noncomputable def library :
+    Library (UnitData.vocabulary [Arithmetic.declarations, declarations]) where
+  checked := rfl
+  carrier := carrier F G
+  inhabited := inhabited F G
+  units := [arithmetic F G, entry F G generator]
+  equal := equal F G
+  formats := ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
+  readers := ReadersAligned.empty rfl
+  supplied := rfl
+
+/-- Whether operators are those of the module: `-`, `+` and `*` are there, and at all values the
+function under each gives what the operation of the module gives, of two scalars, of two elements,
+and of a scalar and an element. -/
+def OperatorLaw (operators : List (UnitOperator × Key)) : Prop :=
+  let I := (library F G generator).interpretation
+  let scalar (value : F) : Val I.carrier := .primitive key% "field" value
+  let element (value : G) : Val I.carrier := .primitive key% "group" value
+  ∀ (x y : F) (g h : G),
+    (operators.map fun (operator, function) =>
+      (operator, I.apply function ⟨[], []⟩ (match operator with
+        | .minus => [scalar x, scalar y]
+        | .plus => [element g, element h]
+        | .times | .power => [scalar x, element g]))) =
+    [(.minus, .ok (scalar (x - y))), (.plus, .ok (element (g + h))),
+      (.times, .ok (element (x • g)))]
+
+/-- **The operators of the unit are those of the module.** -/
+theorem operator_law : OperatorLaw F G generator operators := fun _ _ _ _ => rfl
+
+end Operators
 
 end
 
