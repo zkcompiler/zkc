@@ -438,9 +438,10 @@ info: 'Demonstrandum.Source.hearing_code' depends on axioms: [propext,
 #print axioms Demonstrandum.Source.hearing_code
 
 /-! An interaction compiled at rules of openings: the route from its game over the wire to the ideal
-game and the game of the rules, with the bound and the route that it stands on; the verdict of its
-games, which is that of the compiled decision; the run of the compiled prover, which the compiled
-decision accepts; and what a compiled hearing hears. They rest on no hole. -/
+game and the game of the rules, with the bound and the route that it stands on; what the bound rests
+on at the verdict and at the player of the ideal game; the verdict of its games, which is that of
+the compiled decision; the run of the compiled prover, which the compiled decision accepts; and what
+a compiled hearing hears. They rest on no hole. -/
 
 /--
 info: 'Demonstrandum.Opening.Rules.committed_le' depends on axioms: [propext,
@@ -449,6 +450,46 @@ info: 'Demonstrandum.Opening.Rules.committed_le' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.Rules.committed_le
+
+/--
+info: 'Demonstrandum.Opening.Rules.verdict_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.verdict_le
+
+/--
+info: 'Demonstrandum.Opening.Rules.ideal_within' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.ideal_within
+
+/--
+info: 'Demonstrandum.Opening.Rules.extractingIdeal_advantage' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.extractingIdeal_advantage
+
+/--
+info: 'Demonstrandum.Opening.Rules.accepted_le_of_extracts' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.accepted_le_of_extracts
+
+/--
+info: 'Demonstrandum.Opening.Rules.extracting_accepted_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.extracting_accepted_le
 
 /--
 info: 'Demonstrandum.Opening.Rules.extractingRoute' depends on axioms: [propext,
