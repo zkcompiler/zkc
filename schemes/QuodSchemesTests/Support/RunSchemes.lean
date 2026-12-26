@@ -127,11 +127,9 @@ The prover gives no proof of the last two, which have no entry zero. -/
 def vectors : List (List Nat) :=
   [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 130, 3, 4]]
 
-/-- The runs of the scheme's programs, at the line and the tree of the scheme (`choices`). They are
-not runs of the instance: the native side has no row for the unit of the kind, which computes nothing
-and is left out. -/
+/-- The runs of the scheme's programs, at the deployment that its text chooses. -/
 def lines : Except String (List String) := do
-  let deployment ← deployed catalogue.records 3 [lineUse, treeUse]
+  let deployment ← closed catalogue.records 3 choices
   let prover : Program := ⟨"opened-entry.prover", proverCode⟩
   let verifier : Program := ⟨"opened-entry.verifier", verifierCode⟩
   let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat)
@@ -147,10 +145,13 @@ def lines : Except String (List String) := do
   let changed ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0] 9
   unless changed.ends.contains ("", false) do
     throw "no run shows a proof of the swapped speaking group that is refused"
-  -- No program is run at these, but the declarations of the units are compared.
+  -- No program is run at these, but the declarations of the units are compared, among them those of
+  -- the two commitments of the library that the scheme does not use.
   let wider ← deployed catalogue.records 11
     [{ lineUse with arguments := [48] },
-      { treeUse with key := key% "codeword", arguments := [64] }]
+      { treeUse with key := key% "codeword", arguments := [64] },
+      { treeUse with key := key% "mask", unit := QuodLibrary.Flat.record.name },
+      ⟨key% "vector", QuodLibrary.Clear.record.name, [], []⟩]
   -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
   return honest ++ changed.verified ++ programLines swapped ++ changed.proved ++
     deploymentLines "opened-entry-wider" wider

@@ -532,15 +532,17 @@ that the check refuses may end otherwise than its meaning, and may exhaust the s
 **The units** (`run/src/unit.rs`). What a unit declares at a use is data: its types, functions,
 operations and kinds, and all that they are written over. Its record in Lean gives them
 (`Quod.Datum.UnitRecord.declares`), and a [release](#releases) has them under the digest that the
-pin of the use names. So an operation needs nothing here but the hash that the use names, and a unit
-that declares operations alone, as the hash tree does, is run with no line of Rust that speaks of
-it. What no data gives stands in a row of `erat_run::LIBRARY`, which is found by the name and the
-version of the unit: a function for each that the unit declares, and the primitive types at the
-arguments of a use, which are to be those that it declares there. A unit that declares a function or
-a primitive type and has no such row is refused. The row holds the digest of the meaning that its
-functions are written for, as the unit's record in Lean has it (`Quod.Datum.UnitRecord.meaning`),
-and a use whose pin names another is refused. Where that digest changes, a test fails until the row
-has the new one: whoever writes it there reads whether the functions still have the meaning.
+pin of the use names. So an operation needs nothing here but the hash that the use names, and a kind
+needs nothing. A unit that declares no function and no primitive type, as each of the library's
+three commitments and the unit of a kind, is run with no line of Rust that speaks of it: what a
+commitment computes is in the code of a program. What no data gives stands in a row of
+`erat_run::LIBRARY`, which is found by the name and the version of the unit: a function for each
+that the unit declares, and the primitive types at the arguments of a use, which are to be those
+that it declares there. A unit that declares a function or a primitive type and has no such row is
+refused. The row holds the digest of the meaning that its functions are written for, as the unit's
+record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin names another is
+refused. Where that digest changes, a test fails until the row has the new one: whoever writes it
+there reads whether the functions still have the meaning.
 
 **The values of a primitive type** are known by their ranks, the naturals below their number
 (`erat_run::Primitive`). The row of the unit says how many there are and in how many bytes the rank
@@ -913,8 +915,8 @@ kind of case, with bytes in hexadecimal:
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
-| `deployments.txt` | records of deployments, closed ones and others, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
-| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these two alone: `capacity`, whose pins are those of another capacity, and `over-line`, with a unit that the library does not have |
+| `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
+| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these seven alone: one whose pins are those of another capacity, and six for what is not asked of a unit without a row: whether it has a record, its part, how many arguments it takes and which, its meaning, and whether it declares what its pin names |
 | `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |

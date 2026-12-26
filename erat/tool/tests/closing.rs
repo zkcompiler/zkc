@@ -217,18 +217,28 @@ fn whole() -> Made {
     beside(line(), commitments, vec![kinds("both"), loose("other")])
 }
 
-/// The records that are served here and that Lean does not close at the records of its library: one
-/// at another capacity than that of its pins, and one of a unit that the library has not and that
-/// declares nothing. Of a theorem's instance Lean says that its deployment is closed.
-const SERVED_AND_NOT_CLOSED: [&str; 2] = ["capacity", "over-line"];
+/// The records that are served here and that Lean does not close: one at another capacity than that
+/// of its pins, and six for something of a unit that declares neither a function nor a type. It has
+/// no record in Lean, stands in a part that is not its own, takes no such number of arguments or not
+/// this one, has another meaning, or declares what another unit does. Of a theorem's instance Lean
+/// says that its deployment is closed.
+const SERVED_AND_NOT_CLOSED: [&str; 7] = [
+    "capacity",
+    "unit-unknown",
+    "kind-commits",
+    "digest-and-more",
+    "no-digest",
+    "tree-meaning",
+    "kind-exchanged",
+];
 
 /// The records whose pins are the digests of nothing.
 const UNNAMED: [&str; 2] = ["declarations", "pin-exchanged"];
 
-/// A deployment is served at the units of the library where Lean closes it at the records of its
-/// library and the functions that it names answer there, but where the format or the carrier is not
-/// known here. Beside these two records are served and no other. The release has what each pin
-/// names, so no record is refused for an item that is not there, but where a pin names nothing.
+/// A deployment is served at the units of the library where Lean closes it and the functions that it
+/// names answer there, but where the format or the carrier is not known here. Beside these seven
+/// records are served and no other. The release has what each pin names, so no record is refused for
+/// an item that is not there, but where a pin names nothing.
 #[test]
 fn a_deployment_is_served_where_lean_closes_it() {
     let release = Release::read(&file("declarations.txt")).expect("a release");
