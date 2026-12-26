@@ -48,7 +48,8 @@ abbrev secretG : GroundTy := .primitive key% "field"
 /-- The registry of deployments of the scheme's assembly: the statement layer's readers. -/
 abbrev registry : Deployments := .transcriptAndChannel
 
--- The order is in the goal alone, so the kernel decides the admission and the convention at one.
+-- The order is in the goal alone, so the kernel decides the admission, the convention and the
+-- programs at one.
 example (order : Nat) : (scheme order).admitted vocabulary registry = true :=
   ((scheme 0).goals_unread vocabulary (scheme order).goals registry).2.2.1.trans
     (by decide +kernel)
@@ -66,11 +67,14 @@ def keyed : KeysAt := ((scheme 0).keysAt vocabulary secretG).get (by decide +ker
 example : keyed.front = [] ∧ keyed.secret = secretG := by decide +kernel
 
 theorem keysFound (order : Nat) : (scheme order).keysAt vocabulary secretG = some keyed :=
-  (Option.some_get _).symm
+  ((scheme 0).goals_unread_keys vocabulary (scheme order).goals secretG).2.trans
+    (Option.some_get _).symm
 theorem verified (order : Nat) : (scheme order).verifier vocabulary registry = some verifier :=
-  (Option.some_get _).symm
+  ((scheme 0).goals_unread vocabulary (scheme order).goals registry).1.trans
+    (Option.some_get _).symm
 theorem proved (order : Nat) : (scheme order).prover vocabulary registry = some prover :=
-  (Option.some_get _).symm
+  ((scheme 0).goals_unread vocabulary (scheme order).goals registry).2.1.trans
+    (Option.some_get _).symm
 
 variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Module F G]
   [DecidableEq G] [SampleableType F] (generator : G)
@@ -258,6 +262,22 @@ theorem honest (tag message : ByteArray) (secret nonce challenged : F) :
   ⟨_, meaning_verify F G generator tag message _ _ _, ite_eq_left (by rw [add_smul, mul_smul])⟩
 
 /-! ## The goal -/
+
+/-- **The scheme has this goal and no other**, at every order of the group. So what is stated here
+of `goal` is so of the goal that the scheme states. -/
+theorem goals_eq (order : Nat) : (scheme order).goals = [goal order] := rfl
+
+/-- **The statement of the scheme** is that of its goal at the number of scalars, and is made at a
+generator whose multiples are the elements of the group, each once. There the number of scalars is
+the order of the group. -/
+example [Fintype F] (names : ModelRequest)
+    (position : Fin (scheme (Fintype.card F)).goals.length) :
+    (statement F G generator names position ↔
+      (Function.Bijective (fun scalar : F => scalar • generator) →
+        (assembly F G generator).statement names (scheme (Fintype.card F)) position)) ∧
+    (Function.Bijective (fun scalar : F => scalar • generator) → Nat.card G = Fintype.card F) :=
+  ⟨Iff.rfl, fun once => (Nat.card_congr (Equiv.ofBijective _ once)).symm.trans
+    Nat.card_eq_fintype_card⟩
 
 /-- **The error of the goal**, at every order of the group but zero, every budget and every
 advantage `Adv` of the solver: `sqrt (q * Adv) + (q / p + s * ((s + q) / p))`, where `q` is the

@@ -255,7 +255,10 @@ example : { proper with deployment := .direct }.verifier vocabulary (.ofReaders 
     { proper with deployment := .direct }.verifier vocabulary .transcriptAndChannel := by
   decide +kernel
 
-/-! ## The goals are read by no program -/
+/-! ## The goals are read by no program
+
+The keys do not read them either, which `DemonstrandumTests.Statement.Unforgeability` tests at a
+scheme that has some. -/
 
 -- Whatever goals the scheme has, its programs, its admission and the convention of its prover are
 -- those that it has with its own.

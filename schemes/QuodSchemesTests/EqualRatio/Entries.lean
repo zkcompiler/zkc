@@ -197,7 +197,7 @@ example : (model F).total linkedVerify [] claimG transcriptG :=
 /-! ## Knowledge -/
 
 open QuodLibrary.Arithmetic (field)
-open QuodLibrary.Hash (claimTy)
+open QuodLibrary.Hash (claimTy commitTy)
 
 -- The port of an extractor at the scheme's calling convention: given the tag, the claim and the
 -- transcript, it gives a field element.
@@ -222,6 +222,9 @@ example (size : Nat) (budget : Budget) :
   simp [Template.play, knowledge, CheckedScheme.convention, inputs, verifier_generated,
     relationExtractor, genericParts_straightLine, show (scheme size).setupStage = none from rfl,
     show (scheme size).naturals = [] from rfl, relation_unported]
+
+/-- A proof: the commitment and the response. -/
+def proofTy : Ty := .tuple [commitTy, field]
 
 /-- Code of the port of an extractor at the scheme: it takes the proof out of the transcript and
 gives its response. -/

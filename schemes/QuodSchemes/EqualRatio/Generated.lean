@@ -18,16 +18,8 @@ registry of the statement layer's readers, which is the registry of its assembly
 namespace QuodSchemes.EqualRatio
 
 open Demonstrandum Quod.Datum
-open QuodLibrary.Arithmetic (field)
-open QuodLibrary.Hash (challenge claimTy commitTy)
 
 @[expose] public section
-
-/-- The empty tuple. -/
-abbrev unit : Ty := Core.unit
-
-/-- A proof: the commitment and the response. -/
-def proofTy : Ty := .tuple [commitTy, field]
 
 /-! ## The programs that projection gives
 

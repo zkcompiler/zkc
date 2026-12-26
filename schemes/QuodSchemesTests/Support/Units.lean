@@ -68,12 +68,20 @@ example : [key% "nowhere", key% "field.inv", key% "group.add"].map (fun function
       [false, false, true] ∧ operated [] group = false := by
   constructor <;> kernel_rfl
 
+/-- Nor is it so with a function of two values that takes static arguments, as that of the transport
+which reads a slot of a seed at two naturals. -/
+example :
+    let transport := QuodLibrary.Transport.declarations 64 1
+    (transport.owned.functions.find? (·.key = key% "seed.slot")).map
+        (fun slot => (slot.statics, slot.parameters.length)) = some (⟨2, []⟩, 2) ∧
+      operated [transport] { group with
+        name := transport.name, operators := [(.plus, key% "seed.slot")] } = false := by
+  constructor <;> kernel_rfl
+
 /-- Whether an accepted text gives these descriptions, one for each of its protocols, each side with
 its least vocabulary. -/
-def gives (units : List UnitData) (written : List Description) (text : List Nat)
-    (records : List UnitRecord := []) : Option Bool :=
-  valueOf (·.protocols.map (·.code.least) == written.map (·.least))
-    (elaborateWith units text records)
+def gives (units : List UnitData) (written : List Description) (text : List Nat) : Option Bool :=
+  valueOf (·.protocols.map (·.code.least) == written.map (·.least)) (elaborateWith units text)
 
 end QuodSchemesTests
 

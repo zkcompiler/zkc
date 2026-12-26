@@ -96,10 +96,10 @@ computed by then: its branch. It calls nothing there, so what it has in hand is 
 def decides (inHand : Environment (view F formats)) (outcome : Val (carrier F))
     (values : List (Val (carrier F))) : Process (view F formats) (Val (carrier F)) :=
   evalStatements (view F formats) inHand [] [
-    .branch unit .boolean 0 [
-      .mk [.exit .reject, .branch unit .variant 0 []] 0,
-      .mk [.compute unit (.tuple [])] 0],
-    .compute unit (.tuple [])] 0 [] (outcome :: values)
+    .branch Core.unit .boolean 0 [
+      .mk [.exit .reject, .branch Core.unit .variant 0 []] 0,
+      .mk [.compute Core.unit (.tuple [])] 0],
+    .compute Core.unit (.tuple [])] 0 [] (outcome :: values)
 
 /-- The branch, by the law of a branch on a value that is not known. -/
 theorem decides_eq (inHand : Environment (view F formats)) (passes : Bool)
