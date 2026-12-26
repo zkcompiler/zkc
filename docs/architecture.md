@@ -73,6 +73,13 @@ digest. The deployment names each unit that it uses with a pin: the digest of wh
 declares, and the digest of its meaning.
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so.
 
+The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
+that some instance with that digest has the property. So whoever holds an instance has the theorem
+of that instance, or two of the sequences of bytes that are hashed have one hash
+(`Sound.holds_or_collides` in
+[`Published.Laws`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)). That nobody finds
+two is an assumption, and no theorem says it of SHA-256.
+
 ## The components of a scheme
 
 A scheme is made of three kinds of code, and each has its own theorem that the code behaves as
