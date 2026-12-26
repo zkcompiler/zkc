@@ -41,7 +41,7 @@ theorem StaticsScoped.of_rules {source : Place} {indices : Nat} {signature : Sta
     ((signature.families.zip statics.families).all fun entry =>
       source.scopes (indices + entry.1.arity) entry.2 &&
         entry.1.bound.admitsWritten source.vocabulary.coinType source.classes entry.2,
-      .type "static family")
+      source.vocabulary.refusal statics.mentions "static family" (.type "static family"))
     (by simp [Place.staticRules])
   refine ⟨Place.wellScoped_of_sizesAll sized, fun type member => ?_⟩
   obtain ⟨position, within, rfl⟩ := List.mem_iff_getElem.mp member
@@ -107,9 +107,8 @@ theorem expression_scoped {source : Place} {indices : Nat} {context : List Ty} {
       (value.wellScoped source.naturals indices, .scope "natural") (by simp)
   | .namedHandle kind statics name, passed => by
     simp only [Place.checkExpression] at passed
-    exact StaticsScoped.of_handle (holds_of_firstRefused _ passed
-      (source.scopes indices (.handle kind statics.naturals statics.families), .scope "handle")
-      (by simp))
+    exact StaticsScoped.of_handle (holds_of_rule passed
+      (holds := source.scopes indices (.handle kind statics.naturals statics.families)) (by simp))
   | .boolean _, _ | .bytes _, _ | .tuple _, _ | .project _ _, _ | .inject _ _, _
   | .sequence _, _ | .handleName _, _ => trivial
 

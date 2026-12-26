@@ -132,6 +132,8 @@ structure Meaning where
 file that stand before it. -/
 structure Environment where
   vocabulary : Vocabulary
+  /-- The units that the text uses, each at its version. -/
+  units : List UnitName := []
   types : List NamedType := []
   definitions : List Definition := []
   protocols : List ProtocolDefinition := []
@@ -163,12 +165,13 @@ def Environment.names (environment : Environment) : List Key :=
     environment.relations.map (·.definition.name) ++ environment.schemes.map (·.name)
 
 /-- The scope of a declaration with this name and these static naturals. A name stands for one
-thing, so none of the naturals has the name of a declaration. -/
-def Environment.scope (environment : Environment) (name : Name) (naturals : List Name) :
-    Except Refusal Scope :=
+thing, so none of the naturals has the name of a declaration. `rule` says what is wrong with one
+that has: it is a new name, or, where the declaration is of a protocol, a name of the protocol. -/
+def Environment.scope (environment : Environment) (name : Name) (naturals : List Name)
+    (rule : Key → Rule := fun _ => .used) : Except Refusal Scope :=
   let taken := name.key :: environment.names
   match naturals.find? fun natural => taken.contains natural.key with
-  | some natural => refuse natural.position .used
+  | some natural => refuse natural.position (rule natural.key)
   | none => .ok { Scope.of naturals with taken }
 
 mutual

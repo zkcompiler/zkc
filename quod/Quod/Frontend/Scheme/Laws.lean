@@ -28,10 +28,12 @@ open Quod.Datum
 /-! ## Statements -/
 
 /-- A use in a part of a deployment fits the record of its unit, but that it may answer nothing of
-what the unit leaves open, and a commitment serves one of these kinds. -/
-structure Fitting (kinds : List Key) (records : List UnitRecord) (part : UnitPart) (use : UnitUse)
-    (record : UnitRecord) : Prop where
+what the unit leaves open, and a commitment serves one of these kinds. Where the unit is one of
+these, which a text uses, it is at the version of the text. -/
+structure Fitting (kinds : List Key) (units : List UnitName) (records : List UnitRecord)
+    (part : UnitPart) (use : UnitUse) (record : UnitRecord) : Prop where
   found : UnitRecord.find? records use.unit = some record
+  version : ∀ used ∈ units, used.key = use.unit.key → used = use.unit
   part : record.part = part
   serves : record.part = .commitment → use.key ∈ kinds
   arguments : use.arguments.length = record.settings.length
@@ -61,18 +63,20 @@ inductive Bound (naturals : Nat) (counted : Key → Prop) : Error → Prop
   | mul {left right : Error} : Bound naturals counted left → Bound naturals counted right →
     Bound naturals counted (.mul left right)
 
-/-- What holds of the schemes of a file, in a vocabulary and at the records of units. -/
-structure SchemeDefinition.Checked (vocabulary : Vocabulary) (records : List UnitRecord)
-    (scheme : SchemeDefinition) : Prop where
+/-- What holds of the schemes of a file, in the vocabulary of the units that it uses and at the
+records of units. -/
+structure SchemeDefinition.Checked (vocabulary : Vocabulary) (units : List UnitName)
+    (records : List UnitRecord) (scheme : SchemeDefinition) : Prop where
   /-- A stage passes the check of a description in hand. -/
   stages : ∀ stage ∈ scheme.stages, stage.checked vocabulary = true
   relation : InHand vocabulary scheme.relation
   /-- The uses stand in the order of their keys, and no two have one key. -/
   ordered : scheme.deployment.ordered = true
-  /-- A use stands where its unit has its part, with the arguments that the unit takes, and a
-  commitment under the key of a kind of the vocabulary. -/
+  /-- A use stands where its unit has its part, with the arguments that the unit takes, a commitment
+  under the key of a kind of the vocabulary, and a unit that the file uses at the version of the
+  file. -/
   uses : ∀ part use, (part, use) ∈ scheme.deployment.parts →
-    ∃ record, Fitting (vocabulary.kinds.map (·.key)) records part use record
+    ∃ record, Fitting (vocabulary.kinds.map (·.key)) units records part use record
   /-- No two goals are of one property. -/
   properties : (scheme.goals.map (·.property)).Nodup
   /-- A goal names no algorithm, and its error is over the static naturals of the scheme and the
@@ -285,11 +289,25 @@ theorem find_of_givenUnder {α : Type} {name : α → UnitName} {entries : List 
   · nomatch accepted
   · split at accepted <;> nomatch accepted
 
+theorem version_of_sameVersion {place : Position} {units : List UnitName} {unit : UnitName}
+    (accepted : sameVersion place units unit = .ok ()) :
+    ∀ used ∈ units, used.key = unit.key → used = unit := by
+  unfold sameVersion at accepted
+  split at accepted
+  · nomatch accepted
+  next absent =>
+    intro used member same
+    have passes := List.find?_eq_none.mp absent used member
+    simpa [same] using passes
+
 /-- A use that is read fits the record of its unit, and the line says it. -/
-theorem fitting_of_readUse {kinds : List Key} {records : List UnitRecord} {line : DeploymentUse}
-    {read : ReadUse} (accepted : readUse kinds records line = .ok read) :
-    Fitting kinds records read.record.part read.use read.record ∧ line.Says records read.use := by
+theorem fitting_of_readUse {kinds : List Key} {units : List UnitName} {records : List UnitRecord}
+    {line : DeploymentUse} {read : ReadUse}
+    (accepted : readUse kinds units records line = .ok read) :
+    Fitting kinds units records read.record.part read.use read.record ∧
+      line.Says records read.use := by
   obtain ⟨record, found, accepted⟩ := of_bind accepted
+  obtain ⟨_, version, accepted⟩ := of_bind accepted
   obtain ⟨⟨arguments, settings⟩, numbers, accepted⟩ := of_bind accepted
   obtain ⟨implementations, said, accepted⟩ := of_bind accepted
   obtain ⟨named, found⟩ := find_of_givenUnder found
@@ -299,13 +317,14 @@ theorem fitting_of_readUse {kinds : List Key} {records : List UnitRecord} {line 
   case isFalse => nomatch accepted
   next serves =>
     cases accepted
-    exact ⟨⟨found, rfl, serves, many, all⟩, rfl, named.symm, record, found, many, all, by
-      rw [numbers, said]; rfl⟩
+    exact ⟨⟨found, version_of_sameVersion version, rfl, serves, many, all⟩, rfl, named.symm,
+      record, found, many, all, by rw [numbers, said]; rfl⟩
 
 /-- Each use that is read is said by a line, and each line is read as a use. -/
-theorem fitting_of_readUses {kinds : List Key} {records : List UnitRecord} :
-    ∀ {lines : List DeploymentUse} {uses : List ReadUse}, readUses kinds records lines = .ok uses →
-      (∀ read ∈ uses, Fitting kinds records read.record.part read.use read.record ∧
+theorem fitting_of_readUses {kinds : List Key} {units : List UnitName}
+    {records : List UnitRecord} : ∀ {lines : List DeploymentUse} {uses : List ReadUse},
+      readUses kinds units records lines = .ok uses →
+      (∀ read ∈ uses, Fitting kinds units records read.record.part read.use read.record ∧
         ∃ line ∈ lines, line.Says records read.use) ∧
       ∀ line ∈ lines, ∃ read ∈ uses, line.Says records read.use
   | [], _, accepted => by
@@ -388,10 +407,10 @@ theorem mem_ofPart {part : UnitPart} {use : UnitUse} {uses : List ReadUse} :
 
 /-- **A deployment that is read**: each use that it has in a part is one that is read, of a unit
 with this part, and each use that is read is in the deployment. -/
-theorem of_readDeployment {kinds : List Key} {records : List UnitRecord} {item : DeploymentItem}
-    {choices : DeploymentChoices} {classes : List Key}
-    (accepted : readDeployment kinds records item = .ok (choices, classes)) :
-    ∃ uses, readUses kinds records item.uses = .ok uses ∧ choices.ordered = true ∧
+theorem of_readDeployment {kinds : List Key} {units : List UnitName} {records : List UnitRecord}
+    {item : DeploymentItem} {choices : DeploymentChoices} {classes : List Key}
+    (accepted : readDeployment kinds units records item = .ok (choices, classes)) :
+    ∃ uses, readUses kinds units records item.uses = .ok uses ∧ choices.ordered = true ∧
       item.carrier.key = choices.carrier.name ∧
       item.settings.map Setting.held = choices.settings ∧
       (∀ part use, (part, use) ∈ choices.parts ↔
@@ -449,7 +468,8 @@ theorem Amount.Bounds.toError {naturals : Nat} {counted : Key → Prop} :
 
 /-- The static naturals of a declaration have values, whatever they are. -/
 theorem valued_of_scope {environment : Environment} {name : Name} {naturals : List Name}
-    {scope : Scope} (accepted : environment.scope name naturals = .ok scope) :
+    {rule : Key → Rule} {scope : Scope}
+    (accepted : environment.scope name naturals rule = .ok scope) :
     ∀ natural ∈ scope.naturals, Valued naturals.length natural.value := by
   unfold Environment.scope at accepted
   dsimp only at accepted
@@ -529,7 +549,7 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
     item.Says environment.records made ∧ made.Of environment.protocols environment.relations ∧
       ((∀ stage ∈ made.stages, stage.checked environment.vocabulary = true) →
         InHand environment.vocabulary made.relation →
-          made.Checked environment.vocabulary environment.records) := by
+          made.Checked environment.vocabulary environment.units environment.records) := by
   unfold assemble at accepted
   dsimp only at accepted
   split at accepted

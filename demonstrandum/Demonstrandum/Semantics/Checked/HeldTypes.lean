@@ -251,8 +251,8 @@ private theorem data_of_declared (operation : Operation I) {name : Key}
       (List.mem_of_find?_eq_some core)
   | none =>
     rw [core, Option.none_or, Vocabulary.operation?] at found
-    have rule := holds_of_firstRefused _ I.checked (vocabulary.operations.all onlyData,
-      .type "operation") (by simp [Vocabulary.formRules]; exact Or.inl rfl)
+    have rule := holds_of_rule I.checked (holds := vocabulary.operations.all onlyData)
+      (by simp [Vocabulary.formRules, onlyData])
     exact List.all_eq_true.mp rule _ (List.mem_of_find?_eq_some found)
 
 /-- **A reply of an operation that is of none of some kinds holds no handle of them**: it is data,
