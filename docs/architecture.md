@@ -125,10 +125,11 @@ an acceptance or a rejection (`Instance.of_verdict`).
 
 The game runs the verifier too, and the function that answers is the one difference between the two
 runs ([`Publication/Verdict`](../demonstrandum/Demonstrandum/Publication/Verdict.lean)): at the tag
-of the instance, from a state in which the random functions hold the values of those that the
-deployment names at every input, the run in the game ends with the verdict. No game comes to such a
-state, since it asks finitely many inputs. At the library's catalogue, every claim and every proof
-has a verdict at every instance of which something is published
+of the instance, a run in the game ends with the verdict where every answer that the random
+functions hold at its end, those given before the run included, is that of the functions that the
+deployment names. There is such a run from the first state of the game. These are laws of what may
+happen, and none says how likely it is. At the library's catalogue, every claim and every proof has
+a verdict at every instance of which something is published
 ([`QuodSchemes.verdict_isSome_iff`](../schemes/QuodSchemes/Verdict.lean)). The kernel decides a
 verdict on given bytes, so a theorem can say that the verifier of a digest accepts them.
 
