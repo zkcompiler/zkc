@@ -9,7 +9,7 @@ public import Demonstrandum.Theory.Opening.Composition
 Code has one type of labels, and a list of uses serves them by kind: the labels of one use by its
 commitment, the others by those of the rest. The theory joins the rules of two kinds of labels over
 two primitives (`Opening.Rules.separate`). A presentation of each side, at the labels of its side,
-gives one of the two rules together (`Presentation.split`): the label of the rules at a label is
+gives one of the two rules together (`Presentation.separate`): the label of the rules at a label is
 that of its side, and each value goes to its image at that side.
 
 The parts of a presentation at one label are a record (`Presentation.Point`), so that the side is
@@ -46,7 +46,7 @@ structure Presentation.Point (C Y N R E : Type) (C' Y' N' R' E' : M → Type) wh
 
 end Points
 
-section Split
+section Sides
 
 variable {ι κ : Type} {prim : OracleSpec.{0, 0} ι} {other : OracleSpec.{0, 0} κ}
   {L M₁ M₂ : Type} {C Y N R E : L → Type}
@@ -81,37 +81,37 @@ variable (p : L → Prop) [DecidablePred p]
     P₂ fun l => read l.val)
 
 /-- The parts at a label, by its side. -/
-def Presentation.splitPoint (l : L) :
+def Presentation.sidePoint (l : L) :
     Presentation.Point (C l) (Y l) (N l) (R l) (E l) (Sum.elim C₁ C₂) (Sum.elim Y₁ Y₂)
       (Sum.elim N₁ N₂) (Sum.elim R₁ R₂) (Sum.elim E₁ E₂) :=
   if side : p l then (one.point ⟨l, side⟩).first else (two.point ⟨l, side⟩).second
 
-theorem Presentation.splitPoint_first {l : L} (side : p l) :
-    Presentation.splitPoint p one two l = (one.point ⟨l, side⟩).first := by
-  simp only [Presentation.splitPoint, side, ↓reduceDIte]
+theorem Presentation.sidePoint_first {l : L} (side : p l) :
+    Presentation.sidePoint p one two l = (one.point ⟨l, side⟩).first := by
+  simp only [Presentation.sidePoint, side, ↓reduceDIte]
 
-theorem Presentation.splitPoint_second {l : L} (side : ¬ p l) :
-    Presentation.splitPoint p one two l = (two.point ⟨l, side⟩).second := by
-  simp only [Presentation.splitPoint, side, ↓reduceDIte]
+theorem Presentation.sidePoint_second {l : L} (side : ¬ p l) :
+    Presentation.sidePoint p one two l = (two.point ⟨l, side⟩).second := by
+  simp only [Presentation.sidePoint, side, ↓reduceDIte]
 
 variable [DecidableEq ι] [∀ i, SampleableType (prim.Range i)]
   [DecidableEq κ] [∀ i, SampleableType (other.Range i)]
 
 /-- **The presentation of two sides of the labels**, into the rules of the two sides over their two
 primitives. -/
-def Presentation.split : Presentation (C := C) (E := E) (P₁.separate P₂) read where
-  label l := (Presentation.splitPoint p one two l).label
-  com l := (Presentation.splitPoint p one two l).com
-  position l := (Presentation.splitPoint p one two l).position
-  reply l := (Presentation.splitPoint p one two l).reply
-  evidence l := (Presentation.splitPoint p one two l).evidence
-  back l := (Presentation.splitPoint p one two l).back
+def Presentation.separate : Presentation (C := C) (E := E) (P₁.separate P₂) read where
+  label l := (Presentation.sidePoint p one two l).label
+  com l := (Presentation.sidePoint p one two l).com
+  position l := (Presentation.sidePoint p one two l).position
+  reply l := (Presentation.sidePoint p one two l).reply
+  evidence l := (Presentation.sidePoint p one two l).evidence
+  back l := (Presentation.sidePoint p one two l).back
   apart := by
     rintro ⟨l, c⟩ ⟨l', c'⟩ same
     dsimp only at same
     by_cases side : p l <;> by_cases side' : p l'
-    · rw [Presentation.splitPoint_first p one two side,
-        Presentation.splitPoint_first p one two side'] at same
+    · rw [Presentation.sidePoint_first p one two side,
+        Presentation.sidePoint_first p one two side'] at same
       have inner : (⟨one.label ⟨l, side⟩, one.com ⟨l, side⟩ c⟩ : (m : M₁) × C₁ m) =
           ⟨one.label ⟨l', side'⟩, one.com ⟨l', side'⟩ c'⟩ := by
         obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
@@ -121,14 +121,14 @@ def Presentation.split : Presentation (C := C) (E := E) (P₁.separate P₂) rea
       obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp this
       obtain rfl : l = l' := congrArg Subtype.val labels
       exact congrArg _ (eq_of_heq values)
-    · rw [Presentation.splitPoint_first p one two side,
-        Presentation.splitPoint_second p one two side'] at same
+    · rw [Presentation.sidePoint_first p one two side,
+        Presentation.sidePoint_second p one two side'] at same
       exact nomatch (Sigma.mk.inj_iff.mp same).1
-    · rw [Presentation.splitPoint_second p one two side,
-        Presentation.splitPoint_first p one two side'] at same
+    · rw [Presentation.sidePoint_second p one two side,
+        Presentation.sidePoint_first p one two side'] at same
       exact nomatch (Sigma.mk.inj_iff.mp same).1
-    · rw [Presentation.splitPoint_second p one two side,
-        Presentation.splitPoint_second p one two side'] at same
+    · rw [Presentation.sidePoint_second p one two side,
+        Presentation.sidePoint_second p one two side'] at same
       have inner : (⟨two.label ⟨l, side⟩, two.com ⟨l, side⟩ c⟩ : (m : M₂) × C₂ m) =
           ⟨two.label ⟨l', side'⟩, two.com ⟨l', side'⟩ c'⟩ := by
         obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
@@ -140,17 +140,17 @@ def Presentation.split : Presentation (C := C) (E := E) (P₁.separate P₂) rea
       exact congrArg _ (eq_of_heq values)
   replies l := by
     by_cases side : p l
-    · rw [Presentation.splitPoint_first p one two side]
+    · rw [Presentation.sidePoint_first p one two side]
       exact one.replies ⟨l, side⟩
-    · rw [Presentation.splitPoint_second p one two side]
+    · rw [Presentation.sidePoint_second p one two side]
       exact two.replies ⟨l, side⟩
   reads l := by
     by_cases side : p l
-    · rw [Presentation.splitPoint_first p one two side]
+    · rw [Presentation.sidePoint_first p one two side]
       exact one.reads ⟨l, side⟩
-    · rw [Presentation.splitPoint_second p one two side]
+    · rw [Presentation.sidePoint_second p one two side]
       exact two.reads ⟨l, side⟩
 
-end Split
+end Sides
 
 end QuodLibrary.Commitment
