@@ -102,10 +102,10 @@ theorem lineDeployed (a : OracleTable (vocabulary width) ByteArray (Seed width 1
     (installed : LineTable a)
     (read : a.assembly.deployments.reader? (deployment width) = some (lineReader width 1))
     (size : Nat) :
-    LineDeployed a (scheme width size) purpose 0 Exchange.linked linkedHearer linkedDecision
+    LineDeployed a (scheme width size) purpose 0 Exchange.linked hearer decision
       (claimTy.eval [] [] []) (field.eval [] [] []) :=
   ⟨installed, rfl, read, rfl, rfl, rfl, scheme_hearer width size, scheme_decision width size, rfl,
-    inputs size read, by decide +kernel, rfl⟩
+    inputs size read, by decide +kernel, decision_keys⟩
 
 /-! ## Admission -/
 
@@ -157,12 +157,12 @@ theorem admitted_iff (size : Nat) :
       (assembly width decided.checked F presented).deployments).any
         (CheckedScheme.programAdmitted (vocabulary width)) = true := by
     rw [verifier_generated size (read decided F presented)]
-    exact Bool.and_eq_true_iff.mpr ⟨decided.verifier, rfl⟩
+    exact Bool.and_eq_true_iff.mpr ⟨decided.verifier, by cbv⟩
   have proving : ((scheme width size).prover (vocabulary width)
       (assembly width decided.checked F presented).deployments).all
         (CheckedScheme.programAdmitted (vocabulary width)) = true := by
     rw [prover_generated size (read decided F presented)]
-    exact Bool.and_eq_true_iff.mpr ⟨decided.prover, rfl⟩
+    exact Bool.and_eq_true_iff.mpr ⟨decided.prover, by cbv⟩
   simp only [CheckedScheme.admitted, staged, stages, kinds, permitted decided F presented,
     claimed, setup, related, proving, checked, Bool.and_true, Bool.true_and]
 

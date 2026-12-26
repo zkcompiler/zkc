@@ -63,8 +63,8 @@ example : ¬ ∃ x : ZMod small, relates I SameRatio.linked [] [ofClaim 3 5 21 3
   exact absurd crossed (by decide +kernel)
 
 /-- The prover's program at the claim and its witness, read at the wire. -/
-def speaker : LineSpeaking I (Val I.carrier) :=
-  simulateQ (classify I) (meaning I linkedSpeaker [0, 1] [ofClaim 3 5 21 35, ofField 7])
+def prover : LineSpeaking I (Val I.carrier) :=
+  simulateQ (classify I) (meaning I speaker [0, 1] [ofClaim 3 5 21 35, ofField 7])
 
 -- **The two sides meet**: whatever answers the own operations, and whatever coins a chooser gives,
 -- the program returns a transcript, its path ends the hearing at that transcript, and the
@@ -72,7 +72,7 @@ def speaker : LineSpeaking I (Val I.carrier) :=
 example (answers : QueryImpl (signature I) Id)
     (choose : ValuePath I → (type : CoinTypeOf (vocabulary 8)) → CoinOf I type) :
     ∃ path transcript,
-      Speaking.said (answering answers) (fun path type => some (choose path type)) speaker [] =
+      Speaking.said (answering answers) (fun path type => some (choose path type)) prover [] =
           some (.tuple [transcript, .tuple [], .tuple [.tuple []]], path) ∧
         (verifier.hearing (claimAt 3 5 21 35)).advance path = some (.done transcript) ∧
         verifier.accepts (claimAt 3 5 21 35) transcript () := by
@@ -81,7 +81,7 @@ example (answers : QueryImpl (signature I) Id)
   let coin : ZMod small := choose [.heard first] fieldCoin
   refine ⟨[.heard first, .coin fieldCoin coin, .heard (ofField (nonce + coin * 7))],
     ofTranscript (nonce * 3) (nonce * 5) coin (nonce + coin * 7), ?_, ?_, ?_⟩
-  · rw [speaker, speaking_eq]
+  · rw [prover, speaking_eq]
     rfl
   · rw [hearing_eq]
     rfl
@@ -90,9 +90,9 @@ example (answers : QueryImpl (signature I) Id)
 
 -- The control: where no own operation is answered the program says nothing.
 example (choose : ValuePath I → (type : CoinTypeOf (vocabulary 8)) → CoinOf I type) :
-    Speaking.said (m := Option) ⟨fun _ => none⟩ (fun path type => some (choose path type)) speaker
+    Speaking.said (m := Option) ⟨fun _ => none⟩ (fun path type => some (choose path type)) prover
       [] = none := by
-  rw [speaker, speaking_eq]
+  rw [prover, speaking_eq]
   rfl
 
 -- The control: at the nonce 1 and the coin 2 the response is 15, and 16 is not accepted.

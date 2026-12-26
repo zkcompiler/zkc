@@ -271,9 +271,9 @@ line's one slot, and the checked scheme with its two goals at every width and nu
 It says that the deployment of the scheme is the one that the choices ask for (`chosen`), and that
 at the numbers of the text the choices and the goals are those of the text (`said`). It holds the
 library of the arithmetic unit, at a field as it is presented, and of the transport unit, the
-assembly, and the statement over the assembly's registry. `Generated` writes out the programs that
-projection gives, which are the same at every width, and the verifier and the prover that the line's
-reader gives over them. `Installation` proves, at every width and every presented field, the
+assembly, and the statement over the assembly's registry. `Generated` takes from projection the
+programs of the roles, which are the same at every width, and gives the verifier and the prover of
+the line's reader over them. `Installation` proves, at every width and every presented field, the
 installation of the assembly, that the scheme is admitted exactly where the bytes of a slot reduce
 to the number of elements, the coverage of both goals, and what the statement says. The checks that
 compare sizes do not compute at an open width: they are premises (`Decided`), which the kernel
@@ -322,8 +322,8 @@ coin a block, and naturals below the size alone heard. It shows that a value is 
 error at a true claim, at every count and top value, from the description alone: a round's
 prover is a value said and a coin awaited at the wire, and the loop of calls passes the rounds
 by the rules of a loop and of a call of a speaking group.
-`Generated` writes out the hearer, the decision and the speaking group's program that projection
-gives and the verifier and the prover that the line's reader gives over them; `Installation`
+`Generated` takes from projection the hearer, the decision and the speaking group's program, and
+gives the verifier and the prover of the line's reader over them; `Installation`
 proves the installation of the assembly, the admission of the scheme at every count and every
 top value whose size the line's slot of one byte reduces to, and the coverage of its two goals at every
 count and every top value.

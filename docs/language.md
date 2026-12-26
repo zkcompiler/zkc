@@ -401,6 +401,10 @@ and the schemes give, of each sort in the order of the text:
 A definition that is `= given` has no code and so no data, and what calls it has no `.linked`. The head of the module
 names both. The lines with `use` and the names of types have no data of their own.
 
+The programs of the roles are no part of the module: the projection of the printed protocol gives them.
+[`Generated`](../schemes/QuodSchemes/EqualRatioLine/Generated.lean) of the equal ratio over the line takes them from
+there, and the proofs of that scheme say what they do.
+
 **The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of the
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean)) reads the file, and the kernel finds
