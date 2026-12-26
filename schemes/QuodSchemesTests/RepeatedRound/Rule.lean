@@ -17,8 +17,8 @@ namespace QuodSchemesTests.RepeatedRound.Rule
 open Quod.Datum Demonstrandum QuodSchemes.RepeatedRound
 
 /-- **What the hash of the line is asked at begins no other input** of the scheme's deployment. -/
-theorem prefixFree {one other : UnitUse} (placed : one ∈ choices.all)
-    (placed' : other ∈ choices.all) {left right : Operation library.interpretation}
+theorem prefixFree {one other : UnitUse} (placed : one ∈ Rounds.choices.all)
+    (placed' : other ∈ Rounds.choices.all) {left right : Operation library.interpretation}
     (line : left.declaration = QuodLibrary.Transport.hash 1 1) {first second : List UInt8}
     (here : HashRule.input library.interpretation one left = some first)
     (there : HashRule.input library.interpretation other right = some second)

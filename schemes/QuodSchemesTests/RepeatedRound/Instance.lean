@@ -29,7 +29,7 @@ def pin : Pin where
   declarations := 0xff1201ced24af9591bf3acb4afc6d40f79885ebb4f73a6171dd450da427d096c
   meaning := QuodLibrary.Transport.record.meaning
 
-theorem pinned : deployment = ⟨choices, 1, [pin]⟩ := by decide +kernel
+theorem pinned : deployment = ⟨Rounds.choices, 1, [pin]⟩ := by decide +kernel
 
 -- The bytes are read back, and nothing is left.
 example : (ClosedDeployment.read.run deployment.write).toOption = some (deployment, []) := by
@@ -52,11 +52,11 @@ example : taken { deployment with pins := [] } = false := by decide +kernel
 example : taken { deployment with pins := [pin, pin] } = false := by decide +kernel
 -- Another capacity is another pin: the unit declares other blocks there.
 example : taken { deployment with capacity := 2 } = false := by decide +kernel
-example : (choices.close QuodLibrary.catalogue.records 2).isSome = true := by decide +kernel
+example : (Rounds.choices.close QuodLibrary.catalogue.records 2).isSome = true := by decide +kernel
 
 /-- The scheme's deployment over a line drawn by another transport. -/
 def over (transport : UnitUse) : DeploymentChoices :=
-  { choices with carrier := .line purpose transport }
+  { Rounds.choices with carrier := .line purpose transport }
 
 /-- Whether choices close at the library's catalogue, at blocks of one coin. -/
 def closable (choices : DeploymentChoices) : Bool :=
@@ -69,9 +69,9 @@ example : closable (over { lineUse with implementations := [] }) = false := by d
 example : closable (over { lineUse with unit := ⟨key% "transport", 2⟩ }) = false := by
   decide +kernel
 -- The transport as a use beside the line, under its key and under another.
-example : closable { choices with uses := [lineUse] } = false := by decide +kernel
-example : closable { choices with uses := [{ lineUse with key := key% "second" }] } = false := by
-  decide +kernel
+example : closable { Rounds.choices with uses := [lineUse] } = false := by decide +kernel
+example : closable { Rounds.choices with uses := [{ lineUse with key := key% "second" }] } =
+    false := by decide +kernel
 
 /--
 info: declared 0xff1201ced24af9591bf3acb4afc6d40f79885ebb4f73a6171dd450da427d096c

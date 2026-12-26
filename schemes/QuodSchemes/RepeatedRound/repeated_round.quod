@@ -1,0 +1,40 @@
+// A round repeated. A claim is a Boolean, and it holds where it is true. In a round the prover says
+// a natural below top + 1, the verifier draws one, and the claim that comes out is that the claim
+// holds or the two are the same. So a false claim becomes true only where the value said is the one
+// that is drawn after it.
+module repeated_round
+
+// Values are compared by their bytes.
+def passes<top: nat>(claim: bool, said: index<top + 1>, drawn: index<top + 1>) -> bool:
+    return if claim then true else (
+        format::write<0, index<top + 1>>(said) == format::write<0, index<top + 1>>(drawn))
+
+def holds(claim: bool) -> bool: claim
+
+pub protocol Round<top: nat> roles(P, public V)(
+        claim: bool @(P, V), guess: index<top + 1> @P) -> passed: bool @(P, V):
+    said <- send guess to V
+    drawn <- draw index<top + 1> from V to P
+    return passes<top>(claim, said, drawn)
+
+// Each round is at the claim that comes out of the one before it, and the last claim is checked.
+pub protocol Repeated<count: nat, top: nat> roles(P, public V)(
+        claim: bool @(P, V), guess: index<top + 1> @P):
+    mut running = claim
+    for i in 0..count:
+        next <- Round<top>(running, guess)
+        running := next
+    guard @V holds(running)
+
+// The prover is given the value that it says in every round, and the relation does not read it.
+relation Valid of Repeated: claim
+
+// Soundness: each line that a player hashes and each round is a guess of one value among top + 1. A
+// value is drawn as the residue of a byte, so top + 1 is at most 16, or a power of two up to 256:
+// one value then has at most 17 / 16 of its share.
+scheme Rounds of Repeated:
+    relation = Valid
+    deployment = line(purpose = "\x02", format = 0):
+        line = transport 1 (slot = 1, hash = "sha2-256.mgf1")
+    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))
+    goal completeness <= 0

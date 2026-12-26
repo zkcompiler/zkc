@@ -61,7 +61,7 @@ def verifierView : View := ⟨[unit, .bool], .mk
   [.loop (.parameter 0) [(.bool, 1)] [] (.mk [calls] [1]), .check 0 [] [1],
     .shared (.compute unit (.tuple []))] [0, 0]⟩
 
-theorem repeated_view : repeated.view [1] = .ok verifierView :=
+theorem repeated_view : Repeated.description.view [1] = .ok verifierView :=
   rfl
 
 /-- The call of the round in the decision's loop, at the top value. -/
@@ -75,7 +75,7 @@ def decisionView : View := ⟨[.bool], .mk
   [.loop (.parameter 0) [(.bool, 0)] [] (.mk [decidedCall] [0]), .check 0 [] [1],
     .shared (.compute unit (.tuple []))] [0]⟩
 
-theorem repeated_decided : repeated.view [] = .ok decisionView :=
+theorem repeated_decided : Repeated.description.view [] = .ok decisionView :=
   rfl
 
 /-! ## What a round gives the protocol -/
@@ -146,7 +146,7 @@ theorem round_selects (top : Nat) :
     (roundExport.detailed I read answers [top]).Selects fun _ packet => outputOf packet := by
   intro claim path packet result reached accepted
   obtain ⟨said, drawn, next, gives, rfl⟩ := round_ends read answers reached
-  have decided : answeredBy I answers (linkedDecision I roundLinked [top] claim
+  have decided : answeredBy I answers (linkedDecision I Round.linked [top] claim
       (.tuple [said, drawn])) = some result := accepted
   rw [round_decision, passes_answered, gives] at decided
   exact Option.some.inj decided
@@ -181,7 +181,7 @@ def roundsPart :=
 /-- **The loop of the protocol follows its rounds**, at a symbolic count of rounds and from any
 claim. -/
 theorem repeated_loop (claim : AtKept I Unit) :
-    FollowsAt (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]) start
+    FollowsAt (siteOf I read (fixedAnswers Message answers) Repeated.linked [count, top]) start
       (start.looped carriedClaim)
       [.loop (.parameter 0) [(.bool, 1)] [] (.mk [calls] [1])]
       [.loop (.parameter 0) [(.bool, 0)] [] (.mk [decidedCall] [0])]
@@ -189,7 +189,7 @@ theorem repeated_loop (claim : AtKept I Unit) :
       (fun frame transcript => [loopWire callWires callFrame callKeep id count frame transcript])
       claim := by
   refine FollowsAt.loop
-    (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]) start carriedClaim
+    (siteOf I read (fixedAnswers Message answers) Repeated.linked [count, top]) start carriedClaim
     ((start.carried carriedClaim).called 1) (.parameter 0) [(.bool, 1)] [(.bool, 0)]
     [calls] [decidedCall] [1] [0] count
     (calledRound fun _ => roundAt read answers top) callFrame callWires
@@ -200,10 +200,10 @@ theorem repeated_loop (claim : AtKept I Unit) :
     simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter]
   · intro round held _ _
     exact FollowsAt.linked
-      ((siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]).atRound count
+      ((siteOf I read (fixedAnswers Message answers) Repeated.linked [count, top]).atRound count
         round)
-      (start.carried carriedClaim) repeated 0 [] [] [(.mk holds 0 [] [] [] [], [])] []
-      [(roundLinked, [])] [count, top] rfl rfl rfl
+      (start.carried carriedClaim) Repeated.description 0 [] [] [(holds.linked, [])] []
+      [(Round.linked, [])] [count, top] rfl rfl rfl
       0 [.parameter 1] [0, 1] 0 [1] [false, true] .bool (.tuple [challenge 1, challenge 1]) [unit]
       [0, 1] 0 [] [false, false] .bool (.tuple [challenge 1, challenge 1]) [] roundExport []
       [] [top] (fun held => held.2.1) (claim, held) rfl rfl
@@ -235,14 +235,14 @@ abbrev repeatedNext (claim : AtKept I Unit) (transcript : (_ × Unit) × AtKept 
 
 /-- **The steps of the protocol follow its part.** -/
 theorem repeated_follows (claim : AtKept I Unit) :
-    FollowsAt (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top]) start
+    FollowsAt (siteOf I read (fixedAnswers Message answers) Repeated.linked [count, top]) start
       (start.looped carriedClaim).with verifierView.body.steps decisionView.body.steps
       (repeatedPart read answers count top) (repeatedNext count)
       (fun claim transcript =>
         ([loopWire callWires callFrame callKeep id count claim transcript.1.1] ++ []) ++ [])
       claim := by
   have checked : ∀ frame, FollowsAt
-      (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top])
+      (siteOf I read (fixedAnswers Message answers) Repeated.linked [count, top])
       (start.looped carriedClaim) (start.looped carriedClaim) [.check 0 [] [1]] [.check 0 [] [1]]
       (checkPart fun after => after.1.2.1 = .bool true) (fun frame _ => frame) (fun _ _ => [])
       frame := by
@@ -258,7 +258,7 @@ theorem repeated_follows (claim : AtKept I Unit) :
       · exact ⟨fun _ => rfl, fun _ => rfl⟩
     | _ => exact ⟨fun judged => (by cases judged), fun held => (by cases held)⟩
   have computed : ∀ frame, FollowsAt
-      (siteOf I read (fixedAnswers Message answers) repeatedLinked [count, top])
+      (siteOf I read (fixedAnswers Message answers) Repeated.linked [count, top])
       (start.looped carriedClaim) (start.looped carriedClaim).with
       [.shared (.compute unit (.tuple []))] [.shared (.compute unit (.tuple []))]
       (valuePart fun _ => givenHearing (some (.tuple [], ()))) (fun frame value => (frame, value))
@@ -276,7 +276,7 @@ theorem repeated_root (claim : AtKept I Unit) :
         packet = (.tuple [.tuple (([loopWire callWires callFrame callKeep id count claim
             transcript.1.1] ++ []) ++ []), transcript.2.1, .tuple [transcript.2.1]], ()) ∧
         Judges (judgedBy I ((fixedAnswers Message answers).answers packet.2)
-            (linkedDecision I repeatedLinked [count, top] claim.1 (wireOf packet.1)))
+            (linkedDecision I Repeated.linked [count, top] claim.1 (wireOf packet.1)))
           ((repeatedPart read answers count top).accepts claim transcript
               (repeatedNext count claim transcript)) transcript.2.1)
       ((repeatedExport.detailedAt I read (fixedAnswers Message answers) [count, top]).hearing claim)
@@ -385,28 +385,28 @@ variable {S : Type} (tally : Tally S)
 
 /-- The tally of a round: a value heard and a coin drawn, each below the size. -/
 theorem round_tally (before : S) :
-    roundLinked.tally tally [top] before = (tally.hear (.bounded (challengeSize top)) before).bind
+    Round.linked.tally tally [top] before = (tally.hear (.bounded (challengeSize top)) before).bind
       (tally.draw (.bounded (challengeSize top))) := by
-  have quiet : ([(Resolved.mk passes 0 [] [] [] [], ([] : List Size))].map
+  have quiet : ([(passes.linked, ([] : List Size))].map
       (·.1.signature.interface.keys.isEmpty))[0]? = some true := by decide +kernel
   have typed : Ty.eval [top] [] [] (challenge 0) = .bounded (challengeSize top) := rfl
-  rw [roundLinked, ResolvedDescription.tally_of_view tally round_view ⟨Nat.zero_le _, rfl⟩]
+  rw [Round.linked, ResolvedDescription.tally_of_view tally round_view ⟨Nat.zero_le _, rfl⟩]
   simp only [LocalBlock.steps, Local.tallies, Local.tally, List.drop_zero, List.map_nil, typed,
     quiet, ↓reduceIte, Option.bind_eq_bind, Option.bind_fun_some]
 
 /-- **The tally of the protocol**: the round's, over the rounds. -/
 theorem repeated_tally (before : S) :
-    repeatedLinked.tally tally [count, top] before =
-      (List.range count).foldlM (fun before _ => roundLinked.tally tally [top] before) before := by
+    Repeated.linked.tally tally [count, top] before =
+      (List.range count).foldlM (fun before _ => Round.linked.tally tally [top] before) before := by
   have counted : Size.at? [count, top] [] (Size.parameter 0) = some count := by
     simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
   have sized : ∀ round, [Size.parameter 1].mapM
       (Size.at? [count, top] [round, count - round - 1]) = some [top] := by
     intro round
     simp [Size.at?, Size.wellScoped_parameter, Size.eval_parameter]
-  have played : groupBelow repeated.signature.verifiers [0, 1] =
-      roundLinked.source.signature.verifiers := by decide
-  rw [repeatedLinked, ResolvedDescription.tally_of_view tally repeated_view ⟨Nat.zero_le _, rfl⟩]
+  have played : groupBelow Repeated.description.signature.verifiers [0, 1] =
+      Round.linked.source.signature.verifiers := by decide
+  rw [Repeated.linked, ResolvedDescription.tally_of_view tally repeated_view ⟨Nat.zero_le _, rfl⟩]
   simp only [verifierView, LocalBlock.steps, calls, Local.tallies, Local.tally, List.drop_zero,
     List.take_zero, counted, sized, childTallies, List.getElem?_cons_zero, List.mapM_nil,
     Option.bind_eq_bind, Option.bind_some, Option.pure_def, List.nil_append, played, ↓reduceIte,
@@ -416,7 +416,7 @@ end Tally
 
 /-- The blocks: as many as rounds, since a round hears before it draws. -/
 theorem blocks_tally : ∃ last, blocksOf last = count ∧
-    repeatedLinked.tally blockTally [count, top] (0, false) = some last := by
+    Repeated.linked.tally blockTally [count, top] (0, false) = some last := by
   refine ⟨if count = 0 then (0, false) else (count - 1, true),
     by cases count <;> simp [blocksOf], ?_⟩
   rw [repeated_tally]
@@ -426,20 +426,20 @@ theorem blocks_tally : ∃ last, blocksOf last = count ∧
 
 /-- The coins: one to a block, below the size. -/
 theorem coins_tally {ok : GroundTy → Bool} (fits : ok (.bounded (challengeSize top)) = true) :
-    (repeatedLinked.tally (coinTally ok 1) [count, top] 0).isSome := by
+    (Repeated.linked.tally (coinTally ok 1) [count, top] 0).isSome := by
   have folded := foldlM_along
-    (fold := fun before _ => roundLinked.tally (coinTally ok 1) [top] before)
+    (fold := fun before _ => Round.linked.tally (coinTally ok 1) [top] before)
     (fun round => if round = 0 then 0 else 1)
     (fun round => by simp [round_tally, coinTally, fits]) count
   rw [repeated_tally, show (0 : Nat) = if (0 : Nat) = 0 then 0 else 1 from rfl, folded]
   rfl
 
 /-- The demand of coins: a run a round, each of one coin below the size. -/
-theorem demand_tally : (repeatedLinked.tally demandTally [count, top] {}).map Demand.close =
+theorem demand_tally : (Repeated.linked.tally demandTally [count, top] {}).map Demand.close =
     some { each := if count = 0 then [] else [(.bounded (challengeSize top), 1)],
            widest := if count = 0 then 0 else 1, runs := count } := by
   have folded := foldlM_along
-    (fold := fun before _ => roundLinked.tally demandTally [top] before)
+    (fold := fun before _ => Round.linked.tally demandTally [top] before)
     (fun
       | 0 => {}
       | round + 1 =>
@@ -457,7 +457,7 @@ theorem demand_tally : (repeatedLinked.tally demandTally [count, top] {}).map De
 
 /-- The types heard: naturals below the size alone. -/
 theorem types_tally {test : GroundTy → Bool} (passes : test (.bounded (challengeSize top)) = true) :
-    (repeatedLinked.tally (typeTally test) [count, top] ()).isSome := by
+    (Repeated.linked.tally (typeTally test) [count, top] ()).isSome := by
   rw [repeated_tally, foldlM_along (fun _ => ())
     (fun round => by simp [round_tally, typeTally, passes]) count]
   rfl

@@ -50,8 +50,9 @@ Additional rules for imports and coverage
 - the package file gives each library every module under its root and names every library as
   a default target, since the sandboxed check replays the default targets and no other;
 - of the tests of the schemes the texts alone import the frontend: the module `Text` of a scheme,
-  which compares what its text gives with its data, and `Support.Units`, the units that these
-  share. They import data and what a statement reads, and no proof;
+  which compares what its text gives with its data, `Support.Units`, the units that these share,
+  and `Support.WriteData`, the command that writes the data of a text. They import data and what
+  a statement reads, and no proof;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -192,8 +193,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "tests of the compiler", "tests of the formal library", "tests of the units",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
-        "datum", "description", "frontend", "unit, data", "scheme, data", "scheme, read",
-        "tests of the compiler", "texts of the schemes"}),
+        "datum", "description", "frontend", "command line", "unit, data", "scheme, data",
+        "scheme, read", "tests of the compiler", "texts of the schemes"}),
 }
 
 # The layer of the wrapper of a unit and the reader of its deployments.
@@ -299,7 +300,8 @@ def layer(module: str) -> str:
                 return data
             return rest
     if parts[0] == "QuodSchemesTests" and (
-            parts[1:] == ["Support", "Units"] or parts[2:3] == ["Text"]):
+            parts[1:] in (["Support", "Units"], ["Support", "WriteData"]) or
+            parts[2:3] == ["Text"]):
         return "texts of the schemes"
     for prefix, name in PREFIXES:
         if module == prefix or module.startswith(prefix + "."):
@@ -739,6 +741,12 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a test of a scheme that is no text imports the units of the texts",
      {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Units", False)]},
      "which its layer does not"),
+    ("a test of a scheme that is no text imports the command line",
+     {"QuodSchemesTests.Example.Programs": [("Quod.Cli.Write", False)]},
+     "which its layer does not"),
+    ("the command that writes the data of a scheme's text imports a proof",
+     {"QuodSchemesTests.Support.WriteData": [("QuodSchemes.Example.Sound", False)]},
+     "which its layer does not"),
     ("the text of a scheme imports a proof",
      {"QuodSchemesTests.Example.Text": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
@@ -792,6 +800,8 @@ ACCEPTED: dict[str, list[Import]] = {
     "QuodSchemesTests.Support.ReaderCases": [("QuodTests.Codec.Forms", False)],
     "QuodSchemesTests.Support.Units": [
         ("Quod.Frontend.File", False), ("QuodLibrary.Example.Datum", False)],
+    "QuodSchemesTests.Support.WriteData": [
+        ("Quod.Cli.Write", False), ("QuodLibrary.Example.Datum", False)],
     "QuodSchemesTests.Example.Text": [
         ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False),
         ("QuodSchemes.Example.Spec", False), ("QuodTests.Support.SourceText", False)],

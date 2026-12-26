@@ -28,7 +28,7 @@ public meta import QuodSchemesTests.Support.RunSchemes
 namespace QuodSchemesTests.Support.ReleaseCases
 
 open Demonstrandum Quod.Datum
-open QuodSchemes.RepeatedRound (choices lineUse purpose library)
+open QuodSchemes.RepeatedRound (Rounds.choices lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
 
 public meta section
@@ -48,7 +48,8 @@ def unitLine (record : UnitRecord) : String :=
     s!"{record.opens.length} {digestText record.meaning}"
 
 /-- The choices of the repeated round with another use of the transport. -/
-def over (line : UnitUse) : DeploymentChoices := { choices with carrier := .line purpose line }
+def over (line : UnitUse) : DeploymentChoices :=
+  { Rounds.choices with carrier := .line purpose line }
 
 /-- The use of a unit that the library has no record of. -/
 def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "tree", 1⟩ }
@@ -57,16 +58,16 @@ def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% 
 purposes and two capacities, one whose hash has a name that is known nowhere, and the two carriers
 that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
-  ("whole", choices, 1),
-  ("wider", choices, 300),
+  ("whole", Rounds.choices, 1),
+  ("wider", Rounds.choices, 300),
   ("wide-slots", over { lineUse with arguments := [16] }, 2),
-  ("elsewhere", { choices with carrier := .line [3] lineUse }, 1),
-  ("nowhere", { choices with carrier := .line [] lineUse }, 1),
-  ("long-purpose", { choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
+  ("elsewhere", { Rounds.choices with carrier := .line [3] lineUse }, 1),
+  ("nowhere", { Rounds.choices with carrier := .line [] lineUse }, 1),
+  ("long-purpose", { Rounds.choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
   ("other-key", over { lineUse with key := key% "seed" }, 1),
   ("other-hash", over { lineUse with implementations := [.named key% "sha3"] }, 1),
-  ("transcript", { choices with carrier := .transcript }, 1),
-  ("channel", { choices with carrier := .channel }, 1)]
+  ("transcript", { Rounds.choices with carrier := .transcript }, 1),
+  ("channel", { Rounds.choices with carrier := .channel }, 1)]
 
 /-- The records with the pins of a closed deployment, or others, that are not closed. -/
 def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
@@ -79,7 +80,7 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("meaning", pins fun pin => [{ pin with meaning := pin.meaning + 1 }]),
     ("pin-exchanged", pins fun pin => [⟨pin.meaning, pin.declarations⟩]),
     ("capacity", { whole with capacity := whole.capacity + 1 }),
-    ("other-format", with' { choices with format := 1 } 1),
+    ("other-format", with' { Rounds.choices with format := 1 } 1),
     ("empty-key", with' (over { lineUse with key := key% "" }) 1),
     ("argument-more", with' (over { lineUse with arguments := [1, 1] }) 1),
     ("no-width", { with' (over { lineUse with arguments := [0] }) 1 with
@@ -91,12 +92,13 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
       with' (over { lineUse with implementations := lineUse.implementations ++ [sha] }) 1),
     ("version", with' (over { lineUse with unit := ⟨lineUse.unit.key, 2⟩ }) 1),
     ("unit", with' (over (other lineUse.key)) 1),
-    ("twice", with' { choices with uses := [lineUse] } 2),
-    ("beside", with' { choices with uses := [{ lineUse with key := key% "second" }] } 2),
-    ("committing", with' { choices with commitments := [{ lineUse with key := key% "kind" }] } 2),
+    ("twice", with' { Rounds.choices with uses := [lineUse] } 2),
+    ("beside", with' { Rounds.choices with uses := [{ lineUse with key := key% "second" }] } 2),
+    ("committing", with'
+      { Rounds.choices with commitments := [{ lineUse with key := key% "kind" }] } 2),
     ("unknown", with'
-      { choices with commitments := [other key% "left"], uses := [other key% "a", other key% "b"] }
-      4)]
+      { Rounds.choices with
+        commitments := [other key% "left"], uses := [other key% "a", other key% "b"] } 4)]
 
 /-- The records of deployments by name. An error where one of `closing` does not close. -/
 def deployments : Except String (List (String × ClosedDeployment)) := do
@@ -124,7 +126,8 @@ def prover : Resolved := QuodSchemes.RepeatedRound.proverCode
 
 /-- The instances of the release: the longest proof with the widest challenge, and a short one. -/
 def instances : Except String (List Quod.Datum.Instance) := do
-  let some deployment := choices.close QuodLibrary.records 1 | throw "the choices do not close"
+  let some deployment := Rounds.choices.close QuodLibrary.records 1
+    | throw "the choices do not close"
   return [placed deployment 24 255, placed deployment 4 15]
 
 /-- The lines of a claim at an instance, of which the prover says a value at each round, and whether

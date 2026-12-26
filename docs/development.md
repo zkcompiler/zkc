@@ -138,9 +138,9 @@ What an author chooses of a deployment is data over the records: the profile of 
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
 a list of their own, each used under the key of the kind of messages that it serves, so the choices
 say which commitment serves which kind, and the class of the queries of its hash has that key. The
-units of the protocol are the other list, and a key names one use of the deployment. The `Spec` of
-the repeated round and that of the opened entry name the choices of the scheme, and its instance is
-made from that value. Closing the choices
+units of the protocol are the other list, and a key names one use of the deployment. The text of the
+repeated round makes these choices (`Rounds.choices`), the `Spec` of the opened entry names those of
+its scheme (`choices`), and the instance of a scheme is made from that value. Closing the choices
 at a list of records and a capacity writes a pin for each use: the digest of what its unit declares
 there and the digest of its unit's meaning. What closing refuses is in the text of its module
 ([`Quod.Codec.Deployment`](../quod/Quod/Codec/Deployment.lean)), and a choice that it takes may be
@@ -255,13 +255,15 @@ The tests decide the premises at slots of 8 and of 64 bytes, run both programs a
 integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
 goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes.
 
-In `RepeatedRound`, `Datum` holds a round, a description of its own at a top value that hears a
-value below the size, one more than the top value, and draws one, and compares the two by the
-bytes that the core writes of each with the core's equality of data at bytes; and a protocol
-that calls the round in a loop over its first natural, each round at the claim that the round
-before outputs and at the top value, its second natural, with a told check of the last claim.
-`Spec` fixes the checked scheme deployed over the line at every count of rounds and top value,
-its goals, the library of the transport unit alone and the assembly, and the statement over the
+In `RepeatedRound`, the text `repeated_round.quod` says the scheme, and `Datum` is [the module of its
+data](language.md#the-data-of-a-text), which `just data` writes. The text holds a round, a protocol
+of its own at a top value that hears a value below the size, one more than the top value, and draws
+one, and compares the two by the bytes that the core writes of each with the core's equality of data
+at bytes; and a protocol that calls the round in a loop over its first natural, each round at the
+claim that the round before outputs and at the top value, its second natural, with a told check of
+the last claim. It chooses the line, and it states the two goals.
+`Spec` takes these from the data, and fixes the checked scheme at every count of rounds and top
+value, the library of the transport unit alone and the assembly, and the statement over the
 assembly's registry. `Protocol` gives the round's interaction and its record of soundness from its
 folds, and the relation of completeness. `Loop` composes the protocol from its round by the
 rules of what a run follows, at answers fixed beforehand since the decision asks no message: the
@@ -620,12 +622,14 @@ module of them.
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
 | `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
+| `just check-together` | builds the default targets and has Lean import all their modules into one environment, which `lake check` does before it replays a declaration. It fails where two modules declare one name, and takes seconds after a build |
 
 ## When a program changes
 
 A change to the code of a scheme's verifier or prover changes its digest, and then
 `just test-schemes` refuses the pin of `QuodSchemesTests.<scheme>.Digest` without saying the
-new digest. In this order:
+new digest. Where the data of the scheme is written from a text, change the text and run `just data`
+first. Then, in this order:
 
 1. Run `python3 scripts/check_digests.py --write`. It builds the modules
    `QuodSchemesTests.<scheme>.Programs`, which name the programs and pin nothing, writes every
@@ -678,8 +682,9 @@ libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpreta
 final goal theorems.
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
-which holds a name once, and no suite does so. So `just check` refuses a public name that two of
-them declare. A command that is written in Lean is therefore the function `main` below the name of
+which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a
+public name that two of them declare, with no build, and does not see the names that Lean makes. A
+command that is written in Lean is therefore the function `main` below the name of
 its module, as in `QuodTests.Cli.WriteData`, and `scripts/run_main.py` builds the module and runs it.
 
 The source checks require the `module` header, a directory

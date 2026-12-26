@@ -45,6 +45,7 @@ open Demonstrandum Quod.Datum OracleSpec OracleComp
 open QuodLibrary
 open QuodLibrary.Transport (lineEntry)
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Published
+open QuodSchemes.RepeatedRound.Protocol (challenge)
 
 public section
 
@@ -137,8 +138,9 @@ def closing (choices : DeploymentChoices) : ClosedDeployment :=
 
 /-- The scheme's two programs in the line at a purpose, a format and the bytes of a slot. -/
 def lined (purpose : List UInt8) (format width : Nat) : Resolved :=
+  let signature := Repeated.description.signature
   lineEntry purpose format width 1 Generated.hearer Generated.decision 2
-    [repeated.signature.claim, repeated.signature.transcript, repeated.signature.output] []
+    [signature.claim, signature.transcript, signature.output] []
 
 -- The published instance is the scheme's two programs in the line at purpose 2, format 0 and slots
 -- of one byte, and it is well formed.
@@ -154,7 +156,7 @@ example : Unpublished (under { deployment with
   unpublished (by decide +kernel)
 
 /-- The deployment at another purpose, closed. -/
-def elsewhere : ClosedDeployment := closing { choices with carrier := .line [3] lineUse }
+def elsewhere : ClosedDeployment := closing { Rounds.choices with carrier := .line [3] lineUse }
 
 -- Another purpose in the deployment alone, and in the verifier alone. With both it is another
 -- instance, well formed, with another digest.
@@ -169,7 +171,8 @@ example : (under elsewhere).digest ≠ (deployed 2 255).digest := by
   decide +kernel
 
 /-- The deployment in another format. Closing takes no choices in it. -/
-def reformatted : ClosedDeployment := { deployment with choices := { choices with format := 1 } }
+def reformatted : ClosedDeployment :=
+  { deployment with choices := { Rounds.choices with format := 1 } }
 
 -- Another format in the deployment alone, in the verifier alone, and in both.
 example : Unpublished (under reformatted) := unpublished (by decide +kernel)
@@ -179,7 +182,7 @@ example : Unpublished { running (lined [2] 1 1) with deployment := reformatted }
 
 /-- The deployment at slots of two bytes, closed. -/
 def widened : ClosedDeployment :=
-  closing { choices with carrier := .line purpose { lineUse with arguments := [2] } }
+  closing { Rounds.choices with carrier := .line purpose { lineUse with arguments := [2] } }
 
 -- Another slot in the deployment alone, and in the verifier alone.
 example : widened.closed QuodLibrary.catalogue.records = true := by decide +kernel
@@ -187,7 +190,8 @@ example : Unpublished (under widened) := unpublished (by decide +kernel)
 example : Unpublished (running (lined [2] 0 2)) := unpublished (by decide +kernel)
 
 /-- The deployment closed at blocks of two coins. The verifier asks its hash for blocks of one. -/
-def paired : ClosedDeployment := (choices.close QuodLibrary.catalogue.records 2).getD deployment
+def paired : ClosedDeployment :=
+  (Rounds.choices.close QuodLibrary.catalogue.records 2).getD deployment
 
 -- Another capacity in the deployment alone.
 example : paired.closed QuodLibrary.catalogue.records = true ∧ paired.capacity = 2 := by
@@ -196,25 +200,25 @@ example : Unpublished (under paired) := unpublished (by decide +kernel)
 
 /-- The deployment with another name for the hash of the line, closed. -/
 def naming (function : Key) : ClosedDeployment :=
-  closing { choices with
+  closing { Rounds.choices with
     carrier := .line purpose { lineUse with implementations := [.named function] } }
 
 -- Another name in the deployment alone: the name of the function without its last letter, the name
 -- of another function of the same hash, and the empty name. Closing takes each.
 example : naming key% "sha2-256.mgf1" = deployment := by decide +kernel
 example : [key% "sha2-256.mgf", key% "sha2-256", .ofBytes .empty].all (fun name =>
-    (naming name).closed QuodLibrary.catalogue.records && (naming name).choices != choices) =
+    (naming name).closed QuodLibrary.catalogue.records && (naming name).choices != Rounds.choices) =
       true := by decide +kernel
 example : Unpublished (under (naming key% "sha2-256.mgf")) := unpublished (by decide +kernel)
 example : Unpublished (under (naming key% "sha2-256")) := unpublished (by decide +kernel)
 example : Unpublished (under (naming (.ofBytes .empty))) := unpublished (by decide +kernel)
 
 -- A transcript and a channel, each closed with no pin.
-example : (closing { choices with carrier := .transcript }).closed
+example : (closing { Rounds.choices with carrier := .transcript }).closed
     QuodLibrary.catalogue.records = true := by decide +kernel
-example : Unpublished (under (closing { choices with carrier := .transcript })) :=
+example : Unpublished (under (closing { Rounds.choices with carrier := .transcript })) :=
   unpublished (by decide +kernel)
-example : Unpublished (under (closing { choices with carrier := .channel })) :=
+example : Unpublished (under (closing { Rounds.choices with carrier := .channel })) :=
   unpublished (by decide +kernel)
 
 -- Another language, and a verifier that is no line.
@@ -248,7 +252,8 @@ def doubling : CatalogueUnit where
 def doubled : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [doubling]
 
 /-- The scheme's deployment with a use of that unit. -/
-def twofold : DeploymentChoices := { choices with uses := [⟨key% "second", nothing.name, [], []⟩] }
+def twofold : DeploymentChoices :=
+  { Rounds.choices with uses := [⟨key% "second", nothing.name, [], []⟩] }
 
 /-- The published instance at that deployment. -/
 def answeredTwice : Quod.Datum.Instance :=

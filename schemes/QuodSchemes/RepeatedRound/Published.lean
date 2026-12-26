@@ -65,13 +65,13 @@ theorem sound (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
   below := rounds_below few
   bounded := by
     rw [← challengeSize_eq top] at fits ⊢
-    refine ⟨vocabulary, assembly, runsAt count top, relationR, computes count top,
+    refine ⟨vocabulary, assembly, runsAt count top, Rounds.relation, computes count top,
       fun budget player within => ?_⟩
     have holds := ((statement_iff request count fits _).mp (Soundness.sound_holds count fits)).2.2
     have valued := Soundness.errorAt_goal count top budget
     rw [div_one] at valued
     exact holds.bounds
-      (by simp [scheme, goal, property, Property.completeness, Property.soundness]) rfl
+      (by simp [scheme, Rounds.goals, property, Property.completeness, Property.soundness]) rfl
       (soundness_prepared (scheme count top) (Generated.generated count top read) rfl
         (Generated.inputs count top read)) valued player within
 
@@ -84,12 +84,12 @@ theorem complete (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true) :
   below := zero_lt_one
   bounded := by
     rw [← challengeSize_eq top] at fits ⊢
-    refine ⟨vocabulary, assembly, runsAt count top, proves count top, relationR,
+    refine ⟨vocabulary, assembly, runsAt count top, proves count top, Rounds.relation,
       computes count top, fun budget player within => ?_⟩
     have holds := ((statement_iff request count fits _).mp
       (Completeness.complete_holds count fits)).2.2
     exact holds.bounds
-      (by simp [scheme, RepeatedRound.complete, property, Property.completeness]) rfl
+      (by simp [scheme, Rounds.goals, property, Property.completeness]) rfl
       (completeness_prepared (scheme count top) (Generated.generated count top read)
         (Generated.proved count top read) rfl nofun (Generated.proverInputs count top read))
       (Completeness.errorAt_complete count top budget) player within
