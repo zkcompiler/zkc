@@ -17,7 +17,7 @@ namespace Quod.Datum
 @[expose] public section
 
 /-- Request the complement of the public verifiers, the verifiers together and the
-decision from the same source. Pass this function to `Store.programsFor`. -/
+decision from the same source. -/
 def Description.sides (d : Description) : List Request :=
   let verifiers := d.signature.verifiers
   let others := (List.range d.signature.roles.length).filter fun i => !verifiers.contains i

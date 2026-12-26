@@ -163,9 +163,7 @@ structure KindDecl where
   readArgs : StaticArgs
   deriving DecidableEq
 
-/-- Declarations, each list in increasing order of keys. A vocabulary is an item of a store:
-one per unit of a library. A key is declared by one vocabulary of a store; the definitions
-that use it name that vocabulary. -/
+/-- Declarations, each list in increasing order of keys. A key is declared once in a vocabulary. -/
 structure Vocabulary where
   types : List TypeDecl
   functions : List FunctionDecl
