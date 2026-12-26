@@ -168,8 +168,8 @@ theorem assembly_of_valid {catalogue : Catalogue} {choices : DeploymentChoices} 
     catalogue.assembly choices capacity = some ⟨joined placed, together⟩ := by
   simp only [assembly, found, joins, valid, ite_true]
 
-/-- **What a deployment means is a function of its uses in their order.** So it does not say in which
-part of the deployment a use stands. -/
+/-- **What a deployment means is a function of its uses in their order.** So it does not say in
+which part of the deployment a use stands. -/
 theorem assembly_of_all {catalogue : Catalogue} {first second : DeploymentChoices}
     (same : first.all = second.all) (capacity : Nat) :
     catalogue.assembly first capacity = catalogue.assembly second capacity := by
