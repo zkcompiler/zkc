@@ -18,9 +18,6 @@ its game is over the primitive of the table's list of hashes. This module puts s
   and a side at the others, each over its own primitive, are a side at every label over the sum of
   the primitives. Its condition is the condition of the side of the label, and its loss is the sum
   of the two.
-- **A side along a map of labels** (`Side.pull`): a side at some labels is a side at labels that go
-  to them one to one, so a unit states its side at the labels that its use serves and a deployment
-  has it at its own type of them.
 - **A side with one hash before the sides of a list of hashes** (`Side.cons`): over the primitive
   of the list with the hash at its head, at its random functions and its classes.
 - **Labels with no commitment** (`Side.none`): over the primitive of no hash, with no loss.
@@ -34,8 +31,8 @@ gives, so no statement holds an instance that decides the condition.
 **The prover's side** (`Side.Honest`): a prover of the payloads that are sent, what it keeps in
 the type of the code, and that its honest occurrence (`honestAt`) meets the condition of the side.
 That the two programs of the code run it is said by label (`Side.Honest.Runs`). Both go beside
-each other, along a map of labels, over the head of a list of hashes and to labels that no
-commitment serves, as the sides do. At every label of code the honest prover opens the side's
+each other, over the head of a list of hashes and to labels that no commitment serves, as the
+sides do. At every label of code the honest prover opens the side's
 rules (`Side.Honest.opens`) and the programs are those of a deployment
 (`Side.Honest.Runs.commits`, `Demonstrandum.Opening.Commits`).
 
@@ -152,50 +149,6 @@ noncomputable def Side.beside :
         (one.bounded count work) (two.bounded count work))
 
 end Beside
-
-section Pull
-
-variable {I g lab}
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
-  {K : Type} (into : K → L) (apart : Function.Injective into)
-
-/-- Rules at some labels, at labels that go to them one into one. -/
-def Presentation.along (P : RulesAt I g lab prim) (reads : P.read = fun l => I.read (lab l)) :
-    Presentation (L := K) (C := fun k => ComOf I g (lab (into k)))
-      (E := fun k => EvidenceOf I g (lab (into k))) P (fun k => I.read (lab (into k))) where
-  label := into
-  com _ := id
-  position _ := id
-  reply _ := id
-  evidence _ := id
-  back _ := id
-  apart := by
-    rintro ⟨k, c⟩ ⟨k', c'⟩ equal
-    obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp equal
-    obtain rfl := apart labels
-    exact congrArg _ (eq_of_heq values)
-  replies _ := fun _ _ equal => equal
-  reads k payload place :=
-    (congrFun (congrFun (congrFun reads (into k)) payload) place).symm
-
-/-- **A side at some labels is a side at labels that go to them one into one**: a unit states its
-side at the labels that its use serves, and a deployment has it at its own type of them. -/
-noncomputable def Side.pull (side : Side I g lab prim world classes) :
-    Side I g (fun k => lab (into k)) prim world classes where
-  rules := (Presentation.along into apart side.rules side.reads).rules
-  reads := rfl
-  valid answers a :=
-    side.valid answers ((Presentation.along into apart side.rules side.reads).item a)
-  separate answers :=
-    (Presentation.along into apart side.rules side.reads).separate answers _ (side.separate answers)
-  tariff k := side.tariff (into k)
-  loss := side.loss
-  bounded := fun count work =>
-    (Presentation.along into apart side.rules side.reads).game side.tariff count work _ ∅ _ _
-      (side.bounded count work)
-
-end Pull
 
 section Table
 
@@ -362,17 +315,9 @@ theorem Side.beside_tariff_second {l : L} (side : ¬ p l) :
 
 end Extracts
 
-section ExtractsAlong
+section ExtractsTable
 
 variable {I g lab}
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
-
-/-- A side that extracts, extracts along a map of labels. -/
-theorem Side.Extracts.pull {K : Type} (into : K → L) (apart : Function.Injective into)
-    {side : Side I g lab prim world classes} (extracts : side.Extracts) :
-    (side.pull into apart).Extracts :=
-  Presentation.rules_extracts _ extracts
 
 /-- The rules at labels that no commitment serves extract. -/
 theorem Side.none_extracts (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false) :
@@ -390,7 +335,7 @@ theorem Side.Extracts.cons (p : L → Prop) [DecidablePred p] (hash : HashServic
     (Side.cons p hash hashes side rest).Extracts :=
   Side.Extracts.beside p first second
 
-end ExtractsAlong
+end ExtractsTable
 
 section TestsBySide
 
@@ -439,16 +384,6 @@ theorem TestsAt.tests {test : Occurrence I g → Process I Bool}
   obtain ⟨verdict, ran, iff⟩ := decided l said
   rw [ran]
   exact congrArg pure (Bool.eq_iff_iff.mpr (iff.trans (decide_eq_true_iff).symm))
-
-/-- The test decides the condition of a side along a map of labels where it decides the side's. -/
-theorem TestsAt.pull {ι : Type} {prim : OracleSpec.{0, 0} ι}
-    {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
-    {K : Type} (into : K → L) (apart : Function.Injective into)
-    (side : Side I g lab prim world classes) {test : Occurrence I g → Process I Bool}
-    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    (answers : QueryImpl prim Id) (decided : TestsAt (lab := lab) test fixed (side.valid answers)) :
-    TestsAt (lab := fun k => lab (into k)) test fixed ((side.pull into apart).valid answers) :=
-  fun k said => decided (into k) said
 
 /-- At labels that no commitment serves the test decides every condition: there is no
 occurrence. -/
@@ -619,34 +554,6 @@ theorem Side.Honest.Runs.beside {A : one.Honest} {B : two.Honest} {programs : Pr
       rfl
 
 end HonestBeside
-
-section HonestAlong
-
-variable {I g lab}
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
-  {K : Type} (into : K → L) (apart : Function.Injective into)
-
-/-- The honest prover of a side is that of the side along a map of labels. -/
-def Side.Honest.pull {side : Side I g lab prim world classes} (A : side.Honest) :
-    (side.pull into apart).Honest where
-  prover :=
-    { Kept := fun k => A.prover.Kept (into k)
-      commit := fun k payload => A.prover.commit (into k) payload
-      present := fun k payload kept place => A.prover.present (into k) payload kept place }
-  keptAs k := A.keptAs (into k)
-  honest answers k payload place := A.honest answers (into k) payload place
-
-/-- The programs run the prover of a side along a map of labels where they run the side's. -/
-theorem Side.Honest.Runs.pull {side : Side I g lab prim world classes} {A : side.Honest}
-    {programs : Programs I g}
-    {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    {answers : QueryImpl prim Id} (given : A.Runs programs fixed answers) :
-    (A.pull into apart).Runs programs fixed answers where
-  commit k payload := given.commit (into k) payload
-  present k payload kept index := given.present (into k) payload kept index
-
-end HonestAlong
 
 section HonestTable
 

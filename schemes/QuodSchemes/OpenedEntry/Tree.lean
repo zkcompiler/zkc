@@ -11,19 +11,21 @@ public import Demonstrandum.Bridge.Opening.Budget
 The use of the scheme's deployment serves one label, the kind's (`served_label`), and at every other
 label a commitment and an occurrence have no value.
 
-The library's tree at every label is taken at this use, alone, at the interpretation of the scheme's
-library (`served`): its kind is declared with the tree's shape, its code is the tree's, and the
-formats of no supplied type read back. It gives the rules of the scheme's commitment (`rules`),
-whose read is the interpretation's (`QuodLibrary.HashTree.Serves.rules_read`) and which extract a
-payload at every label (`extracts`); the condition of an occurrence (`valid`), which the test that
-the code gives decides at fixed functions whose answers are the theory's (`tests`), and which
-every occurrence meets exactly where the check of the rules passes (`separate`); and the bound of
-the commitment's game by the loss of the tree's hash (`bounded`), at the tariff of three hashes at
-the kind's label (`tariff_entries`).
+The library's tree at the labels that a use serves is taken at this use, at the interpretation of
+the scheme's library (`served`): its kind is declared with the tree's shape, its code is the
+tree's, and the formats of no supplied type read back. Its side, with the side of the labels that
+no commitment serves beside it, is the side of every label of code over the table's one hash
+(`whole`). It gives the rules of the scheme's commitment (`rules`), whose read is the
+interpretation's and which extract a payload at every label (`extracts`); the condition of an
+occurrence (`valid`), which the test that the code gives decides at fixed functions whose answers
+are the theory's (`tests`), and which every occurrence meets exactly where the check of the rules
+passes (`separate`); and the bound of the commitment's game by the loss of the tree's hash
+(`bounded`), at the tariff of three hashes at the kind's label (`tariff_entries`).
 
-The theory's prover of the tree at the types of the code (`prover`) opens the rules, read at the
-payloads that the use commits (`sent`, `opens`), and at fixed functions whose answers are the
-theory's the two programs that the code gives are this prover (`commits`).
+The honest prover of that side (`honest`, `prover`), with the tree kept as its rows (`keptAs`),
+opens the rules, read at the payloads that the use commits (`sent`, `opens`), and at fixed
+functions whose answers are the theory's the two programs that the code gives are this prover
+(`commits`).
 
 The decision asks one opening, at three hashes (`asksOne`).
 -/

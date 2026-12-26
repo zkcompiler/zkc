@@ -131,8 +131,8 @@ codec, the laws, the theory or the bridges.
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
 | `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws |
-| `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws |
-| `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, for a use that it serves alone, the rules of the theory at every label with their test, their bound and their prover |
+| `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table |
+| `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
 | `Flat`, `Clear` | a hash of the whole payload, and the payload in the clear, as commitments |
 
 The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`
@@ -376,17 +376,19 @@ tree at the key of the kind and a unit of the kind, the assembly of two services
 and the tree's hash, and the statement over the assembly's registry. `Protocol` gives the decision
 of code as one query of the vector at the sum of the positions, by the core's sum of positions and
 its equality of data. `Relation` gives the relation's meaning: a true claim with a vector exactly
-where every entry is zero, and a false claim with none. `Generated` writes out the hearer, the
-decision and the speaking group's program that projection gives, the verifier and the prover that
-the reader of commitments gives over them, and the kinds of the hearer fixed by place. `Evidence`
+where every entry is zero, and a false claim with none. `Generated` takes the hearer, the
+decision and the speaking group's program from projection, and gives the verifier and the prover
+that the reader of commitments gives over them, and the kinds of the hearer fixed by place;
+`Speaker` writes out the speaking group's program. `Evidence`
 gives the hearing of the ideal interaction at names in closed form, the decision's acceptance
 there exactly where the answer at the sum is the natural drawn or the claim is true and the answer
 is zero, the record of soundness at one block with the error one in the size, whatever the
 positions drawn, and the route from the ideal game at tagged claims with its error. `Installation`
 proves the installation of the assembly at a table of the two services, the admission and the
-coverage of the goals. `Tree` gives the rules of the commitment, the theory's tree over four
-naturals at the types of the code, with the bound of its game, and `Committing` its prover; the
-code of the use is both. `Stage` gives the conditions that the laws of the two wrappers ask of the
+coverage of the goals. `Tree` gives the side of every label of code, the library's tree at the labels that the
+use serves beside the labels with no commitment: the rules of the commitment at the types of the
+code, with the bound of its game, its test and its honest prover; the code of the use is all
+three. `Stage` gives the conditions that the laws of the two wrappers ask of the
 scheme.
 
 `Soundness` proves the goal from the four routes of a deployment, and its statement at the
