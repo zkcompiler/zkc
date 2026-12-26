@@ -26,7 +26,10 @@ primitives, the first at the left and the second at the right, and sums them, as
 `Rules.separate` does for rules; its law follows from the laws of the two (`separate_opens`).
 With one function for each side that answers differently (`distinct`), the one prover of a
 flat bit used on both sides (`singleBit`) commits one input to two digests (`left_bit`,
-`right_bit`), so each commitment uses its own side.
+`right_bit`), so each commitment uses its own side. The rules extract at the log of their own side:
+of one digest, each side reads the bit that its own function was asked at (`each_log`). Under a hash
+that answers both bits alike, the two openings of one commitment pass the check of the flat rules
+and break them (`flat_event`).
 
 At the folding protocol, the check of the rules is the conjunction of a test of each occurrence
 (`Folding.separate_tests`, by `Separate.sum` and `Hash.separate`). The rules with the matrix and
@@ -249,6 +252,41 @@ theorem left_bit :
 /-- The right part commits by the right function. -/
 theorem right_bit :
     (simulateQ distinct ((singleBit.separate singleBit).commit (.inr ()) true)).run.1 = true := rfl
+
+/-- The rules of the flat hash of one bit, whose prover is `singleBit`. -/
+def bitRules := (Flat.hash (Payload := fun _ : Unit => Bool) (Position := fun _ => Unit)
+  (Reply := fun _ => Bool) Bool inputBit fun _ bit _ => bit).rules
+
+/-- **The loss of a flat hash is needed** (`Hash.bounded`, at `Flat.sound`). Under a hash that
+answers both bits alike, the two bits open the commitment to either, and the two openings, which the
+check accepts, break the rules at any table of what was seen. -/
+theorem flat_event (seen : Seen (Bool →ₒ Bool) Unit fun _ => Bool) :
+    let items : List (Assertion (fun _ : Unit => Bool) (fun _ => Unit) (fun _ => Bool)
+      fun _ => Bool) := [⟨(), true, (), true, true⟩, ⟨(), true, (), false, false⟩]
+    let report := (simulateQ (⟨fun _ => true⟩ : QueryImpl (Bool →ₒ Bool) Id)
+      (bitRules.check items)).run
+    report = .pass ∧ bitRules.Broken seen (report.accepted items) := by
+  refine ⟨rfl, .inl ?_⟩
+  let extract :=
+    (Flat.hash (Position := fun _ : Unit => Unit) Bool inputBit fun _ bit _ => bit).extract
+  by_cases same : true = extract () true (seen.logOf ⟨(), true⟩)
+  · exact ⟨(), true, (), false, false, List.mem_cons_of_mem _ List.mem_cons_self, extract (), rfl,
+      fun other => Bool.noConfusion (same.trans other.symm)⟩
+  · exact ⟨(), true, (), true, true, List.mem_cons_self, extract (), rfl, same⟩
+
+/-- A log of two functions, asked at true and at false, with one digest. -/
+def bothAsked : QueryLog ((Bool →ₒ Bool) + (Bool →ₒ Bool)) :=
+  [⟨.inl true, false⟩, ⟨.inr false, false⟩]
+
+/-- The rules over two functions extract each side at its own function's log (`Rules.extend`): of
+one digest, the left side reads the bit that the left function was asked at, and the right side the
+other. -/
+theorem each_log :
+    (∃ extract, (bitRules.separate bitRules).holding (.inl ()) = .extracts extract ∧
+      extract false bothAsked = true) ∧
+    ∃ extract, (bitRules.separate bitRules).holding (.inr ()) = .extracts extract ∧
+      extract false bothAsked = false :=
+  ⟨⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩⟩
 
 end
 

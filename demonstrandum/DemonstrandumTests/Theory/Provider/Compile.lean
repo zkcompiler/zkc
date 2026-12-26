@@ -1,21 +1,17 @@
 module
 
 public import Demonstrandum.Theory.Provider.Compile
-public import DemonstrandumTests.Theory.Commitment
 public import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.ZMod
 
 /-!
-Compiling at the trivial provider and at the provider of a commitment package.
+Compiling at the trivial provider, and the table read within the handles heard.
 
 The first shape of protocol: a message read whole and one challenge. A plain element of a
 field is heard and a coin of the field is said; the decision accepts where the element is the
 first element of the claim plus the coin times the difference of the two. It has no oracle
 message, so it is deployed by the trivial provider, whose compiled interaction is the
 interaction itself: the same hearing with nothing opened after it, and the same acceptance.
-
-The commitment package of the tests of commitments, as a provider, compiles an interaction as
-the package does.
 
 The compiled decision reads the checked table within the handles heard. A provider whose check
 answers every name at every label (`everyName`) gives a table that answers a name past the
@@ -96,40 +92,6 @@ example (claim : ZMod 5 × ZMod 5) (view : ZMod 5 × ZMod 5) :
       decideWith (noQuery BitHash) (((whole (ZMod 5)).over Empty.elim).decision claim
         (view, [])) :=
   Provider.trivial_decision _ _ claim _ _
-
--- The trivial provider's prover passes its check: there is nothing to open.
-example : (Provider.trivial BitHash (ZMod 5) Unit fun _ => ZMod 5).Opens :=
-  Provider.trivial_opens
-
-/-! ## The provider of a commitment package -/
-
-open DemonstrandumTests.Theory.Commitment in
-/-- The package of the tests of commitments as a provider: the prover commits to a list of
-items by its hash and opens with the list of the one commitment. -/
-def packageProvider : Provider toyHash (List Nat) Nat Unit (fun _ => Bool) Fin (fun _ => Nat)
-    Byte Items :=
-  Provider.ofPackage package read (fun _ => Unit)
-    (fun _ items => (fun digest => (digest, ())) <$> liftM (toyHash.query items))
-    fun committed _ =>
-      match committed with
-      | [⟨_, _, items, _⟩] => items
-      | _ => []
-
-open DemonstrandumTests.Theory.Commitment in
--- The provider compiles the interaction of the tests of commitments as the package does.
-example : (packageProvider.compile (fun _ => 1) names).hearing =
-    (package.compile names).hearing :=
-  Provider.ofPackage_hearing package read _ _ _ _ names
-
-open DemonstrandumTests.Theory.Commitment in
-example (claim : Nat) (transcript : ((Nat × Bool) × Handles Nat Byte) × List Nat) :
-    (packageProvider.compile (fun _ => 1) names).decision claim transcript =
-      (package.compile names).decision claim transcript :=
-  Provider.ofPackage_decision package read _ _ _ _ names claim transcript
-
--- Each label of the package's provider extracts its payload.
-example (label : Nat) : ∃ extract, packageProvider.holding label = .extracts extract :=
-  ⟨_, rfl⟩
 
 /-! ## The table read within the handles heard -/
 

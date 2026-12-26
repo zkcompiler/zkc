@@ -24,6 +24,13 @@ with one value do not (`Occurrences.binding_consistent`). The same rules at comm
 empty type (`Occurrences.absent`) are broken at no list and their game is bounded by zero
 (`Occurrences.absent_unbroken`, `Occurrences.absent_bounded`).
 
+Controls of a sum of rules. The law of the prover of a sum asks for the law of each side: `sender`
+opens `individual` and not `joint`, and the sum of the two provers does not open the sum of the
+rules (`Occurrences.sum_needs_both`), whose check keeps what the side that passes accepted
+(`Occurrences.sum_keeps`). The bound of a sum asks for the bound of each side: the game of `absent`
+is bounded by zero, and a player wins the game of `absent` and `binding` with certainty, over one
+function (`Occurrences.shared_won`) and over two (`Occurrences.independent_won`).
+
 A control of completeness (`speaking_ends`), whose premise asks that the speaker return the view of
 the transcript. Two speakers say the same at payloads, and the ideal interaction accepts both runs
 (`Occurrences.ideal_ends`). The compiled run of the one that returns the position drawn is accepted
@@ -234,6 +241,72 @@ theorem singletons_not_enough : ¬ Opens joint sender := by
     subst x
     exact ⟨(), true, (), rfl⟩)
   cases invalid
+
+/-- The prover `sender` opens the rules that check each occurrence apart. -/
+theorem individual_opens : Opens individual sender := fun answers items _ =>
+  (checkEach_iff answers _ items).mpr fun _ _ => rfl
+
+/-- **The law of a sum asks for the law of each side** (`sum_opens`). The prover `sender` opens
+`individual` and not `joint` (`singletons_not_enough`), and the sum of the two provers does not open
+the sum of the rules: two honest openings of the right side are refused. -/
+theorem sum_needs_both : ¬ Opens (individual.sum joint) (sender.sum sender) := by
+  intro all
+  have invalid := all fixed [inRight (offer true), inRight (offer true)] (by
+    intro x h
+    simp at h
+    subst x
+    exact ⟨.inr (), true, (), rfl⟩)
+  cases invalid
+
+/-- The check of a sum fails where the check of one side fails, and keeps what each side accepted:
+the opening of the left side, and neither of the two of the right side. -/
+theorem sum_keeps : (simulateQ fixed ((individual.sum joint).check
+    [inLeft (offer true), inRight (offer false), inRight (offer true)])).run =
+      .fail [inLeft (offer true)] := rfl
+
+/-- **A player wins with certainty** where it gives occurrences that the check passes and that break
+the rules at every table of what was seen. -/
+theorem always_won {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Label : Type}
+    {Com Payload Position Reply Evidence : Label → Type} [DecidableEq Label]
+    [∀ label, DecidableEq (Com label)] (P : Rules prim Com Payload Position Reply Evidence)
+    (tariff : Label → Nat) (count work : Nat) (world : QueryImpl prim (StateT τ ProbComp))
+    (start : τ) (classes : List (Quod.Datum.Key × (ι → Bool)))
+    (items : List (Assertion Com Position Reply Evidence))
+    (short : items.length ≤ count ∧ cost tariff items ≤ work) (passes : P.check items = pure .pass)
+    (broken : ∀ seen, P.Broken seen items) :
+    (P.game tariff count work world start classes).advantage (fun _ => pure items) = 1 := by
+  change Pr{let won ← P.referee tariff count work world (start, [], []) items}[won = true] = 1
+  rw [Rules.referee, ite_eq_left short, passes]
+  simp [Report.accepted, broken]
+
+/-- The two openings of the right side that break `binding`, at the sum with `absent`. -/
+def conflicting : List (Joined (fun _ : Unit => Empty) One BoolValue One One One BoolValue One) :=
+  [inRight (offer false), inRight (offer true)]
+
+/-- **The bound of a sum asks for the bound of each side** (`Split.bounded`, at `Rules.shared`). The
+game of `absent` is bounded by zero (`absent_bounded`), and the game of `absent` and `binding` as
+one is won with certainty. -/
+theorem shared_won :
+    ((absent.sum binding).game (Sum.elim (fun _ => 1) fun _ => 1) 2 2 OneAnswer.randomOracle ∅
+      []).advantage (fun _ => pure conflicting) = 1 := by
+  refine always_won _ _ _ _ _ _ _ _ ⟨by decide, by decide⟩ rfl fun seen => .inr ?_
+  refine ⟨.inr (), (), rfl, ⟨(), false, (), List.mem_cons_self⟩, fun payload => ?_⟩
+  change Bool at payload
+  cases payload
+  · exact ⟨(), true, (), List.mem_cons_of_mem _ List.mem_cons_self, Bool.noConfusion⟩
+  · exact ⟨(), false, (), List.mem_cons_self, Bool.noConfusion⟩
+
+/-- The same over two functions, each with a cache of its own (`Rules.independent`). -/
+theorem independent_won :
+    ((absent.separate binding).game (Sum.elim (fun _ => 1) fun _ => 1) 2 2
+      (OneAnswer + OneAnswer).randomOracle ∅ (twoClasses [] [])).advantage
+        (fun _ => pure conflicting) = 1 := by
+  refine always_won _ _ _ _ _ _ _ _ ⟨by decide, by decide⟩ rfl fun seen => .inr ?_
+  refine ⟨.inr (), (), rfl, ⟨(), false, (), List.mem_cons_self⟩, fun payload => ?_⟩
+  change Bool at payload
+  cases payload
+  · exact ⟨(), true, (), List.mem_cons_of_mem _ List.mem_cons_self, Bool.noConfusion⟩
+  · exact ⟨(), false, (), List.mem_cons_self, Bool.noConfusion⟩
 
 /-- A vector of two bits, at the one label. -/
 abbrev Pair := fun _ : Unit => Bool → Bool

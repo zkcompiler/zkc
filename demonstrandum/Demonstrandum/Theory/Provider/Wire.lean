@@ -4,17 +4,7 @@ public import Demonstrandum.Theory.Provider.Compile
 public import Demonstrandum.Theory.Interaction.Positional
 
 /-!
-# The route of a hearing of wire messages
-
-Code hears what is on the wire, and its line is a line of wire messages. Where a hearing of wire
-messages reads the hearing of an interaction compiled by a provider by position and one to one
-(`PositionalReading`), the non-interactive game over that hearing and its line
-(`Provider.nonInteractiveOver`) routes to the committed game with no loss: the route of the line
-of wire messages, which is generic in the hearing, and then the route of the reading, which
-carries state restoration of the hearing of wire messages onto state restoration of the compiled
-hearing (`PositionalReading.restoration_le`). The compiled verdict reads the transcript and not
-the path, and the committed game takes note of no key, so neither does the game of wire
-messages.
+# The kinds that an interaction at names hears, by place
 
 **What a reader by position needs of an interaction.** A reader by position reads a wire
 message at a place, the wire messages heard before it; it cannot see the coins. So what the
@@ -45,30 +35,10 @@ open Quod.Datum OracleSpec OracleComp
 
 section Wire
 
-variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type} {Claim View Output : Type}
-  [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
-  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
-  [∀ type, SampleableType (Coin type)]
+variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply : Label → Type}
+  {Claim View Output : Type}
 
 @[expose] public section
-
-/-- **The route of a hearing of wire messages**: from the non-interactive game over a hearing of
-wire messages that reads the compiled hearing by position and one to one, to the committed game,
-with no loss. It is the route of the line of wire messages and then the route of the reading. -/
-noncomputable def Provider.wireRoute {Wire Bytes : Type} [DecidableEq Wire] [DecidableEq Bytes]
-    (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
-    (most : Label → Nat)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (wire : Claim → Hearing Wire CoinType Coin ((View × Handles Label Com) × P.Opened))
-    (reading : PositionalReading wire (P.compile most names).hearing)
-    (line : Line Claim Wire Bytes) (drawing : Drawing CoinType Coin)
-    (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
-    (classes : List (Key × (ι → Bool))) (valid : Claim → Prop) :
-    Route (P.nonInteractiveOver most names wire line drawing world start classes valid)
-      [P.committed most names drawing world start classes valid] :=
-  reading.lineRoute line drawing prim world start classes (P.verdict most names world valid)
-    (fun _ _ _ _ _ => rfl) (fun _ state => state) (fun _ state => state) reading.notes_none
 
 /-- The kind of a heard value: none for a plain value, its label for a commitment. -/
 def Heard.kind {Plain Label : Type} {Handle : Label → Type} :
