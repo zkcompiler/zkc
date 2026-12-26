@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Provider.Opens
 public import DemonstrandumTests.Theory.Provider
-import Demonstrandum.Theory.Provider.Tree
 
 /-!
 The law of the prover's side beyond the trivial provider.
@@ -26,6 +25,37 @@ open DemonstrandumTests.Theory.Provider
 @[expose] public section
 
 variable {CoinType : Type} {Coin : CoinType → Type}
+
+/-! ## Lists changed at each index -/
+
+/-- A list with its items changed, each then changed at its index, is the list with each item
+changed at its index through both. -/
+theorem mapIdx_map {Item Mid Last : Type} (change : Item → Mid) (indexed : Nat → Mid → Last)
+    (items : List Item) :
+    (items.map change).mapIdx indexed =
+      items.mapIdx fun index item => indexed index (change item) := by
+  apply List.ext_getElem?
+  intro index
+  simp only [List.getElem?_mapIdx, List.getElem?_map, Option.map_map]
+  rfl
+
+/-- A list changed at each index, and then changed, is the list changed at each index through
+both. -/
+theorem map_mapIdx {Item Mid Last : Type} (indexed : Nat → Item → Mid) (change : Mid → Last)
+    (items : List Item) :
+    (items.mapIdx indexed).map change =
+      items.mapIdx fun index item => change (indexed index item) := by
+  apply List.ext_getElem?
+  intro index
+  simp only [List.getElem?_mapIdx, List.getElem?_map, Option.map_map]
+  rfl
+
+/-- A list changed at each index by a change that reads no index is the list changed. -/
+theorem mapIdx_const {Item Last : Type} (change : Item → Last) (items : List Item) :
+    items.mapIdx (fun _ item => change item) = items.map change := by
+  apply List.ext_getElem?
+  intro index
+  simp only [List.getElem?_mapIdx, List.getElem?_map]
 
 /-! ## Checks that pass -/
 

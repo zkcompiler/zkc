@@ -2,7 +2,8 @@ module
 
 public import Demonstrandum.Theory.Opening.Games
 public import Demonstrandum.Theory.Opening.Completeness
-public import Demonstrandum.Theory.Provider.TreeBound
+public import Demonstrandum.Theory.Provider.TreePaths
+public import Demonstrandum.Theory.Provider.HashedBound
 
 /-!
 # The rules of a hash checked one occurrence at a time

@@ -55,25 +55,19 @@ import Demonstrandum.Theory.Provider
 import Demonstrandum.Theory.Provider.Compile
 import Demonstrandum.Theory.Provider.Route
 import Demonstrandum.Theory.Provider.Package
-import Demonstrandum.Theory.Provider.Extracting
 import Demonstrandum.Theory.Provider.Extracting.Players
 import Demonstrandum.Theory.Provider.Extracting.Accepted
-import Demonstrandum.Theory.Provider.Extracting.Broken
 import Demonstrandum.Theory.Provider.Referee
 import Demonstrandum.Theory.Provider.Split
-import Demonstrandum.Theory.Provider.Split.Held
 import Demonstrandum.Theory.Provider.Opens
 import Demonstrandum.Theory.Provider.Complete
 import Demonstrandum.Theory.Provider.Tree
-import Demonstrandum.Theory.Provider.TreeBound
 import Demonstrandum.Theory.Provider.Hashed
-import Demonstrandum.Theory.Provider.Opener
 import Demonstrandum.Theory.Provider.HashedBound
 import Demonstrandum.Theory.Provider.HashedKept
 import Demonstrandum.Theory.Provider.TreePaths
 import Demonstrandum.Theory.Provider.Blocks
 import Demonstrandum.Theory.Provider.Ideal
-import Demonstrandum.Theory.Provider.TreeServing
 import Demonstrandum.Theory.Provider.Wire
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Interaction.Positional
@@ -159,8 +153,6 @@ import Demonstrandum.Bridge.Program.Restrict
 import Demonstrandum.Bridge.Program.Appended
 import Demonstrandum.Bridge.Line.Transport
 import Demonstrandum.Bridge.Goal.Deployed
-import Demonstrandum.Bridge.Provider.Entry
-import Demonstrandum.Bridge.Provider.Search
 import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Bridge.World.Assembly
@@ -199,7 +191,6 @@ import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Bridge.Line.Speaker
 import Demonstrandum.Bridge.Table.Completeness
 import Demonstrandum.Bridge.World.Units
-import Demonstrandum.Bridge.Provider.VectorLayout
 import Demonstrandum.Semantics.Branch
 import Demonstrandum.Semantics.Exits
 import Demonstrandum.Semantics.Spec.Cost
@@ -383,7 +374,7 @@ import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Provider.Package
-import DemonstrandumTests.Theory.Provider.Complete
+import DemonstrandumTests.Theory.Opening.Controls
 import DemonstrandumTests.Theory.Speaking
 import DemonstrandumTests.Theory.Speaking.Through
 import DemonstrandumTests.Theory.Speaking.Along
@@ -451,43 +442,133 @@ info: 'Demonstrandum.Source.hearing_code' depends on axioms: [propext,
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Source.hearing_code
 
-/-! The bound of the game of the provider of a binary hash tree at one opening, and the
-provider's theorem over it, rest on no hole. -/
+/-! An interaction compiled at rules of openings: the route from its game over the wire to the ideal
+game and the game of the rules, with the bound and the route that it stands on; the verdict of its
+games, which is that of the compiled decision; the run of the compiled prover, which the compiled
+decision accepts; and what a compiled hearing hears. They rest on no hole. -/
 
 /--
-info: 'Demonstrandum.Provider.tree_bounded' depends on axioms: [propext,
+info: 'Demonstrandum.Opening.Rules.committed_le' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Demonstrandum.Provider.tree_bounded
+#print axioms Demonstrandum.Opening.Rules.committed_le
 
 /--
-info: 'Demonstrandum.Provider.treeTheorem' depends on axioms: [propext,
+info: 'Demonstrandum.Opening.Rules.extractingRoute' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Demonstrandum.Provider.treeTheorem
-
-/-! The entry at a table of two services, the line's hash and the hash of a provider's primitive,
-and the search game there that no player wins, rest on no hole. -/
+#print axioms Demonstrandum.Opening.Rules.extractingRoute
 
 /--
-info: 'Demonstrandum.ProviderTable.providerEntry' depends on axioms: [propext,
+info: 'Demonstrandum.Opening.Rules.transfer' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Demonstrandum.ProviderTable.providerEntry
+#print axioms Demonstrandum.Opening.Rules.transfer
 
 /--
-info: 'Demonstrandum.ProviderTable.search_never' depends on axioms: [propext,
+info: 'Demonstrandum.Opening.Rules.verdict_eq' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Demonstrandum.ProviderTable.search_never
+#print axioms Demonstrandum.Opening.Rules.verdict_eq
+
+/--
+info: 'Demonstrandum.Opening.speaking_ends' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.speaking_ends
+
+/--
+info: 'Demonstrandum.Opening.compiled_count' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.compiled_count
+
+/--
+info: 'Demonstrandum.Opening.Rules.resources' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.resources
+
+/-! The rules of a hash: the bound of their game, at the openings of a binary tree, the prover of a
+tree and that of a flat hash, whose openings pass, and the game of rules whose commitments are of an
+empty type. They rest on no hole. -/
+
+/--
+info: 'Demonstrandum.Opening.Hash.bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Hash.bounded
+
+/--
+info: 'Demonstrandum.Opening.Tree.sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Tree.sound
+
+/--
+info: 'Demonstrandum.Opening.Tree.opens' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Tree.opens
+
+/--
+info: 'Demonstrandum.Opening.Flat.opens' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Flat.opens
+
+/--
+info: 'Demonstrandum.Opening.Rules.game_bounded_of_isEmpty' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.game_bounded_of_isEmpty
+
+/-! The entry at a table of services, the line's hash and any list of hashes, and the search game
+there that no player wins, rest on no hole. -/
+
+/--
+info: 'Demonstrandum.Opening.entry_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.entry_le
+
+/--
+info: 'Demonstrandum.Opening.ServiceTable.entry' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.ServiceTable.entry
+
+/--
+info: 'Demonstrandum.Opening.ServiceTable.search_never' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.ServiceTable.search_never
 
 /-! The bound of the non-interactive game of a protocol with an oracle message, through a
 commitment package and a line, with no assumption left: its modules rest on no hole. -/
@@ -497,21 +578,20 @@ commitment package and a line, with no assumption left: its modules rest on no h
 #rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
   DemonstrandumTests.Theory.SameNumber
 
-/-! The deployed bound of the provider of a commitment package, from the package's bound and
-the author's evidence: its module rests on no hole. -/
+/-! The bound of the game of the provider of a commitment package, from the package's bound: its
+module rests on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Theory.Provider.Package
 
-/-! The compiled prover as one program over the wire and the primitive, and that its run ends
-the compiled hearing at an accepted transcript where the program at payloads ends the interaction
-at payloads with what the provider compiles from, by the law of the prover's side, with its
-instance at the hash provider and its controls: its modules rest on no hole. -/
+/-! The rules of openings at a folding protocol of symbolic sizes, whose matrix is in a tree and
+whose layers are under a flat hash, with an accepting run, and the controls of the premises of what
+is printed above: their modules rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes Demonstrandum.Theory.Provider.Complete DemonstrandumTests.Theory.Provider.Complete
+#rests_on_holes DemonstrandumTests.Theory.Opening
 
 /-! A prover as a program at the wire, the chance that it does not pass a hearing with its rules
 of a sequence, of rounds and of the leaves, a speaker carried to another wire and other own

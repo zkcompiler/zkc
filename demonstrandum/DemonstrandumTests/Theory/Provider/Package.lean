@@ -1,18 +1,14 @@
 module
 
-public import Demonstrandum.Theory.Provider.Extracting
+public import Demonstrandum.Theory.Provider.Package
 public import DemonstrandumTests.Theory.Provider.Compile
 public import DemonstrandumTests.Theory.Binding
 
 /-!
-The provider of the package of the tests of commitments, deployed with no hole of its own.
+The game of the provider of the package of the tests of commitments.
 
-Its transfer (`Provider.packageTransfer`) is the transfer of a provider all of whose labels
-extract, at it, and its theorem (`Provider.packageTheorem`) carries its game at one opening to
-the game of the package, which the package's bound discharges
-(`DemonstrandumTests.Theory.Binding.binds`). With the author's
-evidence as a bound of the ideal game, the deployed route of the non-interactive game has no
-target: a bound of the argument, from the bound of the package and the evidence alone.
+Its theorem (`Provider.packageTheorem`) carries its game at one opening to the game of the package,
+which the package's bound discharges (`DemonstrandumTests.Theory.Binding.binds`).
 
 The value opened of a play of the provider's game is the one value heard where one opening of
 one value is claimed, and nothing otherwise; the game of the package sees nothing else of it.
@@ -28,27 +24,6 @@ open DemonstrandumTests.Theory.Commitment DemonstrandumTests.Theory.Provider.Com
 /-- The context of the provider's game at the interaction of the tests: the claim and the
 values heard before the opening. -/
 abbrev Context : Type := Nat × List (Heard (List Nat) Nat Byte)
-
-/-- No path of the interaction compiled at the provider hears more than two values. -/
-theorem packageHeardTwo (claim : Nat) :
-    ((packageProvider.compile (fun _ => 1) names).hearing claim).heardAtMost 2 := by
-  have same : (packageProvider.compile (fun _ => 1) names).hearing =
-      (package.compile names).hearing :=
-    Provider.ofPackage_hearing package read _ _ _ _ names
-  rw [same]
-  exact heardTwo claim
-
-/-- The transfer of the provider at the interaction of the tests: every label of it extracts,
-and its opening phase hears its one value first. -/
-noncomputable def transfer {Bytes : Type} [DecidableEq Bytes]
-    (line : Line Nat (Heard (List Nat) Nat Byte) Bytes) (drawing : Drawing Unit fun _ => Bool)
-    (valid : Nat → Prop) :
-    Route (packageProvider.nonInteractive (fun _ => 1) names line drawing drawn ∅
-        Binding.classes valid)
-      [packageProvider.ideal names drawing valid,
-        packageProvider.game Context (fun _ => 1) 2 1 drawing drawn ∅ Binding.classes] :=
-  Provider.packageTransfer package read _ _ _ names (fun _ => 1) 2 packageHeardTwo line drawing
-    drawn ∅ Binding.classes valid
 
 /-- The theorem of the provider: its game at one opening, carried to the game of the
 package. -/
@@ -66,19 +41,6 @@ example (drawing : Drawing Unit fun _ => Bool) :
 noncomputable def gameBound (drawing : Drawing Unit fun _ => Bool) :
     Route (packageProvider.game Context (fun _ => 1) 2 1 drawing drawn ∅ Binding.classes) [] :=
   (providerTheorem drawing).route.discharge Binding.binds
-
-/-- **The deployed bound at the provider of the package.** From the author's evidence as a
-bound of the ideal game, the deployed route of the non-interactive game over any line and
-drawing has no target: the transfer and the theorem are terms, and the game of the package is
-discharged by its bound. -/
-noncomputable def deployedBound {Bytes : Type} [DecidableEq Bytes]
-    (line : Line Nat (Heard (List Nat) Nat Byte) Bytes) (drawing : Drawing Unit fun _ => Bool)
-    (valid : Nat → Prop) (evidence : Route (packageProvider.ideal names drawing valid) []) :
-    Route (packageProvider.nonInteractive (fun _ => 1) names line drawing drawn ∅
-      Binding.classes valid) [] :=
-  (packageProvider.deployed (fun _ => 1) names line drawing drawn ∅ Binding.classes valid
-      Context 2 1 (transfer line drawing valid) evidence (providerTheorem drawing) :
-    Route _ [package.extraction 2 read drawn ∅ Binding.classes]).discharge Binding.binds
 
 /-! ## What the provider's game reads of a play -/
 
