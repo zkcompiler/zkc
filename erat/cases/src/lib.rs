@@ -109,6 +109,8 @@ pub struct Instance {
     pub claim: Vec<u8>,
     /// The format of a witness.
     pub witness: Vec<u8>,
+    /// Whether the prover samples, so that it gives another proof at each run.
+    pub samples: bool,
     /// The proof.
     pub proof: Vec<u8>,
     /// Whether the verifier accepts it in Lean.
@@ -134,16 +136,22 @@ fn cases<const N: usize>(name: &str, names: [&str; N]) -> Vec<[String; N]> {
 /// Claims at the instances of the release that stands in the folder `release`.
 pub fn instances() -> Vec<Instance> {
     let names = [
-        "instance", "tag", "prover", "claim", "witness", "proof", "accepted",
+        "instance", "tag", "prover", "claim", "witness", "samples", "proof", "accepted",
     ];
-    let instance = |[digest, tag, prover, claim, witness, proof, accepted]: [String; 7]| Instance {
-        digest,
-        tag,
-        prover,
-        claim: unhex(&claim),
-        witness: unhex(&witness),
-        proof: unhex(&proof),
-        accepted: accepted.parse().expect("a Boolean"),
+    let truth = |text: String| text.parse().expect("a Boolean");
+    let instance = |case: [String; 8]| {
+        let [digest, tag, prover, of_a_claim @ ..] = case;
+        let [claim, witness, samples, proof, accepted] = of_a_claim;
+        Instance {
+            digest,
+            tag,
+            prover,
+            claim: unhex(&claim),
+            witness: unhex(&witness),
+            samples: truth(samples),
+            proof: unhex(&proof),
+            accepted: truth(accepted),
+        }
     };
     cases("instances.txt", names)
         .into_iter()

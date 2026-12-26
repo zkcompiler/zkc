@@ -36,7 +36,8 @@ is a choice of a deployment and no part of the scheme.
 There are two goals. The error of soundness is one more than the lines asked, times the ratio of
 the bias of a slot, over the number of elements. The error of completeness is zero.
 
-SKELETON: real. Owed: the proofs of the two goals.
+SKELETON: real. The two goals are proved in `QuodSchemes.EqualRatioLine.Soundness` and
+`QuodSchemes.EqualRatioLine.Completeness`.
 -/
 
 namespace QuodSchemes.EqualRatioLine

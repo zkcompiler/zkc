@@ -166,7 +166,9 @@ field takes the modulus and the bytes of an element from its use, and asks only 
 residue and that the bytes hold every residue. That the modulus is a prime is a fact about a number
 which the deployment names, so a published statement over a field proves it of that number, or takes
 it as a premise. The primes that schemes are deployed at are proved to be ones in
-`QuodLibrary.Arithmetic.Primes`.
+`QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
+same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
+scalars of a curve and its base field, has no deployment with this version of the unit.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
@@ -559,16 +561,17 @@ theorems. It tells each instance that no theorem of soundness is named for, as `
 An **instance** (`tool/src/instance.rs`) is served where its language, its format of values, its
 units and their hashes are known here, its proofs are carried by a line, and its deployment is
 closed: what Lean asks of a closed deployment (`Quod.Datum.ClosedDeployment.closed`) is asked again,
-but for two things. The names under which queries are counted are not read, which say nothing of a
-run. And where Lean checks what the units declare together as one vocabulary, it is asked alone that
-no two declare one name: what each unit of the library declares passes that check by itself, and
-none declares a kind, which a function of another unit could read. Each unit declares what the pin
-of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY` holds the
-digest of the meaning that its functions are written for, as the unit's record in Lean has it
-(`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the new
-one: whoever writes it there reads whether the functions still have the meaning. The row of `tree`
-has none, since Lean's library has no record of this unit, and an instance that uses it is not
-served.
+but for three things. The names under which queries are counted are not read, which say nothing of a
+run. A use of `arithmetic` whose element has more bytes than this machine counts is refused, and
+Lean closes it. And where Lean checks what the units declare together as one vocabulary, it is asked
+alone that no two declare one name: what each unit of the library declares passes that check by
+itself, and none declares a kind, which a function of another unit could read. Each unit declares
+what the pin of its use says, and has the meaning that the pin names. A row of `erat_run::LIBRARY`
+holds the digest of the meaning that its functions are written for, as the unit's record in Lean has
+it (`Quod.Datum.UnitRecord.meaning`). Where that digest changes, a test fails until the row has the
+new one: whoever writes it there reads whether the functions still have the meaning. The row of
+`tree` has none, since Lean's library has no record of this unit, and an instance that uses it is
+not served.
 
 The digest of an instance fixes its record. What a record names by a number is known here and is not
 in it. The number of the language stands for the meaning of code, for the rule by which an operation
@@ -716,12 +719,12 @@ kind of case, with bytes in hexadecimal:
 | `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
 | `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, types that hold a handle among them, under tags of up to 300 bytes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
 | `names.txt` | the names of the functions of a hash that are known | the names in `HASHES` |
-| `fields.txt` | over five fields, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the fields, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
+| `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part, the number of functions that it leaves open and the digest of its meaning | the rows of `erat_run::LIBRARY` whose meaning is known |
 | `deployments.txt` | records of deployments, closed ones and others, with the words of each | the bytes written back, the words, and whether the deployment is served |
-| `release/` | a release of the repeated round, at two instances | what its digests lead to, whole |
-| `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes |
+| `release/` | a release of the repeated round at two instances, and of equal ratio over the line at the instance that is published, modulo `2 ^ 255 - 19` | what its digests lead to, whole |
+| `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
 that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag

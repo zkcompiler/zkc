@@ -13,6 +13,11 @@ core's conjunction (`Core.boolAnd`).
 A use of the unit in a deployment gives two numbers, the modulus of the field and the bytes of an
 element (`record`): the field is the integers modulo the one, each written as its residue in the
 other. The unit does not take a modulus of zero, nor bytes that do not hold every residue.
+
+**A deployment has one use of the unit at most.** The unit declares the same keys at every use, so
+two uses declare no vocabulary together, and closing refuses them
+(`Quod.Datum.DeploymentChoices.close`). A scheme over two fields, such as the scalars of a curve and
+its base field, has no deployment with this version of the unit.
 -/
 
 namespace QuodLibrary.Arithmetic
