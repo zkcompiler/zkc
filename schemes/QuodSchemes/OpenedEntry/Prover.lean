@@ -1,6 +1,5 @@
 module
 
-public import QuodSchemes.OpenedEntry.Committing
 public import QuodSchemes.OpenedEntry.Speaker
 public import QuodSchemes.OpenedEntry.Stage
 public import QuodLibrary.Transport.Opening.Accepts
@@ -108,9 +107,9 @@ theorem unsampled : Core.sample.key ∉ proversAsk uses := by decide +kernel
 
 /-- **At every table the programs of the use are the theory's prover of the tree.** -/
 theorem commits (answers : Answers) :
-    Commits L grounds (Tree.programs L) (Tree.prover L) (Tree.keptAs L) (table.fixedAt answers)
+    Commits L grounds (programsOf L setups) Tree.prover Tree.keptAs (table.fixedAt answers)
       (side answers) :=
-  Tree.commits L (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers)
+  Tree.commits setups (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers)
 
 /-! ## Acceptance -/
 
@@ -135,18 +134,18 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
   unfold Generated.verifierCode at checked covered ⊢
   unfold Generated.proverCode at proved provided ⊢
   exact @accepts_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
-    vocabulary_holds uses (Tree.sent L) (Tree.prover L) (Tree.keptAs L) (Tree.opens L)
+    vocabulary_holds uses Tree.sent Tree.prover Tree.keptAs Tree.opens
     (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said serves
     declared unsampled setups (lineRoot purpose)
     Generated.hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
     [.bool, vector, transcript, unit, .tuple [unit]] .bool witnessType typed taking rfl [] rfl
     hears asks speaks triple carried paid projected
-    (testOf_of_shares setups (by decide +kernel) (Tree.shares L setups) ▸ decides)
-    (programsOf_of_shares setups (by decide +kernel) (Tree.commitShares L setups) ▸ commits)
+    decides
+    commits
     checked covered proved provided
     given (fun answers choose tape => ⟨.tuple [], (speaker_resolved _ _ tape).symm ▸
       speaker_ends 0 (table.fixedAt answers) (fun path type => choose (Path.mapHeard
-        (Heard.mapHandle ((Tree.prover L).root (side answers))) path) type)
+        (Heard.mapHandle (Tree.prover.root (side answers))) path) type)
           given.2.1 given.2.2.1 related⟩)
     (permits given.2.1) lineCache hashCache
 

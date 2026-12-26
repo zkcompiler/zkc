@@ -247,17 +247,18 @@ def unserved {ι L : Type} (prim : OracleSpec.{0, 0} ι) {Y N R : L → Type}
   holding _ := .extracts fun root => nomatch root
   check _ := pure .pass
 
-/-- The presentation of the unserved labels: every part is the identity. -/
-def unservedPresentation {ι L : Type} (prim : OracleSpec.{0, 0} ι) {Y N R : L → Type}
-    (read : ∀ l, Y l → N l → R l) :
-    Presentation (C := fun _ : L => Empty) (E := fun _ => Empty) (unserved prim read) read where
+/-- The presentation of the unserved labels, at types of commitments and of evidence that have no
+value: every other part is the identity. -/
+def unservedPresentation {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C E Y N R : L → Type}
+    (read : ∀ l, Y l → N l → R l) (noCom : ∀ l, C l → False) (noEvidence : ∀ l, E l → False) :
+    Presentation (C := C) (E := E) (unserved prim read) read where
   label := id
-  com _ := id
+  com l com := (noCom l com).elim
   position _ := id
   reply _ := id
-  evidence _ := id
+  evidence l proof := (noEvidence l proof).elim
   back _ := id
-  apart := fun entry => nomatch entry.2
+  apart := fun entry => (noCom entry.1 entry.2).elim
   replies _ := fun _ _ same => same
   reads _ _ _ := rfl
 

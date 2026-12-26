@@ -28,7 +28,8 @@ public section
 
 variable {naturals : List Nat} {types : List GroundTy}
 
-private theorem encode_cast {carrier : Carriers} {first second : GroundTy}
+/-- A value moved along an equation of ground types is written as itself. -/
+theorem encode_cast {carrier : Carriers} {first second : GroundTy}
     (same : first = second) (value : El carrier first) :
     encode carrier second (cast (congrArg (El carrier) same) value) =
       encode carrier first value := by subst second; rfl

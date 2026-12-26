@@ -34,7 +34,7 @@ open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Transport (lineReader commitmentReader)
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
-open QuodSchemes.OpenedEntry.Stage (L)
+open QuodSchemes.OpenedEntry (L)
 
 /- What projection gives is read through its equations and decided by the kernel, as in the
 scheme's modules; the elaborator does not compute it. -/
@@ -175,7 +175,7 @@ of the deployed route is above the guess alone, so a goal whose error is the gue
 by the scheme's routes. -/
 example :
     ¬ (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
-        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid (Tree.tariff L) 1 3
+        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid Tree.tariff 1 3
         Soundness.entry Soundness.transfer Soundness.idealEvidence
         (Route.ofBounded Soundness.commitment_bounded)).error (fun _ => 0) [] ≤
       4 * (4913 / 4096 * (1 / 256)) := by
@@ -192,7 +192,7 @@ the tree's hash. The goal counts six queries of that hash more than are asked, a
 three. -/
 theorem slack (budget : Budget) (noLine : budget lineCharge = 0) (five : budget hashCharge = 5) :
     (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
-        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid (Tree.tariff L) 1 3
+        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid Tree.tariff 1 3
         Soundness.entry Soundness.transfer Soundness.idealEvidence
         (Route.ofBounded Soundness.commitment_bounded)).error budget [] < 1 ∧
       ∃ value, errorAt [] budget [] goal.error = some value ∧ 1 < value := by

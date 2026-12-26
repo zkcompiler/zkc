@@ -74,6 +74,9 @@ and its nodes. -/
   linePort := linePort library.interpretation lineFound
   hashes := [treeHash]
 
+/-- The interpretation of the scheme's library, as the table holds it. -/
+noncomputable abbrev L := table.library.interpretation
+
 /-- The cells of the line and the class of the tree's queries are apart. -/
 theorem apart : (cells :: table.hashes.map (·.counted)).Nodup := by
   rw [show table.hashes.map (·.counted) = [treeCounted] from rfl]

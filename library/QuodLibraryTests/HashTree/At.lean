@@ -3,6 +3,7 @@ module
 public import QuodLibraryTests.Commitment.Labels
 public import QuodLibrary.Commitment.Presentation
 public import QuodLibrary.HashTree.Spec
+public import QuodLibrary.HashTree.Asked
 public import DemonstrandumTests.Theory.Opening.Repeated
 public import DemonstrandumTests.Support.KernelRfl
 
@@ -291,21 +292,17 @@ open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open QuodLibraryTests.VectorStage (byteSum digestOf)
 
 /-- The keys of the tree's two hashes at the use of the stage and the width 1. -/
-abbrev hashKeys := [(HashTree.leafHash vectorUse 1).key, (HashTree.nodeHash vectorUse 1).key]
+abbrev hashKeys := QuodLibrary.HashTree.hashKeys vectorUse 1
 
 /-- The tree's two hashes as one random function: an operation of `hashKeys` is asked at the input
 that the library's projection of the tree gives. -/
 def port : Ideal.Port J hashKeys Input Word :=
   QuodLibrary.HashTree.treePort J (use := vectorUse) (width := 1) rfl rfl
 
-/-- The fixed functions at answers of the tree's primitive: at an operation of `hashKeys`, the
-answer at its input; none at any other operation. -/
-def fixedAt (answers : QueryImpl prim Id) (op : Operation J) :
-    Option (El J.carrier op.reply) :=
-  if h : within hashKeys op = true then
-    let q := port.project ⟨op, h⟩
-    some (cast q.property (answers q.val))
-  else none
+/-- The fixed functions at answers of the tree's primitive: the library's, at an operation of
+`hashKeys` the answer at its input, and none at any other operation. -/
+abbrev fixedAt (answers : QueryImpl prim Id) :=
+  QuodLibrary.HashTree.portAnswers J (use := vectorUse) (width := 1) rfl rfl answers
 
 /-- The hash of a leaf at bytes, as an operation of the tree installed. -/
 abbrev leaf (bytes : ByteArray) := QuodLibrary.HashTree.leafAt J tree_installed.leafAdmitted bytes
@@ -316,14 +313,8 @@ variable (answers : QueryImpl prim Id)
 
 /-- The fixed functions give nothing at an operation of the interaction. -/
 theorem quiet (op : Operation J) (is : Core.isInteraction op.declaration.key = true) :
-    fixedAt answers op = none := by
-  unfold fixedAt
-  split
-  · rename_i h
-    simp only [within, List.contains_iff_mem, List.mem_cons, List.not_mem_nil,
-      or_false] at h
-    rcases h with h | h <;> rw [h] at is <;> cases is
-  · rfl
+    fixedAt answers op = none :=
+  QuodLibrary.HashTree.portAnswers_quiet J rfl rfl answers op is (by decide +kernel)
 
 /-- At the hash of a leaf, the fixed functions give the answer at the bytes as a list. -/
 theorem onLeaf (bytes : ByteArray) :
@@ -335,16 +326,8 @@ theorem onNode (a b : Word) :
 
 /-- **The fixed functions are the theory's answers**: the two hashes, asked as operations at values,
 give the answers, written. -/
-theorem agrees : TreeAnswers J vectorUse 1 (HashTree.digestType 1) (fixedAt answers) answers where
-  type := rfl
-  leaf bytes := by
-    unfold askAt
-    rw [QuodLibrary.HashTree.ofValues_leaf tree_installed]
-    kernel_rfl
-  node a b := by
-    unfold askAt
-    rw [QuodLibrary.HashTree.ofValues_node tree_installed]
-    kernel_rfl
+theorem agrees : TreeAnswers J vectorUse 1 (HashTree.digestType 1) (fixedAt answers) answers :=
+  QuodLibrary.HashTree.portAnswers_same J rfl rfl tree_installed (by decide +kernel) answers
 
 /-- The test functions of the tree's primitive: of a leaf, one more than the sum of its bytes; of a
 node, three times the left byte, the right byte and seven; each modulo 256. -/

@@ -23,16 +23,24 @@ import QuodLibrary.Commitment.Law
 import QuodLibrary.Commitment.Presentation
 import QuodLibrary.Commitment.Prover.Law
 import QuodLibrary.Commitment.Reader
+import QuodLibrary.Commitment.Sides
 import QuodLibrary.Commitment.Tagged
 import QuodLibrary.Flat.Datum
 import QuodLibrary.Flat.Law
 import QuodLibrary.HashTree.Datum
+import QuodLibrary.HashTree.Across
+import QuodLibrary.HashTree.Asked
 import QuodLibrary.HashTree.Check
+import QuodLibrary.HashTree.Committing
+import QuodLibrary.HashTree.Kept
 import QuodLibrary.HashTree.Law
 import QuodLibrary.HashTree.Levels
 import QuodLibrary.HashTree.Loops
 import QuodLibrary.HashTree.Present
+import QuodLibrary.HashTree.Programs
+import QuodLibrary.HashTree.Served
 import QuodLibrary.HashTree.Spec
+import QuodLibrary.HashTree.Vector
 import QuodLibrary.Transport.Answers
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Opening.Accepts
@@ -68,7 +76,10 @@ rests on no hole are the laws of the two wrappers in hand (`verifierInHand_proce
 (`accepts_of_inHand`), that the test and the two programs which the code of the uses gives are the
 check, the commit and the present of each use (`checkShares_inHand`, `commitShares_inHand`), the
 laws of the three programs of the hash tree as a commitment (`treeCheck_law`, `treeCommit_law`,
-`treePresent_law`), and the goals of a scheme deployed over the line (`goal_of_line`,
+`treePresent_law`), the laws of the tree at every label of a use that it serves alone
+(`HashTree.Serves.tests`, `HashTree.Serves.bounded`, `HashTree.Serves.opens`,
+`HashTree.Serves.commits`) with the fixed answers of its port at every width
+(`HashTree.TreeAnswers.ofPort`), and the goals of a scheme deployed over the line (`goal_of_line`,
 `complete_of_line`). -/
 
 /-- info: [] -/
