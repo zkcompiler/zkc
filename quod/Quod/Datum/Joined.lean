@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Check.Vocabulary
+public import Quod.Datum.Check.Code
 public import Quod.Datum.Selection
 
 /-!
@@ -11,6 +11,13 @@ declares of its own, in increasing order of keys, as a vocabulary is asked to be
 next (`Quod.Datum.increasing`). So two units that declare one key are refused by the check of what
 they declare together, in either order. An operation of a kind has no place in that order, and the
 check refuses it where a unit declares it.
+
+**Units stand together** (`UnitData.together`) where that vocabulary passes its check, no two of
+them have one name, and each fits it (`UnitData.fits`): the fragment that a unit is written over is
+a vocabulary, it has what the unit declares, in its order, and each declaration of it is declared
+together in the same words. So no unit says of another's declaration what the other does not. A
+valid assembly asks the same of the units of its library, where each declaration has one owner
+(`Demonstrandum.Ownership.valid_vocabulary`).
 -/
 
 namespace Quod.Datum
@@ -37,32 +44,49 @@ def UnitData.vocabulary (units : List UnitData) : Vocabulary where
     (units.flatMap (·.owned.operations))
   kinds := orderBy (·.key.code) (units.flatMap (·.owned.kinds))
 
-/-- Whether what units declare together passes the check of a vocabulary. -/
+/-- Whether entries stand in a list unchanged, each once and in the order of the list. -/
+def inOrder {α : Type} [DecidableEq α] (part all : List α) : Bool :=
+  all.filter part.contains == part
+
+/-- **Whether a unit fits a vocabulary**: the fragment that the unit is written over passes the
+check of a vocabulary, each declaration of it is the vocabulary's own at its key, and what the unit
+declares stands in it, in its order. -/
+def UnitData.fits (whole : Vocabulary) (unit : UnitData) : Bool :=
+  passed unit.fragment.check && whole.holds unit.fragment &&
+    inOrder unit.owned.types unit.fragment.types &&
+    inOrder unit.owned.functions unit.fragment.functions &&
+    inOrder unit.owned.operations unit.fragment.operations &&
+    inOrder unit.owned.kinds unit.fragment.kinds
+
+/-- **Whether units stand together**: what they declare together passes the check of a vocabulary,
+no two have one name, and each fits what they declare together. -/
 def UnitData.together (units : List UnitData) : Bool :=
-  (UnitData.vocabulary units).check matches .ok _
+  passed (UnitData.vocabulary units).check && decide (units.map (·.name.key)).Nodup &&
+    units.all (UnitData.fits (UnitData.vocabulary units))
 
 end
 
 public section
 
-theorem mem_insertBy {α : Type} {number : α → Nat} {entry other : α} {entries : List α} :
-    other ∈ insertBy number entry entries ↔ other = entry ∨ other ∈ entries := by
-  induction entries with
-  | nil => simp [insertBy]
-  | cons first rest ih =>
+theorem insertBy_perm {α : Type} (number : α → Nat) (entry : α) : (entries : List α) →
+    (insertBy number entry entries).Perm (entry :: entries)
+  | [] => .refl _
+  | first :: rest => by
     unfold insertBy
     split
-    · simp
-    · rw [List.mem_cons, ih, List.mem_cons, or_left_comm]
+    · exact .refl _
+    · exact ((insertBy_perm number entry rest).cons first).trans (.swap ..)
+
+/-- Ordering a list keeps its entries, each as often as it is there. -/
+theorem orderBy_perm {α : Type} (number : α → Nat) : (entries : List α) →
+    (orderBy number entries).Perm entries
+  | [] => .refl _
+  | first :: rest =>
+    (insertBy_perm number first _).trans ((orderBy_perm number rest).cons first)
 
 /-- Ordering a list changes no entry of it. -/
 theorem mem_orderBy {α : Type} {number : α → Nat} {entry : α} {entries : List α} :
-    entry ∈ orderBy number entries ↔ entry ∈ entries := by
-  induction entries with
-  | nil => rfl
-  | cons first rest ih =>
-    rw [orderBy, List.foldr_cons, mem_insertBy, List.mem_cons]
-    exact or_congr Iff.rfl ih
+    entry ∈ orderBy number entries ↔ entry ∈ entries := (orderBy_perm number entries).mem_iff
 
 end
 

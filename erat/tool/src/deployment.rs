@@ -90,10 +90,10 @@ impl Use {
             _ => return Err(Refusal::Use(key())),
         };
         let unit = unit.used(key(), record.arguments.clone(), capacity)?;
-        // The declarations that a unit makes, and then all that they are written over: for each
-        // unit here the two are the same.
-        let declared = &unit.declared.vocabulary;
-        if hashed(DECLARATIONS, &(declared.clone(), declared.clone())) != pin.declarations {
+        // The declarations that a unit makes, and then all that they are written over.
+        let declared = &unit.declared;
+        let both = (declared.vocabulary.clone(), declared.fragment.clone());
+        if hashed(DECLARATIONS, &both) != pin.declarations {
             return Err(Refusal::Declarations(key()));
         }
         if meaning != pin.meaning {
@@ -111,15 +111,18 @@ impl Use {
 }
 
 impl Deployment {
-    /// The deployment that a record says, at some units. What Lean asks of a closed deployment at
-    /// the records of a catalogue (`Quod.Datum.ClosedDeployment.closed`) is asked here at these
-    /// units, but for three things. The names under which queries are counted are not read, which
-    /// say nothing of a run. A use that gives the value of a primitive type more bytes than a
-    /// `usize` counts is closed there and refused here. And of what the units declare together it
-    /// is asked alone that no two declare one name, where Lean checks it as one vocabulary: a kind
-    /// that is read by a function that no unit declares is refused there and not here. No unit of
-    /// the library declares a kind. A proof that no line carries is refused, and a name of a hash
-    /// that is not known.
+    /// The deployment that a record says, at some units. At the units of the library it is served
+    /// where Lean closes it at the records of its library (`Quod.Datum.ClosedDeployment.closed`),
+    /// but for three that are refused here: where no line carries the proof, where the name of a
+    /// hash is not known, and where the value of a primitive type has more bytes than a `usize`
+    /// counts.
+    ///
+    /// Of units in general Lean asks more than is asked here. It counts the arguments of a use,
+    /// which is left here to what the unit takes. It checks what the units declare together, and
+    /// what each is written over, as a vocabulary, such as that the function which reads a kind is
+    /// declared. And it refuses two classes of queries that are counted under one name, which say
+    /// nothing of a run. Here alone it is asked that a primitive type has a value and that its
+    /// bytes hold each.
     pub fn closed<'a>(
         units: &[&'static Unit],
         record: &'a ClosedDeployment,
@@ -154,8 +157,8 @@ impl Deployment {
         Ok(Self::new(uses)?)
     }
 
-    /// The deployment of some uses. Two that declare one name are refused, since a program does
-    /// not say which it means.
+    /// The deployment of some uses, whose units are to stand together: a program takes what a unit
+    /// declares by its name, and does not say of which unit.
     pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
         let units = Units::new(uses.iter().map(|one| one.unit.clone()).collect())?;
         Ok(Self { units, uses })

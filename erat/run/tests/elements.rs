@@ -215,10 +215,7 @@ static POINTS: Unit = Unit {
             size: size.clone(),
             width: usize::try_from(width).ok()?,
         }];
-        Some(Declared {
-            vocabulary,
-            primitives,
-        })
+        Some(Declared::alone(key.clone(), vocabulary, primitives))
     },
     function: |_| None,
 };

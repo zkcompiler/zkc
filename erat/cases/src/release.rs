@@ -42,8 +42,9 @@ pub fn pin(units: &[&'static Unit], one: &UnitUse) -> Pin {
     let unit = units.find(|unit| unit.name.as_bytes() == one.unit.key.0.0);
     let declared = unit.and_then(|unit| (unit.declares)(&one.key, &one.arguments, &1_u8.into()));
     let zero = Digest([0; 32]);
-    let digest = |Declared { vocabulary, .. }: Declared| {
-        Digest(Sha256::digest(encode_part(5, &(vocabulary.clone(), vocabulary))).into())
+    let digest = |declared: Declared| {
+        let both = (declared.vocabulary, declared.fragment);
+        Digest(Sha256::digest(encode_part(5, &both)).into())
     };
     Pin {
         declarations: declared.map_or(zero, digest),

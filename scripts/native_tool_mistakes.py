@@ -174,6 +174,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "Ok(Self { unit, hash: hash.filter(|_| false) })"),
         ("the declarations are not compared with the pin", "!= pin.declarations {",
          "!= pin.declarations && false {"),
+        ("what the declarations are written over is left out of the pin",
+         "declared.fragment.clone()", "declared.vocabulary.clone()"),
         ("the meaning is not compared with the pin", "if meaning != pin.meaning {",
          "if false {"),
         ("the first bytes of a pin are not compared", "!= pin.declarations {",

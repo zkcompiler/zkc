@@ -55,7 +55,12 @@ def commas (words : List String) : String :=
 unit declares there. -/
 structure Deployed where
   capacity : Nat
-  uses : List (UnitUse × Vocabulary)
+  uses : List (UnitUse × UnitData)
+
+/-- A use of a unit that no record says, with what it declares there: under the key of the use, and
+over nothing else. -/
+def own (use : UnitUse) (declared : Vocabulary) : UnitUse × UnitData :=
+  (use, ⟨⟨use.key, 1⟩, declared, declared⟩)
 
 /-- Uses of units at the records of the units and a capacity. An error where a unit has no record,
 or does not take its use. -/
@@ -63,7 +68,7 @@ def deployed (records : List UnitRecord) (capacity : Nat) (uses : List UnitUse) 
     Except String Deployed := do
   let placed ← uses.mapM fun use =>
     match (UnitRecord.find? records use.unit).bind (·.declares use.key use.arguments capacity) with
-    | some unit => .ok (use, unit.owned)
+    | some unit => .ok (use, unit)
     | none => .error s!"no unit takes the use {keyName use.key}"
   return ⟨capacity, placed⟩
 
@@ -81,7 +86,7 @@ def sha : Implementation := .named key% "sha2-256.mgf1"
 hash has it. -/
 def hashing (deployment : Deployed) (key : OperationKey) : Option UnitUse :=
   (deployment.uses.find? fun (use, declared) =>
-    !use.implementations.isEmpty && declared.operations.any (·.key == key)).map (·.1)
+    !use.implementations.isEmpty && declared.owned.operations.any (·.key == key)).map (·.1)
 
 section Run
 
@@ -166,12 +171,14 @@ structure Program where
   name : String
   code : Resolved
 
-/-- The line of a deployment and of each use, with what its unit declares there itself. -/
+/-- The line of a deployment and of each use, with the name that its unit declares under there and
+what it declares there itself. -/
 def deploymentLines (name : String) (deployment : Deployed) : List String :=
   s!"deployment {name} {deployment.capacity}" :: deployment.uses.map fun (use, declared) =>
     s!"use {keyName use.key} {keyName use.unit.key} {use.unit.version} " ++
       s!"{commas (use.arguments.map toString)} " ++
-      s!"{commas (use.implementations.map fun (.named name) => keyName name)} {hex declared.write}"
+      s!"{commas (use.implementations.map fun (.named name) => keyName name)} " ++
+      s!"{keyName declared.name.key} {hex declared.owned.write}"
 
 def programLines (program : Program) : List String :=
   [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}",

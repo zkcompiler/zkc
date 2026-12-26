@@ -1,6 +1,8 @@
 module
 
+public import Demonstrandum.Statement.Catalogue
 public import Demonstrandum.Statement.Ownership
+import Quod.Datum.Check.Held
 
 /-!
 # A unit's function in a library has the unit's meaning
@@ -18,7 +20,10 @@ interpretation alike; a key that two units declare gives no meaning, and a libra
 for every function of its vocabulary, so no two units of a library declare one key of it.
 
 Whether units own a vocabulary, and whether services route its operations, does not depend on the
-order of the units (`Ownership.valid_perm`, `Ownership.routes_perm`).
+order of the units (`Ownership.valid_perm`, `Ownership.routes_perm`). Units own the vocabulary that
+they declare together exactly where they stand together (`Ownership.valid_vocabulary`), which is
+what closing a deployment asks of its uses. So closing refuses no deployment for its units that has
+a meaning at a catalogue (`Catalogue.together_of_assembly`).
 
 SKELETON: real.
 -/
@@ -50,7 +55,65 @@ theorem routes_perm {units others : List UnitData} (same : units.Perm others)
   have served : service units = service others := funext fun _ => by simp only [service, owned]
   simp only [routes, served]
 
+/-- Entries that a vocabulary lists in increasing order of keys are exactly those of units, in any
+order of the units, by a name that says the key. -/
+theorem exactly_of_increasing {α β : Type} [DecidableEq β] (name : α → β) (key : α → Key)
+    (named : ∀ first second, name first = name second → key first = key second)
+    {listed : List α} {entries : UnitData → List α} {units : List UnitData}
+    (same : listed.Perm (units.flatMap entries)) (ordered : increasing (listed.map key) = true) :
+    exactly (listed.map name) (units.flatMap fun unit => (entries unit).map name) = true := by
+  have distinct : (listed.map name).Nodup :=
+    List.pairwise_map.mpr ((List.pairwise_map.mp (pairwise_of_increasing ordered)).imp
+      fun {first second} less (equal : name first = name second) =>
+        Nat.lt_irrefl _ (named first second equal ▸ less))
+  have within : (listed.map name).all (listed.map name).contains = true :=
+    List.all_eq_true.mpr fun _ inside => List.contains_iff_mem.mpr inside
+  rw [← List.map_flatMap, exactly_perm _ (same.symm.map name)]
+  simp only [exactly, distinct, within, decide_true, Bool.and_true]
+
+/-- **Units own the vocabulary that they declare together exactly where they stand together**: what
+closing a deployment asks of its uses is what a valid assembly asks of the units of its library. -/
+theorem valid_vocabulary (units : List UnitData) :
+    valid (UnitData.vocabulary units) units = UnitData.together units := by
+  unfold valid UnitData.together
+  cases checked : passed (UnitData.vocabulary units).check with
+  | false => simp only [Bool.false_and]
+  | true =>
+    have rules := holds_of_firstRefused _ (show (UnitData.vocabulary units).check = .ok () by
+      revert checked
+      cases (UnitData.vocabulary units).check <;> simp [passed])
+    simp only [Vocabulary.formRules, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
+      or_imp, forall_and, forall_eq] at rules
+    obtain ⟨⟨types, functions, operations, kinds, -⟩, -⟩ := rules
+    have one := exactly_of_increasing (·.key) (·.key) (fun _ _ same => same)
+      (orderBy_perm _ (units.flatMap (·.owned.types))) types
+    have two := exactly_of_increasing (·.key) (·.key) (fun _ _ same => same)
+      (orderBy_perm _ (units.flatMap (·.owned.functions))) functions
+    have three := exactly_of_increasing (·.key) (·.listedKey)
+      (fun first second same => by rw [OperationDecl.listedKey, OperationDecl.listedKey, same])
+      (orderBy_perm _ (units.flatMap (·.owned.operations))) (operations_of_rule operations).2
+    have four := exactly_of_increasing (·.key) (·.key) (fun _ _ same => same)
+      (orderBy_perm _ (units.flatMap (·.owned.kinds))) kinds
+    unfold UnitData.vocabulary at one two three four ⊢
+    simp only [one, two, three, four, Bool.and_true]
+
 end Ownership
+
+/-- **Closing refuses no deployment for its units that has a meaning**: the units that it finds
+stand together. -/
+theorem Catalogue.together_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices}
+    {capacity : Nat} {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩)
+    {found : List (UnitRecord × UnitData)}
+    (finds : choices.found catalogue.records capacity = some found) :
+    UnitData.together (found.map (·.2)) = true := by
+  have valid := valid_of_assembly means
+  simp only [Assembly.valid, Bool.and_eq_true] at valid
+  obtain ⟨placed, -, rfl, declared⟩ := placed_of_assembly means
+  have same : UnitData.vocabulary a.library.declarations = PlacedUnit.vocabulary placed :=
+    congrArg UnitData.vocabulary declared
+  rw [found_of_assembly means finds, ← Ownership.valid_vocabulary, same]
+  exact valid.1.1
 
 variable {v : Vocabulary} {carrier : Carriers}
 

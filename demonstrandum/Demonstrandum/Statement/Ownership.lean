@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Joined
 public import Quod.Datum.Selection
 public import Demonstrandum.Game
 public import Quod.Datum.Check.Code
@@ -52,21 +53,11 @@ can differ from the order in the checked vocabulary. -/
 def exactly {α : Type} [DecidableEq α] (expected supplied : List α) : Bool :=
   decide supplied.Nodup && expected.all supplied.contains && supplied.all expected.contains
 
-/-- Owned declarations may depend on the rest of a fragment. They must
-occur unchanged, exactly once and in its checked order. -/
-def inOrder {α : Type} [DecidableEq α] (part all : List α) : Bool :=
-  all.filter part.contains == part
-
-def fits (whole : Vocabulary) (unit : UnitData) : Bool :=
-  passed unit.fragment.check && whole.holds unit.fragment &&
-    inOrder unit.owned.types unit.fragment.types &&
-    inOrder unit.owned.functions unit.fragment.functions &&
-    inOrder unit.owned.operations unit.fragment.operations &&
-    inOrder unit.owned.kinds unit.fragment.kinds
-
+/-- Whether units own a vocabulary: it passes its check, no two units have one name, each fits it
+(`Quod.Datum.UnitData.fits`), and each of its declarations is of one unit. -/
 def valid (whole : Vocabulary) (units : List UnitData) : Bool :=
   passed whole.check && decide (units.map (·.name.key)).Nodup &&
-  units.all (fits whole) &&
+  units.all (UnitData.fits whole) &&
   exactly (whole.types.map (·.key)) (units.flatMap fun u => u.owned.types.map (·.key)) &&
   exactly (whole.functions.map (·.key)) (units.flatMap fun u => u.owned.functions.map (·.key)) &&
   exactly (whole.operations.map (·.key)) (units.flatMap fun u => u.owned.operations.map (·.key)) &&

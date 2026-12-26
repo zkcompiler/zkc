@@ -9,7 +9,7 @@ Two types are supplied: a Boolean, which is ranked and so a coin type, and a nat
 which is not. Each is one byte. Together they are carriers with each type at its key and the type of
 one value elsewhere, formats that read each back and refuse another byte, and one draw.
 
-Two units that supply the two stand together. They do not where both supply a type under one key, or
+Two units that supply the two give a library. They do not where both supply a type under one key, or
 where one has a function over a type that no unit supplies.
 -/
 
@@ -145,7 +145,7 @@ def reader (name key : Key) : PlacedUnit where
   aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services _ := some []
 
-/-- Whether units stand together. -/
+/-- Whether units give a library together. -/
 def stand (placed : List PlacedUnit) : Bool := (PlacedUnit.together? placed).isSome
 
 def bits : PlacedUnit := unit key% "bits" (bit key% "bit")

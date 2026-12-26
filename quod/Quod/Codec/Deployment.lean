@@ -25,7 +25,11 @@ choices at a list of records and a capacity: the pin of each use. It refuses:
   the empty key;
 - a unit that the records do not have, a use where its unit has another part, one that does not
   answer what its unit leaves open, and arguments that the unit does not take;
-- uses that together declare what is no vocabulary, as two that declare one key;
+- uses whose units do not stand together (`UnitData.together`): what they declare together is no
+  vocabulary, as where two declare one key; two are declared under one name; or one does not fit
+  what they declare together (`UnitData.fits`), as it is written over what is no vocabulary, over
+  something that no unit of the deployment declares in the same words, or over less than it declares
+  or that in another order;
 - a kind without a commitment, a commitment to no kind of the deployment, and two classes of queries
   that would be counted under one name.
 
@@ -319,22 +323,6 @@ def UnitData.writeDeclarations (data : UnitData) : List UInt8 :=
 
 /-- The digest of what a unit declares. -/
 def UnitData.digest (data : UnitData) : DigestNumber := recordDigest 5 data.writeDeclarations
-
-/-- The record of the unit of a use and what the unit declares there, at a list of records, a
-capacity and the part of the deployment in which the use stands: none where the records do not have
-the unit, where the use does not fit the record, and where the unit does not take the arguments. -/
-def UnitUse.find (records : List UnitRecord) (capacity : Nat) (part : UnitPart) (use : UnitUse) :
-    Option (UnitRecord × UnitData) :=
-  (UnitRecord.find? records use.unit).bind fun record =>
-    if use.fits record part then
-      (record.declares use.key use.arguments capacity).map fun data => (record, data)
-    else none
-
-/-- What `UnitUse.find` gives of every use, in the order of `DeploymentChoices.parts`: none where it
-gives none of one. -/
-def DeploymentChoices.found (choices : DeploymentChoices) (records : List UnitRecord)
-    (capacity : Nat) : Option (List (UnitRecord × UnitData)) :=
-  choices.parts.mapM fun (part, use) => use.find records capacity part
 
 /-- **Closing an author's choices** at a list of records and a capacity: the pin of each use
 written out. -/

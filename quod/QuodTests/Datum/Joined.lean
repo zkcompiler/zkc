@@ -11,6 +11,11 @@ Together they declare one vocabulary, which is checked and is the same in either
 What a unit declares over the declarations of another counts once: its fragment repeats them, and
 only its own are taken. So it is with two units of an operation and a kind each. Two units that
 declare one key have no vocabulary that is checked.
+
+Units stand together in either order. Each condition of it has a pair that meets the others: a unit
+beside another of its name, one that says of the other's type what the other does not, and one whose
+fragment has not the type, the function, the operation or the kind that the unit declares, or has
+two functions in another order.
 -/
 
 namespace QuodTests.Datum.Joined
@@ -69,5 +74,65 @@ def again : UnitData where
 example : (UnitData.vocabulary [group, again]).check.toBool = false := by decide +kernel
 example : (UnitData.vocabulary [again, group]).check.toBool = false := by decide +kernel
 example : (UnitData.vocabulary [over]).check.toBool = false := by decide +kernel
+
+/-! ## Units that stand together -/
+
+example : UnitData.together [group, over] = true := by decide +kernel
+example : UnitData.together [over, group] = true := by decide +kernel
+example : UnitData.together [] = true := by decide +kernel
+example : [[group, again], [again, group], [over]].map UnitData.together =
+    [false, false, false] := by decide +kernel
+
+/-- A unit that is refused beside the first, though what the two declare together is what `over`
+declares with it, and is checked. -/
+def refused (unit : UnitData) : Bool :=
+  UnitData.vocabulary [group, unit] == UnitData.vocabulary [group, over] &&
+    !UnitData.together [group, unit] && !UnitData.together [unit, group]
+
+example : refused over = false := by decide +kernel
+-- Under the name of the first, at another version of it too.
+example : refused { over with name := ⟨key% "group", 1⟩ } = true := by decide +kernel
+example : refused { over with name := ⟨key% "group", 2⟩ } = true := by decide +kernel
+-- Over a type of that key which has no coins.
+example : refused { over with
+    fragment := { over.fragment with types := [⟨key% "point", false⟩] } } = true := by
+  decide +kernel
+-- Over a function that no unit declares, and with a fragment that is no vocabulary by itself.
+example : refused { over with
+    fragment := { over.fragment with functions := [binary key% "ad", binary key% "ae"] } } =
+    true := by decide +kernel
+example : refused { over with fragment := { over.fragment with types := [] } } = true := by
+  decide +kernel
+
+/-- A unit over the type of the first that declares a type, a function, an operation and a kind. -/
+def each : UnitData where
+  name := ⟨key% "each", 1⟩
+  fragment := ⟨[⟨key% "side", false⟩, ⟨key% "point", true⟩], [binary key% "ad"], [hashed],
+    (messages key% "sent").owned.kinds⟩
+  owned := ⟨[⟨key% "side", false⟩], [binary key% "ad"], [hashed],
+    (messages key% "sent").owned.kinds⟩
+
+example : UnitData.together [group, each] = true := by decide +kernel
+-- With what it declares of one of the four left out of its fragment it does not fit, though what is
+-- left there is a vocabulary, and all of it is declared.
+example : [{ each.fragment with types := [⟨key% "point", true⟩] },
+    { each.fragment with functions := [] }, { each.fragment with operations := [] },
+    { each.fragment with kinds := [] }].map (fun fragment =>
+      (passed fragment.check, (UnitData.vocabulary [group, each]).holds fragment,
+        UnitData.together [group, { each with fragment }])) =
+    [(true, true, false), (true, true, false), (true, true, false), (true, true, false)] := by
+  decide +kernel
+
+/-- The unit over the type of the first, with a second function of its own. -/
+def pair (functions : List FunctionDecl) : UnitData where
+  name := ⟨key% "pair", 1⟩
+  fragment := ⟨[⟨key% "point", true⟩], [binary key% "ad", binary key% "ae"], [], []⟩
+  owned := ⟨[], functions, [], []⟩
+
+-- What it declares stands in its fragment in the order there, each once.
+example : UnitData.together [group, pair [binary key% "ad", binary key% "ae"]] = true := by
+  decide +kernel
+example : UnitData.together [group, pair [binary key% "ae", binary key% "ad"]] = false := by
+  decide +kernel
 
 end QuodTests.Datum.Joined
