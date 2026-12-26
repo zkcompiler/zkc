@@ -177,7 +177,7 @@ meta def wrong (count top : Nat) (choices : DeploymentChoices)
 /--
 info: nothing
 no published theorem names the instance at the naturals [1, 2]
-a scheme has no instance at the choices of its deployment
+no published theorem names the instance at the naturals [2, 255]
 a scheme has no instance at the choices of its deployment
 QuodSchemes.RepeatedRound.Published.complete_bytes names another prover than the one generated from the scheme
 another is in 0 releases
@@ -185,8 +185,8 @@ another is in 0 releases
 #guard_msgs in
 #eval show IO Unit from do
   let choices := QuodSchemes.RepeatedRound.Rounds.choices
-  -- The release as it is, at other naturals, over a line at another purpose, and at an unknown
-  -- profile of formats.
+  -- The release as it is; at other naturals and over a line at another purpose, where the scheme has
+  -- another instance; and at an unknown profile of formats, where it has none.
   IO.println (wrong 2 255 choices)
   IO.println (wrong 1 2 choices)
   IO.println (wrong 2 255

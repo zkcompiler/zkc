@@ -55,10 +55,10 @@ those of a digest of the tree, which `Spec` writes of these deployments, are the
 that `Spec` writes of the opened entry is that of its text. The number of coins of a block is in `Spec` alone: one for
 the repeated round and for the equal ratio over the line, and three for the opened entry.
 
-The library has no record of the line with commitments, of the tree and of the kind that the opened entry is deployed
-with. The scheme says [these records](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`lineRecord`, `treeRecord`
-and `kindRecord`). The texts are read beside them, and the catalogue of the tests, at which the deployment is closed,
-takes them too. What a text cannot say is [listed last](#what-has-no-form-in-a-text).
+The library has no record of the unit that declares the kind of oracle message of the opened entry. The scheme says
+[this record](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`kindRecord`). The texts are read beside it, and the
+catalogue of the tests, at which the deployment is closed, takes it too. What a text cannot say is
+[listed last](#what-has-no-form-in-a-text).
 
 ## The text
 

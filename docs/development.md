@@ -71,16 +71,17 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, the run of several sides, and the log of a run |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary and its model; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model, its verifier and its prover; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
-| `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, that a goal as it is written is published (`Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`); the schemes, their tests and those of `Demonstrandum` import them |
+| `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, that a goal as it is written is published (`Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`) and that each of them is installed in what the deployment means (`Installed`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
 imports is in `scripts/check_layers.py`, which `just check-layers` runs: a module that is added
-takes the layer of its folder, and an import that the table does not have is refused.
+takes the layer of its folder, and an import that the table does not have is refused. A module that a
+statement reads may import a law for a proof alone, privately, where the script lists it.
 `Statement/Published` is a layer of its own: it names programs by digest, so it imports the
 canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
 not. `Publication` is a layer above the two: it imports the bridges and what is published, and
@@ -130,14 +131,15 @@ codec, the laws, the theory or the bridges.
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
-| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws |
+| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
 | `Flat` | a hash of the whole payload as a commitment: its code, its unit at a use with the hash as a random function, what its three programs give under fixed functions, and, at the labels that a use serves, the side of the theory's flat hash with its test, its bound and its honest prover |
 | `Clear` | the payload in the clear as a commitment |
 
 The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`
-of the folder is that record with its meaning. `Catalogue/Datum` lists the records of the library
+of the folder is that record with its meaning, and with a proof of what is asked of what the unit
+supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the records of the library
 and `Catalogue` (a module) the units with their meanings, and the records of the second list are the
 first list by definition.
 
@@ -163,7 +165,8 @@ refused later:
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
 | a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the admission of a scheme; there the verifier itself rejects every proof, and the prover gives none |
 | units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
-| units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to carry it |
+| a commitment to a kind that its unit does not serve, such as a tree to vectors of `3 * m` entries | the deployment makes no verifier, so a scheme has no instance there and nothing is published of one |
+| units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to make this one |
 
 Of its units together closing asks what a valid assembly asks of the units of its library
 (`Demonstrandum.Ownership.valid_vocabulary`): what they declare is one vocabulary, no two are
@@ -391,11 +394,10 @@ true and the answer is zero. The relation is that the claim is true and every en
 zero. The error of soundness is one in `2 ^ 128` at the lines asked and four more, times the ratio
 of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
 32 bytes, and that of completeness is zero.
-The scheme is deployed over the line with the hash tree as the commitment of the vector. A text
-declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`, with
-the unit that declares it, and the text uses this unit. The records of the three units that the
-scheme is deployed with, of which the library has none, are there too. `Spec` says that the
-deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked scheme
+The scheme is deployed over the line with the library's hash tree as the commitment of the vector. A
+text declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`,
+with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
+that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked scheme
 with the reader of commitments, the library of the transport unit with this reader, the unit of the
 tree at the key of the kind and the unit of the kind, the assembly of two services, the line's hash
 and the tree's hash, and the statement over the assembly's registry. `Protocol` gives the decision
@@ -449,7 +451,11 @@ loss of the tree's hash, the honest proof of the generated prover accepted by th
 verifier at fixed functions, the honest run from full caches an acceptance with certainty, and two
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
-premise of the speaking group fails.
+premise of the speaking group fails. In `QuodSchemesTests.OpenedEntry.Instance` the deployment that
+the text chooses is closed at the library's catalogue with the unit of the kind, the instance is made
+of the scheme's programs and these choices alone, and its soundness and its completeness follow from
+the two goals, as those of the schemes with no commitment do. Nothing is published of it: a release
+has no scheme with a commitment.
 
 ### The native side
 
@@ -783,9 +789,9 @@ for: the version of each unit that it names, and the number of the language. Non
 and `Demonstrandum` that give code its meaning, a published statement its content and an instance
 its verdict, and the pin of a unit for those of the unit. None of them sees the version of Lean, the
 two requirements, or what runs the code outside Lean. And a theorem is one at the library's
-catalogue. Another catalogue with the same records, where a unit says of more verifiers that its
-transport makes them, has the same instances with the same digests, and a theorem there would say
-less. So whoever relies on a theorem reads it and builds it at a revision of this repository; a
+catalogue. Another catalogue with the same records and other meanings, such as one whose transport
+makes other verifiers, has the same instances with the same digests, and a theorem there says
+something else. So whoever relies on a theorem reads it and builds it at a revision of this repository; a
 release says which programs it is about.
 
 `QuodSchemesTests.Support.Releases` names the released schemes, each at its naturals and at the

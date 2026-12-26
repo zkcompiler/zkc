@@ -50,7 +50,9 @@ Lean's on cases that Lean writes.
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
 definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory or a
-bridge, and nothing there but `Statement/Rule` a law of the meaning.
+bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a proof that a
+definition holds. Such an import is private, so nothing that the module says is written with the
+law, and `scripts/check_layers.py` lists it.
 
 Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says at which bytes a
 deployed program asks a hash and which value the reply is, and proves that no input of a hash begins
@@ -79,6 +81,17 @@ relation between the two and the bound. An instance is a closed deployment, the 
 and the verifier's code, and its digest is SHA-256 of canonical bytes that name the code by its own
 digest. The deployment names each unit that it uses with a pin: the digest of what the unit
 declares, and the digest of its meaning.
+
+What a deployment means, and which verifier it makes, are computed from its uses alone at a
+[catalogue of units](../demonstrandum/Demonstrandum/Statement/Catalogue.lean). Each unit says what it
+supplies at a use: its declarations with their functions, its hashes as random functions, the code
+that it is as a commitment to a kind, and, of a transport, the verifier and the prover that it makes
+of the programs of a scheme at the commitments of the deployment
+([`Catalogue/Verifier`](../demonstrandum/Demonstrandum/Statement/Catalogue/Verifier.lean)). What is
+asked of a unit beside its record is proved once, where the unit is written (`PlacedUnit.Lawful`).
+So what a theorem takes of the hashes and of the verifier of a deployment holds at every catalogue,
+whichever units the deployment uses.
+
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
 has the same two statements at every slot of at most `2 ^ 37` bytes where the checks that compare
@@ -91,7 +104,8 @@ Each is the statement of a goal of the scheme, carried to an instance by one of 
 scheme with no setup. `Publishes` is what the instance and the scheme have in common:
 
 - the language is this one, the deployment is closed, the functions that it names answer what its
-  units declare, and its line carries the verifier;
+  units declare, and it carries the verifier: it makes this one of the programs in it, at the purpose
+  of its line and with the checks of its commitments;
 - the catalogue means the scheme's model by the deployment;
 - the verifier is the generated one, runs alone, and reads no message by a name that was not issued;
 - the naturals are the scheme's, and the published relation is what the scheme's relation computes.
@@ -129,12 +143,13 @@ of the instance, a run in the game ends with the verdict where each answer that 
 given is that of the functions that the deployment names. The run may begin in any state of the
 game, such as the one that a player leaves.
 
-At the library's catalogue ([`QuodSchemes/Verdict`](../schemes/QuodSchemes/Verdict.lean)) there is
-such a run from each state in which the random functions hold no other answer to what the verifier
-asks when it runs at the named functions, and from no other state. In the first state of the game
-they hold none. At that catalogue every claim and every proof has a verdict, at every instance of
-which something is published (`QuodSchemes.verdict_isSome_iff`). These are laws of what may happen,
-and none says how likely it is.
+There is such a run from each state in which the random functions hold no other answer to what the
+verifier asks when it runs at the named functions, and from no other state. In the first state of the
+game they hold none. Every claim and every proof has a verdict, at every instance of which something
+is published (`Instance.RunsAt.verdict_isSome_iff`). These laws hold at every catalogue. They take of
+its units that no two operations of a hash ask its function at one input, that the hashes answer each
+operation that a unit declares, and that a verifier asks no operation beside these. They are laws of
+what may happen, and none says how likely it is.
 
 The kernel decides a verdict on given bytes, so a theorem can say that the verifier of a digest
 accepts them.
