@@ -303,13 +303,13 @@ fn seed(width: Size, capacity: Size) -> Ty {
 }
 
 /// The unit of the line. Its argument is the width of a slot of a seed, which has as many slots as
-/// a block may have coins.
+/// a block may have coins. It takes no slots of no bytes, of which every coin would be the same.
 pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
     part: Part::Transport,
     opens: 1,
-    meaning: Digest::named("0xc2441f07855cce380b798c38006e154224eca0a034cc9d38d0bec64ec38e14ea"),
+    meaning: Digest::named("0xf97ebd08f7456a0ed4c29cd8b7110a46d8f9238d3cd1ea7932636593f5280c65"),
     declares: transport,
     function: |name| {
         let found: Function = match name {
@@ -325,6 +325,9 @@ fn transport(_: &Key, arguments: &[BigUint], capacity: &BigUint) -> Option<Decla
     let [width] = arguments else {
         return None;
     };
+    if width.bits() == 0 {
+        return None;
+    }
     let empty = Ty::Tuple { items: vec![] };
     let found = Ty::Tuple {
         items: vec![Ty::Bytes, Ty::Nat],

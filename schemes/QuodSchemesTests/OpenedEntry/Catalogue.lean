@@ -20,50 +20,67 @@ open QuodLibrary
 
 @[expose] public section
 
-/-- The meaning of the line at a use: that of the library's transport, with the reader of
-commitments at the units that the scheme serves. -/
+/-- What the line supplies at the key of a use, for slots of a number of bytes and seeds of a number
+of slots: what the library's transport supplies, with the reader of commitments at the units that
+the scheme serves. -/
+def linePlaced (width capacity : Nat) (key : Key) : PlacedUnit where
+  spec := Transport.entryCommitted _ width capacity served
+  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
+  services {v} I :=
+    if found : v.operationInScope? (Transport.hash width capacity).key =
+        some (Transport.hash width capacity) then
+      some [Transport.oracle I found key (key.counted Transport.hashClass)]
+    else none
+
+/-- The meaning of the line at a use. -/
 def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
   match use.arguments with
-  | [width] => some {
-      spec := Transport.entryCommitted _ width capacity served
-      aligned := fun _ => some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
-      services := fun {v} I =>
-        if found : v.operationInScope? (Transport.hash width capacity).key =
-            some (Transport.hash width capacity) then
-          some [Transport.oracle I found use.key (use.key.counted Transport.hashClass)]
-        else none }
+  | [width] => if width = 0 then none else some (linePlaced width capacity use.key)
   | _ => none
 
 /-- The unit of the line with commitments. It declares what the library's transport declares. -/
 def lineUnit : CatalogueUnit where
   record := { Transport.record with
     name := ⟨key% "transport.commitments", 1⟩
-    meaning := 0xe62272fac7de94571f33bee37b691441f6e4332cd493e02f04d4f1e3e75178f9 }
+    meaning := 0xd7bbcecf8a7b50059f91e3685b62c0be4554c0ded24eaf6e1d1b57b8866be1b0 }
   meaning := lineMeaning
   declared := by
     intro use capacity placed means
     unfold lineMeaning at means
     split at means
     · rename_i width given
-      cases means
+      split at means <;> cases means
       simp only [Transport.record, given]
+      rename_i positive
+      exact ite_eq_right positive
+    · cases means
+  counted := by
+    intro use capacity placed means v I services served
+    unfold lineMeaning at means
+    split at means
+    · split at means <;> cases means
+      simp only [linePlaced] at served
+      split at served <;> cases served
       rfl
     · cases means
 
-/-- The meaning of the tree at a use: the hash of its leaves and nodes, which it declares under the
-key of the use, as one random function, counted under that key. -/
+/-- What the tree supplies at the key of a use, for digests of a number of bytes: the hash of its
+leaves and nodes, which it declares under that key, as one random function, counted under it. -/
+def treePlaced (width : Nat) (key : Key) : PlacedUnit where
+  spec := HashTree.entry _ key width
+  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
+  services {v} I :=
+    if found : v.operationInScope? (HashTree.leafHash key width).key =
+          some (HashTree.leafHash key width) ∧
+        v.operationInScope? (HashTree.nodeHash key width).key =
+          some (HashTree.nodeHash key width) then
+      some [HashTree.oracle I found.1 found.2 key (key.counted key% "queries")]
+    else none
+
+/-- The meaning of the tree at a use: none for digests of no bytes, which are all the same. -/
 def treeMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
   match use.arguments with
-  | [width] => some {
-      spec := HashTree.entry _ use.key width
-      aligned := fun _ => some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
-      services := fun {v} I =>
-        if found : v.operationInScope? (HashTree.leafHash use.key width).key =
-              some (HashTree.leafHash use.key width) ∧
-            v.operationInScope? (HashTree.nodeHash use.key width).key =
-              some (HashTree.nodeHash use.key width) then
-          some [HashTree.oracle I found.1 found.2 use.key (use.key.counted key% "queries")]
-        else none }
+  | [width] => if width = 0 then none else some (treePlaced width use.key)
   | _ => none
 
 /-- The unit of the tree. -/
@@ -76,17 +93,27 @@ def treeUnit : CatalogueUnit where
     classes := [key% "queries"]
     declares := fun use arguments _ =>
       match arguments with
-      | [width] => some (HashTree.declarations use width)
+      | [width] => if width = 0 then none else some (HashTree.declarations use width)
       | _ => none
-    meaning := 0x4b5662e9cd88e8b8e01186fe412a5c205313d2e9f3fb46e22bd43b78e3dd1e34 }
+    meaning := 0xc1778423ee9a211b9e2441785a00fd00e0cf773e6dd7a9739aab1ccbd410a733 }
   meaning := treeMeaning
   declared := by
     intro use capacity placed means
     unfold treeMeaning at means
     split at means
     · rename_i given
-      cases means
+      split at means <;> cases means
       simp only [given]
+      rename_i positive
+      exact ite_eq_right positive
+    · cases means
+  counted := by
+    intro use capacity placed means v I services served
+    unfold treeMeaning at means
+    split at means
+    · split at means <;> cases means
+      simp only [treePlaced] at served
+      split at served <;> cases served
       rfl
     · cases means
 
@@ -118,7 +145,7 @@ def kindEntry : CatalogueUnit where
       match arguments with
       | [] => some kindUnit.declarations
       | _ => none
-    meaning := 0xab1cb675459043dd409f4f32c7da1c91621a898f4aefa0f00ce4bcbe37d65845 }
+    meaning := 0x0982d50ffb169072224ef4f11449d4361f5e4d2162f7b8433d5980395b455dd6 }
   meaning := kindMeaning
   declared := by
     intro use capacity placed means
@@ -127,6 +154,14 @@ def kindEntry : CatalogueUnit where
     · rename_i given
       cases means
       simp only [given]
+    · cases means
+  counted := by
+    intro use capacity placed means v I services served
+    unfold kindMeaning at means
+    split at means
+    · cases means
+      cases served
+      rfl
     · cases means
 
 /-- The units of the library and the three of the opened entry. -/

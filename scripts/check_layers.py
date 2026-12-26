@@ -10,6 +10,10 @@ proved:
 - what a goal states imports the data, the descriptions that its verifier and prover are
   generated from, the meaning that is read and the games, and nothing of the theory, the laws
   or the bridges;
+- what is published of a scheme (`Demonstrandum.Statement.Published`) names a scheme's programs by
+  digest, so it imports the canonical bytes besides what a goal states, and nothing of the theory,
+  the laws or the bridges. The rest of a scheme and the tests import it; the statement of a goal,
+  a bridge and a unit do not;
 - the theory imports the games and, of the data, a key alone: it knows no code;
 - the wrapper of a unit and the reader of its deployments lie in a module of their own, named
   `Wrapper` (the layer "unit, wrapper"): the record of the unit holds the reader, so the unit's
@@ -96,6 +100,7 @@ PREFIXES = (
     ("Demonstrandum.Game", "games"),
     ("Demonstrandum.Semantics.Spec", "meaning, read"),
     ("Demonstrandum.Semantics", "meaning, laws"),
+    ("Demonstrandum.Statement.Published", "published"),
     ("Demonstrandum.Statement", "statements"),
     ("Demonstrandum.Theory", "theory"),
     ("Demonstrandum.Construction", "constructions"),
@@ -135,6 +140,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     "meaning, laws": frozenset({
         "datum", "description", "bytes", "substrate", "meaning, read", "meaning, laws"}),
     "statements": frozenset({"datum", "description", "meaning, read", "statements"}) | BASE,
+    "published": frozenset({
+        "datum", "bytes", "codec", "meaning, read", "statements", "published"}) | BASE,
     "theory, definitions": frozenset({"datum", "theory, definitions", "requirement"}) | BASE,
     "theory, proofs": frozenset({
         "datum", "theory, definitions", "theory, proofs", "requirement"}) | BASE,
@@ -148,8 +155,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
-        "codec", "store", "frontend", "metaprogram", "gate", "sources", "tests of the compiler",
-        "tests of the formal library"},
+        "codec", "store", "frontend", "metaprogram", "gate", "published", "sources",
+        "tests of the compiler", "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({
         "datum", "meaning, read", "statements", "unit, data", "unit, wrapper",
@@ -166,15 +173,16 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
         "constructions", "requirement"}) | BASE,
     "scheme": FORMAL | {
-        "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
-        "scheme, data", "scheme, read", "scheme"},
+        "metaprogram", "published", "sources", "unit, data", "unit, wrapper", "unit, read",
+        "unit", "scheme, data", "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
         "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
-        "codec", "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
-        "scheme, data", "scheme, read", "challenge", "scheme", "tests of the compiler",
-        "tests of the formal library", "tests of the units", "tests of the schemes"},
+        "codec", "metaprogram", "published", "sources", "unit, data", "unit, wrapper",
+        "unit, read", "unit", "scheme, data", "scheme, read", "challenge", "scheme",
+        "tests of the compiler", "tests of the formal library", "tests of the units",
+        "tests of the schemes"},
     "texts of the schemes": frozenset({
         "datum", "description", "frontend", "unit, data", "scheme, data", "scheme, read",
         "tests of the compiler", "texts of the schemes"}),
@@ -598,6 +606,21 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a statement imports the theory",
      {"Demonstrandum.Statement.Model": [("Demonstrandum.Theory.Route", False)]},
      "which its layer does not"),
+    ("the statement of a goal imports what is published",
+     {"Demonstrandum.Statement.GoalStatement": [("Demonstrandum.Statement.Published", False)]},
+     "which its layer does not"),
+    ("what is published imports the theory",
+     {"Demonstrandum.Statement.Published": [("Demonstrandum.Theory.Route", False)]},
+     "which its layer does not"),
+    ("what is published imports a bridge",
+     {"Demonstrandum.Statement.Published.Laws": [("Demonstrandum.Bridge.Goal.Route", False)]},
+     "which its layer does not"),
+    ("a bridge imports what is published",
+     {"Demonstrandum.Bridge.Goal.Route": [("Demonstrandum.Statement.Published", False)]},
+     "which its layer does not"),
+    ("an approved scheme statement imports what is published",
+     {"QuodSchemes.Example.Spec": [("Demonstrandum.Statement.Published", False)]},
+     "which its layer does not"),
     ("a statement imports a law of the meaning",
      {"Demonstrandum.Statement.Model": [("Demonstrandum.Semantics.Exits", False)]},
      "which its layer does not"),
@@ -722,6 +745,11 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Derive.Load": [("Quod.Codec.Key", False), ("Quod.Store.Link", False)],
     "Demonstrandum.Semantics.Spec.Format": [
         ("Quod.Bytes.Natural", False), ("Quod.Datum.Ground", False), ("Lean", False)],
+    "Demonstrandum.Statement.Published": [
+        ("Quod.Codec.Instance", False), ("Demonstrandum.Statement.Registry", False)],
+    "Demonstrandum.Statement.Published.Laws": [("Demonstrandum.Statement.Published", False)],
+    "QuodSchemes.Example.Published": [
+        ("Demonstrandum.Statement.Published", False), ("QuodSchemes.Example.Sound", False)],
     "Demonstrandum.Theory.Line.Route": [
         ("Demonstrandum.Theory.Line", False), ("Demonstrandum.Game", False)],
     "Demonstrandum.Construction.Fork": [

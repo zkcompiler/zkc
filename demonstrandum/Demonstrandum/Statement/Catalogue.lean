@@ -9,14 +9,22 @@ public import Demonstrandum.Statement.Assembly
 A catalogue (`Catalogue`) is a list of versions of units, each with its record and its meaning
 (`CatalogueUnit`). The meaning is a function of a use and of the capacity of a block of coins: what
 the unit supplies there (`PlacedUnit`), which is its declarations with their functions, that its
-kinds are read by the functions that they name, and its ideal services. What the meaning declares
-is what the record declares (`CatalogueUnit.declared`).
+kinds are read by the functions that they name, its ideal services, and, of a transport, which code
+is its verifier. What the meaning declares is what the record declares (`CatalogueUnit.declared`),
+and its services are counted under the classes that the record names (`CatalogueUnit.counted`).
 
 **What a deployment means** is computed from its uses alone (`Catalogue.assembly`): the vocabulary
 that the uses declare, in their order, and the assembly over it whose library has the uses' units
 and whose services are theirs. No part of it is of one scheme. It is none where a use names no
-unit of the catalogue, where a unit does not take its use, or where the declarations together are
-no vocabulary.
+unit of the catalogue, where a unit does not take its use, where the declarations together are no
+vocabulary, or where the assembly is not valid, as where two services answer one operation
+(`Assembly.valid`). It does not look at the part in which a use stands, nor at what answers what a
+unit leaves open: that a use stands where its unit has its part is a check of closing
+(`Quod.Datum.ClosedDeployment.closed`), which a published statement asks for beside the meaning.
+
+**Which verifier a deployment carries** (`Catalogue.carries`): over a line, one that the transport
+makes at the purpose and the format of the deployment. A verifier made at another purpose, or with
+no line, is not carried, though it may run at the same assembly.
 
 The units placed here open no type: every carrier is the type with one value, and a vocabulary
 that declares a primitive type has no assembly.
@@ -41,6 +49,10 @@ structure PlacedUnit where
       ReaderAlignment kind declaration))
   /-- The ideal services of the unit, each found in the vocabulary; none where one is not there. -/
   services : {v : Vocabulary} → (I : Interpretation v) → Option (List (Ideal.Recipe I))
+  /-- Whether code is the verifier that the unit makes, as a transport, of the programs of a scheme
+  at a purpose and a format. A unit that is no transport makes none. -/
+  carries : (purpose : List UInt8) → (format : Nat) → (verifier : Resolved) → Bool :=
+    fun _ _ _ => false
 
 /-- **A version of a unit with its meaning.** -/
 structure CatalogueUnit where
@@ -49,6 +61,12 @@ structure CatalogueUnit where
   /-- The meaning declares what the record declares. -/
   declared : ∀ use capacity placed, meaning use capacity = some placed →
     record.declares use.key use.arguments capacity = some placed.spec.declarations
+  /-- The services of the meaning are counted, each under one of the classes that the record names,
+  in their order, at the key of the use. -/
+  counted : ∀ use capacity placed, meaning use capacity = some placed →
+    ∀ (v : Vocabulary) (I : Interpretation v) services, placed.services I = some services →
+      (services.map fun service => service.install.service.charge) =
+        record.classes.map use.key.counted
 
 /-- A catalogue: versions of units, each with its meaning. -/
 abbrev Catalogue := List CatalogueUnit
@@ -130,7 +148,7 @@ def assembly? (placed : List PlacedUnit) : Option (Assembly (joined placed)) :=
             simp [Vocabulary.coinType, Vocabulary.type?, List.isEmpty_iff.mp plain])⟩, services⟩
     else none
 
-/-- **What a deployment means** at a capacity: a vocabulary, and the assembly over it. -/
+/-- **What a deployment means** at a capacity: a vocabulary, and a valid assembly over it. -/
 def assembly (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat) :
     Option ((v : Vocabulary) × Assembly v) :=
   match choices.all.mapM (catalogue.place capacity) with
@@ -138,7 +156,49 @@ def assembly (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : N
   | some placed =>
     match assembly? placed with
     | none => none
-    | some assembly => some ⟨joined placed, assembly⟩
+    | some assembly => if assembly.valid = true then some ⟨joined placed, assembly⟩ else none
+
+/-- What a deployment means, from what its uses supply: the assembly of the units placed, where it
+is valid. -/
+theorem assembly_of_valid {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
+    {placed : List PlacedUnit}
+    (found : choices.all.mapM (catalogue.place capacity) = some placed)
+    {together : Assembly (joined placed)} (joins : assembly? placed = some together)
+    (valid : together.valid = true) :
+    catalogue.assembly choices capacity = some ⟨joined placed, together⟩ := by
+  simp only [assembly, found, joins, valid, ite_true]
+
+/-- **What a deployment means is a function of its uses in their order.** So it does not say in
+which part of the deployment a use stands. -/
+theorem assembly_of_all {catalogue : Catalogue} {first second : DeploymentChoices}
+    (same : first.all = second.all) (capacity : Nat) :
+    catalogue.assembly first capacity = catalogue.assembly second capacity := by
+  rw [assembly, assembly, same]
+
+/-- What a deployment means is a valid assembly. -/
+theorem valid_of_assembly {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) : a.valid = true := by
+  unfold assembly at means
+  split at means
+  · cases means
+  · split at means
+    · cases means
+    · split at means
+      · next valid =>
+        cases means
+        exact valid
+      · cases means
+
+/-- **Whether a deployment carries a verifier**: it is over a line, and the verifier is one that its
+transport makes at its purpose and format. The verifiers of a transcript and of a channel drop the
+tag of a run, so none of them is carried. -/
+def carries (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat)
+    (verifier : Resolved) : Bool :=
+  match choices.carrier with
+  | .line purpose transport =>
+    (catalogue.place capacity transport).any (·.carries purpose choices.format verifier)
+  | .transcript | .channel => false
 
 /-- What a catalogue places at a use declares what the record of the unit declares there. -/
 theorem place_declared {catalogue : Catalogue} {capacity : Nat} {use : UnitUse}

@@ -18,12 +18,23 @@ unit declares. The kernel computes the digest as a number from the packed bytes,
 the bytes, and the two are the same (`recordDigest_eq`).
 
 **Closing** a deployment (`DeploymentChoices.close`) writes out what follows from an author's
-choices at a list of records and a capacity: the pin of each use. It refuses keys out of order and
-two uses under one key, a unit that the records do not have, a use where its unit has another part,
-one that does not answer what its unit leaves open, and arguments that the unit does not take. It
-refuses a kind without a commitment, a commitment to no kind of the deployment, and two classes of
-queries that would be counted under one name. A closed deployment is checked by closing its choices
-again (`ClosedDeployment.closed`).
+choices at a list of records and a capacity: the pin of each use. It refuses:
+
+- a profile of formats that is not known, keys out of order, two uses under one key, and a use under
+  the empty key;
+- a unit that the records do not have, a use where its unit has another part, one that does not
+  answer what its unit leaves open, and arguments that the unit does not take;
+- a kind that two uses declare, a kind without a commitment, a commitment to no kind of the
+  deployment, and two classes of queries that would be counted under one name.
+
+A closed deployment is checked by closing its choices again (`ClosedDeployment.closed`).
+
+**What closing does not look at.** It takes the capacity as it is given: where a block of the
+verifier has more coins the verifier rejects, and a scheme is not admitted there
+(`Demonstrandum.Scheme.admitted`). It takes the name of a function as it is written, since no name
+is known here: whoever runs the verifier refuses one that they do not know. Whether the uses mean
+something together is a question to the meanings of their units
+(`Demonstrandum.Catalogue.assembly`).
 -/
 
 namespace Quod.Datum
@@ -326,7 +337,7 @@ def DeploymentChoices.found (choices : DeploymentChoices) (records : List UnitRe
 written out. -/
 def DeploymentChoices.close (choices : DeploymentChoices) (records : List UnitRecord)
     (capacity : Nat) : Option ClosedDeployment :=
-  if choices.ordered then
+  if formats.contains choices.format && choices.ordered then
     (choices.found records capacity).bind fun found =>
       if choices.serves (found.flatMap (·.2.owned.kinds)) &&
           decide (choices.counted (found.map (·.1))).Nodup then

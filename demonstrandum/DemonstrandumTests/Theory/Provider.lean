@@ -1,26 +1,23 @@
 module
 
 public import Demonstrandum.Theory.Provider.Compile
-public import Demonstrandum.Theory.Provider.Opens
+public import Demonstrandum.Theory.Speaking.Through
 
-/-! Providers at three shapes of protocol, and two kinds in one protocol.
+/-! Providers at three shapes of protocol, and what breaks a provider.
 
 A hash provider: a commitment of a vector of four bits is its digest under a hash, and the
 opening phase hears the vectors of the commitments in order; the check hashes each and answers
-a position at the name of a commitment from the vector opened at that name. Its prover's law
-holds (`hashProvider_opens`). Under a hash that answers every vector alike, two commitments of
-one label have one digest, and the check answers each name from its own vector. The three
-shapes: a message read whole with one challenge, at the trivial provider
-(`DemonstrandumTests.Theory.Provider.Route`); one oracle message under the hash with one query
-at a position from a coin (`point`); two oracle messages, a folding of the first into the
-second, with queries at positions from coins (`folding`). A provider whose opening phase hears
-as many positions of each commitment as its label's bound (`positionsProvider`) answers those
-and refuses a query at any other position, and a query recorded over the bound is not answered.
-Two kinds in one protocol: the hash provider and a provider that binds only, each lifted to the
-sum of their primitives, as one provider (`twoKinds`). What breaks a provider: an answer at the
-name of a commitment otherwise than the payload extracted, at the hash provider, and two answers
-at one name that no one payload agrees with, at the binding provider; the honest tables break
-neither. -/
+a position at the name of a commitment from the vector opened at that name. Under a hash that
+answers every vector alike, two commitments of one label have one digest, and the check answers
+each name from its own vector. The three shapes: a message read whole with one challenge, at the
+trivial provider (`DemonstrandumTests.Theory.Provider.Route`); one oracle message under the hash
+with one query at a position from a coin (`point`); two oracle messages, a folding of the first
+into the second, with queries at positions from coins (`folding`). A provider whose opening phase
+hears as many positions of each commitment as its label's bound (`positionsProvider`) answers
+those and refuses a query at any other position, and a query recorded over the bound is not
+answered. What breaks a provider: an answer at the name of a commitment otherwise than the payload
+extracted, at the hash provider, and two answers at one name that no one payload agrees with, at a
+provider that binds only (`shiftProvider`); the honest tables break neither. -/
 
 namespace DemonstrandumTests.Theory.Provider
 
@@ -73,92 +70,6 @@ def hashProvider (Label : Type) [DecidableEq Label] {CoinType : Type}
   Kept := fun _ => Unit
   commit := fun _ vector => (fun digest => (digest, ())) <$> hashOf vector
   respond := fun committed _ _ => Speaking.sayAll (committed.map fun entry => entry.2.2.1)
-
-/-! ## The law of the hash provider's prover -/
-
-/-- The hashes of vectors asked in turn, answered by one function. -/
-theorem hashes_run (answers : QueryImpl HashSpec Id) :
-    (vectors : List Vec) →
-      (simulateQ answers (vectors.mapM hashOf)).run = vectors.map fun vector => answers vector
-  | [] => rfl
-  | vector :: rest => by
-    have rest_run := hashes_run answers rest
-    simp only [List.mapM_cons, simulateQ_bind, simulateQ_pure, hashOf, simulateQ_spec_query,
-      List.map_cons] at rest_run ⊢
-    rw [← rest_run]
-    rfl
-
-/-- A lookup of the key of an item, among items each with its key and value, finds its value
-where every item of that key has that value. -/
-theorem lookup_functional {Item Key Value : Type} [DecidableEq Key] (key : Item → Key)
-    (value : Item → Value) (item : Item) :
-    (items : List Item) → item ∈ items → (∀ other ∈ items, key other = key item →
-      value other = value item) →
-      (items.map fun other => (key other, value other)).lookup (key item) = some (value item)
-  | [], member, _ => absurd member List.not_mem_nil
-  | first :: rest, member, functional => by
-    by_cases same : key first = key item
-    · simp [same, functional first List.mem_cons_self same]
-    · have later : item ∈ rest := by
-        rcases List.mem_cons.mp member with here | there
-        · exact absurd (congrArg key here.symm) same
-        · exact there
-      simp only [List.map_cons, List.lookup]
-      rw [show (key item == key first) = false from beq_false_of_ne (Ne.symm same)]
-      exact lookup_functional key value item rest later fun other inside =>
-        functional other (List.mem_cons_of_mem _ inside)
-
-section Law
-
-variable {CoinType : Type} {Coin : CoinType → Type}
-
-/-- The commitment of the hash provider is the hash of the vector. -/
-theorem hashProvider_commitOf (Label : Type) [DecidableEq Label] (answers : QueryImpl HashSpec Id)
-    (entry : (_ : Label) × Vec) :
-    (hashProvider Label (Coin := Coin)).commitOf answers entry = (answers entry.2, ()) := by
-  simp [Provider.commitOf, hashProvider, hashOf]
-  rfl
-
-/-- The check of the hash provider, where each vector opened hashes to its commitment: the
-table of the vectors opened at their names. -/
-theorem hashProvider_check (Label : Type) [DecidableEq Label] (answers : QueryImpl HashSpec Id)
-    (handles : Handles Label fun _ => Digest) (opened : List Vec)
-    (lengths : opened.length = handles.length)
-    (hashed : opened.map (fun vector => answers vector) = handles.map (·.2)) :
-    (simulateQ answers ((hashProvider Label (Coin := Coin)).check handles opened).run).run =
-      some (tableOf Label opened) := by
-  have asked : simulateQ answers (opened.mapM hashOf) =
-      (pure (opened.map fun vector => answers vector) : Id (List Digest)) :=
-    hashes_run answers opened
-  simp only [hashProvider, lengths, ite_true, OptionT.run_bind, OptionT.run_lift, Option.elimM,
-    bind_assoc, pure_bind, Option.elim, simulateQ_bind, asked, hashed]
-  simp
-
-/-- **The hash provider's prover passes its check.** The opening phase hears the payloads in
-order; each hashes to its commitment; and the vector opened at the name of a query is the
-payload at that name, whatever the commitments of the other payloads are. -/
-theorem hashProvider_opens (Label : Type) [DecidableEq Label] [DecidableEq CoinType] :
-    (hashProvider Label (Coin := Coin)).Opens := by
-  intro answers payloads most asked choose _ _
-  have committed : ((hashProvider Label (Coin := Coin)).commitAll answers payloads).map
-      (fun entry => entry.2.2.1) = payloads.map (·.2) := by
-    simp [Provider.commitAll, Function.comp_def]
-  change Ends (hearList (payloads.map
-      ((hashProvider Label (Coin := Coin)).handleOf answers)).length) _
-    (Speaking.said (answering answers) _ (Speaking.sayAll
-      (((hashProvider Label (Coin := Coin)).commitAll answers payloads).map
-        fun entry => entry.2.2.1)) [])
-  rw [committed, Speaking.said_sayAll_alone]
-  refine ⟨(), _, payloads.map (·.2), rfl, ?_, ?_⟩
-  · have ends := hearList_advance (CoinType := CoinType) (Coin := Coin) (payloads.map (·.2))
-    simpa using ends
-  refine ⟨tableOf Label (payloads.map (·.2)),
-    hashProvider_check Label answers _ _ (by simp)
-      (by simp [Provider.handleOf, hashProvider_commitOf, Function.comp_def]), ?_⟩
-  intro query _ payload found
-  simp [tableOf, List.getElem?_map, found, hashProvider]
-
-end Law
 
 /-! ## One oracle message under the hash, with one query -/
 
@@ -406,7 +317,7 @@ example : ¬ (((hashProvider (Fin 2)).compile (fun _ => 2) (folding Vec)).answer
   show ¬ (none : Option Unit) = some ()
   decide
 
-/-! ## Two kinds in one protocol -/
+/-! ## A provider that binds only -/
 
 /-- A setup drawn once: a shift of digests. -/
 abbrev SetupSpec : OracleSpec.{0, 0} Unit := Unit →ₒ Digest
@@ -431,74 +342,6 @@ def shiftProvider (Label : Type) [DecidableEq Label] {CoinType : Type} {Coin : C
     let shift ← liftM (SetupSpec.query ())
     pure (pack vector + shift, ())
   respond := fun committed _ _ => Speaking.sayAll (committed.map fun entry => entry.2.2.1)
-
-/-- The hash provider and the shift provider, each lifted to the sum of their primitives, as
-one provider. -/
-def twoKinds : Provider (HashSpec + SetupSpec) Vec (Unit ⊕ Unit) Unit Positions
-    (Sum.elim (fun _ => Fin 4) fun _ => Fin 4) (Sum.elim (fun _ => Bool) fun _ => Bool)
-    (Sum.elim (fun _ => Digest) fun _ => Digest) (Sum.elim (fun _ => Vec) fun _ => Vec) :=
-  Provider.sum ((hashProvider Unit).lift (HashSpec + SetupSpec) leftLog)
-    ((shiftProvider Unit).lift (HashSpec + SetupSpec) rightLog)
-
--- The first kind extracts its payload and the second binds only.
-example : ∃ extract, twoKinds.holding (.inl ()) = .extracts extract := ⟨_, rfl⟩
-example : twoKinds.holding (.inr ()) = .binds := rfl
-
-/-- An oracle message of each kind and a position; the decision asks both at the position and
-accepts where they agree. -/
-def agree : NamedInteraction Vec (Unit ⊕ Unit) Unit Positions
-    (Sum.elim (fun _ => Fin 4) fun _ => Fin 4) (Sum.elim (fun _ => Bool) fun _ => Bool) Unit
-    (Nat × Nat × Fin 4) Unit where
-  hearing := fun _ => .hear fun
-    | .oracle (.inl ()) first => .hear fun
-        | .oracle (.inr ()) second => .coin () fun position => .done (first, second, position)
-        | _ => .reject
-    | _ => .reject
-  decision := fun _ view => do
-    let left : Bool ← OptionT.lift (liftM ((Queries (Unit ⊕ Unit) (Name (Unit ⊕ Unit))
-      (Sum.elim (fun _ => Fin 4) fun _ => Fin 4) (Sum.elim (fun _ => Bool) fun _ => Bool)).query
-        ⟨.inl (), view.1, view.2.2⟩))
-    let right : Bool ← OptionT.lift (liftM ((Queries (Unit ⊕ Unit) (Name (Unit ⊕ Unit))
-      (Sum.elim (fun _ => Fin 4) fun _ => Fin 4) (Sum.elim (fun _ => Bool) fun _ => Bool)).query
-        ⟨.inr (), view.2.1, view.2.2⟩))
-    if left = right then pure () else failure
-
-/-- The hash and the setup answered: the digest of a vector, and the shift five. -/
-def both : QueryImpl (HashSpec + SetupSpec) Id := ⟨fun
-  | .inl vector => (pack vector : Digest)
-  | .inr () => (5 : Digest)⟩
-
--- The compiled hearing: the two commitments, the position, then the opening phase of the first
--- kind and that of the second.
-example : ((twoKinds.compile (fun _ => 1) agree).hearing ()).advance
-    [.heard (.oracle (.inl ()) (pack sample)), .heard (.oracle (.inr ()) (pack sample + 5)),
-      .coin () 2, .heard (.plain sample), .heard (.plain sample)] =
-      some (.done ((((0, 1, 2), [⟨.inl (), pack sample⟩, ⟨.inr (), pack sample + 5⟩]),
-        ([sample], [sample])))) := by
-  simp [Provider.compile, NamedInteraction.over, Hearing.positioned, Hearing.bind, Hearing.advance,
-    Heard.named, Heard.handles, Hearing.reading, plainOnly, Hearing.map, hearList_succ,
-    hearList_zero, agree, twoKinds, Provider.sum, Provider.lift, hashProvider, shiftProvider,
-    leftEntries, rightEntries]
-
--- Both openings pass their checks and agree at the position: accepted.
-example : ((twoKinds.compile (fun _ => 1) agree).answered both).accepts ()
-    ((((0, 1, 2), [⟨.inl (), pack sample⟩, ⟨.inr (), pack sample + 5⟩]),
-      ([sample], [sample]))) () := rfl
-
--- The second opening is not shifted by the setup: its check fails, and the sum rejects.
-example : ¬ ((twoKinds.compile (fun _ => 1) agree).answered both).accepts ()
-    ((((0, 1, 2), [⟨.inl (), pack sample⟩, ⟨.inr (), pack sample⟩]),
-      ([sample], [sample]))) () := by
-  show ¬ (none : Option Unit) = some ()
-  decide
-
--- The honest prover of the sum says what the first kind's prover says and then what the
--- second's says.
-example : Speaking.said (answering both) (fun _ _ => some 0)
-    (twoKinds.respond [⟨.inl (), pack sample, sample, ()⟩,
-      ⟨.inr (), pack other + 5, other, ()⟩] (fun _ => 1) []) [] =
-    some ((), [.heard sample, .heard other]) := rfl
-
 
 /-! ## What breaks a provider -/
 

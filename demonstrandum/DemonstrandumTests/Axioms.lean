@@ -34,7 +34,6 @@ import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.Goal.Generated
 import Demonstrandum.Theory.Line.Route
 import Demonstrandum.Theory.Oracle.Salt
-import Demonstrandum.Theory.Oracle.Served
 import Demonstrandum.Theory.StateRestoration.Replay
 import Demonstrandum.Theory.StateRestoration.Ahead
 import Demonstrandum.Theory.Commitment
@@ -94,6 +93,9 @@ import Demonstrandum.Statement.Model
 import Demonstrandum.Statement.Ownership
 import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Catalogue
+import Demonstrandum.Statement.Published
+import Demonstrandum.Statement.Published.Bounds
+import Demonstrandum.Statement.Published.Laws
 import Demonstrandum.Statement.Scheme
 import Demonstrandum.Statement.Deployment
 import Demonstrandum.Statement.Generic
@@ -370,7 +372,6 @@ import Quod.Store.Table
 import Quod.Store.Tag
 import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Theory.SameNumberSound
-import DemonstrandumTests.Theory.Provider.Package
 import DemonstrandumTests.Theory.Opening.Controls
 import DemonstrandumTests.Theory.Speaking
 import DemonstrandumTests.Theory.Speaking.Through
@@ -457,9 +458,10 @@ info: 'Demonstrandum.meaning_restrict' depends on axioms: [propext,
 #print axioms Demonstrandum.meaning_restrict
 
 /-! An interaction compiled at rules of openings: the route from its game over the wire to the ideal
-game and the game of the rules, with the bound and the route that it stands on; the verdict of its
-games, which is that of the compiled decision; the run of the compiled prover, which the compiled
-decision accepts; and what a compiled hearing hears. They rest on no hole. -/
+game and the game of the rules, with the bound and the route that it stands on; what the bound rests
+on at the verdict and at the player of the ideal game; the verdict of its games, which is that of
+the compiled decision; the run of the compiled prover, which the compiled decision accepts; and what
+a compiled hearing hears. They rest on no hole. -/
 
 /--
 info: 'Demonstrandum.Opening.Rules.committed_le' depends on axioms: [propext,
@@ -468,6 +470,46 @@ info: 'Demonstrandum.Opening.Rules.committed_le' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.Rules.committed_le
+
+/--
+info: 'Demonstrandum.Opening.Rules.verdict_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.verdict_le
+
+/--
+info: 'Demonstrandum.Opening.Rules.ideal_within' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.ideal_within
+
+/--
+info: 'Demonstrandum.Opening.Rules.extractingIdeal_advantage' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.extractingIdeal_advantage
+
+/--
+info: 'Demonstrandum.Opening.Rules.accepted_le_of_extracts' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.accepted_le_of_extracts
+
+/--
+info: 'Demonstrandum.Opening.Rules.extracting_accepted_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.extracting_accepted_le
 
 /--
 info: 'Demonstrandum.Opening.Rules.extractingRoute' depends on axioms: [propext,
@@ -484,6 +526,14 @@ info: 'Demonstrandum.Opening.Rules.transfer' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.Rules.transfer
+
+/--
+info: 'Demonstrandum.Opening.Rules.wireRoute' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.wireRoute
 
 /--
 info: 'Demonstrandum.Opening.Rules.verdict_eq' depends on axioms: [propext,
@@ -515,8 +565,8 @@ info: 'Demonstrandum.Opening.Rules.resources' depends on axioms: [propext,
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.Rules.resources
 
-/-! The rules of a hash: the bound of their game, at the openings of a binary tree, the prover of a
-tree and that of a flat hash, whose openings pass, and the game of rules whose commitments are of an
+/-! The rules of a hash: the bound of their game, at the openings of a binary tree and of a flat
+hash, the provers of the two, whose openings pass, and the game of rules whose commitments are of an
 empty type. They rest on no hole. -/
 
 /--
@@ -534,6 +584,14 @@ info: 'Demonstrandum.Opening.Tree.sound' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.Tree.sound
+
+/--
+info: 'Demonstrandum.Opening.Flat.sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Flat.sound
 
 /--
 info: 'Demonstrandum.Opening.Tree.opens' depends on axioms: [propext,
@@ -556,6 +614,46 @@ info: 'Demonstrandum.Opening.Rules.game_bounded_of_isEmpty' depends on axioms: [
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.Rules.game_bounded_of_isEmpty
+
+/-! Rules put together: the prover of a sum opens the sum, a prover lifted into more oracles opens
+the lifted rules, and the game of two rules over one hash or over two is bounded through the games
+of the two. They rest on no hole. -/
+
+/--
+info: 'Demonstrandum.Opening.sum_opens' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.sum_opens
+
+/--
+info: 'Demonstrandum.Opening.extend_opens' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.extend_opens
+
+/--
+info: 'Demonstrandum.Opening.Rules.shared' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.shared
+
+/--
+info: 'Demonstrandum.Opening.Rules.independent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Rules.independent
+
+/--
+info: 'Demonstrandum.Opening.Split.bounded' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.Split.bounded
 
 /-! The entry at a table of services, the line's hash and any list of hashes, and the search game
 there that no player wins, rest on no hole. -/
@@ -591,13 +689,6 @@ commitment package and a line, with no assumption left: its modules rest on no h
 #guard_msgs in
 #rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
   DemonstrandumTests.Theory.SameNumber
-
-/-! The bound of the game of the provider of a commitment package, from the package's bound: its
-module rests on no hole. -/
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes DemonstrandumTests.Theory.Provider.Package
 
 /-! The rules of openings at a folding protocol of symbolic sizes, whose matrix is in a tree and
 whose layers are under a flat hash, with an accepting run, and the controls of the premises of what

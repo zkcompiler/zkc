@@ -278,7 +278,12 @@ selected either: its
 [statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
 (`complete_holds`, at the same naturals) follows from the bound of the speaking group's program
 against the hearer and the decision, composed round by round from the bound of a round, with no
-error, and it rests on no hole.
+error, and it rests on no hole. At two rounds and challenges of a whole byte the two are
+[published](../schemes/QuodSchemes/RepeatedRound/Published.lean), as theorems that name the
+verifier by the digest of its instance and no scheme (`sound_bytes`, `complete_bytes`): a player
+that hashes `q` lines makes the verifier accept the false claim with a chance of at most
+`(q + 2) * (17 / 16) / 256`, and the proof that the prover gives of the true claim is always
+accepted.
 
 No goal of a scheme with a kind of oracle message is selected. A deployment over the line gives
 each kind a commitment: a unit whose code commits to a payload, presents the answer at a position

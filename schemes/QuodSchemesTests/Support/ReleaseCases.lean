@@ -52,8 +52,8 @@ def over (line : UnitUse) : DeploymentChoices := { choices with carrier := .line
 def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "tree", 1⟩ }
 
 /-- Choices that are closed at the records of the library, each at a capacity: a line at three
-purposes and two capacities, one whose hash has a name that is known nowhere, another profile of the
-formats, and the two carriers that are no line. -/
+purposes and two capacities, one whose hash has a name that is known nowhere, and the two carriers
+that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
   ("whole", choices, 1),
   ("wider", choices, 300),
@@ -63,7 +63,6 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("long-purpose", { choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
   ("other-key", over { lineUse with key := key% "seed" }, 1),
   ("other-hash", over { lineUse with implementations := [.named key% "sha3"] }, 1),
-  ("other-format", { choices with format := 1 }, 1),
   ("transcript", { choices with carrier := .transcript }, 1),
   ("channel", { choices with carrier := .channel }, 1)]
 
@@ -78,7 +77,12 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("meaning", pins fun pin => [{ pin with meaning := pin.meaning + 1 }]),
     ("pin-exchanged", pins fun pin => [⟨pin.meaning, pin.declarations⟩]),
     ("capacity", { whole with capacity := whole.capacity + 1 }),
+    ("other-format", with' { choices with format := 1 } 1),
+    ("empty-key", with' (over { lineUse with key := key% "" }) 1),
     ("argument-more", with' (over { lineUse with arguments := [1, 1] }) 1),
+    ("no-width", { with' (over { lineUse with arguments := [0] }) 1 with
+      pins := whole.pins.map fun pin => { pin with
+        declarations := (QuodLibrary.Transport.declarations 0 whole.capacity).digest } }),
     ("argument-less", with' (over { lineUse with arguments := [] }) 1),
     ("no-hash", with' (over { lineUse with implementations := [] }) 1),
     ("two-hashes",

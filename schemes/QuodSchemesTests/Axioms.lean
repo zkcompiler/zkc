@@ -29,6 +29,8 @@ import QuodSchemes.RepeatedRound.Generated
 import QuodSchemes.RepeatedRound.Installation
 import QuodSchemes.RepeatedRound.Soundness
 import QuodSchemes.RepeatedRound.Completeness
+import QuodSchemes.RepeatedRound.Instance
+import QuodSchemes.RepeatedRound.Published
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
@@ -45,6 +47,7 @@ import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemesTests.OpenedEntry.Steps
+import QuodSchemesTests.RepeatedRound.Published
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
@@ -69,6 +72,44 @@ assumed. -/
 #guard_msgs in
 #rests_on_holes QuodSchemes.RepeatedRound
 
+/-! What is published of the repeated round rests on the three axioms and on no hole. So do the
+same statements at other counts of rounds and top values, that a verifier that accepts everything
+does not satisfy the one, and that the scheme's verifier with a prover that says nothing does not
+satisfy the other. -/
+
+/--
+info: 'QuodSchemes.RepeatedRound.Published.sound_bytes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.RepeatedRound.Published.sound_bytes
+
+/--
+info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.RepeatedRound.Published.complete_bytes
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemesTests.RepeatedRound.Published
+
+/-! The number of the language with a digest of what gives code its meaning and a published
+statement its content: every declaration of the language and of the semantics that the two published
+forms and the units of the catalogue are stated over. Where a change gives a program or a statement
+another meaning, `Quod.Datum.languageVersion` takes the next value. Where it says the same in other
+words, the digest alone moves here. -/
+
+/--
+info: language 0: 0x606ed71ff28e81f12c88512ef3f5aa1512c7b66c88317f3a4260fc095e428b2f,
+over 2433 declarations
+-/
+#guard_msgs (whitespace := lax) in
+#language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue
+
 /-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
 of steps, and are the scheme's own, rests on no hole. -/
 
@@ -82,6 +123,16 @@ package: the goal of a scheme is stated over all four. -/
 /-- info: [Demonstrandum, Quod, QuodLibrary, QuodSchemes] -/
 #guard_msgs in
 #stated_over QuodSchemes.RepeatedRound.Soundness.sound_holds
+
+/-! What is published of a scheme is stated over nothing of the scheme. -/
+
+/-- info: [Demonstrandum, Quod, QuodLibrary] -/
+#guard_msgs in
+#stated_over QuodSchemes.RepeatedRound.Published.sound_bytes
+
+/-- info: [Demonstrandum, Quod, QuodLibrary] -/
+#guard_msgs in
+#stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

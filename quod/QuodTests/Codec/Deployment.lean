@@ -16,6 +16,9 @@ unit that declares two kinds. A deployment closes where each of the two kinds ha
 its key. The two commitments at each other's kinds are another deployment, with another digest, and
 a commitment under a key of no kind is refused. The laws hold at every list of records; the two
 schemes over a line try them at the units of the library.
+
+Two things close as they are given, a capacity and the name of a function. The cases say so beside
+the refusals.
 -/
 
 namespace QuodTests.Codec.Deployment
@@ -153,6 +156,13 @@ example : closes [] [named key% "f" key% "loose", named key% "e" key% "loose"] =
 example : closes [] [named key% "e" key% "loose", named key% "e" key% "loose"] = false := by
   decide +kernel
 example : closes [] [named key% "a" key% "loose"] = false := by decide +kernel
+-- The empty key, of a unit of the protocol and of the transport.
+example : closes [] [named key% "" key% "loose"] = false := by decide +kernel
+example : ({ choices with carrier := .line [2] (named key% "" key% "b") }.close records 3).isSome =
+    false := by decide +kernel
+-- A profile of formats that is not known.
+example : [0, 1, 99].map (fun format => ({ choices with format }.close records 3).isSome) =
+    [true, false, false] := by decide +kernel
 
 /-- The use of the unit that declares nothing with arguments. -/
 def taking (arguments : List Nat) : UnitUse := { named key% "h" key% "loose" with
@@ -162,8 +172,11 @@ def taking (arguments : List Nat) : UnitUse := { named key% "h" key% "loose" wit
 example : closes [] [taking [5]] = true := by decide +kernel
 example : closes [] [taking [5, 5]] = false := by decide +kernel
 example : closes [] [taking []] = false := by decide +kernel
--- A name is given for what the unit leaves open.
+-- A name is given for what the unit leaves open, and any name is taken.
 example : closes [] [{ taking [5] with implementations := [] }] = false := by decide +kernel
+example : [key% "sha2-256.mgf1", key% "no such function", key% ""].map (fun name =>
+    closes [] [{ taking [5] with implementations := [.named name] }]) = [true, true, true] := by
+  decide +kernel
 -- The records have the unit, at the version that the use names.
 example : closes [] [{ taking [5] with unit := ⟨key% "absent", 1⟩ }] = false := by decide +kernel
 example : closes [] [{ taking [5] with unit := ⟨key% "loose", 2⟩ }] = false := by decide +kernel
@@ -175,6 +188,10 @@ def sized (size : Nat) : Bool :=
 
 -- The unit takes the arguments: that of the line declares nothing at 0.
 example : sized 5 = true ∧ sized 0 = false := by decide +kernel
+
+-- Any capacity is taken.
+example : [0, 1, 1000].map (fun capacity => (choices.close records capacity).isSome) =
+    [true, true, true] := by decide +kernel
 
 -- What closing writes has a pin for each use, with the digest of the meaning that the record has,
 -- and the deployment above has other pins.
@@ -206,6 +223,13 @@ def digest (choices : DeploymentChoices) : Option DigestNumber :=
 -- **Which commitment serves which kind is in the digest.**
 example : (digest paired).isSome = true ∧ (digest swapped).isSome = true ∧
     digest paired ≠ digest swapped := by decide +kernel
+
+-- One commitment can serve the two kinds, each at a use of its own.
+example : closes [named key% "left" key% "tree", named key% "right" key% "tree"]
+    [both key% "both"] = true := by decide +kernel
+-- The unit of the kinds used twice declares each kind twice.
+example : closes [named key% "left" key% "tree", named key% "right" key% "hash"]
+    [both key% "both", both key% "more"] = false := by decide +kernel
 
 -- A commitment under the key of its unit or of another use, and so to no kind.
 example : closes [named key% "hash" key% "hash", named key% "left" key% "tree",
