@@ -19,6 +19,7 @@ lacks it and has the others:
 
 - a pin, a purpose, a format, a slot, a capacity or a language that is another than that of the
   verifier or of the catalogue, a transcript or a channel, and a verifier that is no line;
+- a deployment that names a function for its hash that is not known;
 - a deployment that the catalogue means nothing by, since two services of it answer one operation;
 - a verifier that is no program of the model: unchecked, at another number of naturals than it
   takes, or of other types;
@@ -192,6 +193,21 @@ def paired : ClosedDeployment := (choices.close QuodLibrary.catalogue.records 2)
 example : paired.closed QuodLibrary.catalogue.records = true ∧ paired.capacity = 2 := by
   decide +kernel
 example : Unpublished (under paired) := unpublished (by decide +kernel)
+
+/-- The deployment with another name for the hash of the line, closed. -/
+def naming (function : Key) : ClosedDeployment :=
+  closing { choices with
+    carrier := .line purpose { lineUse with implementations := [.named function] } }
+
+-- Another name in the deployment alone: the name of the function without its last letter, the name
+-- of another function of the same hash, and the empty name. Closing takes each.
+example : naming key% "sha2-256.mgf1" = deployment := by decide +kernel
+example : [key% "sha2-256.mgf", key% "sha2-256", .ofBytes .empty].all (fun name =>
+    (naming name).closed QuodLibrary.catalogue.records && (naming name).choices != choices) =
+      true := by decide +kernel
+example : Unpublished (under (naming key% "sha2-256.mgf")) := unpublished (by decide +kernel)
+example : Unpublished (under (naming key% "sha2-256")) := unpublished (by decide +kernel)
+example : Unpublished (under (naming (.ofBytes .empty))) := unpublished (by decide +kernel)
 
 -- A transcript and a channel, each closed with no pin.
 example : (closing { choices with carrier := .transcript }).closed

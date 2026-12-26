@@ -1,15 +1,17 @@
 module
 
 public meta import QuodLibrary.Transport.Unit
-public meta import QuodSchemesTests.Support.RunForms
+public meta import QuodSchemesTests.Support.RunHandles
 
 /-!
 # The rule of a hash's input as cases of the native interpreter
 
 Programs that ask a hash directly. A unit of these tests has a hash at any type of data and a hash
 of any number of bytes, so an input holds static types and naturals, and two operations that differ
-in these alone have two inputs. The line's unit is used at widths and capacities whose seeds are
-longer than a block of the hash, and its functions are run at the edges of their domains.
+in these alone have two inputs. Another has a hash with a type that no argument has, so that the type
+may hold a handle, and it is used under keys that make a tag longer than one byte counts. The line's
+unit is used at widths and capacities whose seeds are longer than a block of the hash, and its
+functions are run at the edges of their domains.
 -/
 
 namespace QuodSchemesTests.Support.RunHashes
@@ -95,6 +97,58 @@ def asked : List (Runs hashes) :=
     ⟨s!"hash.any.{name}", asking words unbounded [] [type], [([], [value])]⟩) ++
   [⟨"hash.raised", asking words raised [255] [], [([], [bytes [1, 2, 3]])]⟩]
 
+/-- The same uses, each with a name that no function has. -/
+def nameless : Deployed :=
+  { hashesUse with uses := hashesUse.uses.map fun (use, declared) =>
+      ({ use with implementations := [.named key% "sha2-256"] }, declared) }
+
+-- A case holds what a hash answers. Where the name of a use is not known there is no case: no value
+-- that a number chooses stands in the place of the answer.
+#guard asked.all fun runs =>
+  (Runs.lines hashes hashesUse runs).isOk && !(Runs.lines hashes nameless runs).isOk
+
+/-! ## Static types that hold a handle, and tags of many bytes -/
+
+/-- A hash with a type that no argument has, which may hold a handle. -/
+def beside : OperationDecl :=
+  ⟨.declared key% "hash.beside", ⟨1, [.any]⟩, [.bytes], digest (.parameter 0)⟩
+
+/-- The words of the cells (`QuodSchemesTests.Support.RunHandles`), with that hash. -/
+def labelled : Vocabulary := { RunHandles.words with operations := [beside] }
+
+def labels : Interpretation labelled where
+  checked := by decide +kernel
+  formats := DemonstrandumTests.unwritten _
+  readers := ReadersAligned.of_check (by decide +kernel)
+  carrier := RunHandles.cells.carrier
+  inhabited := fun _ => ⟨()⟩
+  equal := fun _ => (inferInstance : DecidableEq Unit)
+  functions := RunHandles.cells.functions
+
+/-- Types that hold a handle: at a natural and a type, at another of each, and within others. -/
+def holding : List (String × Ty) :=
+  let cell := fun (length : Nat) (item : Ty) => Ty.handle key% "cell" [.literal length] [item]
+  [("handle", cell 300 .nat), ("longer", cell 301 .nat), ("other", cell 300 .bool),
+    ("within", .tuple [.sequence (cell 1 RunHandles.rising) (.literal 2),
+      .variant [empty, cell 0 .bytes]])]
+
+/-- A use under a key of so many bytes. -/
+def longUse (count : Nat) : UnitUse :=
+  ⟨.ofBytes ⟨Array.replicate count 97⟩, ⟨key% "tests", 1⟩, [7, 300], [sha]⟩
+
+-- One byte counts up to 127 bytes of a tag, and two bytes count 128 of them.
+#guard [102, 103, 274].map (fun count => (HashRule.tag (longUse count) beside.key).length) =
+  [127, 128, 300]
+
+/-- The hash at each type that holds a handle, under a key of so many bytes. -/
+def tagged (count : Nat) : Except String (List String) := do
+  let deployment : Deployed := ⟨0, [(longUse count, labelled)]⟩
+  let runs : List (Runs labels) := holding.map fun (name, type) =>
+    ⟨s!"key-{count}.{name}", asking labelled beside [40] [type],
+      [[], [1, 2, 3]].map fun raw => ([], [bytes raw])⟩
+  return deploymentLines s!"key-{count}" deployment ++
+    (← runs.mapM (Runs.lines labels deployment)).flatten
+
 /-! ## The line's unit -/
 
 /-- The line's unit at a width and a capacity, where its vocabulary passes its check. -/
@@ -155,7 +209,8 @@ def line (width capacity : Nat) : Except String (List String) :=
 /-- The cases of the rule. -/
 def lines : Except String (List String) := do
   let direct ← (types ++ widths ++ steps ++ asked).mapM (Runs.lines hashes hashesUse)
-  return deploymentLines "hashes" hashesUse ++ direct.flatten ++ (← line 2 3) ++ (← line 16 40)
+  return deploymentLines "hashes" hashesUse ++ direct.flatten ++
+    (← [102, 103, 274].mapM tagged).flatten ++ (← line 2 3) ++ (← line 16 40)
 
 end
 

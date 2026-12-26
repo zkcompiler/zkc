@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Statement.Rule.Answer
 import DemonstrandumTests.Support.RestsOn
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
@@ -97,18 +98,21 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [p
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.RepeatedRound.Published
 
-/-! The number of the language with a digest of what gives code its meaning and a published
-statement its content: every declaration of the language and of the semantics that the two published
-forms and the units of the catalogue are stated over. Where a change gives a program or a statement
-another meaning, `Quod.Datum.languageVersion` takes the next value. Where it says the same in other
-words, the digest alone moves here. -/
+/-! The number of the language with a digest of what gives code its meaning, a hash its answers and
+a published statement its content: every declaration of the language and of the semantics that the
+two published forms, the units of the catalogue and the answer of a hash
+(`Demonstrandum.HashRule.answer`) are stated over. Where a change gives a program or a statement
+another meaning, or a hash another answer, `Quod.Datum.languageVersion` takes the next value. Where
+it says the same in other words, the digest alone moves here. So it does before the first release
+where every published statement says of its instance what it said. -/
 
 /--
-info: language 0: 0x606ed71ff28e81f12c88512ef3f5aa1512c7b66c88317f3a4260fc095e428b2f,
-over 2433 declarations
+info: language 0: 0x1e9fe598478f61188f1ee4646afc1b09224907fa53c5b52e8127706b275e5beb,
+over 2471 declarations
 -/
 #guard_msgs (whitespace := lax) in
-#language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue
+#language_recorded Demonstrandum.Sound Demonstrandum.Complete Demonstrandum.HashRule.answer
+  QuodLibrary.catalogue
 
 /-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
 of steps, and are the scheme's own, rests on no hole. -/
