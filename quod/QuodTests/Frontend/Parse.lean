@@ -414,6 +414,10 @@ example : refusedInDeployment (.expected (.symbol key% ":"))
 example : refusedInDeployment .newName
     (characters% "line(format = 0):\n        ¶a::b = u 1") := by kernel_rfl
 
+-- The key of a use is a new name, so it is no type of the language.
+example : refusedInDeployment .newName
+    (characters% "line(format = 0):\n        ¶nat = tree 1") := by kernel_rfl
+
 example : refusedInDeployment (.expected (.symbol key% "="))
     (characters% "line(format = 0):\n        a¶(b = 1)") := by kernel_rfl
 

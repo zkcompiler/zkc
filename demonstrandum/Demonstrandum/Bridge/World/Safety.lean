@@ -215,8 +215,10 @@ theorem listed (op : Operation I) (h : ordinary op.declaration.key = true) :
     | none =>
       rw [first, Option.none_or] at found
       rw [Vocabulary.operation?] at found
-      have valid := holds_of_firstRefused _ I.checked
-        (v.operations.all onlyData, .type "operation") (by simp [Vocabulary.formRules]; exact Or.inl rfl)
+      have valid := holds_of_rule I.checked
+        (holds := v.operations.all fun declaration => declaration.reply.isData fun position =>
+          (declaration.statics.types[position]?.map (·.isData)).getD false)
+        (by simp [Vocabulary.formRules])
       exact List.all_eq_true.mp valid _ (List.mem_of_find?_eq_some found)
 
 theorem ordinaryReply (op : Operation I) (h : ordinary op.declaration.key = true) :

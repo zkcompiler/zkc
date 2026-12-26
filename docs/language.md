@@ -56,7 +56,8 @@ is [listed last](#what-has-no-form-in-a-text).
   space, is its own byte, but for `"` and `\`. Every other byte is written `\x0a`, with two digits and small letters.
   So two strings that differ are two sequences of bytes. A comment does not start in a string.
 - `use`, `relation`, `scheme`, `of`, `deployment`, `goal` and `oracle` are words where the grammar has them, and names
-  elsewhere.
+  elsewhere. The other words of the grammar are no names, and `bool`, `nat`, `bytes`, `index` and `Oracle`, the types of
+  the language, are the names of nothing else.
 
 ## The grammar
 
@@ -321,8 +322,9 @@ it serves: `entries = tree 1 ( … )` says that the messages of the kind `entrie
 is refused. A text may leave out the commitment to a kind, and the deployment is closed only when each kind has one.
 Closing goes by the kinds that the records of the units in the deployment declare. Two uses have two keys, so the unit
 that declares a kind stands under another one, and the order of the lines makes no difference. A unit that a deployment
-uses need not stand in a line with `use`, which gives a text the names of a unit. The key of a use is a name of the
-deployment alone, and may be the name of something else in the text.
+uses need not stand in a line with `use`, which gives a text the names of a unit. Where it does, the deployment has it
+at the version of that line, or it is refused. The key of a use is a name of the deployment alone, and may be the name
+of something else that the text declares.
 
 The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and the
 admission of a scheme whether its coins can be drawn from a slot of the line. Any string is taken as the name of what

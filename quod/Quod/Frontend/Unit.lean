@@ -145,6 +145,7 @@ def Environment.using (environment : Environment) (units : List TextUnit) (item 
       | .ok vocabulary =>
         return { environment with
           vocabulary
+          units := environment.units ++ [unit.declarations.name]
           meanings := ← meaningsWith position unit environment.meanings unit.operators }
 
 /-- The declarations around a text with those of the units that it uses. -/

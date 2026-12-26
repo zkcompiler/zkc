@@ -55,41 +55,100 @@ def forbidden (actor : Role) : Description :=
 
 -- Every operation that a record of a role or the interface of the decision lists is declared,
 -- whether or not a step performs it. Each of these is the three-move protocol with one listed
--- operation more. It is refused for that operation, by its key or by that of its kind, and is
--- accepted over a vocabulary that declares it.
+-- operation more. It is refused for that operation or for its kind, and is accepted over a
+-- vocabulary that declares it.
 def drawKey : OperationKey := .declared key% "draw"
 
 def declaring (d : Description) : Description :=
   { d with vocabulary := { d.vocabulary with
     operations := [⟨drawKey, ⟨0, []⟩, [], .bool⟩], kinds := [Thread.codeword] } }
 
-/-- A signature with one listed operation more, and the key of the declaration that it asks. -/
-def listing (signature : DescriptionSignature) : List (Key × DescriptionSignature) :=
+/-- A signature with one listed operation more, and the declaration that it asks for. -/
+def listing (signature : DescriptionSignature) : List (Mention × DescriptionSignature) :=
   let roles (change : Role → Role) := { signature with roles := signature.roles.map change }
   let own (key : OperationKey) := roles fun role =>
     { role with own := { role.own with keys := role.own.keys ++ [key] } }
-  [(key% "draw", { signature with decisionInterface := [drawKey] }), (key% "draw", own drawKey),
-    (key% "codeword", own query),
-    (key% "codeword", roles fun role => { role with says := role.says ++ [.fixed send] })]
+  [(drawKey.mention, { signature with decisionInterface := [drawKey] }),
+    (drawKey.mention, own drawKey), (.kind key% "codeword", own query),
+    (.kind key% "codeword", roles fun role => { role with says := role.says ++ [.fixed send] })]
 
-/-- Whether a description is refused for an operation at a place, and accepted where a vocabulary
-declares it. -/
-def refusedFor (key : Key) (place : String) (d : Description) : Bool :=
-  d.typed = .error (.undeclared key place) && passed (declaring d).check
+/-- Whether a description is refused for what it mentions at a place, and accepted where a
+vocabulary declares it. -/
+def refusedFor (mention : Mention) (place : String) (d : Description) : Bool :=
+  d.typed = .error (.undeclared mention place) && passed (declaring d).check
 
-#guard (listing Thread.schnorr.signature).all fun (key, signature) =>
-  refusedFor key "signature" { Thread.schnorr with signature }
+#guard (listing Thread.schnorr.signature).all fun (mention, signature) =>
+  refusedFor mention "signature" { Thread.schnorr with signature }
 
 -- The same of a protocol that the description may call and does not, and of a slot.
 def mayCall (s : DescriptionSignature) : Description :=
   { Thread.schnorr with protocols := [s] }
 
 #guard passed (mayCall Thread.schnorr.signature).check
-#guard (listing Thread.schnorr.signature).all fun (key, signature) =>
-  refusedFor key "called description" (mayCall signature)
-#guard [(key% "draw", drawKey), (key% "codeword", query)].all fun (key, operation) =>
-  refusedFor key "slot" { Thread.schnorr with
+#guard (listing Thread.schnorr.signature).all fun (mention, signature) =>
+  refusedFor mention "called description" (mayCall signature)
+#guard [drawKey, query].all fun operation =>
+  refusedFor operation.mention "slot" { Thread.schnorr with
     slots := Thread.schnorr.slots ++ [⟨0, [], .bool, [operation]⟩] }
+
+-- A type that a step or a signature writes names what the vocabulary declares, and its sizes are in
+-- scope. The refusal names what is not declared, as the type or the kind that it is, and says which
+-- place writes the type.
+
+/-- The three-move protocol with one step for its body. It may call a protocol of its own signature,
+its prover may send to its verifier in private, and its vocabulary has the kind of codewords. -/
+def doing (step : Step) : Description := { Thread.schnorr with
+  vocabulary := { Thread.vocabulary with kinds := [Thread.codeword] }
+  protocols := [Thread.schnorr.signature]
+  signature := { Thread.schnorr.signature with
+    roles := Thread.schnorr.signature.roles.mapIdx fun role record =>
+      if role = 0 then { record with tells := [1] } else record }
+  body := .mk [step] [0, 0, 0] }
+
+/-- Each step that writes a type, with the place that its refusal names. -/
+def writing (type : Ty) : List (Step × String) :=
+  [(.own 0 (.compute type (.tuple [])), "type"), (.shared (.compute type (.tuple [])), "type"),
+    (.own 0 (.call type 0 [] []), "type"), (.shared (.call type 0 [] []), "type"),
+    (.shared (.compute .bool (.function Core.dataEq.key ⟨[], [type]⟩ [2, 2])), "static family"),
+    (.perform 0 type Core.sample.key ⟨[], [type]⟩ [], "type"),
+    (.perform 0 .bool Core.sample.key ⟨[], [type]⟩ [], "static family"),
+    (.send 0 type 1, "static family"), (.sendTo 0 1 type 1, "static family"),
+    (.sendOracle 0 key% "codeword" ⟨[.literal 1], [type]⟩ 1, "type"), (.coin 1 type, "type"),
+    (.branch .everyone .boolean 2 [⟨.everyone, type⟩] [], "type"),
+    (.loop (.literal 2) [⟨.everyone, type, 2⟩] [] (.mk [] []), "state"),
+    (.invoke 0 [] [0, 1] 2 [1, 0] type [unit, unit] Thread.transcript, "type"),
+    (.invoke 0 [] [0, 1] 2 [1, 0] unit [unit, type] Thread.transcript, "type"),
+    (.invoke 0 [] [0, 1] 2 [1, 0] unit [unit, unit] type, "type")]
+
+/-- Each place of a signature that has a type. -/
+def signing (type : Ty) : List DescriptionSignature :=
+  let own := Thread.schnorr.signature
+  let roles (change : Role → Role) := { own with roles := own.roles.map change }
+  [{ own with claim := type }, { own with output := type }, { own with transcript := type },
+    roles fun role => { role with witness := type }, roles fun role => { role with result := type }]
+
+/-- A primitive type and a kind that have a letter left out or two exchanged, each with the type
+that names it. -/
+def misspelt : List (Mention × Ty) :=
+  [(.type key% "fild", .primitive key% "fild"),
+    (.kind key% "codewrod", .handle key% "codewrod" [] [])]
+
+#guard misspelt.all fun (mention, type) => (writing type).all fun (step, place) =>
+  (doing step).typed = .error (.undeclared mention place)
+#guard misspelt.all fun (mention, type) => (signing type).all fun signature =>
+  { Thread.schnorr with signature }.typed = .error (.undeclared mention "signature") &&
+    (mayCall signature).typed = .error (.undeclared mention "called description")
+#guard (doing (.sendOracle 0 key% "codewrod" ⟨[], []⟩ 1)).typed =
+  .error (.undeclared (.kind key% "codewrod") "type")
+
+/-- A type with a size that is not in scope. -/
+def beyond : Ty := .bounded (.parameter 9)
+
+#guard (writing beyond).all fun (step, place) => (doing step).typed =
+  .error (if place = "static family" then .type place else .scope place)
+#guard (signing beyond).all fun signature =>
+  { Thread.schnorr with signature }.typed = .error (.scope "signature") &&
+    (mayCall signature).typed = .error (.scope "called description")
 
 -- So is what a parameter of an interface is bound to where the description is linked.
 def openDecision : Description := { Thread.schnorr with

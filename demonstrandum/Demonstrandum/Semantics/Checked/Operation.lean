@@ -87,11 +87,11 @@ theorem operationInScope?_wellScoped {vocabulary : Vocabulary}
     rw [core, Option.none_or] at found
     cases key with
     | declared key =>
-      have rule := holds_of_firstRefused _ checked
-        (vocabulary.operations.all fun declaration =>
+      have rule := holds_of_rule checked
+        (holds := vocabulary.operations.all fun declaration =>
           (declaration.reply :: declaration.parameters).all
             (vocabulary.forms declaration.statics.naturals
-              declaration.statics.signature.families 0), .scope "operation")
+              declaration.statics.signature.families 0))
         (by simp [Vocabulary.formRules])
       have formed := Vocabulary.wellScoped_of_formsAll
         (List.all_eq_true.mp rule declaration (List.mem_of_find?_eq_some found))
@@ -99,11 +99,11 @@ theorem operationInScope?_wellScoped {vocabulary : Vocabulary}
     | ofKind kind operation =>
       simp only [Vocabulary.operation?, Option.map_eq_some_iff] at found
       obtain ⟨declared, inVocabulary, rfl⟩ := found
-      have rule := holds_of_firstRefused _ checked
-        (vocabulary.kinds.all fun kind =>
+      have rule := holds_of_rule checked
+        (holds := vocabulary.kinds.all fun kind =>
           [kind.payload, kind.index, kind.answer].all
-            (vocabulary.forms kind.statics.naturals kind.statics.signature.families 0),
-         .scope "kind") (by simp [Vocabulary.formRules])
+            (vocabulary.forms kind.statics.naturals kind.statics.signature.families 0))
+        (by simp [Vocabulary.formRules])
       have own := Vocabulary.wellScoped_of_formsAll
         (List.all_eq_true.mp rule declared (List.mem_of_find?_eq_some inVocabulary))
       rw [OperationStatics.arities_signature] at own
