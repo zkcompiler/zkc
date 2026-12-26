@@ -1,4 +1,5 @@
-//! The hash functions that a deployment can name.
+//! The hash functions that a deployment can name. The function of a name is Lean's
+//! (`Demonstrandum.HashRule.named`).
 
 use erat_code::Key;
 use erat_run::Refused;

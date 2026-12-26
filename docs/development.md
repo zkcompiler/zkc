@@ -147,7 +147,7 @@ refused later:
 
 | what closing takes | who refuses it |
 | --- | --- |
-| the name of a function that nobody knows, the empty name too | who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
+| the name of a function that nobody knows, the empty name too | what is published of an instance, which asks that each name is known (`Demonstrandum.HashRule.known`), and who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
 | units that make no model together, such as two that declare one operation | the meaning of a deployment, which is none, so no statement is published of it |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to carry it |
@@ -170,9 +170,13 @@ unit. A change before that release, and one that says the same in other words, t
 in the record under the same version, and moves the digests of the instances that use the unit.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
-declarations of `Quod` and of `Demonstrandum` that give code its meaning and a published statement
-its content. Those that the meaning of a unit in the library's catalogue goes through are among
-them, such as the name under which a class of its queries is counted. The command
+declarations of `Quod` and of `Demonstrandum` that give code its meaning, a hash its answers and a
+published statement its content. Those that the meaning of a unit in the library's catalogue goes
+through are among them, such as the name under which a class of its queries is counted. So are the
+bytes at which an operation asks a hash and the function that each name of a hash stands for
+(`Demonstrandum.HashRule.answer`), which no statement goes through, since it asks a random function.
+What the number does not hold is that a program outside Lean does the same: the cases of the
+[native side](#the-native-side) compare the two. The command
 `#language_recorded` in `QuodSchemesTests.Axioms` reports the number with a digest of them. Where a
 change of one gives a program or a statement another meaning, the number takes the next value, and
 the digests of all instances move. Where it says the same in other words, only the digest in the
@@ -441,14 +445,34 @@ answered by that hash at one sequence of bytes: the frame of a tag; the static n
 of the operation; the number of bytes of its reply; and the frame of the format of each argument,
 where the frame of some bytes is their number and then the bytes. The tag is the key of the use,
 the name of the unit and its version, the arguments of the use, and the key of the operation, as
-the data of the deployment has them (`Quod.Datum.UnitUse`). Each part ends where its own bytes
-say, so two operations that differ in one of these are asked at two inputs. Whether an operation
-has an input is decided at the types that it is asked at: where an argument may hold a handle, or
-the reply is not bytes, it has none and is refused.
-One hash is known by a name, `sha2-256.mgf1`: SHA-256 of the input and a counter of four bytes,
-for each 32 bytes of the reply. In Lean the rule stands with the cases
-(`QuodSchemesTests.Support.RunCases`). A statement asks a random function instead, and that a hash
-at these inputs is as good as one is assumed and not proved.
+the data of the deployment has them (`Quod.Datum.UnitUse`). Whether an operation has an input is
+decided at the types that it is asked at: where an argument may hold a handle, or the reply is not
+bytes, it has none and is refused.
+
+In Lean the rule is `Demonstrandum.HashRule.input`. Each part of an input ends where its own bytes
+say, so no input begins another (`Demonstrandum.HashRule.eq_of_prefix`): where the input of an
+operation is the beginning of the input of another, the two are one operation of one use. This holds
+of all operations of a deployment at once, wherever the format of each argument tells its values
+apart. A hash that takes its input from the front, as SHA-256 does, would otherwise let the reply at
+one input tell of the reply at a longer one.
+
+The items of a reply are the bytes that the hash gives, in order (`Demonstrandum.HashRule.reply`).
+The strings that are as long as the input says give a value, no others do, and each value is given
+by one of them (`Demonstrandum.HashRule.exists_reply_iff`, `Demonstrandum.HashRule.reply_from_one`).
+So a hash that gives each string as often as each other one gives each value as often as each other
+one.
+
+One hash is known by a name, `sha2-256.mgf1`: MGF1 of RFC 8017 with SHA-256, which is the SHA-256 of
+the input and a counter of four bytes for each 32 bytes of the reply. The function of a name is
+`Demonstrandum.HashRule.named` in Lean and `HASHES` in `tool/src/hash.rs`. A name that is not known
+answers nothing: there is no case of it, and `erat` refuses it. What a use answers to an operation
+of its unit, from the input to the value, is `Demonstrandum.HashRule.answer`, and the cases are
+written with it. That the function in Rust is the one in Lean is not proved: the cases compare the
+two at each hash that they ask. A statement asks a random function instead, and that a hash at these
+inputs is as good as one is assumed and not proved.
+
+A hash whose input is elements of a field, and no bytes, has no name here. How an operation becomes
+such an input would be another rule beside this one, with laws of its own.
 
 **The samples of a prover** (`tool/src/sample.rs`) are drawn from random bytes that the caller gives
 (`Random`), such as those of the operating system (`System`). A natural below a bound is drawn from
@@ -512,10 +536,10 @@ new one: whoever writes it there reads whether the functions still have the mean
 `tree` and `arithmetic` have none, since Lean's library has no record of these units, and an
 instance that uses one is not served.
 
-The digest of an instance fixes its record. It does not fix what is known here by a number or a name
-of the record: the meaning of code by the number of the language, the formats of values by theirs,
-and the function of a hash by its name. Nor does it fix the rule by which an operation becomes the
-input of a hash, which nothing in a record names.
+The digest of an instance fixes its record. What a record names by a number is known here and is not
+in it. The number of the language stands for the meaning of code, for the rule by which an operation
+becomes the input of a hash and for the function of each name of a hash, and the number of the
+formats for the format of values. An instance with another number is refused.
 
 `show` says what the record of an instance has, the type of a claim, and the theorems that the
 release names for the instance. Of a type it tells the first 64 types inside it, and of a type of

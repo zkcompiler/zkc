@@ -95,6 +95,16 @@ def asked : List (Runs hashes) :=
     ⟨s!"hash.any.{name}", asking words unbounded [] [type], [([], [value])]⟩) ++
   [⟨"hash.raised", asking words raised [255] [], [([], [bytes [1, 2, 3]])]⟩]
 
+/-- The same uses, each with a name that no function has. -/
+def nameless : Deployed :=
+  { hashesUse with uses := hashesUse.uses.map fun (use, declared) =>
+      ({ use with implementations := [.named key% "sha2-256"] }, declared) }
+
+-- A case holds what a hash answers. Where the name of a use is not known there is no case: no value
+-- that a number chooses stands in the place of the answer.
+#guard asked.all fun runs =>
+  (Runs.lines hashes hashesUse runs).isOk && !(Runs.lines hashes nameless runs).isOk
+
 /-! ## The line's unit -/
 
 /-- The line's unit at a width and a capacity, where its vocabulary passes its check. -/

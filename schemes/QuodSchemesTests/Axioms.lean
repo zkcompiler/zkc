@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Statement.Rule.Answer
 import DemonstrandumTests.Support.RestsOn
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
@@ -97,18 +98,20 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [p
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.RepeatedRound.Published
 
-/-! The number of the language with a digest of what gives code its meaning and a published
-statement its content: every declaration of the language and of the semantics that the two published
-forms and the units of the catalogue are stated over. Where a change gives a program or a statement
-another meaning, `Quod.Datum.languageVersion` takes the next value. Where it says the same in other
-words, the digest alone moves here. -/
+/-! The number of the language with a digest of what gives code its meaning, a hash its answers and
+a published statement its content: every declaration of the language and of the semantics that the
+two published forms, the units of the catalogue and the answer of a hash
+(`Demonstrandum.HashRule.answer`) are stated over. Where a change gives a program or a statement
+another meaning, or a hash another answer, `Quod.Datum.languageVersion` takes the next value. Where
+it says the same in other words, the digest alone moves here. -/
 
 /--
-info: language 0: 0xcf9e26d95f9485a1d61e4d50f463b2084e5a1573cb832ee69442bafe206b8dd6,
-over 2433 declarations
+info: language 0: 0xe5e44c0333fc1fb0b2d49582726ff4751568fc04cba8ae5ff5e7b39f03dcf00a,
+over 2470 declarations
 -/
 #guard_msgs (whitespace := lax) in
-#language_recorded Demonstrandum.Sound Demonstrandum.Complete QuodLibrary.catalogue
+#language_recorded Demonstrandum.Sound Demonstrandum.Complete Demonstrandum.HashRule.answer
+  QuodLibrary.catalogue
 
 /-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
 of steps, and are the scheme's own, rests on no hole. -/

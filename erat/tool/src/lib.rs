@@ -2,8 +2,8 @@
 //!
 //! A [`Deployment`] says which units a program takes its functions and its hashes from, and which
 //! hash function computes the operations of each. It makes the bytes that a hash is asked at from
-//! an operation by one rule (`rule`), which is the one of the cases that Lean writes
-//! (`QuodSchemesTests.Support.RunCases`).
+//! an operation by one rule (`rule`). What a use answers to an operation of its unit is what Lean
+//! says that it answers (`Demonstrandum.HashRule.answer`).
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
