@@ -103,11 +103,12 @@ a published statement its content: every declaration of the language and of the 
 two published forms, the units of the catalogue and the answer of a hash
 (`Demonstrandum.HashRule.answer`) are stated over. Where a change gives a program or a statement
 another meaning, or a hash another answer, `Quod.Datum.languageVersion` takes the next value. Where
-it says the same in other words, the digest alone moves here. -/
+it says the same in other words, the digest alone moves here. So it does before the first release
+where every published statement says of its instance what it said. -/
 
 /--
-info: language 0: 0xdc270adbb7b3d18f295bc4a969d80e44e4d1652e6596f8a88a3a16d198ffd93f,
-over 2470 declarations
+info: language 0: 0x1e9fe598478f61188f1ee4646afc1b09224907fa53c5b52e8127706b275e5beb,
+over 2471 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Demonstrandum.HashRule.answer

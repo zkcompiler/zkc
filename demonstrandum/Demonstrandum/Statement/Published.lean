@@ -18,10 +18,11 @@ is in it.
 
 - its language is the one that has a meaning here; its deployment is closed at the catalogue, so
   each pin is that of a unit of the catalogue, and each use stands where its unit has its part; each
-  function that its deployment names is known (`HashRule.known`), so what a run asks of a hash has
-  one answer (`HashRule.answer`); and its deployment carries its verifier (`Instance.wellFormed`). A
-  deployment over a transcript or a channel is refused: the verifiers there drop the tag of a run,
-  so a proof is bound to nothing that the tag says;
+  use names one function at most, and one that is known (`HashRule.known`); and its deployment
+  carries its verifier (`Instance.wellFormed`). A deployment over a transcript or a channel is
+  refused: the verifiers there drop the tag of a run, so a proof is bound to nothing that the tag
+  says. That a known function gives as many bytes as a verifier asks for is not asked: the answer to
+  an operation (`HashRule.answer`) is none where its reply has more than 2^37;
 - the catalogue gives the deployment a model (`meant`). This does not follow from the closing, nor
   the closing from it: two services that answer one operation close and make no model, and a model
   does not say in which part of the deployment a use stands. So a statement asks for both;

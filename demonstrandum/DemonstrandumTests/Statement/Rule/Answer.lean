@@ -7,8 +7,8 @@ import DemonstrandumTests.Statement.Rule
 What the hash of a use answers (`Demonstrandum.HashRule.answer`), at the vocabulary of two hashes:
 the bytes of the named function and the value of a line's hash, each against bytes that another
 implementation of SHA-256 gives, and that the hash of each line has an answer. A use that names no
-function that is known, or two, has none. The names of a deployment are known where each name of
-each of its uses is. The kernel computes each of them.
+function that is known, or two, has none. The names of a deployment are known where each of its uses
+names one function at most, and one that is known. The kernel computes each of them.
 -/
 
 namespace DemonstrandumTests.Statement.Rule.Answer
@@ -57,11 +57,12 @@ def naming (transport commitment protocol : List Key) : DeploymentChoices :=
 abbrev mgf : Key := key% "sha2-256.mgf1"
 abbrev other : Key := key% "other"
 
--- Each name of each use is asked for, and a use may name nothing.
-example : ∀ choices ∈ [naming [mgf] [mgf] [mgf], naming [] [] [], naming [mgf] [] [mgf, mgf]],
+-- Each name of each use is asked for, and a use may name nothing. A use of two names is refused,
+-- also where both are known.
+example : ∀ choices ∈ [naming [mgf] [mgf] [mgf], naming [] [] [], naming [mgf] [] [mgf]],
     HashRule.known choices = true := by decide +kernel
 example : ∀ choices ∈ [naming [other] [mgf] [mgf], naming [mgf] [other] [mgf],
-    naming [mgf] [mgf] [other], naming [mgf] [mgf] [mgf, other], naming [mgf] [mgf] [other, mgf]],
+    naming [mgf] [mgf] [other], naming [mgf] [mgf] [mgf, mgf], naming [mgf, mgf] [mgf] [mgf]],
     HashRule.known choices = false := by decide +kernel
 
 /-! ## The answer -/

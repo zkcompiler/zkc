@@ -20,7 +20,9 @@ bytes. **The rule** has two parts. The input (`HashRule.input`) makes bytes from
 * the frame of the format of each argument, in order.
 
 Only an operation whose arguments are data has an input, since a handle has no format, and only one
-whose reply is bytes. The reply (`HashRule.reply`) is the value whose items are the bytes that the
+whose reply is bytes. The profile of the formats is a part of the rule: it is 0, whatever profile a
+deployment chooses for the bytes of its claims and proofs. Closing takes no other
+(`Quod.Datum.formats`). The reply (`HashRule.reply`) is the value whose items are the bytes that the
 hash gives, in order.
 
 **No input begins another** (`HashRule.eq_of_prefix`): where the input of an operation is the

@@ -262,9 +262,10 @@ elab "#meanings_recorded " catalogue:ident : command => do
 /-- Reports the number of the language (`Quod.Datum.languageVersion`) with a digest of what it
 stands for: every declaration of `Quod` and of `Demonstrandum` that is under the given ones, through
 the libraries of units too. Where the digest changes, a program or a statement about one may mean
-something else, and then the number takes the next value. Where the change says the same in other
-words, the digest alone moves. No command tells the two cases apart. A declaration under the given
-ones whose body is not seen here is refused. -/
+something else, or a hash may have another answer, and then the number takes the next value. Where
+the change says the same in other words, the digest alone moves. So it does before the first release
+where every published statement says of its instance what it said. No command tells the cases apart.
+A declaration under the given ones whose body is not seen here is refused. -/
 elab "#language_recorded " declarations:ident+ : command => do
   let environment ← getEnv
   let roots ← declarations.mapM fun declaration =>

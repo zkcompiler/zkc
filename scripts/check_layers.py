@@ -169,8 +169,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "meaning, read", "statements", "unit, data", "unit, wrapper",
         "requirement"}) | BASE,
     "unit, read": frozenset({
-        "datum", "meaning, read", "statements", "inputs of a hash", "unit, data", "unit, wrapper",
-        "unit, read", "requirement"}) | BASE,
+        "datum", "meaning, read", "statements", "unit, data", "unit, wrapper", "unit, read",
+        "requirement"}) | BASE,
     "unit": FORMAL | {"metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit"},
     "scheme, data": frozenset({"datum", "description", "unit, data", "scheme, data"}),
     "scheme, read": frozenset({
@@ -796,7 +796,6 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Statement.Deployment", False), ("QuodLibrary.Example.Datum", False)],
     "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)],
     "QuodSchemes.Other.Spec": [("QuodLibrary.Example.Spec", False)],
-    "QuodLibrary.Hashed.Spec": [("Demonstrandum.Statement.Rule", False)],
 }
 
 

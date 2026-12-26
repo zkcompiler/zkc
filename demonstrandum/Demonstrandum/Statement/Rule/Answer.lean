@@ -8,15 +8,20 @@ import Quod.Bytes.Digest.Laws
 
 A unit may leave open a function from bytes and a length to that many bytes
 (`Quod.Datum.Opened.bytes`), and a use of the unit in a deployment names the one that answers it.
-**What a name stands for** is `HashRule.named`. One name is known, `sha2-256.mgf1`: MGF1 of
-RFC 8017 with SHA-256 (`HashRule.sha256Mgf1`). Closing a deployment takes any name. What is
-published of an instance asks that each is known (`HashRule.known`).
+**What a name stands for** is `HashRule.named`. One name is known (`HashRule.functions`),
+`sha2-256.mgf1`: MGF1 of RFC 8017 with SHA-256 (`HashRule.sha256Mgf1`). Closing a deployment takes
+any name. What is published of an instance asks that each use names one function at most, and one
+that is known (`HashRule.known`).
 
 **The answer** to an operation of a use (`HashRule.answer`) is what stands in the place of an ideal
 service where a program is run: the function that the use names, at the input that the rule makes of
 the operation and at the number of bytes of its reply, and the value that those bytes are.
 **What the function gives is a value** (`HashRule.exists_answer_iff`). The kernel computes it, so
 what a hash answers to an operation is decided.
+
+There is no answer where the use names no function, two, or one that is not known; where the
+operation has no input; and where its reply has more bytes than the function gives, which for the
+one that is known are 2^37.
 
 A deployment holds the name alone. That the function behaves as the random functions of a statement
 is an assumption.
@@ -53,13 +58,19 @@ def sha256Mgf1 : ByteFunction := fun input count =>
     some (((List.range ((count + 31) / 32)).flatMap (sha256Block input)).take count)
   else none
 
-/-- **What a name of a function stands for.** -/
-def named (name : Key) : Option ByteFunction :=
-  if name = key% "sha2-256.mgf1" then some sha256Mgf1 else none
+/-- **The functions that are known**, each with its name. -/
+def functions : List (Key × ByteFunction) := [(key% "sha2-256.mgf1", sha256Mgf1)]
 
-/-- Whether every function that the uses of a deployment name is known. -/
+/-- **What a name of a function stands for**, where it is known. -/
+def named (name : Key) : Option ByteFunction := functions.lookup name
+
+/-- Whether each use of a deployment names one function at most, and one that is known. Of a use that
+names two, no rule says which of them an operation is asked of. -/
 def known (choices : DeploymentChoices) : Bool :=
-  choices.all.all fun use => use.implementations.all fun | .named name => (named name).isSome
+  choices.all.all fun use => match use.implementations with
+    | [] => true
+    | [.named name] => (named name).isSome
+    | _ => false
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
@@ -80,8 +91,10 @@ def answer (use : UnitUse) (operation : Operation I) : Option (El I.carrier oper
 theorem length_of_named {name : Key} {function : ByteFunction} (known : named name = some function)
     {input bytes : List UInt8} {count : Nat} (given : function input count = some bytes) :
     bytes.length = count := by
-  unfold named at known
-  split at known <;> cases known
+  obtain rfl : function = sha256Mgf1 := by
+    simp only [named, functions, List.lookup] at known
+    split at known <;> cases known
+    rfl
   unfold sha256Mgf1 at given
   split at given <;> cases given
   have blocks (number : Nat) : (sha256Block input number).length = 32 := length_lastBytes 32 _

@@ -1,5 +1,6 @@
-//! The rule by which an operation becomes the input of a hash, which stands here alone. It is
-//! Lean's (`Demonstrandum.HashRule.input`).
+//! The rule by which an operation becomes the input of a hash, which stands here alone. In Lean it
+//! is `Demonstrandum.HashRule.input`. That the two make the same bytes is not proved: the cases
+//! compare them at each operation that a run asks of a hash.
 //!
 //! The input is the frame of a tag, which says whose operation it is; the static naturals and
 //! types of the operation; the number of bytes of its reply; and the frame of the format of each

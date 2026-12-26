@@ -146,7 +146,7 @@ refused later:
 
 | what closing takes | who refuses it |
 | --- | --- |
-| the name of a function that nobody knows, the empty name too | what is published of an instance, which asks that each name is known (`Demonstrandum.HashRule.known`), and who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
+| the name of a function that nobody knows, the empty name too | what is published of an instance, which asks that each use names one function at most, and one that is known (`Demonstrandum.HashRule.known`), and who runs the verifier: the native interpreter has one name (`sha2-256.mgf1`) and refuses another (`erat/tool/tests/refusals.rs`) |
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
 | units that make no model together, such as two that declare one operation | the meaning of a deployment, which is none, so no statement is published of it |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to carry it |
@@ -173,16 +173,20 @@ is at version 1.
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
 declarations of `Quod` and of `Demonstrandum` that give code its meaning, a hash its answers and a
 published statement its content. Those that the meaning of a unit in the library's catalogue goes
-through are among them, such as the name under which a class of its queries is counted. So are the
-bytes at which an operation asks a hash and the function that each name of a hash stands for
-(`Demonstrandum.HashRule.answer`), which no statement goes through, since it asks a random function.
-What the number does not hold is that a program outside Lean does the same: the cases of the
-[native side](#the-native-side) compare the two. The command
-`#language_recorded` in `QuodSchemesTests.Axioms` reports the number with a digest of them. Where a
-change of one gives a program or a statement another meaning, the number takes the next value, and
-the digests of all instances move. Where it says the same in other words, only the digest in the
-audit moves. No command tells the two cases apart: whoever moves the digest says in the pull request
-which it is.
+through are among them, such as the name under which a class of its queries is counted. So is what a
+hash answers (`Demonstrandum.HashRule.answer`): the bytes at which an operation asks it, the function
+of each name, and the value that its bytes are. A statement goes through the functions, since it
+asks that each name is known. It goes neither through the bytes that are asked nor through the
+value, since its game asks a random function. What the number does not hold is that a program
+outside Lean does the same: the cases of the [native side](#the-native-side) compare the two. The
+command `#language_recorded` in `QuodSchemesTests.Axioms` reports the number with a digest of them.
+
+Where a change of one gives a program or a statement another meaning, or a hash another answer, the
+number takes the next value, and the digests of all instances move. Where it says the same in other
+words, only the digest in the audit moves. The number counts from the first release, as the version
+of a unit does: until a release names it, a change does not move it where every published statement
+says of its instance what it said. No release names it. No command tells the cases apart: whoever
+moves the digest says in the pull request which it is.
 
 Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
@@ -448,7 +452,9 @@ where the frame of some bytes is their number and then the bytes. The tag is the
 the name of the unit and its version, the arguments of the use, and the key of the operation, as
 the data of the deployment has them (`Quod.Datum.UnitUse`). Whether an operation has an input is
 decided at the types that it is asked at: where an argument may hold a handle, or the reply is not
-bytes, it has none and is refused.
+bytes, it has none and is refused. The format of an argument is that of profile 0, whatever profile
+the deployment has for the bytes of its claims and proofs: the profile is a part of the rule. Closing
+and `erat` take no other.
 
 In Lean the rule is `Demonstrandum.HashRule.input`. Each part of an input ends where its own bytes
 say, so no input begins another (`Demonstrandum.HashRule.eq_of_prefix`): where the input of an
@@ -464,8 +470,9 @@ So a hash that gives each string as often as each other one gives each value as 
 one.
 
 One hash is known by a name, `sha2-256.mgf1`: MGF1 of RFC 8017 with SHA-256, which is the SHA-256 of
-the input and a counter of four bytes for each 32 bytes of the reply. The function of a name is
-`Demonstrandum.HashRule.named` in Lean and `HASHES` in `tool/src/hash.rs`. A name that is not known
+the input and a counter of four bytes for each 32 bytes of the reply, so it gives 2^37 bytes at the
+most. The functions that are known stand with their names in `Demonstrandum.HashRule.functions` in
+Lean and in `HASHES` in `tool/src/hash.rs`, and a test compares the names. A name that is not known
 answers nothing: there is no case of it, and `erat` refuses it. What a use answers to an operation
 of its unit, from the input to the value, is `Demonstrandum.HashRule.answer`, and the cases are
 written with it. That the function in Rust is the one in Lean is not proved: the cases compare the
@@ -681,7 +688,8 @@ kind of case, with bytes in hexadecimal:
 | `read.txt` | copies of the programs with a byte changed or left out, or cut | the tree that is read, by the front of the SHA-256 of its words and of its digest, or the refusal with its reason |
 | `forms.txt` | each constructor and structure of the data and of a node, with the names of its parts | the tables of `erat-code` |
 | `runs.txt` | runs of each function of the core at the edges of its domain, of each form of the language, of forms in one another, and of packages with their handles | the end of the run with its result, and each operation asked, with its static values and its arguments |
-| `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
+| `hashes.txt` | operations that a hash computes, at types and lengths of many shapes, types that hold a handle among them, under tags of up to 300 bytes, and the functions of the unit `transport` | the same, with the input of the hash and what it gives |
+| `names.txt` | the names of the functions of a hash that are known | the names in `HASHES` |
 | `fields.txt` | over five fields, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the fields, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with each byte changed, cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part, the number of functions that it leaves open and the digest of its meaning | the rows of `erat_run::LIBRARY` whose meaning is known |
