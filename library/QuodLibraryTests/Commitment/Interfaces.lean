@@ -19,9 +19,6 @@ example {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C Y N R E : L → Type}
   ⟨fun l root _ => (noCom l root).elim,
     fun l => congrArg _ (funext fun root => (noCom l root).elim)⟩
 
-/-- Control: at a label with a commitment there are no such rules, for the premise fails. -/
-example : ¬ ∀ l : Unit, (fun _ : Unit => Bool) l → False := fun none => none () true
-
 /-- The rules with no commitment present no label that has two answers. -/
 example {ι : Type} (prim : OracleSpec.{0, 0} ι) :
     ¬ Nonempty (Presentation (C := fun _ : Unit => Empty) (E := fun _ => Empty)

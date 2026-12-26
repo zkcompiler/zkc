@@ -157,6 +157,28 @@ example (answers : QueryImpl Family Id) :
       (loud_same (first answers) sent sentReply sent_spoken))
     (Side.Honest.none_runs (groundsOf_only J [use]) unserved _ _ _)
 
+/-- Programs that speak: COMMIT sends a Boolean, and then is the commit that the code gives. -/
+noncomputable def speaking : Programs J (groundsOf [use]) :=
+  ⟨fun label payload => perform sent >>= fun _ => (programsOf J setups).commit label payload,
+    (programsOf J setups).present⟩
+
+-- Programs that first speak run the prover's side too, at functions that answer them.
+example (answers : QueryImpl Family Id) :
+    honest.Runs speaking (loud (first answers) sent sentReply) answers := by
+  have quietly : honest.Runs (programsOf J setups) (loud (first answers) sent sentReply) answers :=
+    Side.Honest.Runs.cons Mine treeHash [] answers
+      (serves.runs holds treeHash.counted setups apart inside (first answers)
+        (loud_same (first answers) sent sentReply sent_spoken))
+      (Side.Honest.none_runs (groundsOf_only J [use]) unserved _ _ _)
+  refine ⟨fun label payload => ?_, quietly.present⟩
+  refine Eq.trans ?_ (quietly.commit label payload)
+  change simulateQ _ (perform sent >>= fun _ => _) = _
+  rw [simulateQ_bind, simulateQ_perform]
+  have answered : loud (first answers) sent sentReply sent = some sentReply := by simp [loud]
+  change (loud (first answers) sent sentReply sent).bind _ = _
+  rw [answered]
+  rfl
+
 -- Control: programs that exit run no prover's side: at a served label COMMIT gives nothing.
 example (answers : QueryImpl Family Id) (payload : SentOf J (groundsOf [use]) (at_ 1 1).val) :
     ¬ honest.Runs
