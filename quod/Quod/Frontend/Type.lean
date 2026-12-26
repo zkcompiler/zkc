@@ -139,7 +139,8 @@ structure Environment where
   protocols : List ProtocolDefinition := []
   relations : List Relation := []
   schemes : List SchemeDefinition := []
-  /-- The records of the units that a deployment can use. -/
+  /-- The records of units, which say the operators of the units in use and what a deployment can
+  use. -/
   records : List UnitRecord := []
   /-- What the units in use give the operators to stand for. -/
   meanings : List Meaning := []

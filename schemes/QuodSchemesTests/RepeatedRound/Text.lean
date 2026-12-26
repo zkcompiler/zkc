@@ -1,10 +1,8 @@
 module
 
 public import QuodTests.Support.PrintedText
-meta import QuodLibrary.Catalogue.Datum
 meta import QuodSchemes.RepeatedRound.Datum
 meta import QuodSchemesTests.Support.Units
-import QuodLibrary.Catalogue.Datum
 import QuodSchemes.RepeatedRound.Datum
 import QuodSchemesTests.Support.Units
 
@@ -24,13 +22,13 @@ namespace QuodSchemesTests.RepeatedRound.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.RepeatedRound
 
-file_gives_data "../../QuodSchemes/RepeatedRound/repeated_round.quod" textUnits QuodLibrary.records
+file_gives_data "../../QuodSchemes/RepeatedRound/repeated_round.quod" textUnits textRecords
   QuodSchemes.RepeatedRound
 
-/-- What a text gives, read beside the units of the texts and the records of the library, seen
-through a function. -/
+/-- What a text gives, read beside the units and the records of the texts, seen through a
+function. -/
 def seen {α : Type} (read : Module → α) (text : List Nat) : Option α :=
-  valueOf read (elaborateWith textUnits text QuodLibrary.records)
+  valueOf read (elaborateWith textUnits text textRecords)
 
 /-- The naturals at which the scheme is stated: the count of rounds and the top value, in this
 order. -/
@@ -106,7 +104,7 @@ the transport. -/
 local macro "beside% " line:str : term => do
   let last := "        line = transport 1 (slot = 1, hash = \"sha2-256.mgf1\")\n"
   `(elaborateWith textUnits (changed% $(Lean.quote last) $(Lean.quote (last ++ line.getString)))
-    QuodLibrary.records)
+    textRecords)
 
 /-- **A text names the numbers of a unit as its record does**, in the record's order: of a field the
 modulus and the bytes of an element. -/

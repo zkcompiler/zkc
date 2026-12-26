@@ -1,6 +1,7 @@
 module
 
 public import Quod.Frontend.File
+public import QuodLibrary.Catalogue.Datum
 public import QuodLibrary.Hash.Datum
 public import QuodSchemesTests.Support.Units
 import QuodSchemes.EqualRatio.Datum
@@ -21,7 +22,7 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.EqualRatio
 
 @[expose] public section
 
-def units : List TextUnit := [arithmetic, ⟨QuodLibrary.Hash.declarations, []⟩]
+def units : List UnitData := [QuodLibrary.Arithmetic.declarations, QuodLibrary.Hash.declarations]
 
 /-- The text before the protocol. -/
 abbrev before : List Nat := characters% "module equal_ratio
@@ -75,31 +76,34 @@ abbrev text : List Nat := before ++ after
 end
 
 /-- The units in use declare the vocabulary of the scheme. -/
-example : valueOf (·.vocabulary) (elaborateWith units text) = some vocabulary := by kernel_rfl
+example : valueOf (·.vocabulary) (elaborateWith units text QuodLibrary.records) =
+    some vocabulary := by
+  kernel_rfl
 
 /-- **The text gives the written protocol**, linked with its checks. -/
-example : valueOf (·.protocols.map (·.linked)) (elaborateWith units text) =
+example : valueOf (·.protocols.map (·.linked)) (elaborateWith units text QuodLibrary.records) =
     some [some stage] := by
   kernel_rfl
 
-example : valueOf (·.definitions.map (·.code)) (elaborateWith units text) =
+example : valueOf (·.definitions.map (·.code)) (elaborateWith units text QuodLibrary.records) =
     some [some check, some checkProof] := by
   kernel_rfl
 
 example : valueOf (·.relations.map fun made => (made.protocol, made.definition.linked))
-      (elaborateWith units text) =
+      (elaborateWith units text QuodLibrary.records) =
     some [(key% "EqualRatio", some linkedRelation)] := by
   kernel_rfl
 
 /-- A response that takes the challenge away from the nonce is refused: no unit in use gives the
 field a difference. -/
-example : refusedIn (elaborateWith units) .type .operator (characters% "use arithmetic 1
+example : refusedIn (elaborateWith units · QuodLibrary.records) .type .operator
+    (characters% "use arithmetic 1
 
 def response(k: field, c: field, x: field) -> field: k ¶- c * x
 ") = true := by
   kernel_rfl
 
-example : gives units [description] text = some true := by kernel_rfl
+example : gives units [description] text QuodLibrary.records = some true := by kernel_rfl
 
 /-- With the challenge and the witness of the response in the other order, the text gives another
 protocol. -/
@@ -114,7 +118,7 @@ pub protocol EqualRatio roles(P, public V)(claim: Claim @(P, V), x: field @P):
         c <- ask challenge(claim, commitment)
     proof <- send (commitment, k + x * c) to V
     guard @V check_proof(claim, proof)
-") = some false := by
+") QuodLibrary.records = some false := by
   kernel_rfl
 
 end QuodSchemesTests.EqualRatio.Text

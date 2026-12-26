@@ -32,7 +32,7 @@ def beside (made : Module) (space : Lean.Name) (file : String) (digest : Nat) : 
 
 /-- The source of the module of a text's data, from the bytes of the file, or why there is none. The
 text is read beside these units and these records of units. -/
-def printed (units : List TextUnit) (records : List UnitRecord) (space : Lean.Name) (file : String)
+def printed (units : List UnitData) (records : List UnitRecord) (space : Lean.Name) (file : String)
     (bytes : ByteArray) : Except String String := do
   let some text := String.fromUTF8? bytes | throw s!"{file}: these bytes are no text in UTF-8"
   match elaborateWith units (text.toList.map (·.toNat)) records with
@@ -42,7 +42,7 @@ def printed (units : List TextUnit) (records : List UnitRecord) (space : Lean.Na
 /-- **Read each text below a folder and write the module of its data beside it.** The folder is that
 of the modules below `root`, so the place of a text says the namespace of its data. A folder with
 two texts is refused, since both have one module. -/
-def writeAll (units : List TextUnit) (records : List UnitRecord) (root : Lean.Name)
+def writeAll (units : List UnitData) (records : List UnitRecord) (root : Lean.Name)
     (folder : System.FilePath) : IO Unit := do
   let texts := (← folder.walkDir).filter (·.extension == some "quod")
   for path in texts do

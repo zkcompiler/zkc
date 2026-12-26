@@ -8,7 +8,8 @@ import QuodTests.Support.SourceText
 # Tests of the units that a text uses
 
 The vocabulary of a text is what its units declare, in one order. An operator is applied as the
-function that it stands for is. Then each rule on units has a text or a unit that breaks it.
+function that it stands for is, and the record of a unit says which one it is. Then each rule on
+units has a text or a unit that breaks it.
 -/
 
 namespace QuodTests.Frontend.Units
@@ -34,54 +35,66 @@ def scale : FunctionDecl := function key% "group.scale" [field, group] group
 def order : OperationDecl := ⟨.declared key% "group.hash", ⟨0, []⟩, [group], field⟩
 
 /-- A field with its sum and its product. -/
-def arithmetic : TextUnit where
-  declarations := ⟨⟨key% "arithmetic", 1⟩, fields, fields⟩
-  operators := [(.plus, key% "field.add"), (.times, key% "field.mul")]
+def arithmetic : UnitData := ⟨⟨key% "arithmetic", 1⟩, fields, fields⟩
 
 /-- A group over the field, whose declarations hold the field too. -/
-def groups : TextUnit where
-  declarations := ⟨⟨key% "group", 2⟩,
-    ⟨[⟨key% "field", true⟩, ⟨key% "group", false⟩], [scale], [order], []⟩,
-    ⟨[⟨key% "group", false⟩], [scale], [order], []⟩⟩
-  operators := [(.times, key% "group.scale")]
+def groups : UnitData := ⟨⟨key% "group", 2⟩,
+  ⟨[⟨key% "field", true⟩, ⟨key% "group", false⟩], [scale], [order], []⟩,
+  ⟨[⟨key% "group", false⟩], [scale], [order], []⟩⟩
 
-/-- A unit of this name with one function, which stands for these operators. -/
-def single (name : Key) (declaration : FunctionDecl) (operators : List (Operator × Key)) :
-    TextUnit where
-  declarations := ⟨⟨name, 1⟩, { fields with functions := [declaration] },
+/-- A unit of this name with one function. -/
+def single (name : Key) (declaration : FunctionDecl) : UnitData :=
+  ⟨⟨name, 1⟩, { fields with functions := [declaration] },
     { fields with functions := [declaration] }⟩
-  operators := operators
 
-def units : List TextUnit := [arithmetic, groups,
+/-- The record of a unit with these operators. -/
+def record (unit : UnitData) (operators : List (UnitOperator × Key)) : UnitRecord where
+  name := unit.name
+  part := .protocol
+  opens := []
+  settings := []
+  operators := operators
+  classes := []
+  declares := fun _ _ _ => some unit
+  meaning := 0
+
+/-- The units of these tests, each with the operators that its record says. -/
+def entries : List (UnitData × List (UnitOperator × Key)) := [
+  (arithmetic, [(.plus, key% "field.add"), (.times, key% "field.mul")]),
+  (groups, [(.times, key% "group.scale")]),
   -- A product of the field with another result, under the same name.
-  single key% "other" (function key% "field.mul" [field, field] .bool) [],
+  (single key% "other" (function key% "field.mul" [field, field] .bool), []),
   -- Another function for the product of two values of the field.
-  single key% "second" (function key% "field.div" [field, field] field)
-    [(.times, key% "field.div")],
+  (single key% "second" (function key% "field.div" [field, field] field),
+    [(.times, key% "field.div")]),
   -- The same function for the product as the arithmetic.
-  single key% "again" (function key% "field.mul" [field, field] field)
-    [(.times, key% "field.mul")],
-  single key% "unary" (function key% "field.neg" [field] field) [(.minus, key% "field.neg")],
-  single key% "equality" (function key% "field.eq" [field, field] .bool)
-    [(.equal, key% "field.eq")],
+  (single key% "again" (function key% "field.mul" [field, field] field),
+    [(.times, key% "field.mul")]),
+  (single key% "unary" (function key% "field.neg" [field] field), [(.minus, key% "field.neg")]),
   -- An operator for a function that another unit declares and this one does not.
-  { groups with
-    declarations := { groups.declarations with name := ⟨key% "borrowed", 1⟩ }
-    operators := [(.plus, key% "field.add")] },
+  ({ groups with name := ⟨key% "borrowed", 1⟩ }, [(.plus, key% "field.add")]),
   -- An operator for a function that the unit declares and does not own.
-  ⟨⟨⟨key% "lent", 1⟩, fields, { fields with functions := [] }⟩, [(.plus, key% "field.add")]⟩,
+  (⟨⟨key% "lent", 1⟩, fields, { fields with functions := [] }⟩, [(.plus, key% "field.add")]),
   -- An operator for a function with a static argument.
-  single key% "powers" ⟨key% "field.pow", ⟨1, []⟩, [field, field], field, false, false⟩
-    [(.power, key% "field.pow")],
+  (single key% "powers" ⟨key% "field.pow", ⟨1, []⟩, [field, field], field, false, false⟩,
+    [(.power, key% "field.pow")]),
   -- An operator for a function that may decline.
-  single key% "guarded" ⟨key% "field.less", ⟨0, []⟩, [field, field], field, true, false⟩
-    [(.minus, key% "field.less")],
+  (single key% "guarded" ⟨key% "field.less", ⟨0, []⟩, [field, field], field, true, false⟩,
+    [(.minus, key% "field.less")]),
   -- One operator for two functions on the same types.
-  { arithmetic with
-    declarations := { arithmetic.declarations with name := ⟨key% "torn", 1⟩ }
-    operators := [(.times, key% "field.mul"), (.times, key% "field.add")] },
+  ({ arithmetic with name := ⟨key% "torn", 1⟩ },
+    [(.times, key% "field.mul"), (.times, key% "field.add")]),
   -- A function on a type that no unit in use declares.
-  ⟨⟨⟨key% "open", 1⟩, ⟨[], [scale], [], []⟩, ⟨[], [scale], [], []⟩⟩, []⟩]
+  (⟨⟨key% "open", 1⟩, ⟨[], [scale], [], []⟩, ⟨[], [scale], [], []⟩⟩, [])]
+
+/-- What the units declare. -/
+def units : List UnitData := entries.map (·.1)
+
+/-- The records of the units. -/
+def records : List UnitRecord := entries.map fun (unit, operators) => record unit operators
+
+/-- The reading of a text beside the units and their records. -/
+def reading (text : List Nat) : Except Refusal Module := elaborateWith units text records
 
 end
 
@@ -94,28 +107,27 @@ def whole : Vocabulary where
   operations := [order]
   kinds := []
 
-example : valueOf (·.vocabulary) (elaborateWith units (characters% "module m
+example : valueOf (·.vocabulary) (reading (characters% "module m
 use arithmetic 1
 use group 2
 ")) = some whole := by kernel_rfl
 
-example : valueOf (·.vocabulary) (elaborateWith units (characters% "module m
+example : valueOf (·.vocabulary) (reading (characters% "module m
 use group 2
 use arithmetic 1
 ")) = some whole := by kernel_rfl
 
 example : valueOf (fun made => (made.uses, made.vocabulary))
-    (elaborateWith units (characters% "module m
+    (reading (characters% "module m
 use arithmetic 1
 use again 1
 ")) = some ([⟨key% "arithmetic", 1⟩, ⟨key% "again", 1⟩], fields) := by kernel_rfl
 
-example : valueOf (fun made => (made.uses, made.vocabulary)) (elaborateWith units
-    (characters% "module m
+example : valueOf (fun made => (made.uses, made.vocabulary)) (reading (characters% "module m
 ")) = some ([], ⟨[], [], [], []⟩) := by kernel_rfl
 
 /-- What two units declare together passes the check, in a text that declares nothing by itself. -/
-example {made : Module} (accepted : elaborateWith units (characters% "module m
+example {made : Module} (accepted : reading (characters% "module m
 use arithmetic 1
 use group 2
 ") = .ok made) : made.vocabulary.check = .ok () :=
@@ -131,7 +143,7 @@ def f(x: T) -> T = given")) = some false := by kernel_rfl
 /-- `checked_of_elaborateWith` read at one text: a relation in hand that the text gives passes the
 check of code in hand. -/
 theorem checked_in_hand {text : List Nat} {made : Module} {relation : Relation} {code : Resolved}
-    (accepted : elaborateWith units text = .ok made) (found : relation ∈ made.relations)
+    (accepted : reading text = .ok made) (found : relation ∈ made.relations)
     (linked : relation.definition.linked = some code) : code.checked made.vocabulary = true :=
   (((checked_of_elaborateWith accepted).relations relation found).linked code linked).checked
 
@@ -140,7 +152,7 @@ theorem checked_in_hand {text : List Nat} {made : Module} {relation : Relation} 
 /-- The bodies of a text that uses the field and the group. -/
 def bodies (text : List Nat) : Option (List (Option Body)) :=
   valueOf (·.definitions.map fun made => made.code.map (·.body))
-    (elaborateWith units ((characters% "module m
+    (reading ((characters% "module m
 use arithmetic 1
 use group 2
 ") ++ text))
@@ -161,10 +173,31 @@ example : bodies (characters% "def f(x: field, y: field, g: group) -> group:
 
 /-- Whether a module with these lines is refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborateWith units) stage rule marked
+  refusedIn reading stage rule marked
 
 example : refused .type .operator (characters% "use group 2
 def f(x: field, g: group) -> group: g ¶* x") := by kernel_rfl
+
+-- The operators are those of the record of the unit, and a unit without a record has none.
+example : bodies (characters% "def f(x: field, y: field) -> field: x * y") =
+    some [some (.mk [.compute field (.function key% "field.mul" ⟨[], []⟩ [1, 0])] 0)] := by
+  kernel_rfl
+
+example : valueOf (·.definitions.map fun made => made.code.map (·.body))
+    (elaborateWith [arithmetic] (characters% "module m
+use arithmetic 1
+def f(x: field, y: field) -> field: x * y") [record arithmetic [(.times, key% "field.add")]]) =
+    some [some (.mk [.compute field (.function key% "field.add" ⟨[], []⟩ [1, 0])] 0)] := by
+  kernel_rfl
+
+example : refusedIn (elaborateWith units) .type .operator (characters% "use arithmetic 1
+def f(x: field, y: field) -> field: x ¶* y") := by kernel_rfl
+
+-- The record of another version says nothing of the unit.
+example : refusedIn (elaborateWith [arithmetic] ·
+      [record { arithmetic with name := ⟨key% "arithmetic", 2⟩ } [(.times, key% "field.mul")]])
+    .type .operator (characters% "use arithmetic 1
+def f(x: field, y: field) -> field: x ¶* y") := by kernel_rfl
 
 -- A unit that another one depends on gives its operators where the text uses it itself.
 example : refused .type .operator (characters% "use group 2
@@ -175,7 +208,7 @@ def f(x: field, y: field) -> field: x ¶^ y") := by kernel_rfl
 
 -- An operator stands for a function that may decline as the name of the function does.
 example : valueOf (·.definitions.map fun made => made.code.map (·.body))
-    (elaborateWith units (characters% "module m
+    (reading (characters% "module m
 use guarded 1
 def f(x: field, y: field) -> field: x - y
 def g(x: field, y: field) -> field: field::less(x, y)")) =
@@ -185,7 +218,7 @@ def g(x: field, y: field) -> field: field::less(x, y)")) =
 /-- What an operator stands for is declared, on two values of the types that the operator takes, and
 no other function is meant by the operator at these types (`sound_of_usingAll`). -/
 example {uses : List UseItem} {made : Environment} {meaning : Meaning}
-    (accepted : Environment.usingAll units { vocabulary := .none } uses = .ok made)
+    (accepted : Environment.usingAll units { vocabulary := .none, records } uses = .ok made)
     (there : meaning ∈ made.meanings) :
     (∃ declaration, made.vocabulary.function? meaning.function = some declaration ∧
       declaration.parameters = [meaning.left, meaning.right]) ∧
@@ -196,15 +229,17 @@ example {uses : List UseItem} {made : Environment} {meaning : Meaning}
   ⟨⟨declaration, found, parameters⟩, fun other member operator left right =>
     congrArg Meaning.function (sound.each other member meaning there operator left right)⟩
 
+/-- A unit with a power of two values. -/
+def power : UnitData := single key% "power" (function key% "field.pow" [field, field] field)
+
 -- `^` of two values is the function that a unit gives, and of two sizes a size.
 example : valueOf (·.definitions.map fun made => made.code.map fun code =>
-      (code.signature.parameters, code.body)) (elaborateWith [
-    single key% "powers" (function key% "field.pow" [field, field] field)
-      [(.power, key% "field.pow")]] (characters% "module m
-use powers 1
+      (code.signature.parameters, code.body)) (elaborateWith [power] (characters% "module m
+use power 1
 
 def f<k: nat>(x: field, y: field, xs: [bool; 2 ^ k]) -> field: x ^ y ^ x
-")) = some [some ([field, field, .sequence .bool (Size.two (.parameter 0))], .mk [
+") [record power [(.power, key% "field.pow")]]) =
+    some [some ([field, field, .sequence .bool (Size.two (.parameter 0))], .mk [
       .compute field (.function key% "field.pow" ⟨[], []⟩ [1, 2]),
       .compute field (.function key% "field.pow" ⟨[], []⟩ [3, 0])] 0)] := by kernel_rfl
 
@@ -218,8 +253,7 @@ example : refused .tree .twice (characters% "use arithmetic 1
 use ¶arithmetic 1") := by kernel_rfl
 
 /-- The group under the name of the arithmetic, at another version. -/
-def newer : TextUnit :=
-  { groups with declarations := { groups.declarations with name := ⟨key% "arithmetic", 2⟩ } }
+def newer : UnitData := { groups with name := ⟨key% "arithmetic", 2⟩ }
 
 -- Where a unit is given at two versions a text uses one of them.
 example : refusedIn (elaborateWith [arithmetic, newer]) .tree .twice
@@ -257,7 +291,7 @@ example : refused .name (.twoDeclarations key% "field.mul") (characters% "use ar
 use ¶other 1") := by kernel_rfl
 
 /-- A unit of this name that declares these alone. -/
-def declaring (name : Key) (declared : Vocabulary) : TextUnit := ⟨⟨⟨name, 1⟩, declared, declared⟩, []⟩
+def declaring (name : Key) (declared : Vocabulary) : UnitData := ⟨⟨name, 1⟩, declared, declared⟩
 
 /-- Whether the second of two units is refused, for what the two declare in two ways. -/
 def clash (key : Key) (first second : Vocabulary) : Bool :=
@@ -312,9 +346,6 @@ example : refused .name (.twoMeanings key% "field.add") (characters% "use ¶torn
 example : refused .name (.operatorOf key% "field.neg") (characters% "use ¶unary 1") := by
   kernel_rfl
 
-example : refused .name (.operatorOf key% "field.eq") (characters% "use ¶equality 1") := by
-  kernel_rfl
-
 example : refused .name (.operatorOf key% "field.pow") (characters% "use ¶powers 1") := by
   kernel_rfl
 
@@ -337,7 +368,7 @@ use ¶open 1") := by kernel_rfl
 
 /-- Whether a unit that declares and owns these is refused, for what it owns under a key. -/
 def strays (declared owned : Vocabulary) (key : Key := key% "a") : Bool :=
-  refusedIn (elaborateWith [⟨⟨⟨key% "one", 1⟩, declared, owned⟩, []⟩]) .name (.owned key)
+  refusedIn (elaborateWith [⟨⟨key% "one", 1⟩, declared, owned⟩]) .name (.owned key)
     (characters% "use ¶one 1")
 
 -- What a unit owns it declares, and alike: a type, a function, an operation and a kind.
@@ -365,17 +396,30 @@ example : refusedIn (elaborateWith [arithmetic, groups, arithmetic]) .name .twoU
     (characters% "use group 2
 use ¶arithmetic 1") := by kernel_rfl
 
-example : refusedIn (elaborateWith [arithmetic, { arithmetic with operators := [] }]) .name
+example : refusedIn (elaborateWith [arithmetic, { arithmetic with owned := .none }]) .name
     .twoUnits (characters% "use ¶arithmetic 1") := by kernel_rfl
+
+-- So are two records, one record twice or two that differ. Two of a unit that is not in use are no
+-- reason to refuse a text.
+example : refusedIn (elaborateWith units · (records ++ records)) .name .twoUnits
+    (characters% "use ¶arithmetic 1") := by kernel_rfl
+
+example : refusedIn (elaborateWith units · (record arithmetic [] :: records)) .name .twoUnits
+    (characters% "use group 2
+use ¶arithmetic 1") := by kernel_rfl
+
+example : valueOf (·.uses) (elaborateWith units (characters% "module m
+use group 2
+") (record arithmetic [] :: records)) = some [⟨key% "group", 2⟩] := by kernel_rfl
 
 example : valueOf (fun made => (made.uses, made.vocabulary)) (elaborateWith [arithmetic, newer]
     (characters% "module m
 use arithmetic 2
-")) = some ([⟨key% "arithmetic", 2⟩], groups.declarations.fragment) := by kernel_rfl
+")) = some ([⟨key% "arithmetic", 2⟩], groups.fragment) := by kernel_rfl
 
 -- What a unit declares and does not own is there for the text, whether its owner is in use or not.
 example : valueOf (·.definitions.map (·.signature.parameters))
-    (elaborateWith units (characters% "module m
+    (reading (characters% "module m
 use group 2
 
 def f(x: field) -> field: x

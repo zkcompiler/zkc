@@ -33,10 +33,11 @@ open Quod.Datum Quod.Frontend
 
 public meta section
 
-/-- What a list of tokens gives, at a vocabulary, beside the units of the tests of units and the
-records of the tests of schemes. -/
+/-- What a list of tokens gives, at a vocabulary, beside the units of the tests of units, with their
+records and those of the tests of schemes. -/
 def given (vocabulary : Vocabulary) (tokens : List Token) : Option Module :=
-  (treeOf tokens >>= elaborateFile vocabulary Units.units Schemes.records).toOption
+  (treeOf tokens >>=
+    elaborateFile vocabulary Units.units (Units.records ++ Schemes.records)).toOption
 
 /-- The places of the tokens without which a text gives the same, as far as `read` sees. -/
 def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabulary)

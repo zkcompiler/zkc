@@ -13,8 +13,9 @@ holds the literal says which meaning it was made for.
 
 What a version of a unit declares is a function of its use: the key of the use, the arguments that
 the deployment gives and the capacity of the deployment's blocks of coins. The arguments have
-names (`UnitRecord.settings`), in the order in which a deployment lists them. The names serve a
-text alone and are in no bytes.
+names (`UnitRecord.settings`), in the order in which a deployment lists them. A record also says
+which functions of the unit a text writes as operators (`UnitRecord.operators`). The names and the
+operators serve a text alone and are in no bytes.
 
 A digest in a record is a natural below `2 ^ 256` (`DigestNumber`): the number of its 32 bytes, the
 first byte highest. As bytes it is those 32, with no length (`Quod.Codec.Deployment`).
@@ -43,6 +44,18 @@ inductive UnitPart where
   | protocol
   deriving DecidableEq
 
+/-- An operator that a text writes between two values and that a unit gives a function. -/
+inductive UnitOperator where
+  /-- `+`. -/
+  | plus
+  /-- `-`. -/
+  | minus
+  /-- `*`. -/
+  | times
+  /-- `^`. -/
+  | power
+  deriving DecidableEq
+
 /-- **The record of a version of a unit.** -/
 structure UnitRecord where
   name : UnitName
@@ -51,6 +64,8 @@ structure UnitRecord where
   opens : List Opened
   /-- The names of the arguments of a use, in order. -/
   settings : List Key
+  /-- The operators of the unit, each with the function of the unit that it stands for. -/
+  operators : List (UnitOperator × Key) := []
   /-- The classes of queries of a player that the unit counts. A deployment counts each under the
   key of the use. -/
   classes : List Key
@@ -65,7 +80,7 @@ use, a full stop and the class, as `line.queries`. -/
 def Key.counted (use kind : Key) : Key :=
   .ofBytes ⟨use.bytes.data ++ ".".toUTF8.data ++ kind.bytes.data⟩
 
-/-- The record of a version of a unit, by its name. -/
+/-- The record of a version of a unit, by its name: the first, where two have it. -/
 def UnitRecord.find? (records : List UnitRecord) (name : UnitName) : Option UnitRecord :=
   records.find? (·.name = name)
 

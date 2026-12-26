@@ -116,7 +116,8 @@ inductive Rule where
   | inScope (key : Key)
   /-- The unit is given at these versions, in increasing order, and the text asks for another. -/
   | otherVersion (versions : List Nat)
-  /-- Two units are given under one name and version, and nothing says which is meant. -/
+  /-- Two units, or two records of a unit, are given under one name and version, and nothing says
+  which is meant. -/
   | twoUnits
   /-- Two units in use declare one type, function, operation or kind in two ways. -/
   | twoDeclarations (key : Key)
@@ -124,8 +125,8 @@ inductive Rule where
   | twoMeanings (function : Key)
   /-- What a unit owns is among what it declares, alike. -/
   | owned (key : Key)
-  /-- An operator that a unit gives is one of `+`, `-`, `*` and `^`, and it stands for a function of
-  the unit on two values, with no static argument. -/
+  /-- An operator of a unit stands for a function that the unit owns, of two values and with no
+  static argument. -/
   | operatorOf (function : Key)
   /-- An operation and the query of a kind have this name. -/
   | twoOperations
@@ -410,13 +411,13 @@ def Rule.message : Rule → String
   | .settingValue => "a number or a string is expected"
   | .depth => "the text nests too deep"
   | .unknown noun => s!"no {noun.shown} has this name here"
-  | .used => "this name is in use: a `mut` name is updated with `:=`, and another value takes \
-      another name"
+  | .used => "this name is in use: what is new here takes another name, and a `mut` name is \
+      updated with `:=`"
   | .inScope key => s!"the protocol has a static natural or a port {written key}, which is in " ++
       "scope here: this declaration and those before it have other names"
   | .otherVersion versions => "this unit is given at another version: " ++
       ", ".intercalate (versions.map toString)
-  | .twoUnits => "two units are given under this name and version"
+  | .twoUnits => "two units, or two records of a unit, are given under this name and version"
   | .twoDeclarations key => s!"a unit in use before this one declares {written key} otherwise"
   | .twoMeanings function => s!"the operator that this unit gives for {written function} has " ++
       "another meaning on the same types, from this unit or from one in use before it"

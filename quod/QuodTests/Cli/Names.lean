@@ -28,7 +28,7 @@ def low(x: field) -> field = given
 def high(x: field) -> field: low(x) + x
 "
 
-printed_text (elaborateWith Units.units characters)
+printed_text (Units.reading characters)
 
 /-- The module of what a text gives, in which `once` and `square` have the name of each other. -/
 public meta def exchanged (read : Except Refusal Module) : String :=
@@ -41,7 +41,7 @@ public meta def exchanged (read : Except Refusal Module) : String :=
           | .str `square part => .str `once part
           | name => name } } : Source).text
 
-printed_module (exchanged (elaborateWith Units.units characters))
-refuses_data (elaborateWith Units.units characters) Exchanged
+printed_module (exchanged (Units.reading characters))
+refuses_data (Units.reading characters) Exchanged
 
 end QuodTests.Cli.Names
