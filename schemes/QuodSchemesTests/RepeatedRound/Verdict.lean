@@ -19,9 +19,16 @@ named function's (`run_verdict`), at every count of rounds and every top value a
 There is such a run from the first state. One answer of another function may give another verdict
 (`other_verdict`).
 
-**After a player got other answers** to what the verifier asks of the false claim, the verifier has
-such a run on the true claim, since it asks at other bytes there. On that false claim and proof it
-has none, since the hash holds the other answers (`after_other`).
+**A player of the game can run the verifier by itself** (`exists_player`), since the verifier asks
+the hash alone. No player has the run of code that says a message on the wire (`no_player_says`).
+
+**From the state that a run with another answer leaves**, the verifier has no run on the same claim
+and proof in which each answer is the named function's (`none_again`): it asks at the same bytes,
+and the hash holds the other answer.
+
+**On another claim it may have one** (`after_other`). There is a state with other answers, which a
+player that ran the verifier on the false claim may leave, from which the verifier has such a run on
+the true claim: it asks at other bytes there, and the hash holds no answer at these.
 
 **Every claim and every proof has a verdict** (`exists_verdict`), at every count and top value: the
 library's law at this instance.
@@ -242,6 +249,20 @@ theorem same_again {count top : Nat} {claim : Bool} {proof : List UInt8}
   cases before.symm.trans after
   rfl
 
+/-- **After a run that was given an answer of another function, no run on the same claim and proof
+is given the named function's answers alone**, at every claim and from every state. -/
+theorem none_again {count top : Nat} {claim : Bool} {proof : List UInt8}
+    {first next : assembly.model.world.State}
+    {ended : Except Ending (Val assembly.model.interpretation.carrier)}
+    {log : Log assembly.model.interpretation}
+    (possible : (.ok (ended, log), next) ∈ support ((played count top claim proof).run first))
+    (other : ¬ ∀ entry ∈ log, named count top entry.1 = some entry.2) :
+    ¬ ∃ ended log last, (.ok (ended, log), last) ∈
+        support ((played count top claim proof).run next) ∧
+      ∀ entry ∈ log, named count top entry.1 = some entry.2 := by
+  rintro ⟨_, again, last, there, is⟩
+  exact other (same_again possible there ▸ is)
+
 /-- After a run on one claim and proof, the verifier has a run on another in which it is given the
 named function's answers, where it asks the hash at other bytes there. -/
 theorem run_after {count top : Nat} {claim other : Bool} {proof given : List UInt8}
@@ -262,43 +283,71 @@ theorem run_after {count top : Nat} {claim other : Bool} {proof given : List UIn
   · rw [goes] at apart
     exact absurd (List.mem_map.mpr ⟨_, inside, rfl⟩) (apart _ (List.mem_map.mpr ⟨_, among, rfl⟩))
 
-/-- A player of the game that gives how the verifier ends: it performs operations of the hash and
-samples of its own (`Model.asked`). -/
-abbrev Player : Type :=
-  OracleComp (restrict assembly.model.interpretation (within assembly.model.asked))
-    (Except Ending (Val assembly.model.interpretation.carrier))
+/-- A player of the game: it performs operations of the hash and samples of its own
+(`Model.asked`). -/
+abbrev Player (α : Type) : Type :=
+  OracleComp (restrict assembly.model.interpretation (within assembly.model.asked)) α
 
-/-- A state that a player may leave when it began in the first state, where the world of the game
-answers it. -/
-def Player.Leaves (player : Player) (state : assembly.model.world.State) : Prop :=
-  ∃ ended, (ended, state) ∈ support ((simulateQ
-    (assembly.model.world.narrow assembly.model.asked_provided).handler player).run
-      assembly.model.world.initial)
+/-- The run of a player in the world of the game. -/
+def Player.played {α : Type} (player : Player α) : StateT assembly.model.world.State ProbComp α :=
+  simulateQ (assembly.model.world.narrow assembly.model.asked_provided).handler player
 
-/-- What a run of the verifier leaves, a player of the game may leave: it runs the verifier by
-itself. -/
+/-- **A player can run the published verifier by itself**, at every claim and proof: from every
+state its run is that of the verifier. -/
+theorem exists_player (count top : Nat) (claim : Bool) (proof : List UInt8) :
+    ∃ player : Player (Except Ending (Val assembly.model.interpretation.carrier)), ∀ state,
+      player.played.run state =
+        (assembly.model.runs verifierCode [count, top] (given count top claim proof)).run state :=
+  Assembly.exists_player assembly_valid (asks_hash count top claim proof)
+
+/-- What a run of the verifier leaves, a player of the game may leave. -/
 theorem exists_leaves {count top : Nat} {claim : Bool} {proof : List UInt8}
     {state : assembly.model.world.State}
     {ended : Except Ending (Val assembly.model.interpretation.carrier)}
     {log : Log assembly.model.interpretation}
     (possible : (.ok (ended, log), state) ∈
       support ((played count top claim proof).run assembly.model.world.initial)) :
-    ∃ player : Player, player.Leaves state := by
-  obtain ⟨player, same⟩ :=
-    Assembly.exists_player assembly_valid (asks_hash count top claim proof)
-  refine ⟨player, ended, ?_⟩
-  rw [same]
-  exact assembly.model.mem_support_runs _ _ _ possible
+    ∃ player : Player (Except Ending (Val assembly.model.interpretation.carrier)),
+      (ended, state) ∈ support (player.played.run assembly.model.world.initial) := by
+  obtain ⟨player, same⟩ := exists_player count top claim proof
+  exact ⟨player, (congrArg (fun run => (ended, state) ∈ support run) (same _)).mpr
+    (assembly.model.mem_support_runs _ _ _ possible)⟩
 
-/-- **After a player got other answers.** A player of the game may run the published verifier by
-itself on the false claim, and be given a coin of zero at each round. The hash then holds answers
-that are not the named function's. From the state that the player leaves
+/-- Code that says a message on the wire. It asks no service. -/
+def saying : Process assembly.model.interpretation Unit :=
+  perform ⟨Core.send, [], [.bool], rfl, (true, ())⟩
+
+/-- **No player has the run of code that says a message**, since a player leaves the wire as it is.
+This is why `Assembly.exists_player` asks that the code asks the services alone. -/
+theorem no_player_says : ¬ ∃ player : Player (Except Ending Unit),
+    ∀ state, player.played.run state =
+      (Execution.run assembly.model.services saying).run state := by
+  rintro ⟨player, same⟩
+  let installed := (Ideal.together assembly.model.ideals).initial
+  have heard : (Execution.run assembly.model.services saying).run assembly.model.world.initial =
+      pure (.ok (), assembly.model.state [.bool true] [] installed) := by
+    kernel_rfl
+  have both := (Assembly.player_run assembly_valid player [] [] installed).symm.trans
+    ((same assembly.model.world.initial).trans heard)
+  obtain ⟨_, -, is⟩ := (Set.ext_iff.mp (support_map _ _) _).mp
+    ((congrArg (fun run => _ ∈ support run) both).mpr
+      ((Set.ext_iff.mp (support_pure _) _).mpr rfl))
+  exact List.cons_ne_nil _ _ (congrArg (fun left => left.2.2.1) is).symm
+
+/-- **There is a state with other answers, which a player may leave, from which the verifier has a
+run on another claim that is given the named function's.** The player runs the published verifier by
+itself on the false claim (`exists_player`), and each coin that it is given is zero. From the state
+that it leaves
 
 - the verifier has a run on the true claim in which it is given the named function's answers, since
   it asks at other bytes, and that run ends with the verdict of the instance;
-- it has none on that false claim and proof, since the hash holds the other answers. -/
-theorem after_other : ∃ (player : Player) (first : assembly.model.world.State),
-    player.Leaves first ∧
+- it has none on that false claim and proof, since the hash holds the other answers.
+
+The first is said of this state alone. From the state that a run with another answer on the true
+claim leaves, there is none on it at that proof (`none_again`). -/
+theorem after_other : ∃ first : assembly.model.world.State,
+    (∃ (player : Player (Except Ending (Val assembly.model.interpretation.carrier))) (ended : _),
+      (ended, first) ∈ support (player.played.run assembly.model.world.initial)) ∧
     (∃ ended log last, (.ok (ended, log), last) ∈
         support ((played 2 255 true [2, 255, 1, 2, 255, 1]).run first) ∧
       (∀ entry ∈ log, named 2 255 entry.1 = some entry.2) ∧ verdict ended = some true) ∧
@@ -316,10 +365,9 @@ theorem after_other : ∃ (player : Player) (first : assembly.model.world.State)
       facts.1
   obtain ⟨accepts, asked, last, there, is⟩ := run_after possible facts.2
   obtain ⟨player, leaves⟩ := exists_leaves possible
-  refine ⟨player, first, leaves, ⟨accepts, asked, last, there, is, ?_⟩, ?_⟩
-  · exact ((run_verdict 2 255 true [2, 255, 1, 2, 255, 1]).2.1 there is).symm.trans accepted
-  · rintro ⟨_, again, last, there, is⟩
-    exact other (same_again possible there ▸ is)
+  exact ⟨first, ⟨player, ended, leaves⟩, ⟨accepts, asked, last, there, is,
+    ((run_verdict 2 255 true [2, 255, 1, 2, 255, 1]).2.1 there is).symm.trans accepted⟩,
+    none_again possible other⟩
 
 /-! ## A verifier that stops -/
 

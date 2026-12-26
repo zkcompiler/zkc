@@ -189,7 +189,8 @@ theorem asks_alone {code : Resolved} {naturals : List Nat}
 
 /-- **A player of a game can run code that asks the services alone.** A player performs what the
 games let it ask (`Model.asked`), and the model's world answers it. From every state the run of the
-player is that of the code: the same ends, the same states after them, and as likely. -/
+player is that of the code: the same ends, the same states after them, and as likely. Code that says
+a message has no such player, since a player leaves the wire as it is (`Assembly.player_run`). -/
 theorem exists_player (valid : a.valid = true) {α : Type}
     {process : Process a.model.interpretation α}
     (only : Effects.Only (a.model.ideals.flatMap (·.provides)) process) :

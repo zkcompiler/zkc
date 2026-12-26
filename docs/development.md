@@ -346,10 +346,11 @@ error that leaves out the rounds, which a player that guesses a challenge beats,
 that holds of every claim. In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
 decides verdicts of the instance on the bytes of a claim and of a proof. A run of its game ends with
 the verdict where each answer that the verifier was given is that of the function that the
-deployment names, and one answer of another function may give another verdict. After a player got
-other answers to what the verifier asks of the false claim, the verifier has a run on the true claim
-that ends with the verdict, and on that false claim and proof it has no run in which it is given the
-answers of the named function.
+deployment names, and one answer of another function may give another verdict. From the state that a
+run with another answer leaves, the verifier has no run on the same claim and proof in which each
+answer is that of the named function. On another claim it may have one: a player of the game can run
+the verifier by itself on the false claim and leave a state with other answers from which the
+verifier has a run on the true claim that ends with the verdict.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
 oracle message of a kind of fixed vectors, a vector of four naturals, and draws one block of three

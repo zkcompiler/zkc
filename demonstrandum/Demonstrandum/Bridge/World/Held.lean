@@ -17,8 +17,17 @@ state as it was (`World.Holds`).
 - the state after an answer holds that answer and what the state before it held, and nothing else;
 - it may give any answer to an operation to which its state holds no other.
 
-A random function remembers where no two operations ask it at one input (`Ideal.Port.remembers`).
 The last part says what may happen, and not how likely it is.
+
+A random function remembers where no two operations ask it at one input (`Ideal.Port.remembers`).
+These of the library do: the hash of a line (`QuodLibrary.Transport.linePort_apart`), and the hash
+of a claim and a commitment, the hash of a group element and a message and the two hashes of a tree
+on one function (`QuodLibraryTests.Hash.Remembers`).
+
+A random function that two operations ask at one input does not remember: the state after an answer
+to one of them holds it for the other too. `QuodLibraryTests.Hash.Shared.shared` installs such a
+function. So there is no law here that every service that can be installed (`Ideal.Recipe`)
+remembers, and a law that needs it of the services of an assembly has it as a premise.
 -/
 
 namespace Demonstrandum
