@@ -1,8 +1,9 @@
 module
 
-import QuodLibrary.MessageHash.Datum
+public import Quod.Frontend.File
+public import QuodLibrary.MessageHash.Datum
+public import QuodSchemesTests.Support.Units
 import QuodSchemes.Schnorr.Datum
-import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -18,6 +19,8 @@ say that the first protocol is the setup of the second.
 namespace QuodSchemesTests.Schnorr.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.Schnorr
+
+@[expose] public section
 
 def units : List TextUnit := [arithmetic, group, ⟨QuodLibrary.MessageHash.declarations, []⟩]
 
@@ -67,6 +70,8 @@ relation Discrete of Signing:
 "
 
 abbrev text : List Nat := before ++ after
+
+end
 
 /-- The units in use declare the vocabulary of the scheme. -/
 example : valueOf (·.vocabulary) (elaborateWith units text) = some vocabulary := by kernel_rfl

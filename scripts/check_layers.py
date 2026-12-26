@@ -162,8 +162,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
-        "codec", "frontend", "metaprogram", "gate", "inputs of a hash", "published", "sources",
-        "tests of the compiler", "tests of the formal library"},
+        "codec", "frontend", "printer", "command line", "metaprogram", "gate", "inputs of a hash",
+        "published", "sources", "tests of the compiler", "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({
         "datum", "meaning, read", "statements", "unit, data", "unit, wrapper",
@@ -299,7 +299,7 @@ def layer(module: str) -> str:
                 return data
             return rest
     if parts[0] == "QuodSchemesTests" and (
-            parts[1:] == ["Support", "Units"] or len(parts) == 3 and parts[-1] == "Text"):
+            parts[1:] == ["Support", "Units"] or parts[2:3] == ["Text"]):
         return "texts of the schemes"
     for prefix, name in PREFIXES:
         if module == prefix or module.startswith(prefix + "."):
@@ -742,6 +742,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("the text of a scheme imports a proof",
      {"QuodSchemesTests.Example.Text": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
+    ("the printed data of a scheme's text imports a proof",
+     {"QuodSchemesTests.Example.Text.Printed": [("QuodSchemes.Example.Sound", False)]},
+     "which its layer does not"),
     ("a scheme statement reaches the frame",
      {"QuodSchemes.Example.Spec": [("QuodLibrary.Example.Spec", False)],
       "QuodLibrary.Example.Spec": [("Quod.Datum.Key", False)],
@@ -792,6 +795,8 @@ ACCEPTED: dict[str, list[Import]] = {
     "QuodSchemesTests.Example.Text": [
         ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False),
         ("QuodSchemes.Example.Spec", False), ("QuodTests.Support.SourceText", False)],
+    "QuodSchemesTests.Example.Text.Printed": [
+        ("QuodSchemesTests.Example.Text", False), ("QuodTests.Support.PrintedText", False)],
     "QuodLibrary.Example.Wrapper": [
         ("Demonstrandum.Statement.Deployment", False), ("QuodLibrary.Example.Datum", False)],
     "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)],

@@ -1,0 +1,28 @@
+// The prover knows a number of the field whose product with the first part of the claim is the
+// second part.
+module linear
+
+use arithmetic 1
+
+type Claim = (field, field)
+
+def check(claim: Claim, sent: field, c: field, z: field) -> bool:
+    return z * claim.0 == sent + c * claim.1
+
+pub protocol Linear roles(P, public V)(claim: Claim @(P, V), x: field @P):
+    P:
+        r <- sample field
+    sent <- send r * claim.0 to V
+    c <- draw field from V to P
+    z <- send r + c * x to V
+    guard @V check(claim, sent, c, z)
+
+relation Known of Linear: x * claim.0 == claim.1
+
+// The bound counts the queries to the line, and is not the one that a proof of this protocol has.
+scheme Proof of Linear:
+    relation = Known
+    deployment = line(purpose = "linear", format = 0):
+        line = transport 1 (slot = 8, hash = "sha2-256.mgf1")
+    goal soundness <= (line::queries + 1) * (1 / 2 ^ 31)
+    goal completeness <= 0

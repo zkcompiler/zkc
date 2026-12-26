@@ -7,16 +7,30 @@ public import Quod.Frontend.Refusal
 
 /-!
 What the tests of the frontend share: a text as the list of the numbers of its characters, which
-the kernel reads as it reads any list, and the question whether a text is refused at one place
-and for one reason. A text that is to be refused shows the place with the mark `¶`.
+the kernel reads as it reads any list, from a literal and from a file, and the question whether a
+text is refused at one place and for one reason. A text that is to be refused shows the place with
+the mark `¶`.
 -/
+
+open Lean in
+/-- The characters of a string, each as the numeral of its code point. -/
+meta def QuodTests.Frontend.numerals (text : String) : Expr :=
+  let nil := mkApp (mkConst ``List.nil [0]) (mkConst ``Nat)
+  let cons := mkApp (mkConst ``List.cons [0]) (mkConst ``Nat)
+  text.foldr (fun char rest => mkApp2 cons (mkRawNatLit char.toNat) rest) nil
 
 open Lean Elab Term in
 /-- The characters of a string literal, each as the numeral of its code point. -/
-elab "characters% " text:str : term => do
-  let nil := mkApp (mkConst ``List.nil [0]) (mkConst ``Nat)
-  let cons := mkApp (mkConst ``List.cons [0]) (mkConst ``Nat)
-  return text.getString.foldr (fun char rest => mkApp2 cons (mkRawNatLit char.toNat) rest) nil
+elab "characters% " text:str : term =>
+  return QuodTests.Frontend.numerals text.getString
+
+open Lean Elab Term in
+/-- The characters of a file, each as the numeral of its code point. The file is named from the
+folder of the module, and it is read when the module is built. -/
+elab "file_characters% " file:str : term => do
+  let some folder := (System.FilePath.mk (← getFileName)).parent
+    | throwError "this module is no file of a folder"
+  return QuodTests.Frontend.numerals (← IO.FS.readFile (folder / file.getString))
 
 @[expose] public section
 

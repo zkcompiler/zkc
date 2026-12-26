@@ -1,8 +1,9 @@
 module
 
-import QuodLibrary.Hash.Datum
+public import Quod.Frontend.File
+public import QuodLibrary.Hash.Datum
+public import QuodSchemesTests.Support.Units
 import QuodSchemes.EqualRatio.Datum
-import QuodSchemesTests.Support.Units
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -17,6 +18,8 @@ the written stage.
 namespace QuodSchemesTests.EqualRatio.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.EqualRatio
+
+@[expose] public section
 
 def units : List TextUnit := [arithmetic, ⟨QuodLibrary.Hash.declarations, []⟩]
 
@@ -68,6 +71,8 @@ relation SameRatio of EqualRatio:
 "
 
 abbrev text : List Nat := before ++ after
+
+end
 
 /-- The units in use declare the vocabulary of the scheme. -/
 example : valueOf (·.vocabulary) (elaborateWith units text) = some vocabulary := by kernel_rfl

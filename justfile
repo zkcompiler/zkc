@@ -52,7 +52,13 @@ test-native:
 cases:
     python3 scripts/check_native_cases.py --write
 
-# Check the public tree, documents, Lean sources, holes, layers, digests and native cases without a build.
+# Write the module of data beside each text again. It builds what reads a text, and not the modules.
+data:
+    lake build --iofail QuodTests.Cli.WriteData
+    lake env lean --run quod/QuodTests/Cli/WriteData.lean quod/QuodTests
+    python3 scripts/check_texts.py
+
+# Check the public tree, documents, Lean sources, holes, layers, digests, native cases and the data of texts without a build.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
@@ -61,6 +67,7 @@ check:
     python3 scripts/check_layers.py
     python3 scripts/check_digests.py
     python3 scripts/check_native_cases.py
+    python3 scripts/check_texts.py
 
 # Check which module imports which, with no build: the layers, private openings, what a goal's statement reaches.
 check-layers:
