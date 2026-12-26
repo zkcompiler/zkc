@@ -16,7 +16,8 @@ commitment is the digest, a position the index, a reply the answer, the evidence
 turned round, and a vector the payload, each moved along the equation of its type.
 
 What is asked of the use is `Serves`: its kind is declared with the tree's shape, its code is the
-tree's, the answer has a value at every list of naturals, and its format reads back.
+tree's, and the formats read back. That the answer has a value and is data at every list of
+naturals is the check of the vocabulary (`valued`, `data`).
 
 SKELETON: real.
 -/
@@ -52,12 +53,6 @@ structure Serves (use : Use) (key : Key) (profile width : Nat) (types : List Typ
   shaped : shape? use.kind = some layout
   /-- The code is the tree's. -/
   coded : use.code = code key profile width types use.kind layout
-  /-- The answer has a value at every list of naturals of the kind's count. -/
-  valued : ∀ naturals : List Nat, naturals.length = use.kind.statics.naturals →
-    (use.kind.answer.eval naturals [] []).hasValue = true
-  /-- The answer is data at every list of naturals of the kind's count. -/
-  data : ∀ naturals : List Nat, naturals.length = use.kind.statics.naturals →
-    (use.kind.answer.eval naturals [] []).isData = true
   /-- The formats of the primitive types read back what they write at the profile. -/
   readsBack : I.formats.readsBack profile
 
@@ -115,9 +110,29 @@ omit serves in
 /-- A served label has no type. -/
 theorem untyped : label.val.types = [] := label.facts.2.1
 
+omit label in
+/-- The answer of the kind has a value at every list of naturals: the check of the vocabulary
+asks it of the written type, and the kind has no parameter of types. -/
+theorem valued (naturals : List Nat) : (use.kind.answer.eval naturals [] []).hasValue = true := by
+  have rule := holds_of_firstRefused _ I.checked
+    (v.kinds.all fun kind => kind.answer.inhabited fun position =>
+      kind.statics.types[position]?.isSome, .type "answer")
+    (by simp [Vocabulary.formRules])
+  have answer := List.all_eq_true.mp rule use.kind (List.mem_of_find?_eq_some serves.declared)
+  refine hasValue_eval _ naturals [] (fun position has => ?_) _ _ answer
+  simp [(parts serves.shaped).2.2.2.2] at has
+
+omit label in
+/-- The answer of the kind is data at every list of naturals. -/
+theorem data (naturals : List Nat) : (use.kind.answer.eval naturals [] []).isData = true := by
+  have kind := Vocabulary.isData_of_check I.checked serves.declared
+  simp only [KindDecl.isData, Bool.and_eq_true] at kind
+  refine isData_eval _ naturals [] (fun position has => ?_) _ _ kind.2
+  simp [(parts serves.shaped).2.2.2.2] at has
+
 /-- The answer at a served label has a value. -/
 theorem item_valued : (itemType use.kind label.val).hasValue = true :=
-  serves.valued _ label.facts.2.2
+  serves.valued _
 
 variable (I uses) in
 /-- The layout of the theory's tree over the served labels. -/
@@ -139,7 +154,7 @@ noncomputable def encoding : Opening.Encoding (Reply (I := I) (uses := uses) use
       (Classical.choice (nonempty_of_hasValue I _ (serves.item_valued label)))
   roundtrip label value := by
     have read := readValue_writeValue I.formats profile serves.readsBack
-      (itemType use.kind label.val) (serves.data _ label.facts.2.2) value []
+      (itemType use.kind label.val) (serves.data _) value []
     rw [List.append_nil] at read
     rw [read]
     rfl
