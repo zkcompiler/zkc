@@ -40,6 +40,12 @@ fn instances<'c>(
     }
 }
 
+/// The naturals that a program is run at, each within the limit.
+fn naturals_within(naturals: &[BigUint], limit: Limit) -> Run<Vec<Natural>> {
+    let naturals = naturals.iter().cloned();
+    naturals.map(|value| Natural::new(value, limit)).collect()
+}
+
 impl<'a> Program<'a> {
     /// The program of some code with units. Each primitive type, function and operation that the
     /// code declares is to be declared by a unit, and declared alike, and so is each primitive type
@@ -54,6 +60,15 @@ impl<'a> Program<'a> {
             families.iter().try_for_each(|ty| units.provide(ty))?;
         }
         Ok(Self { code, units })
+    }
+
+    /// The types of the parameters and of the result at naturals.
+    pub fn signature(&self, naturals: &[BigUint], limit: Limit) -> Run<(Vec<Ground>, Ground)> {
+        let naturals = naturals_within(naturals, limit)?;
+        let scope = self.scope(&naturals, &self.units.basis(limit))?;
+        let signature = &self.code.code.signature;
+        let parameters = Ground::all(&signature.parameters, &scope)?;
+        Ok((parameters, Ground::of(&signature.result, &scope)?))
     }
 
     /// The scope of the signature at naturals: those of the instance stand first in them.
@@ -86,9 +101,7 @@ impl<'a> Program<'a> {
         limit: Limit,
     ) -> Run<Vec<u8>> {
         let signature = &self.code.code.signature;
-        let naturals = naturals.iter().cloned();
-        let naturals = naturals.map(|value| Natural::new(value, limit));
-        let naturals = naturals.collect::<Run<Vec<_>>>()?;
+        let naturals = naturals_within(naturals, limit)?;
         let basis = self.units.basis(limit);
         let scope = self.scope(&naturals, &basis)?;
         if signature.parameters.len() != arguments.len() {

@@ -10,11 +10,20 @@ use crate::table::canonical;
 use alloc::{boxed::Box, vec::Vec};
 #[cfg(feature = "words")]
 use alloc::{format, string::String};
+use core::fmt;
 use num_bigint::BigUint;
 
 /// The name of something that a vocabulary declares, by its bytes. They need not be text.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Key(pub Bytes);
+
+/// The key as it is said to a person: in quotes, each byte that is no seen character of ASCII
+/// written out, and a quote too. So no key says anything in the place of what stands beside it.
+impl fmt::Display for Key {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "\"{}\"", self.0.0.escape_ascii())
+    }
+}
 
 impl Canonical for Key {
     fn read(from: &mut Reader<'_>) -> Result<Self> {

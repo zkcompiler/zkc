@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Check that the tests of the native side find a wrong reader, interpreter, digest or hash rule.
+"""Check that the tests of the native side find a wrong reader, interpreter, digest, rule or tool.
 
 A mistake is seeded: a copy of the workspace `erat/` is changed at one place, and its tests are
-to fail. The mistakes stand in `native_mistakes.py`. One whose place is not in the source, or is
-there more than once, one that does not compile and one that no test finds fail this check; so
-does the copy with no change, if a test fails on it, in a folder of its own or in one in which a
-copy with a mistake was tested before it.
+to fail. The mistakes stand in `native_mistakes.py` and `native_tool_mistakes.py`. One whose place
+is not in the source, or is there more than once, one that does not compile and one that no test
+finds fail this check; so does the copy with no change, if a test fails on it, in a folder of its
+own or in one in which a copy with a mistake was tested before it.
 
 With `--every`, each two neighbouring tags of each table of the canonical bytes and each two
 neighbouring parts of one type are exchanged as well. Other arguments are parts of names: of the
@@ -27,7 +27,8 @@ import signal
 import subprocess
 import sys
 
-from native_mistakes import MISTAKES
+import native_mistakes
+import native_tool_mistakes
 
 ERAT = Path(__file__).resolve().parent.parent / "erat"
 WORK = Path(os.environ.get("CARGO_TARGET_DIR", ERAT / "target")).resolve() / "mistakes"
@@ -35,6 +36,9 @@ WORKERS = 8
 # What a run of tests may take: more memory, in KiB, and more time than any does with no mistake.
 MEMORY = 4 << 20
 SECONDS = 300
+MISTAKES = native_mistakes.MISTAKES | native_tool_mistakes.MISTAKES
+if native_mistakes.MISTAKES.keys() & native_tool_mistakes.MISTAKES.keys():
+    raise SystemExit("native tests: a source has mistakes in both files")
 # What a mistake is, its source, the text there and the text that is put for it.
 Mistake = tuple[str, str, str, str]
 # The tests of the sources whose paths begin so, by the time they take: the next is run where the
@@ -43,15 +47,17 @@ Mistake = tuple[str, str, str, str]
 # package uses, by the test of the digest alone.
 TESTS = {
     "code/": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
-              ("erat", "digest")),
+              ("erat", "digest"), ("erat", "instance")),
     "run/": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "elements"),
-             ("erat-run", "depth"), ("erat", "agreement"), ("erat", "refusals")),
-    "tool/": (("erat", "agreement"), ("erat", "refusals"), ("erat", "sample"),
-              ("erat", "digest")),
-    "tool/src/digest.rs": (("erat", "digest"),),
+             ("erat-run", "depth"), ("erat", "agreement"), ("erat", "refusals"),
+             ("erat", "closing"), ("erat", "instance")),
+    "tool/": (("erat", "closing"), ("erat", "refusals"), ("erat", "outcome"), ("erat", "sample"),
+              ("erat", "digest"), ("erat", "command"), ("erat", "files"), ("erat", "agreement"),
+              ("erat", "instance")),
+    "tool/src/digest.rs": (("erat", "digest"), ("erat", "instance")),
 }
 # The sources that hold tables of canonical bytes.
-TABLES = ("code/src/code.rs", "code/src/node.rs")
+TABLES = ("code/src/code.rs", "code/src/node.rs", "code/src/record.rs")
 # The tests that a copy with no change passes: all of them.
 EVERY_TEST = tuple(dict.fromkeys(test for tests in TESTS.values() for test in tests))
 

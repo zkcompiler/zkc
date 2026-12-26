@@ -1,14 +1,17 @@
 //! The reader and the writer against what Lean's do on the same bytes.
 
-use erat_cases::{Damaged, Words, damaged, file, hex, programs};
-use erat_code::{Bytes, Digest, Exit, ReadError, Resolved, Words as _, decode, encode};
+use erat_cases::{Damaged, Words, damaged, deployments, file, hex, programs};
+use erat_code::{
+    Bytes, ClosedDeployment, Digest, Exit, Key, ReadError, Resolved, decode, decode_part, encode,
+    encode_part,
+};
 use num_bigint::BigUint;
 use sha2::{Digest as _, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-fn words_of(code: &Resolved) -> String {
+fn words_of(value: &impl erat_code::Words) -> String {
     let mut words = String::new();
-    code.words(&mut words);
+    value.words(&mut words);
     words
 }
 
@@ -41,10 +44,26 @@ fn every_program_is_written_back() {
     }
 }
 
+/// The bytes that are hashed for a part are read as what they were written as, and as nothing
+/// else.
+#[test]
+fn a_part_is_read_as_what_it_is() {
+    let value = Digest([7; 32]);
+    for written in 0..=u8::MAX {
+        let bytes = encode_part(written, &value);
+        for asked in 0..=u8::MAX {
+            let read = decode_part::<Digest>(asked, &bytes);
+            assert_eq!(read.is_ok(), asked == written, "{written} as {asked}");
+        }
+        assert_eq!(decode_part(written, &bytes), Ok(value));
+    }
+}
+
 #[test]
 fn every_tree_has_the_words_of_lean() {
     for program in programs() {
-        let ours = words_of(&decode(&program.bytes).expect("a program of the cases"));
+        let code: Resolved = decode(&program.bytes).expect("a program of the cases");
+        let ours = words_of(&code);
         match program.words {
             Words::InFull(leans) => {
                 assert!(
@@ -66,6 +85,22 @@ fn every_tree_has_the_words_of_lean() {
     }
 }
 
+/// A record of a deployment is read as the record that Lean writes so, and written back.
+#[test]
+fn every_deployment_has_the_words_of_lean() {
+    for record in deployments() {
+        let ours: ClosedDeployment = decode(&record.bytes).expect("a deployment");
+        assert_eq!(encode(&ours), record.bytes, "{}", record.name);
+        let (ours, leans) = (words_of(&ours), record.words);
+        assert!(
+            ours == leans,
+            "{}: {}",
+            record.name,
+            difference(&ours, &leans)
+        );
+    }
+}
+
 /// A digest is its 32 bytes with no length before them, and is printed as the numeral that Lean has
 /// for it, with the first byte first.
 #[test]
@@ -80,6 +115,51 @@ fn a_digest_is_its_bytes() {
     assert_eq!(decode::<Digest>(&longer), Err(ReadError::Trailing(1)));
     let digits = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20";
     assert_eq!(digest.to_string(), format!("0x{digits}"));
+}
+
+/// A digest is named by the one text that it is printed as. A text that differs in its beginning,
+/// in the number of its digits, or in a digit that is none, names nothing.
+/// A key is said in quotes, with what is not a seen character of ASCII written out, and a quote and
+/// the mark of what is written out too. So no two keys are said alike, and none ends before its
+/// last quote.
+#[test]
+fn a_key_is_said_in_quotes() {
+    for (key, said) in [
+        (&b""[..], r#""""#),
+        (b"seed.slot", r#""seed.slot""#),
+        (b" a b ", r#"" a b ""#),
+        (b"a\" b", r#""a\" b""#),
+        (br"a\", r#""a\\""#),
+        (b"\n\x1b\x00", r#""\n\x1b\x00""#),
+        ("é".as_bytes(), r#""\xc3\xa9""#),
+    ] {
+        assert_eq!(Key(Bytes(key.to_vec())).to_string(), said);
+    }
+}
+
+#[test]
+fn a_digest_has_one_name() {
+    let digits = "0123456789abcdef".repeat(4);
+    let bytes = [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef].repeat(4);
+    let digest = Digest(bytes.try_into().expect("32 bytes"));
+    assert_eq!(digest.to_string(), format!("0x{digits}"));
+    assert_eq!(Digest::named(&format!("0x{digits}")), Some(digest));
+    let mut others: Vec<String> = ["", "0", "x", "0X", "1x", "00", " 0x", "0x0"]
+        .map(|start| format!("{start}{digits}"))
+        .into();
+    others.extend([String::new(), "0x".into(), format!("0x{}", &digits[1..])]);
+    others.extend([
+        format!("0x{digits} "),
+        format!("0x{}", digits.to_uppercase()),
+    ]);
+    // The characters beside those of the digits, and one of two bytes.
+    for other in ["/", ":", "`", "g", "@", "A", "F", "G", "\u{e9}"] {
+        others.push(format!("0x{other}{}", &digits[other.len()..]));
+        others.push(format!("0x{}{other}", &digits[other.len()..]));
+    }
+    for other in others {
+        assert_eq!(Digest::named(&other), None, "{other}");
+    }
 }
 
 /// The bytes of a list are those of its length as a natural and then those of its items, and so
@@ -202,6 +282,21 @@ fn forms() -> Vec<String> {
     forms
 }
 
+/// The forms of the record of a deployment.
+fn forms_of_a_deployment() -> Vec<String> {
+    use erat_code as code;
+    let tables = [
+        code::Carrier::forms(),
+        code::ClosedDeployment::forms(),
+        code::DeploymentChoices::forms(),
+        code::Implementation::forms(),
+        code::Pin::forms(),
+        code::UnitName::forms(),
+        code::UnitUse::forms(),
+    ];
+    tables.concat()
+}
+
 /// The names of the forms and of their parts are Lean's, each in its order: a part that has the
 /// name of its neighbour is found here and in no tree, since a tree names no part of a case.
 #[test]
@@ -209,19 +304,18 @@ fn every_form_has_the_parts_of_lean() {
     let text = file("forms.txt");
     let mut leans: Vec<&str> = text.lines().collect();
     leans.sort();
-    let mut ours = [forms(), erat_code::Node::forms()].concat();
+    let others = [erat_code::Node::forms(), erat_code::InstanceRecord::forms()];
+    let mut ours = [forms(), forms_of_a_deployment(), others.concat()].concat();
     ours.sort();
     assert_eq!(ours, leans);
 }
 
-/// In how many programs of the cases each form occurs. A case is a word of the tree; a structure
-/// is known by the names of its fields.
-#[test]
-fn every_form_occurs_in_a_program() {
+/// The forms that occur in none of some texts. A case is a word of a text; a structure is known by
+/// the names of its fields.
+fn missing(forms: Vec<String>, texts: impl Iterator<Item = String>) -> Vec<String> {
     let mut found: BTreeMap<String, usize> = BTreeMap::new();
-    for program in programs() {
-        let words = words_of(&decode(&program.bytes).expect("a program of the cases"));
-        let words: Vec<&str> = words.split(' ').collect();
+    for text in texts {
+        let words: Vec<&str> = text.split(' ').collect();
         let mut open: Vec<Vec<&str>> = vec![];
         let mut here = BTreeSet::new();
         for (at, word) in words.iter().enumerate() {
@@ -240,7 +334,7 @@ fn every_form_occurs_in_a_program() {
         }
     }
     let mut missing = vec![];
-    for form in forms() {
+    for form in forms {
         let (name, parts) = form.split_once(' ').unwrap_or((&form, ""));
         let count = found
             .get(if name.contains('.') { name } else { parts })
@@ -250,5 +344,18 @@ fn every_form_occurs_in_a_program() {
             missing.push(name.to_owned());
         }
     }
-    assert!(missing.is_empty(), "no program holds {missing:?}");
+    missing
+}
+
+/// Each form of the language occurs in a program of the cases, and each form of the record of a
+/// deployment in a record.
+#[test]
+fn every_form_occurs_in_a_case() {
+    let program = |program: erat_cases::Program| {
+        words_of(&decode::<Resolved>(&program.bytes).expect("a program of the cases"))
+    };
+    let none: Vec<String> = vec![];
+    assert_eq!(missing(forms(), programs().into_iter().map(program)), none);
+    let records = deployments().into_iter().map(|record| record.words);
+    assert_eq!(missing(forms_of_a_deployment(), records), none);
 }
