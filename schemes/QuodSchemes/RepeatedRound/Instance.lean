@@ -75,18 +75,24 @@ theorem verifier_total (count top : Nat) :
   exact model.total_of_stopFree verifierCode [count, top] .bool .bytes runs.1.1
     (by decide +kernel) (by decide +kernel) runs.1.2 rfl rfl runs.2
 
+/-- The generated verifier runs alone. -/
+theorem verifier_alone : verifierCode.alone = true := by decide +kernel
+
 /-- What is asked of the instance holds at every count of rounds and every top value. -/
 theorem runsAt (count top : Nat) :
     (deployed count top).RunsAt QuodLibrary.catalogue .bool assembly where
   formed := formed count top
   meant := meant
-  verifies := ⟨verifier_runs count top, rfl, rfl⟩
+  verifies := ⟨verifier_runs count top, verifier_alone, rfl, rfl⟩
   total := verifier_total count top
+
+/-- The generated prover runs alone. -/
+theorem prover_alone : proverCode.alone = true := by decide +kernel
 
 /-- The generated prover is a program of the model at every count and every top value. -/
 theorem proves (count top : Nat) : assembly.model.IsProgram proverCode [count, top]
     [.bytes, .bool, .bounded (challengeSize top)] .bytes :=
-  ⟨prover_runs count top, rfl, rfl⟩
+  ⟨prover_runs count top, prover_alone, rfl, rfl⟩
 
 /-- The scheme's relation computes that the claim is true. -/
 theorem computes (count top : Nat) : Computes assembly.model.interpretation relationR [count, top]
