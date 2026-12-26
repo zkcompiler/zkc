@@ -9,6 +9,9 @@ type Claim = (field, field)
 def check(claim: Claim, sent: field, c: field, z: field) -> bool:
     return z * claim.0 == sent + c * claim.1
 
+// A message under the name of this protocol.
+def tagged(message: bytes) -> bytes: bytes::concat("linear\x00", message)
+
 pub protocol Linear roles(P, public V)(claim: Claim @(P, V), x: field @P):
     P:
         r <- sample field

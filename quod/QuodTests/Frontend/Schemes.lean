@@ -473,6 +473,8 @@ example : refusedBound .scheme .bound (characters% "n ¶== m") := by kernel_rfl
 
 example : refusedBound .scheme .bound (characters% "1 + ¶(n, m)") := by kernel_rfl
 
+example : refusedBound .scheme .bound (characters% "1 + ¶\"2\"") := by kernel_rfl
+
 example : refusedBound .scheme .bound (characters% "¶n(m)") := by kernel_rfl
 
 example : refusedBound .scheme .divisor (characters% "1 / ¶line::queries") := by kernel_rfl
@@ -542,13 +544,6 @@ theorem tree_said {units : List TextUnit} {text : List Nat} {made : Module}
   exact ⟨file, item, tree, there, line_of_tree says used⟩
 
 /-! ### At one text -/
-
-/-- What a reading gives where the kernel finds its value. -/
-theorem exists_of_valueOf {α β : Type} {read : α → β} {result : Except Refusal α} {value : β}
-    (found : valueOf read result = some value) : ∃ made, result = .ok made ∧ read made = value := by
-  cases result with
-  | error => nomatch found
-  | ok made => exact ⟨made, rfl, Option.some.inj found⟩
 
 /-- The scheme `Full` is checked: the theorem on every text, at the values that the kernel reads
 from this one. -/

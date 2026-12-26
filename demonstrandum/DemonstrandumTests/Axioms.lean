@@ -340,6 +340,7 @@ import Quod.Description.Project
 import Quod.Description.Role
 import Quod.Description.RoleMap
 import Quod.Description.Description
+import Quod.Frontend.Beside
 import Quod.Frontend.Code
 import Quod.Frontend.File
 import Quod.Frontend.Linked
