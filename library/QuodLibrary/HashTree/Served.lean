@@ -134,10 +134,6 @@ theorem kept_type : (groundsOf uses).kept label.val =
 theorem fits : lengthAt layout label.val ≤ 2 ^ depthAt layout label.val :=
   (Nat.le_add_right _ _).trans_eq (sum serves.shaped label.val.naturals)
 
-omit serves in
-/-- A served label has no type. -/
-theorem untyped : label.val.types = [] := label.facts.2.1
-
 omit label in
 /-- The answer of the kind has a value at every list of naturals: the check of the vocabulary
 asks it of the written type, and the kind has no parameter of types. -/

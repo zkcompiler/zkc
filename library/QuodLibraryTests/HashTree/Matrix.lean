@@ -3,6 +3,7 @@ module
 public import QuodLibraryTests.Transport.Opening.Folding.Shares
 public import QuodLibrary.HashTree.Programs
 public import QuodLibrary.HashTree.Asked
+public import QuodLibraryTests.Support.VectorStage
 
 /-! The tree at every label, at the matrix of the folding description: a kind with two naturals, an
 exponent and a count of rows. The use of the matrix's tree, alone, serves every label of the kind
@@ -13,9 +14,9 @@ code gives decides the condition of an occurrence, the game of the commitment is
 loss of the hash, the theory's prover opens the rules, and the two programs that the code gives are
 that prover. The tariff of an opening is one more than the depth at the label's naturals.
 
-Controls: beside the flat hash of a layer the tree's use is not alone; the use of the flat hash has
-another type of evidence than the tree's code; fixed functions that answer nothing are not the
-theory's answers. -/
+Controls: beside the flat hash of a layer the tree's use is not alone; the tree serves the use of
+the flat hash at no key, profile, width, types or layout; it serves no use at an interpretation
+whose formats read nothing; fixed functions that answer nothing are not the theory's answers. -/
 
 namespace QuodLibraryTests.HashTree.Matrix
 
@@ -107,14 +108,23 @@ example : serves.tariff (alone_single use) (at_ 3 5).val = 4 :=
   serves.tariff_served (alone_single use) (at_ 3 5)
 
 /-! Controls. Beside the flat hash of a layer the tree's use is not alone, so the laws of this use
-alone say nothing of the folding's two uses together. The use of the flat hash does not have the
-tree's code. Fixed functions that answer nothing are not the theory's answers. -/
+alone say nothing of the folding's two uses together. The use of the flat hash has the tree's code
+at no parameters, so the tree serves it at none. At the interpretation of a test whose formats read
+nothing, no use is served. Fixed functions that answer nothing are not the theory's answers. -/
 
 example : ¬ Alone uses use := fun alone =>
   absurd (congrArg (·.kind.key) (alone ⟨layer.key, [1], []⟩ uses[0] rfl)) (by decide +kernel)
 
-example : uses[0].code.evidence ≠ (HashTree.code layer.key 0 1 [] layer layout).evidence := by
-  decide +kernel
+example (key : Key) (profile width : Nat) (types : List TypeDecl) (layout : HashTree.Layout) :
+    ¬ Serves J uses[0] key profile width types layout := fun served =>
+  nomatch congrArg (·.evidence) served.coded
+
+example (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
+    (layout : HashTree.Layout) :
+    ¬ Serves QuodLibraryTests.VectorStage.library.interpretation use key profile width types
+      layout := fun served =>
+  nomatch (served.readsBack key% "word" () .empty :
+    (none : Option (Unit × ByteArray)) = some ((), .empty))
 
 example (answers : QueryImpl (TreeHash (List UInt8) (Digest 1)) Id) :
     ¬ TreeAnswers J matrix.key 1 (digestType 1) (fun _ => none) answers := by

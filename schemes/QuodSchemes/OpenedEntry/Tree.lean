@@ -2,7 +2,6 @@ module
 
 public import QuodSchemes.OpenedEntry.Installation
 public import QuodLibrary.HashTree.Programs
-public import QuodLibrary.HashTree.Asked
 public import Demonstrandum.Bridge.Opening.Names
 public import Demonstrandum.Bridge.Opening.Budget
 
@@ -15,12 +14,12 @@ label a commitment and an occurrence have no value.
 The library's tree at every label is taken at this use, alone, at the interpretation of the scheme's
 library (`served`): its kind is declared with the tree's shape, its code is the tree's, and the
 formats of no supplied type read back. It gives the rules of the scheme's commitment (`rules`),
-whose read is the interpretation's (`rules_read`) and which extract a payload at every label
-(`extracts`); the condition of an occurrence (`valid`), which the test that the code gives decides
-at fixed functions whose answers are the theory's (`tests`), and which every occurrence meets
-exactly where the check of the rules passes (`separate`); and the bound of the commitment's game by
-the loss of the tree's hash (`bounded`), at the tariff of three hashes at the kind's label
-(`tariff_entries`).
+whose read is the interpretation's (`QuodLibrary.HashTree.Serves.rules_read`) and which extract a
+payload at every label (`extracts`); the condition of an occurrence (`valid`), which the test that
+the code gives decides at fixed functions whose answers are the theory's (`tests`), and which
+every occurrence meets exactly where the check of the rules passes (`separate`); and the bound of
+the commitment's game by the loss of the tree's hash (`bounded`), at the tariff of three hashes at
+the kind's label (`tariff_entries`).
 
 The theory's prover of the tree at the types of the code (`prover`) opens the rules, read at the
 payloads that the use commits (`sent`, `opens`), and at fixed functions whose answers are the
@@ -150,9 +149,6 @@ abbrev Family := Serves.Family 1
 /-- The rules of the scheme's commitment. -/
 noncomputable abbrev rules := served.rules alone
 
-/-- The rules read a payload as the interpretation does. -/
-theorem rules_read : rules.read = L.read := rfl
-
 /-- The extraction of a payload from a commitment and a log. -/
 noncomputable def extract (label : OracleLabel) := served.extract alone label
 
@@ -225,8 +221,8 @@ theorem commits (setups : SetupsOf L uses) (answers : QueryImpl Family Id)
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = none) :
     Commits L grounds (programsOf L setups) prover keptAs fixed answers :=
-  served.commits alone holds setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl) sizesScoped
-    answers same quiet
+  served.commits alone holds setups (List.nodup_singleton _) (List.mem_singleton.mpr rfl)
+    sizesScoped answers same quiet
 
 /-! ## What the decision asks -/
 
