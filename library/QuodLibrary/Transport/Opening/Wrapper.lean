@@ -15,14 +15,20 @@ the kinds with a provider, as the scheme's vocabulary declares them, each checke
 (`Demonstrandum.CheckedScheme.kindsProvided`).
 
 Its verifier is the verifier in hand at these uses (`committedVerifier`), and its prover the
-sender in hand (`committedProver`), both from the root of the deployment's purpose. The header of a
-wrapper is chosen from the scheme's vocabulary by the deployment (`wrapperVocabulary`): what the
-line declares at its sizes, what the code of each commitment declares, the kinds and, for the
-sender, the operations that it leaves to its caller. So a protocol declares nothing for its
-deployment, and what the vocabulary declares for the prover alone, as for its private code, is in no
-header of the verifier. Each use takes the unit as its setup: a deployment names no part of the
-claim, so a use whose setup is another type is refused (`plainSetups`), and so is a stage with a
-context. Its decoder is that of the reader of the line.
+sender in hand (`committedProver`), both from the root of the deployment's purpose. Each use takes
+the unit as its setup: a deployment names no part of the claim, so a use whose setup is another type
+is refused (`plainSetups`), and so is a stage with a context. Its decoder is that of the reader of
+the line.
+
+**The header.** Three items of a program stand under one header, which is chosen from the scheme's
+vocabulary (`wrapperVocabulary`): the wrapper, the package of the commitments and the reader of the
+setups. It has what the three mention (`verifierMentions`, `senderMentions`), as the types of the
+claim, which the reader takes, and the operations that the sender leaves to its caller; what the
+line declares at its sizes; and the kinds, with what the code of each commitment declares. So a
+protocol declares nothing for its deployment, and what the vocabulary declares for the prover alone,
+as for its private code, is in no header of the verifier. No program is refused for this choice: one
+that is checked code with the whole vocabulary in the header is checked code with this one
+(`QuodLibrary.Transport.Opening.Header`).
 -/
 
 namespace QuodLibrary.Transport
@@ -63,48 +69,88 @@ def usesOf (served : List ServedUnit) (vocabulary : Vocabulary) (profile : Nat)
     (choicesOf served providers).bind (uses? (served.map (·.unit)) provided profile)
   else none
 
-/-- The reader of the setups at uses that each take the unit, in hand; none where a use takes
-another setup. -/
-def plainSetups (vocabulary : Vocabulary) (naturals : Nat) (claim : Ty) (uses : List Use) :
-    Option Resolved :=
-  (setupsDef? vocabulary naturals claim uses (uses.map fun _ => none)).map
-    (.mk · 0 [] [] [] [])
+/-- The reader of the setups at uses that each take the unit, with no vocabulary in its header; none
+where a use takes another setup. -/
+def plainSetups (naturals : Nat) (claim : Ty) (uses : List Use) : Option Def :=
+  setupsDef? .none naturals claim uses (uses.map fun _ => none)
 
-/-- **The header of a wrapper**: the declarations of a vocabulary that the line has at its sizes,
-those that the code of the commitment of each use has, the kinds of the uses, the operations that
-the wrapper leaves to its caller, and what these mention in turn. -/
+/-! ## The header of a wrapper -/
+
+/-- What the items under the header of the verifier in hand mention: the wrapper, the package that
+checks the commitments and the reader of the setups. A vocabulary is no part of what an item
+mentions, and each has none here. -/
+def verifierMentions (uses : List Use) (root : ByteArray) (profile width capacity : Nat)
+    (reader : Def) : List Mention :=
+  let keeper := checkingPackage .none uses
+  (verifierDef .none (uses.map (·.kind)) (setupsType uses) keeper.signature root profile width
+    capacity).mentions ++ keeper.mentions ++ reader.mentions
+
+/-- What the items under the header of the sender in hand mention: the wrapper, which leaves some
+operations to its caller, the package that commits and the reader of the setups. -/
+def senderMentions (uses : List Use) (left : List OperationKey) (root : ByteArray)
+    (profile width capacity : Nat) (reader : Def) : List Mention :=
+  let keeper := committingPackage .none uses
+  (senderDef .none (uses.map (·.kind)) (setupsType uses) left keeper.signature root profile width
+    capacity).mentions ++ keeper.mentions ++ reader.mentions
+
+/-- **The header of a wrapper**: the declarations of a vocabulary that the items under the header
+mention, those that the line has at its sizes, the kinds of the uses, those that the code of the
+commitment of each has, and what these mention in turn. -/
 def wrapperVocabulary (whole : Vocabulary) (width capacity : Nat) (uses : List Use)
-    (left : List OperationKey) : Vocabulary :=
-  whole.mentioned <| left.map OperationKey.mention ++
-    (vocabulary width capacity).declared.map (·.1) ++
+    (items : List Mention) : Vocabulary :=
+  whole.mentioned <| items ++ (vocabulary width capacity).declared.map (·.1) ++
     uses.flatMap fun use => .kind use.kind.key :: use.code.vocabulary.declared.map (·.1)
 
-/-- The verifier in hand at uses, around the hearer and the decision of a stage, with a header out
-of a vocabulary. -/
+/-! ## The programs of the reader -/
+
+/-- The verifier in hand at uses, around the hearer and the decision of a stage, with a vocabulary
+in the header of its wrapper and the code of the reader of the setups. -/
+def committedVerifierIn (vocabulary : Vocabulary) (uses : List Use) (purpose : List UInt8)
+    (profile width capacity : Nat) (signature : DescriptionSignature)
+    (hearer decision : Resolved) (reader : Def) : Resolved :=
+  verifierInHand vocabulary uses (lineRoot purpose) profile width capacity hearer decision
+    (.mk { reader with vocabulary } 0 [] [] [] []) signature.naturals
+    [signature.claim, signature.transcript, signature.output]
+
+/-- The verifier in hand at uses, around the hearer and the decision of a stage, with the header
+that is chosen out of a vocabulary. -/
 def committedVerifier (whole : Vocabulary) (uses : List Use) (purpose : List UInt8)
     (profile width capacity : Nat) (signature : DescriptionSignature)
     (hearer decision : Resolved) : Option Resolved :=
-  let vocabulary := wrapperVocabulary whole width capacity uses []
-  (plainSetups vocabulary signature.naturals signature.claim uses).map fun reader =>
-    verifierInHand vocabulary uses (lineRoot purpose) profile width capacity hearer decision reader
-      signature.naturals [signature.claim, signature.transcript, signature.output]
+  (plainSetups signature.naturals signature.claim uses).map fun reader =>
+    committedVerifierIn (wrapperVocabulary whole width capacity uses
+        (verifierMentions uses (lineRoot purpose) profile width capacity reader))
+      uses purpose profile width capacity signature hearer decision reader
+
+/-- The operations of a speaking group's program that are no interaction: the sender leaves them to
+its caller. -/
+def leftOf (speaker : Resolved) : List OperationKey :=
+  speaker.signature.interface.keys.filter (!Core.isInteraction ·)
 
 /-- The sender in hand at uses, around the speaking group's program and the decision of a stage,
-with a header out of a vocabulary; none where the program does not take a claim and one witness, or
-does not give a transcript, an output and results. -/
+with a vocabulary in the header of its wrapper and the code of the reader of the setups; none where
+the program does not take a claim and one witness, or does not give a transcript, an output and
+results. -/
+def committedProverIn (vocabulary : Vocabulary) (uses : List Use) (purpose : List UInt8)
+    (profile width capacity : Nat) (signature : DescriptionSignature)
+    (decision speaker : Resolved) (reader : Def) : Option Resolved :=
+  match speaker.signature.parameters, speaker.signature.result with
+  | [_, witness], .tuple [_, _, results] =>
+    some (senderInHand vocabulary uses (leftOf speaker) (lineRoot purpose) profile width capacity
+      speaker decision (.mk { reader with vocabulary } 0 [] [] [] []) signature.naturals
+      (List.range signature.roles.length)
+      [signature.claim, witness, signature.transcript, signature.output, results])
+  | _, _ => none
+
+/-- The sender in hand at uses, around the speaking group's program and the decision of a stage,
+with the header that is chosen out of a vocabulary. -/
 def committedProver (whole : Vocabulary) (uses : List Use) (purpose : List UInt8)
     (profile width capacity : Nat) (signature : DescriptionSignature)
     (decision speaker : Resolved) : Option Resolved :=
-  let own := speaker.signature.interface.keys.filter (!Core.isInteraction ·)
-  let vocabulary := wrapperVocabulary whole width capacity uses own
-  match speaker.signature.parameters, speaker.signature.result with
-  | [_, witness], .tuple [_, _, results] =>
-    (plainSetups vocabulary signature.naturals signature.claim uses).map fun reader =>
-      senderInHand vocabulary uses own (lineRoot purpose)
-        profile width capacity speaker decision reader signature.naturals
-        (List.range signature.roles.length)
-        [signature.claim, witness, signature.transcript, signature.output, results]
-  | _, _ => none
+  (plainSetups signature.naturals signature.claim uses).bind fun reader =>
+    committedProverIn (wrapperVocabulary whole width capacity uses
+        (senderMentions uses (leftOf speaker) (lineRoot purpose) profile width capacity reader))
+      uses purpose profile width capacity signature decision speaker reader
 
 /-- The deployment over the line at a purpose and a profile, with the providers of the kinds. -/
 def commitmentDeployment (purpose : List UInt8) (profile width capacity : Nat)

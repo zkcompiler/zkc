@@ -2,6 +2,7 @@ module
 
 public import QuodLibraryTests.Commitment.Setups
 public import QuodLibraryTests.Transport.Opening.InHand
+public import QuodLibrary.Transport.Opening.Header
 public import QuodLibrary.Transport.Opening.Wrapper
 
 /-! The reader of deployments over the line with commitments (`commitmentReader`), at the stage of
@@ -120,17 +121,30 @@ example : [tree, clear].map (fun deployment =>
     [tree, clear].map fun deployment => (verifier deployment, prover deployment) := by
   decide +kernel
 
-/-- The keys of the operations in the header of a wrapper around the uses of a deployment, where it
+/-- The keys of the operations in the header of a sender around the uses of a deployment, where it
 leaves some operations to its caller. -/
-def operations (deployment : Deployment) (left : List OperationKey) : Option (List OperationKey) :=
-  (usesOf served wider 0 deployment.providers).map fun uses =>
-    (wrapperVocabulary wider 1 1 uses left).operations.map (·.key)
+def operations (deployment : Deployment) (left : List OperationKey) :
+    Option (List OperationKey) := do
+  let uses ← usesOf served wider 0 deployment.providers
+  let reader ← plainSetups 0 Core.unit uses
+  return (wrapperVocabulary wider 1 1 uses (senderMentions uses left (lineRoot [7]) 0 1 1 reader))
+    |>.operations.map (·.key)
 
 -- The deployment and the operations that are left say which are declared, and the order is that of
 -- the vocabulary.
 example : [operations tree [], operations clear [], operations clear [ask.key]] =
     [some ((jointAt 3).operations.map (·.key)), some [(hash 1 1).key],
       some [(hash 1 1).key, ask.key]] := by decide +kernel
+
+-- The verifier and the prover at the tree with the header that is chosen are checked code by the
+-- laws, since those with the whole vocabulary in the header are.
+example : ∀ verifier ∈ committedVerifier wider Run.uses [7] 0 1 1 signature (hearerAt 3)
+    (decisionAt 3 2), verifier.checked wider = true := fun _ given =>
+  committedVerifier_checked (Option.some_get (by decide +kernel)).symm (by decide +kernel) given
+example : ∀ prover ∈ committedProver wider Run.uses [7] 0 1 1 signature (decisionAt 3 2)
+    (speakerAt 3), prover.checked wider = true := fun _ given =>
+  committedProver_checked (Option.some_get (by decide +kernel)).symm
+    (Option.some_get (by decide +kernel)).symm (by decide +kernel) given
 
 /-! ## Refused -/
 

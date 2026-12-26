@@ -36,6 +36,7 @@ import QuodLibrary.Transport.Opening.Accepts
 import QuodLibrary.Transport.Opening.Cell
 import QuodLibrary.Transport.Opening.Datum
 import QuodLibrary.Transport.Opening.Generated
+import QuodLibrary.Transport.Opening.Header
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
 import QuodLibrary.Transport.Opening.Reads

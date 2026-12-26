@@ -16,6 +16,9 @@ digest, and the prover is another program (`Unmoved`). Each scheme is so, whatev
 its transcript, over the line, and over the line with a commitment
 (`QuodSchemesTests.<scheme>.PrivateCode`). The control is the same value computed by everyone: the
 verifier computes it too, and is another program.
+
+The repeated round and the opened entry are changed elsewhere too: in the round that the protocol
+calls, in what a loop carries, in the witness of the prover and in what it asks.
 -/
 
 @[expose] public section
@@ -79,18 +82,23 @@ def changed (scheme : CheckedScheme) (step : Step) (keys : List OperationKey := 
 def another (published : Resolved) (program : Option Resolved) : Bool :=
   program.any (decide <| · ≠ published)
 
+/-- What is said of a scheme that is changed in the code of its prover alone, at a vocabulary and a
+registry: it is admitted, its verifier is the published one and its prover is not. -/
+abbrev OfProver (mine : CheckedScheme) (vocabulary : Vocabulary) (deployments : Deployments)
+    (verifier prover : Resolved) : Prop :=
+  mine.admitted vocabulary deployments = true ∧
+    mine.verifier vocabulary deployments = some verifier ∧
+    another prover (mine.prover vocabulary deployments) = true
+
 /-- What is said of a scheme at a vocabulary and a registry, of its published verifier and prover.
 Where the prover, which is the role 0, computes the value for itself, and where it performs the
-operation, the scheme is admitted, its verifier is the published one and its prover is not. Where
-everyone computes the value, the scheme is admitted too, and its verifier is not the published
-one. -/
+operation, the change is of the prover alone. Where everyone computes the value, the scheme is
+admitted too, and its verifier is not the published one. -/
 abbrev Unmoved (scheme : CheckedScheme) (vocabulary : Vocabulary) (deployments : Deployments)
     (verifier prover : Resolved) : Prop :=
   (∀ mine ∈ [changed scheme (.own 0 newNote),
       changed scheme (.perform 0 ask.reply ask.key ⟨[], []⟩ []) [ask.key]],
-    mine.admitted (noted vocabulary) deployments = true ∧
-      mine.verifier (noted vocabulary) deployments = some verifier ∧
-      another prover (mine.prover (noted vocabulary) deployments) = true) ∧
+    OfProver mine (noted vocabulary) deployments verifier prover) ∧
     let shared := changed scheme (.shared newNote)
     shared.admitted (noted vocabulary) deployments = true ∧
       another verifier (shared.verifier (noted vocabulary) deployments) = true

@@ -162,10 +162,23 @@ function, an operation or a type that only the prover's private code mentions, s
 description and in the program of the prover. The program of the verifier has none of them, and an
 edit of them leaves its bytes and its digest as they are. A
 [test](../schemes/QuodSchemesTests/Support/PrivateCode.lean) holds each of the five schemes to this,
-with its deployment. The wrappers of a commitment declare what the deployment
-and the kinds of the scheme ask for, and nothing else of the scheme's vocabulary
-([`wrapperVocabulary`](../library/QuodLibrary/Transport/Opening/Wrapper.lean)). A kind is another
-matter: a deployment serves each kind that the header of the protocol declares, whoever uses it.
+with its deployment.
+
+The wrappers of a commitment take their header from the scheme's vocabulary
+([`wrapperVocabulary`](../library/QuodLibrary/Transport/Opening/Wrapper.lean)). It declares what the
+deployment and the kinds of the scheme ask for, and what the code under it mentions, such as the
+types of the claim. A wrapper that is checked code with the whole vocabulary in its header is
+checked code with this one
+([`committedVerifier_checked`](../library/QuodLibrary/Transport/Opening/Header.lean)).
+
+Three edits reach what a user pins though the prover's private code alone asks for them:
+
+- **A kind.** A deployment serves each kind that the header of the protocol declares, whoever uses
+  it, so the verifier is another.
+- **A natural.** The verifier takes every natural of the protocol, so it is another too.
+- **A unit.** Where private code needs a unit that the deployment does not use, the deployment gets
+  a use of the unit and its pin. The verifier is the same program, and the
+  [instance](../quod/Quod/Datum/Instance.lean), which has the deployment, is another.
 
 A generated program is checked in a vocabulary, and the restricted one means the same at every
 interpretation of that vocabulary
