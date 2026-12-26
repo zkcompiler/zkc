@@ -139,9 +139,9 @@ codec, the laws, the theory or the bridges.
 
 The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`
 of the folder is that record with its meaning, and with a proof of what is asked of what the unit
-supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the records of the library
-and `Catalogue` (a module) the units with their meanings, and the records of the second list are the
-first list by definition.
+supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
+records of the library and `Catalogue` (a module) the units with their meanings, and the records of
+the second list are the first list by definition.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
@@ -397,25 +397,26 @@ of the bias of a block of three slots of 32 bytes, and the loss of the tree's ha
 The scheme is deployed over the line with the library's hash tree as the commitment of the vector. A
 text declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`,
 with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
-that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked scheme
-with the reader of commitments, the library of the transport unit with this reader, the unit of the
-tree at the key of the kind and the unit of the kind, the assembly of two services, the line's hash
-and the tree's hash, and the statement over the assembly's registry. `Protocol` gives the decision
-of code as one query of the vector at the sum of the positions, by the core's sum of positions and
-its equality of data. `Relation` gives the relation's meaning: a true claim with a vector exactly
-where every entry is zero, and a false claim with none. In `Generated` the verifier and the prover
-are those that the reader of commitments gives. `Code` has the hearer and the decision from the laws
-of descriptions, and the kinds of the hearer fixed by place; `Speaker` computes the meaning of the
-speaking group's program, and gives what it is at names. `Evidence` gives the hearing
-of the ideal interaction at names in closed form, the decision's acceptance there exactly where the
-answer at the sum is the natural drawn or the claim is true and the answer is zero, the record of
-soundness at one block with the error one in the size, whatever the positions drawn, and the route
-from the ideal game at tagged claims with its error. `Installation` proves the installation of the
-assembly at a table of the two services, the admission and the coverage of the goals. `Tree` gives
-the side of every label of code, the library's tree at the labels that the use serves beside the
-labels with no commitment: the rules of the commitment at the types of the code, with the bound of
-its game, its test and its honest prover; the test and the prover's two programs are the code of the
-use. `Stage` gives the conditions that the laws of the two wrappers ask of the scheme.
+that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked
+scheme with the reader of commitments, the library of the transport unit with this reader, the unit
+of the tree at the key of the kind and the unit of the kind, the assembly of two services, the
+line's hash and the tree's hash, and the statement over the assembly's registry. `Protocol` gives
+the decision of code as one query of the vector at the sum of the positions, by the core's sum of
+positions and its equality of data. `Relation` gives the relation's meaning: a true claim with a
+vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
+and the prover are those that the reader of commitments gives. `Code` has the hearer and the
+decision from the laws of descriptions, and the kinds of the hearer fixed by place; `Speaker`
+computes the meaning of the speaking group's program, and gives what it is at names. `Evidence`
+gives the hearing of the ideal interaction at names in closed form, the decision's acceptance there
+exactly where the answer at the sum is the natural drawn or the claim is true and the answer is
+zero, the record of soundness at one block with the error one in the size, whatever the positions
+drawn, and the route from the ideal game at tagged claims with its error. `Installation` proves the
+installation of the assembly at a table of the two services, the admission and the coverage of the
+goals. `Tree` gives the side of every label of code, the library's tree at the labels that the use
+serves beside the labels with no commitment: the rules of the commitment at the types of the code,
+with the bound of its game, its test and its honest prover; the test and the prover's two programs
+are the code of the use. `Stage` gives the conditions that the laws of the two wrappers ask of the
+scheme.
 
 `Soundness` proves the goal from the four routes of a deployment, and its statement at the
 scheme's assembly, with the error of the deployed route at most the goal's at every budget.
@@ -452,10 +453,10 @@ verifier at fixed functions, the honest run from full caches an acceptance with 
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
 premise of the speaking group fails. In `QuodSchemesTests.OpenedEntry.Instance` the deployment that
-the text chooses is closed at the library's catalogue with the unit of the kind, the instance is made
-of the scheme's programs and these choices alone, and its soundness and its completeness follow from
-the two goals, as those of the schemes with no commitment do. Nothing is published of it: a release
-has no scheme with a commitment.
+the text chooses is closed at the library's catalogue with the unit of the kind, the instance is
+made of the scheme's programs and these choices alone, and its soundness and its completeness follow
+from the two goals, as those of the schemes with no commitment do. Nothing is published of it: a
+release has no scheme with a commitment.
 
 ### The native side
 
@@ -791,8 +792,8 @@ its verdict, and the pin of a unit for those of the unit. None of them sees the 
 two requirements, or what runs the code outside Lean. And a theorem is one at the library's
 catalogue. Another catalogue with the same records and other meanings, such as one whose transport
 makes other verifiers, has the same instances with the same digests, and a theorem there says
-something else. So whoever relies on a theorem reads it and builds it at a revision of this repository; a
-release says which programs it is about.
+something else. So whoever relies on a theorem reads it and builds it at a revision of this
+repository; a release says which programs it is about.
 
 `QuodSchemesTests.Support.Releases` names the released schemes, each at its naturals and at the
 choices of its deployment. The rest is computed: `CheckedScheme.deployed`
