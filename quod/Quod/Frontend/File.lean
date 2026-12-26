@@ -3,18 +3,20 @@ module
 public import Quod.Frontend.Code
 public import Quod.Frontend.Parse
 public import Quod.Frontend.Relation
-public import Quod.Frontend.Scheme
+public import Quod.Frontend.Scheme.Laws
 public import Quod.Frontend.Unit
 
 /-!
 # From a text to its declarations
 
-`elaborateWith` reads a text beside the units that a text can use, and gives the types, the
-definitions, the protocols and the relations that the text declares, or the first place at which
-the text is refused. The vocabulary of the text is what the units in its lines with `use` declare.
-`elaborate` reads a text at a vocabulary that is given, and beside no unit. A declaration speaks of
-the declarations that stand before it. Two declarations have two names, and neither is the name of
-a declaration of a unit.
+`elaborateWith` reads a text beside the units that a text can use and the records of those that a
+deployment can use. It gives the types, the definitions, the protocols, the relations and the
+schemes that the text declares, or one place at which the text is refused. A text that breaks two
+rules is refused for the one that the reading meets first, and that place need not be the first in
+the text: the uses of a deployment are read before its carrier. The vocabulary of the text is what
+the units in its lines with `use` declare. `elaborate` reads a text at a vocabulary that is given,
+and beside no unit. A declaration speaks of the declarations that stand before it. Two declarations
+have two names, and neither is the name of a declaration of a unit.
 
 The code of a definition and the description of a protocol hold the whole vocabulary of the text.
 What the units of a text declare passes the check of a vocabulary (`vocabulary_of_elaborateWith`). A
@@ -24,7 +26,9 @@ not by itself.
 **What an accepted text gives is checked** (`checked_of_elaborateWith`): the code of a definition
 or of a relation has passed `Def.check` and the description of a protocol `Description.check`, and
 where one is linked with everything that it calls, the whole passes `Resolved.checked` or
-`ResolvedDescription.checked`.
+`ResolvedDescription.checked`. A scheme holds the protocol and the relation of the text that it
+names. The schemes are those that the text says, with each setting of a deployment under its name
+(`said_of_elaborateWith`).
 -/
 
 namespace Quod.Frontend
@@ -100,8 +104,8 @@ def elaborate (vocabulary : Vocabulary) (text : List Nat) (records : List UnitRe
 
 /-! ## What an accepted text gives is checked -/
 
-/-- Whether every definition, protocol and relation of the declarations is checked, in the
-vocabulary around them. -/
+/-- Whether every definition, protocol, relation and scheme of the declarations is checked, in the
+vocabulary around them, and each scheme is of the declarations that it names. -/
 structure Environment.Checked (environment : Environment) : Prop where
   definitions : ∀ definition ∈ environment.definitions,
     definition.Checked environment.vocabulary
@@ -110,6 +114,8 @@ structure Environment.Checked (environment : Environment) : Prop where
     relation.definition.Checked environment.vocabulary
   schemes : ∀ scheme ∈ environment.schemes,
     scheme.Checked environment.vocabulary environment.records
+  named : ∀ scheme ∈ environment.schemes,
+    scheme.Of environment.protocols environment.relations
 
 theorem checked_of_checkedDefinition {environment : Environment} {head : Head} {code : Def}
     {calls : List Key} {made : Definition} (before : environment.Checked)
@@ -210,36 +216,14 @@ theorem checked_of_relate {environment : Environment} {item : RelationItem} {mad
 theorem checked_of_assemble {environment : Environment} {item : SchemeItem}
     {made : SchemeDefinition} (before : environment.Checked)
     (accepted : assemble environment item = .ok made) :
-    made.Checked environment.vocabulary environment.records := by
-  unfold assemble at accepted
-  dsimp only at accepted
-  split at accepted
-  case h_2 => nomatch accepted
-  next protocol found =>
-    split at accepted
-    · nomatch accepted
-    split at accepted
-    case h_2 => nomatch accepted
-    next stage whole =>
-      split at accepted
-      case h_2 => nomatch accepted
-      next relation there =>
-        split at accepted
-        · nomatch accepted
-        split at accepted
-        case h_2 => nomatch accepted
-        next related linked =>
-          obtain ⟨⟨deployment, classes⟩, read, accepted⟩ := of_bind accepted
-          obtain ⟨goals, -, accepted⟩ := of_bind accepted
-          cases accepted
-          obtain ⟨ordered, uses⟩ := fitting_of_readDeployment read
-          have stageOf := before.protocols protocol (List.mem_of_find?_eq_some found)
-          have relationOf := before.relations relation (List.mem_of_find?_eq_some there)
-          exact {
-            stages := List.forall_mem_singleton.mpr (stageOf.linked stage whole)
-            relation := relationOf.linked related linked
-            ordered
-            uses }
+    made.Checked environment.vocabulary environment.records ∧
+      made.Of environment.protocols environment.relations := by
+  obtain ⟨-, named, checked⟩ := of_assemble accepted
+  obtain ⟨protocol, there, -, -, stage, whole, stages⟩ := named.protocol
+  obtain ⟨relation, here, -, -, linked⟩ := named.relation
+  refine ⟨checked ?_ ((before.relations relation here).linked _ linked), named⟩
+  rw [stages]
+  exact List.forall_mem_singleton.mpr ((before.protocols protocol there).linked stage whole)
 
 theorem of_mem_append {α : Type} {holds : α → Prop} {entries : List α} {last : α}
     (before : ∀ entry ∈ entries, holds entry) (here : holds last) :
@@ -262,27 +246,32 @@ theorem checked_of_declare {environment made : Environment} {item : Item}
   split at accepted
   · obtain ⟨type, -, accepted⟩ := of_bind accepted
     cases accepted
-    exact ⟨⟨before.definitions, before.protocols, before.relations, before.schemes⟩, rfl, rfl⟩
+    exact ⟨⟨before.definitions, before.protocols, before.relations, before.schemes, before.named⟩,
+      rfl, rfl⟩
   · obtain ⟨definition, given, accepted⟩ := of_bind accepted
     cases accepted
     have here := checked_of_define before given
     exact ⟨⟨of_mem_append before.definitions here, before.protocols, before.relations,
-      before.schemes⟩, rfl, rfl⟩
+      before.schemes, before.named⟩, rfl, rfl⟩
   · obtain ⟨protocol, given, accepted⟩ := of_bind accepted
     cases accepted
     have here := checked_of_performing before given
     exact ⟨⟨before.definitions, of_mem_append before.protocols here, before.relations,
-      before.schemes⟩, rfl, rfl⟩
+      before.schemes, fun scheme there =>
+        (before.named scheme there).mono (List.subset_append_left _ _) (List.Subset.refl _)⟩,
+      rfl, rfl⟩
   · obtain ⟨relation, given, accepted⟩ := of_bind accepted
     cases accepted
     have here := checked_of_relate before given
     exact ⟨⟨before.definitions, before.protocols, of_mem_append before.relations here,
-      before.schemes⟩, rfl, rfl⟩
+      before.schemes, fun scheme there =>
+        (before.named scheme there).mono (List.Subset.refl _) (List.subset_append_left _ _)⟩,
+      rfl, rfl⟩
   · obtain ⟨scheme, given, accepted⟩ := of_bind accepted
     cases accepted
-    have here := checked_of_assemble before given
+    obtain ⟨here, named⟩ := checked_of_assemble before given
     exact ⟨⟨before.definitions, before.protocols, before.relations,
-      of_mem_append before.schemes here⟩, rfl, rfl⟩
+      of_mem_append before.schemes here, of_mem_append before.named named⟩, rfl, rfl⟩
 
 theorem checked_of_declareAll : ∀ {items : List Item} {environment made : Environment},
     declareAll environment items = .ok made → environment.Checked →
@@ -337,6 +326,7 @@ structure Module.Checked (records : List UnitRecord) (made : Module) : Prop wher
   protocols : ∀ protocol ∈ made.protocols, protocol.Checked made.vocabulary
   relations : ∀ relation ∈ made.relations, relation.definition.Checked made.vocabulary
   schemes : ∀ scheme ∈ made.schemes, scheme.Checked made.vocabulary records
+  named : ∀ scheme ∈ made.schemes, scheme.Of made.protocols made.relations
 
 /-- What a tree gives is checked, in the vocabulary that it is read at. -/
 theorem checked_of_elaborateFile {vocabulary : Vocabulary} {units : List TextUnit}
@@ -349,14 +339,15 @@ theorem checked_of_elaborateFile {vocabulary : Vocabulary} {units : List TextUni
   have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
   obtain ⟨checked, vocabulary, same⟩ := checked_of_declareAll declared
     ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
-      by simp [empty.schemes]⟩
+      by simp [empty.schemes], by simp [empty.schemes]⟩
   have schemes := checked.schemes
   rw [same, empty.records] at schemes
   exact {
     definitions := vocabulary ▸ checked.definitions
     protocols := vocabulary ▸ checked.protocols
     relations := vocabulary ▸ checked.relations
-    schemes := vocabulary ▸ schemes }
+    schemes := vocabulary ▸ schemes
+    named := checked.named }
 
 /-- **What an accepted text gives is checked** (`Definition.Checked`,
 `ProtocolDefinition.Checked`, `SchemeDefinition.Checked`), in the vocabulary of the units that the
@@ -368,9 +359,12 @@ text uses:
 - where the text gives the code of everything that a definition, a relation or a protocol calls,
   `linked` is that code or description with what it calls, and it passes `Resolved.checked` or
   `ResolvedDescription.checked` in the vocabulary of the text;
-- a scheme holds such a description and such code, and its deployment has the keys of its uses in
-  order, has each unit in the part that its record says, and gives it what the record asks, but that
-  an implementation may be missing; a commitment has the key of a kind of the vocabulary.
+- a scheme holds such a description and such code, those of the protocol and of the relation that it
+  names (`SchemeDefinition.Of`). Its deployment has the keys of its uses in order, has each unit in
+  the part that its record says, and gives it as many numbers as the record names and an
+  implementation of each function that the unit leaves open, or of none; a commitment has the key of
+  a kind of the vocabulary. No two goals are of one property, and a bound is over the static
+  naturals and the classes of queries that the deployment counts (`Bound`).
 
 It says nothing of a definition that is `= given` but that nothing is linked with it, nothing of
 the meaning of the code, and not that the code says what the text says. -/
@@ -379,6 +373,89 @@ theorem checked_of_elaborateWith {units : List TextUnit} {text : List Nat}
     (accepted : elaborateWith units text records = .ok made) : made.Checked records := by
   obtain ⟨file, -, accepted⟩ := of_bind accepted
   exact checked_of_elaborateFile accepted
+
+/-! ## The schemes are those that the text says -/
+
+/-- One more declaration adds the scheme that it says, where it is of one, and no other. -/
+theorem said_of_declare {environment made : Environment} {item : Item}
+    (accepted : declare environment item = .ok made) :
+    (∀ scheme ∈ made.schemes, scheme ∈ environment.schemes ∨
+      ∃ said, item = .scheme said ∧ said.Says environment.records scheme) ∧
+    (∀ scheme ∈ environment.schemes, scheme ∈ made.schemes) ∧
+    ∀ said, item = .scheme said →
+      ∃ scheme ∈ made.schemes, said.Says environment.records scheme := by
+  unfold declare at accepted
+  split at accepted
+  · nomatch accepted
+  split at accepted
+  case h_5 item _ =>
+    obtain ⟨scheme, given, accepted⟩ := of_bind accepted
+    cases accepted
+    have says := (of_assemble given).1
+    refine ⟨fun other member => ?_, fun _ member => List.mem_append_left _ member,
+      fun said same => ⟨scheme, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩⟩
+    · rcases List.mem_append.mp member with old | new
+      · exact .inl old
+      · cases List.mem_singleton.mp new
+        exact .inr ⟨item, rfl, says⟩
+    · cases same
+      exact says
+  all_goals
+    obtain ⟨_, -, accepted⟩ := of_bind accepted
+    cases accepted
+    exact ⟨fun _ member => .inl member, fun _ member => member, fun _ same => nomatch same⟩
+
+theorem said_of_declareAll : ∀ {items : List Item} {environment made : Environment},
+    declareAll environment items = .ok made → environment.Checked →
+      (∀ scheme ∈ made.schemes, scheme ∈ environment.schemes ∨
+        ∃ item, .scheme item ∈ items ∧ item.Says environment.records scheme) ∧
+      (∀ scheme ∈ environment.schemes, scheme ∈ made.schemes) ∧
+      ∀ item, .scheme item ∈ items → ∃ scheme ∈ made.schemes, item.Says environment.records scheme
+  | [], _, _, accepted, _ => by
+    cases accepted
+    exact ⟨fun _ member => .inl member, fun _ member => member,
+      fun _ none => (List.not_mem_nil none).elim⟩
+  | first :: _, _, _, accepted, before => by
+    obtain ⟨next, here, accepted⟩ := of_bind accepted
+    obtain ⟨checked, -, records⟩ := checked_of_declare here before
+    obtain ⟨old, kept, new⟩ := said_of_declare here
+    obtain ⟨older, keeps, newer⟩ := said_of_declareAll accepted checked
+    rw [records] at older newer
+    refine ⟨fun scheme member => ?_, fun scheme member => keeps scheme (kept scheme member),
+      fun item member => ?_⟩
+    · rcases older scheme member with there | ⟨item, there, says⟩
+      · exact (old scheme there).imp_right fun ⟨item, same, says⟩ =>
+          ⟨item, same ▸ List.mem_cons_self, says⟩
+      · exact .inr ⟨item, List.mem_cons_of_mem _ there, says⟩
+    · rcases List.mem_cons.mp member with same | there
+      · obtain ⟨scheme, inside, says⟩ := new item same.symm
+        exact ⟨scheme, keeps scheme inside, says⟩
+      · exact newer item there
+
+/-- **The schemes of an accepted text are those that it says** (`SchemeItem.Says`): each is of a
+declaration of the text, and each declaration of a scheme gives one. So a use stands in a deployment
+where a line of the text says it, with each number and each implementation under the name that the
+record of the unit has for it, and no line is left out. Of the goals it says which properties they
+are of, and in which order, and nothing of their errors. The errors are compared in the tests of the
+schemes' texts. -/
+theorem said_of_elaborateWith {units : List TextUnit} {text : List Nat}
+    {records : List UnitRecord} {made : Module}
+    (accepted : elaborateWith units text records = .ok made) :
+    ∃ file, parse text = .ok file ∧
+      (∀ scheme ∈ made.schemes, ∃ item, .scheme item ∈ file.items ∧ item.Says records scheme) ∧
+      ∀ item, .scheme item ∈ file.items → ∃ scheme ∈ made.schemes, item.Says records scheme := by
+  obtain ⟨file, tree, accepted⟩ := of_bind accepted
+  obtain ⟨around, used, accepted⟩ := of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
+  cases accepted
+  have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
+  obtain ⟨old, -, new⟩ := said_of_declareAll declared
+    ⟨by simp [empty.definitions], by simp [empty.protocols], by simp [empty.relations],
+      by simp [empty.schemes], by simp [empty.schemes]⟩
+  rw [empty.records] at old new
+  refine ⟨file, tree, fun scheme member => (old scheme member).resolve_left ?_, new⟩
+  rw [empty.schemes]
+  exact List.not_mem_nil
 
 /-- **The vocabulary of an accepted text passes the check**, whatever the text declares. -/
 theorem vocabulary_of_elaborateWith {units : List TextUnit} {text : List Nat}

@@ -8,8 +8,9 @@ public import Quod.Datum.Key
 A text is read as a list of tokens, each with the place at which it starts: a word of the
 language, a name, a path, a number, a string, a symbol, the end of a line, and the start and the
 end of an indented suite. Names, words and symbols are held as keys, so that two of them are
-compared as two numbers. A path `a::b` is the name of a declaration that a unit gives, and its key
-is the key of `a.b`; a text gives such a name to nothing of its own.
+compared as two numbers. A path `a::b` is the name of a declaration that a unit gives or, in the
+bound of a goal, of the class `b` of queries that a deployment counts under the key `a`. Its key is
+the key of `a.b`. A text gives such a name to nothing of its own.
 -/
 
 namespace Quod.Frontend
