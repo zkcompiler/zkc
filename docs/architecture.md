@@ -60,7 +60,6 @@ of the meaning or a bridge.
 | `Bridge/Table` | the game at one random function: its search game, state restoration, completeness |
 | `Bridge/Line` | the line: chunks of bytes, the address of a cell, the reader and the speaker of a line |
 | `Bridge/Opening` | the game at a table of services, the line's hash and the hashes of the commitments, and the two handlers of the commitments, the one that checks and the one that commits |
-| `Bridge/Provider` | the game at two random functions, the line's and a commitment's, and the serving of vectors |
 | `Bridge/Goal` | the last steps: from a route of the theory to the statement of a goal |
 
 ## What is published of a scheme
@@ -78,6 +77,13 @@ has the same two statements at every slot where the checks that compare sizes ar
 every field of prime order that the slot reduces to, and at one digest over the integers modulo
 `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that the primitive type is
 the integers modulo it.
+
+The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
+that some instance with that digest has the property. So whoever holds an instance has the theorem
+of that instance, or two of the sequences of bytes that are hashed have one hash
+(`Sound.holds_or_collides` in
+[`Published.Laws`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)). That nobody finds
+two is an assumption, and no theorem says it of SHA-256.
 
 ## The components of a scheme
 

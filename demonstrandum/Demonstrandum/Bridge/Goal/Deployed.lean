@@ -26,8 +26,7 @@ interaction. The chain from one to the other has four links:
 
 `Provider.deployedFrom` composes the four, and `Provider.goal_of_deployed` concludes the
 statement of a goal of soundness from them and the value of the goal's error. Nothing in it is
-of one provider: the trivial provider, a provider all of whose labels extract and the provider
-of a binary hash tree are instances of the same statement.
+of one provider.
 
 **The line is the instance at the trivial provider.** An interaction with no oracle message is
 an interaction at names with no label (`Interaction.plain`), whose ideal game routes with no
@@ -40,10 +39,9 @@ verifier on hashed lines (`OracleTable.goal_of_reads`) is the deployed route at 
 provider, not a route beside it.
 
 SKELETON: real. The goal of a verifier on hashed lines rests on the bound of the
-transfer of the trivial provider (`Provider.trivial_committed_le`), which is proved. The entry
-of a provider that is not trivial is stated at a table of two services in
-`Demonstrandum.Bridge.Provider.Entry`, over a hearing of wire messages, from a comparison of the
-run of a verifier with the acceptance of that hearing replayed on the line.
+transfer of the trivial provider (`Provider.trivial_committed_le`), which is proved. The goal of a
+verifier whose interaction has oracle messages is stated from the rules of their commitments, at a
+table of the services of the line and of the hashes, in `Demonstrandum.Bridge.Opening.Goal`.
 -/
 
 namespace Demonstrandum

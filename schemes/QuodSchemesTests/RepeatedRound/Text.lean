@@ -205,7 +205,8 @@ def arguments (lines : List Nat) : Except Refusal (List (List (List Nat))) :=
 
 /-- **A text names the numbers of a unit as its record does**, in the record's order: of a field the
 modulus and the bytes of an element. -/
-example : valueOf id (arguments (characters% "        field = arithmetic 1 (modulus = 257, bytes = 2)
+example : valueOf id (arguments
+    (characters% "        field = arithmetic 1 (modulus = 257, bytes = 2)
 ")) = some [[[257, 2]]] := by kernel_rfl
 
 example : (match arguments (characters% "        field = arithmetic 1 (bytes = 2, modulus = 257)

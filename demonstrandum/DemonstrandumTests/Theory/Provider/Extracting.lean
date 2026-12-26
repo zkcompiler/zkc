@@ -1,35 +1,26 @@
 module
 
-public import Demonstrandum.Theory.Provider.Extracting
-public import DemonstrandumTests.Theory.Provider.Package
+public import Demonstrandum.Theory.Provider.Extracting.Accepted
 public import DemonstrandumTests.Theory.Provider
 
 /-!
-The transfer of a provider all of whose labels extract, at the hash provider at the point shape.
+A provider all of whose labels extract, at the hash provider and the point shape.
 
-The transfer at the provider of the package of the tests of commitments is the package's
-(`DemonstrandumTests.Theory.Provider.Package.transfer`): its opening phase hears one value
-before any coin, and the interaction compiled at it hears at most two values. At the hash
-provider, whose opening phase hears the vectors of the commitments, the transfer is a term, and
-the deployed route at the point shape takes it as a term; the hash provider's theorem is a
-hypothesis, since the tests have no bound of a hash of vectors.
+Every label of the hash provider extracts (`hashExtracts`), its opening phase hears the vectors of
+the commitments first (`hashHearsFirst`), and the interaction compiled at it hears at most two
+values (`hashHeardTwo`). At those three, the committed referee at one noted play splits into the
+ideal decision at the payloads extracted and the check's table, and the player built for the ideal
+game wins as often as the ideal decision of a noted play accepts.
 
-The coupling that the bound of the route rests on has two halves, both proved, with instances
-at the hash provider. The ideal half at the transfer's own bound and at one noted play from a
-table that holds no cell, with no hearing first, and the advantage of the built player of the
-ideal game. The half of the provider's game at the transfer's own bound, and the advantage of
-the provider's game at one opening that it is read against.
-
-What fails the hypotheses: a provider that binds only has a label that does not extract; the
-point shape compiled at the hash provider does not hear at most one value; and an opening
-phase that draws a coin first does not hear first.
+What fails the three: a provider that binds only has a label that does not extract; the point shape
+compiled at the hash provider does not hear at most one value; and an opening phase that draws a
+coin first does not hear first.
 -/
 
 namespace DemonstrandumTests.Theory.Provider.Extracting
 
 open Demonstrandum OracleSpec OracleComp
-open DemonstrandumTests.Theory.Commitment DemonstrandumTests.Theory.Provider.Compile
-open DemonstrandumTests.Theory.Provider.Package DemonstrandumTests.Theory.Provider
+open DemonstrandumTests.Theory.Provider
 
 @[expose] public section
 
@@ -70,37 +61,12 @@ theorem hashHeardTwo (claim : Bool) :
     intro _ vector
     cases vector <;> simp [Hearing.heardAtMost, Hearing.map]
 
-/-- The transfer at the hash provider and the point shape. -/
-noncomputable def hashTransfer {τ Bytes : Type} [DecidableEq Bytes]
-    (line : Line Bool (Heard Vec Unit fun _ => Digest) Bytes) (drawing : Drawing Unit Positions)
-    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Bool → Prop) :
-    Route ((hashProvider Unit).nonInteractive (fun _ => 1) (point Vec) line drawing world start []
-        valid)
-      [(hashProvider Unit).ideal (point Vec) drawing valid,
-        (hashProvider Unit).game HashContext (fun _ => 1) 2 1 drawing world start []] :=
-  (hashProvider Unit).extractingTransfer hashExtract hashExtracts (point Vec) (fun _ => 1) 2
-    hashHeardTwo hashHearsFirst line drawing world start [] valid
+/-! ## The case split at the hash provider
 
-/-- **The deployed route at the hash provider.** The point shape over any line, from the
-author's evidence and the hash provider's theorem, with the transfer as a term. -/
-noncomputable def hashDeployed {τ Bytes : Type} [DecidableEq Bytes]
-    (line : Line Bool (Heard Vec Unit fun _ => Digest) Bytes) (drawing : Drawing Unit Positions)
-    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Bool → Prop)
-    {targets : List Game}
-    (evidence : Route ((hashProvider Unit).ideal (point Vec) drawing valid) targets)
-    (theorem_ : ProviderTheorem (hashProvider Unit) HashContext (fun _ => 1) 2 1 drawing world
-      start []) :
-    Route ((hashProvider Unit).nonInteractive (fun _ => 1) (point Vec) line drawing world start []
-      valid) (targets ++ theorem_.problems) :=
-  (hashProvider Unit).deployed (fun _ => 1) (point Vec) line drawing world start [] valid
-    HashContext 2 1 (hashTransfer line drawing world start valid) evidence theorem_
-
-/-! ## The bound of the route at the hash provider
-
-The case split of the committed referee and the coupling that the bound rests on, at the hash
-provider and the point shape: the compiled interaction hears at most two values, and the
-opening phase hears the vectors before it draws a coin, so the replay of the compiled
-interaction is the walk of the point shape and the replay of the opening phase after it. -/
+The case split of the committed referee and the ideal half of the coupling, at the hash provider and
+the point shape: the compiled interaction hears at most two values, and the opening phase hears the
+vectors before it draws a coin, so the replay of the compiled interaction is the walk of the point
+shape and the replay of the opening phase after it. -/
 
 /-- The replay of the point shape compiled at the hash provider is the walk of the point shape
 to its end and the replay of the opening phase after it. -/
@@ -168,17 +134,6 @@ example {τ : Type} (drawing : Drawing Unit Positions)
   (hashProvider Unit).extractingIdeal_advantage hashExtract (point Vec) 2 drawing world start
     valid player
 
-/-- The half of the coupling at the provider's game, at the hash provider and the point shape:
-the built player of the provider's game wins as often as the check's table of one noted play
-breaks the provider. -/
-example {τ : Type} (drawing : Drawing Unit Positions)
-    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ)
-    (player : Unit → OracleComp ((unifSpec + HashSpec) +
-      Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
-        (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
-  (hashProvider Unit).extracting_broken_le (point Vec) (fun _ => 1) 2 hashHeardTwo
-    hashHearsFirst drawing world start [] player
-
 /-- The advantage of the provider's game at one opening, at the hash provider: the replay of
 the opening phase after one play of its player at a claim of one opening. -/
 example {τ : Type} (drawing : Drawing Unit Positions)
@@ -188,15 +143,6 @@ example {τ : Type} (drawing : Drawing Unit Positions)
         drawing.Seed) ((HashContext × Handles Unit (fun _ => Digest) × Nat) × List Vec × Unit)) :=
   (hashProvider Unit).game_advantage_one HashContext (fun _ => 1) 2 drawing world start []
     player
-
-/-- The two halves together at the hash provider and the point shape. -/
-example {τ : Type} (drawing : Drawing Unit Positions)
-    (world : QueryImpl HashSpec (StateT τ ProbComp)) (start : τ) (valid : Bool → Prop)
-    (player : Unit → OracleComp ((unifSpec + HashSpec) +
-      Cells Bool (Heard Vec Unit fun _ => Digest) drawing.Seed)
-        (Bool × List (Heard Vec Unit fun _ => Digest) × Unit)) :=
-  (hashProvider Unit).extracting_referees_le hashExtract (point Vec) (fun _ => 1) 2
-    hashHeardTwo hashHearsFirst drawing world start [] valid player
 
 -- Where the opening phase draws a coin first, the opening phase after the interaction stands at
 -- a coin, and the replay of the compiled interaction is no walk of the interaction followed by
@@ -220,7 +166,7 @@ example : ¬ ∃ extract : (label : Unit) → Digests label → QueryLog PairHas
   fun ⟨_, extracts⟩ => by simp [positionsProvider] at extracts
 
 -- The point shape compiled at the hash provider hears the commitment and then the vector, so it
--- does not hear at most one value: the bound that both halves of the coupling read fails there.
+-- does not hear at most one value: the bound that the case split reads fails there.
 example :
     ¬ (((hashProvider Unit).compile (fun _ => 1) (point Vec)).hearing true).heardAtMost 1 := by
   intro heard

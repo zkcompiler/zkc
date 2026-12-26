@@ -44,11 +44,14 @@ completeness for a claim with one. Each asks that the bound is below one for a p
 nothing. So no verifier that accepts something of every claim is sound, at any relation and any
 bound (`Instance.not_sound_of_accepts`).
 
-**What is not said.** The hash of a line is a random function in the game. That the function named
-in the deployment serves as one is an assumption of whoever runs the verifier. A player is bounded
-by its queries of each class, and nothing is said of its time, nor of the time of the verifier and
-the prover. The tag is the player's choice. Knowledge, unforgeability and an instance with a setup
-have no published form here.
+**What is not said.** A statement at a digest is about some instance that has it. The digest stands
+for the instance in hand as far as SHA-256 has no collision: the statement is of that instance, or
+two of the sequences of bytes that are hashed have one hash (`Sound.holds_or_collides`), and that
+nobody finds two is an assumption. The hash of a line is a random function in the game. That the
+function named in the deployment serves as one is an assumption of whoever runs the verifier. A
+player is bounded by its queries of each class, and nothing is said of its time, nor of the time of
+the verifier and the prover. The tag is the player's choice. Knowledge, unforgeability and an
+instance with a setup have no published form here.
 
 **How a statement is read.** A verifier that accepts nothing is sound, so soundness is read beside
 completeness at the same digest. The digest binds more than a statement shows: the naturals of a
@@ -159,16 +162,16 @@ structure _root_.Quod.Datum.Instance.Complete (catalogue : Catalogue) (deployed 
 
 /-! ## The statements at a digest -/
 
-/-- **Soundness, as it is published**: of the instance with this digest, where the primitive types
-are those of `types`. -/
+/-- **Soundness, as it is published**: some instance with this digest is sound, where the primitive
+types are those of `types`. -/
 def Sound (catalogue : Catalogue) (digest : DigestNumber) (types : Carriers)
     (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) : Prop :=
   ∃ deployed : Instance, deployed.digest = digest ∧
     deployed.Sound catalogue types claim witness relation bound
 
-/-- **Completeness, as it is published**: of the instance with the first digest and the prover with
-the second, where the primitive types are those of `types`. -/
+/-- **Completeness, as it is published**: some instance with the first digest is complete with some
+prover with the second, where the primitive types are those of `types`. -/
 def Complete (catalogue : Catalogue) (digest prover : DigestNumber) (types : Carriers)
     (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) : Prop :=
