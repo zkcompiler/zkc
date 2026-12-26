@@ -23,9 +23,9 @@ some types to those of rules, and gives rules at those types (`Presentation.rule
 is stated as three propositions: the separate condition (`Presentation.KeepsSeparate`), the passing
 of the honest opening (`Presentation.KeepsOpens`) and the bound of the commitment's game
 (`Presentation.KeepsBound`). The rules of a payload committed as itself (`clearRules`) have a game
-that no player wins, stated as `ClearRules.Unbeaten`. At the labels that no use serves, the rules
-have no commitment (`unserved`), their presentation is the identity (`unservedPresentation`), and
-the prover exists where no payload is committed (`unservedProver`).
+that no player wins, stated as `ClearRules.Unbeaten`. At labels whose type of commitments has no
+value, the rules extract from no commitment and their check passes (`unserved`), and the prover
+exists where no payload is committed (`unservedProver`).
 
 SKELETON: real.
 -/
@@ -248,43 +248,28 @@ end QuodLibrary.Commitment
 
 /-! ## The labels that no use serves
 
-The rules at the labels that no use of a deployment serves, and the prover at them. The prover
-exists at the payloads that are committed (`SentOf`), for such a label has none. -/
+The rules at labels with no commitment, at any types of commitments and of evidence, and the prover
+at them. The prover exists at the payloads that are committed (`SentOf`), for such a label has
+none. -/
 
 namespace QuodLibrary.Commitment
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec
 
-/-- **Rules with no commitment at the types of the code**: the code's read, a holding that extracts
-from no commitment, and a check that passes. Their replies are the code's, so two replies of a label
-stay apart, as they cannot in the one reply of `absent`. -/
-def unserved {ι L : Type} (prim : OracleSpec.{0, 0} ι) {Y N R : L → Type}
-    (read : ∀ l, Y l → N l → R l) :
-    Opening.Rules prim (fun _ : L => Empty) Y N R (fun _ => Empty) where
+/-- **Rules with no commitment**, at types of commitments that have no value: a read, a holding
+that extracts from no commitment, and a check that passes. Their replies are those of the read, so
+two replies of a label stay apart, as they cannot in the one reply of `absent`. -/
+def unserved {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C Y N R E : L → Type}
+    (read : ∀ l, Y l → N l → R l) (noCom : ∀ l, C l → False) : Opening.Rules prim C Y N R E where
   read := read
-  holding _ := .extracts fun root => nomatch root
+  holding l := .extracts fun root => (noCom l root).elim
   check _ := pure .pass
-
-/-- The presentation of the unserved labels, at types of commitments and of evidence that have no
-value: every other part is the identity. -/
-def unservedPresentation {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C E Y N R : L → Type}
-    (read : ∀ l, Y l → N l → R l) (noCom : ∀ l, C l → False) (noEvidence : ∀ l, E l → False) :
-    Presentation (C := C) (E := E) (unserved prim read) read where
-  label := id
-  com l com := (noCom l com).elim
-  position _ := id
-  reply _ := id
-  evidence l proof := (noEvidence l proof).elim
-  back _ := id
-  apart := fun entry => (noCom entry.1 entry.2).elim
-  replies _ := fun _ _ same => same
-  reads _ _ _ := rfl
 
 /-- **The prover at labels with no payload**: it keeps nothing, and it commits and presents at no
 payload, for there is none at any label. At a label with a payload there is no such prover, for a
 commit is total and there is no commitment. -/
-def unservedProver {ι L : Type} (prim : OracleSpec.{0, 0} ι) {Y N : L → Type}
-    (none : ∀ l, Y l → False) : Opening.Prover prim (fun _ : L => Empty) Y N (fun _ => Empty) where
+def unservedProver {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C Y N E : L → Type}
+    (none : ∀ l, Y l → False) : Opening.Prover prim C Y N E where
   Kept _ := Unit
   commit l payload := (none l payload).elim
   present l payload _ _ := (none l payload).elim

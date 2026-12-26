@@ -1,16 +1,16 @@
 module
 
-public import QuodLibrary.HashTree.Across
+public import QuodLibrary.HashTree.Side
 public import QuodLibrary.HashTree.Kept
 public import Demonstrandum.Theory.Opening.Prover
 
 /-!
-# The prover of the tree at the code's types, at every label
+# The prover of the tree at the code's types, at the labels that its use serves
 
-One use of the tree among the uses, and no other use. **The theory's prover of the tree at the
-types of the code** (`prover`) commits a payload by the root of its tree, keeps the tree, and
-presents the siblings of a position, the leaf's first. **It opens the rules of the commitment**
-(`opens`): at every answers of the hashes, the check passes at its openings.
+One use of the tree among the uses of a deployment. **The theory's prover of the tree at the types
+of the code** (`prover`) commits a payload by the root of its tree, keeps the tree, and presents
+the siblings of a position, the leaf's first. **It is the honest prover of the use's side**
+(`honest`): at every answers of the hash, its occurrence meets the side's condition.
 
 SKELETON: real.
 -/
@@ -26,15 +26,9 @@ open scoped Classical
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
   {profile width : Nat} {types : List TypeDecl} {layout : HashTree.Layout}
 
-/-- Where the use is alone, a label that a commitment serves is served by the use. -/
-theorem Alone.served (alone : Alone uses use) {label : OracleLabel}
-    (serves : (groundsOf uses).serves label = true) : useAt? uses label = some use := by
-  obtain ⟨other, found⟩ := Option.isSome_iff_exists.mp serves
-  exact found.trans (congrArg some (alone _ _ found))
-
 namespace Serves
 
-variable (serves : Serves I use key profile width types layout) (alone : Alone uses use)
+variable (serves : Serves I use key profile width types layout)
 
 /-- The vector of a payload at a served label. -/
 def vector (label : Served uses use) (payload : PayloadOf I label.val) :
@@ -79,21 +73,19 @@ theorem evidence_evidenceOf (label : Served uses use) {siblings : List (Digest w
     funext fun digest => cast_back _ _ digest
   rw [back, List.map_id, List.reverse_reverse]
 
-include alone in
+variable (uses) in
 /-- **The theory's prover of the tree at the types of the code**: it commits a payload by the root
 of its tree, keeps the tree, and presents the siblings of a position. -/
-noncomputable def prover : Opening.Prover (Family width) (ComOf I (groundsOf uses))
-    (SentOf I (groundsOf uses)) (QueryPosition I) (EvidenceOf I (groundsOf uses)) where
-  Kept label := DigestTree (Digest width) (depthAt layout label)
+noncomputable def prover : ProverAt I (groundsOf uses) (fun label : Served uses use => label.val)
+    (TreeHash (List UInt8) (Digest width)) where
+  Kept label := DigestTree (Digest width) (depthAt layout label.val)
   commit label payload :=
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    (fun made => (serves.comOf served made.1, made.2)) <$>
-      liftComp ((Opening.Tree.prover (Digest width) (serves.encoding uses)
-        (serves.shape I uses)).commit served (serves.vector served payload.val)) (Family width)
-  present label payload kept place :=
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    pure (serves.evidenceOf served
-      (kept.siblings ((serves.presented uses).position served place).val))
+    (fun made => (serves.comOf label made.1, made.2)) <$>
+      (Opening.Tree.prover (Digest width) (serves.encoding uses)
+        (serves.shape I uses)).commit label (serves.vector label payload.val)
+  present label _ kept place :=
+    pure (serves.evidenceOf label
+      (kept.siblings ((serves.presented uses).position label place).val))
 
 /-- The leaves of the tree of a payload. -/
 noncomputable abbrev leaves (label : Served uses use) (payload : PayloadOf I label.val) :
@@ -107,63 +99,60 @@ noncomputable def built (answers : QueryImpl (TreeHash (List UInt8) (Digest widt
     DigestTree (Digest width) (depthAt layout label.val) :=
   (simulateQ answers (buildTree (depthAt layout label.val) (serves.leaves label payload))).run
 
-/-- At answers of the hashes, the prover commits a payload by the root of its tree and keeps the
+/-- At answers of the hash, the prover commits a payload by the root of its tree and keeps the
 tree. -/
-theorem committed_built (answers : QueryImpl (Family width) Id) (label : OracleLabel)
-    (payload : SentOf I (groundsOf uses) label) :
-    let served : Served uses use := ⟨label, alone.served payload.property⟩
-    (simulateQ answers ((serves.prover alone).commit label payload)).run =
-      (serves.comOf served (serves.built (treeAnswers answers) served payload.val).digest,
-        serves.built (treeAnswers answers) served payload.val) := by
-  intro served
-  change (simulateQ answers ((fun made => (serves.comOf served made.1, made.2)) <$>
-    liftComp ((fun tree : DigestTree (Digest width) _ => (tree.digest, tree)) <$>
-      buildTree (depthAt layout label) (serves.leaves served payload.val)) (Family width))).run = _
-  rw [simulateQ_map, simulateQ_liftComp_restrict, simulateQ_map]
+theorem committed_built (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
+    (label : Served uses use) (payload : SentOf I (groundsOf uses) label.val) :
+    (simulateQ answers ((serves.prover uses).commit label payload)).run =
+      (serves.comOf label (serves.built answers label payload.val).digest,
+        serves.built answers label payload.val) := by
+  change (simulateQ answers ((fun made => (serves.comOf label made.1, made.2)) <$>
+    ((fun tree : DigestTree (Digest width) _ => (tree.digest, tree)) <$>
+      buildTree (depthAt layout label.val) (serves.leaves label payload.val)))).run = _
+  rw [simulateQ_map, simulateQ_map]
   rfl
 
-/-- **The prover opens the rules of the commitment**: at every answers of the hashes, the check
-passes at its openings. -/
-theorem opens :
-    Opening.Opens (sentRules I (groundsOf_only I uses) (serves.rules alone))
-      (serves.prover alone) := by
-  intro answers items issued
-  refine (serves.separate alone answers items).mpr fun occurrence member => ?_
-  obtain ⟨label, payload, place, rfl⟩ := issued occurrence member
-  let served : Served uses use := ⟨label, alone.served payload.property⟩
-  refine (serves.valid_iff alone answers served _ place _ _).mpr ?_
-  have made := serves.committed_built alone answers label payload
-  let tree := serves.built (treeAnswers answers) served payload.val
-  let index := (serves.presented uses).position served place
-  have inside : index.val < 2 ^ depthAt layout label := index.isLt.trans_le (serves.fits served)
-  have path : (tree.siblings index.val).length = depthAt layout label ∧
-      (simulateQ (treeAnswers answers) (pathRoot (serves.leaves served payload.val
+/-- **The prover's occurrence meets the condition of the use's side**: at every answers of the
+hash, the theory's path at its evidence recomputes its commitment. -/
+theorem prover_honest (counted : Key)
+    (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id) (label : Served uses use)
+    (payload : SentOf I (groundsOf uses) label.val) (place : QueryPosition I label.val) :
+    (serves.side uses counted).valid answers
+      (honestAt (serves.prover uses) answers label payload place) := by
+  refine (serves.valid_iff counted answers label _ place _ _).mpr ?_
+  have made := serves.committed_built answers label payload
+  let tree := serves.built answers label payload.val
+  let index := (serves.presented uses).position label place
+  have inside : index.val < 2 ^ depthAt layout label.val :=
+    index.isLt.trans_le (serves.fits label)
+  have path : (tree.siblings index.val).length = depthAt layout label.val ∧
+      (simulateQ answers (pathRoot (serves.leaves label payload.val
         ⟨index.val, inside⟩) (tree.siblings index.val) index.val)).run = tree.digest :=
-    pathRoot_buildTree (treeAnswers answers) (depthAt layout label)
-      (serves.leaves served payload.val) index.val inside
-  have leaf : serves.leaves served payload.val ⟨index.val, inside⟩ =
-      (serves.encoding uses).put served
-        ((serves.presented uses).reply served (I.read label payload.val place)) := by
+    pathRoot_buildTree answers (depthAt layout label.val)
+      (serves.leaves label payload.val) index.val inside
+  have leaf : serves.leaves label payload.val ⟨index.val, inside⟩ =
+      (serves.encoding uses).put label
+        ((serves.presented uses).reply label (I.read label.val payload.val place)) := by
     refine (dite_eq_left_of_eq_true (eq_true index.isLt)).trans (congrArg _ ?_)
-    have reads := (serves.presented uses).reads served (serves.vector served payload.val) place
-    rw [show (serves.presented uses).back served (serves.vector served payload.val) = payload.val
+    have reads := (serves.presented uses).reads label (serves.vector label payload.val) place
+    rw [show (serves.presented uses).back label (serves.vector label payload.val) = payload.val
       from cast_back _ _ _] at reads
     exact reads.symm
-  change (simulateQ (treeAnswers answers) (pathRoot
-    ((serves.encoding uses).put served
-      ((serves.presented uses).reply served (I.read label payload.val place)))
-    ((serves.presented uses).evidence served
-      (serves.evidenceOf served ((simulateQ answers
-        ((serves.prover alone).commit label payload)).run.2.siblings index.val)))
+  change (simulateQ answers (pathRoot
+    ((serves.encoding uses).put label
+      ((serves.presented uses).reply label (I.read label.val payload.val place)))
+    ((serves.presented uses).evidence label
+      (serves.evidenceOf label ((simulateQ answers
+        ((serves.prover uses).commit label payload)).run.2.siblings index.val)))
     index.val)).run =
-      (serves.presented uses).com served
-        (simulateQ answers ((serves.prover alone).commit label payload)).run.1
+      (serves.presented uses).com label
+        (simulateQ answers ((serves.prover uses).commit label payload)).run.1
   rw [made]
-  change (simulateQ (treeAnswers answers) (pathRoot _
-    ((serves.presented uses).evidence served
-      (serves.evidenceOf served (tree.siblings index.val))) index.val)).run =
-        (serves.presented uses).com served (serves.comOf served tree.digest)
-  rw [serves.com_comOf, serves.evidence_evidenceOf served path.1, ← leaf]
+  change (simulateQ answers (pathRoot _
+    ((serves.presented uses).evidence label
+      (serves.evidenceOf label (tree.siblings index.val))) index.val)).run =
+        (serves.presented uses).com label (serves.comOf label tree.digest)
+  rw [serves.com_comOf, serves.evidence_evidenceOf label path.1, ← leaf]
   exact path.2
 
 end Serves
