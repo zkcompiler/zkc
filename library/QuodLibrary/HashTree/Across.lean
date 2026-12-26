@@ -2,6 +2,9 @@ module
 
 public import QuodLibrary.HashTree.Served
 public import QuodLibrary.Commitment.Presentation
+public import Demonstrandum.Theory.Opening.HashBound
+public import Demonstrandum.Theory.Opening.Independent
+public import Demonstrandum.Theory.Opening.Uncommitted
 
 /-!
 # The rules of the tree at the code's types, at every label
@@ -197,6 +200,46 @@ theorem tests (setups : SetupsOf I uses) (apart : (uses.map (·.kind.key)).Nodup
     rw [decide_eq_true_eq, decide_eq_true_eq]
     exact (serves.valid_iff alone answers ⟨label, served⟩ com place answer proof).symm
   · exact (alone.noCom ⟨label, served⟩ com).elim
+
+/-! ## The bound of the commitment's game -/
+
+/-- The tariff of a label: the hashes of one opening at a label that the use serves, a leaf and a
+node for each level, and none at another label. -/
+noncomputable def tariff (label : OracleLabel) : Nat :=
+  Sum.elim (serves.hash uses).tariff (fun _ => 0) ((serves.across alone).label label)
+
+/-- The tariff of a served label is one more than the depth of its tree. -/
+theorem tariff_served (label : Served uses use) :
+    serves.tariff alone label.val = depthAt layout label.val + 1 := by
+  simp only [tariff, across, Presentation.bySide]
+  rw [Presentation.sidePoint_first (fun label => useAt? uses label = some use)
+    (serves.presented uses) _ label.property]
+  rfl
+
+/-- The empty primitive has no answer to draw. -/
+@[instance_reducible]
+def emptyDraws (index : PEmpty.{1}) : SampleableType (([]ₒ : OracleSpec PEmpty.{1}).Range index) :=
+  nomatch index
+
+attribute [local instance] emptyDraws
+
+/-- **The game of the commitment is bounded by the loss of the tree's hash**, at the classes that
+count every query of the hash by one key. -/
+theorem bounded (counted : Key) (count work : Nat) :
+    ((serves.rules alone).game (serves.tariff alone) count work (Family width).randomOracle ∅
+      (twoClasses (Hashed.classes (Asked width) counted) [])).bounded
+      (Hash.loss (Digest width) counted 3 count work) := by
+  refine (serves.across alone).game (Sum.elim (serves.hash uses).tariff fun _ => 0) count work
+    (Family width).randomOracle ∅ _ _ ?_
+  have both := ((serves.hash uses).rules.independent (missing I uses use)
+    (serves.hash uses).tariff (fun _ => 0) count work (Hashed.classes (Asked width) counted)
+    []).bounded
+    ((serves.hash uses).bounded
+      (Opening.Tree.sound (Digest width) (serves.encoding uses) (serves.shape I uses)) counted
+      count work)
+    ((missing I uses use).game_bounded_of_isEmpty _ _ _ _ _ _)
+  intro budget player held
+  exact (both budget player held).trans_eq (add_zero _)
 
 end Serves
 
