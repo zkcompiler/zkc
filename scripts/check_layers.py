@@ -44,6 +44,9 @@ Additional rules for imports and coverage
 
 - a module opens another privately (`import all`), itself or through a module that it opens, only
   where the list below says so, and the list says nothing beside;
+- a module that a statement reads imports a law that only a proof in it is made with where another
+  list says so, and privately: what the module says is written without the law, and the rules on what
+  is read pass over the import. The list says nothing beside either;
 - the generic statement and each approved scheme statement reach only the layers a
   reader must inspect. Of byte modules they may reach only the natural writer, and nothing of
   the codec;
@@ -260,6 +263,14 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
 }
 
+# The modules that a statement reads and that import a law for a proof alone, each with the laws. A
+# definition of such a module holds a proof, as a library does that its vocabulary is one with
+# readers. The import is private, so no type and no body that another module sees is written with it.
+PROOF_IMPORTS: dict[str, frozenset[str]] = {
+    "Demonstrandum.Statement.Catalogue": frozenset({"Demonstrandum.Semantics.Function"}),
+    "QuodSchemes.OpenedEntry.Spec": frozenset({"Demonstrandum.Semantics.Function"}),
+}
+
 # An approved typed goal reads the generic games and its own inputs.
 READ = frozenset({
     "datum", "description", "substrate", "probability", "games", "meaning, read", "statements",
@@ -365,7 +376,18 @@ def imports_of(text: str) -> list[Import]:
 
 
 def read_imports(tokens: list[Token]) -> list[Import]:
-    found: list[Import] = []
+    """The imports of a source, in its order."""
+    return [(name, opened) for name, opened, _ in read_header(tokens)]
+
+
+def read_public(tokens: list[Token]) -> frozenset[str]:
+    """What a source imports publicly, so that a module that imports the source sees it too."""
+    return frozenset(name for name, _, public in read_header(tokens) if public)
+
+
+def read_header(tokens: list[Token]) -> list[tuple[str, bool, bool]]:
+    """Each import of a source, whether it is opened privately, and whether it is public."""
+    found: list[tuple[str, bool, bool]] = []
     idx = 0
     if idx < len(tokens) and tokens[idx].text == "module":
         idx += 1
@@ -378,6 +400,7 @@ def read_imports(tokens: list[Token]) -> list[Import]:
         if idx >= len(tokens) or tokens[idx].text != "import":
             idx = start
             break
+        public = any(token.text == "public" for token in tokens[start:idx])
         idx += 1
         opened = idx < len(tokens) and tokens[idx].text == "all"
         if opened:
@@ -393,7 +416,7 @@ def read_imports(tokens: list[Token]) -> list[Import]:
                 break
             idx += 1
         if parts:
-            found.append(("".join(parts), opened))
+            found.append(("".join(parts), opened, public))
     return found
 
 
@@ -532,6 +555,32 @@ def check_openings(
     return findings
 
 
+def without_proofs(
+        modules: dict[str, list[Import]], listed: dict[str, frozenset[str]]) -> dict[str, list[Import]]:
+    """What the modules import but for what is listed as imported for a proof alone."""
+    return {
+        module: [entry for entry in imports if entry[0] not in listed.get(module, frozenset())]
+        for module, imports in modules.items()}
+
+
+def check_proof_imports(
+        modules: dict[str, list[Import]], public: dict[str, frozenset[str]],
+        listed: dict[str, frozenset[str]]) -> list[str]:
+    """The row of a module has what it imports for a proof alone, and none of it publicly."""
+    findings: list[str] = []
+    for module in sorted(listed):
+        imported = {target for target, _ in modules.get(module, [])}
+        findings += [
+            f"{module}: is listed as importing {target} for a proof and does not"
+            for target in sorted(listed[module] - imported)]
+        findings += [
+            f"{module}: imports {target} for a proof and publicly"
+            for target in sorted(listed[module] & public.get(module, frozenset()))]
+        if not listed[module]:
+            findings.append(f"{module}: is listed as importing no module for a proof")
+    return findings
+
+
 def check_coverage(modules: dict[str, list[Import]]) -> list[str]:
     """Refuse stale local imports and gaps in the coverage of the axiom audits."""
     local = {root for roots in SOURCE_FOLDERS.values() for root in roots}
@@ -563,16 +612,19 @@ def check_theorems(modules: dict[str, list[Import]]) -> list[str]:
         and module not in covered]
 
 
-def check_modules(modules: dict[str, list[Import]]) -> list[str]:
+def check_modules(
+        modules: dict[str, list[Import]], public: dict[str, frozenset[str]]) -> list[str]:
     """Every rule on what the sources import, with the lists of this script."""
-    findings = check_imports(modules) + check_openings(modules, PRIVATE_OPENINGS)
+    read = without_proofs(modules, PROOF_IMPORTS)
+    findings = check_imports(read) + check_openings(modules, PRIVATE_OPENINGS)
+    findings += check_proof_imports(modules, public, PROOF_IMPORTS)
     findings += check_writers(modules)
     findings += check_coverage(modules) + check_scheme_roots(modules, APPROVED)
     findings += check_theorems(modules)
     for statement, proofs in INDEPENDENT_PROOFS.items():
         findings += check_proofs(modules, statement, proofs)
     for root, required in STATEMENTS.items():
-        findings += check_statement(modules, root, required)
+        findings += check_statement(read, root, required)
     return findings + check_tests(modules)
 
 
@@ -790,6 +842,13 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a module that is listed for an opening has none",
      {"Quod.Bytes.Digest.Laws": [("Quod.Bytes.Digest", False)]},
      "Quod.Bytes.Digest.Laws: is listed as opening Quod.Bytes.Digest privately and does not"),
+    ("a module that is listed with a law for a proof imports another law",
+     {"Demonstrandum.Statement.Catalogue": [
+         ("Demonstrandum.Semantics.Function", False), ("Demonstrandum.Semantics.Exits", False)]},
+     "Demonstrandum.Statement.Catalogue (statements) imports Demonstrandum.Semantics.Exits"),
+    ("a module that is listed with a law for a proof has no import of it",
+     {"Demonstrandum.Statement.Catalogue": []},
+     "is listed as importing Demonstrandum.Semantics.Function for a proof and does not"),
     ("a module that its audit does not import",
      {"Quod.Datum.Key": []}, "DemonstrandumTests.Axioms does not cover Quod.Datum.Key"),
     ("a specification that is part of no approved statement",
@@ -878,6 +937,8 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Derive.Load": [("Quod.Codec.Key", False)],
     "Demonstrandum.Semantics.Spec.Format": [
         ("Quod.Bytes.Natural", False), ("Quod.Datum.Ground", False), ("Lean", False)],
+    "Demonstrandum.Statement.Catalogue": [
+        ("Demonstrandum.Statement.Assembly", False), ("Demonstrandum.Semantics.Function", False)],
     "Demonstrandum.Statement.Published": [
         ("Quod.Codec.Instance", False), ("Demonstrandum.Statement.Registry", False),
         ("Demonstrandum.Statement.Rule.Answer", False)],
@@ -938,11 +999,25 @@ def self_test() -> list[str]:
     """The cases that the rules refuse and accept; a failure is a broken check."""
     failures: list[str] = []
     for label, modules, expected in CASES:
-        if not any(expected in finding for finding in check_modules(modules)):
+        if not any(expected in finding for finding in check_modules(modules, {})):
             failures.append(f"self-test: not refused: {label}")
-    for finding in (check_imports(ACCEPTED) + check_openings(ACCEPTED, PRIVATE_OPENINGS)
-                    + check_writers(ACCEPTED)):
+    for finding in (check_imports(without_proofs(ACCEPTED, PROOF_IMPORTS))
+                    + check_openings(ACCEPTED, PRIVATE_OPENINGS) + check_writers(ACCEPTED)):
         failures.append(f"self-test: refused what the table allows: {finding}")
+    # `A` imports a law for a proof, and `B` imports `A`.
+    law = "Demonstrandum.Semantics.Function"
+    proving = {"A": frozenset({law})}
+    made: dict[str, list[Import]] = {"A": [(law, False), ("C", False)], "B": [("A", False)]}
+    if check_proof_imports(made, {"A": frozenset({"C"})}, proving):
+        failures.append("self-test: a listed private import for a proof is refused")
+    if reached(without_proofs(made, proving), "B") != {"A", "B", "C"}:
+        failures.append("self-test: the import of a law for a proof is among what is read")
+    for label, bare, open_, row in (
+        ("a public import", made, {law}, {law}), ("no import", {"A": [("C", False)]}, set(), {law}),
+        ("no such module", {}, set(), {law}), ("a row that names no law", made, set(), set()),
+    ):
+        if not check_proof_imports(bare, {"A": frozenset(open_)}, {"A": frozenset(row)}):
+            failures.append(f"self-test: a row of the imports for a proof is not refused: {label}")
     # What `B` imports with no opening, and what that opens, `A` does not see.
     openings = {"A": [("B", True)], "B": [("C", False)], "C": [("D", True)]}
     if check_openings(openings, {"A": frozenset({"B"}), "C": frozenset({"D"})}):
@@ -970,6 +1045,8 @@ def self_test() -> list[str]:
         ("Quod.Datum.Core", True)]
     if imports_of(header) != expected_header:
         failures.append(f"self-test: the imports of a header are read as {imports_of(header)}")
+    if read_public(tokenize(header)) != {"Quod.Datum.Key", "Quod.Datum.Ty"}:
+        failures.append("self-test: the public imports of a header are read wrongly")
     hidden = "module\n\nprelude\npublic import Init\nimport Quod.Datum.Def\n"
     if len(imports_of(hidden)) != 2 or check_header("Example", tokenize(header)):
         failures.append("self-test: a module header is read wrongly")
@@ -1093,6 +1170,7 @@ def main() -> int:
         return 1
     libraries, findings = check_package((ROOT / "lakefile.toml").read_text(encoding="utf-8"))
     modules: dict[str, list[Import]] = {}
+    public: dict[str, frozenset[str]] = {}
     for path in lean_sources():
         module, refusal = module_of(path, libraries)
         if module is None:
@@ -1101,15 +1179,16 @@ def main() -> int:
         tokens = tokenize(path.read_text(encoding="utf-8"))
         findings += check_header(module, tokens)
         modules[module] = read_imports(tokens)
+        public[module] = read_public(tokens)
         if module in AUDITS:
             findings += check_audit_command(module, tokens)
-    findings += check_modules(modules)
+    findings += check_modules(modules, public)
     if findings:
         print("\n".join(f"error: {finding}" for finding in findings), file=sys.stderr)
         return 1
     print(f"layers: {len(modules)} modules, imports and audit coverage checked")
     for root in STATEMENTS:
-        read = reached(modules, root) & modules.keys()
+        read = reached(without_proofs(modules, PROOF_IMPORTS), root) & modules.keys()
         print(f"{root} reaches {len(read)} project modules, all in the permitted layers")
     return 0
 

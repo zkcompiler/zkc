@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Bridge.World.Held
 public import Demonstrandum.Statement.Published.Laws
-import Batteries.Data.List.Lemmas
 import Demonstrandum.Bridge.World.Assembly
 
 /-!
