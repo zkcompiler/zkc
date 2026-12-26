@@ -115,7 +115,7 @@ end RepeatedRound
 
 namespace OpenedEntry
 
-open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry
 open QuodSchemesTests.OpenedEntry.Catalogue (catalogue)
 open QuodSchemesTests.OpenedEntry.Speakers (around speakerSwapped)
 

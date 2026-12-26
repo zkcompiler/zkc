@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.Transport.Datum
+public import QuodLibrary.Transport.Generated
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Goal.Deployed
 public import Demonstrandum.Bridge.Line.Transport
@@ -42,11 +43,11 @@ instance and the claim's bytes, and the frames of the chunks heard
 What the statement layer computes of a scheme deployed over the line at a table is one
 structure of facts of data (`LineDeployed`), which a scheme fills once for all its goals: the
 unit installed in the table, the deployment and its reader, no setup, the claim's stage, the
-hearer and the decision that projection gives, the types of the calling convention, and the
-keys of the two interfaces. The generated verifier (`LineDeployed.verifier`), that the hearer
-only hears and draws (`LineDeployed.only`) and that the decision is how it ends
-(`LineDeployed.decides`) follow from it; the premises about what the programs mean are stated
-beside it.
+hearer and the decision that projection gives, the types of the stage and of the relation, and the
+keys of the two interfaces. The generated verifier (`LineDeployed.verifier`), the calling
+convention of the games (`LineDeployed.inputs`), that the hearer only hears and draws
+(`LineDeployed.only`) and that the decision is how it ends (`LineDeployed.decides`) follow from it;
+the premises about what the programs mean are stated beside it.
 
 The steps are these. What an installation of the unit in the library's own table gives is one
 structure (`LineTable`), proved once (`lineTable_installs`). The record over values is a record
@@ -281,9 +282,9 @@ theorem lineTable_installs (a : OracleTable v ByteArray (Seed width capacity))
 scheme at the table's registry of deployments, each a fact of data. The line's unit is
 installed in the table (`LineTable`). The scheme's deployment is the line at a purpose and a
 profile, and the registry reads it with the line's reader. The scheme has no setup; its claim's
-stage has as many naturals as the scheme; projection gives the stage's hearer and decision. The
-claim has the type of the stage's claim at the scheme's naturals, and the calling convention of
-the games has it with a proof of bytes and the witness. The hearer's interface has the coin and
+stage has as many naturals as the scheme; projection gives the stage's hearer and decision. At the
+scheme's naturals the claim has the type of the stage's claim, the stage gives the empty tuple, and
+the relation takes the claim and the witness. The hearer's interface has the coin and
 the receipt of a message and nothing else, and the decision's has nothing.
 
 One instance serves every goal of the scheme. What the programs mean is no part of it: the
@@ -309,8 +310,10 @@ structure LineDeployed (a : OracleTable v ByteArray (Seed width capacity))
   decided : scheme.decision v = some decision
   /-- The type of the claim is the stage's at the scheme's naturals. -/
   typed : claim = stage.source.signature.claim.eval scheme.naturals [] []
-  /-- The calling convention of the games: the claim, a proof of bytes and the witness. -/
-  inputs : scheme.inputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩
+  /-- The stage gives the empty tuple at the scheme's naturals. -/
+  gives : stage.source.signature.output.eval scheme.naturals [] [] = .tuple []
+  /-- The relation is one of the claim and the witness, as the games read it. -/
+  relation : scheme.RelationTyped claim witness
   /-- The hearer's interface has the coin and the receipt of a message and nothing else. -/
   hears : hearing.signature.interface.keys ⊆ [Core.coin.key, Core.receive.key]
   /-- The decision's interface has nothing. -/
@@ -330,10 +333,8 @@ theorem generated (line : LineDeployed a scheme purpose profile stage hearing de
       some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
         [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output] []) := by
-  unfold CheckedScheme.verifier Deployments.verifier
-  rw [line.read]
-  simp [line.last, line.heard, line.decided, line.deployed, CheckedScheme.context, line.bare,
-    lineReader, lineDeployment, line.counted]
+  rw [generated_lineVerifier scheme line.deployed line.read line.bare line.last line.decided
+    line.heard, line.counted]
 
 /-- **The generated verifier of a scheme deployed over the line**, as the games read it. -/
 theorem verifier (line : LineDeployed a scheme purpose profile stage hearing decision claim
@@ -342,7 +343,18 @@ theorem verifier (line : LineDeployed a scheme purpose profile stage hearing dec
       (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
         [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output] []) ⟨claim, .bytes, witness⟩ :=
-  ⟨line.bare, line.generated, line.inputs⟩
+  have types := lineInstance_types (lineRoot purpose) profile width capacity hearing decision
+    scheme.naturals.length stage.source.signature.claim stage.source.signature.transcript
+    stage.source.signature.output [] scheme.naturals
+  .of_types line.bare line.generated (line.typed ▸ types.1) (types.2.trans line.gives)
+    line.relation rfl rfl
+
+/-- **The calling convention of the games** at a scheme deployed over the line: the claim, a proof
+of bytes and the witness. -/
+theorem inputs (line : LineDeployed a scheme purpose profile stage hearing decision claim
+    witness) :
+    scheme.inputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩ :=
+  line.verifier.convention
 
 /-- The hearer of a scheme deployed over the line only hears and draws, at every
 interpretation, naturals and arguments. -/

@@ -161,7 +161,8 @@ the code's scope ties to the fold's and a transcript that the scope reads; the p
 view gives each arm of a branch as many yielded values as the branch has results and the body
 of a loop as many as the loop carries, which is what lets the code pack them into a tuple that
 the fold keeps as a list; and the check of the code puts the decision of each child at the slot
-of its call.
+of its call. A scheme runs these programs restricted to what they reach, which keeps their meaning,
+so the two laws hold of what it runs (`ResolvedDescription.roleProgram_run`, `roleDecision_code`).
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|

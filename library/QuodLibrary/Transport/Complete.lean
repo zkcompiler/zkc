@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.Transport.Line
+public import QuodLibrary.Transport.Prover
 public import QuodLibrary.Transport.Sender
 public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Bridge.Line.Sampled
@@ -22,9 +23,10 @@ hearing alone: every value that it hears on the way to an end reads back from it
 (`Demonstrandum.Hearing.HearsOnly`). The line adds no error: a slot gives a coin of every type that
 it supports at every seed, so the goal has no error where the line's slots permit the hearing
 (`complete_of_line`). What the statement layer computes of the scheme and its prover is one
-structure of facts of data (`LineProved`, over `LineDeployed`), which gives the generated prover
-(`LineProved.prover`) and that the speaking group's program only says values, hears coins and
-samples (`LineProved.speaks`).
+structure of facts of data (`LineProved`, in `QuodLibrary.Transport.Prover`), which gives the
+generated prover, its calling convention and that the speaking group's program only says values,
+hears coins and samples. Where that program asks no sample, it is itself at every tape
+(`LineProved.unsampled`).
 
 The two sides of the line at a table of answers of the hash (`sidesAt`) are the speaking group's
 program under the writer and the wrapper's theory side on the proof that it writes, each asking
@@ -709,75 +711,15 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
       simp [accepts, verdict] at reads
   | error which => exact (exit_ne_pure which value sides.symm).elim
 
-/-- **A scheme deployed over the line at a table, with its prover**: a scheme deployed over the
-line (`LineDeployed`) whose claim's stage has a speaking group. Projection gives the group's
-program, of the claim and one witness; the calling convention of the prover has the types of the
-games; and the program's interface has the saying of a value, the hearing of a coin and the
-sample, and nothing else. Each field is a fact of data. -/
-structure LineProved (a : OracleTable v ByteArray (Seed width capacity)) (scheme : CheckedScheme)
-    (purpose : List UInt8) (profile : Nat) (stage : ResolvedDescription)
-    (hearing decision speaker : Resolved) (claimSlot witnessSlot : Ty)
-    (claim witness : GroundTy) : Prop
-    extends LineDeployed a scheme purpose profile stage hearing decision claim witness where
-  /-- The program that projection gives of the stage's speaking group. -/
-  spoke : scheme.speaker v = some speaker
-  /-- The program takes the claim and one witness. -/
-  shaped : speaker.signature.parameters = [claimSlot, witnessSlot]
-  /-- The calling convention of the prover. -/
-  convention : scheme.proverInputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩
-  /-- The program's interface has the saying of a value, the hearing of a coin and the sample,
-  and nothing else. -/
-  sends : speaker.signature.interface.keys ⊆ [Core.send.key, Core.getCoin.key, Core.sample.key]
-
 namespace LineProved
-
-variable {a : OracleTable v ByteArray (Seed width capacity)} {scheme : CheckedScheme}
-  {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
-  {hearing decision speaker : Resolved} {claimSlot witnessSlot : Ty} {claim witness : GroundTy}
-
-/-- The prover that the table's registry generates of a scheme deployed over the line is the
-sender of the line around the speaking group's program, at the root of the scheme's verifier. -/
-theorem proving (line : LineProved a scheme purpose profile stage hearing decision speaker
-    claimSlot witnessSlot claim witness) :
-    scheme.prover v a.assembly.deployments =
-      some (senderInstance (lineRoot purpose) profile width capacity speaker
-        scheme.naturals.length stage.source.signature.roles.length
-        [stage.source.signature.claim, witnessSlot, speaker.signature.result]
-        (speaker.signature.interface.keys.filter (!Core.isInteraction ·))) := by
-  unfold CheckedScheme.prover Deployments.prover
-  rw [line.read]
-  simp [line.last, line.decided, line.spoke, line.deployed, CheckedScheme.context,
-    line.bare, lineReader, lineDeployment, line.counted, lineProver, line.shaped]
-
-/-- **The generated verifier and prover of a scheme deployed over the line**, as the game of
-completeness reads them: the line draws its coins from the transcript, so the run is offline. -/
-theorem prover (line : LineProved a scheme purpose profile stage hearing decision speaker
-    claimSlot witnessSlot claim witness) :
-    scheme.GeneratedProver v a.assembly.deployments
-      (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-        [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] [])
-      (senderInstance (lineRoot purpose) profile width capacity speaker
-        scheme.naturals.length stage.source.signature.roles.length
-        [stage.source.signature.claim, witnessSlot, speaker.signature.result]
-        (speaker.signature.interface.keys.filter (!Core.isInteraction ·)))
-      ⟨claim, .bytes, witness⟩ :=
-  ⟨line.bare, line.generated, line.proving, by rw [line.deployed]; simp [lineDeployment],
-    line.convention⟩
-
-/-- The speaking group's program of a scheme deployed over the line only says values, hears
-coins and samples, at every interpretation, naturals and arguments. -/
-theorem speaks (line : LineProved a scheme purpose profile stage hearing decision speaker
-    claimSlot witnessSlot claim witness) (I : Interpretation v) (naturals : List Nat)
-    (arguments : List (Val I.carrier)) :
-    Effects.Only [Core.send.key, Core.getCoin.key, Core.sample.key]
-      (meaning I speaker naturals arguments) :=
-  (CheckedScheme.speaker_only I line.spoke naturals arguments).mono line.sends
 
 /-- The speaking group's program of a scheme deployed over the line is itself at every tape,
 where its interface has no sample. -/
-theorem unsampled (line : LineProved a scheme purpose profile stage hearing decision speaker
-    claimSlot witnessSlot claim witness)
+theorem unsampled {a : OracleTable v ByteArray (Seed width capacity)} {scheme : CheckedScheme}
+    {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
+    {hearing decision speaker : Resolved} {claimSlot witnessSlot : Ty} {claim witness : GroundTy}
+    (line : LineProved a scheme purpose profile stage hearing decision speaker claimSlot
+      witnessSlot claim witness)
     (quiet : Core.sample.key ∉ speaker.signature.interface.keys) (I : Interpretation v)
     (naturals : List Nat) (arguments : List (Val I.carrier)) (tape : Tape I) :
     resolved I tape (meaning I speaker naturals arguments) =

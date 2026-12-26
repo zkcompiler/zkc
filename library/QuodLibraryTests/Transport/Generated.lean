@@ -39,14 +39,17 @@ The controls: the guess over a seed of no slot, or over slots of no byte, is ref
 is the guess at the statement layer's readers alone, which read no line; at the false claim the
 decision rejects where the bit is not the coin and accepts where it is; the stated error at no
 query is one half; and at the false claim the speaking group's program does not pass with no
-chance, since the decision rejects where the coin is not its bit. -/
+chance, since the decision rejects where the coin is not its bit.
+
+Last, the fields of the two records that say types: at types at which one of them fails, a scheme
+over the line has its verifier and lacks a calling convention. -/
 
 namespace QuodLibraryTests.Transport.Generated
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibraryTests.Transport.Table
 open QuodLibraryTests.Transport.Programs (lineDeployments)
-open DemonstrandumTests (silentStage)
+open DemonstrandumTests (silent silentStage)
 
 /-! ## The silent protocol
 
@@ -125,9 +128,6 @@ theorem lined_listens :
   decide +kernel
 theorem lined_heard : lined.hearer (vocabulary 1 1) = some silentHearerR := by decide +kernel
 theorem lined_decided : lined.decision (vocabulary 1 1) = some silentDecisionR := by decide +kernel
-theorem lined_inputs :
-    lined.inputs (vocabulary 1 1) (lineDeployments 1 1) = some ⟨.bool, .bytes, .tuple []⟩ := by
-  decide +kernel
 
 theorem silent_hears (stated : El L.carrier .bool) :
     meaning L silentHearerR [] [encode L.carrier .bool stated] = pure (.tuple []) := rfl
@@ -152,8 +152,8 @@ proof of its goal starts from. The keys of the two interfaces are decided by the
 theorem lined_deployed :
     LineDeployed table lined purpose 0 silentClaim silentHearerR silentDecisionR .bool
       (.tuple []) :=
-  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, lined_heard, lined_decided, rfl, lined_inputs,
-    by decide +kernel, rfl⟩
+  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, lined_heard, lined_decided, rfl, rfl,
+    ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
 
 -- The hearer only hears and draws and the decision is how it ends, from the record, at every
 -- naturals and arguments.
@@ -569,8 +569,8 @@ noncomputable def guessRecord :
 its two goals start from. -/
 theorem guessed_deployed :
     LineDeployed table guessed purpose 0 guessingLinked guessHearerR guessDecisionR .bool .bool :=
-  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, guessed_heard, guessed_decided, rfl, guessed_inputs,
-    by decide +kernel, rfl⟩
+  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, guessed_heard, guessed_decided, rfl, rfl,
+    ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
 
 -- The controls of the record. The guess at a slot of two bytes is not deployed over the line
 -- of the table, whose slots have one: its deployment is another.
@@ -637,7 +637,7 @@ gives no sender of a speaking group of no witness, nor over a context. -/
 
 example : (guessed.prover (vocabulary 1 1) (lineDeployments 1 1)).any
     (·.checked (vocabulary 1 1) false) = true := by decide +kernel
-theorem guessed_proverInputs : guessed.proverInputs (vocabulary 1 1) (lineDeployments 1 1) =
+example : guessed.proverInputs (vocabulary 1 1) (lineDeployments 1 1) =
     some ⟨.bool, .bytes, .bool⟩ := by decide +kernel
 example : (guessed.prover (vocabulary 1 1) (lineDeployments 1 1)).map
     (parametersAt · guessed.naturals) = some [.bytes, .bool, .bool] := by decide +kernel
@@ -825,7 +825,7 @@ games'. -/
 theorem guessed_proved :
     LineProved table guessed purpose 0 guessingLinked guessHearerR guessDecisionR guessSpeakerR
       .bool .bool .bool .bool :=
-  ⟨guessed_deployed, guessed_spoke, rfl, guessed_proverInputs, by decide +kernel⟩
+  ⟨guessed_deployed, guessed_spoke, rfl, rfl, rfl, by decide +kernel⟩
 
 -- The control of the keys: the speaking group's program says, so its interface is not within
 -- the keys of a hearer, and the record with it in the hearer's place is refused.
@@ -855,5 +855,130 @@ theorem guessed_complete_stated :
     table.assembly.statement table.assembly.names guessed ⟨1, Nat.one_lt_two⟩ :=
   (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
     ⟨rfl, installed, guessed_admitted, by decide +kernel, guessed_complete⟩
+
+/-! ## The fields that give the calling conventions
+
+Of the types of the stage, of the relation and of the speaking group's program the two records say
+what the calling conventions of the games follow from (`LineDeployed.inputs`,
+`LineProved.convention`). Each of these fields has its control: a protocol of provers and the
+verifier that says nothing, at types at which this field fails and the others hold. Its scheme has a
+verifier, and a convention does not follow: that of the games where a field of `LineDeployed` fails,
+that of the prover where one of `LineProved` does. -/
+
+/-- The types of a protocol that says nothing: of its claim, its prover's witness, the witnesses of
+further provers and its output, and those that its relation takes and gives. -/
+structure Types where
+  claim : Ty := .bool
+  witness : Ty := .bool
+  others : List Ty := []
+  output : Ty := .tuple []
+  takes : List Ty := [.bool, .bool]
+  gives : Ty := .bool
+
+namespace Types
+
+/-- A value of the type of the Booleans or of the empty tuple. -/
+def value (type : Ty) : Expression := if type = .bool then .boolean true else .tuple []
+
+variable (types : Types)
+
+/-- The protocol. Its roles end with the empty tuple. -/
+def stage : ResolvedDescription :=
+  .mk { silent (vocabulary 1 1) 0 types.claim with
+    signature := ⟨0,
+      (types.witness :: types.others).map (⟨false, ·, .tuple [], ⟨[], []⟩, [], []⟩) ++
+        [⟨true, .tuple [], .tuple [], ⟨[], []⟩, [], []⟩],
+      types.claim, types.output, .tuple [], ⟨[], []⟩⟩
+    body := .mk [.shared (.compute types.output (value types.output)),
+      .shared (.compute (.tuple []) (.tuple []))] (1 :: 0 :: 0 :: types.others.map fun _ => 0) }
+    0 [] [] [] [] []
+
+/-- The protocol deployed over the line, with a relation that does not read what it takes. -/
+def scheme : CheckedScheme where
+  stages := [types.stage]
+  relation := .mk { everything with
+    signature := ⟨0, types.takes, types.gives, ⟨[], []⟩⟩
+    body := .mk [.compute types.gives (value types.gives)] 0 } 0 [] [] [] []
+  deployment := lineDeployment purpose 0 1 1
+  naturals := []
+  goals := []
+
+/-- What `LineDeployed` asks of the types at a claim and a witness: its fields `typed` and `gives`,
+and the four of the relation. -/
+def deployed (claim witness : GroundTy) : List Bool :=
+  let relation := types.scheme.relation
+  [decide (claim = types.claim.eval [] [] []), decide (types.output.eval [] [] [] = .tuple []),
+    decide (parametersAt relation [] = [claim, witness]),
+    decide (relation.signature.result.eval [] [] [] = .bool),
+    GroundTy.isDataAll [claim, witness], claim.hasValue]
+
+/-- What `LineProved` asks of them besides, at the slots of the claim and of the first witness: its
+fields `shaped`, `known` and `valued`. -/
+def proved (witness : GroundTy) : List Bool :=
+  [(types.scheme.speaker (vocabulary 1 1)).any
+      (·.signature.parameters == [types.claim, types.witness]),
+    decide (witness = types.witness.eval [] [] []), witness.hasValue]
+
+/-- Whether the scheme has its verifier, the convention of the games and that of the prover. -/
+def has : List Bool :=
+  [(types.scheme.verifier (vocabulary 1 1) (lineDeployments 1 1)).isSome,
+    (types.scheme.inputs (vocabulary 1 1) (lineDeployments 1 1)).isSome,
+    (types.scheme.proverInputs (vocabulary 1 1) (lineDeployments 1 1)).isSome]
+
+end Types
+
+/-- A type with no value. -/
+def empty : Ty := .bounded (.literal 0)
+
+/-- The types at which one field of `LineDeployed` fails, for each in order, with the claim and the
+witness: a relation of another claim than the stage's, an output, a relation of the claim alone, one
+that gives no Boolean, one of a handle, and a claim with no value. -/
+def undeployed : List (Types × GroundTy × GroundTy) := [
+  ({ takes := [.nat, .bool] }, .nat, .bool),
+  ({ output := .bool }, .bool, .bool),
+  ({ takes := [.bool] }, .bool, .bool),
+  ({ gives := .tuple [] }, .bool, .bool),
+  ({ takes := [.bool, .handle key% "message" [] []] }, .bool, .handle key% "message" [] []),
+  ({ claim := empty, takes := [empty, .bool] }, .bounded 0, .bool)]
+
+/-- The types at which one of `LineProved` fails: two provers, a prover of another witness than the
+relation's, and a witness with no value. -/
+def unproved : List (Types × GroundTy × GroundTy) := [
+  ({ others := [.bool] }, .bool, .bool),
+  ({ takes := [.bool, .nat] }, .bool, .nat),
+  ({ takes := [.bool, empty], witness := empty }, .bool, .bounded 0)]
+
+-- Where every field holds there are both conventions.
+example : let types : Types := {}
+    (types.deployed .bool .bool, types.proved .bool, types.has) =
+      (List.replicate 6 true, List.replicate 3 true, List.replicate 3 true) := by decide +kernel
+-- Of the first types each lacks its own field, and the convention of the games.
+example : undeployed.map (fun (types, claim, witness) => types.deployed claim witness) =
+      (List.range 6).map (fun lacked => (List.range 6).map (· != lacked)) ∧
+    undeployed.map (·.1.has) = List.replicate 6 [true, false, false] := by decide +kernel
+-- Of the others each has all those, lacks one of the prover's, and the convention of the prover.
+example : unproved.map (fun (types, claim, witness) => types.deployed claim witness) =
+      List.replicate 3 (List.replicate 6 true) ∧
+    unproved.map (fun (types, _, witness) => types.proved witness) =
+      (List.range 3).map (fun lacked => (List.range 3).map (· != lacked)) ∧
+    unproved.map (·.1.has) = List.replicate 3 [true, true, false] := by decide +kernel
+
+-- So none of them is deployed over the line as the records say, at any types and programs.
+example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ undeployed)
+    {stage : ResolvedDescription} {hearer decision : Resolved} {claim witness : GroundTy} :
+    ¬ LineDeployed table types.scheme purpose 0 stage hearer decision claim witness := fun line =>
+  have none : ∀ entry ∈ undeployed,
+      (entry.1.scheme.inputs (vocabulary 1 1) (lineDeployments 1 1)).isSome = false := by
+    decide +kernel
+  Bool.false_ne_true ((none _ member).symm.trans (congrArg Option.isSome line.inputs))
+example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ unproved)
+    {stage : ResolvedDescription} {hearer decision speaker : Resolved} {claimSlot witnessSlot : Ty}
+    {claim witness : GroundTy} :
+    ¬ LineProved table types.scheme purpose 0 stage hearer decision speaker claimSlot witnessSlot
+      claim witness := fun line =>
+  have none : ∀ entry ∈ unproved,
+      (entry.1.scheme.proverInputs (vocabulary 1 1) (lineDeployments 1 1)).isSome = false := by
+    decide +kernel
+  Bool.false_ne_true ((none _ member).symm.trans (congrArg Option.isSome line.convention))
 
 end QuodLibraryTests.Transport.Generated

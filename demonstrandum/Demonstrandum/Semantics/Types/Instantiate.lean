@@ -787,6 +787,20 @@ theorem Ty.evalAll_atInstance_append (types : List Ty) (own rest : List Nat) (fa
     typesScoped count familiesScoped (own ++ rest) anyFamilies indices
   rwa [List.drop_left, List.take_left] at law
 
+/-- A type of an item, read at an instance and evaluated at the naturals that the instance is given,
+is the item's type at the given naturals beyond the instance's own, and at the instance's families,
+each at all the given naturals. Nothing is asked of a scope. -/
+theorem Ty.eval_atInstance_unscoped (type : Ty) (own : Nat) (families : List Ty)
+    (given : List Nat) :
+    (type.atInstance own families).eval given [] [] =
+      type.eval (given.drop own) (families.map (Ty.family given [] [])) [] := by
+  have law := Ty.eval_substitute_bodies (fun position => .parameter (position + own)) families
+    given [] [] (given.drop own) (fun position => by
+      simp only [Size.eval_parameter, List.getD_eq_getElem?_getD, List.getElem?_drop,
+        Nat.add_comm]) type []
+  simp only [List.drop_nil, List.append_nil] at law
+  exact law
+
 /-- A type at leading naturals, in a place, is the type at the values of the leading naturals
 there followed by the naturals beyond the place's. -/
 theorem Ty.eval_atLeading (type : Ty) (place remaining : List Nat) (leading : List Size)

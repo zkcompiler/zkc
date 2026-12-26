@@ -12,7 +12,7 @@ is another than the one whose digest is pinned.
 
 namespace QuodSchemesTests.OpenedEntry.Programs
 
-open Quod.Datum QuodSchemes.OpenedEntry.Generated
+open Quod.Datum QuodSchemes.OpenedEntry
 
 @[expose] public section
 

@@ -3,6 +3,7 @@ module
 import Demonstrandum.Bridge.Program.Restrict
 import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Signature
+import Demonstrandum.Source.Decision.Tree
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
 import QuodTests.Description.Role
@@ -12,11 +13,16 @@ import QuodTests.Description.Role
 
 The programs of the three-move protocol with the response in a slot, and a definition with a
 package, restricted: their meanings are computed at an interpretation and are the meanings of
-the code before the restriction. Then the law, at the same code. The law needs the check, in both
-of its parts. Code whose definition declares no slot, with a filler, calls the filler, and its
-restriction, which keeps no filler, ends with a fault there. Linked code whose header declares what
-the vocabulary of the interpretation does not ends with a fault, and its restriction, which drops
-the declaration, runs.
+the code before the restriction. Then the law, at the same code. With it the program of a role means
+the run of its group (`Quod.Datum.ResolvedDescription.roleProgram_run`), and the decision that a
+scheme runs is the fold of the checks (`Demonstrandum.Source.roleDecision_code`). Code that accepts
+what the fold refuses is no decision of the description. That the program of one group is not the
+run of another is walked in `DemonstrandumTests.Source.Meaning`.
+
+The law needs the check, in both of its parts. Code whose definition declares no slot, with a
+filler, calls the filler, and its restriction, which keeps no filler, ends with a fault there.
+Linked code whose header declares what the vocabulary of the interpretation does not ends with a
+fault, and its restriction, which drops the declaration, runs.
 -/
 
 namespace DemonstrandumTests.Bridge.Program.Restrict
@@ -117,6 +123,62 @@ example : (privateEdit.roleProgram? vocabulary prover).map (meaning naturals) =
   have same := meaning_restrict naturals (ResolvedDescription.program_spec.mp projected).2
   rw [found, projected]
   exact congrArg some same
+
+/-- The program of the prover after the private edit, as a scheme runs it. -/
+def proving : Resolved := (privateEdit.roleProgram? vocabulary prover).get (by decide +kernel)
+/-- The decision after the private edit, as a scheme runs it. -/
+def deciding : Resolved := (privateEdit.roleProgram? vocabulary .decide).get (by decide +kernel)
+
+theorem proving_found : privateEdit.roleProgram? vocabulary (.live [0]) = some proving :=
+  (Option.some_get _).symm
+theorem deciding_found : privateEdit.roleProgram? vocabulary .decide = some deciding :=
+  (Option.some_get _).symm
+
+-- What a scheme runs means what the description says: the program of the prover is the run of its
+-- group, at every naturals and values, and the decision is the fold of the checks, at every claim
+-- and transcript.
+example (sizes : List Nat) (values : List (Val carrier)) :
+    meaning naturals proving sizes values = privateEdit.run naturals [0] sizes values :=
+  ResolvedDescription.roleProgram_run (I := naturals) proving_found sizes values
+theorem deciding_folds (claim transcript : Val carrier) :
+    decidingOf naturals (meaning naturals deciding [] [claim, transcript]) =
+      decidingOf naturals (Source.linkedDecision naturals privateEdit [] claim transcript) :=
+  Source.roleDecision_code (I := naturals) deciding_found claim transcript
+-- The fold accepts the one transcript and refuses the other, and so does the decision.
+example : decidingOf naturals (Source.linkedDecision naturals privateEdit [] (ofGroup 5)
+    accepted) = pure (.tuple []) := by kernel_rfl
+example : decidingOf naturals (Source.linkedDecision naturals privateEdit [] (ofGroup 5)
+    refused) = failure := by kernel_rfl
+example : decidingOf naturals (meaning naturals deciding [] [ofGroup 5, accepted]) =
+    pure (.tuple []) := (deciding_folds _ _).trans (by kernel_rfl)
+
+/-- Code that accepts every claim with every transcript. -/
+def acceptsAll : Def where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [group, .tuple [group, field, field]], .tuple [], ⟨[], []⟩⟩
+  body := .mk [.compute (.tuple []) (.tuple [])] 0
+/-- That code in hand. -/
+def accepting : Resolved := .mk acceptsAll 0 [] [] [] []
+
+-- The control: it accepts what the fold refuses, so what the law says of a decision that projection
+-- gives is false of it.
+theorem accepting_differs :
+    decidingOf naturals (meaning naturals accepting [] [ofGroup 5, refused]) ≠
+      decidingOf naturals (Source.linkedDecision naturals privateEdit [] (ofGroup 5) refused) := by
+  rw [show decidingOf naturals (meaning naturals accepting [] [ofGroup 5, refused]) =
+    pure (.tuple []) by kernel_rfl, show decidingOf naturals (Source.linkedDecision naturals
+      privateEdit [] (ofGroup 5) refused) = failure by kernel_rfl]
+  intro same
+  have ends : (pure (some (.tuple [])) : OracleComp (Asks naturals) (Option (Val carrier))) =
+    pure none := same
+  cases (OracleComp.pure_inj _ _).mp ends
+-- So it is not what projection gives.
+example : privateEdit.roleProgram? vocabulary .decide ≠ some accepting := fun same =>
+  accepting_differs (Source.roleDecision_code (I := naturals) same (ofGroup 5) refused)
 
 /-! ## A body under a package -/
 

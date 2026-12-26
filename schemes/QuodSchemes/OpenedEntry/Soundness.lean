@@ -13,7 +13,7 @@ import Demonstrandum.Semantics.Value
 The scheme's goal of soundness follows from `Demonstrandum.Opening.goal_of_deployed` at the table of
 the assembly's two services, the line's hash and the tree's hash
 (`QuodSchemes.OpenedEntry.table`). The scheme's verifier there is the verifier in hand
-that the reader of commitments gives (`QuodSchemes.OpenedEntry.Generated.generated`).
+that the reader of commitments gives (`QuodSchemes.OpenedEntry.programs`).
 
 Four routes meet. The entry (`entry`) goes from the game of soundness to the game over wire
 messages, whose hearing is that of the interaction at names compiled by the commitment's rules, read
@@ -47,14 +47,13 @@ open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.Transport (lineRoot Seed reads_of_inHand)
 open QuodLibrary.HashTree (Digest digestType Asked)
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Tree QuodSchemes.OpenedEntry.Stage
 open scoped Classical
 
-/- What projection gives is read through its equations and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode verifierCode
+/- The verifier in hand is opened where it is read; the elaborator does not compute it. -/
+attribute [local irreducible] verifierCode
 
 @[expose] public section
 
@@ -66,7 +65,7 @@ attribute [local instance] coins
 abbrev Tagged := List UInt8 × El L.carrier .bool
 
 /-- The interaction at names of the scheme's programs, at tagged claims. -/
-noncomputable abbrev names := taggedNames L 0 Generated.hearer decision [] .bool
+noncomputable abbrev names := taggedNames L 0 hearer decision [] .bool
 
 /-- The format of an occurrence: its bytes at the profile 0. -/
 noncomputable abbrev format := occurrenceFormat L 0 grounds Stage.exact
@@ -122,10 +121,10 @@ theorem reads (submitted : ElAll table.model.interpretation.carrier [.bytes, .bo
       (taggedRead L .bool submitted) lineCache hashCache)}[accepted = true] := by
   have checked := verifier_checked
   have served := verifier_interface
-  unfold Generated.verifierCode at checked served ⊢
+  unfold verifierCode at checked served ⊢
   exact @reads_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
     uses _ policy 0 Stage.exact Stage.canonical said serves
-    setups (lineRoot purpose) Generated.hearer decision setupsReader []
+    setups (lineRoot purpose) hearer decision setupsReader []
     [.bool, transcript, unit] .bool typed kindAt (kinds 0) hears asks carried
     (taggedLine_injective L _ 0 [] .bool written) paid projected
     decides checked served

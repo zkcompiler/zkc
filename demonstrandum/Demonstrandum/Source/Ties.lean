@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Source.Supported
 public import Demonstrandum.Source.Program.Tree
 public import Demonstrandum.Theory.Compose.Iterate
-import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # The steps of a run, read as a hearing and as deciding
@@ -19,7 +18,7 @@ computation of every role is the action's meaning, a told check holds or the dec
 
 The hearer that the compiler gives is the hearing of the description (`hearing_code`): it is
 a call of the live program of the public verifiers (`eval_hearerCode`), whose meaning is their
-run (`Quod.Datum.ResolvedDescription.program_run`), at the claim. The induction that glues
+run (`Quod.Datum.ResolvedDescription.roleProgram_run`), at the claim. The induction that glues
 the steps of the decision is over the view of no role (`decision_code`): the code binds values
 that the fold does not (the transcript of an arm, the state of a loop), so the two environments
 are related by the code's scope (`Quod.Datum.CodeScope`), and the loop's rounds are packed into
@@ -394,7 +393,7 @@ theorem eval_hearerCode (environment : Environment I) (callee : Meaning I)
 naturals of the description and a claim, the hearer of a linked description, read as a hearing
 at any reader of messages, is the hearing of the description: the hearer calls the live
 program of the public verifiers at the positions of the roles, the claim and no witness, the
-program means the run of their group (`Quod.Datum.ResolvedDescription.program_run`), and the
+program means the run of their group (`Quod.Datum.ResolvedDescription.roleProgram_run`), and the
 run ends with its transcript first. -/
 theorem hearing_code {Message : Type} (read : Reader I Message) {root : ResolvedDescription}
     {hearer : Resolved} (found : root.hearer? v = some hearer) {sizes : List Nat}
@@ -402,10 +401,8 @@ theorem hearing_code {Message : Type} (read : Reader I Message) {root : Resolved
     hearingOfBy I read (meaning I hearer sizes [claim]) =
       publicHearing I read root sizes claim := by
   obtain ⟨_, live, program, built, -⟩ := ResolvedDescription.hearer_spec found
+  have run := ResolvedDescription.roleProgram_run (I := I) program
   obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp program
-  have run := fun given values =>
-    (congrFun (congrFun (meaning_restrict I (ResolvedDescription.program_spec.mp projected).2)
-      given) values).trans (ResolvedDescription.program_run (I := I) projected given values)
   obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
   have signature := (Resolved.restrict_signature full).trans
     (ResolvedDescription.program_signature projected)

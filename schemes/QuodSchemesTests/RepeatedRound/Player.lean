@@ -41,10 +41,6 @@ namespace QuodSchemesTests.RepeatedRound.Player
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Protocol
-open QuodSchemes.RepeatedRound.Generated (hearer decision decision_checked decision_keys)
-
-attribute [local irreducible] QuodSchemes.RepeatedRound.Generated.hearer
-  QuodSchemes.RepeatedRound.Generated.decisionCode
 
 public section
 
@@ -287,7 +283,7 @@ theorem unrelated (count : Nat) : ¬ ∃ witnessed : El L.carrier (.bounded (cha
     relates L Valid.linked [count, 3] [encode L.carrier .bool false,
       encode L.carrier (.bounded (challengeSize 3)) witnessed] := by
   rintro ⟨witnessed, held⟩
-  have both := (Generated.relation_meaning count 3 false _).symm.trans held
+  have both := (relation_meaning count 3 false _).symm.trans held
   simp at both
 
 /-- A checked decision that performs nothing ends with a value or an exit. -/
@@ -400,8 +396,11 @@ scheme's relation. -/
 theorem plays (budget : Budget) :
     soundness.play table.assembly.deployments table.model (scheme 1 3) none budget =
       some game :=
-  soundness_of_generated table.model (scheme 1 3) (Generated.generated 1 3 read) rfl
-    (Generated.inputs 1 3 read) budget
+  soundness_of_generated table.model (scheme 1 3) (programs 1 3 read).generated rfl
+    (programs 1 3 read).verifier.convention budget
+
+/-- The scheme's decision is checked code. -/
+theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel
 
 /-- **The player wins with one chance in four.** -/
 theorem fixed_advantage : game.advantage fixed = 1 / 4 :=
@@ -751,8 +750,8 @@ noncomputable abbrev fixedTwo : gameTwo.Player := fixedWith 2 hearer decision pr
 theorem plays_two (budget : Budget) :
     soundness.play table.assembly.deployments table.model (scheme 2 3) none budget =
       some gameTwo :=
-  soundness_of_generated table.model (scheme 2 3) (Generated.generated 2 3 read) rfl
-    (Generated.inputs 2 3 read) budget
+  soundness_of_generated table.model (scheme 2 3) (programs 2 3 read).generated rfl
+    (programs 2 3 read).verifier.convention budget
 
 /-- The decision of the scheme at the false claim, at two rounds and the size four, accepts the
 transcript of the value `0` said at both exactly where a coin is `0`. -/

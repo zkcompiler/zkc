@@ -13,6 +13,7 @@ import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Format
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 
 /-!
@@ -668,6 +669,21 @@ theorem naturalsCode_meaning (install : LineInstallation I width capacity)
   rw [empty, List.range_eq_range', frameStatements_append I _ profile naturals
     naturals.length 0 (by omega)]
   simp [naturalFrames]
+
+/-- **What the wrapper in hand takes and gives**, at any naturals: a tag, a claim and the bytes of a
+proof, and an output. -/
+theorem lineInstance_types (root : ByteArray) (profile width capacity : Nat)
+    (hearing decision : Resolved) (count : Nat) (claimType transcriptType outputType : Ty)
+    (queries : List OperationKey) (naturals : List Nat) :
+    parametersAt (lineInstance root profile width capacity hearing decision count
+        [claimType, transcriptType, outputType] queries) naturals =
+        [.bytes, claimType.eval naturals [] [], .bytes] ∧
+      (lineInstance root profile width capacity hearing decision count
+        [claimType, transcriptType, outputType] queries).signature.result.eval naturals [] [] =
+        outputType.eval naturals [] [] := by
+  simp only [lineInstance, parametersAt, Resolved.signature, Signature.atInstance, lineVerifier,
+    List.map_cons, List.map_nil, Ty.eval_atInstance_unscoped]
+  exact ⟨rfl, rfl⟩
 
 /-- The equation of the wrapper at a root: an equation of processes with no hypothesis on the
 hearing program or the decision. The run of the wrapper on a tag, a claim and the bytes of a

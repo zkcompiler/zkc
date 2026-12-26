@@ -8,7 +8,6 @@ public import QuodLibrary.Transport.Opening.InHand
 public import QuodLibrary.Transport.Opening.Shares
 public import Demonstrandum.Bridge.Opening.Cells
 public import Demonstrandum.Bridge.World.Coins
-public import Demonstrandum.Semantics.Checked.EffectBound
 import Quod.Bytes.Natural.Laws
 
 /-!
@@ -36,12 +35,11 @@ namespace QuodSchemes.OpenedEntry.Stage
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibrary.HashTree (Digest digestType answersAlong digestIs)
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Tree
 
-/- What projection gives is read through its equations and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode Generated.verifierCode
+/- The verifier in hand is opened where it is read; the elaborator does not compute it. -/
+attribute [local irreducible] verifierCode
 
 @[expose] public section
 
@@ -125,18 +123,18 @@ theorem lineInstalled : LineInstallation L 1 3 :=
 
 theorem vocabulary_holds : vocabulary.holds vocabulary = true := by decide +kernel
 
-theorem hearer_checked : Generated.hearer.checked vocabulary true = true := by decide +kernel
-
 /-- **The hearer performs the coin and the receipts and nothing else.** -/
 theorem hears (stated : Val L.carrier) :
     Effects.Only ([Core.coin.key, Core.receive.key] ++ uses.map (.ofKind ·.kind.key .receive))
-      (meaning L Generated.hearer [] [stated]) :=
-  (Effects.of_checked L true _ hearer_checked [] [stated]).mono (by decide +kernel)
+      (meaning L hearer [] [stated]) :=
+  (CheckedScheme.hearer_only (scheme := scheme) L (stagePrograms.scheme_hearer rfl) []
+    [stated]).mono (by rw [hearer_keys]; decide +kernel)
 
 /-- **The decision performs the kind's query and nothing else.** -/
 theorem asks (stated view : Val L.carrier) :
     Effects.Only (uses.map (.ofKind ·.kind.key .query)) (meaning L decision [] [stated, view]) :=
-  (Effects.of_checked L false _ decision_checked [] [stated, view]).mono (by decide +kernel)
+  (ResolvedDescription.roleProgram_only L stagePrograms.decided [] [stated, view]).mono
+    (by rw [decision_keys]; decide +kernel)
 
 /-- The setups of the uses: the unit. -/
 def setups : SetupsOf L uses := ((), ())
@@ -153,7 +151,7 @@ theorem typed : ([.bool, transcript, unit].map (Ty.family [] [] [])).head? =
 
 /-! ## The verifier in hand -/
 
-theorem verifier_checked : Generated.verifierCode.checked vocabulary false = true := by
+theorem verifier_checked : verifierCode.checked vocabulary false = true := by
   decide +kernel
 
 /-- **The code of the use runs the test that it gives**: the verifier's share of the use, from the
@@ -161,29 +159,29 @@ package that checks the commitment, a part of the verifier in hand. -/
 theorem checkShares : ∀ entry ∈ withSetups L setups,
     CheckShare L grounds (testOf L setups) entry.1 entry.2 := by
   have checked := verifier_checked
-  unfold Generated.verifierCode at checked
+  unfold verifierCode at checked
   exact checkShares_inHand L vocabulary serves setups
     (checking_checked vocabulary _ 0 1 3 _ _ _ 0 _ checked)
 
 /-- **The scheme's verifier is the stage under the handler that hears the root and tests the
 occurrence**, read by the line's reader from the bytes of the proof. -/
 theorem verifier_process (given : ElAll L.carrier [.bytes, .bool, .bytes]) :
-    meaning L Generated.verifierCode [] (encodeAll L.carrier _ given) =
+    meaning L verifierCode [] (encodeAll L.carrier _ given) =
       verifierProcess L 0 (lineDraw L 1 3)
         (lineCell L lineInstalled.admitted (lineRoot purpose).data.toList
           (lineInput L 0 [] .bool given.1 given.2.1))
         grounds (testOf L setups)
-        (meaning L Generated.hearer [] [encode L.carrier .bool given.2.1])
+        (meaning L hearer [] [encode L.carrier .bool given.2.1])
         (fun view => meaning L decision [] [encode L.carrier .bool given.2.1, view])
         given.2.2.1.data.toList := by
-  unfold Generated.verifierCode
+  unfold verifierCode
   exact verifierInHand_process L lineInstalled vocabulary vocabulary_holds uses (testOf L setups)
-    serves setups checkShares (lineRoot purpose) 0 Generated.hearer decision []
+    serves setups checkShares (lineRoot purpose) 0 hearer decision []
     _ .bool typed hears asks given setupsReader (carried given.2.1)
 
 /-- The verifier in hand performs the hash of the line and the hashes of the tree and nothing
 else. -/
-theorem verifier_interface : Generated.verifierCode.signature.interface.keys ⊆
+theorem verifier_interface : verifierCode.signature.interface.keys ⊆
     table.linePorts.map (·.operation) ++ HashService.operations table.hashes := by
   decide +kernel
 

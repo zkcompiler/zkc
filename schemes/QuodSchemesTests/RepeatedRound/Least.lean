@@ -20,8 +20,7 @@ namespace QuodSchemesTests.RepeatedRound.Least
 
 open Quod.Datum Demonstrandum QuodSchemesTests.RepeatedRound.Programs
 open QuodSchemes.RepeatedRound (vocabulary passes.code holds.code Valid.code Round.description
-  Repeated.description)
-open QuodSchemes.RepeatedRound.Generated (decisionCode speakerCode)
+  Repeated.description Repeated.linked)
 
 /-- Every definition and every protocol of the scheme is its own least form. -/
 example : ([passes.code, holds.code, Valid.code].all fun code => code.least == code) ∧
@@ -31,13 +30,21 @@ example : ([passes.code, holds.code, Valid.code].all fun code => code.least == c
 /-- The programs of the roles are their own least forms. -/
 example : narrow (QuodSchemes.RepeatedRound.scheme 0 0) vocabulary = true := by decide +kernel
 
+/-- What projection gives of the decision. -/
+def decided : Resolved := (Repeated.linked.program? vocabulary .decide).get (by decide +kernel)
+
+/-- What projection gives of the prover. -/
+def spoken : Resolved := (Repeated.linked.program? vocabulary (.live [0])).get (by decide +kernel)
+
 /-- What projection gives of the prover links a definition that it does not reach, and what it gives
-of the decision links none. The programs of the roles are the restrictions of the two, and mean the
-same (`Demonstrandum.meaning_restrict`). -/
-example (I : Interpretation vocabulary) :
-    (decisionCode.restrict = decisionCode ∧ speakerCode.restrict ≠ speakerCode) ∧
-      meaning I speakerCode.restrict = meaning I speakerCode :=
-  ⟨by decide +kernel, meaning_restrict I (statement := false) (by decide +kernel)⟩
+of the decision links none. The programs of the roles are the restrictions of the two. -/
+example : (QuodSchemes.RepeatedRound.decision = decided ∧ decided.restrict = decided) ∧
+    (QuodSchemes.RepeatedRound.speaker = spoken.restrict ∧ spoken.restrict ≠ spoken) := by
+  decide +kernel
+
+/-- The restriction means what is restricted (`Demonstrandum.meaning_restrict`). -/
+example (I : Interpretation vocabulary) : meaning I spoken.restrict = meaning I spoken :=
+  meaning_restrict I (statement := false) (by decide +kernel)
 
 example : verifier.least ≠ verifier ∧ verifier.least.checked vocabulary = true := by
   decide +kernel

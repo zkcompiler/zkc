@@ -6,6 +6,7 @@ import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Format
 
@@ -252,6 +253,21 @@ private theorem sized_speaker (naturals : List Nat) (roles : Nat) :
       rfl
   rw [List.mapM_append, sized_parameters, literals]
   rfl
+
+/-- **What the sender in hand takes and gives**, at any naturals: a tag, a claim and a witness, and
+the bytes of a proof. -/
+theorem senderInstance_types (root : ByteArray) (profile width capacity : Nat) (speaker : Resolved)
+    (count roles : Nat) (claimType witnessType spokenType : Ty) (local_ : List OperationKey)
+    (naturals : List Nat) :
+    parametersAt (senderInstance root profile width capacity speaker count roles
+        [claimType, witnessType, spokenType] local_) naturals =
+        [.bytes, claimType.eval naturals [] [], witnessType.eval naturals [] []] ∧
+      (senderInstance root profile width capacity speaker count roles
+        [claimType, witnessType, spokenType] local_).signature.result.eval naturals [] [] =
+        .bytes := by
+  simp only [senderInstance, parametersAt, Resolved.signature, Signature.atInstance, lineSender,
+    List.map_cons, List.map_nil, Ty.eval_atInstance_unscoped]
+  exact ⟨rfl, rfl⟩
 
 /-- **The law of the sender**: the run of the sender in hand at a root, on a tag, a claim and a
 witness, is the speaking group's program on the claim and the witness, at the instance's

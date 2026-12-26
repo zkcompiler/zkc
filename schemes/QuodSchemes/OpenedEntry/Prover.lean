@@ -12,8 +12,7 @@ The scheme's goal of completeness follows from `QuodLibrary.Transport.accepts_of
 the verifier in hand accepts what the sender in hand writes, at the table of the assembly's two
 services (`QuodSchemes.OpenedEntry.table`), and from
 `Demonstrandum.Opening.ServiceTable.complete_of_accepts`. The scheme's two programs there are those
-in hand (`QuodSchemes.OpenedEntry.Generated.programs`). The premises are had at the
-scheme:
+in hand (`QuodSchemes.OpenedEntry.programs`). The premises are had at the scheme:
 
 - **The prover of the kind.** At every table the programs of the use are the theory's prover of the
   tree (`commits`), whose openings the rules of the commitment accept
@@ -41,14 +40,12 @@ namespace QuodSchemes.OpenedEntry.Prover
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.Transport (lineRoot Seed accepts_of_inHand)
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
-open QuodSchemes.OpenedEntry.Relation
+open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Tree QuodSchemes.OpenedEntry.Stage
 open QuodSchemes.OpenedEntry.Speaker
 
-/- What projection gives is read through its equations and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode speakerCode verifierCode proverCode
+/- The two programs in hand are opened where they are read; the elaborator does not compute them. -/
+attribute [local irreducible] verifierCode proverCode
 
 @[expose] public section
 
@@ -69,7 +66,8 @@ theorem taking : ([.bool, vector, transcript, unit, .tuple [unit]].map
 theorem speaks (stated known : Val L.carrier) :
     Effects.Only ([Core.send.key, Core.getCoin.key] ++ uses.map (.ofKind ·.kind.key .send) ++ [])
       (meaning L speaker [0, 1] [stated, known]) :=
-  (Effects.of_checked L false _ speaker_checked [0, 1] [stated, known]).mono (by decide +kernel)
+  (ResolvedDescription.roleProgram_only L stagePrograms.spoke [0, 1] [stated, known]).mono
+    (by rw [speaker_signature]; decide +kernel)
 
 /-- The speaking group's program asks no sample, so at every tape it is itself. -/
 theorem speaker_resolved (stated known : Val L.carrier) (tape : Tape L) :
@@ -91,7 +89,7 @@ theorem triple (stated : El L.carrier .bool) (known : El L.carrier witnessType) 
 /-- **A slot of one byte gives each coin of the hearing**, and a block of the hearing draws
 three. -/
 theorem permits (stated : El L.carrier .bool) :
-    ((namesOf L 0 Generated.hearer decision [] .bool).hearing stated).permits
+    ((namesOf L 0 hearer decision [] .bool).hearing stated).permits
       (fun type => slotSupports L 1 type = true) 3 := by
   rw [hearing_same]
   intro message
@@ -130,13 +128,13 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
   have covered := verifier_interface
   have proved := prover_checked
   have provided := List.subset_cons_of_subset Core.sample.key prover_interface
-  unfold Generated.verifierCode at checked covered ⊢
-  unfold Generated.proverCode at proved provided ⊢
+  unfold verifierCode at checked covered ⊢
+  unfold proverCode at proved provided ⊢
   exact @accepts_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
     uses Tree.sent Tree.prover Tree.keptAs Tree.opens
     (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said serves
     unsampled setups (lineRoot purpose)
-    Generated.hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
+    hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
     [.bool, vector, transcript, unit, .tuple [unit]] .bool witnessType typed taking rfl [] rfl
     hears asks speaks triple carried paid projected
     decides

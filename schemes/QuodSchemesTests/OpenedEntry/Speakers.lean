@@ -40,7 +40,7 @@ open QuodLibrary.HashTree (Digest)
 open QuodLibraryTests (cellByte)
 open QuodLibraryTests.VectorStage (byteSum digestOf)
 open QuodSchemes.OpenedEntry
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Tree (grounds)
 open QuodSchemes.OpenedEntry (L)
@@ -49,10 +49,6 @@ open QuodSchemes.OpenedEntry.Speaker (Named)
 open QuodSchemesTests.OpenedEntry.Prover (proofOn verdictOn)
 
 attribute [local instance] Stage.coins
-
-/- What projection gives is read through its equations and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode speakerCode
 
 @[expose] public section
 
@@ -226,10 +222,10 @@ the hearing ends with the positions one and two, and the program gives two and t
 theorem swapped_fails (answers : Answers) (tape : Tape L) :
     ¬ ∀ (choose : Path Wire (CoinTypeOf vocabulary) (CoinOf L) →
       (type : CoinTypeOf vocabulary) → CoinOf L type), ∃ output,
-    Ends (((namesOf L 0 Generated.hearer decision [] .bool).over
+    Ends (((namesOf L 0 hearer decision [] .bool).over
         (Provider.Unsalted (SentOf L grounds))).hearing true)
       (fun transcript view => view = transcript.1 ∧
-        ((namesOf L 0 Generated.hearer decision [] .bool).ideal
+        ((namesOf L 0 hearer decision [] .bool).ideal
           (fun _ => Unit) Tree.sent.read).accepts true transcript output)
       (Speaking.said (fixedAll L (table.fixedAt answers))
         (fun path type => some (choose (Path.mapHeard

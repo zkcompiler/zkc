@@ -6,18 +6,17 @@ public import QuodLibraryTests.Support.VectorStage
 /-! The generated prover and verifier of the opened entry deployed over the line with a tree as the
 commitment of its kind, run.
 
-The prover in hand (`QuodSchemes.OpenedEntry.Generated.proverCode`), at a true claim and
-a vector, gives a proof that the verifier in hand accepts, at the fixed functions of
-`QuodLibraryTests.VectorStage` (`runCached`) at three slots a line: the frame of the root's digest,
-then the frame of the one occurrence, which is the answer and the digests of its path with no
-position. The verifier refuses, at the same functions, a proof that writes the position too, one
-with another sibling, one with another answer, one with no occurrence, one with bytes left, and the
-proof of the true claim at the false claim. -/
+The prover in hand (`QuodSchemes.OpenedEntry.proverCode`), at a true claim and a vector, gives a
+proof that the verifier in hand accepts, at the fixed functions of `QuodLibraryTests.VectorStage`
+(`runCached`) at three slots a line: the frame of the root's digest, then the frame of the one
+occurrence, which is the answer and the digests of its path with no position. The verifier refuses,
+at the same functions, a proof that writes the position too, one with another sibling, one with
+another answer, one with no occurrence, one with bytes left, and the proof of the true claim at the
+false claim. -/
 
 namespace QuodSchemesTests.OpenedEntry.Prover
 
 open Demonstrandum Quod.Datum QuodSchemes.OpenedEntry
-open QuodSchemes.OpenedEntry.Generated
 open QuodLibraryTests.VectorStage (runCached Caches)
 
 @[expose] public section

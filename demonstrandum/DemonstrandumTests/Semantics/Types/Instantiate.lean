@@ -114,6 +114,18 @@ example (m n : Nat) :
       named.eval [n] ([family].map (Ty.family [m] [] [])) [] :=
   Ty.eval_atInstance_append named [m] [n] [family] [1] 1 0 rfl rfl rfl [] []
 
+-- For every type of an item and every families of an instance, with nothing asked of their scopes,
+-- it is the item's type with the families at both naturals.
+example (type : Ty) (m n : Nat) (families : List Ty) :
+    (type.atInstance 1 families).eval [m, n] [] [] =
+      type.eval [n] (families.map (Ty.family [m, n] [] [])) [] :=
+  Ty.eval_atInstance_unscoped type 1 families [m, n]
+-- The control: with the families at the instance's own natural alone, as the law with scopes has
+-- them, it fails at a family that names the natural after it.
+example : ((Ty.parameter 0 []).atInstance 1 [.bounded (.parameter 1)]).eval [4, 2] [] [] ≠
+    (Ty.parameter 0 []).eval [2] ([.bounded (.parameter 1)].map (Ty.family [4] [] [])) [] := by
+  decide +kernel
+
 -- A filler with two naturals, used at the leading natural `2 * m` in a place of one natural
 -- `m`: given the place's natural and the filler's remaining one, it is the filler's type at
 -- `2 * m` and that one.

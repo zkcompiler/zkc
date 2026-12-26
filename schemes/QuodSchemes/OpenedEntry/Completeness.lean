@@ -20,11 +20,8 @@ interpretation reads back (`witness_readsBack`).
 namespace QuodSchemes.OpenedEntry.Completeness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
-
-/- The hearer in hand is read through its equations; the elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer
 
 @[expose] public section
 

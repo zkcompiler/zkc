@@ -267,6 +267,17 @@ theorem decision_code {root : ResolvedDescription} {decision : Resolved}
   obtain ⟨emitted, checked⟩ := ResolvedDescription.program_spec.mp projected
   exact emitted_decides root decision emitted checked sizes claim transcript
 
+/-- **The decision that a scheme runs is the decision fold too.** It is the decision that projection
+gives, restricted to what it reaches, and has its meaning (`Demonstrandum.meaning_restrict`). -/
+theorem roleDecision_code {root : ResolvedDescription} {decision : Resolved}
+    (projected : root.roleProgram? vocabulary .decide = some decision) {sizes : List Nat}
+    (claim transcript : Val I.carrier) :
+    decidingOf I (meaning I decision sizes [claim, transcript]) =
+      decidingOf I (linkedDecision I root sizes claim transcript) := by
+  obtain ⟨full, found, rfl⟩ := ResolvedDescription.roleProgram_spec.mp projected
+  rw [meaning_restrict I (ResolvedDescription.program_spec.mp found).2]
+  exact decision_code found claim transcript
+
 end
 
 end Demonstrandum.Source

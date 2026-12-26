@@ -1,8 +1,7 @@
 module
 
-public import QuodSchemes.RepeatedRound.Generated
+public import QuodSchemes.RepeatedRound.Code
 public import QuodSchemes.RepeatedRound.Installation
-public import QuodLibrary.Transport.Line
 public import Demonstrandum.Bridge.World.Coins
 
 /-!
@@ -15,10 +14,11 @@ the export of the protocol computed from the record of one round through the pro
 (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The facts of data of
 the scheme at the table are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`).
 The record of soundness carries to the interaction of the two programs because the hearer is
-the fold of the protocol's hearer (`QuodSchemes.RepeatedRound.Generated.hearing_same`), and the
+the fold of the protocol's hearer (`QuodSchemes.RepeatedRound.hearing_same`), and the
 decision accepts no more than the decision fold of the protocol: the interaction accepts where
 the decision returns a value, and read as deciding the decision then gives that value, which is
-the fold's output (`decision_code`), so the protocol's exported interaction accepts.
+the fold's output (`QuodSchemes.RepeatedRound.decision_answered`), so the protocol's exported
+interaction accepts.
 
 The error is one in the size at every position
 (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence_error_le`): a round hears before it draws, so
@@ -33,11 +33,7 @@ most eight times the size, the error is at most one half (`error_half`).
 namespace QuodSchemes.RepeatedRound.Soundness
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
-open QuodSchemes.RepeatedRound.Protocol QuodSchemes.RepeatedRound.Generated
-
-/- What projection gives is read through its equations and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode
+open QuodSchemes.RepeatedRound.Protocol
 
 @[expose] public section
 

@@ -1,16 +1,18 @@
 module
 
 meta import Demonstrandum.Source.Meaning
+meta import Quod.Description.Role
 meta import DemonstrandumTests.Support.Sources
 meta import DemonstrandumTests.Support.Walk
 
 /-!
 The live code of a group against the meaning of the group's local description. That the two are
 one process is proved of every description, group, naturals and values where projection gives the
-code (`Quod.Datum.ResolvedDescription.program_run`), so a walk of the two processes side by side
-is made at one description, the challenge: at every group of its roles, one out of order and one
-that names a role twice, at values of the declared types and of others, and at naturals and
-values that are one too few and one too many.
+code (`Quod.Datum.ResolvedDescription.program_run`), and so of the code that a scheme runs, the same
+restricted to what it reaches (`Quod.Datum.ResolvedDescription.roleProgram_run`). So a walk of the
+two processes side by side is made at one description, the challenge: at every group of its roles,
+one out of order and one that names a role twice, at values of the declared types and of others, and
+at naturals and values that are one too few and one too many.
 
 The theorem's hypothesis, that projection gives checked code, is evaluated at the same groups of
 each description of the tests of the source and of some more: a message in private and a branch
@@ -43,15 +45,22 @@ def groupsOf (root : ResolvedDescription) : List (List Nat) :=
   let roles := List.range (rolesOf root)
   sublists roles ++ [roles.reverse, [0, 0]]
 
+/-- The live code of a group: what projection gives, or the same restricted to what it reaches, as a
+scheme runs it. -/
+def liveCode (vocabulary : Vocabulary) (restricted : Bool) (root : ResolvedDescription)
+    (group : List Nat) : Option Resolved :=
+  if restricted then root.roleProgram? vocabulary (.live group)
+  else root.program? vocabulary (.live group)
+
 /-- Walks the live code of every group against the meaning of the description for the group:
 the ends compared, or the first difference. A group at which no end is compared is a
 difference. -/
 def tied {vocabulary : Vocabulary} (I : Interpretation vocabulary) (root : ResolvedDescription)
-    (sizes : List Nat) (inputs replies : List (Val I.carrier)) (depth : Nat := 5) :
-    Except String Nat :=
+    (sizes : List Nat) (inputs replies : List (Val I.carrier)) (depth : Nat := 5)
+    (restricted : Bool := false) : Except String Nat :=
   let addresses := (List.range (rolesOf root)).map (· + 10)
   (groupsOf root).foldlM (init := 0) fun total group =>
-    match root.program? vocabulary (.live group) with
+    match liveCode vocabulary restricted root group with
     | none => throw s!"{group}: no program"
     | some program =>
       let count := group.eraseDups.length + 1
@@ -80,6 +89,8 @@ def projected (vocabulary : Vocabulary) (root : ResolvedDescription) : Bool :=
 
 -- The walk at one description; the statement is proved of every description with the programs.
 #guard agreed (tied I challengeLinked [] values values)
+-- So is that of the programs that a scheme runs (`ResolvedDescription.roleProgram_run`).
+#guard agreed (tied I challengeLinked [] values values (restricted := true))
 
 #guard [challengeLinked, alone branches, alone twoCoins, alone rounds, echoLinked, alone onClaim,
   alone stopping, sharedCallLinked, carriedLoopLinked, overLoopLinked, yieldingBranchLinked,
@@ -90,8 +101,8 @@ def projected (vocabulary : Vocabulary) (root : ResolvedDescription) : Bool :=
 
 /-- The live code of one group against the meaning for another. -/
 def crossed (root : ResolvedDescription) (group other : List Nat) (naturals : List Nat)
-    (inputs : List (Val I.carrier)) : Except String Nat :=
-  match root.program? vocabulary (.live group) with
+    (inputs : List (Val I.carrier)) (restricted : Bool := false) : Except String Nat :=
+  match liveCode vocabulary restricted root group with
   | none => throw "no program"
   | some program =>
     agree (fun _ _ _ => false) values 5 "" (meaning I program naturals inputs)
@@ -99,6 +110,8 @@ def crossed (root : ResolvedDescription) (group other : List Nat) (naturals : Li
 
 -- The verifier draws where the prover says.
 #guard crossed challengeLinked [1] [0] [10, 11] [.tuple [], .bool true] =
+  .error ": two operations"
+#guard crossed challengeLinked [1] [0] [10, 11] [.tuple [], .bool true] (restricted := true) =
   .error ": two operations"
 -- One natural more is a fault of the code; the meaning at the right count runs.
 #guard (match challengeLinked.program? vocabulary (.live [1]) with

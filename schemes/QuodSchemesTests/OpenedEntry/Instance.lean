@@ -159,7 +159,7 @@ example : closable unread = true ∧ admits unread = some false := by decide +ke
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
 
 -- Its digest, by compiled code.
-/-- info: 0x994c04d564752c74b04776ce6fcbb7bef232fbc73a698d9ab012d69949d84661 -/
+/-- info: 0x3a71b07634286629683a276720fc98daa06cb3e21c55eeafbd7096fac2a6e667 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -173,7 +173,7 @@ theorem publishes : Publishes assembly scheme catalogue placed (types := plainCa
     (claim := .bool) (witness := .sequence 4 fun _ => .nat) Zeros where
   formed := by decide +kernel
   meant := ⟨assembly, meant, rfl⟩
-  verifier := (Generated.programs found).verifier
+  verifier := (programs found).verifier
   alone := by decide +kernel
   rightly := by decide +kernel
   naturals := rfl
@@ -190,7 +190,7 @@ theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ =>
 /-- **Completeness of the instance and the generated prover**, with no error. -/
 theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl (Generated.programs found) (by decide +kernel)
+  publishes.complete Prover.complete_holds rfl (programs found) (by decide +kernel)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 end QuodSchemesTests.OpenedEntry.Instance

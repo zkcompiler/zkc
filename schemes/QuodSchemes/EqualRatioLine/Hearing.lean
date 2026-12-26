@@ -125,7 +125,7 @@ theorem speaking_eq (g h u v x : F) :
 /-- The protocol is a checked stage with the scheme's hearer, so the bounds of the hearing are those
 of the description's tallies. -/
 theorem stageHears : StageHears (vocabulary width) Exchange.linked hearer [] :=
-  ⟨stage_checked width, hearer_generated width, rfl⟩
+  ⟨stage_checked width, (stagePrograms width).heard, rfl⟩
 
 /-- **One block**: the hearing has at most one block of coins. -/
 theorem atMost (stated : El (carrier F) claimG) :

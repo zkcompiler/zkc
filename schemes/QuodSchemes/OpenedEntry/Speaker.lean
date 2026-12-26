@@ -25,13 +25,9 @@ namespace QuodSchemes.OpenedEntry.Speaker
 
 open Demonstrandum Demonstrandum.Opening Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
-open QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Generated
+open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Completeness QuodSchemes.OpenedEntry.Tree
-
-/- What projection gives is read through its equations and decided by the kernel; the
-elaborator does not compute it. -/
-attribute [local irreducible] Generated.hearer decisionCode speakerCode
 
 @[expose] public section
 
@@ -246,10 +242,10 @@ theorem speaker_ends (profile : Nat)
       (type : CoinTypeOf vocabulary) → CoinOf I type)
     (claim : El I.carrier .bool) (known : El I.carrier witnessType)
     (related : inRelation I Zero.linked [] .bool witnessType claim known) :
-    Ends (((namesOf I profile Generated.hearer decision [] .bool).over
+    Ends (((namesOf I profile hearer decision [] .bool).over
         (Provider.Unsalted (SentOf I grounds))).hearing claim)
       (fun transcript view => view = transcript.1 ∧
-        ((namesOf I profile Generated.hearer decision [] .bool).ideal (fun _ => Unit)
+        ((namesOf I profile hearer decision [] .bool).ideal (fun _ => Unit)
           fun label (payload : SentOf I grounds label) => I.read label payload.val).accepts claim
             transcript (.tuple []))
       (Speaking.said (fixedAll I fixed) (fun path type => some (choose path type))

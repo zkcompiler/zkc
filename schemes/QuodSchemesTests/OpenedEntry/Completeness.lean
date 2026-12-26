@@ -21,9 +21,6 @@ open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Completeness
 open QuodSchemes.OpenedEntry (L)
 
-/- The hearer in hand is read through its equations; the elaborator does not compute it. -/
-attribute [local irreducible] QuodSchemes.OpenedEntry.Generated.hearer
-
 /-- A vector as a payload of the kind: itself. -/
 noncomputable def held (witness : El L.carrier witnessType) : PayloadOf L entriesLabel := witness
 
