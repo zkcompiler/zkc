@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Commitment
 public import Quod.Datum.Selection
+public import Quod.Datum.Unit
 
 /-!
 # The binary hash tree as a commitment: its declarations and its code
@@ -25,6 +26,10 @@ to the root (`checkCode`); the position is the index asked, so no position is re
 tree as the code of a commitment at a layout, `shape?` the layout of a kind that the tree serves,
 and `commitmentUnit` the tree as a unit that a deployment chooses at the key of the use, its
 argument the bytes of a digest.
+
+The record of the unit (`record`) is what a text names and a deployment uses: a use gives the bytes
+of a digest, and the function that computes both hashes. Its meaning is a function of Lean elsewhere
+(`QuodLibrary.HashTree.Unit`), and the record has the digest of its term.
 
 SKELETON: real.
 -/
@@ -266,6 +271,22 @@ def commitmentUnit : CommitmentUnit where
     | [width], some layout => if layout.fits then some (code use profile width types kind layout)
       else none
     | _, _ => none
+
+/-- The class of the queries of the two hashes. -/
+def hashClass : Key := key% "queries"
+
+/-- **The record of the unit.** It does not take digests of no bytes, which are all the same. -/
+def record : UnitRecord where
+  name := ⟨commitmentUnit.name, 1⟩
+  part := .commitment
+  opens := [.bytes]
+  settings := [key% "digest"]
+  classes := [hashClass]
+  declares := fun use arguments _ =>
+    match arguments with
+    | [width] => if width = 0 then none else some (declarations use width)
+    | _ => none
+  meaning := 0
 
 end
 

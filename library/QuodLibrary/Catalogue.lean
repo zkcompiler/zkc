@@ -2,14 +2,18 @@ module
 
 public import QuodLibrary.Arithmetic.Unit
 public import QuodLibrary.Catalogue.Datum
+public import QuodLibrary.Clear.Unit
+public import QuodLibrary.Flat.Unit
+public import QuodLibrary.HashTree.Unit
 public import QuodLibrary.Transport.Unit
 
 /-!
 # The catalogue of the library
 
-The versions of units that a published statement may speak of, each with its record and its
-meaning. It holds the transport of the line and the arithmetic of a field. Its records are the list
-that is data (`QuodLibrary.records`), and no two have one name.
+The versions of units that a published statement may speak of, each with its record and its meaning:
+the transport of the line, the arithmetic of a field, and the three commitments, which are the tree
+of hashes, the flat hash and the payload in the clear. Its records are the list that is data
+(`QuodLibrary.records`), and no two have one name.
 -/
 
 namespace QuodLibrary
@@ -17,10 +21,8 @@ namespace QuodLibrary
 @[expose] public section
 
 /-- **The catalogue.** -/
-def catalogue : Demonstrandum.Catalogue := [Transport.unit, Arithmetic.unit]
-
-/-- The records of the catalogue are the records of the library. -/
-theorem catalogue_records : catalogue.records = records := rfl
+def catalogue : Demonstrandum.Catalogue :=
+  [Transport.unit, Arithmetic.unit, HashTree.unit, Flat.unit, Clear.unit]
 
 /-- A name is that of one unit of the catalogue. -/
 theorem catalogue_names : (catalogue.records.map (·.name)).Nodup := by decide +kernel

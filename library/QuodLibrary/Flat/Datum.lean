@@ -14,6 +14,10 @@ the payload at the index (`checkCode`). `code` is the flat hash as the code of a
 digest. The hash is declared under the key of the use (`Key.within`), as `mask/flat.hash`, and it
 is what the unit owns at the use (`declarations`).
 
+The record of the unit (`record`) is what a text names and a deployment uses: a use gives the bytes
+of a digest, and the function that computes the hash. Its meaning is a function of Lean elsewhere
+(`QuodLibrary.Flat.Unit`), and the record has the digest of its term.
+
 SKELETON: real.
 -/
 
@@ -89,6 +93,22 @@ def commitmentUnit : CommitmentUnit where
     | [width] => if kind.statics.types.isEmpty then
         some (code use profile width types functions kind) else none
     | _ => none
+
+/-- The class of the queries of the hash. -/
+def hashClass : Key := key% "queries"
+
+/-- **The record of the unit.** It does not take digests of no bytes, which are all the same. -/
+def record : UnitRecord where
+  name := ⟨commitmentUnit.name, 1⟩
+  part := .commitment
+  opens := [.bytes]
+  settings := [key% "digest"]
+  classes := [hashClass]
+  declares := fun use arguments _ =>
+    match arguments with
+    | [width] => if width = 0 then none else some (declarations use width)
+    | _ => none
+  meaning := 0
 
 end
 

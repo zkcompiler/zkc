@@ -138,6 +138,17 @@ port. -/
 def service (hash : HashService I) : Ideal.Recipe I :=
   .oracle hash.name hash.charge hash.ports hash.port
 
+/-- The hash whose service a recipe is, counted under a class. -/
+def ofRecipe (counted : Key) : Ideal.Recipe I → HashService I
+  | @Ideal.Recipe.oracle _ _ name charge ports Input Digest equal draw port =>
+    { Input, Digest, inputs := equal, draws := draw, name, charge, counted, ports, port }
+
+/-- Every service is that of a hash. -/
+theorem service_ofRecipe (counted : Key) (recipe : Ideal.Recipe I) :
+    (ofRecipe counted recipe).service = recipe := by
+  cases recipe
+  rfl
+
 /-- What is asked of a list of hashes: an input of one of them. -/
 def Asked : List (HashService I) → Type
   | [] => PEmpty

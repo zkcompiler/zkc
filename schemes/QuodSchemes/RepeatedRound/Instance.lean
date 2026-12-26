@@ -62,7 +62,7 @@ theorem together : PlacedUnit.Together units := .of_found rfl
 theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.capacity =
     some ⟨vocabulary, assembly⟩ := by
   rw [deployment_choices.1, deployment_choices.2]
-  exact Catalogue.assembly_of_together (placed := units) rfl together rfl (services := [service])
+  exact Catalogue.assembly_of_together (placed := units) rfl together (services := [service])
     rfl (PlacedUnit.sampling_eq together plain sampling) assembly_valid
 
 theorem formed (count top : Nat) :

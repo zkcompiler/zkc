@@ -97,7 +97,6 @@ def placed (F : Type) [Nonempty F] [DecidableEq F] [Add F] [Mul F] (presented : 
   declarations := declarations
   types := [supplied F presented]
   spec _ held := unitAt (F := F) (held _ List.mem_cons_self)
-  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
   services _ := some []
 
 /-! ## The operators -/
@@ -110,9 +109,6 @@ variable (F : Type) [Nonempty F] [DecidableEq F] [Add F] [Mul F] (presented : Pr
 theorem alone : PlacedUnit.Together [placed F presented] where
   distinct := List.nodup_singleton _
   checked := rfl
-  aligned _ member _ inside := by
-    rw [List.mem_singleton.mp member] at inside
-    exact absurd inside List.not_mem_nil
   whole := rfl
 
 /-- Whether operators are the sum and the product of the type: the list has `+` and `*`, in this
@@ -143,30 +139,32 @@ def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
     else none
   | _ => none
 
-/-- The unit with its meaning. -/
+/-- What the arithmetic supplies at a use is the integers modulo the number that the use gives. -/
+theorem placed_of_meaning {capacity : Nat} {use : UnitUse} {supplied : PlacedUnit}
+    (means : meaning use capacity = some supplied) :
+    ∃ (modulus bytes : Nat) (takes : Takes modulus bytes) (_ : NeZero modulus),
+      use.arguments = [modulus, bytes] ∧
+        supplied = placed (ZMod modulus) (residuesIn modulus bytes takes.2) := by
+  unfold meaning at means
+  split at means
+  · next modulus bytes given =>
+    split at means <;> cases means
+    exact ⟨modulus, bytes, ‹_›, _, given, rfl⟩
+  · cases means
+
+/-- The unit with its meaning. It has no service, and is no commitment and no transport. -/
 def unit : CatalogueUnit where
   record := record
   meaning := meaning
-  declared := by
-    intro use capacity placed means
-    unfold meaning at means
-    split at means
-    · rename_i modulus bytes given
-      split at means
-      · rename_i takes
-        cases means
+  lawful use capacity supplied means := by
+    obtain ⟨modulus, bytes, takes, _, given, rfl⟩ := placed_of_meaning means
+    exact {
+      declared := by
         simp only [record, given]
         exact ite_eq_left takes
-      · cases means
-    · cases means
-  counted := by
-    intro use capacity placed means v I services served
-    unfold meaning at means
-    split at means
-    · split at means <;> cases means
-      cases served
-      rfl
-    · cases means
+      counted := by rintro _ _ _ ⟨⟩; rfl
+      provided := by rintro _ _ _ - _ ⟨⟩
+      apart := by rintro _ _ _ ⟨⟩ _ ⟨⟩ }
 
 end
 
