@@ -51,6 +51,7 @@ import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.OpenedEntry.Steps
+import QuodSchemesTests.RepeatedRound.Goal
 import QuodSchemesTests.RepeatedRound.Published
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
@@ -110,9 +111,34 @@ info: 'QuodSchemes.RepeatedRound.Published.complete_bytes' depends on axioms: [p
 #guard_msgs in
 #rests_on_holes QuodSchemesTests.RepeatedRound.Published
 
+/-! That the two statements are the scheme's goals as they are written rests on the three axioms and
+on no hole, and so do the goals that are not published, each one of the two with one thing
+changed. -/
+
+/--
+info: 'QuodSchemes.RepeatedRound.Published.sound_bytes_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.RepeatedRound.Published.sound_bytes_goal
+
+/--
+info: 'QuodSchemes.RepeatedRound.Published.complete_bytes_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.RepeatedRound.Published.complete_bytes_goal
+
+/-- info: [] -/
+#guard_msgs in
+#rests_on_holes QuodSchemesTests.RepeatedRound.Goal
+
 /-! Nor does what is published of equal ratio over the line, at every prime modulus and at
 `2 ^ 255 - 19`, or its two statements modulo `2 ^ 31 - 1` in the tests. What the instance and the
-scheme have in common and the four statements at a digest rest on the three axioms too. -/
+scheme have in common, the four statements at a digest, and that those modulo `2 ^ 255 - 19` are the
+scheme's goals rest on the three axioms too. -/
 
 /-- info: [] -/
 #guard_msgs in
@@ -141,6 +167,22 @@ info: 'QuodSchemes.EqualRatioLine.Published.complete_p25519' depends on axioms: 
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms QuodSchemes.EqualRatioLine.Published.complete_p25519
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.sound_p25519_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.sound_p25519_goal
+
+/--
+info: 'QuodSchemes.EqualRatioLine.Published.complete_p25519_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.EqualRatioLine.Published.complete_p25519_goal
 
 /--
 info: 'QuodSchemesTests.EqualRatioLine.Published.sound_small' depends on axioms: [propext,
