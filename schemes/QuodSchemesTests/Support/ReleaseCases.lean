@@ -20,7 +20,7 @@ public meta import QuodSchemesTests.Support.RunFields
   (`Demonstrandum.HashRule.answerAll`);
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
   records of the library, whether the functions that it names answer all that its units declare,
-  and its words;
+  and its words. One is closed beside a unit of these cases (`overLine`);
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
   of its naturals, and of equal ratio over the line at the integers modulo `2 ^ 255 - 19`. The
   instances that the library publishes are among them (`QuodSchemes.RepeatedRound.Published`,
@@ -94,6 +94,19 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("transcript", { Rounds.choices with carrier := .transcript }, 1),
   ("channel", { Rounds.choices with carrier := .channel }, 1)]
 
+/-- The record of a unit that declares nothing and is written over what the transport declares at
+slots of one byte. A unit of the library is written over its own declarations, so its pin is the
+same whichever of the two is hashed first. -/
+def overLine : UnitRecord where
+  name := ⟨key% "over-line", 1⟩
+  part := .protocol
+  opens := []
+  settings := []
+  classes := []
+  declares := fun use _ capacity =>
+    some ⟨⟨use, 1⟩, QuodLibrary.Transport.vocabulary 1 capacity, ⟨[], [], [], []⟩⟩
+  meaning := 0
+
 /-- The records with the pins of a closed deployment, or others, that are not closed. -/
 def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
   let with' := fun (choices : DeploymentChoices) (uses : Nat) =>
@@ -134,14 +147,18 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
       { Rounds.choices with
         commitments := [other key% "left"], uses := [other key% "a", other key% "b"] } 4)]
 
-/-- The records of deployments by name. An error where one of `closing` does not close. -/
+/-- The records of deployments by name. An error where one of `closing` does not close, or the line
+beside the unit that is written over it. -/
 def deployments : Except String (List (String × ClosedDeployment)) := do
   let closed ← closing.mapM fun (name, choices, capacity) =>
     match choices.close QuodLibrary.records capacity with
     | some deployment => .ok (name, deployment)
     | none => .error s!"{name}: the choices do not close"
   let some (_, whole) := closed.head? | throw "no deployment"
-  return closed ++ changed whole
+  let beside := { Rounds.choices with uses := [⟨key% "reader", overLine.name, [], []⟩] }
+  let some joined := beside.close (overLine :: QuodLibrary.records) 1
+    | throw "over-line: the choices do not close"
+  return closed ++ changed whole ++ [("over-line", joined)]
 
 /-- The lines of a deployment. -/
 def deploymentCase (name : String) (deployment : ClosedDeployment) : List String :=

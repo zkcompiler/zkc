@@ -195,7 +195,7 @@ theorem holds_of_valid (library : Library v)
   simp only [Ownership.valid, Bool.and_eq_true, List.all_eq_true] at owned
   have fits := owned.1.1.1.1.2 (entry library.carrier width capacity).declarations
     (List.mem_map.mpr ⟨_, supplied, rfl⟩)
-  simp only [Ownership.fits, Bool.and_eq_true] at fits
+  simp only [UnitData.fits, Bool.and_eq_true] at fits
   simpa [entry, declarations] using fits.1.1.1.1.2
 
 /-- The hash is admitted at no static value where the vocabulary declares it. -/

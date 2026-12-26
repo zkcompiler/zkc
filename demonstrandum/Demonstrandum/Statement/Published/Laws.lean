@@ -110,83 +110,16 @@ theorem _root_.Quod.Datum.Instance.not_complete_of_refused
 
 /-! ## The pins -/
 
-/-- What the units of an assembly of units placed declare. -/
-theorem PlacedUnit.declarations_specs {carrier : Carriers} : (placed : List PlacedUnit) →
-    (held : ∀ type ∈ PlacedUnit.supplied placed, type.carrier = carrier type.key) →
-    (PlacedUnit.specs carrier placed held).map UnitSpec.declarations =
-      placed.map (·.declarations)
-  | [], _ => rfl
-  | unit :: rest, _ => by
-    rw [PlacedUnit.specs, List.map_cons, List.map_cons, unit.specified,
-      PlacedUnit.declarations_specs rest]
-
-/-- The units of what a deployment means declare what its uses place. -/
-theorem Catalogue.placed_of_assembly {choices : DeploymentChoices} {capacity : Nat}
-    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) :
-    ∃ placed, choices.all.mapM (catalogue.place capacity) = some placed ∧
-      a.library.declarations = placed.map (·.declarations) := by
-  unfold Catalogue.assembly at means
-  split at means
-  · cases means
-  · rename_i placed here
-    refine ⟨placed, here, ?_⟩
-    split at means
-    · cases means
-    · rename_i made
-      split at means <;> cases means
-      unfold PlacedUnit.assembly? at made
-      split at made
-      · cases made
-      · split at made <;> cases made
-        exact PlacedUnit.declarations_specs placed _
-
-/-- What closing finds of a use is what the catalogue places there. -/
-theorem Catalogue.found_place {use : UnitUse} {capacity : Nat} {part : UnitPart}
-    {found : UnitRecord × UnitData} {placed : PlacedUnit}
-    (finds : use.find catalogue.records capacity part = some found)
-    (places : catalogue.place capacity use = some placed) : found.2 = placed.declarations := by
-  obtain ⟨entry, here, means⟩ := Option.bind_eq_some_iff.mp places
-  have record : UnitRecord.find? catalogue.records use.unit = some entry.record := by
-    rw [UnitRecord.find?, Catalogue.records, List.find?_map]
-    exact congrArg (Option.map _) here
-  rw [UnitUse.find, record, Option.bind_some] at finds
-  split at finds
-  · obtain ⟨data, declares, rfl⟩ := Option.map_eq_some_iff.mp finds
-    exact Option.some.inj (declares.symm.trans (entry.declared use capacity placed means))
-  · cases finds
-
-/-- What closing finds of the uses is what the catalogue places at them, in their order. -/
-theorem Catalogue.found_placed {capacity : Nat} : (parts : List (UnitPart × UnitUse)) →
-    {found : List (UnitRecord × UnitData)} → {placed : List PlacedUnit} →
-    parts.mapM (fun (part, use) => use.find catalogue.records capacity part) = some found →
-    (parts.map (·.2)).mapM (catalogue.place capacity) = some placed →
-    found.map (·.2) = placed.map (·.declarations)
-  | [], _, _, finds, places => by
-    cases finds
-    cases places
-    rfl
-  | (part, use) :: rest, _, _, finds, places => by
-    simp only [List.map_cons, List.mapM_cons, Option.pure_def, Option.bind_eq_bind,
-      Option.bind_eq_some_iff] at finds places
-    obtain ⟨first, finds, others, later, same⟩ := finds
-    obtain ⟨unit, places, units, after, equal⟩ := places
-    cases same
-    cases equal
-    rw [List.map_cons, List.map_cons, Catalogue.found_place finds places,
-      Catalogue.found_placed rest later after]
-
 /-- **The pins of an instance are of the units of its model.** The digest of declarations in the pin
 of each use is that of what the unit at the same place declares in the model. -/
 theorem _root_.Quod.Datum.Instance.pinned (formed : deployed.wellFormed catalogue = true)
     (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
       some ⟨v, a⟩) :
     deployed.deployment.pins.map (·.declarations) = a.library.declarations.map (·.digest) := by
-  obtain ⟨placed, places, declared⟩ := Catalogue.placed_of_assembly meant
   simp only [Quod.Datum.Instance.wellFormed, ClosedDeployment.closed, Bool.and_eq_true,
     beq_iff_eq] at formed
   obtain ⟨found, finds, same⟩ := DeploymentChoices.found_of_close formed.1.1.2
-  have equal := Catalogue.found_placed _ finds places
-  rw [same, declared, ← equal]
+  rw [same, ← Catalogue.found_of_assembly meant finds]
   simp only [List.map_map]
   rfl
 

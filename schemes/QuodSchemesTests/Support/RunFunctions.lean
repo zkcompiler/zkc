@@ -25,7 +25,7 @@ abbrev Value := Val counting.carrier
 
 /-- The unit whose functions and kinds the tests' interpretation has, with no hash. -/
 def deployment : Deployed :=
-  ⟨0, [(⟨key% "tests", ⟨key% "tests", 1⟩, [], []⟩, QuodTests.Datum.Check.Provider.vocabulary)]⟩
+  ⟨0, [own ⟨key% "tests", ⟨key% "tests", 1⟩, [], []⟩ QuodTests.Datum.Check.Provider.vocabulary]⟩
 
 /-! ## Pieces -/
 

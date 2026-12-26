@@ -134,6 +134,7 @@ fn the_units_declare_what_they_do_in_lean() {
         for one in &deployment.uses {
             if !["tests", "hashes"].contains(&one.unit.as_str()) {
                 let ours = one.supplied(&deployment.capacity);
+                assert_eq!(ours.declared.name, one.under, "{}", one.unit);
                 let declared = &ours.declared.vocabulary;
                 assert_eq!(*declared, one.declared, "{}", one.unit);
                 let named = ours.declared.primitives.iter().map(|ty| &ty.key);

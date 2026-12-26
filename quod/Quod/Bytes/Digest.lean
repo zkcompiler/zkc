@@ -154,7 +154,7 @@ def Bytes.hex (bytes : ByteArray) : String :=
 structure Digest where private mk ::
   bytes : ByteArray
   size : bytes.size = 32
-  deriving BEq, Hashable, ReflBEq, LawfulBEq
+  deriving BEq, ReflBEq, LawfulBEq
 
 namespace Digest
 

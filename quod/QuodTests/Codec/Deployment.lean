@@ -14,8 +14,10 @@ Closing is tried at records of a transport, of two commitments, of a unit that w
 same at any arguments, so that only the names of its arguments say how many a use gives, and of a
 unit that declares two kinds. A deployment closes where each of the two kinds has a commitment under
 its key. The two commitments at each other's kinds are another deployment, with another digest, and
-a commitment under a key of no kind is refused. The laws hold at every list of records; the two
-schemes over a line try them at the units of the library.
+a commitment under a key of no kind is refused. Units that do not stand together are refused: two
+that declare one function, two under one name, one that says of another's declaration what that one
+does not, and one that is not written over what it declares. The laws hold at every list of records;
+the two schemes over a line try them at the units of the library.
 
 Two things close as they are given, a capacity and the name of a function. The cases say so beside
 the refusals.
@@ -93,9 +95,13 @@ example : runTag 1 [2] ≠ runTag 1 [2, 3] ∧ runTag 1 [] ≠ runTag 1 [0] ∧
 
 /-! ## Closing -/
 
+/-- The function that a unit declares under the key of a use, at an argument and a capacity. -/
+def called (key : Key) (size capacity : Nat) : Vocabulary :=
+  ⟨[], [⟨key, ⟨0, []⟩, [.bounded (.literal size)], .sequence .nat (.literal capacity), false,
+    false⟩], [], []⟩
+
 /-- A record of a unit that takes one argument and leaves a function open: it declares one function
-under the key of the use, at the argument and the capacity, over nothing, and counts the queries of
-a class. -/
+under the key of the use, at the argument and the capacity, and counts the queries of a class. -/
 def unit (name : Key) (part : UnitPart) : UnitRecord where
   name := ⟨name, 1⟩
   part := part
@@ -103,21 +109,26 @@ def unit (name : Key) (part : UnitPart) : UnitRecord where
   settings := [key% "size"]
   classes := [key% "queries"]
   declares := fun use arguments capacity => match arguments with
-    | [size] => if size = 0 then none else some ⟨⟨name, 1⟩, ⟨[], [], [], []⟩,
-        ⟨[], [⟨use.within name, ⟨0, []⟩, [.bounded (.literal size)],
-          .sequence .nat (.literal capacity), false, false⟩], [], []⟩⟩
+    | [size] => if size = 0 then none else
+        some ⟨⟨use.within name, 1⟩, called (use.within name) size capacity,
+          called (use.within name) size capacity⟩
     | _ => none
   meaning := 7
 
 /-- A record that names one argument and declares nothing, whatever the arguments are. -/
 def loose : UnitRecord := { unit key% "loose" .protocol with
-  declares := fun _ _ _ => some ⟨⟨key% "loose", 1⟩, ⟨[], [], [], []⟩, ⟨[], [], [], []⟩⟩ }
+  declares := fun use _ _ =>
+    some ⟨⟨use.within key% "loose", 1⟩, ⟨[], [], [], []⟩, ⟨[], [], [], []⟩⟩ }
 
-/-- A record that declares one function under a key of its own, whatever the key of the use is. -/
-def fixed : UnitRecord := { loose with
-  name := ⟨key% "fixed", 1⟩
-  declares := fun _ _ _ => some ⟨⟨key% "fixed", 1⟩, ⟨[], [], [], []⟩,
-    ⟨[], [⟨key% "f", ⟨0, []⟩, [.nat], .nat, false, false⟩], [], []⟩⟩ }
+/-- A function at the key `f` from a natural to a type. -/
+def function (result : Ty) : Vocabulary :=
+  ⟨[], [⟨key% "f", ⟨0, []⟩, [.nat], result, false, false⟩], [], []⟩
+
+/-- A record of a unit that declares a vocabulary under one name, whatever the key of the use is,
+and that is written over another. -/
+def fixed (name : Key) (owned over : Vocabulary) : UnitRecord := { loose with
+  name := ⟨name, 1⟩
+  declares := fun _ _ _ => some ⟨⟨name, 1⟩, over, owned⟩ }
 
 /-- A kind of messages at a key: four naturals, read at a position. -/
 def kind (key : Key) : KindDecl :=
@@ -138,7 +149,14 @@ def kinds : UnitRecord where
 
 def records : List UnitRecord :=
   [{ unit key% "b" .transport with classes := [key% "lines"] }, unit key% "hash" .commitment,
-    unit key% "tree" .commitment, loose, fixed, kinds]
+    unit key% "tree" .commitment, loose, kinds,
+    fixed key% "fixed" (function .nat) (function .nat),
+    fixed key% "again" (function .nat) (function .nat),
+    fixed key% "dead" (function (.bounded (.literal 0))) (function (.bounded (.literal 0))),
+    fixed key% "empty" ⟨[], [], [], []⟩ ⟨[], [], [], []⟩,
+    fixed key% "over" ⟨[], [], [], []⟩ (function .nat),
+    fixed key% "other" ⟨[], [], [], []⟩ (function .bytes),
+    fixed key% "bare" (function .nat) ⟨[], [], [], []⟩]
 
 /-- A use at the argument 5, with a name for the function. -/
 def named (key unit : Key) : UnitUse := ⟨key, ⟨unit, 1⟩, [5], [.named key% "c"]⟩
@@ -184,6 +202,11 @@ example : closes [] [{ taking [5] with implementations := [] }] = false := by de
 example : [key% "sha2-256.mgf1", key% "no such function", key% ""].map (fun name =>
     closes [] [{ taking [5] with implementations := [.named name] }]) = [true, true, true] := by
   decide +kernel
+-- One is given for each function that the unit leaves open, where it leaves two too.
+example : [[], [.named key% "c"], [.named key% "c", .named key% "d"]].map (fun implementations =>
+    ((beside [] [{ taking [5] with implementations }]).close
+      ({ loose with opens := [.bytes, .bytes] } :: records) 3).isSome) =
+        [false, false, true] := by decide +kernel
 -- The records have the unit, at the version that the use names.
 example : closes [] [{ taking [5] with unit := ⟨key% "absent", 1⟩ }] = false := by decide +kernel
 example : closes [] [{ taking [5] with unit := ⟨key% "loose", 2⟩ }] = false := by decide +kernel
@@ -205,16 +228,31 @@ example : [0, 1, 1000].map (fun capacity => (choices.close records capacity).isS
 example : (choices.close records 3).map (·.pins.map (·.meaning)) = some [7] := by decide +kernel
 example : deployment.closed records = false := by decide +kernel
 
--- Two uses of a unit that declares one function under one key, and a function that no value can
--- come out of: what the uses declare together is no vocabulary.
-example : closes [] [named key% "e" key% "fixed"] = true := by decide +kernel
-example : closes [] [named key% "e" key% "fixed", named key% "f" key% "fixed"] = false := by
-  decide +kernel
-example : ((beside [] [named key% "e" key% "dead"]).close ({ fixed with
-    name := ⟨key% "dead", 1⟩
-    declares := fun _ _ _ => some ⟨⟨key% "dead", 1⟩, ⟨[], [], [], []⟩,
-      ⟨[], [⟨key% "f", ⟨0, []⟩, [.nat], .bounded (.literal 0), false, false⟩], [], []⟩⟩ } ::
-    records) 3).isSome = false := by decide +kernel
+/-! ### Units that stand together -/
+
+/-- Whether the choices close with a use of each of some units, under one key after another. -/
+def standing (units : List Key) : Bool :=
+  closes [] ((units.zip [key% "e", key% "f"]).map fun (unit, key) => named key unit)
+
+-- Two units that declare one function, and a function that no value can come out of: what the uses
+-- declare together is no vocabulary.
+example : [key% "fixed", key% "again"].map (standing [·]) = [true, true] := by decide +kernel
+example : standing [key% "fixed", key% "again"] = false := by decide +kernel
+example : standing [key% "dead"] = false := by decide +kernel
+
+-- A unit that declares under one name at every use is used once, though it declares nothing.
+example : standing [key% "empty"] = true := by decide +kernel
+example : standing [key% "empty", key% "empty"] = false := by decide +kernel
+example : standing [key% "empty", key% "loose"] = true := by decide +kernel
+
+-- What a unit is written over is declared by a unit of the deployment, in the same words: with
+-- another result it is not that function, and with no other unit nothing declares it.
+example : standing [key% "fixed", key% "over"] = true := by decide +kernel
+example : standing [key% "over", key% "fixed"] = true := by decide +kernel
+example : standing [key% "fixed", key% "other"] = false := by decide +kernel
+example : standing [key% "over"] = false := by decide +kernel
+-- What a unit declares stands in what it is written over.
+example : standing [key% "bare"] = false := by decide +kernel
 
 /-! ## A commitment for each kind -/
 

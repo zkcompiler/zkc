@@ -102,8 +102,8 @@ theorem closes (decided : Decided width) (wide : 0 < width) (takes : Takes modul
       decide +kernel
   have together : UnitData.together [QuodLibrary.Transport.declarations width 1,
       QuodLibrary.Arithmetic.declarations] = true := by
-    rw [UnitData.together, show (UnitData.vocabulary [QuodLibrary.Transport.declarations width 1,
-      QuodLibrary.Arithmetic.declarations]).check = .ok () from decided.checked]
+    rw [← Ownership.valid_vocabulary, Ownership.valid_perm _ (.swap ..)]
+    exact (Bool.and_eq_true_iff.mp decided.owned).1
   rw [DeploymentChoices.close, ite_eq_left ordered, found, Option.bind_some]
   simp only [List.map_cons, List.map_nil, together, Bool.true_and]
   rfl
@@ -171,7 +171,7 @@ theorem placed (wide : 0 < width) :
   simp only [List.mapM_cons, List.mapM_nil, field, line_placed wide]
   rfl
 
-/-- The units stand together where the checks at the slot are decided. -/
+/-- The units give a library where the checks at the slot are decided. -/
 theorem together (decided : Decided width) :
     PlacedUnit.Together (units width modulus bytes takes) where
   distinct := List.nodup_singleton _

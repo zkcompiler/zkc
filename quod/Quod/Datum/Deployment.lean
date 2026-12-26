@@ -18,8 +18,8 @@ its unit has its part (`UnitPart`):
 - a unit of the protocol itself, such as the one that declares a kind, is used under any other key.
 
 A key names one use of the deployment, and the empty key none. Closing refuses two uses under one
-key, uses that together declare no vocabulary, a kind without a commitment, a commitment to no kind
-of the deployment, and a profile of formats that is not known (`formats`).
+key, uses whose units do not stand together (`UnitData.together`), a kind without a commitment, a
+commitment to no kind of the deployment, and a profile of formats that is not known (`formats`).
 
 The closed deployment (`ClosedDeployment`) is the choices with the capacity of a block of coins and
 the pin of each use (`Pin`), which fixes the content of the unit's version: the digest of what the
@@ -118,6 +118,22 @@ as many arguments as it names. -/
 def UnitUse.fits (use : UnitUse) (record : UnitRecord) (part : UnitPart) : Bool :=
   record.part == part && use.implementations.length == record.opens.length &&
     use.arguments.length == record.settings.length
+
+/-- The record of the unit of a use and what the unit declares there, at a list of records, a
+capacity and the part of the deployment in which the use stands: none where the records do not have
+the unit, where the use does not fit the record, and where the unit does not take the arguments. -/
+def UnitUse.find (records : List UnitRecord) (capacity : Nat) (part : UnitPart) (use : UnitUse) :
+    Option (UnitRecord × UnitData) :=
+  (UnitRecord.find? records use.unit).bind fun record =>
+    if use.fits record part then
+      (record.declares use.key use.arguments capacity).map fun data => (record, data)
+    else none
+
+/-- What `UnitUse.find` gives of every use, in the order of `DeploymentChoices.parts`: none where it
+gives none of one. -/
+def DeploymentChoices.found (choices : DeploymentChoices) (records : List UnitRecord)
+    (capacity : Nat) : Option (List (UnitRecord × UnitData)) :=
+  choices.parts.mapM fun (part, use) => use.find records capacity part
 
 /-- Whether the commitments serve the kinds that the uses declare: each kind has a commitment under
 its key, and each commitment has a kind. -/

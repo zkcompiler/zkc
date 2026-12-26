@@ -8,9 +8,9 @@ use erat_cases::release::{self, HASH, line, used};
 use erat_cases::runs::key;
 use erat_code::{
     Carrier, ClosedDeployment, Digest, FunctionDecl, Key, KindDecl, OperationDecl, OperationKey,
-    OperationStatics, StaticSignature, Ty, UnitUse, Vocabulary, decode,
+    OperationStatics, StaticSignature, Ty, TypeDecl, UnitUse, Vocabulary, decode,
 };
-use erat_run::{Declared, End, LIBRARY, Part, Refused, TRANSPORT, TREE, Unit};
+use erat_run::{Declared, End, LIBRARY, Part, Primitive, Refused, TRANSPORT, TREE, Unit};
 use num_bigint::BigUint;
 
 const MEANING: Option<Digest> = Some(Digest([7; 32]));
@@ -31,9 +31,9 @@ fn kind(name: &str) -> KindDecl {
     }
 }
 
-/// What a unit declares that has nothing but kinds and the function that reads them all.
-fn declared(kinds: Vec<KindDecl>) -> Option<Declared> {
-    let read = kinds.first().map(|kind| FunctionDecl {
+/// The function that reads the messages of a kind.
+fn reader(kind: &KindDecl) -> FunctionDecl {
+    FunctionDecl {
         key: kind.read.clone(),
         statics: StaticSignature {
             naturals: 0_u8.into(),
@@ -43,17 +43,25 @@ fn declared(kinds: Vec<KindDecl>) -> Option<Declared> {
         result: kind.answer.clone(),
         guarded: false,
         statement_only: false,
-    });
-    let vocabulary = Vocabulary {
+    }
+}
+
+/// Some functions and kinds, and nothing else.
+fn vocabulary(functions: Vec<FunctionDecl>, kinds: Vec<KindDecl>) -> Vocabulary {
+    Vocabulary {
         types: vec![],
-        functions: read.into_iter().collect(),
+        functions,
         operations: vec![],
         kinds,
-    };
-    Some(Declared {
-        vocabulary,
-        primitives: vec![],
-    })
+    }
+}
+
+/// What a unit declares under a name that has nothing but kinds and the function that reads them
+/// all.
+fn declared(name: &Key, kinds: Vec<KindDecl>) -> Option<Declared> {
+    let read = kinds.first().map(reader).into_iter().collect();
+    let vocabulary = vocabulary(read, kinds);
+    Some(Declared::alone(name.clone(), vocabulary, vec![]))
 }
 
 /// A unit of the protocol that declares two kinds.
@@ -64,35 +72,224 @@ static KINDS: Unit = Unit {
     opens: 0,
     meaning: MEANING,
     declares: |_, arguments, _| match arguments {
-        [] => declared(vec![kind("left"), kind("right")]),
+        [] => declared(&key("kinds"), vec![kind("left"), kind("right")]),
         _ => None,
     },
     function: |_| None,
 };
 
-/// A unit of the protocol that takes one argument and declares nothing.
+/// A unit of the protocol that takes one argument and declares nothing, under the key of the use.
 static LOOSE: Unit = Unit {
     name: "loose",
     version: 1,
     part: Part::Protocol,
     opens: 0,
     meaning: MEANING,
-    declares: |_, arguments, _| match arguments {
-        [_] => declared(vec![]),
+    declares: |of, arguments, _| match arguments {
+        [_] => declared(of, vec![]),
         _ => None,
     },
     function: |_| None,
 };
 
-/// A commitment that leaves its hash open.
+/// A unit that declares nothing, under one name at every use.
+static FIXED: Unit = Unit {
+    name: "fixed",
+    declares: |_, arguments, _| match arguments {
+        [] => declared(&key("fixed"), vec![]),
+        _ => None,
+    },
+    ..LOOSE
+};
+
+/// Another unit that declares nothing under that name.
+static SAME: Unit = Unit {
+    name: "same",
+    ..FIXED
+};
+
+/// As many bytes as a number.
+fn slot(count: u64) -> Ty {
+    Ty::Sequence {
+        item: Box::new(Ty::Bounded {
+            bound: literal(256),
+        }),
+        length: literal(count),
+    }
+}
+
+/// A type of coins and an operation on it that a hash answers.
+fn point() -> Vocabulary {
+    let point = key("point");
+    Vocabulary {
+        types: vec![TypeDecl {
+            key: point.clone(),
+            coin: true,
+        }],
+        operations: vec![OperationDecl {
+            key: OperationKey::Declared { key: key("ask") },
+            statics: kind("left").statics,
+            parameters: vec![Ty::Primitive { key: point }],
+            reply: slot(32),
+        }],
+        ..vocabulary(vec![], vec![])
+    }
+}
+
+/// The type of points, of which there are two.
+fn points() -> Primitive {
+    Primitive {
+        key: key("point"),
+        size: 2_u8.into(),
+        width: 1,
+    }
+}
+
+/// A unit that declares a type and an operation on it, and leaves the hash of the operation open.
+static TYPED: Unit = Unit {
+    name: "typed",
+    opens: 1,
+    declares: |of, arguments, _| match arguments {
+        [] => Some(Declared::alone(of.clone(), point(), vec![points()])),
+        _ => None,
+    },
+    ..LOOSE
+};
+
+/// What declares nothing and is written over what another unit declares. At 0 and at 4 it is said
+/// as that unit says it, and at each other number one thing of it in other words.
+fn over(of: &Key, number: &BigUint) -> Option<Declared> {
+    let (mut left, mut read) = (kind("left"), reader(&kind("left")));
+    let mut point = point();
+    let number = u8::try_from(number).ok()?;
+    match number {
+        0 | 4 => (),
+        1 => read.guarded = true,
+        2 => left.payload = empty(),
+        3 => left.answer = empty(),
+        5 => point.types[0].coin = false,
+        6 => point.operations[0].reply = Ty::Nat,
+        _ => return None,
+    }
+    Some(Declared {
+        name: of.clone(),
+        vocabulary: vocabulary(vec![], vec![]),
+        fragment: if number < 4 {
+            vocabulary(vec![read], vec![left])
+        } else {
+            point
+        },
+        primitives: vec![],
+    })
+}
+
+/// A unit that declares nothing and is written over what another declares.
+static OVER: Unit = Unit {
+    name: "over",
+    declares: |of, arguments, _| match arguments {
+        [number] => over(of, number),
+        _ => None,
+    },
+    ..LOOSE
+};
+
+/// A transport at slots of one byte that is written over what another unit declares, beside its own
+/// declarations.
+static CARRIER: Unit = Unit {
+    name: "carrier",
+    part: Part::Transport,
+    opens: 1,
+    declares: |of, arguments, capacity| {
+        let [number] = arguments else {
+            return None;
+        };
+        let line = (TRANSPORT.declares)(of, &[BigUint::from(1_u8)], capacity)?;
+        let (own, others) = (&line.vocabulary, over(of, number)?.fragment);
+        Some(Declared {
+            fragment: Vocabulary {
+                functions: [own.functions.clone(), others.functions].concat(),
+                operations: [own.operations.clone(), others.operations].concat(),
+                ..others
+            },
+            ..line
+        })
+    },
+    ..LOOSE
+};
+
+/// A unit that leaves two functions open.
+static PAIRED: Unit = Unit {
+    name: "paired",
+    opens: 2,
+    ..LOOSE
+};
+
+/// A unit that declares nothing and is written over what the transport declares at slots of one
+/// byte, as the unit of this name in the cases (`QuodSchemesTests.Support.ReleaseCases.overLine`).
+static OVER_LINE: Unit = Unit {
+    name: "over-line",
+    meaning: Some(Digest([0; 32])),
+    declares: |of, arguments, capacity| match arguments {
+        [] => Some(Declared {
+            name: of.clone(),
+            vocabulary: vocabulary(vec![], vec![]),
+            fragment: (TRANSPORT.declares)(of, &[BigUint::from(1_u8)], capacity)?.vocabulary,
+            primitives: vec![],
+        }),
+        _ => None,
+    },
+    ..LOOSE
+};
+
+/// A unit that declares a type, two functions, an operation and a kind, and leaves the hash of the
+/// operation open. At 0 it is written over these. At each other number it is written over less: the
+/// type, the functions, the operation or the kind is left out, or the two functions stand there in
+/// the other order.
+static EACH: Unit = Unit {
+    name: "each",
+    opens: 1,
+    declares: |of, arguments, _| {
+        let [number] = arguments else {
+            return None;
+        };
+        let read = reader(&kind("left"));
+        let sent = FunctionDecl {
+            key: key("sent"),
+            ..read.clone()
+        };
+        let whole = Vocabulary {
+            functions: vec![read, sent],
+            kinds: vec![kind("left")],
+            ..point()
+        };
+        let mut fragment = whole.clone();
+        match u8::try_from(number).ok()? {
+            0 => (),
+            1 => fragment.types.clear(),
+            2 => fragment.functions.clear(),
+            3 => fragment.operations.clear(),
+            4 => fragment.kinds.clear(),
+            5 => fragment.functions.reverse(),
+            _ => return None,
+        }
+        Some(Declared {
+            fragment,
+            ..Declared::alone(of.clone(), whole, vec![points()])
+        })
+    },
+    ..LOOSE
+};
+
+/// A commitment that leaves its hash open. At a number it is written over what another declares.
 static LOCKED: Unit = Unit {
     name: "locked",
     version: 1,
     part: Part::Commitment,
     opens: 1,
     meaning: MEANING,
-    declares: |_, arguments, _| match arguments {
-        [] => declared(vec![]),
+    declares: |of, arguments, _| match arguments {
+        [] => declared(of, vec![]),
+        [number] => over(of, number),
         _ => None,
     },
     function: |_| None,
@@ -101,18 +298,18 @@ static LOCKED: Unit = Unit {
 /// A transport that declares a kind.
 static CARRYING: Unit = Unit {
     name: "carrying",
-    version: 1,
     part: Part::Transport,
-    opens: 0,
-    meaning: MEANING,
-    declares: |_, arguments, _| match arguments {
-        [] => declared(vec![kind("left")]),
+    declares: |of, arguments, _| match arguments {
+        [] => declared(of, vec![kind("left")]),
         _ => None,
     },
-    function: |_| None,
+    ..LOOSE
 };
 
-static UNITS: [&Unit; 6] = [&TRANSPORT, &TREE, &KINDS, &LOOSE, &LOCKED, &CARRYING];
+static UNITS: [&Unit; 13] = [
+    &TRANSPORT, &TREE, &KINDS, &LOOSE, &FIXED, &SAME, &TYPED, &OVER, &EACH, &LOCKED, &CARRIER,
+    &PAIRED, &CARRYING,
+];
 
 fn locked(name: &str) -> UnitUse {
     used(name, "locked", &[], &[HASH])
@@ -254,6 +451,11 @@ fn a_use_fits_its_unit() {
         "other",
         beside(line(), vec![], vec![used("other", "loose", &[5], &[HASH])]),
     );
+    // A unit that leaves two functions open is served at no use. Lean closes the last of these.
+    for count in 0..=2 {
+        let paired = used("other", "paired", &[5], &[HASH; 2][..count]);
+        refused_use("other", beside(line(), vec![], vec![paired]));
+    }
 
     let unit = |name: &str, version: u8| Refused::Unit {
         name: key(name),
@@ -309,9 +511,9 @@ fn each_kind_has_a_commitment_and_each_commitment_a_kind() {
     Deployment::closed(&UNITS, &carried).expect("a kind of the transport with its commitment");
 }
 
-/// What a unit declares that has nothing but operations, one for each argument. The reply to one
-/// has as many bytes as two to the power of the argument.
-fn asking(arguments: &[BigUint]) -> Option<Declared> {
+/// What a unit declares under a name that has nothing but operations, one for each argument. The
+/// reply to one has as many bytes as two to the power of the argument.
+fn asking(name: &Key, arguments: &[BigUint]) -> Option<Declared> {
     let operation = |(place, argument): (usize, &BigUint)| {
         let count = 1_u64.checked_shl(argument.try_into().ok()?)?;
         Some(OperationDecl {
@@ -323,18 +525,15 @@ fn asking(arguments: &[BigUint]) -> Option<Declared> {
                 types: vec![],
             },
             parameters: vec![Ty::Bytes],
-            reply: Ty::Sequence {
-                item: Box::new(Ty::Bounded {
-                    bound: literal(256),
-                }),
-                length: literal(count),
-            },
+            reply: slot(count),
         })
     };
     let operations = arguments.iter().enumerate().map(operation);
-    let mut declared = declared(vec![])?;
-    declared.vocabulary.operations = operations.collect::<Option<_>>()?;
-    Some(declared)
+    let vocabulary = Vocabulary {
+        operations: operations.collect::<Option<_>>()?,
+        ..vocabulary(vec![], vec![])
+    };
+    Some(Declared::alone(name.clone(), vocabulary, vec![]))
 }
 
 /// The hash of a use answers each operation that its unit declares, whichever place it has, and a
@@ -347,7 +546,7 @@ fn a_hash_answers_all_that_its_unit_declares() {
         part: Part::Protocol,
         opens: 1,
         meaning: MEANING,
-        declares: |_, arguments, _| asking(arguments),
+        declares: |of, arguments, _| asking(of, arguments),
         function: |_| None,
     };
     const UNHASHED: Unit = Unit {
@@ -437,7 +636,11 @@ fn a_name_is_declared_once() {
         part: Part::Protocol,
         opens: 1,
         meaning: TRANSPORT.meaning,
-        declares: |key, _, capacity| (TRANSPORT.declares)(key, &[BigUint::from(1_u8)], capacity),
+        declares: |of, _, capacity| {
+            let declared = (TRANSPORT.declares)(of, &[BigUint::from(1_u8)], capacity)?;
+            let name = of.clone();
+            Some(Declared { name, ..declared })
+        },
         function: |_| None,
     };
     let mut record = beside(line(), vec![], vec![used("second", "again", &[], &[HASH])]);
@@ -445,4 +648,97 @@ fn a_name_is_declared_once() {
     let refused = Deployment::closed(&[&TRANSPORT, &AGAIN], &record).expect_err("one name twice");
     let twice: Key = key("seed.slot");
     assert_eq!(refused, Refused::Twice(twice).into());
+}
+
+/// Two uses that declare under one name are refused, though they declare nothing: two of a unit
+/// that has one name at every use, and one of it with one of another unit, where one comes right
+/// after the other and where a use stands between them.
+#[test]
+fn a_deployment_declares_under_a_name_once() {
+    let here = |name, unit| used(name, unit, &[], &[]);
+    for unit in ["fixed", "same"] {
+        let once = beside(line(), vec![], vec![here("a", unit)]);
+        Deployment::closed(&UNITS, &once).expect("one use");
+        for between in [vec![], vec![loose("b")]] {
+            let twice = [vec![here("a", "fixed")], between, vec![here("c", unit)]].concat();
+            let twice = beside(line(), vec![], twice);
+            assert_eq!(refusal(&twice), Refused::Under(key("fixed")).into());
+        }
+    }
+}
+
+/// What a unit is written over is declared by a unit of the deployment in the same words, whichever
+/// of the two stands first and whatever the part of the deployment is.
+#[test]
+fn a_unit_says_of_another_what_that_one_declares() {
+    let words = |name: &str| Refusal::from(Refused::Over(key(name)));
+    let others = || {
+        vec![
+            used("m", "kinds", &[], &[]),
+            used("n", "typed", &[], &[HASH]),
+        ]
+    };
+    let pair = || vec![locked("left"), locked("right")];
+    // The unit that is written over the others stands before them, after them, as a commitment, and
+    // as the transport, which is the first use of all.
+    let placed = |number| {
+        let over = |name| vec![used(name, "over", &[number], &[])];
+        let commitment = used("left", "locked", &[number], &[HASH]);
+        let carrier = used("line", "carrier", &[number], &[HASH]);
+        [
+            beside(line(), pair(), [over("a"), others()].concat()),
+            beside(line(), pair(), [others(), over("z")].concat()),
+            beside(line(), vec![commitment, locked("right")], others()),
+            beside(carrier, pair(), others()),
+        ]
+    };
+    for record in [placed(0), placed(4)].concat() {
+        Deployment::closed(&UNITS, &record).expect("what the others declare");
+    }
+    let wrong = [
+        (1, "read"),
+        (2, "left"),
+        (3, "left"),
+        (5, "point"),
+        (6, "ask"),
+    ];
+    for (number, name) in wrong {
+        for record in placed(number) {
+            assert_eq!(refusal(&record), words(name));
+        }
+    }
+    // With no other unit nothing declares it.
+    for (number, name) in [(0, "read"), (4, "point")] {
+        let alone = beside(line(), vec![], vec![used("a", "over", &[number], &[])]);
+        assert_eq!(refusal(&alone), words(name));
+    }
+}
+
+/// The first digest of a pin is taken over what a unit declares, and then over all that this is
+/// written over: a pin that Lean writes of a unit whose two are not the same is that of the unit
+/// here.
+#[test]
+fn a_pin_of_lean_is_of_what_a_unit_declares_and_is_written_over() {
+    let mut cases = deployments().into_iter();
+    let case = cases.find(|case| case.name == "over-line");
+    let case = case.expect("the line beside the unit that is written over it");
+    let record: ClosedDeployment = decode(&case.bytes).expect("a deployment");
+    Deployment::closed(&[&TRANSPORT, &OVER_LINE], &record).expect("the pins of Lean");
+}
+
+/// What a unit declares stands in what it is written over, in the order there.
+#[test]
+fn a_unit_is_written_over_what_it_declares() {
+    let at = |number| {
+        let each = used("one", "each", &[number], &[HASH]);
+        beside(line(), vec![locked("left")], vec![each])
+    };
+    Deployment::closed(&UNITS, &at(0)).expect("all that it declares");
+    let refused = Refused::Unit {
+        name: key("each"),
+        version: 1_u8.into(),
+    };
+    for number in 1..=5 {
+        assert_eq!(refusal(&at(number)), refused.clone().into());
+    }
 }
