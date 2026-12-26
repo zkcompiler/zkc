@@ -303,7 +303,7 @@ def port : Ideal.Port J hashKeys Input Word :=
 /-- The fixed functions at answers of the tree's primitive: the library's, at an operation of
 `hashKeys` the answer at its input, and none at any other operation. -/
 abbrev fixedAt (answers : QueryImpl prim Id) :=
-  QuodLibrary.HashTree.portAnswers J (use := vectorUse) (width := 1) rfl rfl answers
+  QuodLibrary.Commitment.portAnswers J port answers
 
 /-- The hash of a leaf at bytes, as an operation of the tree installed. -/
 abbrev leaf (bytes : ByteArray) := QuodLibrary.HashTree.leafAt J tree_installed.leafAdmitted bytes
@@ -315,7 +315,8 @@ variable (answers : QueryImpl prim Id)
 /-- The fixed functions give nothing at an operation of the interaction. -/
 theorem quiet (op : Operation J) (is : Core.isInteraction op.declaration.key = true) :
     fixedAt answers op = none :=
-  QuodLibrary.HashTree.portAnswers_quiet J rfl rfl answers op is
+  QuodLibrary.Commitment.portAnswers_quiet J port (QuodLibrary.HashTree.hashKeys_plain vectorUse 1)
+    answers op is
 
 /-- At the hash of a leaf, the fixed functions give the answer at the bytes as a list. -/
 theorem onLeaf (bytes : ByteArray) :

@@ -5,11 +5,12 @@ public import Demonstrandum.Bridge.Opening.Grounds
 /-!
 # The labels that a use serves
 
-A use among the uses of a deployment serves every label of its kind, at no type and at each list
-of as many naturals as the kind takes (`Served`, `Served.facts`). A commitment states its side at
-these labels. A deployment has its labels in a type of its own, and a label of the use there is a
-label that the use serves (`Served.of`), two of them apart where the deployment's labels are
-(`Served.of_injective`).
+A use among the uses of a deployment serves the labels at which it is the first use that fits
+(`Served`). Such a label is of its kind, at no type and at as many naturals as the kind takes
+(`Served.facts`); where no use before it has the key of its kind, it serves every such label
+(`Keeper.useAt`). A commitment states its side at the labels that its use serves. A deployment has
+its labels in a type of its own, and a label of the use there is a label that the use serves
+(`Served.of`), two of them apart where the deployment's labels are (`Served.of_injective`).
 
 SKELETON: real.
 -/

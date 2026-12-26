@@ -7,11 +7,12 @@ public import Demonstrandum.Theory.Opening.HashOpenings
 /-!
 # The flat hash at the labels that a use serves
 
-A use of the flat hash serves every label of its kind (`QuodLibrary.Commitment.Served`). The
-theory's flat hash over these labels (`hash`) commits to a payload by the hash of its bytes in the
-format of the profile (`encoding`) and reads a payload as the interpretation does. Its rules are
-presented at the types of code (`presented`): a commitment is the digest and the evidence is the
-payload, each moved along the equation of its type, and a position and a reply are themselves.
+The labels that a use of the flat hash serves are labels of its kind
+(`QuodLibrary.Commitment.Served`). The theory's flat hash over these labels (`hash`) commits to a
+payload by the hash of its bytes in the format of the profile (`encoding`) and reads a payload as
+the interpretation does. Its rules are presented at the types of code (`presented`): a commitment
+is the digest and the evidence is the payload, each moved along the equation of its type, and a
+position and a reply are themselves.
 
 What is asked of the use is `Serves`: its kind is declared, has no parameter of types, and has a
 payload with a value; its code is the flat code; and the formats read back. So at a served label

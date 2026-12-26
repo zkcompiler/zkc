@@ -69,7 +69,7 @@ theorem install : TreeInstallation J matrix.key 1 := installed (types := []) hol
 /-- The fixed functions of answers of the hashes. -/
 noncomputable def fixed (answers : QueryImpl Hashes Id) (operation : Operation J) :
     Option (El J.carrier operation.reply) :=
-  portAnswers J install.leafFound install.nodeFound answers operation
+  portAnswers J (treePort J install.leafFound install.nodeFound) answers operation
 
 theorem same (answers : QueryImpl Hashes Id) :
     TreeAnswers J matrix.key 1 (digestType 1) (fixed answers)
@@ -78,7 +78,8 @@ theorem same (answers : QueryImpl Hashes Id) :
 
 theorem quiet (answers : QueryImpl Hashes Id) (operation : Operation J)
     (is : Core.isInteraction operation.declaration.key = true) : fixed answers operation = none :=
-  portAnswers_quiet J install.leafFound install.nodeFound _ operation is
+  portAnswers_quiet J (treePort J install.leafFound install.nodeFound)
+    (hashKeys_plain matrix.key 1) _ operation is
 
 example (counted : Key) (answers : QueryImpl Hashes Id) :
     TestsAt (lab := fun label : Served [use] use => label.val) (testOf J setups) (fixed answers)

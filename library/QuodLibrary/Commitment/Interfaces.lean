@@ -6,17 +6,20 @@ public import Demonstrandum.Theory.Opening.Games
 public import Demonstrandum.Theory.Opening.Acceptance
 public import Demonstrandum.Theory.Opening.Prover
 public import Demonstrandum.Theory.Interaction.Through
+public import Demonstrandum.Statement.Ideal.RandomOracle
 public import QuodLibrary.HashTree.Datum
 
 /-!
 # The interfaces of a commitment and its changes of presentation
 
-The fixed functions of the tree's two operations are one function of the theory (`TreeAnswers`): the
-hash of a leaf at bytes and of a node at two digests, asked as operations at values (`askAt`), give
-the theory's answers, written. A tree of the theory is kept as its rows (`rowsOf`): every level but
-the root, the leaves first. Its leaves are the answers in their format and empty leaves past the
-length (`leavesOf`). The reader of a place (`stageReader`) reads a commitment where the hearer hears
-one, and the raw chunk everywhere else.
+The fixed functions of the tree's two operations are one function of the theory (`TreeAnswers`):
+the hash of a leaf at bytes and of a node at two digests, asked as operations at values (`askAt`),
+give the theory's answers, written. Fixed functions that answer the operations of a port of a hash
+by what the port asks, and no other operation, are `portAnswers`; they give nothing at the
+interaction where no key of the port is of it (`portAnswers_quiet`). A tree of the theory is kept
+as its rows (`rowsOf`): every level but the root, the leaves first. Its leaves are the answers in
+their format and empty leaves past the length (`leavesOf`). The reader of a place (`stageReader`)
+reads a commitment where the hearer hears one, and the raw chunk everywhere else.
 
 A presentation (`Presentation`) carries the labels, commitments, positions, replies and evidence at
 some types to those of rules, and gives rules at those types (`Presentation.rules`). What it keeps
@@ -68,6 +71,28 @@ theorem ask_quieted (fixed : (operation : Operation I) → Option (El I.carrier 
     dsimp only
     rw [simulateQ_map, simulateQ_map, simulateQ_perform, simulateQ_perform]
     exact congrArg (encode I.carrier operation.reply <$> ·) unchanged
+
+/-- **The fixed functions of the answers of a hash at a port**: an operation of the port's keys has
+the answer at what the port asks, and no other operation has one. -/
+def portAnswers {keys : List OperationKey} {X Y : Type} (port : Ideal.Port I keys X Y)
+    (answers : QueryImpl (X →ₒ Y) Id) (operation : Operation I) :
+    Option (El I.carrier operation.reply) :=
+  if inside : within keys operation = true then
+    let asked := port.project ⟨operation, inside⟩
+    some (cast asked.property (answers asked.val))
+  else none
+
+/-- Where no key of the port is of the interaction, those fixed functions give nothing at an
+operation of the interaction. -/
+theorem portAnswers_quiet {keys : List OperationKey} {X Y : Type} (port : Ideal.Port I keys X Y)
+    (plain : ∀ key ∈ keys, Core.isInteraction key = false) (answers : QueryImpl (X →ₒ Y) Id)
+    (operation : Operation I) (is : Core.isInteraction operation.declaration.key = true) :
+    portAnswers I port answers operation = none := by
+  unfold portAnswers
+  refine dite_eq_right_of_eq_false (eq_false fun inside => ?_)
+  rw [within, List.contains_iff_mem] at inside
+  rw [plain _ inside] at is
+  cases is
 
 /-- The fixed functions of the tree's two operations, as one function of the theory. -/
 structure TreeAnswers (use : Key) (width : Nat) (digest : GroundTy)

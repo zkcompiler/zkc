@@ -33,6 +33,7 @@ import QuodLibrary.Flat.Law
 import QuodLibrary.Flat.Programs
 import QuodLibrary.Flat.Served
 import QuodLibrary.Flat.Side
+import QuodLibrary.Flat.Spec
 import QuodLibrary.HashTree.Datum
 import QuodLibrary.HashTree.Asked
 import QuodLibrary.HashTree.Check

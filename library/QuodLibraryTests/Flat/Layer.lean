@@ -25,11 +25,12 @@ gives one digest everywhere, a closed occurrence with a commitment to another do
 (`refused`); at one evidence the condition holds of one commitment at most; the test refuses an
 occurrence that does not meet the condition (`refuses`), and so it refuses those two; programs
 that exit run no prover's side; the use serves no label of the matrix, and a label of the matrix
-is not of its kind; the flat hash serves the use of the matrix's tree at no key, profile, width,
-types or functions; it serves no use at an interpretation whose formats read nothing; fixed
-functions that answer nothing are not the theory's answers; the functions of the port give nothing
-at the hash of a leaf of the matrix's tree; labels of a deployment that are not apart give labels
-of the use that are not apart. -/
+is not of its kind; a kind that is not declared, one with a parameter of types and one whose
+payload has no value are not served; the flat hash serves the use of the matrix's tree at no key,
+profile, width, types or functions; it serves no use at an interpretation whose formats read
+nothing; fixed functions that answer nothing are not the theory's answers; the functions of the
+port give nothing at the hash of a leaf of the matrix's tree; labels of a deployment that are not
+apart give labels of the use that are not apart. -/
 
 namespace QuodLibraryTests.Flat.Layer
 
@@ -73,14 +74,19 @@ def layerAt (exponent : Nat) : Served uses flat := ⟨⟨layer.key, [exponent], 
 /-- The fixed functions of answers of the hash. -/
 noncomputable def fixed (answers : QueryImpl Hashes Id) (operation : Operation J) :
     Option (El J.carrier operation.reply) :=
-  Flat.portAnswers J flatFound answers operation
+  portAnswers J (Flat.port J flatFound) answers operation
 
 theorem same (answers : QueryImpl Hashes Id) : Flat.Answers J layer.key 1 (fixed answers) answers :=
   Flat.portAnswers_same J flatFound flatAdmitted answers
 
 theorem quiet (answers : QueryImpl Hashes Id) (operation : Operation J)
     (is : Core.isInteraction operation.declaration.key = true) : fixed answers operation = none :=
-  Flat.portAnswers_quiet J flatFound answers operation is
+  portAnswers_quiet J (Flat.port J flatFound) (Flat.hash_plain layer.key 1) answers operation is
+
+-- Fixed functions that answer the hash by the port are the theory's answers.
+example (answers : QueryImpl Hashes Id) : Flat.Answers J layer.key 1 (fixed answers) answers :=
+  Flat.Answers.ofPort J flatFound flatAdmitted answers fun _ inside =>
+    dite_eq_left_of_eq_true (eq_true inside)
 
 -- The port asks the hash at its bytes.
 example (bytes : ByteArray) :
@@ -337,6 +343,29 @@ example (key : Key) (profile width : Nat) (types : List TypeDecl) (functions : L
     ¬ Flat.Serves J uses[1] key profile width types functions := fun served =>
   nomatch congrArg (·.evidence) served.coded
 
+-- What is asked of a use, a field at a time: a kind that the vocabulary does not declare, a kind
+-- with a parameter of types, and a kind whose payload has no value are not served, whatever the
+-- code.
+example (code : CommitmentCode) (key : Key) (profile width : Nat) (types : List TypeDecl)
+    (functions : List FunctionDecl) :
+    ¬ Flat.Serves J ⟨{ layer with key := key% "absent" }, code⟩ key profile width types
+      functions := fun served =>
+  absurd (show vocabulary.kind? key% "absent" = some { layer with key := key% "absent" } from
+    served.declared) (by decide +kernel)
+
+example (code : CommitmentCode) (key : Key) (profile width : Nat) (types : List TypeDecl)
+    (functions : List FunctionDecl) :
+    ¬ Flat.Serves J ⟨{ layer with statics := ⟨1, [.data]⟩ }, code⟩ key profile width types
+      functions := fun served =>
+  absurd (show [TypeClass.data] = [] from served.plain) (by decide)
+
+example (code : CommitmentCode) (key : Key) (profile width : Nat) (types : List TypeDecl)
+    (functions : List FunctionDecl) :
+    ¬ Flat.Serves J ⟨{ layer with payload := .bounded (Size.literal 0) }, code⟩ key profile width
+      types functions := fun served =>
+  absurd (show (Ty.bounded (Size.literal 0)).inhabited (fun _ => false) = true from
+    served.inhabited) (by decide +kernel)
+
 -- At the interpretation of a test whose formats read nothing, no use is served.
 example (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
     (functions : List FunctionDecl) :
@@ -360,7 +389,7 @@ example (answers : QueryImpl Hashes Id) : ¬ Flat.Answers J layer.key 1 (fun _ =
 example (answers : QueryImpl Hashes Id) (bytes : ByteArray) :
     fixed answers (HashTree.leafAt J QuodLibraryTests.HashTree.Matrix.install.leafAdmitted bytes) =
       none := by
-  unfold fixed Flat.portAnswers
+  unfold fixed portAnswers
   refine dite_eq_right_of_eq_false (eq_false fun inside => ?_)
   rw [within, List.contains_iff_mem] at inside
   simp only [List.mem_cons, List.not_mem_nil, or_false] at inside

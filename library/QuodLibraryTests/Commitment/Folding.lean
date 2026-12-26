@@ -2,6 +2,8 @@ module
 
 public import QuodLibraryTests.Commitment.Together
 public import QuodLibraryTests.Flat.Layer
+public import QuodLibrary.Transport.Spec
+public import Demonstrandum.Bridge.Opening.Cells
 
 /-! Two commitments together, at the two uses of the folding description: the hash tree of the
 matrix and the flat hash of a layer, each over its own hash.
@@ -15,23 +17,25 @@ of the tree's and the flat hash's, its game is bounded by it, its condition at a
 is the flat hash's at the flat hash's part of the answers and at a label of the matrix the tree's
 at the tree's part, and its tariff is that of the side of the label.
 
-At fixed functions that answer the tree's two hashes by the tree's port and the flat hash by its
-own (`fixed`), which are the theory's answers of each (`treeSame`, `flatSame`) and give nothing at
-the interaction (`quiet`), the test that the code gives decides the condition as the test of a
-deployment, the honest prover of the whole opens its rules (`honest`), and the two programs that
-the code gives are the programs of a deployment with two commitments (`runs`).
+The two hashes stand with the line's in a table of services (`table`), whose assembly is valid.
+At the fixed functions of the table (`fixed`), which are the theory's answers of each hash
+(`treeSame`, `flatSame`) and give nothing at the interaction (`quiet`), the test that the code
+gives decides the condition as the test of a deployment, the honest prover of the whole opens its
+rules (`honest`), and the two programs that the code gives are the programs of a deployment with
+two commitments (`runs`).
 
 Controls: at a label of a layer the tariff is the flat hash's one query, not the tree's; at a label
 that neither use serves it is zero; the test refuses an occurrence at a label of a layer whose
 payload does not read as the answer (`layer_refuses`), as the layer of one pair with another
-answer; programs that exit run no prover's side. -/
+answer, and it refuses that layer with a commitment that is not the hash of its payload, whatever
+the hashes answer (`wrong_refused`); programs that exit run no prover's side. -/
 
 namespace QuodLibraryTests.Commitment.Folding
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.HashTree
-open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary)
-open QuodLibraryTests.HashTree.Matrix
+open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary library)
+open QuodLibraryTests.HashTree.Matrix hiding fixed same quiet
 open QuodLibraryTests.Commitment.Together (treeHash)
 open QuodLibraryTests.Flat.Layer (flat flatServes flatHolds flatAmong flatAdmitted flatFound
   layerAt onePair only nines misread)
@@ -46,7 +50,7 @@ noncomputable def flatHash : HashService J where
   name := key% "flat.random"
   charge := key% "flat"
   counted := key% "payloads"
-  ports := [⟨⟨key% "layer.flat", 1⟩, (Flat.payloadHash layer.key 1).key, key% "flat.payload"⟩]
+  ports := [Flat.payloadPort (Flat.declarations layer.key 1).name layer.key 1]
   port := Flat.port J flatFound
 
 /-- The primitive of the table's two hashes. -/
@@ -193,88 +197,137 @@ example : whole.tariff stray = 0 :=
   (Side.cons_tariff_second Tree treeHash [flatHash] _ _ stray_apart).trans
     (Side.cons_tariff_second Layer flatHash [] _ _ (l := ⟨stray, stray_apart⟩) stray_other)
 
-/-! ## Fixed functions that answer the two commitments' hashes -/
+/-! ## A table of services with the two hashes, and its fixed functions -/
 
-/-- The fixed functions of answers of the table's hashes: the tree's two hashes by the tree's
-port, the flat hash by its own, and nothing else. -/
-noncomputable def fixed (answers : QueryImpl Family Id) (operation : Operation J) :
-    Option (El J.carrier operation.reply) :=
-  if within (hashKeys matrix.key 1) operation = true then
-    QuodLibraryTests.HashTree.Matrix.fixed (first answers) operation
-  else Flat.portAnswers J flatFound (second answers) operation
+/-- The draws of the library: there is no primitive coin type to draw. -/
+def sampling : Sampling J :=
+  ⟨fun _ declared => absurd declared (by
+    simp [Vocabulary.coinType, Vocabulary.type?,
+      QuodLibraryTests.Transport.Opening.Folding.vocabulary])⟩
 
-theorem quiet (answers : QueryImpl Family Id) (operation : Operation J)
-    (is : Core.isInteraction operation.declaration.key = true) :
-    fixed answers operation = none := by
-  unfold fixed
-  split
-  · exact QuodLibraryTests.HashTree.Matrix.quiet (first answers) operation is
-  · exact Flat.portAnswers_quiet J flatFound (second answers) operation is
+theorem lineFound : vocabulary.operationInScope? (QuodLibrary.Transport.hash 1 4).key =
+    some (QuodLibrary.Transport.hash 1 4) := by decide +kernel
 
-/-- Those functions are the theory's answers of the tree's hashes. -/
-theorem treeSame (answers : QueryImpl Family Id) :
-    TreeAnswers J matrix.key 1 (digestType 1) (fixed answers)
-      (answersAlong (digestIs J 1) (first answers)) :=
-  TreeAnswers.ofPort J install.leafFound install.nodeFound install (first answers)
-    fun _ inside => by
-      unfold fixed
-      split
-      · exact dite_eq_left_of_eq_true (eq_true inside)
-      · contradiction
+/-- The table of the deployment's services: the line's hash, and the two hashes of the
+commitments. -/
+noncomputable def table : ServiceTable vocabulary ByteArray (QuodLibrary.Transport.Seed 1 4) where
+  library := library
+  sampling := sampling
+  lineName := key% "line.random"
+  lineCharge := key% "line"
+  linePorts := [QuodLibrary.Transport.port 1 4]
+  linePort := QuodLibrary.Transport.linePort J lineFound
+  hashes := [treeHash, flatHash]
+
+-- The assembly of the table is valid, and the classes of its hashes are apart.
+example : table.assembly.valid = true := by decide +kernel
+
+example : (table.hashes.map (·.counted)).Nodup := by
+  rw [show table.hashes.map (·.counted) = [key% "nodes", key% "payloads"] from rfl]
+  decide +kernel
+
+/-- No operation that the table serves is of the interaction. -/
+theorem servedPlain : ∀ key ∈ table.served, Core.isInteraction key = false := by decide +kernel
+
+/-- The answers of the table's cells: the line's and the two hashes'. -/
+abbrev Cells := (index : ByteArray ⊕ HashService.Asked table.hashes) → table.Cells.Range index
+
+/-- The answers of the two hashes among the answers of the cells. -/
+def side (cells : Cells) : QueryImpl Family Id := ⟨fun asked => cells (.inr asked)⟩
+
+/-- The fixed functions of the table at answers of its cells. -/
+noncomputable abbrev fixed (cells : Cells) := table.fixedAt cells
+
+theorem quiet (cells : Cells) (operation : Operation J)
+    (is : Core.isInteraction operation.declaration.key = true) : fixed cells operation = none :=
+  table.fixedAt_quiet servedPlain cells operation is
+
+/-- The functions of the table are the theory's answers of the tree's hashes. -/
+theorem treeSame (cells : Cells) :
+    TreeAnswers J matrix.key 1 (digestType 1) (fixed cells)
+      (answersAlong (digestIs J 1) (first (side cells))) where
+  type := rfl
+  leaf bytes := by
+    unfold askAt
+    rw [ofValues_leaf install]
+    rfl
+  node left right := by
+    unfold askAt
+    rw [ofValues_node install]
+    rfl
 
 /-- They are the theory's answers of the flat hash. -/
-theorem flatSame (answers : QueryImpl Family Id) :
-    Flat.Answers J layer.key 1 (fixed answers) (second answers) :=
-  Flat.Answers.ofPort J flatFound flatAdmitted (second answers) fun operation inside => by
-    have other : ¬ within (hashKeys matrix.key 1) operation = true := fun tree => by
-      rw [within, List.contains_iff_mem] at inside tree
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at inside tree
-      rw [inside] at tree
-      exact absurd tree (by decide +kernel)
-    unfold fixed
-    split
-    · contradiction
-    · exact dite_eq_left_of_eq_true (eq_true inside)
+theorem flatSame (cells : Cells) :
+    Flat.Answers J layer.key 1 (fixed cells) (second (side cells)) := by
+  intro bytes
+  unfold askAt
+  rw [Flat.ofValues_hash J flatAdmitted]
+  rfl
 
 /-! ## The test, the prover and the programs of the two together -/
 
 /-- The test that the code gives decides the condition of the whole, by label. -/
-theorem testsAt (answers : QueryImpl Family Id) :
-    TestsAt (lab := fun label : OracleLabel => label) (testOf J two) (fixed answers)
-      (whole.valid answers) :=
-  TestsAt.cons Tree treeHash [flatHash] answers
-    (serves.tests treeHash.counted two keys among holds (first answers) (treeSame answers))
-    (TestsAt.cons Layer flatHash [] (rest answers)
-      ((flatServes.tests flatHash.counted two keys flatAmong flatHolds (second answers)
-        (flatSame answers)).along into into_apart)
+theorem testsAt (cells : Cells) :
+    TestsAt (lab := fun label : OracleLabel => label) (testOf J two) (fixed cells)
+      (whole.valid (side cells)) :=
+  TestsAt.cons Tree treeHash [flatHash] (side cells)
+    (serves.tests treeHash.counted two keys among holds (first (side cells)) (treeSame cells))
+    (TestsAt.cons Layer flatHash [] (rest (side cells))
+      ((flatServes.tests flatHash.counted two keys flatAmong flatHolds (second (side cells))
+        (flatSame cells)).along into into_apart)
       (TestsAt.none (groundsOf_only J uses) unserved _))
 
-example (answers : QueryImpl Family Id) :
-    Tests J (groundsOf uses) (testOf J two) (fixed answers) (whole.valid answers) :=
-  TestsAt.tests (testsAt answers)
+example (cells : Cells) :
+    Tests J (groundsOf uses) (testOf J two) (fixed cells) (whole.valid (side cells)) :=
+  TestsAt.tests (testsAt cells)
 
 /-- Control: among the two commitments the test refuses an occurrence at a label of a layer whose
 payload in evidence does not read as the answer. -/
-theorem layer_refuses (answers : QueryImpl Family Id) (exponent : Nat)
+theorem layer_refuses (cells : Cells) (exponent : Nat)
     (com : ComOf J (groundsOf uses) (layerAt exponent).val)
     (place : QueryPosition J (layerAt exponent).val) (answer : AnswerOf J (layerAt exponent).val)
     (proof : EvidenceOf J (groundsOf uses) (layerAt exponent).val)
     (other : J.read (layerAt exponent).val
       ((flatServes.presented uses).evidence (layerAt exponent) proof) place ≠ answer) :
-    simulateQ (settling J (fixed answers))
+    simulateQ (settling J (fixed cells))
       (testOf J two ⟨(layerAt exponent).val, com, place, answer, proof⟩) = pure false := by
-  obtain ⟨verdict, ran, means⟩ := testsAt answers (layerAt exponent).val (com, place, answer, proof)
+  obtain ⟨verdict, ran, means⟩ := testsAt cells (layerAt exponent).val (com, place, answer, proof)
   cases verdict with
   | false => exact ran
-  | true => exact (other ((layer_valid answers exponent com place answer proof).mp
+  | true => exact (other ((layer_valid (side cells) exponent com place answer proof).mp
       (means.mp rfl)).2).elim
 
 -- There is one: the layer of one pair with another answer, whatever the commitment is.
-example (answers : QueryImpl Family Id) (com : ComOf J (groundsOf uses) (layerAt 0).val) :
-    simulateQ (settling J (fixed answers))
+example (cells : Cells) (com : ComOf J (groundsOf uses) (layerAt 0).val) :
+    simulateQ (settling J (fixed cells))
       (testOf J two ⟨(layerAt 0).val, com, only, nines,
         flatServes.evidenceOf (layerAt 0) onePair⟩) = pure false :=
-  layer_refuses answers 0 com only nines _ misread
+  layer_refuses cells 0 com only nines _ misread
+
+/-- A digest that is not a given one. -/
+def otherThan (digest : Digest 1) : Digest 1 := fun byte => digest byte + 1
+
+/-- Control: among the two commitments the test refuses the layer of one pair with a commitment
+that is not the hash of its payload, whatever the hashes answer. -/
+theorem wrong_refused (cells : Cells) :
+    simulateQ (settling J (fixed cells))
+      (testOf J two ⟨(layerAt 0).val,
+        flatServes.comOf (layerAt 0) (otherThan (second (side cells)
+          ((flatServes.encoding uses).put (layerAt 0) onePair))),
+        only, J.read (layerAt 0).val onePair only, flatServes.evidenceOf (layerAt 0) onePair⟩) =
+      pure false := by
+  obtain ⟨verdict, ran, means⟩ := testsAt cells (layerAt 0).val
+    (flatServes.comOf (layerAt 0) (otherThan (second (side cells)
+      ((flatServes.encoding uses).put (layerAt 0) onePair))),
+      only, J.read (layerAt 0).val onePair only, flatServes.evidenceOf (layerAt 0) onePair)
+  cases verdict with
+  | false => exact ran
+  | true =>
+    have hashed := ((layer_valid (side cells) 0 _ _ _ _).mp (means.mp rfl)).1
+    rw [flatServes.evidence_evidenceOf, flatServes.root_comOf] at hashed
+    have byte := congrArg Fin.val (congrFun hashed 0)
+    simp only [otherThan, Fin.val_add] at byte
+    omega
 
 /-- The honest prover of every label of code: the tree's, the flat hash's, and none. -/
 noncomputable def honest : whole.Honest :=
@@ -286,27 +339,27 @@ noncomputable def honest : whole.Honest :=
 example : Opening.Opens (sentRules J (groundsOf_only J uses) whole.rules) honest.prover :=
   honest.opens (groundsOf_only J uses)
 
-theorem runs (answers : QueryImpl Family Id) :
-    honest.Runs (programsOf J two) (fixed answers) answers :=
-  Side.Honest.Runs.cons Tree treeHash [flatHash] answers
-    (serves.runs holds treeHash.counted two keys among (first answers) (treeSame answers))
-    (Side.Honest.Runs.cons Layer flatHash [] (rest answers)
-      ((flatServes.runs flatHash.counted two keys flatAmong flatHolds (second answers)
-        (flatSame answers)).along into into_apart)
+theorem runs (cells : Cells) :
+    honest.Runs (programsOf J two) (fixed cells) (side cells) :=
+  Side.Honest.Runs.cons Tree treeHash [flatHash] (side cells)
+    (serves.runs holds treeHash.counted two keys among (first (side cells)) (treeSame cells))
+    (Side.Honest.Runs.cons Layer flatHash [] (rest (side cells))
+      ((flatServes.runs flatHash.counted two keys flatAmong flatHolds (second (side cells))
+        (flatSame cells)).along into into_apart)
       (Side.Honest.none_runs (groundsOf_only J uses) unserved _ _ _))
 
 -- The two programs that the code gives are the programs of a deployment with two commitments.
-example (answers : QueryImpl Family Id) :
-    Commits J (groundsOf uses) (programsOf J two) honest.prover honest.keptAs (fixed answers)
-      answers :=
-  (runs answers).commits (quiet answers)
+example (cells : Cells) :
+    Commits J (groundsOf uses) (programsOf J two) honest.prover honest.keptAs (fixed cells)
+      (side cells) :=
+  (runs cells).commits (quiet cells)
 
 -- Control: programs that exit run no prover's side: at a label of a layer COMMIT gives nothing.
-example (answers : QueryImpl Family Id)
+example (cells : Cells)
     (payload : SentOf J (groundsOf uses) (layerAt 1).val) :
     ¬ honest.Runs
       (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ : Programs J (groundsOf uses))
-      (fixed answers) answers := fun runs =>
+      (fixed cells) (side cells) := fun runs =>
   nomatch runs.commit (layerAt 1).val payload
 
 end
