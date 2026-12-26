@@ -27,8 +27,13 @@ positions at the library are their laws there.
 
 The goal's error cannot leave out the loss of the tree's hash: at the budget zero, the error of the
 deployed route is above the guess alone, so a goal whose error is the guess is not stated by the
-scheme's routes. It is not the least that they state: at no line and five queries of the tree's hash
-the error of the route is below one and the goal's is above one (`slack`).
+scheme's routes. It is not the least that they state: at the budget zero the error of the route is
+below the goal's (`slack`), and at no line and `edge` queries of the tree's hash the error of the
+route is below one and the goal's is above one (`slack_edge`).
+
+The goal's error is at most 2 ^ -60 at 2 ^ 64 lines and 2 ^ 64 queries of the tree's hash, and the
+same formula at a digest of one byte or at a natural drawn below 256 is above one at budgets within
+these.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Soundness
@@ -52,7 +57,7 @@ example : scheme.verifier vocabulary assembly.deployments = some verifierCode :=
 -- So it is at a registry that is of no assembly of the scheme, with the reader of commitments alone
 -- and one value of every primitive type, and with it the prover and the types of the games.
 example : scheme.GeneratedProver vocabulary
-    (.ofReaders [commitmentReader 1 3 served] fun _ => some 1) verifierCode proverCode
+    (.ofReaders [commitmentReader slot 3 served] fun _ => some 1) verifierCode proverCode
     ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
   programs (by kernel_rfl)
 
@@ -60,8 +65,8 @@ example : scheme.GeneratedProver vocabulary
 of the line alone, not where no unit is served, and not where the tree is served under another name
 of its hash. -/
 theorem refused :
-    ([[lineReader 1 3], [commitmentReader 1 3 []],
-      [commitmentReader 1 3 (served.map ({ · with hash := key% "other" }))]].map fun readers =>
+    ([[lineReader slot 3], [commitmentReader slot 3 []],
+      [commitmentReader slot 3 (served.map ({ · with hash := key% "other" }))]].map fun readers =>
         scheme.admitted vocabulary (.ofReaders readers)) = [false, false, false] := by
   decide +kernel
 
@@ -80,7 +85,7 @@ example (first second : Fin length) :
     Pr{let drawn ← $ᵗ (CoinOf L targetCoin)}[
       ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
         ([], false) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) ()] =
-      1 / 256 := by
+      1 / (size : ENNReal) := by
   have event : ∀ drawn : CoinOf L targetCoin,
       ((idealNames L 0).acceptance.ideal (fun _ => Unit) L.read).accepts
           ([], false) (openedView first second drawn, [⟨entriesLabel, ((), zeros)⟩]) () ↔
@@ -95,9 +100,8 @@ example (first second : Fin length) :
   refine (prEvent_congr_of_support _ _ _ fun drawn _ => event drawn).trans ?_
   exact (SampleableType.prEvent_uniformSample_eq_singleton_natCard
     (α := CoinOf L targetCoin) _).trans (by
-      show ((Nat.card (Fin size) : Nat) : ENNReal)⁻¹ = 1 / 256
-      rw [Nat.card_eq_fintype_card, Fintype.card_fin, one_div]
-      rfl)
+      show ((Nat.card (Fin size) : Nat) : ENNReal)⁻¹ = 1 / (size : ENNReal)
+      rw [Nat.card_eq_fintype_card, Fintype.card_fin, one_div])
 
 /-! ## Controls -/
 
@@ -175,10 +179,13 @@ def guess : Error :=
   | .add guess _ => guess
   | error => error
 
+set_option exponentiation.threshold 400 in
 -- The error of the guess alone at the budget zero: the four lines more than the player's, at one
--- in the size times the ratio of a block of three slots of one byte.
-example : errorAt [] (fun _ => 0) [] guess = some (4 * (4913 / 4096 * (1 / 256))) := by
-  simp [guess, goal, Entry.goals, errorAt, ratioTerms, NatExpr.eval?]
+-- in the size times the ratio of a block of three slots.
+example : errorAt [] (fun _ => 0) [] guess =
+    some (4 * (slotRatio slot ^ 3 * (1 / (size : ENNReal)))) := by
+  rw [Soundness.blockRatio, Soundness.sizeValue]
+  simp [-Nat.reducePow, guess, goal, Entry.goals, errorAt, ratioTerms, NatExpr.eval?]
 
 open scoped Classical in
 /-- **The goal's error cannot leave out the loss of the tree's hash**: at the budget zero, the error
@@ -189,44 +196,69 @@ example :
         Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid Tree.tariff 1 3
         Soundness.entry Soundness.transfer Soundness.idealEvidence
         (Route.ofBounded Soundness.commitment_bounded)).error (fun _ => 0) [] ≤
-      4 * (4913 / 4096 * (1 / 256)) := by
-  rw [Soundness.deployed_error]
+      4 * (slotRatio slot ^ 3 * (1 / (size : ENNReal))) := by
+  rw [Soundness.deployed_error, Soundness.blockRatio, Soundness.sizeValue, Soundness.digests]
   refine not_le.mpr ?_
-  rw [show ((size : Nat) : ENNReal) = 256 from rfl]
   refine ENNReal.lt_add_right ?_ ?_
   · finiteness
   · simp
 
+set_option exponentiation.threshold 400 in
 open scoped Classical in
-/-- **The goal's error is above one where the route's is below it**: at no line and five queries of
-the tree's hash. The goal counts six queries of that hash more than are asked, and the route
-three. -/
-theorem slack (budget : Budget) (noLine : budget lineCharge = 0) (five : budget hashCharge = 5) :
+/-- **The goal's error is not the least that the routes state**: at the budget zero the error of the
+deployed route is below the goal's. The goal counts six queries of the tree's hash more than are
+asked, and the route three. -/
+theorem slack :
+    ∃ value, errorAt [] (fun _ => 0) [] goal.error = some value ∧
+      (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
+        Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid Tree.tariff 1 3
+        Soundness.entry Soundness.transfer Soundness.idealEvidence
+        (Route.ofBounded Soundness.commitment_bounded)).error (fun _ => 0) [] < value := by
+  refine ⟨_, Soundness.errorAt_goal _, ?_⟩
+  rw [Soundness.deployed_error, Soundness.errorValue, Soundness.errorOf, Soundness.errorWith,
+    Soundness.blockRatio, Soundness.sizeValue, Soundness.digests]
+  refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness),
+    ENNReal.toReal_add (by finiteness) (by finiteness)]
+  norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+
+/-- A count of queries of the tree's hash between the root of a third of the number of digests less
+six and that root less three. -/
+def edge : Nat := 196462116142286827589391637123844718205
+
+set_option exponentiation.threshold 400 in
+open scoped Classical in
+/-- **The goal's error is above one where the route's is below it**: at no line and `edge` queries
+of the tree's hash. -/
+theorem slack_edge (budget : Budget) (noLine : budget lineCharge = 0)
+    (queries : budget hashCharge = edge) :
     (deployedFrom Stage.policy Soundness.names Soundness.wire Soundness.line
         Soundness.drawing Soundness.world ∅ Soundness.classes Soundness.valid Tree.tariff 1 3
         Soundness.entry Soundness.transfer Soundness.idealEvidence
         (Route.ofBounded Soundness.commitment_bounded)).error budget [] < 1 ∧
       ∃ value, errorAt [] budget [] goal.error = some value ∧ 1 < value := by
   refine ⟨?_, _, Soundness.errorAt_goal budget, ?_⟩
-  · rw [Soundness.deployed_error, noLine, five, show ((size : Nat) : ENNReal) = 256 from rfl]
+  · rw [Soundness.deployed_error, noLine, queries, Soundness.blockRatio, Soundness.sizeValue,
+      Soundness.digests, edge]
     refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
     rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
     norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
-  · rw [show Soundness.errorValue budget =
-      Soundness.errorOf (budget lineCharge) (budget hashCharge) from rfl, noLine, five]
-    exact Soundness.errorOf_edges.2.2.2.2.2.2.trans_le
-      (Soundness.errorOf_mono le_rfl (by omega))
+  · rw [Soundness.errorValue, Soundness.errorOf, Soundness.errorWith, noLine, queries,
+      Soundness.blockRatio, Soundness.sizeValue, Soundness.digests, edge]
+    refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
 
--- The goal bounds something at no query of the tree's hash and nine lines, and at ten lines its
--- bound is above one.
-example : ∃ value, errorAt [] (fun charge => if charge = lineCharge then 9 else 0) [] goal.error =
-    some value ∧ value < 1 :=
-  (Soundness.error_range _).mpr (.inl ⟨by decide +kernel, by decide +kernel⟩)
-example : ¬ ∃ value, errorAt [] (fun charge => if charge = lineCharge then 10 else 0) []
-    goal.error = some value ∧ value < 1 := fun below => by
-  rcases (Soundness.error_range _).mp below with ⟨-, few⟩ | ⟨one, -⟩ | ⟨two, -⟩
-  · exact absurd few (by decide +kernel)
-  · exact absurd one (by decide +kernel)
-  · exact absurd two (by decide +kernel)
+-- The goal bounds something at real budgets: at 2 ^ 64 lines and 2 ^ 64 queries of the tree's
+-- hash its error is at most 2 ^ -60.
+example : ∃ value, errorAt []
+    (fun charge => if charge = lineCharge ∨ charge = hashCharge then 2 ^ 64 else 0) []
+      goal.error = some value ∧ value ≤ ((2 : ENNReal) ^ 60)⁻¹ :=
+  Soundness.error_real _ (by decide +kernel) (by decide +kernel)
+-- The same formula bounds nothing at a digest of one byte, at three queries of the tree's hash;
+-- nor at a natural drawn below 256, at 2 ^ 64 lines.
+example : 1 < Soundness.errorWith 32 1 (2 ^ 128) 0 3 ∧
+    1 < Soundness.errorWith 32 32 256 (2 ^ 64) 0 :=
+  Soundness.errorWith_small
 
 end QuodSchemesTests.OpenedEntry.Soundness

@@ -18,7 +18,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `opened_entry.quod`. -/
-def fileDigest : Nat := 0x0b8a970d66a9f1512b54d47bfbbf78ba7dba6775296e6f7969ee248c2276024d
+def fileDigest : Nat := 0xd8da1e0ee1a1a5b631ec7b73666ec34a1e988aa57ff8d1ed87db21472746f830
 
 /-- What the units in use declare. -/
 def opened_entry.vocabulary : Vocabulary where
@@ -37,7 +37,8 @@ def accepts.code : Def where
   slots := []
   packages := []
   signature := ⟨0, [.handle key% "entries" [] [], .bounded (.literal 4), .bounded (.literal 4),
-    .bounded (.literal 256), .bool], .bool, ⟨[.ofKind key% "entries" .query], []⟩⟩
+    .bounded (.literal 340282366920938463463374607431768211456), .bool], .bool,
+    ⟨[.ofKind key% "entries" .query], []⟩⟩
   body := .mk [
     .compute (.bounded (.literal 8))
       (.function key% "bounded.add" ⟨[.literal 4, .literal 4], []⟩ [3, 2]),
@@ -45,7 +46,8 @@ def accepts.code : Def where
       (.function key% "bounded.split" ⟨[.literal 2, .literal 4], []⟩ [0]),
     .compute (.bounded (.literal 4)) (.project 0 1),
     .op .nat (.ofKind key% "entries" .query) ⟨[], []⟩ [7, 0],
-    .compute .bool (.function key% "bounded.is" ⟨[.literal 256], []⟩ [0, 5]),
+    .compute .bool
+      (.function key% "bounded.is" ⟨[.literal 340282366920938463463374607431768211456], []⟩ [0, 5]),
     .branch .bool .boolean 0 [
       .mk [
         .branch .bool .boolean 5 [
@@ -75,13 +77,13 @@ def Opening.description : Description where
     claim := .bool,
     output := .tuple [],
     transcript := .tuple [.handle key% "entries" [] [], .bounded (.literal 4),
-      .bounded (.literal 4), .bounded (.literal 256)],
+      .bounded (.literal 4), .bounded (.literal 340282366920938463463374607431768211456)],
     decisionInterface := ⟨[.ofKind key% "entries" .query], []⟩ }
   body := .mk [
     .sendOracle 0 key% "entries" ⟨[], []⟩ 1,
     .coin 1 (.bounded (.literal 4)),
     .coin 1 (.bounded (.literal 4)),
-    .coin 1 (.bounded (.literal 256)),
+    .coin 1 (.bounded (.literal 340282366920938463463374607431768211456)),
     .tell 0 [] [3, 2, 1, 0, 6],
     .shared (.compute (.tuple []) (.tuple []))] [0, 0, 0]
 
@@ -132,8 +134,8 @@ def Entry.relation : Resolved := Zero.linked
 def Entry.choices : DeploymentChoices where
   format := 0
   carrier := .line [3]
-    ⟨key% "line", ⟨key% "transport.commitments", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩
-  commitments := [⟨key% "entries", ⟨key% "tree", 1⟩, [1], [.named key% "sha2-256.mgf1"]⟩]
+    ⟨key% "line", ⟨key% "transport.commitments", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩
+  commitments := [⟨key% "entries", ⟨key% "tree", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩]
   uses := [⟨key% "entry_kind", ⟨key% "entries", 1⟩, [], []⟩]
 
 /-- The goals of the scheme `Entry`. -/
@@ -142,13 +144,16 @@ def Entry.goals : List (Goal Resolved) := [
     property := key% "soundness",
     construction := .none,
     reductions := [],
-    error := .add (.mul (.add (.count key% "line.queries") (.ratio (.literal 4) (.literal 1)))
-      (.mul (.ratio (.literal 4913) (.literal 4096)) (.ratio (.literal 1) (.literal 256)))) (.mul
-        (.mul (.add (.count key% "entries.queries") (.ratio (.literal 6) (.literal 1))) (.add (.mul
+    error := .add (.mul (.add (.count key% "line.queries") (.ratio (.literal 4) (.literal 1))) (.mul
+      (.ratio (.pow (.add (.pow (.literal 2) (.literal 128)) (.literal 1)) (.literal 3))
+        (.pow (.literal 2) (.literal 384)))
+      (.ratio (.literal 1) (.pow (.literal 2) (.literal 128))))) (.mul (.mul
+        (.add (.count key% "entries.queries") (.ratio (.literal 6) (.literal 1))) (.add (.mul
           (.ratio (.literal 3) (.literal 1))
           (.add (.count key% "entries.queries") (.ratio (.literal 6) (.literal 1)))) (.add
             (.mul (.count key% "line.queries") (.ratio (.literal 2) (.literal 1)))
-            (.ratio (.literal 2) (.literal 1))))) (.ratio (.literal 1) (.literal 256))) },
+            (.ratio (.literal 2) (.literal 1)))))
+        (.ratio (.literal 1) (.pow (.literal 2) (.literal 256)))) },
   {
     property := key% "completeness",
     construction := .none,

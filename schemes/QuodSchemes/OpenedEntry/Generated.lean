@@ -78,8 +78,8 @@ def layout : QuodLibrary.HashTree.Layout :=
 theorem shaped : QuodLibrary.HashTree.shape? entries = some layout := (Option.some_get _).symm
 
 /-- The uses of the deployment: the kind with the code of the tree at its key, at the profile 0 and
-digests of one byte. -/
-def uses : List Use := [⟨entries, QuodLibrary.HashTree.code entries.key 0 1 [] entries layout⟩]
+digests of 32 bytes. -/
+def uses : List Use := [⟨entries, QuodLibrary.HashTree.code entries.key 0 digest [] entries layout⟩]
 
 /-- The code of the use serves its kind in the scheme's vocabulary. -/
 theorem serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true := by decide +kernel
@@ -97,25 +97,26 @@ def setupsReader : Resolved := .mk { setupsCode with vocabulary } 0 [] [] [] []
 
 /-- The header of the verifier's wrapper is the scheme's vocabulary: the deployment uses each of its
 declarations. -/
-theorem verifier_header : wrapperVocabulary vocabulary 1 3 uses
-    (verifierMentions uses (lineRoot purpose) 0 1 3 setupsCode) = vocabulary := by
+theorem verifier_header : wrapperVocabulary vocabulary slot 3 uses
+    (verifierMentions uses (lineRoot purpose) 0 slot 3 setupsCode) = vocabulary := by
   decide +kernel
 
 /-- The header of the sender's wrapper is the scheme's vocabulary too. -/
-theorem prover_header : wrapperVocabulary vocabulary 1 3 uses
-    (senderMentions uses [] (lineRoot purpose) 0 1 3 setupsCode) = vocabulary := by
+theorem prover_header : wrapperVocabulary vocabulary slot 3 uses
+    (senderMentions uses [] (lineRoot purpose) 0 slot 3 setupsCode) = vocabulary := by
   decide +kernel
 
 /-! ## The scheme's programs -/
 
-/-- The verifier: the verifier in hand at the use of the kind, one slot of one byte and three coins,
+/-- The verifier: the verifier in hand at the use of the kind, one slot of 32 bytes and three coins,
 around the hearer and the decision. -/
 def verifierCode : Resolved :=
-  verifierInHand vocabulary uses (lineRoot purpose) 0 1 3 hearer decision setupsReader 0
+  verifierInHand vocabulary uses (lineRoot purpose) 0 slot 3 hearer decision setupsReader 0
     [.bool, transcript, unit]
 
 theorem verifierCode_inHand :
-    committedVerifier vocabulary uses purpose 0 1 3 Opening.description.signature hearer decision =
+    committedVerifier vocabulary uses purpose 0 slot 3 Opening.description.signature hearer
+        decision =
       some verifierCode := by
   unfold committedVerifier
   rw [show plainSetups Opening.description.signature.naturals
@@ -126,11 +127,12 @@ theorem verifierCode_inHand :
 /-- The prover: the sender in hand at the sizes of the verifier in hand, around the prover's program
 and the decision. -/
 def proverCode : Resolved :=
-  senderInHand vocabulary uses [] (lineRoot purpose) 0 1 3 speaker decision setupsReader 0 [0, 1]
+  senderInHand vocabulary uses [] (lineRoot purpose) 0 slot 3 speaker decision setupsReader 0 [0, 1]
     [.bool, vector, transcript, unit, .tuple [unit]]
 
 theorem proverCode_inHand :
-    committedProver vocabulary uses purpose 0 1 3 Opening.description.signature decision speaker =
+    committedProver vocabulary uses purpose 0 slot 3 Opening.description.signature decision
+        speaker =
       some proverCode := by
   have own : leftOf speaker = [] := by rw [leftOf, speaker_signature]; decide
   unfold committedProver

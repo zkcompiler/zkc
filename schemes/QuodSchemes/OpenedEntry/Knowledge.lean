@@ -21,10 +21,10 @@ decision accepts and the vector read is not in the relation with the claim.
 The check reads one entry, so a vector that is zero at all positions but one is accepted with a
 true claim wherever the sum of the two positions is a zero, and elsewhere where the natural drawn
 is the other entry: three in four and one in four times one in the size, which is the error of a
-block (`knowledgeError`, three in four and one in a thousand and twenty-four). The record of
-knowledge (`idealKnows`) holds where the vector is in the relation; after a handle and two
-positions where the claim is true and the payload's answer at their sum is zero; and at the end
-where the payload's answer passes the check. From the start of the block, the probability over
+block (`knowledgeError`, three in four and one in `2 ^ 130`). The record of knowledge
+(`idealKnows`) holds where the vector is in the relation; after a handle and two positions where
+the claim is true and the payload's answer at their sum is zero; and at the end where the
+payload's answer passes the check. From the start of the block, the probability over
 its three coins that a vector off the relation passes is at most the share of the positions whose
 answer is zero with the claim true, and one in the size at the others; the positions' sum is
 uniform below the length whatever the first position is, so the bound is the error of a block
@@ -381,28 +381,29 @@ attribute [local instance] coins
 
 /-- **The bound of knowledge at the scheme's table**: at the scheme's library, the commitments and
 the payloads of its tree, both said by the player, and the drawing of the line's slots, three coins
-a block at the ratio of three slots of one byte. -/
+a block at the ratio of three slots of 32 bytes. -/
 theorem knows_at_table :
     (knowledgeGame Tree.rules.read (ComOf L grounds) 0
-      (slotDrawing L 1 3)).bounded fun budget =>
-        ((budget cells + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
-  have bound := knows_bounded Tree.rules.read (ComOf L grounds) 0 (slotDrawing L 1 3)
-  rwa [show (slotDrawing L 1 3).ratio = 4913 / 4096 from blockRatio] at bound
+      (slotDrawing L slot 3)).bounded fun budget =>
+        ((budget cells + 1 : Nat) : ENNReal) * (slotRatio slot ^ 3 * knowledgeError) :=
+  knows_bounded Tree.rules.read (ComOf L grounds) 0 (slotDrawing L slot 3)
 
+set_option exponentiation.threshold 400 in
 /-- **The range of the bound of knowledge**: the bound at the scheme's table is below one exactly
 at a budget of no cell asked, and above one from one cell on. The error of a block is three in
-four and one in a thousand and twenty-four at the scheme's length and size, so the bound says
-something of a player that asks nothing only. The range is that of the stated bound and not of
-what a player attains. -/
+four and one in `2 ^ 130` at the scheme's length and size, so the bound says something of a player
+that asks nothing only. The range is that of the stated bound and not of what a player attains. -/
 theorem knows_range (asked : Nat) :
-    ((asked + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) < 1 ↔ asked = 0 := by
-  have none : ((0 + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) < 1 := by
+    ((asked + 1 : Nat) : ENNReal) * (slotRatio slot ^ 3 * knowledgeError) < 1 ↔ asked = 0 := by
+  have none : ((0 + 1 : Nat) : ENNReal) * (slotRatio slot ^ 3 * knowledgeError) < 1 := by
+    rw [blockRatio]
     unfold knowledgeError length size
     refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
     rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul,
       ENNReal.toReal_add (by finiteness) (by finiteness)]
     norm_num [ENNReal.toReal_div, ENNReal.toReal_inv]
-  have one : 1 < ((1 + 1 : Nat) : ENNReal) * (4913 / 4096 * knowledgeError) := by
+  have one : 1 < ((1 + 1 : Nat) : ENNReal) * (slotRatio slot ^ 3 * knowledgeError) := by
+    rw [blockRatio]
     unfold knowledgeError length size
     refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
     rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul,

@@ -86,17 +86,29 @@ theorem position_op (environment : Environment I) (naturals : List Nat)
   rw [dite_eq_left_of_eq_true (eq_true positionDraw_admitted)]
   rfl
 
+/-- The operation that hears a coin of a type, where the type has a ground type at the naturals
+and hearing the coin of that ground type is admitted. -/
+theorem coin_op (environment : Environment I) (naturals : List Nat)
+    (values : List (Val I.carrier)) (type : Ty) (ground : GroundTy)
+    (typed : Ty.eval naturals environment.families [] type = ground)
+    (admitted : admits vocabulary Core.getCoin [] [ground] = true) :
+    evalOperation I environment naturals [] values Core.getCoin.key ⟨[], [type]⟩ [] =
+      encode I.carrier _ <$>
+        perform (⟨Core.getCoin, [], [ground], admitted, ()⟩ : Operation I) := by
+  subst typed
+  unfold evalOperation Operation.ofValues
+  simp only [List.mapM_nil, List.map_cons, List.map_nil, pure_bind, valuesAt, inScope,
+    Quod.Datum.Bytes.ok_bind,
+    show vocabulary.operationInScope? Core.getCoin.key = some Core.getCoin by decide +kernel]
+  rw [dite_eq_left_of_eq_true (eq_true admitted)]
+  rfl
+
 theorem target_op (environment : Environment I) (naturals : List Nat)
     (values : List (Val I.carrier)) :
     evalOperation I environment naturals [] values Core.getCoin.key ⟨[], [target]⟩ [] =
-      encode I.carrier _ <$> perform targetDraw := by
-  have typed : Ty.eval naturals environment.families [] target = .bounded size := rfl
-  unfold evalOperation Operation.ofValues
-  simp only [List.mapM_nil, List.map_cons, List.map_nil, typed, pure_bind, valuesAt, inScope,
-    Quod.Datum.Bytes.ok_bind,
-    show vocabulary.operationInScope? Core.getCoin.key = some Core.getCoin by decide +kernel]
-  rw [dite_eq_left_of_eq_true (eq_true targetDraw_admitted)]
-  rfl
+      encode I.carrier _ <$> perform targetDraw :=
+  coin_op environment naturals values target (.bounded size)
+    (by rw [target, Ty.eval, Size.eval_literal]) targetDraw_admitted
 
 /-- **The meaning of the speaking group's program**, at a Boolean claim and a witness: it sends
 the witness, hears the three coins, and gives the transcript of the handle and the coins. -/

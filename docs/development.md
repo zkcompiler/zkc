@@ -385,11 +385,12 @@ verifier has a run on the true claim that ends with the verdict.
 In `OpenedEntry`, the text `opened_entry.quod` says the scheme, and `Datum` is the module of its
 data. The claim of its protocol is a Boolean. Its hearer hears one oracle message, a vector of four
 naturals, and draws one block of three coins, two positions below the length and a natural below
-256. Its decision computes the position asked as the sum of the two positions by the core's
+`2 ^ 128`. Its decision computes the position asked as the sum of the two positions by the core's
 functions, asks the vector there and accepts where the answer is the natural drawn, or the claim is
 true and the answer is zero. The relation is that the claim is true and every entry of the vector is
-zero. The error of soundness is one in 256 at the lines asked and four more, times the ratio of the
-bias of a block of three slots, and the loss of the tree's hash, and that of completeness is zero.
+zero. The error of soundness is one in `2 ^ 128` at the lines asked and four more, times the ratio
+of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
+32 bytes, and that of completeness is zero.
 The scheme is deployed over the line with the hash tree as the commitment of the vector. A text
 declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`, with
 the unit that declares it, and the text uses this unit. The records of the three units that the
@@ -419,7 +420,7 @@ scheme's assembly, with the error of the deployed route at most the goal's at ev
 `Knowledge` states straight-line knowledge at the ideal game of the commitment, where the player
 says each payload beside its commitment and no hash is asked: the extractor reads the vector of
 the commitment heard first; the record of knowledge has the error of a block, three in four and
-one in a thousand and twenty-four, the chance over the block's three coins that a vector zero at
+one in `2 ^ 130`, the chance over the block's three coins that a vector zero at
 all positions but one passes with a true claim, which bounds the rest of the block from each coin;
 and the state-restoration game of knowledge is bounded by the cells asked and one at that error,
 and at the scheme's table at that error times the ratio of the bias of a block of three slots.
@@ -435,7 +436,7 @@ coins and gives the transcript, so at a related claim it ends the hearing where 
 accepts. `Prover` proves the goal of completeness, with the error
 zero, and its statement at the scheme's assembly, from the statement of the library that the
 verifier in hand accepts every proof that the prover in hand writes, every premise of which the
-modules before it give; a slot of one byte gives every coin of the block.
+modules before it give; a slot of 32 bytes gives every coin of the block.
 
 The tests show the player that commits zeros accepted with a false claim with exactly one in the
 size, the position asked computed from both coins (at positions one and two, the entry at three),

@@ -65,10 +65,10 @@ example : agrees (changed% "if claim then zeros else false" "zeros") =
 example : agrees (changed% "purpose = \"\\x03\"" "purpose = \"\\x04\"") =
     some (true, true, true, false, true) := by kernel_rfl
 
-example : agrees (changed% "slot = 1" "slot = 2") =
+example : agrees (changed% "slot = 32" "slot = 33") =
     some (true, true, true, false, true) := by kernel_rfl
 
-example : agrees (changed% "digest = 1" "digest = 32") =
+example : agrees (changed% "digest = 32" "digest = 33") =
     some (true, true, true, false, true) := by kernel_rfl
 
 /-- With a hash of the tree less in the bound, and with the goal of soundness alone. -/

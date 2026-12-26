@@ -43,7 +43,7 @@ open Quod.Datum
 /-! ## The types of the opening -/
 
 /-- The size of the natural drawn. -/
-def size : Nat := 256
+def size : Nat := 340282366920938463463374607431768211456
 
 /-- The empty tuple. -/
 abbrev unit : Ty := Core.unit
@@ -130,15 +130,25 @@ theorem position_at (families : List (List Nat → GroundTy)) (naturals : List N
   rw [dite_eq_left_of_eq_true (eq_true position_admitted)]
   rfl
 
+/-- The node at which a coin of a type is drawn, where the type has a ground type at the naturals
+and the coin of that ground type is admitted. -/
+theorem coin_at (families : List (List Nat → GroundTy)) (naturals : List Nat) (type : Ty)
+    (ground : GroundTy) (typed : Ty.eval naturals families [] type = ground)
+    (admitted : admits vocabulary Core.coin [] [ground] = true) :
+    nodeAt (I := I) families naturals [] Core.coin.key ⟨[], [type]⟩ =
+      some ⟨Core.coin, [], [ground], admitted, ()⟩ := by
+  subst typed
+  unfold nodeAt Operation.ofValues
+  simp only [List.mapM_nil, List.map_cons, List.map_nil, pure_bind,
+    show vocabulary.operationInScope? Core.coin.key = some Core.coin from rfl]
+  rw [dite_eq_left_of_eq_true (eq_true admitted)]
+  rfl
+
 theorem target_at (families : List (List Nat → GroundTy)) (naturals : List Nat) :
     nodeAt (I := I) families naturals [] Core.coin.key ⟨[], [target]⟩ =
-      some targetNode := by
-  have typed : Ty.eval naturals families [] target = .bounded size := rfl
-  unfold nodeAt Operation.ofValues
-  simp only [List.mapM_nil, List.map_cons, List.map_nil, typed, pure_bind,
-    show vocabulary.operationInScope? Core.coin.key = some Core.coin from rfl]
-  rw [dite_eq_left_of_eq_true (eq_true target_admitted)]
-  rfl
+      some targetNode :=
+  coin_at families naturals target (.bounded size)
+    (by rw [target, Ty.eval, Size.eval_literal]) target_admitted
 
 /-! ## The hearing -/
 
@@ -292,7 +302,7 @@ theorem accepts_meaning (claim : Bool) (name : El I.carrier handleType)
       (Except.ok [2, length] : Except Ending (List Nat)) := by
     simp only [List.mapM_cons, List.mapM_nil, sized_literal]
     rfl
-  have sizes : List.mapM (sized [] []) [Size.literal 256] =
+  have sizes : List.mapM (sized [] []) [Size.literal 340282366920938463463374607431768211456] =
       (Except.ok [size] : Except Ending (List Nat)) := by
     simp [sized_literal, size]
   simp only [accepts.code, show key% "bounded.add" = Core.boundedAdd.key from rfl,

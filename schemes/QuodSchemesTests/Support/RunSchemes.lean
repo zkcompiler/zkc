@@ -128,7 +128,7 @@ its own. The proof of the first is accepted at the other input of the run too, s
 no position and all entries of that vector are the same; the proof of the second is refused there.
 The prover gives no proof of the last two, which have no entry zero. -/
 def vectors : List (List Nat) :=
-  [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 70, 3, 4]]
+  [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 130, 3, 4]]
 
 /-- The runs of the scheme's programs. They are not runs of the instance: the native side has a row
 neither for the line of the scheme nor for the unit of the kind, which computes nothing and is left
@@ -151,7 +151,7 @@ def lines : Except String (List String) := do
     throw "no run shows a proof of the swapped speaking group that is refused"
   -- No program is run at these, but the declarations of the units are compared.
   let wider ← deployed catalogue.records 11
-    [{ line with arguments := [3] }, { treeUse with key := key% "codeword", arguments := [2] }]
+    [{ line with arguments := [48] }, { treeUse with key := key% "codeword", arguments := [64] }]
   -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
   return honest ++ changed.verified ++ programLines swapped ++ changed.proved ++
     deploymentLines "opened-entry-wider" wider

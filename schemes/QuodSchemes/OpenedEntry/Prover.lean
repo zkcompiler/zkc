@@ -25,7 +25,7 @@ in hand (`QuodSchemes.OpenedEntry.programs`). The premises are had at the scheme
   else. The program performs the kind's send and the coin and nothing else (`speaks`), so it is
   itself at every tape of samples (`speaker_resolved`), and it gives three values (`triple`).
 - **The slots.** The hearing draws one block of two positions below four and a natural below the
-  size, and a slot of one byte gives each of them (`permits`).
+  size, and a slot of 32 bytes gives each of them (`permits`).
 - **The sender in hand** is checked code, and it performs the hash of the line and the hashes of the
   tree and nothing else (`prover_checked`, `prover_interface`).
 
@@ -86,11 +86,11 @@ theorem triple (stated : El L.carrier .bool) (known : El L.carrier witnessType) 
 
 /-! ## The coins and the commitment -/
 
-/-- **A slot of one byte gives each coin of the hearing**, and a block of the hearing draws
+/-- **A slot of 32 bytes gives each coin of the hearing**, and a block of the hearing draws
 three. -/
 theorem permits (stated : El L.carrier .bool) :
     ((namesOf L 0 hearer decision [] .bool).hearing stated).permits
-      (fun type => slotSupports L 1 type = true) 3 := by
+      (fun type => slotSupports L slot type = true) 3 := by
   rw [hearing_same]
   intro message
   dsimp only
@@ -117,7 +117,7 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
     (related : relates table.model.interpretation scheme.relation scheme.naturals
       [encode table.model.interpretation.carrier .bool given.2.1,
         encode table.model.interpretation.carrier witnessType given.2.2.1])
-    (lineCache : (ByteArray →ₒ Seed 1 3).QueryCache) (hashCache : table.prim.QueryCache) :
+    (lineCache : (ByteArray →ₒ Seed slot 3).QueryCache) (hashCache : table.prim.QueryCache) :
     ∀ ended ∈ support ((table.model.honest verifierCode proverCode scheme.naturals .bytes
         [encode table.model.interpretation.carrier .bytes given.1,
           encode table.model.interpretation.carrier .bool given.2.1]
@@ -130,8 +130,8 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
   have provided := List.subset_cons_of_subset Core.sample.key prover_interface
   unfold verifierCode at checked covered ⊢
   unfold proverCode at proved provided ⊢
-  exact @accepts_of_inHand _ 1 3 table coins assembly_valid services_apart lineInstalled vocabulary
-    uses Tree.sent Tree.prover Tree.keptAs Tree.opens
+  exact @accepts_of_inHand _ slot 3 table coins assembly_valid services_apart lineInstalled
+    vocabulary uses Tree.sent Tree.prover Tree.keptAs Tree.opens
     (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said serves
     unsampled setups (lineRoot purpose)
     hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]

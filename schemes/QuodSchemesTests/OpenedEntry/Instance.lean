@@ -67,9 +67,9 @@ def deployment : ClosedDeployment where
   choices := choices
   capacity := 3
   pins := [
-    ⟨0x8e47754aefd9f911b819b52fa9433d9d6750a42172b9cf735ab477295210cd62,
+    ⟨0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85,
       lineUnit.record.meaning⟩,
-    ⟨0x72882e5bda6bd69738fe8fbbcce4b9a3a2d6814ca01679b65230cae2c6402ea1,
+    ⟨0x779ab6f9de9373ccd10722cba8dead4cb71291332a0905c4ba32d985d98aa386,
       treeUnit.record.meaning⟩,
     ⟨0xd5c927a57fb36b822df646634cd3dff0c722b4fecadbf9396d661dfce11bebba,
       kindEntry.record.meaning⟩]
@@ -159,7 +159,7 @@ example : closable unread = true ∧ admits unread = some false := by decide +ke
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
 
 -- Its digest, by compiled code.
-/-- info: 0x3a71b07634286629683a276720fc98daa06cb3e21c55eeafbd7096fac2a6e667 -/
+/-- info: 0xfb169668ef471d03c9e8181a107e3f566c338b171399454dbaab98f7973e2edc -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -185,7 +185,8 @@ theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ =>
     Soundness.errorValue :=
   publishes.sound Soundness.sound_holds rfl Soundness.errorAt_goal
     ⟨false, fun _ related => Bool.false_ne_true related.1⟩
-    ((Soundness.errorOf_mono (Nat.zero_le 9) le_rfl).trans_lt Soundness.errorOf_edges.1)
+    (((Soundness.errorWith_mono slot digest size (Nat.zero_le _) (Nat.zero_le _)).trans
+      Soundness.errorOf_real).trans_lt (ENNReal.inv_lt_one.mpr (by norm_num)))
 
 /-- **Completeness of the instance and the generated prover**, with no error. -/
 theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool

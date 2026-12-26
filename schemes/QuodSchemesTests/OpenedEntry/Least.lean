@@ -17,7 +17,7 @@ and the prover are not their own least forms, and mean the same with their least
 namespace QuodSchemesTests.OpenedEntry.Least
 
 open Quod.Datum Demonstrandum QuodSchemesTests.OpenedEntry.Programs
-open QuodSchemes.OpenedEntry (vocabulary)
+open QuodSchemes.OpenedEntry (vocabulary entries digest)
 
 /-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
 example : [QuodSchemes.OpenedEntry.accepts.code, QuodSchemes.OpenedEntry.Zero.code].all
@@ -43,7 +43,7 @@ example (I : Interpretation vocabulary) :
 /-- Without one declaration that it mentions, the hash of a leaf, the least form of the verifier is
 refused. -/
 example : (verifier.least.checked vocabulary,
-    (without (.operation (QuodLibrary.HashTree.leafHash QuodSchemes.OpenedEntry.entries.key 1).key)
+    (without (.operation (QuodLibrary.HashTree.leafHash entries.key digest).key)
       verifier.least).checked vocabulary) = (true, false) := by
   decide +kernel
 
