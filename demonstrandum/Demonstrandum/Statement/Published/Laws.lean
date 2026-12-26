@@ -16,7 +16,8 @@ public import Demonstrandum.Statement.Published
   of declarations in each is that of what the unit at its place declares there. So whoever knows
   what a pin is the digest of knows what that unit declares, or two sequences of bytes collide
   (`UnitData.eq_or_collide`).
-- Which code computes the relation does not matter (`Computes.sound_eq`, `Computes.complete_eq`).
+- Which code computes the relation does not matter (`Computes.sound_eq`, `Computes.complete_eq`),
+  and code computes one relation (`Computes.unique`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
   is complete at none (`Instance.not_complete_of_refuses`).
@@ -219,6 +220,17 @@ theorem Computes.complete_eq (one : Computes model.interpretation first naturals
       model.complete verify prove second naturals claim proof witness := by
   unfold Model.complete
   rw [one.inRelation_eq other]
+
+/-- Code computes one relation at the types of a claim and of a witness. -/
+theorem Computes.unique {I : Interpretation v} {code : Resolved} {naturals : List Nat}
+    {claim witness : GroundTy} {types others : Carriers} {relation : Relates types claim witness}
+    {other : Relates others claim witness} (one : Computes I code naturals relation)
+    (two : Computes I code naturals other) :
+    (⟨types, relation⟩ : (types : Carriers) × Relates types claim witness) = ⟨others, other⟩ := by
+  obtain ⟨rfl, one⟩ := one
+  obtain ⟨rfl, two⟩ := two
+  exact congrArg _ (funext fun stated => funext fun known =>
+    propext ((one stated known).symm.trans (two stated known)))
 
 /-! ## Trivial programs -/
 
