@@ -339,9 +339,9 @@ everything satisfies no such statement of soundness, nor the scheme's verifier w
 says nothing one of completeness. They show which goals are not published: that of soundness with an
 error that leaves out the rounds, which a player that guesses a challenge beats, or with a relation
 that holds of every claim. In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
-decides verdicts of the instance on the bytes of a claim and of a proof. Its game ends with the
-verdict from a state that holds the values of the function that the deployment names, and with
-another from a state that holds those of another function.
+decides verdicts of the instance on the bytes of a claim and of a proof. A run of its game ends with
+the verdict where the hash answered as the function that the deployment names, and one in which it
+answered as another function ends with another.
 
 In `OpenedEntry`, `Datum` holds a description whose claim is a Boolean, whose hearer hears one
 oracle message of a kind of fixed vectors, a vector of four naturals, and draws one block of three

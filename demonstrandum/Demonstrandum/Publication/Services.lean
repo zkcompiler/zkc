@@ -11,9 +11,9 @@ What a deployment means is the assembly of the units that a catalogue places at 
 (`Catalogue.placed_of_assembly`), and its services are those that these units supply
 (`Catalogue.services_of_assembly`).
 
-- **Every service of every deployment holds any function** (`Catalogue.holdsAny_of_assembly`), where
-  each service that a unit of the catalogue supplies does (`Catalogue.HoldsAny`). A library proves
-  that once for each of its units.
+- **Every service of every deployment can follow any function**
+  (`Catalogue.followsAny_of_assembly`), where each service that a unit of the catalogue supplies can
+  (`Catalogue.FollowsAny`). A library proves that once for each of its units.
 - **An operation of a service is declared by the unit of some use** (`Catalogue.exists_declares`),
   and it is the operation that this unit declares (`Catalogue.declaration_eq`): the assembly is
   valid, so no two units declare one operation.
@@ -27,12 +27,12 @@ public section
 
 variable {catalogue : Catalogue} {v : Vocabulary} {a : Assembly v}
 
-/-- **The services of a catalogue hold any function**: each service that a unit supplies at a use,
-in whatever vocabulary. -/
-@[expose] def Catalogue.HoldsAny (catalogue : Catalogue) : Prop :=
+/-- **The services of a catalogue can follow any function**: each service that a unit supplies at a
+use, in whatever vocabulary. -/
+@[expose] def Catalogue.FollowsAny (catalogue : Catalogue) : Prop :=
   ∀ unit ∈ catalogue, ∀ use capacity placed, unit.meaning use capacity = some placed →
     ∀ (v : Vocabulary) (I : Interpretation v) (services : List (Ideal.Recipe I)),
-      placed.services I = some services → ∀ service ∈ services, service.install.HoldsAny
+      placed.services I = some services → ∀ service ∈ services, service.install.world.FollowsAny
 
 namespace Catalogue
 
@@ -103,10 +103,11 @@ theorem services_of_assembly (means : catalogue.assembly choices capacity = some
         cases made
         exact ⟨rfl, supplied⟩
 
-/-- The services of what a deployment means hold any function, where those of the catalogue do. -/
-theorem holdsAny_of_assembly (holds : catalogue.HoldsAny)
+/-- The services of what a deployment means can follow any function, where those of the catalogue
+can. -/
+theorem followsAny_of_assembly (follows : catalogue.FollowsAny)
     (means : catalogue.assembly choices capacity = some ⟨v, a⟩) :
-    ∀ service ∈ a.model.ideals, service.HoldsAny := by
+    ∀ service ∈ a.model.ideals, service.world.FollowsAny := by
   obtain ⟨placed, found, -⟩ := placed_of_assembly means
   have supplied := (services_of_assembly means found).2
   intro service inside
@@ -114,7 +115,7 @@ theorem holdsAny_of_assembly (holds : catalogue.HoldsAny)
   obtain ⟨unit, there, here, gives, one⟩ := mem_allServices supplied recipe among
   obtain ⟨use, -, means⟩ := mem_placed found unit there
   obtain ⟨entry, listed, meaning⟩ := Option.bind_eq_some_iff.mp means
-  exact holds entry (List.mem_of_find?_eq_some listed) use capacity unit meaning _ _ here gives
+  exact follows entry (List.mem_of_find?_eq_some listed) use capacity unit meaning _ _ here gives
     recipe one
 
 /-- **An operation of a service is declared by the unit of some use.** -/

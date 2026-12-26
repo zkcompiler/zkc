@@ -56,7 +56,7 @@ from tempfile import TemporaryDirectory
 from check_digests import PROGRAMS as PROGRAMS_PINNED, SCHEMES, TESTS, pins
 from check_layers import SOURCE_FOLDERS, imports_of
 from check_lean_hygiene import ROOT
-from check_texts import DIGEST as DIGEST_OF_TEXT
+from check_texts import DIGEST as DIGEST_OF_TEXT, MODULE as MODULE_OF_DATA
 from run_main import run_main
 
 CASES = ROOT / "erat" / "cases"
@@ -249,14 +249,17 @@ def published() -> dict[str, str]:
     """The digests that the sources of the schemes have, each with the first source that has it."""
     found: dict[str, str] = {}
     for path in sorted(SCHEMES.rglob("*.lean")):
-        for digest in digests_of(path.read_text(encoding="utf-8")):
+        for digest in digests_of(path.name, path.read_text(encoding="utf-8")):
             found.setdefault(digest, path.relative_to(ROOT).as_posix())
     return found
 
 
-def digests_of(source: str) -> list[str]:
-    """The digests that a source has outside its comments, but for that of a text."""
-    return DIGEST.findall(without_comments(DIGEST_OF_TEXT.sub("", source)))
+def digests_of(name: str, source: str) -> list[str]:
+    """The digests that a source has outside its comments, but for that of a text in the module of
+    its data."""
+    if name == MODULE_OF_DATA:
+        source = DIGEST_OF_TEXT.sub("", source)
+    return DIGEST.findall(without_comments(source))
 
 
 def in_no_case(asked: Iterable[str], cases: str) -> list[str]:
@@ -296,15 +299,20 @@ OWN_TREES: tuple[tuple[str, list[str]], ...] = (
 )
 
 
-# A source of a scheme, the text of some cases, and the digests of the source that no case has.
-OWN_DIGESTS: tuple[tuple[str, str, list[str]], ...] = (
-    (f"theorem a : Sound b\n    0x{'5a' * 32} c\n", f"instance 0x{'5a' * 32}\nclaim 00\n", []),
-    (f"theorem a : b.number =\n    ⟨0x{'5a' * 32}, c⟩\n", f"bytes 00\ndigest {'5a' * 32}\n", []),
-    (f"theorem a : Sound b 0x{'5a' * 32} c\n", f"instance 0x{'5b' * 32}\nproof {'5a' * 32}\n",
-     ["5a" * 32]),
-    (f"/-- At 0x{'5a' * 32}. -/\ntheorem a : b = 0x5a\n", "", []),
-    (f"/-- The SHA-256 of the file `a`. -/\ndef fileDigest : Nat := 0x{'5a' * 32}\n", "", []),
-    (f"/-- The digest of `a`. -/\ndef digest : Nat := 0x{'5a' * 32}\n", "", ["5a" * 32]),
+# The name of a source of a scheme with its text, the text of some cases, and the digests of the
+# source that no case has.
+OF_TEXT = f"/-- The SHA-256 of the file `a`. -/\ndef fileDigest : Nat := 0x{'5a' * 32}\n"
+OWN_DIGESTS: tuple[tuple[str, str, str, list[str]], ...] = (
+    ("A.lean", f"theorem a : Sound b\n    0x{'5a' * 32} c\n",
+     f"instance 0x{'5a' * 32}\nclaim 00\n", []),
+    ("A.lean", f"theorem a : b.number =\n    ⟨0x{'5a' * 32}, c⟩\n",
+     f"bytes 00\ndigest {'5a' * 32}\n", []),
+    ("A.lean", f"theorem a : Sound b 0x{'5a' * 32} c\n",
+     f"instance 0x{'5b' * 32}\nproof {'5a' * 32}\n", ["5a" * 32]),
+    ("A.lean", f"/-- At 0x{'5a' * 32}. -/\ntheorem a : b = 0x5a\n", "", []),
+    (MODULE_OF_DATA, OF_TEXT, "", []),
+    ("A.lean", OF_TEXT, "", ["5a" * 32]),
+    (MODULE_OF_DATA, OF_TEXT.replace("fileDigest", "other"), "", ["5a" * 32]),
 )
 
 
@@ -336,9 +344,9 @@ def self_test() -> list[str]:
         f"self-test of the language: in {audit!r} it finds {found}"
         for audit, right in OWN_AUDITS if (found := languages(audit)) != right]
     failures += [
-        f"self-test of what is published: of {source!r} it finds {found} in no case"
-        for source, cases, right in OWN_DIGESTS
-        if (found := in_no_case(digests_of(source), cases)) != right]
+        f"self-test of what is published: of {source!r} in {name} it finds {found} in no case"
+        for name, source, cases, right in OWN_DIGESTS
+        if (found := in_no_case(digests_of(name, source), cases)) != right]
     return failures + [
         f"self-test of the pins: of {trees!r} it finds {found}"
         for trees, right in OWN_TREES

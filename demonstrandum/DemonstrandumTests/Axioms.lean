@@ -141,6 +141,7 @@ import Demonstrandum.Semantics.Checked.Stops
 import Demonstrandum.Statement.Registry
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.World.Answers
+import Demonstrandum.Bridge.World.Held
 import Demonstrandum.Bridge.World.RandomOracle
 import Demonstrandum.Bridge.Table.OracleTable
 import Demonstrandum.Bridge.Table.Restoration

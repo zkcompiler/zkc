@@ -5,19 +5,24 @@ public import QuodLibrary.Catalogue
 public import QuodLibrary.Transport.Answers
 
 /-!
-# Every published instance gives a verdict
+# The verdicts of the instances of the library
 
-What a published statement asks of an instance (`Quod.Datum.Instance.RunsAt`) is enough, at the
-library's catalogue, for a verdict of every claim and every proof (`verdict_isSome_iff`).
+At the library's catalogue the laws of a verdict need no premise of the catalogue or of what a
+verifier asks:
+
+- a run of the verifier in the game ends with the verdict where the hashes answered as the functions
+  that the deployment names (`verdict_of_run`), and there is such a run (`exists_run`);
+- what a published statement asks of an instance (`Quod.Datum.Instance.RunsAt`) is enough for a
+  verdict of every claim and every proof (`verdict_isSome_iff`).
 
 A verifier that a deployment carries asks the hash of the line, and by its wrapper nothing else but
-queries of a kind of commitment, which no unit of the catalogue declares. So it draws no value of
-its own, and the function that the deployment names answers all that it asks.
+queries of a kind of commitment, which no unit of the catalogue declares (`asks_services`). So it
+draws no value of its own, and the function that the deployment names answers all that it asks.
 -/
 
 namespace QuodSchemes
 
-open Quod.Datum Demonstrandum QuodLibrary
+open Quod.Datum Demonstrandum QuodLibrary OracleSpec OracleComp
 
 public section
 
@@ -64,23 +69,26 @@ theorem storeKeys_of_assembly {choices : DeploymentChoices} {capacity : Nat}
       cases own
   rw [storeKeys, none, List.flatMap_nil]
 
-/-- **The verifier of an instance that a statement can be about asks the services alone.** -/
-theorem asks_of_runsAt (runs : deployed.RunsAt catalogue claim a) :
+/-- **The verifier of an instance that is well formed asks the services alone**, where the model
+runs it. -/
+theorem asks_services (formed : deployed.wellFormed catalogue = true)
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, a⟩)
+    (runs : a.model.runsCode false deployed.naturals deployed.verifier = true) :
     ∀ key ∈ deployed.verifier.signature.interface.keys,
       key ∈ a.model.ideals.flatMap (·.provides) := by
   intro key asked
-  have runsCode := runs.verifies.1
-  simp only [Model.runsCode, Bool.and_eq_true] at runsCode
-  have carried := (Bool.and_eq_true_iff.mp runs.formed).2
+  simp only [Model.runsCode, Bool.and_eq_true] at runs
+  have carried := (Bool.and_eq_true_iff.mp formed).2
   unfold Catalogue.carries at carried
   split at carried
   · next purpose transport _ =>
     obtain ⟨unit, places, line⟩ := (Option.any_eq_true _ _).mp carried
     rcases place_cases places with ⟨width, rfl⟩ | arithmetic
-    · have either := Transport.asks_of_isLine line runsCode.1.1 key asked
-      simp only [Execution.covers, Bool.and_eq_true] at runsCode
-      have served := List.contains_iff_mem.mp (List.all_eq_true.mp runsCode.2.2 key asked)
-      rw [storeKeys_of_assembly runs.meant, List.nil_append] at served
+    · have either := Transport.asks_of_isLine line runs.1.1 key asked
+      simp only [Execution.covers, Bool.and_eq_true] at runs
+      have served := List.contains_iff_mem.mp (List.all_eq_true.mp runs.2.2 key asked)
+      rw [storeKeys_of_assembly meant, List.nil_append] at served
       simp only [Model.serviceKeys, List.mem_append, List.mem_singleton] at served
       rcases served with drawn | drawn | drawn | service
       · rcases either with rfl | ⟨_, rfl⟩ <;> cases drawn
@@ -92,14 +100,48 @@ theorem asks_of_runsAt (runs : deployed.RunsAt catalogue claim a) :
   · cases carried
   · cases carried
 
-/-- **The services of the library hold any function.** -/
-theorem catalogue_holdsAny : catalogue.HoldsAny := by
+/-- **The services of the library can follow any function.** -/
+theorem catalogue_followsAny : catalogue.FollowsAny := by
   intro unit listed use capacity placed means v I services served
   simp only [catalogue, List.mem_cons, List.not_mem_nil, or_false] at listed
   rcases listed with rfl | rfl
-  · exact Transport.holdsAny I means served
+  · exact Transport.followsAny I means served
   · cases ((arithmetic_supplies (capacity := capacity) means).1 I).symm.trans served
     exact fun _ inside => absurd inside List.not_mem_nil
+
+/-- **A run of the verifier in the game ends with the verdict of the instance, where the hashes
+answered as the functions that the deployment names**: each answer that they hold in the state that
+the run leaves is the function's. The run is at the tag of the instance and from whatever state. -/
+theorem verdict_of_run (formed : deployed.wellFormed catalogue = true)
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, a⟩)
+    (verifies : a.model.IsProgram deployed.verifier deployed.naturals [.bytes, claim, .bytes]
+      (.tuple [])) {bytes : List UInt8} {stated : El a.model.interpretation.carrier claim}
+    (read : readValue a.model.interpretation.formats deployed.deployment.choices.format claim
+      bytes = some (stated, [])) {proof : List UInt8} {first last : a.model.world.State}
+    {ended : Except Ending (Val a.model.interpretation.carrier)}
+    (possible : (ended, last) ∈ support ((a.model.runs deployed.verifier deployed.naturals
+      (encodeAll a.model.interpretation.carrier _ (deployed.given stated proof))).run first))
+    (agrees : a.Agrees (catalogue.answers deployed.deployment a.model.interpretation) last) :
+    deployed.verdict catalogue bytes proof = Demonstrandum.verdict ended :=
+  Quod.Datum.Instance.verdict_of_run formed meant verifies (asks_services formed meant verifies.1)
+    read possible agrees
+
+/-- **There is a run of the verifier in the game in which the hashes answer as the functions that
+the deployment names**, from each state whose answers are those of these functions, as is the first
+one (`Assembly.agrees_initial`). -/
+theorem exists_run (formed : deployed.wellFormed catalogue = true)
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, a⟩)
+    (runs : a.model.runsCode false deployed.naturals deployed.verifier = true)
+    {first : a.model.world.State}
+    (agrees : a.Agrees (catalogue.answers deployed.deployment a.model.interpretation) first)
+    (values : List (Val a.model.interpretation.carrier)) :
+    ∃ ended last, (ended, last) ∈
+        support ((a.model.runs deployed.verifier deployed.naturals values).run first) ∧
+      a.Agrees (catalogue.answers deployed.deployment a.model.interpretation) last :=
+  Quod.Datum.Instance.exists_run formed meant runs catalogue_followsAny
+    (asks_services formed meant runs) agrees values
 
 /-- **At every published instance, every claim and every proof has a verdict.** Bytes that are no
 claim have none. -/
@@ -108,7 +150,8 @@ theorem verdict_isSome_iff (runs : deployed.RunsAt catalogue claim a) (bytes pro
       ∃ stated : El a.model.interpretation.carrier claim,
         readValue a.model.interpretation.formats deployed.deployment.choices.format claim bytes =
           some (stated, []) :=
-  runs.verdict_isSome_iff catalogue_holdsAny (asks_of_runsAt runs) bytes proof
+  runs.verdict_isSome_iff catalogue_followsAny
+    (asks_services runs.formed runs.meant runs.verifies.1) bytes proof
 
 end
 
