@@ -194,10 +194,11 @@ theorem reads (given : Submitted) (lc : LC) (cache : services.prim.QueryCache) :
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses _ provider 0 Tree.exact canonical
-    Tree.said test serves declared setups shares Run.root hearer (decisionAt 3 2) Tree.reader []
+    Tree.said serves declared setups Run.root hearer (decisionAt 3 2) Tree.reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
-    decides ?checked ?covered given lc cache
+    ?decides ?checked ?covered given lc cache
   case apart => decide +kernel
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => Tree.carried stated
@@ -311,11 +312,14 @@ theorem accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses provider prover keptAs opens
-    Tree.reads 0 Tree.exact canonical Tree.said test programs serves declared ?unsampled setups
-    shares commitShares Run.root hearer (decisionAt 3 2) speaker Tree.reader [] [] verifierTypes
+    Tree.reads 0 Tree.exact canonical Tree.said serves declared ?unsampled setups
+    Run.root hearer (decisionAt 3 2) speaker Tree.reader [] [] verifierTypes
     senderTypes claim witness typedInHand typedSenderInHand rfl [] rfl ?hears ?asks speaks triple
-    ?carried ?paid ?projected decides commitsTable ?checked ?covered ?proved ?provided given ?passes
+    ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided given ?passes
     ?permits lc cache
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
+  case commits =>
+    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case hears => exact fun stated => hears stated

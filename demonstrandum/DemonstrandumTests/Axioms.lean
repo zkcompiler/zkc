@@ -28,6 +28,7 @@ import Demonstrandum.Bridge.Opening.Charges
 import Demonstrandum.Bridge.Opening.Entry
 import Demonstrandum.Bridge.Opening.Cells
 import Demonstrandum.Bridge.Opening.Search
+import Demonstrandum.Bridge.Opening.Shares
 import Demonstrandum.Bridge.Opening.Complete
 import Demonstrandum.Bridge.Opening.Goal
 import Demonstrandum.Bridge.Goal.Route
@@ -811,3 +812,23 @@ rewrites by one step of it (`Demonstrandum.Semantics.Cost`). -/
 /-- info: [] -/
 #guard_msgs in
 #declared_twice Demonstrandum Quod
+
+/-! The shares of a commitment, for every checked code that serves its kind, at kinds that the
+vocabulary declares under keys that are apart: the test and the two programs that the code gives are
+its check, its commit and its present. They rest on no hole. -/
+
+/--
+info: 'Demonstrandum.Opening.checkShare_of_code' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.checkShare_of_code
+
+/--
+info: 'Demonstrandum.Opening.commitShare_of_code' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.Opening.commitShare_of_code

@@ -18,9 +18,11 @@ table's side of the primitive does, by computation at an open table.
 every premise had from the stage's own facts. Its right side is that of `tree_reads` and
 `clear_reads`, which are proved at the wrapper run by `eval`.
 
-**Control** (`Tree.unchecked`): with a test that passes every occurrence, the premise of the kind
-is false at the table of the test functions, at an occurrence whose root is not the root
-recomputed. -/
+**Control** (`Tree.unchecked`): a test that passes every occurrence decides no condition that the
+rules check, at the table of the test functions: an occurrence whose root is not the root
+recomputed passes it, and the rules refuse that one. It is a control of the two notions that the
+premise joins (`Tests`, `Opening.Separate`), at a test that is written here and is the check of no
+use: the comparison takes the test that the code gives. -/
 
 @[expose] public section
 
@@ -75,10 +77,11 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses _ provider 0 exact canonical said
-    test serves declared setups shares Run.root (hearerAt 3) (decisionAt 3 2) reader []
+    serves declared setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
-    decides ?checked ?covered given lc cache
+    ?decides ?checked ?covered given lc cache
   case apart => decide +kernel
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
@@ -128,10 +131,11 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
   refine @reads_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) Tree.holds Run.clear _ provider 0 exact canonical
-    said test serves declared setups shares Run.root (hearerAt 3) (decisionAt 3 2) reader []
+    said serves declared setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim Tree.typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid
-    ?projected decides ?checked ?covered given lc cache
+    ?projected ?decides ?checked ?covered given lc cache
   case apart => decide +kernel
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
@@ -170,8 +174,8 @@ theorem wrong_refused : ¬ valid worldAt wrong := by
   rw [decide_eq_true holds] at decided
   cases decided
 
-/-- **Control**: with a test that passes every occurrence, no condition is both what the test
-decides and what the rules check. -/
+/-- **Control**: no condition is both what a test that passes every occurrence decides and what
+the rules check. The test is written here, and is the check of no use. -/
 theorem unchecked : ¬ ∃ (valid' : Item → Prop) (_ : DecidablePred valid'),
     Tests J g (fun _ => pure true) (services.fixedAt tableAt) valid' ∧
       Opening.Separate provider ⟨fun q => tableAt (.inr q)⟩ valid' := by

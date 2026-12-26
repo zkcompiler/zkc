@@ -237,11 +237,14 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) holds Run.uses provider prover keptAs opens reads
-    0 exact canonical said test programs serves declared ?unsampled setups shares commitShares
+    0 exact canonical said serves declared ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes senderTypes
     claim witness typedInHand typedSenderInHand rfl [] local_ ?hears ?asks speaks triple ?carried
-    ?paid ?projected decides commitsTable ?checked ?covered ?proved ?provided given ?passes
+    ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided given ?passes
     ?permits lc cache
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
+  case commits =>
+    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case hears => exact fun stated => hears stated
@@ -297,11 +300,14 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     serviceInstalled ?apart install (jointAt 3) Tree.holds Run.clear provider prover keptAs opens
-    reads 0 exact canonical said test clearPrograms serves declared ?unsampled setups shares
-    commitShares Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes
+    reads 0 exact canonical said serves declared ?unsampled setups
+    Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes
     senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_ ?hears ?asks
-    speaks triple ?carried ?paid ?projected decides commitsTable ?checked ?covered ?proved ?provided
+    speaks triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided
     given ?passes ?permits lc cache
+  case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
+  case commits =>
+    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case hears => exact fun stated => hears stated
@@ -382,8 +388,10 @@ theorem zeros_commits (cells : Cells) : ¬ Commits J Clear.g discard Clear.prove
   cases eq
 
 /-- What `accepts_of_inHand` asks at `zeros`, over the grounds `g`, of the rules, the prover, the
-test, the programs and the speaking group, but `commits`. That premise is had where the programs
-`discard` are the prover of the payload in the clear at every table. -/
+test, the programs and the speaking group, but `commits`. The law asks it of the test and the
+programs that the code gives; here they are named by their equations with the code, which make
+them those (`testOf_of_shares`, `programsOf_of_shares`). The premise `commits` is had where the
+programs `discard` are the prover of the payload in the clear at every table. -/
 def Rest (g : Grounds) : Prop :=
   ∃ (P : Opening.Rules Clear.services.prim (ComOf J g) (SentOf J g) (QueryPosition J) (AnswerOf J)
       (EvidenceOf J g))
@@ -431,17 +439,25 @@ theorem zeros_accepts_of_commits
   refine @accepts_of_inHand _ 1 1 Clear.services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
     Clear.serviceInstalled ?apart install (jointAt 3) Tree.holds [zeros] P A keptAs opens reads
-    0 exact_ canonical said test programs ?serves ?declared ?unsampled ((), ()) ?checkShares
-    ?commitShares Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) Clear.reader [] []
+    0 exact_ canonical said ?serves ?declared ?unsampled ((), ())
+    Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) Clear.reader [] []
     verifierTypes senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_
-    ?hears ?asks speaks triple ?carried ?paid ?projected decides (same commits) ?checked ?covered
+    ?hears ?asks speaks triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered
     ?proved ?provided given ?passes ?permits lc cache
   case apart => decide +kernel
   case serves => decide +kernel
   case declared => decide +kernel
   case unsampled => decide +kernel
-  case checkShares => exact fun _ member => List.mem_singleton.mp member ▸ checkShare
-  case commitShares => exact fun _ member => List.mem_singleton.mp member ▸ commitShare
+  case decides =>
+    have shares : ∀ entry ∈ withSetups J (uses := [zeros]) ((), ()),
+        CheckShare J (groundsOf [zeros]) test entry.1 entry.2 :=
+      fun _ member => List.mem_singleton.mp member ▸ checkShare
+    exact testOf_of_shares _ (by decide +kernel) shares ▸ decides
+  case commits =>
+    have shares : ∀ entry ∈ withSetups J (uses := [zeros]) ((), ()),
+        CommitShare J (groundsOf [zeros]) programs entry.1 entry.2 :=
+      fun _ member => List.mem_singleton.mp member ▸ commitShare
+    exact programsOf_of_shares _ (by decide +kernel) shares ▸ same commits
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => Clear.carried stated

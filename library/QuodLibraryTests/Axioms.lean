@@ -43,6 +43,7 @@ import QuodLibrary.Transport.Opening.Header
 import QuodLibrary.Transport.Opening.InHand
 import QuodLibrary.Transport.Opening.Law
 import QuodLibrary.Transport.Opening.Reads
+import QuodLibrary.Transport.Opening.Shares
 import QuodLibrary.Transport.Opening.Sides
 import QuodLibrary.Transport.Opening.Sender
 import QuodLibrary.Transport.Opening.Spec
@@ -64,9 +65,11 @@ does not report rests on none. It reports none: no declaration of the units is o
 rests on no hole are the laws of the two wrappers in hand (`verifierInHand_process`,
 `senderInHand_process`), the comparison that the soundness of a scheme with commitments takes
 (`reads_of_inHand`), that the verifier in hand accepts every proof that the sender in hand writes
-(`accepts_of_inHand`), the laws of the three programs of the hash tree as a commitment
-(`treeCheck_law`, `treeCommit_law`, `treePresent_law`), and the goals of a scheme deployed over the
-line (`goal_of_line`, `complete_of_line`). -/
+(`accepts_of_inHand`), that the test and the two programs which the code of the uses gives are the
+check, the commit and the present of each use (`checkShares_inHand`, `commitShares_inHand`), the
+laws of the three programs of the hash tree as a commitment (`treeCheck_law`, `treeCommit_law`,
+`treePresent_law`), and the goals of a scheme deployed over the line (`goal_of_line`,
+`complete_of_line`). -/
 
 /-- info: [] -/
 #guard_msgs in
