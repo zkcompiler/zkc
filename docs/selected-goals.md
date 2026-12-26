@@ -305,7 +305,8 @@ The goal of soundness of a scheme so deployed follows from four routes
 chunks of the line. It takes the comparison that the run of the verifier in hand accepts at most
 as often as the theory accepts the proof on that line, which is proved once, for every commitment
 whose check decides what its rules check (`QuodLibrary.Transport.reads_of_inHand`). The check is
-read as a test of typed values that the code itself gives, for every code that serves its kind
+read as a test of typed values that the code itself gives, for every checked code that serves its
+kind, where the vocabulary declares the kinds and their keys are apart
 (`Demonstrandum.Opening.testOf`, `checkShare_of_code`), and the prover's two programs likewise
 (`programsOf`, `commitShare_of_code`). The second goes
 from that game to the ideal game, where the payload of a commitment is what the rules extract from
