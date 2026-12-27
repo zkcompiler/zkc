@@ -13,7 +13,7 @@ import QuodTests.Support.KernelRfl
 
 What everyone sees of a row of challenges is that each of its rounds draws. A group may hold more
 of its own through the rounds, which everyone's view does not show. Four descriptions say where the
-class of rounds draws the line.
+class of rounds draws the line, and a fifth where the class of the prover of a round does.
 
 - **What a group carries is its own affair** (`holding`): through the rounds the verifier carries
   its last challenge, and the prover reads its witness round by round and computes with each item.
@@ -36,10 +36,12 @@ the round starts (`Demonstrandum.Source.Round.opens_of_round`), and the four thi
 (`Demonstrandum.Source.Round.callableAt_of_round`), at every number of rounds.
 
 **The class of the prover of a round draws its line elsewhere**
-(`Demonstrandum.Source.Round.isSpoken`). What a role that speaks holds through the rounds of a row
-is in no message, and the class refuses it still: the prover of the first description reads its
-witness round by round, and is outside (`holding_isSpoken`). The provers of the other three are
-given the challenges of their rows and do nothing else there, so they are inside.
+(`Demonstrandum.Source.Round.isSpoken`): in a row a role that speaks is given the challenges and
+does nothing else. So the provers of the second, the third and the fourth are inside. That of the
+first reads its witness round by round and computes there, and is outside (`holding_isSpoken`).
+**This class too refuses more than it must** (`readingOwn`): the prover of the fifth does no more in
+its row than read its witness, and that alone puts it outside (`readingOwn_isSpoken`). But what it
+reads is in no message, and its run passes its round, at every witness (`readingOwn_passes`).
 
 Two controls of what theorems on a round ask are here too. The hearer that projection gives is in
 step with the round where the code of the description is that round
@@ -158,6 +160,19 @@ def copyingSaidLinked : ResolvedDescription := .mk copyingSaid 0 [] [] [] [] []
 /-- It is typed, and its public verifier only hears and draws. -/
 def copyingSaidExport : Exported vocabulary := ⟨copyingSaidLinked, by decide +kernel⟩
 
+/-- **A row of one round in which the prover reads its own witness**, a sequence of one natural,
+and does nothing else but be given the challenge. -/
+def readingOwn : Description :=
+  described 0 (prover (.sequence .nat one)) unit (.tuple [drawn one]) (.mk [
+    .loop one [] [1] (.mk [.coin 1 bit] []),
+    .shared (.compute unit (.tuple []))] [0, 0, 0])
+
+/-- It linked. -/
+def readingOwnLinked : ResolvedDescription := .mk readingOwn 0 [] [] [] [] []
+
+/-- It is typed, and its public verifier only hears and draws. -/
+def readingOwnExport : Exported vocabulary := ⟨readingOwnLinked, by decide +kernel⟩
+
 /-! ## What a group carries -/
 
 /-- What everyone sees of the first: one row. -/
@@ -237,7 +252,7 @@ example {At : OracleLabel → Type} {Message Inner Kept : Type} (rounds : Nat) {
 
 end
 
-/-! ## What a prover holds -/
+/-! ## What a prover holds of its own -/
 
 /-- What the prover of the first sees: it reads its witness in the row and computes there. -/
 example : (Round.speakingView holdingLinked).body.steps =
@@ -447,6 +462,51 @@ theorem copyingSaid_code : Round.Code I copyingSaidExport [] where
   decides _ _ _ := by kernel_rfl
   typed known _ values _ given :=
     ⟨(), (same_output (copyingSaid_outputAt known _ values) given).symm⟩
+
+/-! ## What the class of the prover refuses and need not -/
+
+/-- What the prover of the fifth sees: it reads its witness in the row, and does no more. -/
+example : (Round.speakingView readingOwnLinked).body.steps =
+    [.loop one [] [0] (.mk [.given bit] []), .shared (.compute unit (.tuple []))] := rfl
+
+/-- **That alone puts it outside the class of the prover**, though the description is a round. -/
+theorem readingOwn_isSpoken : Round.isSpoken readingOwnLinked = false ∧
+    Round.isRound readingOwnLinked = true := by decide +kernel
+
+/-- The round of the fifth draws one challenge. What its transcript holds then is the row of that
+challenge, and it gives the empty tuple. -/
+theorem readingOwn_hears : ∃ values : CoinOf I coin → Round.Values I (Name OracleLabel)
+      (Round.wire readingOwnLinked []),
+    Round.hears (Round.Reading.names (decode I.carrier)) Round.byName
+        (benchOf I readingOwnLinked []) (Round.scaleOf readingOwnLinked [])
+        (Round.publicView readingOwnLinked).body.steps [] [.tuple []] =
+      (.coin coin fun challenge => .done (values challenge)) ∧
+    ∀ challenge, Round.fields Round.byName _ [] (values challenge) = [drew challenge] ∧
+      Round.gives (.names (Round.nothingKnown I)) readingOwnLinked [] () (values challenge) =
+        some () :=
+  ⟨_, rfl, fun _ => ⟨by kernel_rfl, by kernel_rfl⟩⟩
+
+/-- The run of its prover awaits one challenge, at every witness and every tape, and returns the row
+of it. -/
+theorem readingOwn_run (natural : Nat) (tape : Tape I) :
+    (·.1) <$> (Round.Writing.values I).run tape
+        (readingOwnLinked.run I (Round.speakers readingOwnLinked) [0, 1]
+          [.tuple [], .sequence #[.nat natural]]) 0 =
+      Speaking.await coin >>= fun challenge =>
+        pure (.tuple [.tuple [drew challenge], .tuple [], .tuple [.tuple []]]) := by
+  kernel_rfl
+
+/-- **And its run passes its round**, though the class refuses it: over universal values, at every
+witness and every tape, whatever answers an operation of its own. -/
+theorem readingOwn_passes [∀ type, SampleableType (CoinOf I type)] (natural : Nat)
+    (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape : Tape I) :
+    Round.Passes (.values I) readingOwnExport [] [0, 1] answer tape ()
+      ((fun _ => natural, ()) : (Fin 1 → Nat) × Unit) fun _ _ => True :=
+  have ⟨_, hears, ends⟩ := readingOwn_hears (I := I)
+  (congrArg₂ (fun hearing speaker => FailsAtMost answer uniformly hearing speaker _ 0)
+    hears (readingOwn_run natural tape)).mpr (.coin fun challenge => .pure ⟨(), ((), ()),
+      congrArg (fun fields => Val.tuple [.tuple fields, .tuple [], .tuple [.tuple []]])
+        (ends challenge).1.symm, (ends challenge).2, trivial⟩)
 
 end
 

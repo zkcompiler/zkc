@@ -146,7 +146,9 @@ its two programs, which is what the goal of a scheme over the line takes.
 The speaking roles of a round are read off their view of the description in the same way
 (`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test of
 the datum (`Round.isSpoken`): they say values that they hold, commit to messages, are given the
-challenges, one or a row of them at a time, compute and sample, and nothing else. An author says
+challenges, one or a row of them at a time, compute and sample, and nothing else. This refuses more
+than it must too: a prover that reads its witness round by round through a row is outside, and the
+tests hold one whose run passes its round (`DemonstrandumTests/Source/Round/Rows`). An author says
 that the round completes (`Round.Completes`), with the computations of the description computed
 where they stand: at every value of each sample and of each challenge, each call gives a value,
 each message committed is a payload of its kind, each told check holds with its queries answered by

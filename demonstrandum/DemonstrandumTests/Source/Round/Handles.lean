@@ -36,13 +36,13 @@ tell them apart (`asking_isRound`, `asking_isSpoken`). What does:
 
 Both statements are at every number of rounds of the row.
 
-**What the round asks of a deployment** is met here by a stand-in for one (`serving`): it says which
-labels a commitment serves, its commitments are Booleans that nothing opens, and its formats read
-back a number (`asking_writes`). So the run of the right round passes there (`right_passes`), and
-the program that the compiler gives of the provers ends the hearing at names where the generated
-decision gives the handle of the second message (`right_sent`). Neither condition can be left out:
-the right round does not pass where no commitment serves the label (`unserved_fails`), nor where the
-formats do not read back a number (`unread_fails`).
+**What the round asks of a deployment** is met at a stand-in for one: the label of the messages is
+served, by commitments that are Booleans and at which nothing is committed or opened (`serving`),
+and the formats of the numbers read back what they write (`asking_writes`). So the run of the right
+round passes there (`right_passes`), and the program that the compiler gives of the provers ends the
+hearing at names where the generated decision gives the handle of the second message (`right_sent`).
+Neither condition can be left out: the right round does not pass where no commitment serves the
+label (`unserved_fails`), nor where the formats do not read back a number (`unread_fails`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Handles

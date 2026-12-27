@@ -47,6 +47,14 @@ code; no bound is proved of it here. What is tested is the form.
   formats read back the mixed rows. That the round completes is shown at one mix, one row, one
   column and one position, at every matrix and every weight (`matrix_completes`), and so its run
   passes the round there, at names over chunks (`matrix_passes`).
+- **A prover that is refused** (`shiftedLinked`): the same description, linked with a computation of
+  the prover's that says every entry of the mixed rows one too high. What everyone sees is the same,
+  and both classes hold it (`shifted_classes`). At the same sizes its author's part cannot be given,
+  at every matrix (`shifted_incomplete`).
+- **Both provers at one place.** No deployment is built here, so what the wire asks of one is met
+  at a stand-in, which serves every label and at which nothing is committed or opened
+  (`DemonstrandumTests.standIn`). The run of the first prover passes there (`matrix_passing`), and
+  that of the second does not (`shifted_fails`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Matrix
