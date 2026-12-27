@@ -63,8 +63,8 @@ catalogue of the tests, at which the deployment is closed, takes it too. What a 
 ## The text
 
 - A name starts with a letter of the English alphabet and goes on with letters, digits and `_`. `a::b` is the
-  name of a declaration that a library unit gives, or, in a bound, of a class of queries or of a setting of a use. A
-  text uses such a name and gives it to nothing.
+  name of a declaration that a library unit gives, of the query of a [kind](#kinds-of-oracle-message), or, in a bound,
+  of a class of queries or of a setting of a use. A text uses such a name and gives it to nothing.
 - A number has no zero in front.
 - A suite starts after a line that ends with `:`, and is indented by four spaces. Inside brackets a line goes on at any
   column.
@@ -75,9 +75,9 @@ catalogue of the tests, at which the deployment is closed, takes it too. What a 
 - A string stands between two `"` on one line, and is a sequence of bytes. A character of ASCII that prints, and the
   space, is its own byte, but for `"` and `\`. Every other byte is written `\x0a`, with two digits and small letters.
   So two strings that differ are two sequences of bytes. A comment does not start in a string.
-- `use`, `relation`, `scheme`, `of`, `deployment`, `goal` and `oracle` are words where the grammar has them, and names
-  elsewhere. The other words of the grammar are no names, and `bool`, `nat`, `bytes`, `index` and `Oracle`, the types of
-  the language, are the names of nothing else.
+- `use`, `kind`, `relation`, `scheme`, `of`, `deployment`, `goal` and `oracle` are words where the grammar has them, and
+  names elsewhere. The other words of the grammar are no names, and `bool`, `nat`, `bytes`, `index` and `Oracle`, the
+  types of the language, are the names of nothing else.
 
 ## The grammar
 
@@ -85,7 +85,8 @@ catalogue of the tests, at which the deployment is closed, takes it too. What a 
 the lines between the brackets one suite further in. Neither is empty.
 
 ```
-file      = "module" name NL { "use" any number NL } { item }
+file      = "module" name NL { "use" any number NL } { kind } { item }
+kind      = "kind" name [ nats ] "=" expr NL
 item      = [ "pub" ] ( type | def | protocol | relation | scheme )
 type      = "type" name [ nats ] "=" expr NL
 def       = "def" name [ nats ] "(" [ typed { "," typed } ] ")" "->" expr
@@ -145,9 +146,10 @@ nowhere in it. A list of new names holds no name twice.
 ## Units
 
 `use arithmetic 1` says that the text uses the unit `arithmetic` at its version 1. The units in use give the text its
-vocabulary: the types, the functions, the operations and the kinds of oracle message that they declare, those among
-them that a unit needs from another one, in one order whatever the order of the lines. A text says nothing else of a
-unit. What a unit declares is data that is given beside the text
+vocabulary, beside [the kinds of oracle message](#kinds-of-oracle-message) that the text itself declares: the types,
+the functions, the operations and the kinds of oracle message that they declare, those among them that a unit needs
+from another one, in one order whatever the order of the lines. A text says nothing else of a unit. What a unit
+declares is data that is given beside the text
 ([`UnitData`](../quod/Quod/Datum/Selection.lean)). Where the declarations of a unit depend on numbers, as those of a
 line on the width of a slot, the unit is given at its numbers, and a line with `use` does not say them. A deployment
 does ([Schemes](#schemes)), and the reader does not compare its numbers with those at which the unit is given.
@@ -159,8 +161,8 @@ declare one type, one function, one operation or one kind in two ways. One name 
 place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and refuses
 a line with `use`.
 
-What the units of an accepted text declare together passes the check of a vocabulary, whatever the text declares
-(`vocabulary_of_elaborateWith`).
+What the units of an accepted text declare, together with the kinds of the text, passes the check of a vocabulary,
+whatever else the text declares (`vocabulary_of_elaborateWith`).
 
 A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
 units that declare one function alike. Closing a deployment asks that of the units in it
@@ -197,6 +199,38 @@ these cases rest on, that of a record among them. So `just check` finds that a r
 | two functions of the group are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
 | a record says an operator for a function that its unit does not own, or for one that is not of two values | the reader, at the use of the unit. A test of [the records](../schemes/QuodSchemesTests/Support/Units.lean) refuses it too (`operated`), whether a text uses the unit or not |
 | a text writes an operator that no record of a unit in use has for the types of the two operands | the reader, at the operator |
+
+## Kinds of oracle message
+
+A text declares a kind of oracle message by the function that reads a message of it:
+
+```
+kind entries = sequence::item<4, nat>
+kind codeword<k: nat, width: nat> = sequence::item<2 ^ k, [field; width]>
+```
+
+A reader takes a message and what it is asked at, and gives the answer. So its two parameters and its result are the
+types of a message, of a question and of an answer, and the line does not say them: a message of the first kind is four
+naturals, a question is a position among them, `index<4>`, and an answer is a natural. A
+[protocol](#protocols) sends a message with `as oracle entries`, and asks one with `entries::query`.
+
+The reader is a function of the language or of a unit in use, with its static arguments, and no definition of the text,
+whose code no vocabulary holds. It has a value at each question, so a function that may decline is refused, and it is
+no function that statements alone have. A message, a question and an answer are data, and none of them holds an oracle
+message. The type of an answer shows by its form that it has a value whatever the static naturals of the kind are:
+`index<n + 1>` does, and `index<n>`, which is empty at zero, does not. Each static natural of the kind makes a
+difference to an argument of the reader, so `n` cannot stand in `k + 0 * n` alone. A line that breaks one of these
+rules is refused at the reader or at the natural.
+
+The lines stand after those with `use` and before every other declaration, so all declarations of a text have one
+vocabulary. A line does not have the types that the text names, and writes them out. A kind has its name like any other
+declaration ([Names](#names)), and no `pub`. A text that uses a unit with a kind has this kind, and declares no other
+one of the name.
+
+A kind has no meaning of its own: what an answer is, its reader says. This is why a text can declare one, and no
+primitive type, primitive function or operation, whose meanings are given in Lean. The kinds of an accepted text are
+those of its lines, in their order. Each has the name of its line, as many static naturals and the reader that the line
+names, and the vocabulary has it under its name (`kinds_of_elaborateWith`).
 
 ## Names
 
@@ -250,8 +284,8 @@ what an operation or a call is given before it.
   at every deployment that has its declarations and gives its functions the same meanings,
   [whatever other units stand there](composing-code.md#the-units-that-stand-beside-code).
 - The vocabulary of a definition declares each operation that its own interface, a slot or a package lists,
-  performed or not ([the rule](composing-code.md#listing-an-operation)). A text lists only what its units and the
-  language declare. Data that is written by hand is refused for an operation without a declaration.
+  performed or not ([the rule](composing-code.md#listing-an-operation)). A text lists only what its units, its lines
+  with `kind` and the language declare. Data that is written by hand is refused for an operation without a declaration.
 
 A loop carries the `mut` names that its body updates, in the order in which they are declared, and collects one
 name: `collect (rows = row)` is the sequence of the values of `row`. A loop that does neither is refused.
@@ -366,13 +400,15 @@ functions of a use, all of it, and the deployment is closed only when it is ther
 What a use is in the deployment is the part of its unit. The transport of a line is the use whose unit is a transport:
 a line has one, and the other carriers have none. A commitment is used under the key of the kind of oracle message that
 it serves: `entries = tree 1 ( … )` says that the messages of the kind `entries` are sent as roots of this tree, and
-`entries::queries` is the class of the queries of its hash. A commitment under a key that is no kind of the text's units
-is refused. A text may leave out the commitment to a kind, and the deployment is closed only when each kind has one.
-Closing goes by the kinds that the records of the units in the deployment declare. Two uses have two keys, so the unit
-that declares a kind stands under another one, and the order of the lines makes no difference. A unit that a deployment
-uses need not stand in a line with `use`, which gives a text the names of a unit. Where it does, the deployment has it
-at the version of that line, or it is refused. The key of a use is a name of the deployment alone, and may be the name
-of something else that the text declares.
+`entries::queries` is the class of the queries of its hash. The [description](#what-a-description-holds) of the scheme's
+protocol declares this kind, as it does where the protocol, or one that it calls, sends a message of the kind or takes
+one. Otherwise the commitment is refused, also where the text declares the kind. A text may leave out a commitment.
+Closing goes by the kinds that the units of the deployment declare: it asks for a commitment to each of them, and
+refuses any other. So a commitment to a kind of the text needs a unit there that declares the kind too. This unit is
+used under another key, since no two uses have one. The order of the lines makes no difference. A unit that a
+deployment uses need not stand in a line with `use`, which gives a text the names of a unit. Where it does, the
+deployment has it at the version of that line, or it is refused. The key of a use is a name of the deployment alone,
+and may be the name of something else that the text declares.
 
 The reader asks nothing of the units of a deployment together. Closing asks whether they stand together
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)). Two uses of one unit, at one version or at two, are refused
@@ -441,10 +477,11 @@ in `1 / 0`, the bound has no value, and no model covers the goal
 ## What a description holds
 
 A description declares what it mentions, as the code of a definition does. So a scheme declares the kinds of oracle
-message of its own protocol. Those of another protocol of the text ask nothing of its deployment, unless a unit of this
-deployment declares them: closing asks for a commitment to each kind that the units of a deployment declare. A
-description has a slot for each definition that it calls and for each that is made of a check, a choice or a collected
-name, in the order in which the first calls of them are computed.
+message of its own protocol. Those of another protocol of the text ask nothing of its deployment. With a unit that
+declares a kind which this protocol does not, the deployment does not close: closing asks for a commitment to each kind
+that its units declare, and one to such a kind is refused in the text. A description has a slot for each definition
+that it calls and for each that is made of a check, a choice or a collected name, in the order in which the first calls
+of them are computed.
 Statements are computed in the order of the text. The arguments of a call and the results are computed left to right,
 whoever holds them, and what an operation or a call is given before it. The definition that collects a name stands
 after what the body of its loop calls. The protocols called are numbered in the same way. The names of what fills the
@@ -462,13 +499,14 @@ beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.qu
 [opened entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean). `just data` writes these modules, and nobody edits
 them. The texts of these five schemes are read beside
 [one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A
-module declares the digest and the vocabulary, and then what the definitions, the protocols, the relations and the
-schemes give, of each sort in the order of the text:
+module declares the digest, the kinds of the text and the vocabulary, and then what the definitions, the protocols, the
+relations and the schemes give, of each sort in the order of the text:
 
 | Name | Value |
 |---|---|
 | `fileDigest` | the SHA-256 of the file |
-| `linear.vocabulary`, for the text `module linear` | what the units in use declare |
+| `entries.kind`, for a kind of oracle message `entries` | the kind that the line declares |
+| `linear.vocabulary`, for the text `module linear` | what the units in use declare, and the kinds of the text |
 | `check.code`, for a definition or a relation `check` | its code, with the declarations that it mentions |
 | `Round.description`, for a protocol `Round` | its description, with those that it mentions |
 | `check.linked`, `Round.linked` | the same with everything that it calls |
@@ -611,8 +649,8 @@ A text that writes one of these is refused, like every other that the grammar or
   setup enters.
 - **A goal that takes an algorithm.** Knowledge takes an extractor, and a claim under an assumption takes the reduction
   to the problem. No goal of a text names one, and no bound has the advantage against a problem or a square root.
-- **Declarations of a unit.** A primitive type, a primitive function, an operation or a kind of oracle message is
-  declared by a unit, and a text uses it.
+- **Declarations with a meaning in Lean.** A primitive type, a primitive function or an operation is declared by a unit,
+  and a text uses it.
 - **Parameters that linking binds.** Only static naturals stand between `<` and `>` in a head. A definition or a
   description over a type, over a set of operations or over a protocol that it calls has no text.
 - **Branches with statements.** `if` stands between two expressions. There is no `if` with suites, no variant, no
