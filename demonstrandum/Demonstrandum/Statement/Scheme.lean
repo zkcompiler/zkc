@@ -179,7 +179,9 @@ theorem kindsServed_of_verifier {deployments : Deployments} {verify : Resolved}
   · cases chosen
 
 /-- The providers of the deployment are chosen for exactly the kinds of oracle message that the
-stages declare (`Quod.Datum.declaredKinds`): each declared kind once, and no other. -/
+stages declare (`Quod.Datum.declaredKinds`), by their keys: each declared kind once, and no other.
+That the kind under a key is the one that a stage has there, with its types and its reader, is asked
+with the stage (`stageAdmitted`), which is checked in the vocabulary that has the chosen kinds. -/
 def kindsProvided : Bool :=
   let declared : List Key := (declaredKinds scheme.stages).map (·.key)
   let chosen : List Key := scheme.deployment.providers.map (·.kind)

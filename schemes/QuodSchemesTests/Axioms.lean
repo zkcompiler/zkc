@@ -281,26 +281,25 @@ package: the goal of a scheme is stated over all four. -/
 #guard_msgs in
 #stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
 
-/-! No published statement is stated over anything that only a prover runs: over no declaration of
-what makes provers beside a catalogue, and over neither sender of the line. What a commitment runs
-to commit and to present stands beside its check in one structure (`Quod.Datum.CommitmentCode`), and
-is under these statements still. -/
+/-! **No published theorem is stated over anything that only a prover runs**, but for the code of a
+commitment. Of what the provers of the library are made of (`QuodLibrary.provers`) the published
+theorems have what is listed here, with what stands under it, and nothing else: the game, the data
+of an instance, the record of the transport, and the verifier that the line makes of the programs of
+a scheme. The last of the list is the signature of a description: a unit of a library may have
+readers of deployments, and the type of a reader names it, though no published theorem has a reader.
+What a commitment runs to commit and to present stands beside its check in one structure
+(`Quod.Datum.CommitmentCode`), and so under these theorems still. -/
 
-#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
-    QuodLibrary.Transport.Proving QuodLibrary.Transport.lineProver
-    QuodLibrary.Transport.senderPackage QuodLibrary.Transport.lineSender
-    QuodLibrary.Transport.senderInstance QuodLibrary.Transport.committedProver
-    QuodLibrary.Transport.committedProverIn QuodLibrary.Transport.senderDef
-    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
-    QuodLibrary.Commitment.committingPackage in
-  QuodSchemes.RepeatedRound.Published.sound_bytes QuodSchemes.RepeatedRound.Published.complete_bytes
-  QuodSchemes.EqualRatioLine.Published.sound_p25519
-  QuodSchemes.EqualRatioLine.Published.complete_p25519
+#published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
 
--- The control: that a scheme has an instance is stated over them.
-/-- error: Demonstrandum.CheckedScheme.of_deployed is stated over [Demonstrandum.Provers, -/
+-- The control: a theorem of completeness that has the prover, where the published one has its digest.
+/-- error: QuodSchemes.RepeatedRound.Published.complete shares [ -/
 #guard_msgs (substring := true) in
-#stated_without Demonstrandum.Statement.Catalogue.Prover in Demonstrandum.CheckedScheme.of_deployed
+#shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in QuodSchemes.RepeatedRound.Published.complete
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

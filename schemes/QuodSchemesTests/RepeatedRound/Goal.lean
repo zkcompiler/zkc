@@ -143,6 +143,18 @@ example : ¬ Computes deployedAssembly.model.interpretation always [2, 255]
     (witness := .primitive key% "known") fun _ _ => True :=
   fun computes => apart (always_computes.mp computes).2
 
+-- What it computes at such a reading it computes, of the same values, at the model's.
+example : ∃ (stating : AgreeOn (onlyAt key% "neither") plainCarriers (.primitive key% "stated"))
+    (knowing : AgreeOn (onlyAt key% "neither") plainCarriers (.primitive key% "known")),
+    ∀ stated known, inRelation deployedAssembly.model.interpretation always [2, 255]
+      (.primitive key% "stated") (.primitive key% "known") stated known ↔
+        (fun _ _ => True : Relates (onlyAt key% "neither") _ _) (cast stating.el_eq.symm stated)
+          (cast knowing.el_eq.symm known) :=
+  let ⟨_, stating, knowing, same, both⟩ := Computes.iff_everywhere.mp
+    (always_computes (types := onlyAt key% "neither") (claim := .primitive key% "stated")
+      (witness := .primitive key% "known") |>.mpr ⟨rfl, rfl⟩)
+  by subst same; exact ⟨stating, knowing, both⟩
+
 /-- **With a relation that every claim has a witness in, the goal of soundness is not
 published.** -/
 theorem always_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.catalogue (deployed 2 255)
