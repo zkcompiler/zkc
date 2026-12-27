@@ -51,12 +51,18 @@ example : closable { choices 8 small 4 with
 example : closable { choices 8 small 4 with
     uses := [{ fieldUse small 4 with implementations := [.named key% "small"] }] } = false := by
   decide +kernel
--- The field as the transport of the line, and as a commitment.
+-- The field as the transport of the line, and as a commitment to a pair of Booleans.
 example : closable { choices 8 small 4 with
     carrier := .line purpose { fieldUse small 4 with key := key% "line" } } = false := by
   decide +kernel
 example : closable { choices 8 small 4 with
-    commitments := [{ fieldUse small 4 with key := key% "field" }] } = false := by decide +kernel
+    commitments := [{
+      kind := ⟨key% "pair", ⟨0, []⟩, .sequence .bool (.literal 2), .bounded (.literal 2), .bool,
+        Core.sequenceItem.key, ⟨[.literal 2], [.bool]⟩⟩
+      unit := QuodLibrary.Arithmetic.record.name
+      arguments := [small, 4]
+      implementations := [] }]
+    uses := [] } = false := by decide +kernel
 
 /-! ## What is asked of the instance -/
 
