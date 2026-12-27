@@ -28,10 +28,11 @@ public import Demonstrandum.Statement.Published
 - What a statement takes a primitive type for says something of the model where the claim or the
   witness names this type, and there alone: with one relation of their values it holds at every
   reading that agrees on these two (`Instance.Sound.at_types`, `Instance.Complete.at_types`). What
-  the model takes another type for, it does not say. Of a relation nothing is lost by that: at types
-  that are the model's at every key code computes it exactly where it is true of the claims and the
-  witnesses that are related (`Computes.iff_of_same`), and at any types exactly where it computes,
-  of the same values, a relation at such types (`Computes.iff_everywhere`).
+  the model takes another type for, it does not say.
+- At types that are the model's at every key code computes a relation exactly where it gives the
+  value true of the claims and the witnesses that are related, and of no others
+  (`Computes.iff_of_same`). At any types it computes one exactly where it computes, of the same
+  values, a relation at such types (`Computes.iff_everywhere`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
   is complete at none (`Instance.not_complete_of_refuses`).
@@ -319,10 +320,10 @@ theorem Computes.iff_of_same {I : Interpretation v} (same : types = I.carrier) :
   subst same
   exact ⟨Computes.iff, fun both => ⟨.refl _ _, .refl _ _, both⟩⟩
 
-/-- **Of a relation nothing is lost by asking of the types that the claim and the witness name
-alone.** Code computes one exactly where, at some reading of the primitive types that agrees with
-that of the relation on the claim and on the witness and is the model's at every key, it gives the
-value true of a claim and a witness where the relation holds of the same two. -/
+/-- **Code computes a relation exactly where it computes it at types that are the model's at every
+key**: where, at some reading of the primitive types that agrees with that of the relation on the
+claim and on the witness and is the model's at every key, it gives the value true of a claim and a
+witness where the relation holds of the same two, and of no others. -/
 theorem Computes.iff_everywhere {I : Interpretation v} :
     Computes I first naturals relation ↔
       ∃ (whole : Carriers) (stating : AgreeOn types whole claim)
