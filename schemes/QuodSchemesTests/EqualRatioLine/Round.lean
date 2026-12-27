@@ -5,6 +5,8 @@ import Demonstrandum.Source.Round.Means
 import Demonstrandum.Source.Round.Programs
 import QuodSchemes.EqualRatioLine.Soundness
 import QuodSchemes.EqualRatio.Protocol
+import QuodSchemes.Record.Round
+import QuodSchemesTests.EqualRatioLine.Record
 
 /-!
 # Equal ratio over the line as a round
@@ -24,7 +26,9 @@ of the scheme (`record`), with errors of at most one over the number of elements
 and from it the goal of soundness of the scheme as its own module states it (`soundHolds`). The
 record is the one that the scheme proves by hand from its hearing and its decision written out
 (`QuodSchemes.EqualRatioLine.record`, over `hearing_eq`, `accepted_iff` and the meanings of the
-hearer and of the decision). Completeness is not tried here.
+hearer and of the decision). The same part gives the argument for soundness of the record of the
+text (`QuodSchemes.OverLine.Argues.of_round`), at whatever assembly the catalogue means. Completeness
+is not tried here.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Round
@@ -205,5 +209,54 @@ theorem soundHolds (decided : Decided width) (fits : reduces width presented.ran
       ⟨_, errorAt_sound width (pos_of_reduces fits) budget, ?_⟩
   rw [pow_one, Nat.cast_add, Nat.cast_one]
   rfl
+
+/-! ## The argument of the text's record, from the same part -/
+
+section Record
+
+open QuodSchemes.OverLine (Argues)
+open QuodSchemes.EqualRatioLine.Published
+open QuodLibrary.Arithmetic (Primes.p25519)
+
+/-- **The argument for soundness of the record of the text, from the author's part of its round**
+(`QuodSchemes.OverLine.Argues.of_round`), at whatever assembly the catalogue means. The part above
+is stated at the model that the scheme writes out, and the catalogue means that model
+(`model_eq`), so the part is taken to the catalogue's by that equation. -/
+noncomputable example {v : Vocabulary} {a : Assembly v}
+    (means : QuodLibrary.catalogue.assembly Line.scheme.choices (Line.scheme.capacity []) =
+      some ⟨v, a⟩)
+    [samplers : ∀ type, SampleableType (CoinOf a.model.interpretation type)] :
+    Argues Line.scheme [] a.model (types := carrier (ZMod (2 ^ 255 - 19))) (claim := claim)
+      (witness := element) (Ratio (ZMod (2 ^ 255 - 19)))
+      (1 / ((2 ^ 255 - 19 : Nat) : ENNReal)) := by
+  let := uniform Primes.p25519
+  obtain ⟨rfl, same⟩ := Sigma.mk.inj_iff.mp (Option.some.inj
+    (means.symm.trans (meant takes_p25519 decided_wide (by decide))))
+  obtain rfl := eq_of_heq same
+  have part : ∀ I : Interpretation (vocabulary 64),
+      I = interpretation 64 decided_wide.checked (ZMod Primes.p25519)
+        (QuodSchemes.EqualRatioLine.presented Primes.p25519 32 takes_p25519) →
+      ∀ [∀ type, SampleableType (CoinOf I type)],
+        Σ' (answers : QueryImpl (Asks I) Id)
+          (valid : El I.carrier (Round.claimType Exchange.linked []) → Prop)
+          (argument : Round.Argument (.fixed answers) Exchange.linked [] valid fun _ => True),
+          Computes I Line.scheme.relation [] (types := carrier (ZMod (2 ^ 255 - 19)))
+              (claim := claim) (witness := element) (Ratio (ZMod (2 ^ 255 - 19))) ∧
+            (∀ stated, valid stated ↔ ∃ known : El I.carrier element,
+              relates I Line.scheme.relation []
+                [encode I.carrier (Round.claimType Exchange.linked []) stated,
+                  encode I.carrier element known]) ∧
+            argument.errors.Within (1 / ((2 ^ 255 - 19 : Nat) : ENNReal)) := by
+    rintro _ rfl drawn
+    exact ⟨noAnswers _ _ _, Valid _ _ _, argument _ _ _ _, computes takes_p25519 decided_wide,
+      fun _ => Iff.rfl, le_rfl, trivial⟩
+  obtain ⟨answers, valid, argument, computed, related, within⟩ :=
+    part _ (congrArg Model.interpretation (model_eq takes_p25519 decided_wide))
+  exact Argues.of_round (stage := Exchange.linked)
+    (Bool.and_eq_true_iff.mp QuodSchemesTests.EqualRatioLine.Record.ready).1
+    QuodSchemesTests.EqualRatioLine.Record.made means rfl exchange_isPlain computed answers
+    argument related within
+
+end Record
 
 end QuodSchemesTests.EqualRatioLine.Round
