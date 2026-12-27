@@ -40,8 +40,8 @@ impl Instance {
     /// deployment is not known here ([`Deployment::closed`]), where its verifier does not take a
     /// tag, a claim and a proof or may ask what nothing answers ([`Deployment::answers`]), and
     /// where one of these is above the limit: a natural of its own, an argument of a unit that it
-    /// is deployed with, or a size in the type of a parameter or of the result of its verifier. A
-    /// size in the type of an item of a sequence is computed where the item is read ([`Ground`]).
+    /// is deployed with, or a size in the type of a parameter or of the result of its verifier, but
+    /// for the type of an item of a sequence, which is read with the item ([`Ground`]).
     pub fn open(release: &Release, digest: Digest, limit: Limit) -> Result<Self, Refusal> {
         let record = release.instance(&digest)?;
         if record.language != LANGUAGE.into() {

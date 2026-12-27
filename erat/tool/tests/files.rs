@@ -455,9 +455,9 @@ fn command_with(files: &Files, function: &str) -> Command {
 }
 
 /// Where the command is stopped, while it writes a proof or before the system has kept it, a part
-/// stays beside the path and nothing stands at it, and the next command does its work. It is stopped
-/// by a signal after which the system keeps no core of the program: a core can take the system
-/// seconds.
+/// stays beside the path and nothing stands at it, and the next command does its work. The signal
+/// that stops it is one after which the system keeps no core of the program: a core can take the
+/// system seconds.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 #[test]
 fn a_command_that_is_stopped_leaves_no_proof() {

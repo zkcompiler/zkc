@@ -724,17 +724,16 @@ is. Only a regular file, or a link to one, is read, since another may have no en
 The limit of a run is 1 MiB where `--limit` gives none, and a file of a claim, a witness or a proof
 has no more bytes. The instance is opened within it: it is asked of its naturals, of the arguments
 of the units that it is deployed with, and of each size in the types of what its verifier and a
-prover take and give. Any other size, as one in the type of an item of a sequence or in the body of
-a program, is computed where a run needs it, and the limit is asked of it there. It is not asked of
-the number of the coins, with which nothing here computes. `show` and `check` open an instance
-within 1 MiB.
+prover take and give, but for the type of an item of a sequence. A size in such a type, or in the
+body of a program, is computed where a run needs it, and the limit is asked of it there. It is not
+asked of the number of the coins, with which nothing here computes. `show` and `check` open an
+instance within 1 MiB.
 
 `verify` and `prove` run no code but what a digest of their words leads to, and do not know whether
 one was published. So how long it takes to open an instance and to run it, and how much memory,
 rests on the digest that is given, as what an accepted proof says does. The limit is of each natural
 that an instance has, and not of how many it has: to open a record of 15 MiB that has a natural for
-each byte takes 1.5 GiB of memory. No record is longer than the 16 MiB that an item of a release may
-have.
+each byte takes 1.5 GiB of memory. A record has no more than 16 MiB.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
