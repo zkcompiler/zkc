@@ -143,7 +143,8 @@ theorem relates_iff (g h u w : Element modulus order) (x : ZMod order) :
 
 /-- **The relation of the text computes the multiple of both pairs.** -/
 theorem computes : Computes (interpretation together) SameLogarithm.linked []
-    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimType) (witness := scalarType)
+    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimType)
+    (witness := scalarType)
     (Multiple (ZMod order) (Element modulus order)) :=
   ⟨⟨rfl, rfl, rfl, rfl, trivial⟩, rfl, fun (g, h, u, w, ()) x => relates_iff together g h u w x⟩
 

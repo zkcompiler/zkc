@@ -11,8 +11,8 @@ public import QuodSchemes.Record.Round
 # The equality of two logarithms, as it is published
 
 The text says the scheme as one record (`Line.scheme`), and the two statements are of the instance
-that the record makes at the library's catalogue (`deployed`), by the theorems of a record over the line
-(`QuodSchemes.OverLine.sound_of_record`, `complete_of_record`). What is written here beside the
+that the record makes at the library's catalogue (`deployed`), by the theorems of a record over the
+line (`QuodSchemes.OverLine.sound_of_record`, `complete_of_record`). What is written here beside the
 author's part (`QuodSchemes.EqualLogarithm.argument`, `completes`) is about the numbers of the
 text: that the unit of the group takes them, that the order is a prime, an element of the group
 that is not its zero, and the two digests.
@@ -140,7 +140,8 @@ theorem honest : Honest Line.scheme [] a.model
         (Line.scheme.capacity []) = some ⟨v, a⟩ →
       [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
       Honest Line.scheme [] a.model (types := QuodLibrary.PrimeGroup.carrier modulus order)
-        (claim := claimType) (witness := scalarType) (Multiple (ZMod order) (Element modulus order)))
+        (claim := claimType) (witness := scalarType)
+        (Multiple (ZMod order) (Element modulus order)))
     (by
       intro together services means samplers
       let : ∀ type, SampleableType (CoinOf (interpretation together) type) := samplers

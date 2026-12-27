@@ -27,8 +27,8 @@ and from it the goal of soundness of the scheme as its own module states it (`so
 record is the one that the scheme proves by hand from its hearing and its decision written out
 (`QuodSchemes.EqualRatioLine.record`, over `hearing_eq`, `accepted_iff` and the meanings of the
 hearer and of the decision). The same part gives the argument for soundness of the record of the
-text (`QuodSchemes.OverLine.Argues.of_round`), at whatever assembly the catalogue means. Completeness
-is not tried here.
+text (`QuodSchemes.OverLine.Argues.of_round`), at whatever assembly the catalogue means.
+Completeness is not tried here.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Round
