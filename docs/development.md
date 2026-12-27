@@ -651,7 +651,7 @@ are not looked up in Lean. It tells each instance that no theorem of soundness i
 
 An **instance** (`tool/src/instance.rs`) is served where the release has all that its digest leads
 to, its language, its format of values, its hashes and the rows of its units are known here, its
-proofs are carried by a line, and its programs may ask nothing but what is answered here. All that
+proofs are carried by a line, and its programs may ask nothing but a hash and a sample. All that
 `erat` asks stands [in a table](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) beside what
 a theorem asks.
 
@@ -710,18 +710,19 @@ and no theorem is about it.
 | that the numbers of the language and of the format of values are those that are known, and that a line carries the proof | the same | nothing |
 | that the uses of units are in the order of their keys, each with a pin, that each kind has a commitment, and that each commitment is to a kind | the same | nothing |
 | that the hash of a use is known and answers every operation of its unit (`Demonstrandum.HashRule.answerAll`) | the same | nothing |
-| that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not (`unit-unknown`), one that is for another part (`kind-commits`), a commitment with an argument more than it takes (`digest-and-more`) or at digests of no bytes (`no-digest`), and one whose pin names another meaning (`tree-meaning`) |
-| that a pin names what the unit declares at its key, its arguments and the number of the coins | that the release has what the pin names, since the programs are run with that | pins for another number of coins (`capacity`), and a unit that declares what another one does (`kind-exchanged`) |
-| that what the units declare is a vocabulary together (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares |
-| that the line carries the verifier, which hashes the purpose that the record names | nothing, which `show` says beside the purpose | a verifier that hashes another purpose or none |
+| that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not, one that is for another part, a commitment with an argument more than it takes or at digests of no bytes, and one whose pin names another meaning |
+| that a pin names what the unit declares at its key, its arguments and the number of the coins | that the release has what the pin names, since the programs are run with that | pins for another number of coins, and a unit that declares what another one does |
+| that what the units declare is a vocabulary together (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares |
+| that the deployment carries the verifier (`Demonstrandum.Catalogue.carries`): that it is what the line makes of some programs, with the purpose, the format and the checks of the commitments that the record names | nothing; `show` says beside the purpose that it is not compared with what the verifier hashes | each other verifier, one that accepts everything among them |
 | that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use | a program with a value of a wrong type |
-| that a program may ask nothing but what the model answers, and nothing of an interaction (`Quod.Datum.Resolved.alone`) | the same, when an instance or a prover is opened | nothing |
+| that a program may ask nothing but what the model answers, and nothing of an interaction (`Quod.Datum.Resolved.alone`) | the same of code that the check takes, when an instance or a prover is opened | nothing |
 | that the verifier takes a tag, a claim and a proof and gives the empty tuple, and that a prover takes a tag, a claim and a witness and gives a proof | the same | nothing |
 | that each run of the verifier ends with an acceptance or a rejection (`Demonstrandum.Model.total`) | nothing; a run that ends otherwise gives no verdict | a verifier that stops at some proof |
 | what a claim says, and how often a false one is accepted at the most | nothing | each instance that no theorem of soundness names |
 
-The names in the last column are those of the records in `erat/cases/deployments.txt` that are
-served and that Lean does not close. `erat` also refuses what a theorem may be about:
+Seven of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
+Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks that no other is.
+`erat` also refuses what a theorem may be about:
 
 | Refused | When |
 |---|---|
@@ -961,8 +962,8 @@ kind of case, with bytes in hexadecimal:
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
-| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these the seven alone that [the table](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) names |
-| `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, and whether it asks nothing of an interaction | that an instance with the program is opened where the last two are so, but for a query of a kind, and nowhere else |
+| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these seven alone, each for [a thing that is not asked](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) |
+| `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
 | `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
@@ -1012,12 +1013,13 @@ those alone. A copy holds the workspace and not the [releases](#releases) beside
 are run on no copy, and nothing checks that they find a mistake of the command.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest of
-the definitions of each module that an answer rests on, without its theorems and comments, and one
-of `lean-toolchain`, since Lean derives the words: the reader and the writer of code, the digest,
-the meaning of code, the units and the fields of the cases, the libraries that the schemes of the
-cases are run in, [the data of each text](language.md#the-data-of-a-text), and each module of the
-tests that the command which writes the files reaches through modules of the tests. It also holds
-the digest that `QuodSchemesTests.Axioms` pins beside the number of the language, which is of every
+the definitions of some modules, without their theorems and comments: the reader and the writer of
+code, the digest, the meaning of code, the units and the fields of the cases, the libraries that the
+schemes of the cases are run in, [the data](language.md#the-data-of-a-text) of the text of each
+scheme, and each module of the tests that the command which writes the files reaches through modules
+of the tests. It holds a digest of `lean-toolchain`, since Lean derives the words, and one of
+`lake-manifest.json`, which has the versions of the libraries from elsewhere. It also holds the
+digest that `QuodSchemesTests.Axioms` pins beside the number of the language, which is of every
 declaration that the verdict of an instance goes through. `just check` and `just test-native` refuse
 a change of one until `just cases` has written the cases again (`scripts/check_native_cases.py`).
 They also refuse a file of cases that is changed, left out or added by hand: the index has a digest
@@ -1025,9 +1027,13 @@ of each file, and nothing writes it but `just cases`, which puts Lean's files in
 that are there.
 
 The units and the libraries stand in lists of the script, and it computes the other modules. It
-refuses a module that the catalogue of the library imports, or that one of the modules which write
-the files takes from a library, where it is in no list. So a unit, or a function whose values a case
-has, is not left out in silence.
+refuses a module of this repository that is in no list and that a catalogue of units imports, that
+of the library or that of the tests of the opened entry, or that a module in the folder of the
+command imports (`schemes/QuodSchemesTests/Support`). So no unit of these catalogues is left out in
+silence, nor a module from which one of that folder takes a function at first hand. The script looks
+no farther: where an answer rests on a definition through a module that is in no list, the index
+does not have it, and a change of it is not told. Whoever moves a definition to such a module puts
+the module in the list.
 
 The programs that are generated of a scheme are input here, as bytes, so no module that generates
 them is in the index. The same check compares the digests of the programs in `tree.txt` with those

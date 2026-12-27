@@ -217,15 +217,22 @@ fn whole() -> Made {
     beside(line(), commitments, vec![kinds("both"), loose("other")])
 }
 
-/// The records that are served here and that Lean does not close. The guide names each in its table
-/// of what a theorem asks of an instance (`docs/development.md`), beside what is not asked here.
+/// The records that are served here and that Lean does not close, each with what is not asked. The
+/// guide has a table of all that a theorem asks of an instance beside what is asked here
+/// (`docs/development.md`).
 const SERVED_AND_NOT_CLOSED: [&str; 7] = [
+    // The pins are those of another number of coins.
     "capacity",
+    // The library has not the unit.
     "unit-unknown",
+    // The unit is for another part of a deployment.
     "kind-commits",
+    // The unit takes no such argument: one more than there are, and digests of no bytes.
     "digest-and-more",
     "no-digest",
+    // The unit has another meaning than the pin names.
     "tree-meaning",
+    // The unit declares what another one does.
     "kind-exchanged",
 ];
 

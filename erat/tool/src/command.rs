@@ -55,12 +55,19 @@ run takes, and how much memory, rests on what the digest leads to. The digests t
 from are those that the release names.",
 ];
 
+/// What `check` says before [`UNASKED`].
+const BEFORE_UNASKED: &str = "\
+not asked here of an instance, which may accept anything where one of these does not hold:";
+
 /// What a theorem asks of an instance and no command does. The guide has it beside all that a
 /// theorem asks (`docs/development.md`).
 const UNASKED: &str = "\
 - that the programs are code which Lean's check takes;
-- that the verifier hashes the purpose of its line;
-- that Lean's library has the units, and that they declare what the release says;
+- that the deployment carries the verifier: that it is what the line makes of some programs, with
+  the purpose, the format and the checks of the commitments that the deployment names;
+- that Lean's library has the units, each for its part, at its arguments and with its meaning, and
+  that they declare what the release says;
+- that what the units declare is one vocabulary, and that Lean's library gives it a model;
 - that each run of the verifier ends with an acceptance or a rejection.";
 
 /// The limit of a run where the command names none: 1 MiB.
@@ -229,6 +236,6 @@ fn check(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     }
     let instances = theorems.iter().map(|theorem| theorem.instance);
     let named = show::named(instances, theorems.iter());
-    let whole = format!("whole\nnot asked here of an instance:\n{UNASKED}\n{named}");
+    let whole = format!("whole\n{BEFORE_UNASKED}\n{UNASKED}\n{named}");
     say(out, whole)
 }

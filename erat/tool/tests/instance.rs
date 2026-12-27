@@ -199,36 +199,53 @@ fn a_verdict_is_that_of_lean() {
     }
 }
 
-/// What nothing answers of what a program may ask, by the name of its interface. Of two programs of
+/// What nothing answers of what a program may ask, by the name of its interface, with what Lean
+/// says of the program: whether the check of code takes it, whether the model of the deployment
+/// answers all that it may ask, and whether none of this is of an interaction. Of two programs of
 /// one shape the one that may ask a sample in the place of a coin is not here.
-const UNANSWERED: [(&str, &str); 21] = [
-    ("send", "send"),
-    ("receive", "receive"),
-    ("coin", "coin"),
-    ("get-coin", "getCoin"),
-    ("send-to", "sendTo"),
-    ("receive-from", "receiveFrom"),
-    ("send-kind", "Send of the kind flag"),
-    ("receive-kind", "Receive of the kind flag"),
-    ("query-kind", "Query of the kind flag"),
-    ("unknown", "unknown"),
-    ("coin-first", "coin"),
-    ("coin-last", "coin"),
-    ("filled-by-coin", "coin"),
-    ("filled-by-more", "coin"),
-    ("second-filled", "coin"),
-    ("other-of-two", "coin"),
-    ("hears-a-send", "send"),
-    ("hears-a-kind", "Send of the kind flag"),
-    ("send-entries", "Send of the kind entries"),
-    ("receive-entries", "Receive of the kind entries"),
-    ("query-entries", "Query of the kind entries"),
+///
+/// The last two are so of two that are refused here. The model answers a query of a kind that a
+/// unit in use declares out of the messages that were sent, and a program that runs alone sends
+/// none (`query-entries`). What a program is to hear and is no send is not among what it may ask as
+/// Lean reads it, and the check does not take the program (`hears-a-receive`).
+const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
+    ("send", "send", [true, true, false]),
+    ("receive", "receive", [true, false, false]),
+    ("coin", "coin", [true, true, false]),
+    ("get-coin", "getCoin", [true, false, false]),
+    ("send-to", "sendTo", [true, false, false]),
+    ("receive-from", "receiveFrom", [true, false, false]),
+    ("send-kind", "Send of the kind flag", [false; 3]),
+    ("receive-kind", "Receive of the kind flag", [false; 3]),
+    ("query-kind", "Query of the kind flag", [false, false, true]),
+    (
+        "query-sample",
+        "Query of the kind sample",
+        [false, false, true],
+    ),
+    ("unknown", "unknown", [false, false, true]),
+    ("samples", "samples", [false, false, true]),
+    ("coin-first", "coin", [true, true, false]),
+    ("coin-last", "coin", [true, true, false]),
+    ("filled-by-coin", "coin", [true, true, false]),
+    ("filled-by-more", "coin", [true, true, false]),
+    ("second-filled", "coin", [true, true, false]),
+    ("other-of-two", "coin", [true, true, false]),
+    ("hears-a-send", "send", [true, false, false]),
+    ("hears-a-kind", "Send of the kind flag", [false; 3]),
+    ("hears-a-receive", "receive", [false, true, true]),
+    (
+        "send-entries",
+        "Send of the kind entries",
+        [true, true, false],
+    ),
+    (
+        "receive-entries",
+        "Receive of the kind entries",
+        [true, false, false],
+    ),
+    ("query-entries", "Query of the kind entries", [true; 3]),
 ];
-
-/// What the model of a deployment answers and nothing here does: a query of a kind that a unit in
-/// use declares. The messages that were sent answer it there, and a program that runs alone sends
-/// none.
-const ANSWERED_BY_MESSAGES: [&str; 2] = ["verifier.query-entries", "prover.query-entries"];
 
 /// A program of the cases at a deployment with these declarations: a verifier as that of an
 /// instance, and a prover beside a verifier that accepts. One that is opened runs to its end.
@@ -259,39 +276,37 @@ fn asked(case: &Asking, at: ClosedDeployment, declared: &str) -> Result<(), Refu
     Ok(())
 }
 
-/// A verifier and a prover are opened where Lean says that the model of the deployment answers all
-/// that they may ask and that none of it is of an interaction, but for a query of a kind. Whether
-/// the check of code takes them is not asked: one that has a parameter which nothing fills is
+/// A verifier and a prover that Lean's check takes are opened where the model of the deployment
+/// answers all that they may ask and none of it is of an interaction, but for a query of a kind.
+/// Whether the check takes them is not asked: one that has a parameter which nothing fills is
 /// opened.
 #[test]
 fn a_program_that_may_ask_what_nothing_answers_is_refused() {
     let (deployments, declared) = (deployments(), file("declarations.txt"));
-    let (mut refused, mut unchecked, mut by_messages) = (0, vec![], vec![]);
+    let (mut refused, mut unchecked) = (0, vec![]);
     for case in interfaces() {
         let at = deployments.iter().find(|one| one.name == case.deployment);
         let at = decode(&at.expect("a deployment").bytes).expect("a record");
+        let leans = [case.checked, case.covered, case.alone];
         match asked(&case, at, &declared) {
             Ok(()) => {
-                assert!(case.covered && case.alone, "{}", case.name);
+                assert_eq!(leans[1..], [true; 2], "{}", case.name);
                 if !case.checked {
                     unchecked.push(case.name);
                 }
             }
             Err(why) => {
                 let (_, interface) = case.name.split_once('.').expect("a name of two parts");
-                let known = UNANSWERED.iter().find(|(name, _)| *name == interface);
-                let (_, asked) = known.unwrap_or_else(|| panic!("{}: {why}", case.name));
+                let known = UNANSWERED.iter().find(|(name, ..)| *name == interface);
+                let (_, asked, says) = known.unwrap_or_else(|| panic!("{}: {why}", case.name));
                 let said = why.to_string().replace('"', "");
                 assert_eq!(said, format!("nothing answers {asked}"), "{}", case.name);
+                assert_eq!(leans, *says, "{}", case.name);
                 refused += 1;
-                if case.covered && case.alone {
-                    by_messages.push(case.name);
-                }
             }
         }
     }
     assert_eq!(refused, 2 * UNANSWERED.len());
-    assert_eq!(by_messages, ANSWERED_BY_MESSAGES);
     assert_eq!(
         unchecked,
         ["verifier.filled-by-none", "prover.filled-by-none"]

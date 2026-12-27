@@ -225,7 +225,7 @@ pub fn deployments() -> Vec<Deployment> {
 }
 
 /// A program of the parameters of a verifier or of a prover, as `interfaces.txt` has it, with what
-/// Lean says of what it may ask. It asks nothing.
+/// Lean says of it. It asks nothing, or a hash alone.
 pub struct Asking {
     /// Its name in the file: what it is, a point, and the name of its interface.
     pub name: String,
@@ -239,6 +239,8 @@ pub struct Asking {
     pub covered: bool,
     /// Whether none of them is of an interaction.
     pub alone: bool,
+    /// Whether the deployment carries it as its verifier.
+    pub carried: bool,
 }
 
 /// The programs that may ask one thing or another.
@@ -250,15 +252,20 @@ pub fn interfaces() -> Vec<Asking> {
         "checked",
         "covered",
         "alone",
+        "carried",
     ];
     let truth = |text: String| text.parse().expect("a Boolean");
-    let asking = |[name, deployment, bytes, checked, covered, alone]: [String; 6]| Asking {
-        name,
-        deployment,
-        bytes: unhex(&bytes),
-        checked: truth(checked),
-        covered: truth(covered),
-        alone: truth(alone),
+    let asking = |of: [String; 7]| {
+        let [name, deployment, bytes, checked, covered, alone, carried] = of;
+        Asking {
+            name,
+            deployment,
+            bytes: unhex(&bytes),
+            checked: truth(checked),
+            covered: truth(covered),
+            alone: truth(alone),
+            carried: truth(carried),
+        }
     };
     let cases = cases("interfaces.txt", names);
     cases.into_iter().map(asking).collect()

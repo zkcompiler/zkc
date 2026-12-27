@@ -5,21 +5,24 @@ The files in `erat/cases` say what Lean's reader and writer of code do and how c
 meaning, and the tests in `erat/` compare the native ones with them. They are right for the
 definitions that wrote them. This check finds a definition that changed after them, with no
 build: the index of the cases, `erat/cases/sources.txt`, holds the SHA-256 of the definitions of
-each module that an answer rests on, of the version of Lean and of each file of cases, and the
-check computes them again.
+each module that it is of, of the versions of Lean and of the libraries from elsewhere, and of each
+file of cases, and the check computes them again.
 
 The modules are those that the reader of code in hand, the digests, the closing of a deployment and
 the meaning of code reach through their imports; the modules that say what a hash is asked and
 answers; those that say what a use of a unit is, which units the library has, what a unit of the
 cases declares there and what its functions compute; those that say in which library a scheme is
-run, which gives the meaning of code its formats and its ranks; the data of each text, with the code
-that its author writes and what the author chooses of a deployment; and each module of the tests
-that the command which writes the files reaches through modules of the tests. The units and the
-libraries are listed here by name, and the check asks that a module that the catalogue of the
-library imports, or that a module which writes the files takes from a library, is among the modules
-or has its definitions under the digest of the language. So no unit of the library is left out, and
-nothing that a case takes from a library in one step. The version of Lean counts, since Lean derives
-the text of a tree from the definitions.
+run, which gives the meaning of code its formats and its ranks; the data of the text of each scheme,
+with the code that its author writes and what the author chooses of a deployment; and each module of
+the tests that the command which writes the files reaches through modules of the tests. The version
+of Lean counts, since Lean derives the text of a tree from the definitions, and so do those of the
+libraries from elsewhere, whose functions some definitions here take.
+
+The units and the libraries are listed here by name. The check asks that each module of this
+repository that a catalogue of units imports, or that a module in the folder of the command imports,
+is among the modules or has its definitions under the digest of the language. So no unit is left
+out, and nothing that a module of that folder takes at first hand. It looks no farther: what an
+answer rests on through a module that is not listed is not seen here.
 
 The generated programs of a scheme are among the cases as bytes that are read and run: what Lean
 says of them does not rest on how they are made, so no module that generates them is here. The
@@ -73,8 +76,9 @@ INDEX = CASES / "sources.txt"
 ANSWERS = ("Quod.Codec.Instance", "Demonstrandum.Semantics.Spec.Eval")
 # What a hash is asked and answers, alone.
 HASHES = ("Demonstrandum.Statement.Rule", "Demonstrandum.Statement.Rule.Answer")
-# The units of the library.
+# The units of the library, and these with that of the kind of the opened entry.
 CATALOGUE = "QuodLibrary.Catalogue"
+CATALOGUE_OF_TESTS = "QuodSchemesTests.OpenedEntry.Catalogue"
 # What a use of a unit is, what the units of the library declare and compute, and the primes at
 # which the cases take the unit of the integers, alone.
 UNITS = (
@@ -100,8 +104,9 @@ COMMAND = "QuodSchemesTests.Support.WriteNativeCases"
 RECORDED = {
     "Demonstrandum.Statement.Published", "Demonstrandum.Statement.Published.Verdict",
     "Quod.Datum.Check.Code"}
-# The version of Lean, which derives the words of a tree from the definitions.
-TOOLCHAIN = ROOT / "lean-toolchain"
+# The version of Lean, which derives the words of a tree from the definitions, and those of the
+# libraries that this repository takes from elsewhere.
+VERSIONS = (ROOT / "lean-toolchain", ROOT / "lake-manifest.json")
 # The audit that pins the digest of the language, and what the index calls that digest.
 AUDIT = TESTS / "Axioms.lean"
 LANGUAGE = "language"
@@ -237,7 +242,7 @@ def index(language: str, read: Callable[[Path], bytes] = Path.read_bytes) -> dic
         assert path is not None
         text = "\n".join(definitions(read(path).decode("utf-8")))
         digests[path.relative_to(ROOT).as_posix()] = sha256(text.encode()).hexdigest()
-    for path in (TOOLCHAIN, *files()):
+    for path in (*VERSIONS, *files()):
         digests[path.relative_to(ROOT).as_posix()] = sha256(read(path)).hexdigest()
     return digests
 
@@ -368,12 +373,14 @@ OWN_IMPORTS: tuple[tuple[tuple[str, ...], set[str], list[str]], ...] = (
 
 
 # A file of cases, and files that it is written from, one for each way in which the index has them:
-# the data of a text, a module of the tests, a unit, a library, and what the reader of code reaches.
-# Where one of them is not as it was when the cases were written, it is told, and no other.
+# the data of a text, a module of the tests, a unit, a library, what the reader of code reaches, and
+# the versions. Where one of them is not as it was when the cases were written, it is told, and no
+# other.
 OWN_STALE = (
     "erat/cases/read.txt", "schemes/QuodSchemes/RepeatedRound/Datum.lean",
     "schemes/QuodSchemesTests/Support/ReaderCases.lean", "library/QuodLibrary/HashTree/Datum.lean",
-    "schemes/QuodSchemes/OpenedEntry/Spec.lean", "quod/Quod/Codec/Resolved.lean")
+    "schemes/QuodSchemes/OpenedEntry/Spec.lean", "quod/Quod/Codec/Resolved.lean",
+    "lean-toolchain", "lake-manifest.json")
 
 
 # An audit, and the digests of the language that it pins.
@@ -418,11 +425,10 @@ def main() -> int:
         print("\n".join(failures), file=sys.stderr)
         return 1
     writers = reached((COMMAND,), (COMMAND.rpartition(".")[0] + ".",))
-    sources = map(source_of, (CATALOGUE, *writers))
+    sources = map(source_of, (CATALOGUE, CATALOGUE_OF_TESTS, *writers))
     if others := left_out(sources, {*modules(), *RECORDED}):
-        print("error: in no list of scripts/check_native_cases.py, and imported by the catalogue "
-              f"of the library or by a module that writes the cases: {', '.join(others)}",
-              file=sys.stderr)
+        print("error: in no list of scripts/check_native_cases.py, and imported by a catalogue of "
+              f"units or by a module that writes the cases: {', '.join(others)}", file=sys.stderr)
         return 1
     pinned_languages = languages(AUDIT.read_text(encoding="utf-8"))
     if len(pinned_languages) != 1:

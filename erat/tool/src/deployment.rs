@@ -183,14 +183,16 @@ impl Deployment {
     }
 
     /// That a program may ask nothing but what is answered here: an operation that a unit in use
-    /// declares, by its hash, and a sample, by the random bytes of a prover. What a program may ask
-    /// is what its interface names, with what fills each parameter that its interface has. One that
-    /// the program is to hear is filled by sends alone, and nothing here answers what hears them.
+    /// declares, by its hash, and a sample, by the random bytes of a prover. A verifier that may
+    /// draw a sample is refused when it draws one. What a program may ask is what its interface
+    /// names, with what fills each parameter that its interface has.
     ///
     /// Lean asks of a program that its model answers what it may ask
     /// (`Demonstrandum.Execution.covers`), and that none of this is of an interaction
-    /// (`Quod.Datum.Resolved.alone`). A program that asks what its interface does not say is no
-    /// checked code, and is refused when it asks.
+    /// (`Quod.Datum.Resolved.alone`). Of code that its check takes this is the same, but for a
+    /// query of a kind: the model answers it out of the messages that were sent, and nothing here
+    /// does. Of other code it leaves out what the program is to hear and is no send. A program that
+    /// asks what its interface does not say is no checked code, and is refused when it asks.
     pub fn answers(&self, code: &Resolved) -> Result<(), Refused> {
         let interface = &code.code.signature.interface;
         let filled = interface.parameters.iter().filter_map(|one| {
