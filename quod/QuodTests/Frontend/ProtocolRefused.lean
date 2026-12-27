@@ -586,10 +586,17 @@ example : accepted (characters% "protocol t<n: nat> roles(S, P, public V)(x: ind
     a <- send x from P to all
     b <- send x from P privately to S") := by kernel_rfl
 
--- An oracle message has the type that its kind says.
+-- An oracle message has the type that its kind says, and the kind takes types of its classes.
 example : refused .type .gives
     (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
     a <- send ¶[x] to V as oracle codeword<2, field>") := by kernel_rfl
+
+example : refused .type (.ofClass .data)
+    (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
+    a <- send [x, x] to V as oracle codeword<2, ¶Oracle<codeword<2, field>>>") := by kernel_rfl
+
+example : accepted (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
+    a <- send [x, x] to V as oracle codeword<2, field>") := by kernel_rfl
 
 /-! ## The check of the datum
 

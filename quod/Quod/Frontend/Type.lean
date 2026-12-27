@@ -174,20 +174,15 @@ def Environment.scope (environment : Environment) (name : Name) (naturals : List
   | some natural => refuse natural.position (rule natural.key)
   | none => .ok { Scope.of naturals with taken }
 
-/-- Refuse a type that is not of the class that is asked where it stands. A text has no type
+/-- Refuse the first of some types that a declaration with this signature does not take: each is of
+the class that the signature asks in its place, and is refused at its position. A text has no type
 parameter, so this is what the datum's check asks of a type there. -/
-def Environment.isOf (environment : Environment) (asked : TypeClass) (position : Position)
-    (type : Ty) : Except Refusal Unit :=
-  if asked.admitsWritten environment.vocabulary.coinType (fun _ => none) type then .ok ()
-  else refuse position (.ofClass asked)
-
-/-- Refuse the first of some types that is not of the class that is asked in its place. -/
-def Environment.areOf (environment : Environment) :
-    List TypeClass → List Exp → List Ty → Except Refusal Unit
-  | asked :: classes, written :: rest, type :: types => do
-    environment.isOf asked written.position type
-    areOf environment classes rest types
-  | _, _, _ => .ok ()
+def Environment.takes (environment : Environment) (signature : StaticSignature)
+    (positions : List Position) (types : List Ty) : Except Refusal Unit :=
+  match (signature.families.zip (positions.zip types)).find? fun (family, _, type) =>
+      !family.bound.admitsWritten environment.vocabulary.coinType (fun _ => none) type with
+  | some (family, position, _) => refuse position (.ofClass family.bound)
+  | none => .ok ()
 
 mutual
 
@@ -212,7 +207,8 @@ def typeOf (environment : Environment) : (scope : Scope) → Exp → Except Refu
         if statics.length ≠ count then refuse kind.position (.statics count)
         let sizes ← sizesOf scope (statics.take naturals)
         let types ← typesFrom environment scope naturals statics
-        environment.areOf declaration.statics.types (statics.drop naturals) types
+        environment.takes declaration.statics.signature
+          ((statics.drop naturals).map (·.position)) types
         return .handle kind.key sizes types
     else named scope name [.use kind statics none]
   | scope, .use name statics none => named scope name statics
@@ -264,7 +260,7 @@ def staticsOf (environment : Environment) (scope : Scope) (position : Position)
   if statics.length ≠ count then refuse position (.statics count)
   let sizes ← sizesOf scope (statics.take signature.naturals)
   let types ← typesFrom environment scope signature.naturals statics
-  environment.areOf (signature.families.map (·.bound)) (statics.drop signature.naturals) types
+  environment.takes signature ((statics.drop signature.naturals).map (·.position)) types
   return ⟨sizes, (types.zip signature.families).map fun (type, family) =>
     type.lift family.arity 0⟩
 

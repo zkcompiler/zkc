@@ -197,11 +197,16 @@ example : ({ whole with kinds := [{ entries with statics := ⟨1, []⟩ }] } : V
 example : refused .name (.unknown .type) (characters% "kind rows = sequence::item<4, ¶Row>
 type Row = [field; 2]") := by kernel_rfl
 
--- What a reader takes a type for says of which class the type is, here one with a value.
+-- The declaration of a reader says of which class its type is, here one that shows by its form that
+-- it has a value.
 example : refused .type (.ofClass .any)
     (characters% "kind rows<n: nat> = sequence::item<4, ¶index<n>>") := by kernel_rfl
 
--- The type of an answer has a value whatever the static naturals are.
+example : valueOf (·.kinds.map (·.answer)) (after (characters% "
+kind rows<n: nat> = sequence::item<4, index<n + 1>>")) =
+    some [.bounded ((Size.parameter 0).add (.literal 1))] := by kernel_rfl
+
+-- The type of an answer shows by its form that it has a value.
 example : refused .type .emptyAnswer
     (characters% "kind pairs<n: nat, m: nat> = ¶bounded::pair<n, m>") := by kernel_rfl
 

@@ -29,9 +29,11 @@ open Quod.Datum
 def Site.compute (site : Site) (position : Position) (type : Ty) (value : Expression) : Elab Nat :=
   site.make position (.compute type value)
 
-/-- Refuse what has a type that is not of the class that is asked where it stands. -/
-def Site.isOf (site : Site) (asked : TypeClass) (position : Position) (type : Ty) : Elab Unit :=
-  static fun _ => site.environment.isOf asked position type
+/-- Refuse a type that a declaration with this signature does not take as its one type. The
+position is that of what has the type. -/
+def Site.takes (site : Site) (signature : StaticSignature) (position : Position) (type : Ty) :
+    Elab Unit :=
+  static fun _ => site.environment.takes signature [position] [type]
 
 /-- The empty tuple. -/
 def Site.unit (site : Site) (position : Position) : Elab Nat :=
@@ -133,7 +135,7 @@ def Site.item (site : Site) (place : Position) (level : Nat) (index : Exp) : Ela
     let some after := settle (← get).scope.rounds length (position.add (.literal 1))
       | reject index.position .below
     if (position.add after).add (.literal 1) ≠ length then reject index.position .below
-    site.isOf .any place item
+    site.takes Core.sequenceGet.statics place item
     site.compute place (item.atRound position after)
       (.function Core.sequenceGet.key ⟨[position, after], [item]⟩ [← placeOf level])
   | _ => reject place .sequence
@@ -209,7 +211,7 @@ def Site.value (site : Site) : Exp → Elab Nat
       let second ← site.value right
       let type ← typeAt first
       if (← typeAt second) ≠ type then reject right.position .alike
-      site.isOf .data place type
+      site.takes Core.dataEq.statics place type
       site.compute place .bool
         (.function Core.dataEq.key ⟨[], [type]⟩ [← placeOf first, ← placeOf second])
     | _ =>
@@ -219,6 +221,8 @@ def Site.value (site : Site) : Exp → Elab Nat
       match site.environment.meanings.find? fun meaning =>
         meaning.operator = operator && (meaning.left, meaning.right) = types with
       | some meaning =>
+        let function := site.environment.vocabulary.functionInScope? meaning.function
+        if function.any (·.statementOnly) then reject place .statementsAlone
         site.compute place meaning.result
           (.function meaning.function ⟨[], []⟩ [← placeOf first, ← placeOf second])
       | none => reject place .operator

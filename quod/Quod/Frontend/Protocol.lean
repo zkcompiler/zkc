@@ -127,7 +127,7 @@ def Site.send (site : Site) (frame : Frame) (value : Exp)
     let receiver ← frame.toOne role receivers
     if let some kind := oracle then reject kind.position .privateOracle
     let level ← (site.of (some role)).value value
-    site.isOf .data value.position (← typeAt level)
+    site.takes Core.sendTo.statics.signature value.position (← typeAt level)
     modify fun state => { state with tells := joined state.tells [(role, receiver)] }
     site.step frame value.position (.sendTo role receiver (← typeAt level) (← placeOf level))
   else
@@ -135,7 +135,7 @@ def Site.send (site : Site) (frame : Frame) (value : Exp)
     let level ← (site.of (some role)).value value
     let made ← match oracle with
       | none =>
-        site.isOf .data value.position (← typeAt level)
+        site.takes Core.send.statics.signature value.position (← typeAt level)
         speaks role [Core.send.key]
         site.step frame value.position (.send role (← typeAt level) (← placeOf level))
       | some kind =>
@@ -146,10 +146,10 @@ def Site.send (site : Site) (frame : Frame) (value : Exp)
     hear made
     return made
 
-/-- The type of a coin or of a sample: its values can be drawn. -/
-def Site.drawn (site : Site) (written : Exp) : Elab Ty := do
+/-- The type of what an operation draws: a coin or a sample. -/
+def Site.drawn (site : Site) (operation : OperationDecl) (written : Exp) : Elab Ty := do
   let type ← static (typeOf site.environment · written)
-  site.isOf .coin written.position type
+  site.takes operation.statics.signature written.position type
   return type
 
 /-- A coin: the level of what it binds. -/
@@ -158,7 +158,7 @@ def Site.draw (site : Site) (frame : Frame) (type : Exp) (sender : Name) (receiv
   let role ← frame.role sender
   if !frame.verifies role then reject sender.position .drawer
   frame.toOthers role receivers
-  let drawn ← site.drawn type
+  let drawn ← site.drawn Core.coin type
   speaks role [Core.coin.key]
   let made ← site.step frame type.position (.coin role drawn)
   hear made
@@ -486,7 +486,7 @@ def Site.act (site : Site) (frame : Frame) (block : Option Nat) : Stmt → Elab 
     (site.of block).update name value
   | .sample name held type => do
     let site ← site.acting frame block name.position held
-    let drawn ← site.drawn type
+    let drawn ← site.drawn Core.sample type
     let level ← site.make type.position (.op drawn Core.sample.key ⟨[], [drawn]⟩ [])
     give (.whole name) { level, role := site.role } false
   | .ask pattern held operation statics arguments => do

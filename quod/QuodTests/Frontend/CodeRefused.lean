@@ -27,7 +27,7 @@ def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
   refusedIn (elaborate vocabulary) stage rule marked
 
 /-- Whether a module with these lines is accepted. -/
-def accepted (lines : List Nat) : Bool :=
+def accepted (lines : List Nat) (vocabulary : Vocabulary := vocabulary) : Bool :=
   (valueOf (fun _ => ()) (elaborate vocabulary ((characters% "module m\n") ++ lines))).isSome
 
 /-! ## Names -/
@@ -472,9 +472,9 @@ example : refusedIn (elaborate { vocabulary with operations :=
 
 /-! ## Types of a class
 
-A declaration that takes a type says of which class the type is: that it has a value whatever the
-static naturals are, that it is data, or that its values can be drawn. The type is refused where it
-stands, and where the text writes none, the index or the operator that asks for it. -/
+A declaration that takes a type says of which class the type is: that it shows by its form that it
+has a value, that it is data, or that its values can be drawn. The type is refused where it stands,
+and where the text writes none, the index or the operator that asks for it. -/
 
 example : refused .type (.ofClass .any)
     (characters% "def f<n: nat>(xs: [index<n>; 4], i: index<4>) -> index<n>:
@@ -492,9 +492,24 @@ example : refused .type (.ofClass .data)
     (characters% "def f(x: Oracle<codeword<2, field>>, y: Oracle<codeword<2, field>>) -> bool:
     return x ¶== y") := by kernel_rfl
 
+-- The form of the type decides: this one has a value at every natural, the empty sequence at zero.
+example : refused .type (.ofClass .data)
+    (characters% "def f<n: nat>(x: [index<n>; n], y: [index<n>; n]) -> bool:
+    return x ¶== y") := by kernel_rfl
+
 example : refused .type (.ofClass .data)
     (characters% "def f(w: Oracle<codeword<2, field>>) -> field:
     y <- ask hash<¶Oracle<codeword<2, field>>>(w)
+    return y") := by kernel_rfl
+
+example : refused .type (.ofClass .data)
+    (characters% "def f(w: Oracle<codeword<2, field>>, i: index<2>) -> field:
+    y <- ask codeword::query<2, ¶Oracle<codeword<2, field>>>(w, i)
+    return y") := by kernel_rfl
+
+example : accepted (characters% "def f(w: Oracle<codeword<2, field>>, i: index<2>) -> field:
+    x <- ask codeword::query<2, field>(w, i)
+    y <- ask hash<field>(x)
     return y") := by kernel_rfl
 
 -- The items of the messages of this kind are data, wherever the kind stands.
@@ -505,10 +520,34 @@ example : refused .type (.ofClass .data)
 example : refused .type (.ofClass .data)
     (characters% "type T = Oracle<codeword<2, ¶Oracle<codeword<2, field>>>>") := by kernel_rfl
 
+example : accepted (characters% "type T = Oracle<codeword<2, [field; 2]>>
+def f(w: Oracle<codeword<2, [field; 2]>>) -> field = given") := by kernel_rfl
+
 example : refused .type (.ofClass .coin)
     (characters% "def f(x: bytes) -> bool:
     y = coin::decode<¶nat>(x)
     return true") := by kernel_rfl
+
+example : accepted (characters% "def f(x: bytes) -> bool:
+    y = coin::decode<field>(x)
+    return true") := by kernel_rfl
+
+/-- The vocabulary with a function of two types, the first of data and the second of a coin. -/
+def paired : Vocabulary :=
+  { vocabulary with functions := vocabulary.functions ++ [⟨key% "sequence.pairing",
+      ⟨0, [⟨0, .data⟩, ⟨0, .coin⟩]⟩, [.parameter 0 [], .parameter 1 []], .bool, false, false⟩] }
+
+-- Each type is asked for the class of its own place.
+example : refusedIn (elaborate paired) .type (.ofClass .data)
+    (characters% "def f(w: Oracle<codeword<2, field>>, x: field) -> bool:
+    return sequence::pairing<¶Oracle<codeword<2, field>>, field>(w, x)") := by kernel_rfl
+
+example : refusedIn (elaborate paired) .type (.ofClass .coin)
+    (characters% "def f(x: nat, y: nat) -> bool:
+    return sequence::pairing<nat, ¶nat>(x, y)") := by kernel_rfl
+
+example : accepted (characters% "def f(x: nat, y: field) -> bool:
+    return sequence::pairing<nat, field>(x, y)") paired := by kernel_rfl
 
 -- With one more value the type is never empty. A loop gives the items of a sequence to its rounds,
 -- and there the type of an item is not asked for a value.

@@ -217,12 +217,12 @@ naturals, a question is a position among them, `index<4>`, and an answer is a na
 
 The reader is a function of the language or of a unit in use, with its static arguments, and no definition of the text,
 whose code no vocabulary holds. It has a value at each question, so a function that may decline is refused, and it is
-no function that statements alone have. A message, a question and an answer are data, and none of them holds an oracle
-message. The type of an answer shows by its form that it has a value whatever the static naturals of the kind are:
-`index<n + 1>` does, and `index<n>`, which is empty at zero, does not. Each static natural of the kind makes a
-difference to an argument of the reader, so `n` cannot stand in `k + 0 * n` alone; this is asked of a line, and the
-check of a vocabulary does not ask it of a kind that is written in Lean. A line that breaks one of these rules is
-refused at the reader or at the natural, and a static argument of the reader is refused where it stands.
+no function that statements alone have. A message, a question and an answer hold no oracle message. The type of an
+answer shows by its form that it has a value whatever the static naturals of the kind are: `index<n + 1>` does, and
+`index<n>`, which is empty at zero, does not. Each static natural of the kind makes a difference to an argument of the
+reader, so `n` cannot stand in `k + 0 * n` alone; this is asked of a line, and the check of a vocabulary does not ask
+it of a kind that is written in Lean. A line that breaks one of these rules is refused at the reader or at the natural.
+A type of [another class](#sizes-and-types) than the reader takes is refused where it stands.
 
 The lines stand after those with `use` and before every other declaration, so all declarations of a text have one
 vocabulary. A line does not have the types that the text names, and writes them out. A kind has its name like any other
@@ -263,8 +263,9 @@ the file names. Each static natural of a named type makes a difference to it.
 A function, an operation or a kind of oracle message that takes a type says of which class the type is
 ([`TypeClass`](../quod/Quod/Datum/Vocabulary.lean)):
 
-- Any type that it takes has a value whatever the static naturals are: `index<n + 1>` does, and `index<n>`, which is
-  empty at zero, does not. So `xs[0]` is refused where the items of `xs` are of the type `index<n>`.
+- Any type that it takes shows by its form that it has a value whatever the static naturals are: `index<n + 1>` does,
+  and `index<n>`, which is empty at zero, does not. So `xs[0]` is refused where the items of `xs` are of the type
+  `index<n>`. The form decides: `[index<n>; n]` is refused too, which has a value at every `n`.
 - *Data* holds no oracle message besides. What is sent as it is or in private is data, and so is what `==` compares.
 - The values of a type of *coins* can be drawn: `bool`, `index<e>` where `e` is never zero, a type that its unit
   declares so, and tuples and sequences of these. `draw`, `sample` and `size` take such a type.

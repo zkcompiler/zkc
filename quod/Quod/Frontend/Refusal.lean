@@ -154,7 +154,8 @@ inductive Rule where
   /-- An index that is not known to be below the length. -/
   | below
   | type
-  /-- A type of this class stands here, or a value of one. -/
+  /-- What stands here is of this class by its form: a type that a declaration takes, or the type
+  of a value, of the items of a sequence or of what is compared. -/
   | ofClass (asked : TypeClass)
   /-- The number of static arguments that stand here. -/
   | statics (count : Nat)
@@ -172,7 +173,7 @@ inductive Rule where
   /-- A function whose value a text takes, in code or as the answer of a kind, is one that a program
   can compute, and this one is for statements alone. -/
   | statementsAlone
-  /-- What a kind sends, is asked at and answers is data, with no oracle message in it. -/
+  /-- What a kind sends, is asked at and answers holds no oracle message. -/
   | oracleInside
   /-- The type of an answer shows by its form that it has a value. -/
   | emptyAnswer
@@ -192,8 +193,8 @@ inductive Rule where
   /-- The index of an item is made of static naturals. -/
   | staticIndex
   /-- A value has another type than what is to be given where it stands: than the head of a
-  definition or of a protocol says, than `bool` in a relation, or than a value beside the text is
-  asked at. -/
+  definition or of a protocol says, than a message of its kind has, than `bool` in a relation, or
+  than a value beside the text is asked at. -/
   | gives
   /-- A statement of a protocol in a definition. -/
   | ofProtocol
@@ -464,13 +465,13 @@ def Rule.message : Rule → String
   | .base => "a power in a size has the base 2"
   | .below => "the index is not known to be below the length"
   | .type => "a type is expected"
-  | .ofClass .any => "a type is expected here that has a value whatever the static naturals " ++
-      "are: `index<n + 1>` does, and `index<n>` does not"
-  | .ofClass .data => "data is expected here, of a type without `Oracle` that has a value " ++
-      "whatever the static naturals are: `index<n + 1>` does, and `index<n>` does not"
-  | .ofClass .coin => "a type is expected here whose values can be drawn: `bool`, `index<n>` " ++
-      "where `n` is not zero whatever its naturals are, a type that a unit declares so, and " ++
-      "tuples and sequences of these"
+  | .ofClass .any => "the type here, which at an index is that of the items, does not show by " ++
+      "its form that it has a value: `index<n + 1>` does, and `index<n>` does not"
+  | .ofClass .data => "data is expected here: it holds no oracle message, and its type shows by " ++
+      "its form that it has a value, as `index<n + 1>` does and `index<n>` does not"
+  | .ofClass .coin => "a type is expected here that shows by its form that its values can be " ++
+      "drawn: `bool`, `index<n>` where `n` is not zero whatever its naturals are, a type that a " ++
+      "unit declares so, and tuples and sequences of these"
   | .statics count => s!"static arguments are expected, {count} of them"
   | .arguments count => s!"arguments are expected, {count} of them"
   | .argument => "the parameter has another type than this argument"
