@@ -85,12 +85,12 @@ theorem programs : scheme.GeneratedProver vocabulary overLine verifierCode prove
     ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
   (CheckedScheme.GeneratedVerifier.of_types rfl
     ((generated_committedVerifier scheme (uses := committingUses runs uses) rfl rfl
-      (stagePrograms.scheme_decision rfl) (List.forall_mem_map.mpr serves)
+      (stagePrograms.scheme_decision rfl) (List.cons_ne_nil _ _) (List.forall_mem_map.mpr serves)
       (stagePrograms.scheme_hearer rfl)).trans
         (by rw [checkedUses_committingUses]; exact verifierCode_inHand))
     rfl rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl).prover
     ((generated_committedProver scheme (uses := committingUses runs uses) rfl rfl
-      (stagePrograms.scheme_decision rfl) (List.forall_mem_map.mpr serves)
+      (stagePrograms.scheme_decision rfl) (List.cons_ne_nil _ _) (List.forall_mem_map.mpr serves)
       (List.forall_mem_map.mpr fits) (stagePrograms.scheme_speaker rfl)).trans proverCode_inHand)
     rfl rfl rfl rfl
 

@@ -6,8 +6,8 @@ import Demonstrandum.Publication.Verdict
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.RestsOn
 import QuodLibrary.Provers
-import QuodLibrary.Transport.Chosen
 import QuodLibrary.Transport.Installed
+import QuodSchemes.OpenedEntry.Instance
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Soundness
@@ -65,9 +65,6 @@ namespace QuodSchemesTests.OpenedEntry.Instance
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
 open QuodLibrary (catalogue provers)
 
-/-- What the deployment places: the transport and the tree. -/
-def units : List PlacedUnit := (choices.all.mapM (catalogue.place 3)).get (by decide +kernel)
-
 theorem together : PlacedUnit.Together choices.kinds units := .of_found (by decide +kernel)
 
 /-- What the catalogue means by the deployment: the library of its units, with the draws and the
@@ -82,31 +79,6 @@ theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, meaning⟩ :=
 
 /-- **Its model is the one that the scheme is stated at.** -/
 theorem model_eq : meaning.model = assembly.model := rfl
-
-/-- The scheme's vocabulary is what the two units declare together. -/
-theorem vocabulary_placed : PlacedUnit.vocabulary choices.kinds units = vocabulary := by
-  decide +kernel
-
-/-- The tree that the deployment names gives the scheme's one use, with what a prover runs of it. -/
-theorem used : catalogue.committingUses provers vocabulary choices 3 =
-    some (committingUses runs uses) := rfl
-
-/-- What the catalogue makes of the choices is the deployment over the line with that use, however
-many values a primitive type has. -/
-theorem deployment_chosen (sizes : Key → Option Nat) :
-    catalogue.deployment provers choices 3 sizes =
-      QuodLibrary.Transport.committedDeployment vocabulary (committingUses runs uses) purpose 0 slot
-        3 sizes := by
-  have used := used
-  rw [← vocabulary_placed] at used ⊢
-  exact QuodLibrary.Transport.deployment_of_commitments (catalogue := catalogue)
-    (provers := provers) rfl rfl (transport := lineUse) rfl rfl rfl (Option.some_get _).symm used
-    (by simp [committingUses, uses]) sizes
-
-/-- **The deployment that the goals are stated at is the one that the text chooses**: what the
-library's catalogue makes of the choices at blocks of three coins. -/
-theorem overLine_chosen : catalogue.deployment provers choices 3
-    library.interpretation.ranks.sizes = overLine := deployment_chosen _
 
 /-! ## Closing -/
 
@@ -175,6 +147,17 @@ theorem unnamed_means :
     (catalogue.assembly unnamed 3).isSome = true ∧ closable unnamed = false := by decide +kernel
 
 /-! ## The instance -/
+
+-- The goals of the scheme are stated at what the catalogue makes of the choices of the text, at
+-- blocks of three coins. With a tree of other digests, and at another purpose, it makes another
+-- verifier of the scheme.
+example : catalogue.deployment provers choices 3 library.interpretation.ranks.sizes = overLine :=
+  overLine_chosen
+example : [choices, beside [{ treeUse with arguments := [16] }],
+    { choices with carrier := .line [4] lineUse }].map (fun choices =>
+      (scheme.verifier vocabulary (catalogue.deployment provers choices 3
+        library.interpretation.ranks.sizes)).map (· == Programs.verifier)) =
+    [some true, some false, some false] := by decide +kernel
 
 /-- The opened entry deployed: it has no naturals. -/
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩

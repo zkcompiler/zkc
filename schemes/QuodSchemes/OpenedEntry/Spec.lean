@@ -50,8 +50,9 @@ What the text chooses of the deployment is `choices`: the line at a purpose, in 
 slot, and the tree at the size of a digest as the commitment to the kind of the entries (`chosen`).
 The goals are stated at the deployment over the line at that purpose, in that format and at that
 slot, with the tree at that size for the kind (`uses`, `runs`), and with blocks of three coins
-(`overLine`): what the library's catalogue makes of the choices. The tree is used under the key of
-the kind that it serves, so its hash, its digests and the class of its queries have that key.
+(`overLine`): what the library's catalogue makes of the choices
+(`QuodSchemes.OpenedEntry.overLine_chosen`, in `Instance`). The tree is used under the key of the
+kind that it serves, so its hash, its digests and the class of its queries have that key.
 -/
 
 namespace QuodSchemes.OpenedEntry

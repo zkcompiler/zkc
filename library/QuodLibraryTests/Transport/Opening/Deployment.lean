@@ -25,11 +25,11 @@ the tree a wrapper declares the hash of the line and the two of the tree, and at
 clear the hash of the line alone; the operations that the sender leaves to its caller are declared
 with these.
 
-**Refused.** The deployment makes no program where the stage has a context, where the vocabulary
-does not declare the kind of a use as the use has it, and at the code that takes a key, since a
-deployment names no part of the claim (`plainSetups`). It makes a verifier and no prover where what
-a prover runs of a use does not go with the code of the use. Where a kind of the stage has no use
-and another has one, what it makes is no checked code.
+**Refused.** The deployment makes no program where the stage has a context, at no use, where the
+vocabulary does not declare the kind of a use as the use has it, and at the code that takes a key,
+since a deployment names no part of the claim (`plainSetups`). It makes a verifier and no prover
+where what a prover runs of a use does not go with the code of the use. Where a kind of the stage
+has no use and another has one, what it makes is no checked code.
 
 What it says of itself is said here too: that it commits to the kinds of its uses, and that a coin
 is drawn as the line draws it.
@@ -157,11 +157,12 @@ def elsewhere : List CommittingUse :=
 def misfit : List CommittingUse :=
   Run.committed.map fun use => { use with kind := { use.kind with payload := .nat } }
 
--- No program: a stage with a context; a use of a kind that the vocabulary does not declare, or
--- declares at another payload; a use whose setup is a key, though its code serves the kind.
-example : [verifier tree [.nat], prover tree [.nat], verifier (over elsewhere),
-    prover (over elsewhere), verifier (over misfit), prover (over misfit), verifier keyed,
-    prover keyed].map Option.isSome = List.replicate 8 false := by decide +kernel
+-- No program: a stage with a context; no use; a use of a kind that the vocabulary does not declare,
+-- or declares at another payload; a use whose setup is a key, though its code serves the kind.
+example : [verifier tree [.nat], prover tree [.nat], verifier (over []), prover (over []),
+    verifier (over elsewhere), prover (over elsewhere), verifier (over misfit),
+    prover (over misfit), verifier keyed, prover keyed].map Option.isSome =
+      List.replicate 10 false := by decide +kernel
 example : keyedCommitted.all (fun use => use.code.serves (jointAt 3) use.kind) = true := by
   decide +kernel
 -- A verifier and no prover: what a prover runs of the payload in the clear, beside the code of the
