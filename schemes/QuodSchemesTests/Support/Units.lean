@@ -5,6 +5,7 @@ public import QuodLibrary.Catalogue.Datum
 public import QuodLibrary.Group.Datum
 public import QuodLibrary.Hash.Datum
 public import QuodLibrary.MessageHash.Datum
+public import QuodLibrary.PrimeGroup.Datum
 public import QuodSchemes.OpenedEntry.Spec.Units
 public import QuodTests.Support.DescriptionEquality
 public import QuodTests.Support.SourceText
@@ -26,8 +27,8 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend
 `just data` and `just path` read it beside the two lists, and so do the tests of its data. -/
 def textUnits : List UnitData :=
   [QuodLibrary.Arithmetic.declarations, QuodLibrary.Group.declarations,
-    QuodLibrary.Hash.declarations, QuodLibrary.MessageHash.declarations,
-    QuodSchemes.OpenedEntry.kindUnit.declarations]
+    QuodLibrary.PrimeGroup.declarations, QuodLibrary.Hash.declarations,
+    QuodLibrary.MessageHash.declarations, QuodSchemes.OpenedEntry.kindUnit.declarations]
 
 /-- A record of the group, with the operators that the library says. The library has no record of
 it. A text reads neither what a unit declares at a use nor the digest of its meaning, and this
