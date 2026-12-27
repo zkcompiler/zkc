@@ -24,6 +24,11 @@ Those rules are on the written type. At an environment that fits the place of th
 they give the node at every size (`nodeAt_of_grounded`), and the place of a run and the bench of
 a decision of a checked description are such environments (`fits_root`).
 
+A committed message is the same with a kind in the place of the core. The check saw the operation
+that sends it, and the hearer performs the one that receives it, at the same static arguments. The
+operations of a kind are admitted together, so the one stands where the other does
+(`nodeAt_of_sent`), and its reply is a handle of the label of the message.
+
 The same reading gives what a told check may perform: the check of a description asked that the
 interface of its slot is inside the interface of the decision, and the view of every group has the
 check at that slot. What a step reads of a description says the same of a computation of everyone
@@ -43,13 +48,16 @@ def TypeGrounded (source : Place) (indices : Nat) (statics : OperationStatics) (
   ∀ rule ∈ source.staticRules indices statics.signature ⟨[], [type]⟩, rule.1 = true
 
 /-- **A step that hears a value or draws a coin is of a type that its operation takes, and a told
-check is of a slot that performs no more than the decision may.** Of the other steps it says
-nothing. -/
+check is of a slot that performs no more than the decision may.** The count of a loop is in scope,
+and the coins that a group is given in its rounds are of such types too, under the two public
+naturals of a round. Of the other steps it says nothing. -/
 def StepGrounded (d : Description) (indices : Nat) : Local → Prop
   | .hear type => TypeGrounded d.place indices Core.receive.statics type
   | .draw type | .given type => TypeGrounded d.place indices Core.coin.statics type
   | .check slot _ _ => ∃ declared, d.slots[slot]? = some declared ∧
       declared.interface.inside d.signature.decisionInterface = true
+  | .loop count _ _ (.mk round _) => d.place.sizes indices count = true ∧
+      ∀ type, .given type ∈ round → TypeGrounded d.place (indices + 2) Core.coin.statics type
   | _ => True
 
 /-- The node of an operation of the core with one type parameter and no argument, at a ground
@@ -83,9 +91,21 @@ theorem rules_of_op {source : Place} {allowed : Interface} {indices : Nat} {cont
   exact fun rule member => holds_of_firstRefused _ passed rule
     (List.mem_append_left _ (List.mem_append_right _ member))
 
+/-- The static naturals of an operation that passes its check are in scope. -/
+theorem sizes_of_op {source : Place} {allowed : Interface} {indices : Nat} {context : List Ty}
+    {type : Ty} {key : OperationKey} {statics : StaticArgs} {arguments : List Nat}
+    (passed : source.checkStatement allowed indices context (.op type key statics arguments) =
+      .ok ()) : statics.naturals.all (source.sizes indices) = true := by
+  have rules := passed
+  simp only [Place.checkStatement] at rules
+  split at rules
+  · exact nomatch rules
+  rename_i declaration found
+  exact holds_of_rules (rules_of_op found passed) (by simp [Place.staticRules])
+
 /-- The local steps of a node hear a value only where the step of the node says it, draw a
-coin, or are given one, only where the step draws it, and check only where the step tells the
-check. -/
+coin, or are given one, only where the step draws it, check only where the step tells the
+check, and loop only where the step does. -/
 theorem nodeView_origin (has : Nat → Bool) (step : Step) (binds : List Bound) (wire : List Ty)
     (blocks : List LayoutBlock) (names : GroupLevels) (steps : List Local) (after : GroupLevels)
     (viewed : (LayoutNode.node step binds wire blocks).view has names = .ok (steps, after)) :
@@ -93,7 +113,9 @@ theorem nodeView_origin (has : Nat → Bool) (step : Step) (binds : List Bound) 
       (∀ type, mine = .hear type → ∃ sender value, step = .send sender type value) ∧
       (∀ type, mine = .draw type ∨ mine = .given type → ∃ verifier, step = .coin verifier type) ∧
       (∀ slot naturals arguments, mine = .check slot naturals arguments →
-        ∃ joint, step = .tell slot naturals joint) := by
+        ∃ joint, step = .tell slot naturals joint) ∧
+      ∀ count held read round, mine = .loop count held read round →
+        ∃ bound carried over body, step = .loop bound carried over body := by
   cases step
   case loop =>
     rcases blocks with _ | ⟨_, _ | _⟩ <;> simp only [LayoutNode.view] at viewed <;>
@@ -130,6 +152,51 @@ theorem checkStep_step {d : Description} {allowed : Holders} {indices : Nat} {st
     cases typed
     exact ⟨_, _, _, rfl⟩
 
+/-- **The coins of a checked step are of types that a coin takes**, those that a group draws and
+those that it is given. -/
+theorem checkStep_coins {d : Description} {has : Nat → Bool} {step : Step} {allowed : Holders}
+    {indices : Nat} {context : List Bound} {node : LayoutNode}
+    (typed : Joint.checkStep d allowed indices step context = .ok node)
+    {names : GroupLevels} {steps : List Local} {after : GroupLevels}
+    (viewed : node.view has names = .ok (steps, after)) {mine : Local} (member : mine ∈ steps)
+    {type : Ty} (isCoin : mine = .draw type ∨ mine = .given type) :
+    TypeGrounded d.place indices Core.coin.statics type := by
+  obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
+  obtain ⟨verifier, rfl⟩ := (nodeView_origin has step binds wire blocks names steps after viewed
+    mine member).2.1 type isCoin
+  simp only [Joint.checkStep] at typed
+  obtain ⟨_, _, typed⟩ := ok_of_bind typed
+  obtain ⟨_, _, typed⟩ := ok_of_bind typed
+  obtain ⟨_, _, typed⟩ := ok_of_bind typed
+  obtain ⟨_, checked, _⟩ := ok_of_bind typed
+  exact rules_of_op (declaration := Core.coin) rfl checked
+
+/-- The coins of checked steps are of types that a coin takes. -/
+theorem checkSteps_coins {d : Description} {has : Nat → Bool} {allowed : Holders}
+    {indices : Nat} : (joint : List Step) → ∀ {context : List Bound} {nodes : List LayoutNode}
+      {last : List Bound}, Joint.checkSteps d allowed indices joint context = .ok (nodes, last) →
+      ∀ {names : GroupLevels} {steps : List Local} {after : GroupLevels},
+        LayoutNode.views has nodes names = .ok (steps, after) →
+        ∀ mine ∈ steps, ∀ type, mine = .draw type ∨ mine = .given type →
+          TypeGrounded d.place indices Core.coin.statics type
+  | [], _, _, _, typed, _, _, _, viewed => by
+    cases typed
+    cases viewed
+    exact fun _ absent => nomatch absent
+  | step :: rest, _, _, _, typed, _, _, _, viewed => by
+    simp only [Joint.checkSteps] at typed
+    obtain ⟨node, here, typed⟩ := ok_of_bind typed
+    obtain ⟨⟨others, final⟩, later, typed⟩ := ok_of_bind typed
+    cases typed
+    simp only [LayoutNode.views] at viewed
+    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := ok_of_bind viewed
+    obtain ⟨⟨second, lastNames⟩, viewedLater, viewed⟩ := ok_of_bind viewed
+    cases viewed
+    intro mine member type isCoin
+    rcases List.mem_append.mp member with inside | inside
+    · exact checkStep_coins here viewedHere inside isCoin
+    · exact checkSteps_coins rest later viewedLater mine inside type isCoin
+
 /-- **The local steps of a checked step are grounded**, in the view of every group. A value said
 is checked where it is sent, and the rules of what receives it are the same. -/
 theorem checkStep_grounded (d : Description) (has : Nat → Bool) (step : Step)
@@ -139,18 +206,10 @@ theorem checkStep_grounded (d : Description) (has : Nat → Bool) (step : Step)
     (viewed : node.view has names = .ok (steps, after)) :
     ∀ mine ∈ steps, StepGrounded d indices mine := by
   intro mine member
+  have coins {type : Ty} := checkStep_coins (type := type) typed viewed member
   obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
-  obtain ⟨heard, drawn, told⟩ := nodeView_origin has step binds wire blocks names steps after
+  obtain ⟨heard, -, told, looped⟩ := nodeView_origin has step binds wire blocks names steps after
     viewed mine member
-  have coins (type : Ty) (isCoin : mine = .draw type ∨ mine = .given type) :
-      TypeGrounded d.place indices Core.coin.statics type := by
-    obtain ⟨verifier, rfl⟩ := drawn type isCoin
-    simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, _⟩ := ok_of_bind typed
-    exact rules_of_op (declaration := Core.coin) rfl checked
   cases mine with
   | hear type =>
     obtain ⟨sender, value, rfl⟩ := heard type rfl
@@ -160,8 +219,8 @@ theorem checkStep_grounded (d : Description) (has : Nat → Bool) (step : Step)
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, checked, _⟩ := ok_of_bind typed
     exact rules_of_op (declaration := Core.send) rfl checked
-  | draw type => exact coins type (.inl rfl)
-  | given type => exact coins type (.inr rfl)
+  | draw type => exact coins (.inl rfl)
+  | given type => exact coins (.inr rfl)
   | check slot naturals arguments =>
     obtain ⟨joint, rfl⟩ := told slot naturals arguments rfl
     simp only [Joint.checkStep] at typed
@@ -169,6 +228,28 @@ theorem checkStep_grounded (d : Description) (has : Nat → Bool) (step : Step)
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, checked, _⟩ := ok_of_bind typed
     exact Effects.slot checked
+  | loop count held read round =>
+    obtain ⟨bound, carried, over, ⟨body, positions⟩, rfl⟩ := looped count held read round rfl
+    simp only [Joint.checkStep] at typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨inner, entered, typed⟩ := ok_of_bind typed
+    obtain ⟨⟨nodes, last⟩, bodyTyped, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    cases typed
+    simp only [LayoutNode.view] at viewed
+    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
+    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
+    obtain ⟨block, blockViewed, viewed⟩ := ok_of_bind viewed
+    cases viewed
+    cases List.mem_singleton.mp member
+    obtain ⟨round, _, _, bodyViewed, rfl⟩ := blockView_ok blockViewed
+    refine ⟨?_, fun type given =>
+      checkSteps_coins body bodyTyped bodyViewed _ given type (.inr rfl)⟩
+    unfold Joint.enterLoop at entered
+    obtain ⟨_, counted, _⟩ := ok_of_bind entered
+    exact demand_ok counted
   | _ => trivial
 
 /-- The local steps of checked steps are grounded, in the view of every group. -/
@@ -256,6 +337,47 @@ theorem nodeAt_of_grounded {source : Place} {bindings : List (List OperationKey)
   simp only [List.mapM_nil, List.map_cons, List.map_nil, pure_bind, built]
   rfl
 
+/-- **The step that hears a committed message stands, at every size.** Where the check passed the
+statement that sends a message of a kind, the receipt of the kind at the same static arguments is a
+node: the operations of a kind are admitted together, and the receipt takes no argument. Its reply
+is a handle of the kind at what the static arguments are there. -/
+theorem nodeAt_of_sent {source : Place} {bindings : List (List OperationKey)}
+    {environment : Environment I} {naturals : List Nat}
+    (fits : Fits I source bindings environment naturals) (indices : List Nat)
+    {allowed : Interface} {context : List Ty} {type : Ty} {kind : Key} {statics : StaticArgs}
+    {arguments : List Nat}
+    (sent : source.checkStatement allowed indices.length context
+      (.op type (.ofKind kind .send) statics arguments) = .ok ()) :
+    ∃ operation : Operation I,
+      nodeAt (I := I) environment.families naturals indices (.ofKind kind .receive) statics =
+        some operation ∧
+      operation.declaration.key = .ofKind kind .receive ∧
+      operation.reply = .handle kind (statics.naturals.map (·.eval naturals indices))
+        (Ty.evalAll naturals environment.families indices statics.families) := by
+  obtain ⟨declaration, whole, admitted⟩ := admits_of_check I fits sent
+  have core (action : KindOperation) : v.operationInScope? (.ofKind kind action) =
+      (v.kind? kind).map (·.operation action) := by
+    have none : Core.vocabulary.operation? (.ofKind kind action) = none := rfl
+    rw [Vocabulary.operationInScope?, none, Option.none_or]
+    rfl
+  rw [core, Option.map_eq_some_iff] at whole
+  obtain ⟨found, here, rfl⟩ := whole
+  have name := (find?_key KindDecl.key _ _ _ here).2
+  have received := admits_kind I.checked (by rw [name]; exact here) admitted .receive
+  obtain ⟨noArguments, built⟩ := ofValues_of_admits I (key := .ofKind kind .receive) (values := [])
+    (by rw [core, here]; rfl) received rfl
+  have sizes : statics.naturals.mapM (sized naturals indices) =
+      .ok (statics.naturals.map (·.eval naturals indices)) := by
+    refine mapM_sized_of_wellScoped _ _ _ ?_
+    rw [fits.naturals]
+    exact Place.wellScoped_of_sizesAll (sizes_of_op sent)
+  have key : (found.operation .receive).key = .ofKind kind .receive := by rw [← name]; rfl
+  refine ⟨⟨found.operation .receive, _, _, received, noArguments⟩, ?_, key, ?_⟩
+  · unfold nodeAt
+    simp only [sizes, bind, Except.bind, built]
+  · rw [Ty.evalAll_eq_map]
+    exact Operation.receive_shape (I := I) ⟨_, _, _, received, noArguments⟩ key
+
 /-! ## The place of a run of a checked description -/
 
 /-- The header of a typed description has the rules of a header, and installs no package. -/
@@ -334,6 +456,27 @@ theorem steps_stand {root : ResolvedDescription} (typed : typedTree v root = tru
       (grounded _ member)
   · refine nodeAt_of_grounded fits [] (declaration := Core.coin) rfl rfl rfl ?_
     rcases member with member | member <;> exact grounded _ member
+
+/-- **A loop of a checked description stands, at every size**: its count is in scope, and each coin
+that a group is given in a round, whatever the two public naturals of the round are, is of a type
+that a coin takes. -/
+theorem loops_stand {root : ResolvedDescription} (typed : typedTree v root = true)
+    {group : List Nat} {view : View} (viewed : root.source.view group = .ok view)
+    {sizes : List Nat} (counted : sizes.length = naturalsOf root) {count : Size}
+    {held : List (Ty × Nat)} {read : List Nat} {round : List Local} {yields : List Nat}
+    (member : .loop count held read (.mk round yields) ∈ view.body.steps) :
+    sized (benchOf I root sizes).naturals [] count =
+        .ok (count.eval (benchOf I root sizes).naturals []) ∧
+      ∀ type, .given type ∈ round → ∀ before after, admits v Core.coin []
+        [type.eval (benchOf I root sizes).naturals (benchOf I root sizes).environment.families
+          [before, after]] = true := by
+  obtain ⟨_, fits⟩ := fits_root (I := I) typed counted
+  obtain ⟨sizes, grounded⟩ := view_grounded viewed _ member
+  refine ⟨sized_of_wellScoped _ _ _ ?_, fun type given before after => ?_⟩
+  · rw [fits.naturals]
+    exact Place.wellScoped_of_sizes sizes
+  · exact (nodeAt_of_grounded fits [before, after] (declaration := Core.coin) rfl rfl rfl
+      (grounded type given)).1
 
 end
 

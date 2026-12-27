@@ -34,14 +34,17 @@ A group that speaks has four more:
   the group alone holds: an action (`kept`) or an operation (`performed`).
 
 One case analysis on the step pairs its two views (`Round.paired_node`), and so those of the steps
-of a block (`Round.paired_of_checked`) and of a description from the values that it starts with
-(`Round.paired_group`). The public verifiers of a supported description only hear, so they are a
-group whose steps the pairing takes (`Round.paired_root`). What is proved of the code of a round and
-of its prover is proved by induction on the pairing, which is where the two views are compared.
+of a block (`Round.paired_of_checked`), under any number of public naturals, and those of a
+description from the values that it starts with (`Round.paired_group`). The steps of a round of a
+row are such a block (`Demonstrandum.Source.Round.Row`). The public verifiers of a supported
+description only hear, so they are a group whose steps the pairing takes (`Round.paired_root`).
+What is proved of the code of a round and of its prover is proved by induction on the pairing,
+which is where the two views are compared.
 
 Each constructor keeps what the check said of the step where the theorems on the code need it: the
-rules of the type of a value heard, drawn or given, the check of a computation, of a value said and
-of an operation, and the two writings of the arguments of a told check.
+rules of the type of a value heard, drawn or given, the check of a computation, of an operation and
+of the statement that says a value or sends a committed message, the two writings of the arguments
+of a told check, and the check of the loop of a row.
 -/
 
 namespace Demonstrandum.Source.Round
@@ -54,105 +57,107 @@ open Quod.Datum OracleSpec OracleComp
 From the joint environment `context` and where the two projections stand, the steps `mine` of the
 group and `theirs` of no role, to the joint environment `last` and where the projections stand
 after them. The group is the roles that `has` marks: the public verifiers where the code of a round
-is read, and the roles that speak where its prover is. -/
-inductive Paired (d : Description) (has : Nat → Bool) :
+is read, and the roles that speak where its prover is. The steps stand under `indices` public
+naturals: none for the steps of a description, and two more for those of a round of a loop. -/
+inductive Paired (d : Description) (has : Nat → Bool) (indices : Nat) :
     List Bound → GroupLevels → GroupLevels → List Local → List Local →
     List Bound → GroupLevels → GroupLevels → Prop
   | done {context : List Bound} {names everyone : GroupLevels} :
-      Paired d has context names everyone [] [] context names everyone
+      Paired d has indices context names everyone [] [] context names everyone
   | hidden {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (binds : List Bound)
       (unheld : ∀ bound ∈ binds, bound.holders.heldBy has = false)
       (unseen : ∀ bound ∈ binds, bound.holders.heldBy ([] : List Nat).contains = false)
-      (rest : Paired d has (binds ++ context) (names.bindAll has binds)
+      (rest : Paired d has indices (binds ++ context) (names.bindAll has binds)
         (everyone.bindAll ([] : List Nat).contains binds) mine theirs last after later) :
-      Paired d has context names everyone mine theirs last after later
+      Paired d has indices context names everyone mine theirs last after later
   | said {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (type : Ty)
-      (grounded : TypeGrounded d.place 0 Core.receive.statics type)
-      (rest : Paired d has (⟨.everyone, type⟩ :: context) (names.bind true)
+      (grounded : TypeGrounded d.place indices Core.receive.statics type)
+      (rest : Paired d has indices (⟨.everyone, type⟩ :: context) (names.bind true)
         (everyone.bind true) mine theirs last after later) :
-      Paired d has context names everyone (.hear type :: mine) (.hear type :: theirs)
+      Paired d has indices context names everyone (.hear type :: mine) (.hear type :: theirs)
         last after later
   | committed {context last : List Bound} {names everyone after later : GroupLevels}
-      {mine theirs : List Local} (kind : Key) (statics : StaticArgs)
-      (rest : Paired d has
+      {mine theirs : List Local} (kind : Key) (statics : StaticArgs) (allowed : Interface)
+      (payload : Nat)
+      (checked : d.place.checkStatement allowed indices (context.map (·.type))
+        (.op (.handle kind statics.naturals statics.families) (.ofKind kind .send) statics
+          [payload]) = .ok ())
+      (rest : Paired d has indices
         (⟨.everyone, .handle kind statics.naturals statics.families⟩ :: context)
         (names.bind true) (everyone.bind true) mine theirs last after later) :
-      Paired d has context names everyone (.hearHandle kind statics :: mine)
+      Paired d has indices context names everyone (.hearHandle kind statics :: mine)
         (.hearHandle kind statics :: theirs) last after later
   | drawn {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (type : Ty)
-      (grounded : TypeGrounded d.place 0 Core.coin.statics type)
-      (rest : Paired d has (⟨.everyone, type⟩ :: context) (names.bind true)
+      (grounded : TypeGrounded d.place indices Core.coin.statics type)
+      (rest : Paired d has indices (⟨.everyone, type⟩ :: context) (names.bind true)
         (everyone.bind true) mine theirs last after later) :
-      Paired d has context names everyone (.draw type :: mine) (.given type :: theirs)
+      Paired d has indices context names everyone (.draw type :: mine) (.given type :: theirs)
         last after later
   | computed {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (task own shown : Action) (type : Ty)
-      (typed : Joint.action d 0 context .everyone ⟨[], []⟩ task =
+      (typed : Joint.action d indices context .everyone ⟨[], []⟩ task =
         .ok (⟨.everyone, type⟩ :: context))
       (viewed : task.local names = .ok own) (shownAs : task.local everyone = .ok shown)
-      (rest : Paired d has (⟨.everyone, type⟩ :: context) (names.bind true)
+      (rest : Paired d has indices (⟨.everyone, type⟩ :: context) (names.bind true)
         (everyone.bind true) mine theirs last after later) :
-      Paired d has context names everyone (.shared own :: mine) (.shared shown :: theirs)
+      Paired d has indices context names everyone (.shared own :: mine) (.shared shown :: theirs)
         last after later
   | told {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (check : Nat) (naturals : List Size) (joint own shown : List Nat)
       (viewed : joint.mapM names.position = .ok own)
       (shownAs : joint.mapM everyone.position = .ok shown)
-      (rest : Paired d has context names everyone mine theirs last after later) :
-      Paired d has context names everyone (.check check naturals own :: mine)
+      (rest : Paired d has indices context names everyone mine theirs last after later) :
+      Paired d has indices context names everyone (.check check naturals own :: mine)
         (.check check naturals shown :: theirs) last after later
   | row {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (step : Step) (node : LayoutNode) (loop : Local) (count : Size)
       (body : List Local) (middle between : GroupLevels)
-      (typed : Joint.checkStep d .everyone 0 step context = .ok node)
+      (typed : Joint.checkStep d .everyone indices step context = .ok node)
       (viewed : node.view has names = .ok ([loop], middle))
       (shownAs : node.view ([] : List Nat).contains everyone =
         .ok ([.loop count [] [] (.mk body [])], between))
-      (isRow : isRow (.loop count [] [] (.mk body [])) = true) (type : Ty) (carried : List Bound)
-      (binds : node.binds = ⟨.everyone, type⟩ :: carried)
-      (unseen : ∀ bound ∈ carried, bound.holders.heldBy ([] : List Nat).contains = false)
-      (stands : between = (everyone.bindAll ([] : List Nat).contains carried).bind true)
-      (rest : Paired d has (node.binds ++ context) middle between mine theirs last after
+      (isRow : isRow (.loop count [] [] (.mk body [])) = true)
+      (rest : Paired d has indices (node.binds ++ context) middle between mine theirs last after
         later) :
-      Paired d has context names everyone (loop :: mine)
+      Paired d has indices context names everyone (loop :: mine)
         (.loop count [] [] (.mk body []) :: theirs) last after later
   | spoken {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (type : Ty) (allowed : Interface) (joint position : Nat)
-      (checked : d.place.checkStatement allowed 0 (context.map (·.type))
+      (checked : d.place.checkStatement allowed indices (context.map (·.type))
         (.op Core.unit Core.send.key ⟨[], [type]⟩ [joint]) = .ok ())
       (viewed : names.position joint = .ok position)
-      (rest : Paired d has (⟨.everyone, type⟩ :: context) (names.bind true)
+      (rest : Paired d has indices (⟨.everyone, type⟩ :: context) (names.bind true)
         (everyone.bind true) mine theirs last after later) :
-      Paired d has context names everyone (.say type position :: mine)
+      Paired d has indices context names everyone (.say type position :: mine)
         (.hear type :: theirs) last after later
   | given {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (type : Ty)
-      (grounded : TypeGrounded d.place 0 Core.coin.statics type)
-      (rest : Paired d has (⟨.everyone, type⟩ :: context) (names.bind true)
+      (grounded : TypeGrounded d.place indices Core.coin.statics type)
+      (rest : Paired d has indices (⟨.everyone, type⟩ :: context) (names.bind true)
         (everyone.bind true) mine theirs last after later) :
-      Paired d has context names everyone (.given type :: mine) (.given type :: theirs)
+      Paired d has indices context names everyone (.given type :: mine) (.given type :: theirs)
         last after later
   | kept {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (role : Nat) (effects : Interface) (task own : Action)
       (type : Ty)
-      (typed : Joint.action d 0 context (.roles [role]) effects task =
+      (typed : Joint.action d indices context (.roles [role]) effects task =
         .ok (⟨.roles [role], type⟩ :: context))
       (viewed : task.local names = .ok own)
-      (rest : Paired d has (⟨.roles [role], type⟩ :: context) (names.bind true)
+      (rest : Paired d has indices (⟨.roles [role], type⟩ :: context) (names.bind true)
         (everyone.bind false) mine theirs last after later) :
-      Paired d has context names everyone (.own own :: mine) theirs last after later
+      Paired d has indices context names everyone (.own own :: mine) theirs last after later
   | performed {context last : List Bound} {names everyone after later : GroupLevels}
       {mine theirs : List Local} (role : Nat) (allowed : Interface) (type : Ty)
       (key : OperationKey) (statics : StaticArgs) (joint own : List Nat)
-      (checked : d.place.checkStatement allowed 0 (context.map (·.type))
+      (checked : d.place.checkStatement allowed indices (context.map (·.type))
         (.op type key statics joint) = .ok ())
       (viewed : joint.mapM names.position = .ok own)
-      (rest : Paired d has (⟨.roles [role], type⟩ :: context) (names.bind true)
+      (rest : Paired d has indices (⟨.roles [role], type⟩ :: context) (names.bind true)
         (everyone.bind false) mine theirs last after later) :
-      Paired d has context names everyone (.perform type key statics own :: mine) theirs
+      Paired d has indices context names everyone (.perform type key statics own :: mine) theirs
         last after later
 
 /-- **A step that the pairing takes of a group**: every step but a private message, a message that
@@ -269,6 +274,8 @@ theorem taken_of_passive {protocols : List DescriptionSignature} : {steps : List
     | sayHandle | sendTo | receiveFrom | pass => cases here
     | _ => rfl
 
+/-! ## The loops of a view -/
+
 /-- The view of the node of a loop is one loop. -/
 theorem loopView_single {has : Nat → Bool} {bound : Size} {carried : List Carried}
     {over : List Nat} {body : Protocol} {binds : List Bound} {wire : List Ty}
@@ -285,25 +292,109 @@ theorem loopView_single {has : Nat → Bool} {bound : Size} {carried : List Carr
     exact ⟨_, _, _, _, rfl⟩
   · cases viewed
 
-/-- The node of a loop binds the sequence of its rounds for everyone, and then what the loop
-carries, each value for its holders. -/
-theorem loop_binds {d : Description} {allowed : Holders} {indices : Nat} {bound : Size}
-    {carried : List Carried} {over : List Nat} {body : Protocol} {context : List Bound}
-    {node : LayoutNode}
-    (typed : Joint.checkStep d allowed indices (.loop bound carried over body) context =
-      .ok node) :
-    ∃ type, node.binds = ⟨.everyone, type⟩ :: (carried.map fun value =>
-      (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse := by
-  obtain ⟨steps, positions⟩ := body
-  simp only [Joint.checkStep] at typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨⟨nodes, last⟩, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  cases typed
-  exact ⟨_, rfl⟩
+/-- **A loop of a description is a loop in the view of every group.** Where the view of one has no
+loop among the steps of a block, that of another has none. -/
+theorem loopless_of_views {has other : Nat → Bool} : {nodes : List LayoutNode} →
+    ∀ {names everyone after later : GroupLevels} {mine theirs : List Local},
+    LayoutNode.views has nodes names = .ok (mine, after) →
+    LayoutNode.views other nodes everyone = .ok (theirs, later) →
+    (∀ count held read round, .loop count held read round ∉ theirs) →
+    ∀ count held read round, .loop count held read round ∉ mine
+  | [], _, _, _, _, _, _, viewed, _, _, _, _, _, _, member => by
+    cases viewed
+    cases member
+  | .node step binds wire blocks :: rest, _, _, _, _, _, _, viewed, shownAs, absent, count, held,
+      read, round, member => by
+    simp only [LayoutNode.views] at viewed shownAs
+    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := ok_of_bind viewed
+    obtain ⟨⟨second, _⟩, viewedLater, viewed⟩ := ok_of_bind viewed
+    cases viewed
+    obtain ⟨⟨firstT, between⟩, shownHere, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨⟨secondT, _⟩, shownLater, shownAs⟩ := ok_of_bind shownAs
+    cases shownAs
+    rcases List.mem_append.mp member with inside | inside
+    · obtain ⟨_, _, _, _, rfl⟩ := (nodeView_origin has step binds wire blocks _ first middle
+        viewedHere _ inside).2.2.2 count held read round rfl
+      obtain ⟨_, _, _, _, rfl⟩ := loopView_single shownHere
+      exact absent _ _ _ _ (List.mem_append_left _ (.head _))
+    · exact loopless_of_views viewedLater shownLater (fun _ _ _ _ among =>
+        absent _ _ _ _ (List.mem_append_right _ among)) count held read round inside
+
+/-- A checked step of which the view of no role has challenges alone puts on the transcript what
+that view does: a challenge, or nothing. -/
+theorem wire_of_challenges {d : Description} {allowed : Holders} {indices : Nat} {step : Step}
+    {context : List Bound} {node : LayoutNode} {everyone later : GroupLevels}
+    {theirs : List Local} (typed : Joint.checkStep d allowed indices step context = .ok node)
+    (shownAs : node.view ([] : List Nat).contains everyone = .ok (theirs, later))
+    (challenges : theirs.all isChallenge = true) : node.wire = Local.wires theirs := by
+  cases step with
+  | loop bound carried over body =>
+    obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
+    obtain ⟨_, _, _, _, rfl⟩ := loopView_single shownAs
+    simp [isChallenge] at challenges
+  | branch roles form subject results arms =>
+    simp only [Joint.checkStep] at typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    split at typed
+    · obtain ⟨_, _, typed⟩ := ok_of_bind typed
+      obtain ⟨_, _, typed⟩ := ok_of_bind typed
+      cases typed
+      simp only [LayoutNode.view] at shownAs
+      split at shownAs
+      · obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
+        obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
+        cases shownAs
+        simp [isChallenge] at challenges
+      · rename_i unseen
+        cases shownAs
+        cases roles with
+        | everyone => exact absurd rfl unseen
+        | roles _ => rfl
+    · obtain ⟨_, impossible, _⟩ := ok_of_bind typed
+      cases impossible
+  | _ =>
+    simp only [Joint.checkStep] at typed
+    repeat obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    cases typed
+    simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at shownAs
+    repeat obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
+    cases shownAs
+    rfl
+
+/-- What steps and then others put on the transcript, in order. -/
+theorem wires_append : (first second : List Local) →
+    Local.wires (first ++ second) = Local.wires first ++ Local.wires second
+  | [], _ => rfl
+  | step :: rest, second => by
+    rw [List.cons_append, Local.wires, Local.wires, wires_append rest second, List.append_assoc]
+
+/-- Checked steps of which the view of no role has challenges alone put them on the transcript. -/
+theorem wires_of_challenges {d : Description} {allowed : Holders} {indices : Nat} :
+    (steps : List Step) → ∀ {context last : List Bound} {nodes : List LayoutNode}
+      {everyone later : GroupLevels} {theirs : List Local},
+    Joint.checkSteps d allowed indices steps context = .ok (nodes, last) →
+    LayoutNode.views ([] : List Nat).contains nodes everyone = .ok (theirs, later) →
+    theirs.all isChallenge = true → LayoutNode.wires nodes = Local.wires theirs
+  | [], _, _, _, _, _, _, typed, shownAs, _ => by
+    cases typed
+    cases shownAs
+    rfl
+  | step :: rest, _, _, _, _, _, _, typed, shownAs, challenges => by
+    simp only [Joint.checkSteps] at typed
+    obtain ⟨node, here, typed⟩ := ok_of_bind typed
+    obtain ⟨⟨others, final⟩, following, typed⟩ := ok_of_bind typed
+    cases typed
+    simp only [LayoutNode.views] at shownAs
+    obtain ⟨⟨first, middle⟩, shownHere, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨⟨second, _⟩, shownLater, shownAs⟩ := ok_of_bind shownAs
+    cases shownAs
+    rw [List.all_append, Bool.and_eq_true] at challenges
+    show node.wire ++ LayoutNode.wires others = _
+    rw [wires_append, wire_of_challenges here shownHere challenges.1,
+      wires_of_challenges rest following shownLater challenges.2]
 
 /-- **A loop that carries nothing in the view of a group**: the group holds none of what the loop
 carries, and its projection stands after the values that the node binds. -/
@@ -340,23 +431,68 @@ theorem loopView_bare {has : Nat → Bool} {bound : Size} {carried : List Carrie
       cases inside
   · cases viewed
 
+/-- **What a row of challenges binds**: the sequence of its rounds for everyone, each round the
+tuple of its challenges, and then what the loop carries, which the view of no role does not hold.
+That view stands after the values that the row binds. -/
+theorem row_binds {d : Description} {allowed : Holders} {indices : Nat} {step : Step}
+    {context : List Bound} {node : LayoutNode} {everyone between : GroupLevels} {count : Size}
+    {round : List Local} (typed : Joint.checkStep d allowed indices step context = .ok node)
+    (shownAs : node.view ([] : List Nat).contains everyone =
+      .ok ([.loop count [] [] (.mk round [])], between))
+    (row : isRow (.loop count [] [] (.mk round [])) = true) :
+    ∃ carried : List Bound,
+      node.binds = ⟨.everyone, .sequence (.tuple (Local.wires round)) count⟩ :: carried ∧
+      (∀ bound ∈ carried, bound.holders.heldBy ([] : List Nat).contains = false) ∧
+      between = (everyone.bindAll ([] : List Nat).contains carried).bind true := by
+  obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
+  obtain ⟨bound, carried, over, ⟨steps, positions⟩, rfl⟩ :=
+    (nodeView_origin _ step binds wire blocks everyone _ between shownAs _ (.head _)).2.2.2 _ _ _ _
+      rfl
+  have bindsAs : binds = ⟨.everyone, .sequence (.tuple (Local.wires round)) count⟩ ::
+      (carried.map fun value =>
+        (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse := by
+    have shown := shownAs
+    simp only [Joint.checkStep] at typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨⟨nodes, last⟩, stepsTyped, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    cases typed
+    simp only [LayoutNode.view] at shown
+    obtain ⟨_, _, shown⟩ := ok_of_bind shown
+    obtain ⟨_, _, shown⟩ := ok_of_bind shown
+    obtain ⟨block, blockViewed, shown⟩ := ok_of_bind shown
+    obtain ⟨_, _, _, stepsViewed, rfl⟩ := blockView_ok blockViewed
+    have same := Except.ok.inj shown
+    simp only [Prod.mk.injEq, List.cons.injEq, Local.loop.injEq, LocalBlock.mk.injEq,
+      and_true] at same
+    obtain ⟨⟨rfl, -, -, rfl, -⟩, -⟩ := same
+    rw [wires_of_challenges steps stepsTyped stepsViewed (challenges_of_row row)]
+  obtain ⟨stands, bare⟩ := loopView_bare shownAs
+  refine ⟨_, bindsAs, fun entry member => ?_, stands.trans (congrArg _ bindsAs)⟩
+  obtain ⟨value, inside, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp member)
+  exact bare value inside
+
 /-! ## The pairing of a step -/
 
 /-- **A step of a description of the class, in the two views**: the views of a group and of no
 role of its node, before the paired steps after it. The step of the group is one that the pairing
 takes (`Round.isTaken`), and the step of no role is one of a round. -/
-theorem paired_node {d : Description} {has : Nat → Bool} {step : Step} {context : List Bound}
-    {node : LayoutNode} {names everyone middle between : GroupLevels} {first firstT : List Local}
-    (typed : Joint.checkStep d .everyone 0 step context = .ok node)
+theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step : Step}
+    {context : List Bound} {node : LayoutNode} {names everyone middle between : GroupLevels}
+    {first firstT : List Local}
+    (typed : Joint.checkStep d .everyone indices step context = .ok node)
     (viewed : node.view has names = .ok (first, middle))
     (shownAs : node.view ([] : List Nat).contains everyone = .ok (firstT, between))
     (taken : first.all isTaken = true) (inClass : firstT.all isStep = true)
     {second secondT : List Local} {last : List Bound} {after later : GroupLevels}
-    (rest : Paired d has (node.binds ++ context) middle between second secondT last after
-      later) :
-    Paired d has context names everyone (first ++ second) (firstT ++ secondT) last after
-      later := by
-  have grounded := checkStep_grounded d has step .everyone 0 context node typed names first
+    (rest : Paired d has indices (node.binds ++ context) middle between second secondT last
+      after later) :
+    Paired d has indices context names everyone (first ++ second) (firstT ++ secondT) last
+      after later := by
+  have grounded := checkStep_grounded d has step .everyone indices context node typed names first
     middle viewed
   cases step with
   | own role task =>
@@ -471,7 +607,7 @@ theorem paired_node {d : Description} {has : Nat → Bool} {step : Step} {contex
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
     cases typed
     simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at viewed shownAs
     cases shownAs
@@ -480,7 +616,7 @@ theorem paired_node {d : Description} {has : Nat → Bool} {step : Step} {contex
       cases viewed
       simp [isTaken] at taken
     · cases viewed
-      exact .committed kind statics rest
+      exact .committed kind statics _ payload checked rest
   | coin verifier type =>
     simp only [Joint.checkStep] at typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
@@ -557,17 +693,9 @@ theorem paired_node {d : Description} {has : Nat → Bool} {step : Step} {contex
     obtain ⟨size, held, read, inner, rfl⟩ := loopView_single shownAs
     have row : isRow (.loop size held read inner) = true := by
       simpa [isStep, isPlainStep] using inClass
-    obtain ⟨count, type, others, same, -⟩ := eq_row row
+    obtain ⟨_, _, _, same, -⟩ := eq_row row
     cases same
-    obtain ⟨sequence, bindsAs⟩ := loop_binds typed
-    obtain ⟨stands, bare⟩ := loopView_bare shownAs
-    have bindsAs : binds = ⟨.everyone, sequence⟩ :: (carried.map fun value =>
-        (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse := bindsAs
-    subst bindsAs
-    refine .row _ _ _ _ _ middle between typed viewed shownAs row sequence _ rfl
-      (fun entry member => ?_) stands rest
-    obtain ⟨value, inside, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp member)
-    exact bare value inside
+    exact .row _ _ _ _ _ middle between typed viewed shownAs row rest
   | invoke protocol naturals players claim witnesses output results transcript =>
     obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
     simp only [LayoutNode.view] at shownAs
@@ -581,14 +709,15 @@ theorem paired_node {d : Description} {has : Nat → Bool} {step : Step} {contex
 /-- **The steps of a block of a description of the class, in the two views**: where the pairing
 takes the steps of the group and the steps of no role are those of a round, the two views of
 checked steps are paired. -/
-theorem paired_of_checked (d : Description) (has : Nat → Bool) : (steps : List Step) →
+theorem paired_of_checked (d : Description) (has : Nat → Bool) (indices : Nat) :
+    (steps : List Step) →
     ∀ (context : List Bound) (nodes : List LayoutNode) (last : List Bound),
-    Joint.checkSteps d .everyone 0 steps context = .ok (nodes, last) →
+    Joint.checkSteps d .everyone indices steps context = .ok (nodes, last) →
     ∀ (names everyone : GroupLevels) (mine theirs : List Local) (after later : GroupLevels),
     LayoutNode.views has nodes names = .ok (mine, after) →
     LayoutNode.views ([] : List Nat).contains nodes everyone = .ok (theirs, later) →
     mine.all isTaken = true → theirs.all isStep = true →
-    Paired d has context names everyone mine theirs last after later
+    Paired d has indices context names everyone mine theirs last after later
   | [], context, nodes, last, typed, names, everyone, mine, theirs, after, later, viewed, shownAs,
       _, _ => by
     simp only [Joint.checkSteps, pure, Except.pure] at typed
@@ -612,7 +741,7 @@ theorem paired_of_checked (d : Description) (has : Nat → Bool) : (steps : List
     cases shownAs
     rw [List.all_append, Bool.and_eq_true] at taken inClass
     exact paired_node here viewedHere shownHere taken.1 inClass.1
-      (paired_of_checked d has rest _ _ _ following _ _ _ _ _ _ viewedLater shownLater
+      (paired_of_checked d has indices rest _ _ _ following _ _ _ _ _ _ viewedLater shownLater
         taken.2 inClass.2)
 
 /-! ## The two views of a description, from its layout -/
@@ -717,7 +846,19 @@ theorem view_of_isRound {root : ResolvedDescription} (inClass : isRound root = t
   | ok view =>
     rw [viewed] at inClass
     simp only [Bool.and_eq_true] at inClass
-    exact ⟨view, rfl, rfl, inClass.1.1⟩
+    exact ⟨view, rfl, rfl, inClass.1.1.1⟩
+
+/-- The public verifiers of a description of the class read no sequence round by round. -/
+theorem readsNothing_of_isRound {root : ResolvedDescription} (inClass : isRound root = true)
+    {mine : View} (viewed : root.source.view root.source.signature.verifiers = .ok mine) :
+    mine.body.steps.all readsNothing = true := by
+  unfold isRound at inClass
+  split at inClass
+  · have reads := (Bool.and_eq_true_iff.mp inClass).2
+    unfold verifiersView at reads
+    rw [viewed] at reads
+    exact reads
+  · cases inClass
 
 /-- **The views of a group and of no role are paired**, from the values that a description starts
 with, where the pairing takes the steps of the group and the steps of no role are those of a
@@ -728,7 +869,7 @@ theorem paired_group {d : Description} {group : List Nat} {mine theirs : View}
     (taken : mine.body.steps.all isTaken = true) (inClass : theirs.body.steps.all isStep = true) :
     ∃ (last : List Bound) (after later : GroupLevels) (claim own shown : Nat)
       (results kept others : List Nat),
-      Paired d group.contains (startOf d.signature)
+      Paired d group.contains 0 (startOf d.signature)
         (GroupLevels.bindAll ⟨[], 0⟩ group.contains (startOf d.signature))
         (GroupLevels.bindAll ⟨[], 0⟩ ([] : List Nat).contains (startOf d.signature))
         mine.body.steps theirs.body.steps last after later ∧
@@ -748,8 +889,28 @@ theorem paired_group {d : Description} {group : List Nat} {mine theirs : View}
   obtain ⟨later, shown, others, viewsTheirs, resultsTheirs, positionTheirs, -⟩ :=
     view_root shownAs
   exact ⟨last, after, later, claim, position, shown, results, kept, others,
-    paired_of_checked d _ joint _ nodes last typed _ _ _ _ _ _ viewsMine viewsTheirs taken
+    paired_of_checked d _ 0 joint _ nodes last typed _ _ _ _ _ _ viewsMine viewsTheirs taken
       inClass, resultsMine, positionMine, keptMine, resultsTheirs, positionTheirs, output⟩
+
+/-- **Where the view of one group of a description has no loop, no group reads a sequence round by
+round.** -/
+theorem readsNothing_of_loopless {d : Description} {group other : List Nat} {mine theirs : View}
+    (viewed : d.view group = .ok mine) (shownAs : d.view other = .ok theirs)
+    (absent : ∀ count held read round, .loop count held read round ∉ theirs.body.steps) :
+    mine.body.steps.all readsNothing = true := by
+  unfold Description.view at viewed shownAs
+  cases laidOut : d.layout with
+  | error => rw [laidOut] at viewed; cases viewed
+  | ok layout =>
+  rw [laidOut] at viewed shownAs
+  obtain ⟨_, nodes, _, _, _, _, rfl, -, -⟩ := layout_root laidOut
+  obtain ⟨_, _, _, viewsMine, -⟩ := view_root viewed
+  obtain ⟨_, _, _, viewsTheirs, -⟩ := view_root shownAs
+  refine List.all_eq_true.mpr fun step member => ?_
+  cases step with
+  | loop count held read round =>
+    exact absurd member (loopless_of_views viewsMine viewsTheirs absent count held read round)
+  | _ => rfl
 
 variable {v : Vocabulary}
 
@@ -795,7 +956,8 @@ theorem paired_root {root : ResolvedDescription} (supported : Supported v root)
     ∃ (mine : View) (last : List Bound) (after later : GroupLevels) (claim own shown : Nat)
       (results kept others : List Nat),
       root.source.view root.source.signature.verifiers = .ok mine ∧
-      Paired root.source root.source.signature.verifiers.contains (startOf root.source.signature)
+      Paired root.source root.source.signature.verifiers.contains 0
+        (startOf root.source.signature)
         (GroupLevels.bindAll ⟨[], 0⟩ root.source.signature.verifiers.contains
           (startOf root.source.signature))
         (GroupLevels.bindAll ⟨[], 0⟩ ([] : List Nat).contains (startOf root.source.signature))
