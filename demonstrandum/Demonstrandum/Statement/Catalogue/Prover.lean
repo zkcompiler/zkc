@@ -10,8 +10,8 @@ carries. What makes a prover is no part of it. It stands beside a catalogue in a
 (`Provers`), which has, for a version of a unit, what a prover runs of it at a use (`PlacedProver`):
 of a commitment the programs that commit and present, and of a transport what it makes of the
 program that speaks (`Proves`). No statement of soundness or of completeness reads this list, and no
-record of a unit has a digest of it, so a change of how a proof is made moves the digest of no unit
-and of no instance.
+record of a unit has a digest of it, so a change of the list moves the digest of no unit and of no
+instance.
 
 **Who reads the list.** The making of an instance reads it (`Demonstrandum.CheckedScheme.deployed`),
 through the registry of a deployment at a catalogue (`Catalogue.registry`): a scheme is deployed
@@ -32,7 +32,8 @@ programs of a commitment ask what the unit declares; a prover that a transport m
 nobody while it runs, and it asks what the unit declares, what the programs of the commitments ask
 to commit and to present, and what the program that speaks asks. That the verifier takes its proofs
 is not asked, since completeness is proved of each instance. Nor is it asked that a transport draws
-the coins that it is said to draw: where it does not, its verifier rejects.
+the coins that it is said to draw. No published statement goes through that word; where it is wrong,
+a scheme can have no instance, or one whose verifier takes no proof.
 -/
 
 namespace Demonstrandum

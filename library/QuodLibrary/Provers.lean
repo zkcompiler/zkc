@@ -15,12 +15,16 @@ three commitments with the programs that commit and present. A published stateme
 library's catalogue and names no declaration of this module.
 
 **What ties the two.** The unit of each version here is the one that the catalogue has under its
-name (`provers_beside`). At every use and every capacity the catalogue makes verifiers exactly where
-this list makes provers (`proves_iff`), and it gives a verifier the code of a commitment to a kind
-exactly where this list gives a prover what it runs of it (`commits_iff`). So no version has one and
-not the other. That a prover is one of its verifier, at the same slot, purpose and format, or that
-it commits and presents as the check asks, none of them says: a statement of completeness says it of
-an instance and of the prover that it names.
+name (`provers_beside`). At every use and every capacity the catalogue has what makes verifiers
+exactly where this list has what makes provers (`proves_iff`), and it gives a verifier the code of a
+commitment to a kind exactly where this list gives a prover what it runs of it (`commits_iff`). So
+no version has one and not the other.
+
+**What does not follow** is anything of the programs of the two: not that a prover is one of its
+verifier, at the same slot, purpose and format, not that the one is made of every program of which
+the other is, and not that a prover commits and presents as the check asks. A statement of
+completeness says of an instance that its verifier takes what the prover gives that the statement
+names.
 -/
 
 namespace QuodLibrary
@@ -143,8 +147,8 @@ private theorem agree (use : UnitUse) (capacity : Nat) :
       obtain ⟨-, rfl⟩ := Clear.placed_of_meaning (capacity := capacity) means
       rfl
 
-/-- **The catalogue makes verifiers exactly where the list makes provers**, at every use and every
-capacity. -/
+/-- **The catalogue has what makes verifiers exactly where the list has what makes provers**, at
+every use and every capacity. -/
 theorem proves_iff (use : UnitUse) (capacity : Nat) :
     ((provers.place capacity use).bind (·.proves)).isSome =
       ((catalogue.place capacity use).bind (·.wraps)).isSome :=

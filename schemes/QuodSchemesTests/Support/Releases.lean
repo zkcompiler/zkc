@@ -139,6 +139,15 @@ run_meta discard (DemonstrandumTests.Support.publishedUnder `QuodSchemes ``QuodL
 example : (published_theorems% QuodSchemesTests.RepeatedRound.Unlisted at
     QuodLibrary.catalogue).map (·.name) = [] := by decide
 
+-- What is asked of every published theorem is refused at this root, and does not hold of none.
+/-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
+#guard_msgs in
+#published_share_only with QuodLibrary.provers in QuodSchemesTests.RepeatedRound.Unlisted
+  at QuodLibrary.catalogue
+/-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
+#guard_msgs in
+#published_places_of_code QuodSchemesTests.RepeatedRound.Unlisted at QuodLibrary.catalogue
+
 -- The list has the theorems of the schemes, and none of those that the tests state in the forms.
 example : published.map (·.name) = ["QuodSchemes.EqualRatioLine.Published.complete_p25519",
     "QuodSchemes.EqualRatioLine.Published.sound_p25519",
