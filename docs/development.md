@@ -549,17 +549,17 @@ and the state-restoration game of knowledge is bounded by the cells asked and on
 and at the scheme's table at that error times the ratio of the bias of a block of three slots.
 Knowledge at the game over wire messages is not stated, and the template of straight-line
 knowledge of the model is not instantiated: its extractor is code that performs no operation,
-called on the proof, which holds the root and one opening and not the leaves. `Completeness` gives
-what the goal of completeness reads of the ideal interaction: at a related claim, a witness that
-is the vector of zeros with a true claim, the ideal decision accepts at every two positions and
-natural drawn, where the payload committed answers each entry of the witness, and it gives the
-empty tuple; the payload of a witness is the witness itself. `Speaker` has the author's part of the
-prover: what the check means behind its handle, and that the round completes at a related claim,
-with the witness as the payload that the group commits. The speaking group is the prover of the
-round by the library's theorem on its class (`Round.Prover.of_round`), so the program that
-projection gives of it ends the hearing at names where the ideal decision accepts, and no node,
-program or handle of it is written. `Prover` proves the goal of completeness, with the error
-zero, and its statement at the scheme's assembly, from the statement of the library that the
+called on the proof, which holds the root and one opening and not the leaves. `Completeness` states
+completeness at the ideal interaction alone, by itself, and the goal does not read it: at a related
+claim, a witness that is the vector of zeros with a true claim, the ideal decision accepts at every
+two positions and natural drawn, where the payload committed answers each entry of the witness, and
+it gives the empty tuple; the payload of a witness is the witness itself. `Speaker` has the author's
+part of the prover: what the check means behind its handle, and that the round completes at a
+related claim, with the witness as the payload that the group commits. The speaking group is the
+prover of the round by the library's theorem on its class (`Round.Prover.of_round`), so the program
+that projection gives of it ends the hearing at names where the ideal decision accepts, and nothing
+of that program or of its run is written by hand. `Prover` proves the goal of completeness, with the
+error zero, and its statement at the scheme's assembly, from the statement of the library that the
 verifier in hand accepts every proof that the prover in hand writes, every premise of which the
 modules before it give; a slot of 32 bytes gives every coin of the block.
 

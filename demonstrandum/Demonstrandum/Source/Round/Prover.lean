@@ -30,8 +30,9 @@ sample and of each challenge, each call gives a value, each message committed is
 kind, each told check holds with its queries answered by the payloads committed before it, and the
 relation holds of the output claim and the results. It is a statement on the steps of the
 description, with no word of how a message is written. The values of the computations are computed
-where they stand, so the author writes the mathematics of the checks and nothing of a program, a
-node, a view, an environment, a handle or a tape.
+where they stand, so what is left to the author is what the checks mean and why they hold. A check
+that asks a committed message is asked at its handle, the number of the messages before it, and the
+payload answers. Nothing is said there of the program of the speaking roles or of its run.
 
 **That the speaking roles are the prover of the round** (`Round.Prover`) is what turns the
 author's part into the statement: at every writing that writes the wire of the round, at every

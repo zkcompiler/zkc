@@ -11,8 +11,8 @@ import Demonstrandum.Source.Round.Means
 # An entry opened: the speaking group
 
 The opening is a round that commits to a message, and its speaking group is the prover of that round
-by the theorem on the class (`opening_prover`). So what is said here is the author's part, with no
-word of a program, a node, a handle or a tape of samples:
+by the theorem on the class (`opening_prover`). So what is said here is the author's part, and
+nothing of the program of the group or of its run:
 
 - **what the check means behind its handle** (`opening_judged`): whether the payload's answer at the
   sum of the two positions passes;
