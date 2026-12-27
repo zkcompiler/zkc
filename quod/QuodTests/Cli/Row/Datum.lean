@@ -122,7 +122,9 @@ def Four.relation : Resolved := All.linked
 def Four.choices : DeploymentChoices where
   format := 0
   carrier := .transcript
-  commitments := [⟨key% "row", ⟨key% "tree", 2⟩, [32, 8], []⟩]
+  commitments := [⟨⟨key% "row", ⟨1, []⟩, .sequence (.primitive key% "field") (.two (.parameter 0)),
+    .bounded (.two (.parameter 0)), .primitive key% "field", key% "sequence.item",
+    ⟨[.two (.parameter 0)], [.primitive key% "field"]⟩⟩, ⟨key% "tree", 2⟩, [32, 8], []⟩]
   uses := []
 
 /-- The goals of the scheme `Four`. -/

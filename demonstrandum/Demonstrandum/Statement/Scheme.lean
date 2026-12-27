@@ -155,10 +155,6 @@ of every description of its tree only hear. -/
 def stageAdmitted (stage : ResolvedDescription) : Bool :=
   stage.checked v && stage.passive && stageClosed stage
 
-/-- The kinds of oracle message that the stages declare, each once. -/
-def declaredKinds : List Key :=
-  (scheme.stages.flatMap fun stage => stage.source.vocabulary.kinds.map (·.key)).eraseDups
-
 /-- **The kinds given a provider are served** at a registry: its reader of the deployment serves
 each kind that the deployment gives a provider, as the vocabulary declares it, so every label of
 the kind that the vocabulary admits is one that the provider serves. A kind that the vocabulary
@@ -183,11 +179,11 @@ theorem kindsServed_of_verifier {deployments : Deployments} {verify : Resolved}
   · cases chosen
 
 /-- The providers of the deployment are chosen for exactly the kinds of oracle message that the
-stages declare: each declared kind once, and no other. -/
+stages declare (`Quod.Datum.declaredKinds`): each declared kind once, and no other. -/
 def kindsProvided : Bool :=
-  let chosen := scheme.deployment.providers.map (·.kind)
-  decide chosen.Nodup && scheme.declaredKinds.all chosen.contains &&
-    chosen.all scheme.declaredKinds.contains
+  let declared : List Key := (declaredKinds scheme.stages).map (·.key)
+  let chosen : List Key := scheme.deployment.providers.map (·.kind)
+  decide chosen.Nodup && declared.all chosen.contains && chosen.all declared.contains
 
 /-- **What the claim's hearer needs of the source of its coins**, read off its demand at the
 scheme's naturals: the most coins of one block on any path, and the coin types it draws. None
