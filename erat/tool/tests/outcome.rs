@@ -171,6 +171,10 @@ fn a_refusal_says_what_is_refused() {
             format!("two uses declare {named}"),
         ),
         (
+            Refused::Core(strange()).into(),
+            format!("a use declares {named}, which is a name of the core"),
+        ),
+        (
             Refused::Naturals.into(),
             "another number of naturals than the program takes".into(),
         ),

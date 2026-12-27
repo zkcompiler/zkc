@@ -6,9 +6,11 @@
 //! in a row for each unit that declares one ([`Unit`]). Any other unit needs no row: a hash answers
 //! its operations, and nothing computes a kind of oracle message.
 
+use crate::core_functions;
 use crate::end::{End, Refused, Run};
 use crate::ground::Family;
 use crate::natural::{Limit, Natural};
+use crate::operation::core_operation;
 use crate::primitive::{Basis, Primitive};
 use crate::value::{Text, Value};
 use alloc::{collections::BTreeSet, rc::Rc, vec, vec::Vec};
@@ -164,31 +166,53 @@ impl Use {
 
 /// The units that programs are run with. They stand together: what one is written over another
 /// declares. A program takes what a unit declares by its name alone, so no two units here declare
-/// one name.
+/// one name, and none declares a name of the core.
 #[derive(Debug)]
 pub struct Units {
     uses: Vec<Use>,
     primitives: Rc<Vec<Rc<Primitive>>>,
 }
 
-/// The names that a vocabulary declares, each kind of thing with a number of its own. A kind of
-/// oracle message is not among them: no unit computes one.
-fn names(declared: &Vocabulary) -> impl Iterator<Item = (u8, &Key)> {
-    let types = declared.types.iter().map(|one| (0, &one.key));
-    let functions = declared.functions.iter().map(|one| (1, &one.key));
+/// The sorts of things that a unit declares by a name. A kind of oracle message is not among them:
+/// no unit computes one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Sort {
+    Type,
+    Function,
+    Operation,
+}
+
+/// The names that a vocabulary declares. Things of two sorts may have one name.
+fn names(declared: &Vocabulary) -> impl Iterator<Item = (Sort, &Key)> {
+    let types = declared.types.iter().map(|one| (Sort::Type, &one.key));
+    let functions = declared.functions.iter();
+    let functions = functions.map(|one| (Sort::Function, &one.key));
     let operations = declared.operations.iter().filter_map(|one| match &one.key {
-        OperationKey::Declared { key } => Some((2, key)),
+        OperationKey::Declared { key } => Some((Sort::Operation, key)),
         OperationKey::OfKind { .. } => None,
     });
     types.chain(functions).chain(operations)
 }
 
+/// Whether the core has a thing of a sort with a name. It has no primitive type.
+fn in_core((sort, Key(Bytes(name))): (Sort, &Key)) -> bool {
+    match sort {
+        Sort::Type => false,
+        Sort::Function => core_functions::function(name).is_some(),
+        Sort::Operation => core_operation(name).is_some(),
+    }
+}
+
 impl Units {
-    /// Some units that stand together. They are refused at a name that two of them declare, and at
-    /// something that one of them is written over and none declares alike.
+    /// Some units that stand together. They are refused at a name of the core that one of them
+    /// declares, at a name that two of them declare, and at something that one of them is written
+    /// over and none declares alike.
     pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
         let mut seen = BTreeSet::new();
         for name in uses.iter().flat_map(|one| names(&one.declared.vocabulary)) {
+            if in_core(name) {
+                return Err(Refused::Core(name.1.clone()));
+            }
             if !seen.insert(name) {
                 return Err(Refused::Twice(name.1.clone()));
             }
