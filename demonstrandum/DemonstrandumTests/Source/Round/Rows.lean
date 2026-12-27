@@ -1,0 +1,230 @@
+module
+
+import Demonstrandum.Source.Round.Callable
+import Demonstrandum.Source.Round.Programs
+import Demonstrandum.Source.Round.Steps
+import Quod.Description.Check
+import Quod.Description.Linked
+import QuodTests.Support.KernelRfl
+
+/-!
+# What a group holds of its own through a row
+
+What everyone sees of a row of challenges is that each of its rounds draws. A group may hold more
+of its own through the rounds, which everyone's view does not show. Two descriptions say where the
+class of rounds draws the line.
+
+- **What a group carries is its own affair** (`holding`): through the rounds the verifier carries
+  its last challenge, and the prover reads its witness round by round and computes with each item.
+  Everyone sees one row. The description is in the class, so its code is its round at every number
+  of rounds (`holding_code`).
+- **The verifiers read no sequence** (`copying`): the first of two rows carries a copy of the claim
+  for the verifier alone, and the second reads that copy round by round. Everyone sees two rows,
+  the verifier only hears, and each step of everyone's view is a step of a round. The class refuses
+  it for that reading, and rightly: **its code is not its round** (`copying_not_code`). At a claim
+  that is no sequence the run of the verifier stops at the second row, where the round draws
+  another challenge.
+
+Two controls of what theorems on a round ask are here too. The hearer that projection gives is in
+step with the round where the code of the description is that round
+(`Demonstrandum.Source.Round.Code.hearer_inStep`), and that of the second description is not
+(`copying_hearer_apart`). The code of a description of the class is its round at as many sizes as
+the description has (`Demonstrandum.Source.Round.Code.of_round`), and that of the first is not at
+one more (`holding_miscounted`).
+-/
+
+namespace DemonstrandumTests.Source.Round.Rows
+
+open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
+
+/-! ## The descriptions -/
+
+/-- The vocabulary: the language's own types and functions. -/
+def vocabulary : Vocabulary := ⟨[], [], [], []⟩
+
+/-- The empty tuple. -/
+abbrev unit : Ty := Core.unit
+
+/-- A challenge: one of two. -/
+def bit : Ty := .bounded (.literal 2)
+
+/-- What a row leaves in the transcript, at a number of rounds: a challenge each round. -/
+def drawn (count : Size) : Ty := .sequence (.tuple [bit]) count
+
+/-- A prover that says nothing, with a witness of a type. -/
+def prover (witness : Ty) : Role := ⟨false, witness, unit, ⟨[], []⟩, [], []⟩
+
+/-- The public verifier, which draws coins. -/
+def verifier : Role := ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩
+
+/-- A description of a prover with a witness and of the verifier, with no slot. -/
+def described (naturals : Nat) (witness claim transcript : Ty) (body : Protocol) :
+    Description where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  protocols := []
+  signature := { naturals := naturals, roles := [prover witness, verifier], claim := claim,
+                 output := unit, transcript := transcript, decisionInterface := ⟨[], []⟩ }
+  body := body
+
+/-- The first natural: the number of rounds of a row. -/
+abbrev count : Size := .parameter 0
+
+/-- **A row through which each side holds something of its own.** The verifier carries a bit, first
+the claim and then the challenge of each round. The prover reads its witness, a sequence of
+naturals, round by round, and doubles each. -/
+def holding : Description :=
+  described 1 (.sequence .nat count) bit (.tuple [drawn count]) (.mk [
+    .loop count [⟨.roles [1], bit, 2⟩] [1] (.mk [
+      .own 0 (.compute .nat (.function Core.natAdd.key ⟨[], []⟩ [1, 1])),
+      .coin 1 bit] [0]),
+    .shared (.compute unit (.tuple []))] [0, 0, 0])
+
+/-- It linked. -/
+def holdingLinked : ResolvedDescription := .mk holding 0 [] [] [] [] []
+
+/-- It is typed, and its public verifier only hears and draws. -/
+def holdingExport : Exported vocabulary := ⟨holdingLinked, by decide +kernel⟩
+
+/-- One round. -/
+abbrev one : Size := .literal 1
+
+/-- **Two rows of one round, the second of which the verifier reads its own copy of the claim
+in.** The first carries that copy, for the verifier alone. The claim is a sequence of one
+natural. -/
+def copying : Description :=
+  described 0 unit (.sequence .nat one) (.tuple [drawn one, drawn one]) (.mk [
+    .loop one [⟨.roles [1], .sequence .nat one, 2⟩] [] (.mk [.coin 1 bit] [1]),
+    .loop one [] [1] (.mk [.coin 1 bit] []),
+    .shared (.compute unit (.tuple []))] [0, 0, 0])
+
+/-- It linked. -/
+def copyingLinked : ResolvedDescription := .mk copying 0 [] [] [] [] []
+
+/-- It is typed, and its public verifier only hears and draws. -/
+def copyingExport : Exported vocabulary := ⟨copyingLinked, by decide +kernel⟩
+
+/-! ## What a group carries -/
+
+/-- What everyone sees of the first: one row. -/
+example : (Round.publicView holdingLinked).body.steps =
+    [.loop count [] [] (.mk [.given bit] []), .shared (.compute unit (.tuple []))] := rfl
+
+/-- What the verifier sees: it carries the bit, and reads nothing. -/
+example : (Round.verifiersView holdingLinked).body.steps =
+    [.loop count [(bit, 1)] [] (.mk [.draw bit] [0]), .shared (.compute unit (.tuple []))] := rfl
+
+/-- **The first is in the class.** -/
+theorem holding_isRound : Round.isRound holdingLinked = true := by decide +kernel
+
+/-- **Its code is its round**, at every number of rounds. -/
+theorem holding_code (I : Interpretation vocabulary) (rounds : Nat) :
+    Round.Code I holdingExport [rounds] :=
+  .of_round holdingExport rfl holding_isRound
+
+/-- **Control of `Round.Code.of_round`, that the sizes are as many as the description has**: at one
+more the code of the first is not its round. Its run is a fault, and the round draws. -/
+theorem holding_miscounted (I : Interpretation vocabulary) :
+    ¬ Round.Code I holdingExport [1, 0] := by
+  intro code
+  have step := code.runs (Message := Unit) (fun _ _ => none) (.nat 0)
+  have stops : hearingOfBy (Message := Unit) I (fun _ _ => none)
+      (holdingExport.verifiersRun I [1, 0] (.nat 0)) = .reject := by
+    kernel_rfl
+  obtain ⟨next, draws⟩ : ∃ next, Round.hears (Round.Reading.names (I := I) (Message := Unit)
+      fun _ _ => none) Round.byName (benchOf I holdingLinked [1, 0])
+        (Round.scaleOf holdingLinked [1, 0]) (Round.publicView holdingLinked).body.steps []
+        [.nat 0] = .coin ⟨.bounded 2, by decide +kernel⟩ next := ⟨_, rfl⟩
+  rw [stops] at step
+  cases draws ▸ step
+
+/-! ## What the verifiers read -/
+
+/-- What everyone sees of the second: two rows, -/
+example : (Round.publicView copyingLinked).body.steps =
+    [.loop one [] [] (.mk [.given bit] []), .loop one [] [] (.mk [.given bit] []),
+      .shared (.compute unit (.tuple []))] := rfl
+
+/-- each step of which is a step of a round, and its decision asks nothing. So what everyone sees
+of it is that of a round of the class. -/
+example : (Round.publicView copyingLinked).body.steps.all Round.isStep = true ∧
+    copyingLinked.source.signature.decisionInterface = ⟨[], []⟩ :=
+  ⟨by decide +kernel, rfl⟩
+
+/-- What the verifier sees: it reads a sequence in the second row. -/
+example : (Round.verifiersView copyingLinked).body.steps =
+    [.loop one [(.sequence .nat one, 1)] [] (.mk [.draw bit] [1]),
+      .loop one [] [1] (.mk [.draw bit] []), .shared (.compute unit (.tuple []))] := rfl
+
+/-- **The second is not in the class**, -/
+example : Round.isRound copyingLinked = false := by decide +kernel
+
+/-- for its second loop alone. -/
+example : (Round.verifiersView copyingLinked).body.steps.map Round.readsNothing =
+    [true, false, true] := by decide +kernel
+
+section
+
+variable {I : Interpretation vocabulary}
+
+/-- The type of a challenge, as a coin. -/
+def coin : CoinTypeOf vocabulary := ⟨.bounded 2, by decide +kernel⟩
+
+/-- At a claim that is no sequence the run of the verifier stops after one challenge, -/
+theorem copying_stops :
+    hearingOfBy (Message := Unit) I (fun _ _ => none)
+        (copyingExport.verifiersRun I [] (.nat 0)) =
+      .coin coin fun _ => .reject := by
+  kernel_rfl
+
+/-- where the round draws a second. -/
+theorem copying_goes_on :
+    ∃ next : CoinOf I coin → CoinOf I coin → Hearing Unit (CoinTypeOf vocabulary) (CoinOf I) _,
+      Round.hears (Round.Reading.names (I := I) (Message := Unit) fun _ _ => none) Round.byName
+        (benchOf I copyingLinked []) (Round.scaleOf copyingLinked [])
+        (Round.publicView copyingLinked).body.steps [] [.nat 0] =
+      .coin coin fun first => .coin coin (next first) :=
+  ⟨_, rfl⟩
+
+/-- **The code of the second is not its round**, whatever the interpretation. -/
+theorem copying_not_code : ¬ Round.Code I copyingExport [] := by
+  intro code
+  have step := code.runs (Message := Unit) (fun _ _ => none) (.nat 0)
+  obtain ⟨next, goes⟩ := copying_goes_on (I := I)
+  rw [copying_stops] at step
+  have step := goes ▸ step
+  cases step with
+  | coin _ inner => cases inner (0 : Fin 2)
+
+/-- The hearer that projection gives of the second. -/
+def copyingHearer : Resolved := (copyingLinked.hearer? vocabulary).get (by decide +kernel)
+
+theorem copyingHearer_found : copyingLinked.hearer? vocabulary = some copyingHearer :=
+  (Option.some_get _).symm
+
+/-- **Control of `Round.Code.hearer_inStep`, that the code of the description is its round**: the
+hearer that projection gives of the second is not in step with its round. -/
+theorem copying_hearer_apart :
+    ¬ Hearing.InStep (fun transcript values =>
+        transcript = Val.tuple (Round.fields Round.byName _ [] values))
+      (hearingOfBy (Message := Unit) I (fun _ _ => none) (meaning I copyingHearer [] [.nat 0]))
+      (Round.hears (Round.Reading.names (I := I) (Message := Unit) fun _ _ => none) Round.byName
+        (benchOf I copyingLinked []) (Round.scaleOf copyingLinked [])
+        (Round.publicView copyingLinked).body.steps [] [.nat 0]) := by
+  intro step
+  obtain ⟨next, goes⟩ := copying_goes_on (I := I)
+  have heard : hearingOfBy (Message := Unit) I (fun _ _ => none)
+      (meaning I copyingHearer [] [.nat 0]) = .coin coin fun _ => .reject := by
+    rw [hearing_code _ copyingHearer_found (sizes := []) rfl, publicHearing_eq]
+    exact congrArg (Hearing.map wireOf) copying_stops
+  rw [heard] at step
+  have step := goes ▸ step
+  cases step with
+  | coin _ inner => cases inner (0 : Fin 2)
+
+end
+
+end DemonstrandumTests.Source.Round.Rows

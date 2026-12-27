@@ -31,12 +31,11 @@ public meta import QuodSchemesTests.Support.RunGroups
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
   of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
   opened entry, where a commitment serves a kind of messages, and of the equality of two logarithms
-  in the group that its text deploys. The instances that the library publishes are among them
-  (`QuodSchemes.RepeatedRound.Published`, `QuodSchemes.EqualRatioLine.Published`,
-  `QuodSchemes.OpenedEntry.Published`), and `just check` refuses a digest that a scheme publishes
-  and that no case has. The items are those of the instances (`Quod.Datum.Instance.items`) and what
-  is hashed for the digests of their provers, each once. The command shows the names of theorems and
-  looks for none of them, so the two at each instance are names that no theorem has;
+  in the group that its text deploys. The instances that the library publishes are among them, and
+  `just check` refuses a digest that a scheme publishes and that no case has. The items are those of
+  the instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of their provers,
+  each once. The command shows the names of theorems and looks for none of them, so the two at each
+  instance are names that no theorem has;
 * `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
   tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
   gives in Lean, and whether the verifier accepts it there. The proof of a prover that samples rests
@@ -674,7 +673,7 @@ proof of the first is refused or that of another is accepted, where a proof has 
 `logarithmPairs` says, or where the first of `logarithmForms` is not the one that is accepted. -/
 def equalLogarithm : Except String Tested := do
   let numbers : RunGroups.Numbers := ⟨RunGroups.modulus, RunGroups.order, 512, 32⟩
-  let (whole, prover) := EqualLogarithm.Programs.deployed
+  let (whole, prover) := QuodSchemes.EqualLogarithm.deployed
   let released : Released := ⟨"EqualLogarithm", whole, prover⟩
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly whole.deployment.choices 1
     | throw "a deployment with no meaning"
@@ -701,7 +700,7 @@ def equalLogarithm : Except String Tested := do
 
 /-- The instances of the release: of the repeated round the longest proof with the widest challenge,
 a short one and the published one, the published equal ratio, the published opened entry, and the
-equality of two logarithms. -/
+published equality of two logarithms. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
     equalLogarithm].mapM id

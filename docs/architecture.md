@@ -147,6 +147,9 @@ has the same two statements at every slot of at most `2 ^ 37` bytes where the ch
 sizes are decided, over every field of prime order that the slot reduces to, and at one digest over
 the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that
 the primitive type is the integers modulo it.
+[`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) is published at
+one digest: the deployment gives the modulus and the order of a group of residues, and the statement
+says that the primitive types are the elements of this group and the integers modulo its order.
 [`QuodSchemes.OpenedEntry`](../schemes/QuodSchemes/OpenedEntry/Published.lean) is published at one
 digest, and its deployment has a commitment: a tree of hashes. Which unit commits to its message
 stands in the instance, and of the two statements only the bound speaks of it, by the queries of
@@ -173,8 +176,8 @@ That what is published is a goal as it is written is a statement of its own,
 prover, the code of a relation, and a goal with the expression of its error. It says that the
 instance has the goal's property for the relation that the code computes, with the value of that
 error as the bound. With a smaller error, or the code of another relation, it is another statement,
-which the proof does not give. Each published theorem of these three schemes has its goal beside
-it, under its own name with `_goal`, as `sound_bytes_goal`.
+which the proof does not give. Each published theorem of a scheme has its goal beside it, under its
+own name with `_goal`, as `sound_bytes_goal`.
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
 text gives
@@ -198,8 +201,10 @@ name, as the catalogue does.
 
 The author states nothing about the table of the line or the generated programs. Of the deployment
 the author says which model the catalogue means by the choices, since the argument is about that
-model: the two schemes say it by the assembly that each writes out
-(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`).
+model: two of the schemes say it by the assembly that each writes out
+(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`), and the equality of two
+logarithms by the units that the catalogue places at the uses of its text
+(`QuodSchemes.EqualLogarithm.Published.placed`), with no assembly written.
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem
@@ -278,8 +283,7 @@ text. The frontend reads a text of [the language](language.md) at the units that
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
 beside the text, but for the names of the types, and the kernel ties the two. The data of the six
-schemes is printed so. What is published of the repeated round, of equal ratio over the line and of
-the opened entry is about the programs that are generated from this data. Of the properties, the two
-of zero knowledge and strong unforgeability have no template. Of the protocols, the library holds no
-sumcheck and no proximity test: the schemes are small ones that exercise the parts. The
-[list of holes](holes.md) names the parts that have no declaration.
+schemes is printed so. What is published of a scheme is about the programs that are generated from
+this data. Of the properties, the two of zero knowledge and strong unforgeability have no template.
+Of the protocols, the library holds no sumcheck and no proximity test: the schemes are small ones
+that exercise the parts. The [list of holes](holes.md) names the parts that have no declaration.

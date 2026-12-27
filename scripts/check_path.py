@@ -6,15 +6,15 @@
 Each of the four results is reached at the text of the repeated round, and the equal ratio over the
 line is proved from its own. With a bound that reads the size of its field and the slot of its line
 it is the same instance, and is incomplete: the published form of a goal reads the static naturals
-alone. The equality of two logarithms runs at a claim that has a witness and is incomplete, since no
-theorem says its goals, and is refused at a claim of two logarithms that differ. The opened entry is
-proved from its own text too, whose deployment has a commitment beside the line, and with another
-commitment it is another instance and is incomplete. Three texts could be taken for the released
-one: that with a smaller bound, that with another relation and that with no goal have the digests of
-its instance, and are incomplete. Three native tools could be taken for `erat`: one takes every
-proof and spoils the one that it makes, one rejects every proof, and one spoils its proof and then
-rejects it, as Lean does. The command fails with each. It runs the tool that Cargo names. The file
-of the witness is gone when the native tool verifies.
+alone. The equality of two logarithms is proved from its text at a claim that has a witness, and is
+refused at a claim of two logarithms that differ. The opened entry is proved from its own text too,
+whose deployment has a commitment beside the line, and with another commitment it is another
+instance and is incomplete. Three texts could be taken for the released one: that with a smaller
+bound, that with another relation and that with no goal have the digests of its instance, and are
+incomplete. Three native tools could be taken for `erat`: one takes every proof and spoils the one
+that it makes, one rejects every proof, and one spoils its proof and then rejects it, as Lean does.
+The command fails with each. It runs the tool that Cargo names. The file of the witness is gone when
+the native tool verifies.
 
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
@@ -62,6 +62,7 @@ def elements(*numbers: int, size: int = 32) -> str:
 RATIO = ROOT / "schemes" / "QuodSchemes" / "EqualRatioLine" / "equal_ratio_line.quod"
 RELATED = ("-", elements(3, 5, 7 * 3, 7 * 5), elements(7))
 RATIO_THEOREMS = "QuodSchemes.EqualRatioLine.Published."
+LOGARITHM_THEOREMS = "QuodSchemes.EqualLogarithm.Published."
 # Its bound with two numbers that no program reads.
 COUNTED = """    share = 2 ^ (4 * line::slot)
     goal soundness <= (line::queries + 1) * ((share + 1) / share * (1 / size<field>))
@@ -282,10 +283,10 @@ def main() -> int:
                 f"incomplete: {NONE} soundness"))
             if digests(numbers.result()) != digests(ratio.result()):
                 wrong.append("a bound that reads the size of a field: another instance")
-            compare("the equality of two logarithms", logarithm.result(), 1, (
+            compare("the equality of two logarithms", logarithm.result(), 0, (
                 "accepted: `erat verify` takes the proof of `erat prove`, and so does the instance "
-                f"in Lean\nsoundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
-                f"incomplete: {NONE} soundness, completeness"))
+                f"in Lean\nsoundness: {LOGARITHM_THEOREMS}sound_goal\n"
+                f"completeness: {LOGARITHM_THEOREMS}complete_goal", "proved:"))
             compare("two logarithms that differ", differ.result(), 2,
                     ("refused: the relation SameLogarithm does not hold",))
             compare("a scheme with a commitment", opened.result(), 0, (

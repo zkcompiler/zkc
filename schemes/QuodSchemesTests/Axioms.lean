@@ -6,6 +6,7 @@ import QuodLibrary.Provers
 import QuodSchemes.Record
 import QuodSchemes.Record.OverLine
 import QuodSchemes.Record.Placed
+import QuodSchemes.Record.Round
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
 import QuodSchemes.EqualRatio.Generated
@@ -41,6 +42,9 @@ import QuodSchemes.RepeatedRound.Completeness
 import QuodSchemes.RepeatedRound.Instance
 import QuodSchemes.RepeatedRound.Published
 import QuodSchemes.EqualLogarithm.Datum
+import QuodSchemes.EqualLogarithm.Instance
+import QuodSchemes.EqualLogarithm.Argument
+import QuodSchemes.EqualLogarithm.Published
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
@@ -98,7 +102,12 @@ theorem of it, or is stated over a definition whose body is not seen here. The r
 same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
-info: complete QuodSchemes.EqualRatioLine.Published.complete_p25519
+info: complete QuodSchemes.EqualLogarithm.Published.complete
+  0xbc98dfb8276024fec1d9c61621fda02761ffd7ca788d596373d66e556f341b4f
+  0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273
+sound QuodSchemes.EqualLogarithm.Published.sound
+  0xbc98dfb8276024fec1d9c61621fda02761ffd7ca788d596373d66e556f341b4f
+complete QuodSchemes.EqualRatioLine.Published.complete_p25519
   0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
   0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
 sound QuodSchemes.EqualRatioLine.Published.sound_p25519
@@ -117,8 +126,8 @@ sound QuodSchemes.RepeatedRound.Published.sound_bytes
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
 
-/-! What each of the three instances has in common with its scheme at the scheme's assembly rests on
-the three axioms too. -/
+/-! What an instance has in common with its scheme, where the scheme writes out the assembly of its
+model, rests on the three axioms too. -/
 
 /--
 info: 'QuodSchemes.RepeatedRound.Published.publishes' depends on axioms: [propext,

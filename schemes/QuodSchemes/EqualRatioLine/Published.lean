@@ -67,20 +67,6 @@ theorem slot_positive (fits : reduces width modulus = true) (above : 1 < modulus
   · exact absurd (Nat.le_of_dvd Nat.one_pos divides) (Nat.not_le.mpr above)
   · exact absurd most (Nat.not_le.mpr above)
 
-/-- The bound of soundness for a player that asks nothing is below one, at every slot that reduces
-to a number above one. -/
-theorem guess_below (fits : reduces width modulus = true) (above : 1 < modulus) :
-    (((0 : Nat) : ENNReal) + 1) * (slotRatio width * (1 / (modulus : ENNReal))) < 1 := by
-  have slot : 1 < 16 ^ width := Nat.one_lt_pow (slot_positive fits above).ne' (by decide)
-  have fewer : 16 ^ width + 1 < 16 ^ width * modulus := by nlinarith
-  have whole : (((0 : Nat) : ENNReal) + 1) * (slotRatio width * (1 / (modulus : ENNReal))) =
-      ((16 ^ width + 1 : Nat) : ENNReal) / ((16 ^ width * modulus : Nat) : ENNReal) := by
-    rw [Nat.cast_zero, zero_add, one_mul, slotRatio, Nat.cast_mul, one_div, div_eq_mul_inv,
-      div_eq_mul_inv, mul_assoc, ENNReal.mul_inv (.inr (ENNReal.natCast_ne_top _))
-        (.inl (ENNReal.natCast_ne_top _))]
-  rw [whole]
-  exact ENNReal.div_lt_of_lt_mul (by rw [one_mul]; exact_mod_cast fewer)
-
 /-- What the instance and the scheme have in common, at the scheme's assembly over the field of the
 integers modulo the prime, where a coin is the element at a uniform residue. -/
 theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero modulus]
@@ -114,7 +100,7 @@ theorem sound (decided : Decided width) (room : width ≤ 2 ^ 37) [prime : Fact 
     (errorAt_sound width prime.out.pos)
     ⟨claimAt 1 1 0 1, fun (x : ZMod modulus) (related : 0 = x * 1 ∧ 1 = x * 1) =>
       zero_ne_one (related.1.trans related.2.symm)⟩
-    (guess_below fits prime.out.one_lt)
+    (guess_below (slot_positive fits prime.out.one_lt) prime.out.one_lt)
 
 /-- **Completeness of the instance and its generated prover**, with no error. -/
 theorem complete (decided : Decided width) (room : width ≤ 2 ^ 37) [prime : Fact modulus.Prime]

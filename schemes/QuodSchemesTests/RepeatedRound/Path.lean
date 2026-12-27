@@ -140,7 +140,7 @@ info: []
 
 -- With one of the three axioms fewer, the first theorem of the list is refused.
 /--
-error: QuodSchemes.EqualRatioLine.Published.complete_p25519_goal rests on the axiom Classical.choice
+error: QuodSchemes.EqualLogarithm.Published.complete_goal rests on the axiom Classical.choice
 -/
 #guard_msgs (whitespace := lax) in
 run_meta discard (publishedGoals `QuodSchemes (axioms := [``propext, ``Quot.sound]))

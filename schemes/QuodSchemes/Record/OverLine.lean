@@ -190,6 +190,38 @@ theorem hasValue_of_valuedAt {type : Ty} {naturals : List Nat}
   rw [valuedAt, Bool.or_eq_true] at valued
   exact valued.elim (hasValue_eval _ naturals [] (fun _ none => by cases none) type []) id
 
+/-- **What the check of the form says** of a record that passes it: the one protocol and the two
+parameters of the relation, and each part as a proposition. Every proof that reads a part of the
+check reads it here. -/
+theorem of_stageShape (shape : stageShape text naturals = true) :
+    ∃ stage claim witness, text.stages = [stage] ∧
+      text.relation.signature.parameters = [claim, witness] ∧
+      stage.source.signature.naturals = naturals.length ∧ naturalsOf stage = naturals.length ∧
+      claim = stage.source.signature.claim ∧ stage.source.signature.output = .tuple [] ∧
+      text.relation.signature.result = .bool ∧ claim.isData (fun _ => false) = true ∧
+      witness.isData (fun _ => false) = true ∧
+      (∀ key ∈ text.hearer.signature.interface.keys, key ∈ [Core.coin.key, Core.receive.key]) ∧
+      text.decision.signature.interface.keys = [] := by
+  unfold stageShape at shape
+  split at shape
+  case h_2 => cases shape
+  next stage claim witness stages parameters =>
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.contains_iff_mem] at shape
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨counted, sized⟩, alike⟩, output⟩, boolean⟩, data⟩, dataW⟩, hears⟩, silent⟩ :=
+    shape
+  exact ⟨stage, claim, witness, stages, parameters, counted, sized, alike, output, boolean, data,
+    dataW, hears, silent⟩
+
+/-- A record that passes the check for soundness passes the check of the form. -/
+theorem stageShape_of_lineReady (ok : lineReady catalogue provers text naturals = true) :
+    stageShape text naturals = true := by
+  rw [lineReady, Bool.and_eq_true] at ok
+  obtain ⟨-, rest⟩ := ok
+  split at rest
+  · simp only [Bool.and_eq_true] at rest
+    exact rest.1.2
+  · cases rest
+
 /-- **The facts of a record's scheme that passes the check**, at the table that the catalogue
 means by its choices and at the deployment that it makes of them. -/
 theorem facts_of_lineReady
@@ -231,15 +263,10 @@ theorem facts_of_lineReady
   simp only [Bool.and_eq_true] at ok
   obtain ⟨over, ⟨⟨⟨alone, rightly⟩, runs⟩, shape⟩, fits⟩ := ok
   obtain ⟨table, rfl, charge, installed⟩ := lineTable_of_assembly carried over means
-  unfold stageShape at shape
   unfold numbersFit at fits
-  split at shape
-  case h_2 => cases shape
-  next stage claimTy witnessTy stages parameters =>
+  obtain ⟨stage, claimTy, witnessTy, stages, parameters, counted, sized, alike, output, boolean,
+    data, dataW, hears, silent⟩ := of_stageShape shape
   simp only [stages, parameters] at fits
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.contains_iff_mem] at shape
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨counted, sized⟩, alike⟩, output⟩, boolean⟩, data⟩, dataW⟩, hears⟩, silent⟩ :=
-    shape
   obtain ⟨final, ending, heard, decided, -⟩ := Scheme.programs_of_made made means
   rw [stages, List.getLast?_singleton] at ending
   obtain rfl := Option.some.inj ending
