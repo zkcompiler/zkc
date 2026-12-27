@@ -57,13 +57,13 @@ import QuodSchemes.OpenedEntry.Tree
 import QuodSchemes.OpenedEntry.Stage
 import QuodSchemes.OpenedEntry.Soundness
 import QuodSchemes.OpenedEntry.Knowledge
-import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Instance
 import QuodSchemes.OpenedEntry.Published
 import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.EqualRatioLine.Verdict
+import QuodSchemesTests.OpenedEntry.Completeness
 import QuodSchemesTests.OpenedEntry.Instance
 import QuodSchemesTests.OpenedEntry.Published
 import QuodSchemesTests.OpenedEntry.Steps
@@ -316,11 +316,13 @@ over 2717 declarations
   QuodLibrary.catalogue
 
 /-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
-of steps, and are the scheme's own, rests on no hole. Nor does what is said of its deployments. -/
+of steps, and are the scheme's own, rests on no hole. Nor does that its ideal decision accepts a
+related claim, nor what is said of its deployments. -/
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes QuodSchemesTests.OpenedEntry.Steps QuodSchemesTests.OpenedEntry.Instance
+#rests_on_holes QuodSchemesTests.OpenedEntry.Steps QuodSchemesTests.OpenedEntry.Completeness
+  QuodSchemesTests.OpenedEntry.Instance
 
 /-! The digest of a statement covers what the statement is stated over in each library of this
 package: the goal of a scheme is stated over all four. -/
