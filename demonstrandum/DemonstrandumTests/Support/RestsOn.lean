@@ -251,7 +251,7 @@ more than one.
 A program under a statement is a program of something by the place that it has there. So a type that
 gets a place for another program is seen, whatever the names of the programs are, and a type of code
 that is not known here is seen by its own fields. A field is not seen where its type is code under
-another name, by a definition. -/
+another name, by a definition, or bytes. -/
 public meta def DemonstrandumTests.Support.placesOfCode (stated : Array Name) :
     MetaM (Array Name) := do
   let mut places : Std.HashSet Name := {}

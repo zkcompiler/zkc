@@ -327,9 +327,11 @@ and the check of a commitment. None of these is a prover's. The type of a reader
 a place for each side, and no published theorem has a reader. A unit that is given a place for
 another program is seen here, whatever the program is called.
 
-Neither audit tells what a unit names inside a place that a verifier has, as a copy of a prover's
-program that is made there and dropped. The digest of the unit's meaning tells it
-(`#meanings_recorded`), and nothing else. -/
+**What the two do not see.** The first does not ask what stands under one of the six. A place whose
+type is code under another name, by a definition, or bytes, is none for the second. And neither
+tells a program that a unit names inside a place that a verifier has, as a copy of a prover's
+program that is made there and dropped: the digest of the unit's meaning is another then
+(`#meanings_recorded`). -/
 
 /--
 info: [Demonstrandum.DeploymentReader.prover,

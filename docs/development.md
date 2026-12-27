@@ -1029,9 +1029,12 @@ program stands under them that this list of provers names and that a verifier do
 lists the places at which a program can stand under them, by the fields of the types that they are
 stated over (`#published_places_of_code`): so a unit that is given a place for a prover's program is
 seen there, whatever the program is called. What a prover runs of a commitment is of the list of
-provers, as what makes the prover of a transport is. Neither audit tells what a unit names inside a
-place that a verifier has, as a copy of a prover's program that is made there and dropped: the
-digest of the unit's meaning tells it, and nothing else.
+provers, as what makes the prover of a transport is.
+
+The two audits do not see everything. The first does not ask what stands under a name that it lists.
+The second sees no place whose type is code under another name, by a definition, or bytes. Neither
+tells a program that a unit names inside a place that a verifier has, as a copy of a prover's
+program that is made there and dropped: the digest of the unit's meaning is another then.
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
 which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a
