@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Statement.Catalogue.Agree
+public import DemonstrandumTests.Statement.Published
 public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemesTests.EqualRatioLine.Runs
 import Demonstrandum.Statement.Published.Laws
@@ -21,12 +22,17 @@ witness in is refused, as is a bound that is not below one.
 **The statements are of the two units that the deployment names.** Each is stated here at these two
 alone, with nothing of the library's other units in it. With one of the two alone the deployment
 does not close, so nothing is said of the instance there.
+
+**What the library publishes modulo `2 ^ 255 - 19` holds of every primitive type.** The reading of
+these two statements is the model's at every key, so they hold too where they say it of all of them
+(`sound_throughout`, `complete_throughout`).
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Published
 
 open Demonstrandum Quod.Datum QuodSchemes.EqualRatioLine
-open QuodSchemes.EqualRatioLine.Published (Ratio)
+open DemonstrandumTests.Statement.Published
+open QuodSchemes.EqualRatioLine.Published (Ratio decided_wide takes_p25519)
 open QuodLibrary.Arithmetic (carrier)
 open QuodLibraryTests.Primes (small)
 
@@ -116,14 +122,25 @@ example {types : Carriers} {claim witness : GroundTy} {relation : Relates types 
     (deployed 8 small 4).Sound QuodLibrary.catalogue types claim witness relation bound :=
   holds.at_units agree.symm
 
--- With one of the two alone the library does not agree, and the instance is not sound there at any
--- relation and any bound.
-example (unit : CatalogueUnit) (one : unit ∈ lineOverField) (claim witness : GroundTy)
-    (types : Carriers) (relation : Relates types claim witness) (bound : Budget → ENNReal) :
-    ¬ (deployed 8 small 4).Sound [unit] types claim witness relation bound := by
+-- With one of the two alone the library does not agree. The instance is not sound there, and not
+-- complete with any prover, at any relation and any bound.
+example (unit : CatalogueUnit) (one : unit ∈ lineOverField) :
+    ¬ Catalogue.Agree QuodLibrary.catalogue [unit]
+      (deployed 8 small 4).deployment.choices.all := by
+  intro agree
+  rcases List.mem_pair.mp one with rfl | rfl
+  · exact absurd (congrArg Option.isSome (agree (fieldUse small 4) (by decide +kernel)))
+      (by decide +kernel)
+  · exact absurd (congrArg Option.isSome (agree (lineUse 8) (by decide +kernel)))
+      (by decide +kernel)
+example (unit : CatalogueUnit) (one : unit ∈ lineOverField) (prover : Resolved)
+    (claim witness : GroundTy) (types : Carriers) (relation : Relates types claim witness)
+    (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound [unit] types claim witness relation bound ∧
+      ¬ (deployed 8 small 4).Complete [unit] prover types claim witness relation bound := by
   have refused : (deployed 8 small 4).wellFormed [unit] = false := by
     rcases List.mem_pair.mp one with rfl | rfl <;> decide +kernel
-  exact Instance.not_sound_of_refused refused
+  exact ⟨Instance.not_sound_of_refused refused, Instance.not_complete_of_refused refused⟩
 
 /-! ## The field that a statement tells -/
 
@@ -180,6 +197,26 @@ example (others : Carriers) (same : ZMod small = others key% "field") :
         ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (small : Nat))) :=
   (Published.sound narrow (by decide) takes (by decide +kernel)).at_types
     ⟨same, same, same, same, trivial⟩ same
+
+/-! ## At every primitive type -/
+
+open QuodLibrary.Arithmetic.Primes (p25519) in
+/-- **The published soundness says it of every primitive type too**: its reading gives each the type
+that the model gives it, by definition. -/
+theorem sound_throughout : SoundThroughout QuodLibrary.catalogue (deployed 64 p25519 32)
+    (carrier (ZMod (2 ^ 255 - 19))) four one (Ratio (ZMod (2 ^ 255 - 19)))
+    fun budget => (budget key% "line.queries" + 1) *
+      ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
+  (soundThroughout_iff (meant takes_p25519 decided_wide (by decide))).mpr
+    ⟨Published.sound decided_wide (by decide) takes_p25519 (by decide +kernel), rfl⟩
+
+open QuodLibrary.Arithmetic.Primes (p25519) in
+/-- **And so does the published completeness.** -/
+theorem complete_throughout : CompleteThroughout QuodLibrary.catalogue (deployed 64 p25519 32)
+    (proverCode 64) (carrier (ZMod (2 ^ 255 - 19))) four one (Ratio (ZMod (2 ^ 255 - 19)))
+    fun _ => 0 :=
+  (completeThroughout_iff (meant takes_p25519 decided_wide (by decide))).mpr
+    ⟨Published.complete decided_wide (by decide) takes_p25519 (by decide +kernel), rfl⟩
 
 /-! ## The relation and the bound -/
 
