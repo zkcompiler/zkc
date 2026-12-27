@@ -17,7 +17,8 @@ names it, and a vocabulary holds no code. The lines stand after those with `use`
 other, so all declarations of a text have one vocabulary, what its units declare and its kinds. That
 vocabulary passes the check of a vocabulary (`sound_of_withKinds`), which asks of a kind that its
 messages, its questions and its answers are data, and that its reader has a value at each question
-and is no function of statements alone.
+and is no function of statements alone. A line that breaks this is refused by the rule that it
+breaks (`kindRules`).
 
 A kind has no meaning of its own: what an answer is, the reader says. So a text can declare one, as
 it cannot a primitive type, a primitive function or an operation, whose meanings are given in Lean.
@@ -33,8 +34,19 @@ open Quod.Datum
 def _root_.Quod.Datum.StaticArgs.dependOn (arguments : StaticArgs) (position : Nat) : Bool :=
   (arguments.naturals.map Ty.bounded ++ arguments.families).any (dependsOn · position)
 
+/-- What is asked of a kind and of its reader, each with the rule that a text is told: that the
+reader has an answer at each question, is not for statements alone and takes these static arguments,
+that no oracle message is held, and that the type of an answer has a value by its form. -/
+def kindRules (vocabulary : Vocabulary) (reader : FunctionDecl) (kind : KindDecl) :
+    List (Bool × Rule) :=
+  [(!reader.guarded, .declines),
+   (!reader.statementOnly, .statementsAlone),
+   (kind.isData, .oracleInside),
+   (kind.answer.inhabited fun position => kind.statics.types[position]?.isSome, .emptyAnswer),
+   (reader.readsAs vocabulary kind, .readerType)]
+
 /-- **The kind that a line declares.** Each of its static naturals makes a difference to it: the
-reader is given it. -/
+reader is given it. The kind and the reader keep to the rules of a kind (`kindRules`). -/
 def declaredKind (environment : Environment) (item : KindItem) : Except Refusal KindDecl := do
   let scope ← environment.scope item.name item.naturals
   match item.reader with
@@ -49,7 +61,8 @@ def declaredKind (environment : Environment) (item : KindItem) : Except Refusal 
       | [payload, index] =>
         match item.naturals.zipIdx.find? fun (_, place) => !given.dependOn place with
         | some (natural, _) => refuse natural.position .constant
-        | none => return {
+        | none =>
+          let kind : KindDecl := {
             key := item.name.key
             statics := ⟨item.naturals.length, []⟩
             payload
@@ -57,14 +70,20 @@ def declaredKind (environment : Environment) (item : KindItem) : Except Refusal 
             answer := written reader.result
             read := name.key
             readArgs := given }
+          match (kindRules environment.vocabulary reader kind).find? (!·.1) with
+          | some (_, rule) => refuse name.position rule
+          | none => return kind
       | _ => refuse name.position .reader
   | other => refuse other.position .reader
 
-/-- The declarations around a text with one more kind of its own. The vocabulary with the kind
-passes the check, or the text is refused at the reader. -/
+/-- The declarations around a text with one more kind of its own. Neither the kind nor its query has
+a name that is in use. The vocabulary with the kind passes the check, or the text is refused at the
+reader. -/
 def Environment.withKind (environment : Environment) (item : KindItem) :
     Except Refusal Environment :=
   if environment.names.contains item.name.key then refuse item.name.position .used
+  else if environment.vocabulary.operations.any (·.key = .declared (queryName item.name.key)) then
+    refuse item.name.position .twoOperations
   else do
     let kind ← declaredKind environment item
     match inserted (·.key) kind environment.vocabulary.kinds with
@@ -103,6 +122,8 @@ theorem says_of_declaredKind {environment : Environment} {item : KindItem} {kind
     case h_2 => nomatch accepted
     split at accepted
     · nomatch accepted
+    split at accepted
+    · nomatch accepted
     · cases accepted
       exact ⟨rfl, rfl, name, statics, reader, rfl⟩
 
@@ -117,6 +138,8 @@ theorem of_withKind {environment made : Environment} {item : KindItem}
         kinds := environment.kinds ++ [kind] } ∧
       made.vocabulary.check = .ok () := by
   unfold Environment.withKind at accepted
+  split at accepted
+  · nomatch accepted
   split at accepted
   · nomatch accepted
   obtain ⟨kind, declared, accepted⟩ := of_bind accepted
@@ -146,13 +169,13 @@ theorem sound_of_withKinds : ∀ {items : List KindItem} {environment made : Env
     obtain ⟨next, first, accepted⟩ := of_bind accepted
     exact sound_of_withKinds (sound_of_withKind before first) accepted
 
-/-- **The kinds of a text are those of its lines**, in their order, and each is what its line says.
-The vocabulary has them among its kinds. Everything else around the text is as it is without them,
-the operators of the units too. -/
+/-- **The kinds of a text are those of its lines**: there are as many, and each is what the line in
+its place says. The vocabulary has them among its kinds. Everything else around the text is as it is
+without them, the operators of the units too. -/
 theorem of_withKinds : ∀ {items : List KindItem} {environment made : Environment},
     environment.withKinds items = .ok made →
-      ∃ own kinds, own.map (·.key) = items.map (·.name.key) ∧
-        (∀ kind ∈ own, ∃ item ∈ items, item.Says kind) ∧
+      ∃ own kinds, own.length = items.length ∧
+        (∀ entry ∈ items.zip own, entry.1.Says entry.2) ∧
         together (·.key) environment.vocabulary.kinds own = .ok kinds ∧
         made = { environment with
           vocabulary := { environment.vocabulary with kinds }
@@ -163,13 +186,12 @@ theorem of_withKinds : ∀ {items : List KindItem} {environment made : Environme
   | _ :: _, _, _, accepted => by
     obtain ⟨next, first, accepted⟩ := of_bind accepted
     obtain ⟨kind, _, here, there, rfl, -⟩ := of_withKind first
-    obtain ⟨own, kinds, keys, says, all, rfl⟩ := of_withKinds accepted
-    refine ⟨kind :: own, kinds, by rw [List.map_cons, List.map_cons, here.key, keys],
-      fun one member => ?_, ?_, by rw [List.append_assoc]; rfl⟩
+    obtain ⟨own, kinds, many, says, all, rfl⟩ := of_withKinds accepted
+    refine ⟨kind :: own, kinds, congrArg Nat.succ many, fun entry member => ?_, ?_,
+      by rw [List.append_assoc]; rfl⟩
     · rcases List.mem_cons.mp member with rfl | later
-      · exact ⟨_, List.mem_cons_self, here⟩
-      · obtain ⟨item, among, said⟩ := says one later
-        exact ⟨item, List.mem_cons_of_mem _ among, said⟩
+      · exact here
+      · exact says entry later
     · simp only [together, there, bind, Except.bind]
       exact all
 

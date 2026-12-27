@@ -607,35 +607,34 @@ theorem kinds_of_usingAll {units : List UnitData} : ∀ {uses : List UseItem}
     cases first
     rfl
 
-/-- **The kinds that an accepted text declares are those of its lines with `kind`**, in their order.
-Each is what its line says (`KindItem.Says`), and the vocabulary of the text has it under its name.
-Nothing is said of the static arguments that the line gives the reader. The types of a message, of a
-question and of an answer are compared with those of the reader by the check of the vocabulary
-(`vocabulary_of_elaborateWith`). -/
+/-- **The kinds that an accepted text declares are those of its lines with `kind`**: there are as
+many, and each is what the line in its place says (`KindItem.Says`). The vocabulary of the text has
+each under its name. Nothing is said of the static arguments that the line gives the reader. The
+types of a message, of a question and of an answer are compared with those of the reader by the
+check of the vocabulary (`vocabulary_of_elaborateWith`). -/
 theorem kinds_of_elaborateWith {units : List UnitData} {text : List Nat}
     {records : List UnitRecord} {made : Module}
     (accepted : elaborateWith units text records = .ok made) :
-    ∃ file, parse text = .ok file ∧ made.kinds.map (·.key) = file.kinds.map (·.name.key) ∧
-      ∀ kind ∈ made.kinds, (∃ line ∈ file.kinds, line.Says kind) ∧
-        made.vocabulary.kind? kind.key = some kind := by
+    ∃ file, parse text = .ok file ∧ made.kinds.length = file.kinds.length ∧
+      (∀ entry ∈ file.kinds.zip made.kinds, entry.1.Says entry.2) ∧
+      ∀ kind ∈ made.kinds, made.vocabulary.kind? kind.key = some kind := by
   obtain ⟨file, tree, accepted⟩ := of_bind accepted
   obtain ⟨environment, declared, accepted⟩ := of_bind accepted
   cases accepted
   obtain ⟨-, -, around, before, same⟩ := checked_of_ofFile declared
   obtain ⟨after, used, before⟩ := of_bind before
-  obtain ⟨own, kinds, keys, says, all, rfl⟩ := of_withKinds before
+  obtain ⟨own, kinds, many, says, all, rfl⟩ := of_withKinds before
   have none : after.kinds = [] := kinds_of_usingAll used
   have ordered : increasing (after.vocabulary.kinds.map (·.key)) = true :=
     holds_of_firstRefused _ (sound_of_usingAll (sound_of_none rfl rfl) used).vocabulary
       (increasing (after.vocabulary.kinds.map (·.key)), .order "kinds")
       (by simp [Vocabulary.formRules])
   obtain ⟨inOrder, members⟩ := together_spec ordered all
-  refine ⟨file, tree, ?_, fun kind member => ?_⟩
-  · rw [same.kinds, none, List.nil_append, keys]
-  · rw [same.kinds, none, List.nil_append] at member
-    rw [same.vocabulary]
-    exact ⟨says kind member, find?_of_increasing (fun _ _ same => same) inOrder kind
-      ((members kind).mpr (.inr member))⟩
+  have lines : environment.kinds = own := by rw [same.kinds, none, List.nil_append]
+  refine ⟨file, tree, lines ▸ many, lines ▸ says, fun kind member => ?_⟩
+  rw [lines] at member
+  rw [same.vocabulary]
+  exact find?_of_increasing (fun _ _ same => same) inOrder kind ((members kind).mpr (.inr member))
 
 /-- **The vocabulary of an accepted text passes the check**, whatever the text declares. -/
 theorem vocabulary_of_elaborateWith {units : List UnitData} {text : List Nat}

@@ -3,20 +3,21 @@
 A protocol is written once, as a text for all its roles. `Quod.Frontend` reads such a text: characters to
 tokens ([`Text`](../quod/Quod/Frontend/Text.lean)), tokens to a tree
 ([`Parse`](../quod/Quod/Frontend/Parse.lean)), and a tree to what it declares
-([`File`](../quod/Quod/Frontend/File.lean)): types, definitions with their code, protocols with their
-descriptions, relations, and schemes with their deployments and goals. Each reading is a total function that the
-kernel evaluates.
+([`File`](../quod/Quod/Frontend/File.lean)): kinds of oracle message, types, definitions with their code,
+protocols with their descriptions, relations, and schemes with their deployments and goals. Each reading is a total
+function that the kernel evaluates.
 
 **Nothing that is written is ignored or guessed.** A text is accepted, and then its tree holds every token of it in
 order (`tokens_of_parse`), or it is refused at one place for one reason. A reason is a rule
 ([`Refusal`](../quod/Quod/Frontend/Refusal.lean)); the tests name the rule, its stage and its place. Two accepted
-texts that mean different things give different results: what a text gives holds the names of each head and of what
-each body calls, and the code of each check and choice that is written in place, also where other code is given
-elsewhere. The [tests of whole texts](../quod/QuodTests/Frontend/Whole.lean) leave out each token of their texts in
-turn, and in the shorter texts replace each; there is no proof of this for every text. Two texts that say one thing
-may give one result: a value of a body has another name, a message goes `to all` and not to the one other role, a part
-of a bound has a name, `line::queries / 1` is written `line::queries * 1`. What a text says and what holds without it
-too, such as `@all` on a public value, is checked and leaves no trace.
+texts that mean different things give different results: what a text gives holds the names of each head, but for the
+static naturals of a kind, and of what each body calls, and the code of each check and choice that is written in place,
+also where other code is given elsewhere. The [tests of whole texts](../quod/QuodTests/Frontend/Whole.lean) leave out
+each token of their texts in turn, and in the shorter texts replace each; there is no proof of this for every text. Two
+texts that say one thing may give one result: a value of a body or a static natural of a kind has another name, a
+message goes `to all` and not to the one other role, a part of a bound has a name, `line::queries / 1` is written
+`line::queries * 1`. What a text says and what holds without it too, such as `@all` on a public value, is checked and
+leaves no trace.
 
 The code of each definition and relation and the description of each protocol that an accepted text gives have
 passed the datum's checks, and where the text gives the code of all that one calls, the whole has passed the check
@@ -219,13 +220,15 @@ whose code no vocabulary holds. It has a value at each question, so a function t
 no function that statements alone have. A message, a question and an answer are data, and none of them holds an oracle
 message. The type of an answer shows by its form that it has a value whatever the static naturals of the kind are:
 `index<n + 1>` does, and `index<n>`, which is empty at zero, does not. Each static natural of the kind makes a
-difference to an argument of the reader, so `n` cannot stand in `k + 0 * n` alone. A line that breaks one of these
-rules is refused at the reader or at the natural.
+difference to an argument of the reader, so `n` cannot stand in `k + 0 * n` alone; this is asked of a line, and the
+check of a vocabulary does not ask it of a kind that is written in Lean. A line that breaks one of these rules is
+refused at the reader or at the natural.
 
 The lines stand after those with `use` and before every other declaration, so all declarations of a text have one
 vocabulary. A line does not have the types that the text names, and writes them out. A kind has its name like any other
 declaration ([Names](#names)), and no `pub`. A text that uses a unit with a kind has this kind, and declares no other
-one of the name.
+one of the name. Nor does it declare a kind `entries` where a unit in use has an operation `entries::query`: `ask` could
+not say which is meant.
 
 A kind has no meaning of its own: what an answer is, its reader says. This is why a text can declare one, and no
 primitive type, primitive function or operation, whose meanings are given in Lean. The kinds of an accepted text are
@@ -239,8 +242,8 @@ stands for one thing: no static natural, parameter, role, port, result, index or
 scope, that of the declaration itself, or that of a declaration before it, of a unit or of the language (`coin`). Only
 a `mut` name changes, and only by `:=`.
 
-The names in a head are kept in what the text gives. A name that a body gives is bound in the body, and which name
-it is makes no difference to what the text gives.
+The names in a head are kept in what the text gives; of the static naturals of a kind, their number is kept. A name
+that a body gives is bound in the body, and which name it is makes no difference to what the text gives.
 
 `y = x` gives a second name to a value that has one, and makes no statement; so does a pattern that names the
 parts of a named tuple, and a part is computed where its name is read. A second name that nothing reads is
@@ -521,7 +524,8 @@ The programs of the roles are no part of the module: the projection of the print
 ratio over the line takes them from there in its module
 [`Generated`](../schemes/QuodSchemes/EqualRatioLine/Generated.lean), and the proofs of the scheme say what they do.
 
-**The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of the
+**The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of
+[`row`](../quod/QuodTests/Cli/Row/Text.lean), of the
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean), of the
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the
