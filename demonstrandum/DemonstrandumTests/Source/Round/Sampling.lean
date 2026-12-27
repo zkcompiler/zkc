@@ -29,9 +29,7 @@ part states it.
   number of positions is positive there.
 - **From the author's part to the code** (`samplingSound`): the export of the description, with
   the author's error. The code of the description is its round by the theorem for the class
-  (`Demonstrandum.Source.Round.Code.of_cases`). Of its two cases the sampling owes one: it commits
-  to no message (`sampling_commits`), and what its row of challenges owes is a premise, as the
-  author's part is. No module proves it of a description with a row.
+  (`Demonstrandum.Source.Round.Code.of_round`), so the author's part is the one premise.
 -/
 
 namespace DemonstrandumTests.Source.Round.Sampling
@@ -221,27 +219,16 @@ example (behind : Round.Behind I At) (positions top : Nat)
 
 /-! ## From the author's part to the code -/
 
-omit [∀ type, SampleableType (CoinOf I type)] in
-/-- **The sampling commits to no message**, so the case of a committed message asks nothing of
-it. -/
-theorem sampling_commits (positions top : Nat) :
-    Round.CommittedStands I samplingLinked [positions, top] :=
-  Round.committedStands_of_each fun _ member => by
-    rw [show Round.commitments (Round.publicView samplingLinked).body.steps = [] from rfl] at member
-    cases member
-
 variable {Message : Type} (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
 
 /-- **The export of the sampling, with the error of the row**, from what its author owes. The code
-of the description is its round by the theorem for the class, where its row of challenges is as
-the case of a row says, which is a premise. -/
+of the description is its round by the theorem for the class. -/
 noncomputable def samplingSound (positions top : Nat)
-    (owes : SamplingOwes (I := I) (.fixed answers) positions top)
-    (follows : Round.RowFollows I samplingLinked [positions, top]) :
+    (owes : SamplingOwes (I := I) (.fixed answers) positions top) :
     Export (samplingExport.interaction I read answers [positions, top])
       (Round.reads I .bool (fun claim : Bool => claim = true))
       (Round.reads I (.tuple []) fun _ => True) :=
   (samplingArgument (.fixed answers) positions top owes).interaction read answers
-    (.of_cases samplingExport rfl sampling_isRound (sampling_commits positions top) follows) rfl
+    (.of_round samplingExport rfl sampling_isRound) rfl
 
 end DemonstrandumTests.Source.Round.Sampling

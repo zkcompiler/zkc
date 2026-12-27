@@ -41,6 +41,18 @@ theorem valuesAt_succ {α : Type} (value : α) (values : List α) : (positions :
   | position :: rest => by
     simp only [List.map_cons, valuesAt, List.getElem?_cons_succ, valuesAt_succ value values rest]
 
+/-- Positions inside a list have values. -/
+theorem valuesAt_inside {α : Type} {values : List α} : (positions : List Nat) →
+    (∀ position ∈ positions, position < values.length) →
+    ∃ found, valuesAt values positions = some found
+  | [], _ => ⟨[], rfl⟩
+  | position :: rest, inside => by
+    obtain ⟨others, later⟩ := valuesAt_inside rest fun position member =>
+      inside position (List.mem_cons_of_mem _ member)
+    have here := List.getElem?_eq_getElem (inside position List.mem_cons_self)
+    exact ⟨values[position]'(inside position List.mem_cons_self) :: others, by
+      simp only [valuesAt, here, later]⟩
+
 theorem mapM_some_length {α β : Type} (f : α → Option β) :
     (items : List α) → (found : List β) → items.mapM f = some found → found.length = items.length
   | [], found, mapped => by cases mapped; rfl

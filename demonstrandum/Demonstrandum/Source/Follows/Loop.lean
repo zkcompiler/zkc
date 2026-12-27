@@ -177,9 +177,9 @@ public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : L
 
 /-- The hearing of a round of the group at carried values: the hearing of the body's steps
 before the loop's values, and then the next carried values with the round's fields. -/
-theorem groupRound_hearing (read : Reader I Heard) (place : LocalPlace I) (steps : List Local)
-    (positions indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
-    (current : List (Val I.carrier)) :
+public theorem groupRound_hearing (read : Reader I Heard) (place : LocalPlace I)
+    (steps : List Local) (positions indices : List Nat) (held : List (Val I.carrier))
+    (count round : Nat) (current : List (Val I.carrier)) :
     hearingOfBy I read (groupRound place steps positions current.length indices held count
         round (.tuple current)) =
       (hearingOfBy I read (Local.runs place steps (round :: (count - round - 1) :: indices)
@@ -198,9 +198,9 @@ theorem groupRound_hearing (read : Reader I Heard) (place : LocalPlace I) (steps
 /-- What the reader does at one round of a loop that reads no sequence, of the sequence on the
 wire and the carried values: the body's steps on the round's item, and then the next carried
 values. -/
-def readerRound (bench : Bench I) (steps : List Local) (results : List Nat) (indices : List Nat)
-    (values : List (Val I.carrier)) (count : Nat) (sequence : Val I.carrier) (round : Nat)
-    (state : List (Val I.carrier)) : Process I (List (Val I.carrier) × Unit) :=
+@[expose] public def readerRound (bench : Bench I) (steps : List Local) (results : List Nat)
+    (indices : List Nat) (values : List (Val I.carrier)) (count : Nat) (sequence : Val I.carrier)
+    (round : Nat) (state : List (Val I.carrier)) : Process I (List (Val I.carrier) × Unit) :=
   match itemsAt ([] ++ [sequence]) round with
   | some items =>
     Local.decidesAll bench steps (round :: (count - round - 1) :: indices)
@@ -212,7 +212,7 @@ def readerRound (bench : Bench I) (steps : List Local) (results : List Nat) (ind
 /-- **The decision of a loop that reads no sequence**, read with answers, is the rounds of the
 reader from zero on the sequence that is its entry of the transcript, and then that sequence
 before the last carried values. -/
-theorem Local.decides_loop (known : Known I) (bench : Bench I) (bound : Size)
+public theorem Local.decides_loop (known : Known I) (bench : Bench I) (bound : Size)
     (shown : List (Ty × Nat)) (steps : List Local) (results indices : List Nat)
     (before after : List (Val I.carrier)) (sequence : Val I.carrier)
     (values initial : List (Val I.carrier)) (count : Nat)

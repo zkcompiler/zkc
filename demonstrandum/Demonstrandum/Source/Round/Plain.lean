@@ -8,10 +8,8 @@ import Demonstrandum.Bridge.Program.Restrict
 # A round that commits to nothing
 
 The code of a description of a round that commits to nothing and has no row of challenges is that
-round (`Round.Code.of_plain`), at every size. It is the induction over the steps of a round
-(`Demonstrandum.Source.Round.Steps`) at a description whose steps are plain: what a committed
-message and a row of challenges owe is owed at steps that such a description does not have. So
-nothing here takes either as a premise.
+round (`Round.Code.of_plain`), at every size: such a description is of the class
+(`Round.isRound_of_isPlain`), and it is the theorem of the class (`Round.Code.of_round`) there.
 
 Its decision asks nothing (`Round.settled_of_plain`), so a caller has what it asks of it at every
 claim (`Round.callableAt_of_plain`).
@@ -32,26 +30,12 @@ public section
 
 variable {v : Vocabulary} {I : Interpretation v}
 
-/-- A round that commits to nothing hears no committed message. -/
-theorem committed_of_isPlain {root : ResolvedDescription} (plain : isPlain root = true)
-    (sizes : List Nat) : CommittedStands I root sizes :=
-  fun _ _ member => nomatch plain_of_isPlain plain _ member
-
-/-- A round with no row of challenges owes nothing for one. -/
-theorem rows_of_isPlain {root : ResolvedDescription} (plain : isPlain root = true)
-    (sizes : List Nat) : RowFollows I root sizes where
-  runs _ _ member := nomatch plain_of_isPlain plain _ member
-  decides _ _ member := nomatch plain_of_isPlain plain _ member
-  typed _ _ member := nomatch plain_of_isPlain plain _ member
-  coins _ _ member := nomatch plain_of_isPlain plain _ member
-
 /-- **The code of a description of a round that commits to nothing and has no row of challenges
 is that round**, at every size. -/
 theorem Code.of_plain (exported : Exported v) {sizes : List Nat}
     (sized : sizes.length = naturalsOf exported.description)
     (plain : isPlain exported.description = true) : Code I exported sizes :=
-  .of_cases exported sized (isRound_of_isPlain plain) (committed_of_isPlain plain sizes)
-    (rows_of_isPlain plain sizes)
+  .of_round exported sized (isRound_of_isPlain plain)
 
 /-- **The decision of a round that commits to nothing asks nothing**, whatever answers the
 queries: a computation of everyone performs nothing, and a told check performs what the decision
@@ -84,8 +68,7 @@ theorem callableAt_of_plain (exported : Exported v) {sizes : List Nat}
     (read : Reader I Inner) (keeping : Keeping I Inner Message Kept)
     (claim : Val I.carrier × Kept) : exported.CallableAt I read keeping sizes claim :=
   (Code.of_plain exported sized plain).callableAt read keeping
-    (opens_of_cases exported sized (isRound_of_isPlain plain) (rows_of_isPlain plain sizes) read
-      claim.1)
+    (opens_of_round exported sized (isRound_of_isPlain plain) read claim.1)
     ((Code.of_plain exported sized plain).settledAt read keeping fun known _ =>
       settled_of_plain exported plain known claim.1 _)
 
