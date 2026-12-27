@@ -450,18 +450,18 @@ def refusedBound (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
   refused stage rule (goal ++ marked)
 
 -- A class is one that a unit of the deployment counts, under the key of its use.
-example : refusedBound .name (.unknown .queries) (characters% "1 / 2 + ¶line::leaves") := by
+example : refusedBound .name (.unknown .ofUse) (characters% "1 / 2 + ¶line::leaves") := by
   kernel_rfl
 
-example : refusedBound .name (.unknown .queries) (characters% "¶tree::queries") := by kernel_rfl
+example : refusedBound .name (.unknown .ofUse) (characters% "¶tree::queries") := by kernel_rfl
 
-example : refusedBound .name (.unknown .queries) (characters% "¶transport::queries") := by
+example : refusedBound .name (.unknown .ofUse) (characters% "¶transport::queries") := by
   kernel_rfl
 
-example : refusedBound .name (.unknown .natural) (characters% "n + ¶k") := by kernel_rfl
+example : refusedBound .name (.unknown .part) (characters% "n + ¶k") := by kernel_rfl
 
 -- The names of the ports are of no natural.
-example : refusedBound .name (.unknown .natural) (characters% "¶claim") := by kernel_rfl
+example : refusedBound .name (.unknown .part) (characters% "¶claim") := by kernel_rfl
 
 example : refusedBound .scheme .bound (characters% "n ¶- 1") := by kernel_rfl
 
@@ -548,30 +548,31 @@ theorem tree_said {units : List UnitData} {text : List Nat} {made : Module}
 /-- The scheme `Full` is checked: the theorem on every text, at the values that the kernel reads
 from this one. -/
 theorem full_checked : ∃ scheme : SchemeDefinition, scheme.Checked vocabulary [] records ∧
-    scheme.naturals.length = 2 ∧ scheme.deployment = fullDeployment ∧
+    scheme.naturals.length = 2 ∧ scheme.deployment = fullDeployment ∧ scheme.numbers = [] ∧
       scheme.goals.map (·.error) = [fullError, .ratio (.literal 0) (.literal 1)] := by
   obtain ⟨made, accepted, values⟩ := exists_of_valueOf
     (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
     (read := fun made => (made.uses, made.schemes.map fun scheme =>
-      (scheme.naturals.length, scheme.deployment, scheme.goals.map (·.error))))
-    (value := ([], [(2, fullDeployment, [fullError, .ratio (.literal 0) (.literal 1)])]))
+      (scheme.naturals.length, scheme.deployment, scheme.numbers, scheme.goals.map (·.error))))
+    (value := ([], [(2, fullDeployment, [], [fullError, .ratio (.literal 0) (.literal 1)])]))
     (by kernel_rfl)
   obtain ⟨uses, schemes⟩ := Prod.mk.inj values
   obtain ⟨scheme, only, value⟩ := List.map_eq_singleton_iff.mp schemes
   obtain ⟨naturals, rest⟩ := Prod.mk.inj value
-  obtain ⟨deployment, goals⟩ := Prod.mk.inj rest
+  obtain ⟨deployment, rest⟩ := Prod.mk.inj rest
+  obtain ⟨numbers, goals⟩ := Prod.mk.inj rest
   have checked := (checked_of_elaborate accepted).schemes scheme (only ▸ List.mem_singleton_self _)
   rw [vocabulary_of_elaborate accepted, uses] at checked
-  exact ⟨scheme, checked, naturals, deployment, goals⟩
+  exact ⟨scheme, checked, naturals, deployment, numbers, goals⟩
 
 /-- So the error of its goal has a value wherever `m + 1` is not zero: it counts the class `queries`
 of the line, and no class that the deployment does not have. -/
 example : Bound 2 (fullDeployment.counts records ·) fullError := by
-  obtain ⟨scheme, checked, naturals, deployment, goals⟩ := full_checked
+  obtain ⟨scheme, checked, naturals, deployment, numbers, goals⟩ := full_checked
   obtain ⟨goal, there, error⟩ := List.mem_map.mp (goals ▸ List.mem_cons_self :
     fullError ∈ scheme.goals.map (·.error))
   have bound := (checked.goals goal there).2.2
-  rwa [naturals, deployment, error] at bound
+  rwa [naturals, deployment, numbers, error] at bound
 
 /-- `said_of_elaborate` read at this text: the numbers 32 and 8 of its tree stand in one line of it,
 as `digest` and as `slot`. -/
@@ -607,13 +608,14 @@ theorem counted_of_bound {naturals : Nat} {counted : Key → Prop} {queries : Ke
 example : ¬ Bound 2 (fullDeployment.counts records ·) (.count key% "tree.queries") :=
   fun bound => absurd (counted_of_bound bound) (by decide +kernel)
 
-/-- A goal over a third static natural, and over a difference. -/
+/-- A goal over a third natural, where the scheme has two static naturals and no number, and one
+over a difference. -/
 example : ¬ Bound 2 (fullDeployment.counts records ·) (.ratio (.parameter 2) (.literal 1))
-  | .ratio valued _ => by obtain ⟨_, none⟩ := valued [0, 0] rfl; nomatch none
+  | .ratio valued _ => by obtain ⟨_, none⟩ := valued [0, 0] (Nat.le_refl 2); nomatch none
 
 example : ¬ Bound 2 (fullDeployment.counts records ·)
     (.ratio (.sub (.parameter 0) (.literal 1)) (.literal 1))
-  | .ratio valued _ => by obtain ⟨_, none⟩ := valued [0, 0] rfl; nomatch none
+  | .ratio valued _ => by obtain ⟨_, none⟩ := valued [0, 0] (Nat.le_refl 2); nomatch none
 
 /-- Two goals of one property, and a scheme without a stage. -/
 example (scheme : SchemeDefinition) (goal : Goal Resolved) :
