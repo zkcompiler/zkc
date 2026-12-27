@@ -1,8 +1,8 @@
 //! What a run is refused for and what this machine bounds, on programs that the cases do not hold.
 
 use erat_cases::build::{
-    byte_string, called, compute, constant, doing, empty, literal, looped, natural, no_statics,
-    package, parameter, positions, program, rows, run, searched, send, sending, size, tuple,
+    byte_string, called, compute, constant, doing, empty, index, literal, looped, natural, package,
+    parameter, positions, program, rows, run, searched, send, sending, size, tuple,
 };
 use erat_cases::runs::{LIMIT, UseLine, deployments, key};
 use erat_code::{
@@ -128,9 +128,9 @@ fn ways_of_code() -> Vec<Way> {
         left: half(),
         right: half(),
     };
-    let power_of_three = NatExpr::Pow {
-        base: constant(3_u8),
-        exponent: constant(651_u16),
+    let raised = |base: u8, exponent: u16| NatExpr::Pow {
+        base: constant(base),
+        exponent: constant(exponent),
     };
     let of_given = |value| doing(Ty::Bool, 1, vec![natural(value)]);
     let length = of_given(NatExpr::BitLength { value: given() });
@@ -159,7 +159,15 @@ fn ways_of_code() -> Vec<Way> {
         ("a literal", number(*constant(long())), None, vec![0], 129),
         ("a static sum", number(sum), None, vec![0], 2),
         ("a static product", number(product), None, vec![0], 129),
-        ("a power", number(power_of_three), None, vec![0], 129),
+        ("a power", number(raised(3, 651)), None, vec![0], 129),
+        // It has 1,032 bits, which is all that so many bytes hold.
+        (
+            "a power of two",
+            number(raised(2, 1031)),
+            None,
+            vec![0],
+            129,
+        ),
         ("a bit length", length, shorter, vec![0], 32),
         ("a string", string, None, vec![0], 1024),
         ("a sequence", sequence, None, vec![0], 1024),
@@ -413,18 +421,25 @@ impl World for Writing {
 /// says so, and not the value. A row of no handle is data.
 #[test]
 fn an_argument_that_may_hold_a_handle_is_refused() {
-    let handle = || Ty::Handle {
+    let handle_at = |naturals| Ty::Handle {
         kind: key("flag"),
-        naturals: vec![],
+        naturals,
         types: vec![],
     };
+    let handle = || handle_at(vec![]);
     let row = |length| rows(handle(), length);
+    // The item is a handle of the kind at its position.
+    let position = size(vec![(1, vec![index(0)], size(vec![]))]);
+    let placed = rows(handle_at(vec![position]), 1);
     let beside = |ty| Ty::Tuple {
         items: vec![Ty::Bool, ty],
     };
-    let named = |name: u8| Expression::NamedHandle {
+    let named = |naturals, name: u8| Expression::NamedHandle {
         kind: key("flag"),
-        statics: no_statics(),
+        statics: StaticArgs {
+            naturals,
+            families: vec![],
+        },
         name: name.into(),
     };
     let sequence = |items| Expression::Sequence {
@@ -438,19 +453,22 @@ fn an_argument_that_may_hold_a_handle_is_refused() {
         payload: 0_u8.into(),
     };
     let zero = NatExpr::Literal { value: 0_u8.into() };
-    // In scope are an empty tuple, a handle, a natural and a Boolean, the first of them nearest.
+    // In scope are an empty tuple, a handle of the kind at no natural, one of the kind at zero, a
+    // natural and a Boolean, the first of them nearest.
     let around = [
         compute(Ty::Nat, Expression::Natural { value: zero }),
-        compute(handle(), named(0)),
+        compute(handle_at(vec![literal(0)]), named(vec![literal(0)], 0)),
+        compute(handle(), named(vec![], 1)),
         compute(empty(), tuple(&[])),
     ];
     for (ty, value, accepted) in [
         (Ty::Bool, Expression::Boolean { value: true }, true),
-        (beside(Ty::Bool), tuple(&[3, 3]), true),
+        (beside(Ty::Bool), tuple(&[4, 4]), true),
         (row(0), sequence(&[]), true),
-        (handle(), named(2), false),
+        (handle(), named(vec![], 3), false),
         (row(1), sequence(&[1]), false),
-        (beside(handle()), tuple(&[3, 1]), false),
+        (placed, sequence(&[2]), false),
+        (beside(handle()), tuple(&[4, 1]), false),
         (either, first, false),
     ] {
         let mut statements = around.to_vec();

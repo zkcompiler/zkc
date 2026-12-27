@@ -3,8 +3,8 @@
 //! of 256, which a run holds in two ways.
 
 use erat_cases::build::{
-    byte_string, called, compute, constant, empty, literal, natural, positions, program, rows, run,
-    run_with, size, tuple,
+    byte_string, called, compute, constant, empty, index, literal, natural, positions, program,
+    rows, run, run_with, size, tuple,
 };
 use erat_cases::runs::{LIMIT, UseLine, key};
 use erat_code::{
@@ -16,12 +16,6 @@ use num_bigint::BigUint;
 
 fn zero() -> Size {
     size(vec![])
-}
-
-fn index(depth: u8) -> Atom {
-    Atom::Index {
-        depth: depth.into(),
-    }
 }
 
 /// A public natural in scope, times a number.
