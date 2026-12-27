@@ -19,6 +19,10 @@ The author proves four things of them (`Round.Argument`):
   holds with at most the block's error;
 - an accepted run with a valid output claim ends where the last condition holds.
 
+The bound of a block is a chance over uniform challenges. The rounds of a row draw apart. So where
+each round of a row has a condition on its own challenges, all of them hold together with at most
+the product of the bounds of each (`Round.prEvent_drawRow_le`).
+
 The library gives the rest: the round-by-round record of the round, at every claim in the universal
 form (`Round.Argument.record`). What is owed at such a claim is owed only where it reads at the type
 (`Round.reads`), since the author says nothing of another claim.
@@ -225,6 +229,46 @@ theorem Points.after_le {type : GroundTy} {rest : List Entry}
 theorem prEvent_after_last {α : Type} (first : ProbComp α) (holds : α → Prop) :
     prEvent (first >>= fun value => pure (holds value)) = Pr{let value ← first}[holds value] := by
   rw [bind_pure_comp]
+
+/-- Where a round of a row draws one challenge, the chance of a condition on what it draws is the
+chance over one uniform challenge. -/
+theorem prEvent_drawAll_one {type : GroundTy}
+    (coins : ∀ other ∈ [type], GroundTy.isCoin v.coinType other = true)
+    (holds : El I.carrier type → Prop) :
+    Pr{let values ← drawAll I [type] coins}[holds values.1] =
+      Pr{let value ← $ᵗ (CoinOf I ⟨type, coins type (.head _)⟩)}[holds value] := by
+  have drawn : drawAll I [type] coins = ($ᵗ (CoinOf I ⟨type, coins type (.head _)⟩)) >>=
+      fun value => pure ((value, ()) : ElAll I.carrier [type]) :=
+    bind_congr fun _ => pure_bind _ _
+  rw [drawn, bind_pure_comp]
+  exact prEvent_map _ _ _
+
+/-- **A condition on each round of a row**, each on the challenges of its own round. The rounds draw
+apart from one another, so all the conditions hold together with at most the product of the bounds
+of each. A condition of a round that speaks of the challenges of another is not of this form. -/
+theorem prEvent_drawRow_le : (count : Nat) → (types : Fin count → List GroundTy) →
+    (coins : ∀ round, ∀ type ∈ types round, GroundTy.isCoin v.coinType type = true) →
+    (holds : (round : Fin count) → ElAll I.carrier (types round) → Prop) →
+    (bounds : Fin count → ENNReal) →
+    (∀ round, Pr{let values ← drawAll I (types round) (coins round)}[holds round values] ≤
+      bounds round) →
+    Pr{let row ← drawRow I count types coins}[∀ round, holds round (row round)] ≤
+      ∏ round, bounds round
+  | 0, _, _, _, _, _ => by simp
+  | count + 1, types, coins, holds, bounds, each => by
+    have later := prEvent_drawRow_le count (fun round => types round.succ)
+      (fun round => coins round.succ) (fun round => holds round.succ)
+      (fun round => bounds round.succ) fun round => each round.succ
+    rw [Fin.prod_univ_succ]
+    refine (prEvent_bind_le_prEvent_mul_of_forall_le (drawAll I (types 0) (coins 0)) _ (holds 0)
+      (fun row : (round : Fin (count + 1)) → ElAll I.carrier (types round) =>
+        ∀ round, holds round (row round)) (fun first held => ?_)
+      fun first missed => ?_).trans (mul_le_mul' (each 0) le_rfl)
+    · rw [bind_pure_comp, prEvent_map]
+      exact (prEvent_mono _ _ _ fun others all (round : Fin count) => all round.succ).trans later
+    · rw [bind_pure_comp, prEvent_map]
+      exact le_antisymm ((prEvent_mono _ _ _ fun others all => missed (all 0)).trans_eq
+        (prEvent_false _)) zero_le
 
 /-! ## A block of the round -/
 

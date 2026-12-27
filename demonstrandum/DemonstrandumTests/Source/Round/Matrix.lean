@@ -1,8 +1,11 @@
 module
 
-import Demonstrandum.Source.Round.Steps
-import Demonstrandum.Source.Round.Ideal
-import Demonstrandum.Source.Round.Means
+import Demonstrandum.Source.Round.Sent
+import Demonstrandum.Source.Round.Spoken
+import DemonstrandumTests.Support.KernelRfl
+import DemonstrandumTests.Support.Taken
+import DemonstrandumTests.Support.Trits
+import Mathlib.Tactic.FinCases
 import Quod.Datum.Binders
 import Quod.Description.Linked
 import Quod.Description.Check
@@ -37,11 +40,27 @@ code; no bound is proved of it here. What is tested is the form.
   the description, with its committed message and its two rows of challenges, is its round by the
   theorem for the class (`Demonstrandum.Source.Round.Code.of_round`), so the author's part is the
   one premise.
+- **The prover of the round** (`matrix_prover`), at symbolic sizes, by the theorem for its class
+  (`Demonstrandum.Source.Round.Prover.of_round`). It commits, is given a row, computes with it, says
+  what it computed and is given a second row. Its wire asks two things of a deployment over a
+  commitment (`matrix_writes`): that a commitment serves the label of the matrix, and that the
+  formats read back the mixed rows. That the round completes is shown at one mix, one row, one
+  column and one position, at every matrix and every weight (`matrix_completes`), and so its run
+  passes the round there, at names over chunks (`matrix_passes`).
+- **A prover that is refused** (`shiftedLinked`): the same description, linked with a computation of
+  the prover's that says every entry of the mixed rows one too high. What everyone sees is the same,
+  and both classes hold it (`shifted_classes`). At the same sizes its author's part cannot be given,
+  at every matrix (`shifted_incomplete`).
+- **Both provers at one place.** No deployment is built here, so what the wire asks of one is met
+  at a stand-in, which serves every label and at which nothing is committed or opened
+  (`DemonstrandumTests.standIn`). The run of the first prover passes there (`matrix_passing`), and
+  that of the second does not (`shifted_fails`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Matrix
 
-open Demonstrandum Demonstrandum.Source Quod.Datum Quod.Datum.Binders OracleSpec OracleComp
+open Demonstrandum Demonstrandum.Opening Demonstrandum.Source Quod.Datum Quod.Datum.Binders
+open OracleSpec OracleComp
 
 /-! ## The description -/
 
@@ -108,11 +127,11 @@ def sampled : Ty := .sequence (.tuple [position]) samples
 /-- The prover's matrix, by its columns. -/
 def witness : Ty := .sequence (column rows) width
 
-/-- The mix of a column at the weights of one mix: from zero, the sum of each weight times the
-entry of its row. -/
-def mixCode {V : Type} (values drawn : V) (rest : V → Code V) : Code V :=
-  .compute .nat (.natural (.literal 0)) fun zero =>
-  .loop (.tuple [.nat, .sequence unit rows]) rows .nat zero [values, drawn] unit
+/-- The mix of a column at the weights of one mix: from a start, the sum of each weight times the
+entry of its row. The mix of the matrix is the one from zero. -/
+def mixCode {V : Type} (start : Nat) (values drawn : V) (rest : V → Code V) : Code V :=
+  .compute .nat (.natural (.literal start)) fun first =>
+  .loop (.tuple [.nat, .sequence unit rows]) rows .nat first [values, drawn] unit
     (fun current => .item fun entry => .item fun scale => .code (
       .compute weight (.project scale 0) fun factor =>
       .compute .nat (.function Core.boundedNatural.key ⟨[.literal 16], []⟩ [factor]) fun number =>
@@ -128,29 +147,29 @@ def chunksCode {V : Type} (drawn : V) (rest : V → Code V) : Code V :=
     rest
 
 /-- The prover's computation: the mixed rows of its matrix at the weights, the mix of every column
-at the weights of each mix. -/
-def mixAllCode {V : Type} (held drawn : V) : Code V :=
+at the weights of each mix, from a start. -/
+def mixAllCode {V : Type} (start : Nat) (held drawn : V) : Code V :=
   chunksCode drawn fun chunks =>
   .compute unit (.tuple []) fun nothing =>
   .loop (.tuple [unit, mixed]) mixes unit nothing [chunks] mixedRow
     (fun carried => .item fun chunk => .code (
       .loop (.tuple [unit, mixedRow]) width unit carried [held] .nat
         (fun inner => .item fun values => .code (
-          mixCode values chunk fun sum =>
+          mixCode start values chunk fun sum =>
           .compute (.tuple [unit, .nat]) (.tuple [inner, sum]) .ret)) fun row =>
       .compute mixedRow (.project row 1) fun entries =>
       .compute (.tuple [unit, mixedRow]) (.tuple [carried, entries]) .ret)) fun all =>
   .compute mixed (.project all 1) .ret
 
-/-- The prover's computation, at the four naturals. -/
-def mixAll : Def where
+/-- The prover's computation from a start, at the four naturals. -/
+def mixAll (start : Nat) : Def where
   vocabulary := ⟨[], [], [], []⟩
   families := []
   interfaces := []
   slots := []
   packages := []
   signature := ⟨4, [witness, weights], mixed, ⟨[], []⟩⟩
-  body := (mixAllCode (V := Nat) 0 1).body 2
+  body := (mixAllCode (V := Nat) start 0 1).body 2
 
 /-- **The told check**: at each position, the column of the matrix there is asked, and its mix at
 the weights of each mix is compared with the entry of the mixed row that the prover said. Its
@@ -165,7 +184,7 @@ def acceptsCode {V : Type} (name drawn said places : V) : Code V :=
         fun values =>
       .loop (.tuple [.bool, .sequence unit mixes]) mixes .bool passed [chunks, said] unit
         (fun met => .item fun chunk => .item fun row => .code (
-          mixCode values chunk fun sum =>
+          mixCode 0 values chunk fun sum =>
           .compute .nat (.function Core.sequenceItem.key ⟨[width], [.nat]⟩ [row, place])
             fun told =>
           .compute .bool (.function Core.dataEq.key ⟨[], [.nat]⟩ [sum, told]) fun same =>
@@ -201,7 +220,7 @@ def matrix : Description where
   vocabulary := vocabulary
   families := []
   interfaces := []
-  slots := [accepts.signature, mixAll.signature]
+  slots := [accepts.signature, (mixAll 0).signature]
   packages := []
   protocols := []
   signature := { naturals := 4, roles := [prover, verifier], claim := unit, output := unit,
@@ -218,16 +237,24 @@ def matrix : Description where
 
 /-- The description linked with its check and with the prover's computation. -/
 def matrixLinked : ResolvedDescription :=
-  .mk matrix 0 [] [] [(.mk accepts 0 [] [] [] [], []), (.mk mixAll 0 [] [] [] [], [])] [] []
+  .mk matrix 0 [] [] [(.mk accepts 0 [] [] [] [], []), (.mk (mixAll 0) 0 [] [] [] [], [])] [] []
 
 /-- It is typed, and its public verifier only hears and draws. -/
 def matrixExport : Exported vocabulary := ⟨matrixLinked, by decide +kernel⟩
+
+/-- **The same description, linked with a prover's computation that mixes from one**: the prover
+says every entry of the mixed rows one too high. -/
+def shiftedLinked : ResolvedDescription :=
+  .mk matrix 0 [] [] [(.mk accepts 0 [] [] [] [], []), (.mk (mixAll 1) 0 [] [] [] [], [])] [] []
+
+/-- It is typed too, and its public verifier only hears and draws. -/
+def shiftedExport : Exported vocabulary := ⟨shiftedLinked, by decide +kernel⟩
 
 /-! ## In the class, and what is read off -/
 
 theorem matrix_isRound : Round.isRound matrixLinked = true := by decide +kernel
 
-/-- It is no plain round: it commits to a message and has rows. -/
+/-- It is no plain round, for it commits to a message. -/
 example : Round.isPlain matrixLinked = false := by decide +kernel
 
 /-- What everyone sees: the commitment, the row of the weights, the mixed rows said, the row of
@@ -409,5 +436,202 @@ example (count height last positions : Nat) (weightsError positionsError : ENNRe
   ⟨le_max_left _ _, le_max_right _ _, trivial⟩
 
 end Route
+
+/-! ## The prover of the round -/
+
+/-- **What the prover does**: it commits to its matrix, is given the row of the weights, computes
+the mixed rows and says them, is given the row of the positions, passes the check and computes the
+output. -/
+def proverView : View := ⟨[witness, unit], .mk [
+  .sayHandle columns.key ⟨[rows, width], []⟩ 0,
+  .loop (mixes.mul rows) [] [] (.mk [.given weight] []),
+  .own (.call mixed 1 static [2, 0]),
+  .say mixed 0,
+  .loop samples [] [] (.mk [.given position] []),
+  .check 0 static [4, 3, 1, 0],
+  .shared (.compute unit (.tuple []))] [0, 0]⟩
+
+theorem matrix_view : Round.speakingView matrixLinked = proverView := rfl
+
+/-- It is of the class of the prover of a round, -/
+theorem matrix_isSpoken : Round.isSpoken matrixLinked = true := by decide +kernel
+
+/-- **so it is the prover of its round**, at every four naturals. -/
+theorem matrix_prover [∀ type, SampleableType (CoinOf I type)]
+    (count height last positions : Nat) :
+    Round.Prover I matrixExport [count, height, last, positions] :=
+  .of_round matrixExport rfl matrix_isRound matrix_isSpoken
+
+/-- **What its wire asks of a deployment over a commitment**: that a commitment serves the label of
+the matrix, and that the formats read back the mixed rows. -/
+theorem matrix_writes {count height last positions : Nat} {g : Grounds} {profile : Nat}
+    (served : g.serves (label count height last positions) = true)
+    (back : ∀ value : Mixed count height last positions I,
+      ReadsBack (I := I) profile (encode I.carrier _ value)) :
+    ∀ entry ∈ Round.wire matrixLinked [count, height, last, positions],
+      (Round.Writing.sent I g profile).Writes entry := by
+  rw [matrix_wire]
+  refine Round.Writing.sent_writes (fun _ member => ?_) fun _ member => ?_
+  · obtain rfl := by simpa using member
+    exact served
+  · obtain rfl := by simpa using member
+    exact back
+
+/-! ### At one mix, one row, one column and one position -/
+
+/-- The matrix of one row and one column, with an entry. -/
+def single (entry : Nat) : El I.carrier ((scale 1 1 0 1).type [] witness) := fun _ _ => entry
+
+/-- The row of one weight. -/
+def weighing (value : Fin 16) : Weights 1 1 0 1 I := fun _ => (value, ())
+
+/-- The row of one position, the only one. -/
+def placing : Positions 1 1 0 1 I := fun round => (⟨0, by revert round; decide +kernel⟩, ())
+
+/-- Every row of weights is that of one weight, -/
+theorem weighing_all (weights : Weights 1 1 0 1 I) : ∃ value, weights = weighing value :=
+  ⟨(weights ⟨0, by decide +kernel⟩).1, funext fun round => by
+    have same : Subsingleton (Fin ((scale 1 1 0 1).size (mixes.mul rows))) := by
+      rw [show (scale 1 1 0 1).size (mixes.mul rows) = 1 by decide +kernel]
+      infer_instance
+    obtain rfl := Subsingleton.elim round ⟨0, by decide +kernel⟩
+    rfl⟩
+
+/-- and every row of positions is the one position. -/
+theorem placing_all (places : Positions 1 1 0 1 I) : places = placing :=
+  have one : ∀ round : Fin ((scale 1 1 0 1).size samples), Size.eval (scale 1 1 0 1).naturals
+      [round.val, (scale 1 1 0 1).size samples - round.val - 1] width = 1 := by decide +kernel
+  funext fun round => Prod.ext
+    (Fin.ext (Nat.lt_one_iff.mp ((places round).1.isLt.trans_eq (one round)))) rfl
+
+/-- **What the prover computes**: the product of the weight and the entry, over the start. -/
+theorem mixAll_single (start entry : Nat) (value : Fin 16) :
+    meaning I (.mk (mixAll start) 0 [] [] [] []) [1, 1, 0, 1]
+      [encode I.carrier ((scale 1 1 0 1).type [] witness) (single entry),
+        encode I.carrier (Round.rowType _ (Round.rowTypes (scale 1 1 0 1) (mixes.mul rows)
+          [.given weight])) (weighing value)] =
+      pure (.sequence #[.sequence #[.nat (start + value.val * entry)]]) := by
+  fin_cases value <;> kernel_rfl
+
+/-- **What the check means behind its handle**: whether that product, of the entry that is
+committed, is what was said. -/
+theorem accepts_single (entry told : Nat) (value : Fin 16) :
+    judgedBy I ((Round.Behind.payloads I.read).answers
+        [⟨label 1 1 0 1, (single entry : El I.carrier ((scale 1 1 0 1).type [] witness))⟩])
+      (meaning I (.mk accepts 0 [] [] [] []) [1, 1, 0, 1]
+        [Round.handleAt (label 1 1 0 1) 0,
+          encode I.carrier (Round.rowType _ (Round.rowTypes (scale 1 1 0 1) (mixes.mul rows)
+            [.given weight])) (weighing value),
+          .sequence #[.sequence #[.nat told]],
+          encode I.carrier (Round.rowType _ (Round.rowTypes (scale 1 1 0 1) samples
+            [.given position])) (placing (I := I))]) =
+      pure (.bool (true && (true && decide (0 + value.val * entry = told)))) := by
+  fin_cases value <;> kernel_rfl
+
+/-- **The author's part of the prover**: the round completes at every matrix, whatever the weight
+and the position. -/
+theorem matrix_completes (entry : Nat) :
+    Round.Completes I matrixExport [1, 1, 0, 1] () (single entry, ()) fun _ _ => True := by
+  refine .of_steps matrix_view (Exists.intro (single entry) (And.intro rfl ?_))
+  intro weights
+  obtain ⟨value, rfl⟩ := weighing_all weights
+  refine Exists.intro _ (And.intro (Round.valueOf_of_pure (mixAll_single 0 entry value)) ?_)
+  intro places
+  obtain rfl := placing_all places
+  exact And.intro (Round.valueOf_eq_some.mpr ((accepts_single entry _ value).trans (by simp)))
+    (Exists.intro () (Exists.intro ((), ()) ⟨rfl, rfl, trivial⟩))
+
+/-- **So the run of the prover passes the round**, at names over chunks, at every matrix, every
+tape, the addresses of a caller and whatever answers an operation of its own. -/
+theorem matrix_passes [∀ type, SampleableType (CoinOf I type)] {g : Grounds} {profile : Nat}
+    (served : g.serves (label 1 1 0 1) = true)
+    (back : ∀ value : Mixed 1 1 0 1 I, ReadsBack (I := I) profile (encode I.carrier _ value))
+    (entry : Nat) (addresses : List Nat) (counted : addresses.length = 2)
+    (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape : Tape I) :
+    Round.Passes (.sent I g profile) matrixExport [1, 1, 0, 1] addresses answer tape ()
+      (single entry, ()) fun _ _ => True :=
+  (matrix_prover 1 1 0 1).passes (matrix_completes entry) _ (matrix_writes served back) addresses
+    counted answer tape
+
+/-! ### A prover that is refused -/
+
+/-- What everyone sees of the shifted round is what everyone sees of the matrix, -/
+example : Round.publicView shiftedLinked = Round.publicView matrixLinked := rfl
+
+/-- and it is in both classes too, so its speaking role is the prover of its round. -/
+theorem shifted_classes : Round.isRound shiftedLinked = true ∧
+    Round.isSpoken shiftedLinked = true := by decide +kernel
+
+/-- **The author's part of the shifted prover cannot be given**, at every matrix of one entry and
+whatever is asked of the output claim: it says one more than the product, and the check of the one
+position compares that with the product. -/
+theorem shifted_incomplete (entry : Nat)
+    (holds : El I.carrier (Round.outputType shiftedLinked [1, 1, 0, 1]) →
+      ElAll I.carrier (Round.resultTypes shiftedLinked [1, 1, 0, 1]) → Prop) :
+    ¬ Round.Completes I shiftedExport [1, 1, 0, 1] () (single entry, ()) holds := by
+  intro completes
+  obtain ⟨payload, same, owed⟩ := completes.owed
+  obtain rfl : single entry = payload := Option.some.inj ((decode_encode I.carrier _ _).symm.trans
+    ((congrArg (decode I.carrier _) (Option.some.inj same)).trans (decode_encode I.carrier _ _)))
+  obtain ⟨said, saidIs, owed⟩ := owed (weighing 0)
+  obtain rfl := Option.some.inj
+    ((Round.valueOf_of_pure (mixAll_single 1 entry 0)).symm.trans saidIs)
+  have judged := (accepts_single entry (1 + (0 : Fin 16).val * entry) 0).symm.trans
+    (Round.valueOf_eq_some.mp (owed placing).1)
+  have equal := Val.bool.inj (Option.some.inj (Option.some.inj (congrArg OptionT.run judged)))
+  simp at equal
+
+/-! ### Both at a stand-in that meets both conditions -/
+
+/-- The integers below three at every key, each written as a byte. No type of the description is
+primitive, so it has no value of them. -/
+def plainly : Interpretation vocabulary where
+  checked := by decide +kernel
+  carrier := fun _ => Fin 3
+  inhabited := fun _ => ⟨0⟩
+  functions := ()
+  formats := trits
+  readers := ReadersAligned.of_check rfl
+
+instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf plainly type) :=
+  (⟨fun _ _ => (inferInstance : SampleableType (Fin 3))⟩ : Sampling plainly).uniform type
+
+/-- What is written of the round at the stand-in, where every label is served. -/
+abbrev writing := Round.Writing.sent plainly (standIn fun _ => true) 0
+
+/-- The types of a weight and of the one position. -/
+def weighed : CoinTypeOf vocabulary := ⟨.bounded 16, by decide +kernel⟩
+def placed : CoinTypeOf vocabulary := ⟨.bounded 1, by decide +kernel⟩
+
+/-- The weight one and the one position. -/
+noncomputable def drawing (type : CoinTypeOf vocabulary) : CoinOf plainly type :=
+  if same : type = weighed then same ▸ (⟨1, by decide⟩ : Fin 16)
+  else choosing (coin := placed) (⟨0, by decide⟩ : Fin 1) type
+
+/-- Whether the run of either prover at the entry two is taken by the hearing and the decision of
+its round. -/
+noncomputable def ran (linked : ResolvedDescription)
+    (witnesses : ElAll plainly.carrier (Round.witnessTypes linked [1, 1, 0, 1]))
+    (claim : El plainly.carrier (Round.claimType linked [1, 1, 0, 1])) : Bool :=
+  takesRound writing linked [1, 1, 0, 1] [0, 1] (fun _ => drawing) drawing claim witnesses
+
+/-- The kernel takes that of the matrix, -/
+theorem ran_matrix : ran matrixLinked (single 2, ()) () = true := by kernel_rfl
+/-- and refuses that of the shifted prover, which says three where the product is two. -/
+theorem ran_shifted : ran shiftedLinked (single 2, ()) () = false := by kernel_rfl
+
+/-- **The run of the prover passes at the stand-in**, at every matrix of one entry: both premises
+of `matrix_passes` hold there. -/
+theorem matrix_passing (entry : Nat) (tape : Tape plainly) :
+    Round.Passes writing matrixExport [1, 1, 0, 1] [0, 1] (fixedly ⟨fun _ => none⟩) tape ()
+      (single entry, ()) fun _ _ => True :=
+  matrix_passes rfl (fun _ => readsBack_of_formats (trits_readsBack 0) _) entry [0, 1] rfl _ tape
+
+/-- **That of the shifted prover does not**, whatever is asked of the output claim. -/
+theorem shifted_fails (holds : El plainly.carrier (Round.outputType shiftedLinked [1, 1, 0, 1]) →
+      ElAll plainly.carrier (Round.resultTypes shiftedLinked [1, 1, 0, 1]) → Prop) :
+    ¬ Round.Passes writing shiftedExport [1, 1, 0, 1] [0, 1] (fixedly ⟨fun _ => none⟩)
+      (fun _ => drawing) () (single 2, ()) holds :=
+  not_passes (exported := shiftedExport) ran_shifted holds
 
 end DemonstrandumTests.Source.Round.Matrix

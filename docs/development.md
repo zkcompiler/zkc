@@ -129,32 +129,45 @@ public verifiers reads a sequence. The last of these refuses more than it must: 
 verifiers read a copy of their own of an earlier row, or of a sequence that the prover said, is
 outside the class, and the tests hold one of each whose code is its round
 (`DemonstrandumTests/Source/Round/Rows`). The class is a test of the datum (`Round.isRound`, and
-`Round.isPlain` where the round commits to no message and draws no row). The wire, the hearing and
-the decision are folds over the view of no role, so an author writes none of them. That the code of
-a description is this round is one statement (`Round.Code`), and it is proved of every description
-of the class at every size, by induction over the steps (`Round.Code.of_round`, in
-`Source/Round/Steps`). Over the round an author says what each computation and each told check gives
-where it stands, and gives a condition before each message, before each block of challenges and at
-the end, with an error for each block (`Round.Argument`). The library gives the record of the round,
-the export of the code and what the code of a caller asks of it. The hearer and the decision that
-are generated from a description, of any number of rounds, are inside the interaction of its export
+`Round.isPlain` where the round commits to no message). The wire, the hearing and the decision are
+folds over the view of no role, so an author writes none of them. That the code of a description is
+this round is one statement (`Round.Code`), and it is proved of every description of the class at
+every size, by induction over the steps (`Round.Code.of_round`, in `Source/Round/Steps`). Over the
+round an author says what each computation and each told check gives where it stands, and gives a
+condition before each message, before each block of challenges and at the end, with an error for
+each block (`Round.Argument`). The rounds of a row draw their challenges apart. So where each has a
+condition on its own challenges, all of them hold together with at most the product of the bounds of
+each (`Round.prEvent_drawRow_le`). The library gives the record of the round, the export of the code
+and what the code of a caller asks of it. The hearer and the decision that are generated from a
+description, of any number of rounds, are inside the interaction of its export
 (`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one over
 its two programs, which is what the goal of a scheme over the line takes.
 
-The speaking roles of a plain round are read off their view of the description in the same way
+The speaking roles of a round are read off their view of the description in the same way
 (`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test of
-the datum (`Round.isSpoken`): they say values that they hold, are given the challenges, compute and
-sample, and nothing else. An author says that the round completes (`Round.Completes`), with the
-computations of the description computed where they stand: at every value of each sample and of each
-challenge, each call gives a value, each told check holds, and a relation that the author chooses
-holds of the output claim and the results. One induction over the steps proves of every such round,
-at every size, that the run of the speaking roles then passes the round at every tape and at the
-addresses that a caller gives, and returns the output claim and the result of each role by its value
-(`Round.Prover.of_spoken`, in `Source/Round/Spoken`). The bound on the generated prover that
-completeness over the line takes and the bound that the rule of a call takes both follow from it
-(`Round.Prover.accepts`, `Round.Prover.called`). The second is of roles that ask no sample: the
-rules of a call and of a loop (`Source/Speaks`) are of a run with no tape, so a round that samples
-has its prover over the line and not in a loop.
+the datum (`Round.isSpoken`): they say values that they hold, commit to messages, are given the
+challenges, one or a row of them at a time, compute and sample, and nothing else. This refuses more
+than it must too: a prover that reads its witness round by round through a row is outside, and the
+tests hold one whose run passes its round (`DemonstrandumTests/Source/Round/Rows`). An author says
+that the round completes (`Round.Completes`), with the computations of the description computed
+where they stand: at every value of each sample and of each challenge, each call gives a value,
+each message committed is a payload of its kind, each told check holds with its queries answered by
+the payloads committed before it, and a relation that the author chooses holds of the output claim
+and the results. How what the roles say is written as messages is a value too, the dual of how a
+round is read (`Round.Writing`, in `Source/Round/Writing`). One induction over the steps proves of
+every such round, at every size and at every writing of its wire, that the run of the speaking roles
+then passes the round at every tape and at the addresses that a caller gives, and returns the output
+claim and the result of each role by its value (`Round.Prover.of_round`, in `Source/Round/Spoken`).
+
+What each use takes of a prover follows from it. Over universal values these are the bound on the
+generated prover that completeness over the line takes (`Round.Prover.accepts`) and the bound that
+the rule of a call takes (`Round.Prover.called`), both of a round that commits to nothing, with rows
+of challenges or without. At names over chunks, where a committed message is its payload in the
+clear, it is what completeness over a commitment takes (`Round.Prover.sent`, in
+`Source/Round/Sent`), of a round whose labels the deployment serves and whose values its formats
+read back. The rules of a call and of a loop (`Source/Speaks`) are of a run over universal values
+and with no tape. So a round that samples or commits has its prover at a deployment and not in a
+loop.
 
 The goals of a scheme are stated at a deployment, a value that makes the verifier and the prover of
 the programs of the scheme (`Demonstrandum.Deployment`). The unit of the line gives such values: its
@@ -352,7 +365,7 @@ Three of the schemes over the line, `EqualRatioLine`, `RepeatedRound` and `Opene
 programs in Lean, in one form. `Generated` defines the hearer, the decision and the program of the roles that
 speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
 and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
-says what the programs mean; in `OpenedEntry` the meaning of the prover's program is in `Speaker`.
+says what the programs mean; in `OpenedEntry` what the prover's program does is in `Speaker`.
 `Spec` writes the deployment over the line that the goals are stated at (`overLine`), and
 `Installation` proves that it makes this verifier and this prover, at the types that the games write
 by (`programs`). For a scheme without a commitment it also holds the data that the library's
@@ -515,8 +528,8 @@ positions and its equality of data. `Relation` gives the relation's meaning: a t
 vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
 and the prover are the wrappers of the line with the tree around the scheme's programs. `Code` has
 the hearer and the
-decision from the laws of descriptions, and the kinds of the hearer fixed by place; `Speaker`
-computes the meaning of the speaking group's program, and gives what it is at names. `Evidence`
+decision from the laws of descriptions, and the kinds of the hearer fixed by place; `Speaker` says
+that the round completes, and gives what the speaking group's program does at names. `Evidence`
 gives the hearing of the ideal interaction at names in closed form, the decision's acceptance there
 exactly where the answer at the sum is the natural drawn or the claim is true and the answer is
 zero, the record of soundness at one block with the error one in the size, whatever the positions
@@ -539,15 +552,13 @@ and the state-restoration game of knowledge is bounded by the cells asked and on
 and at the scheme's table at that error times the ratio of the bias of a block of three slots.
 Knowledge at the game over wire messages is not stated, and the template of straight-line
 knowledge of the model is not instantiated: its extractor is code that performs no operation,
-called on the proof, which holds the root and one opening and not the leaves. `Completeness` gives
-what the goal of completeness reads of the ideal interaction: at a related claim, a witness that
-is the vector of zeros with a true claim, the ideal decision accepts at every two positions and
-natural drawn, where the payload committed answers each entry of the witness, and it gives the
-empty tuple; the payload of a witness is the witness itself. `Speaker` computes the meaning of the
-speaking group's program from what projection gives: at names it sends the witness, awaits the three
-coins and gives the transcript, so at a related claim it ends the hearing where the ideal decision
-accepts. `Prover` proves the goal of completeness, with the error
-zero, and its statement at the scheme's assembly, from the statement of the library that the
+called on the proof, which holds the root and one opening and not the leaves. `Speaker` has the
+author's part of the prover: what the check means behind its handle, and that the round completes at
+a related claim, with the witness as the payload that the group commits. The speaking group is the
+prover of the round by the library's theorem on its class (`Round.Prover.of_round`), so the program
+that projection gives of it ends the hearing at names where the ideal decision accepts, and nothing
+of that program or of its run is written by hand. `Prover` proves the goal of completeness, with the
+error zero, and its statement at the scheme's assembly, from the statement of the library that the
 verifier in hand accepts every proof that the prover in hand writes, every premise of which the
 modules before it give; a slot of 32 bytes gives every coin of the block.
 
@@ -563,6 +574,12 @@ verifier at fixed functions, the honest run from full caches an acceptance with 
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
 premise of the speaking group fails.
+
+`QuodSchemesTests/OpenedEntry/Completeness` states completeness of the ideal interaction by itself,
+and the goal does not read it: at a related claim, a witness that is the vector of zeros with a true
+claim, the ideal decision accepts at every two positions and natural drawn, where the payload
+committed answers each entry of the witness, and it gives the empty tuple; the payload of a witness
+is the witness itself.
 
 `Instance` shows that the library's catalogue makes of the choices of the text the deployment of the
 goals (`overLine_chosen`). In `QuodSchemesTests.OpenedEntry.Instance` these choices are closed at
@@ -1040,7 +1057,7 @@ What ties a release to the theorems, in this order:
    the items;
 4. `just test-native` reads each release with the command: it is whole, and with its items the
    proofs that the [native cases](#tests-of-the-native-side) have at its instance are made and
-   verified as in Lean.
+   verified as in Lean, and each verdict that they have there is given.
 
 `just releases` fails where the instance of a released scheme is named by no published theorem,
 where a theorem names another prover than the generated one, and where a published theorem of the
@@ -1049,9 +1066,9 @@ theorem in the audit's report. It refuses a release with no theorem, and a theor
 another scheme.
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
 tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
-do not have of its scheme, and where the cases of an instance lack a claim that is accepted or one
-that is rejected. Lean writes the cases from the code of the schemes, and `just check`
-refuses a digest that a scheme publishes and that no case has.
+do not have of its scheme, and where they lack an accepted proof of the prover, a rejected proof at
+the instance, or bytes there that are no claim. Lean writes the cases from the code of the schemes,
+and `just check` refuses a digest that a scheme publishes and that no case has.
 
 ## Tests
 

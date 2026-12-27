@@ -4,10 +4,8 @@ public import Demonstrandum.Source.Round.Each
 public import Demonstrandum.Source.Round.Ideal
 public import Demonstrandum.Source.Round.Means
 public import Demonstrandum.Source.Round.Steps
-public import QuodSchemes.OpenedEntry.Evidence
-public import QuodSchemes.OpenedEntry.Generated
+public import QuodSchemes.OpenedEntry.Speaker
 public import Demonstrandum.Source.Round.Programs
-import Demonstrandum.Semantics.Steps
 
 /-!
 # The opened entry as a round
@@ -16,28 +14,32 @@ The opening of an entry commits to a message, draws a block of three challenges,
 told check that asks the commitment at a position. It is in the class of rounds and it is no
 plain one, so it is where the statements on a round meet a committed message.
 
-- **They are true there.** The code of the opening is its round (`code`), by its author's own
-  proofs of the hearing and of the decision. So no statement on a round is false at a committed
-  message. With it the scheme's generated hearer, read at chunks, is in step with the round
-  (`Demonstrandum.Source.Round.Code.hearer_inStep`).
-- **The author's part** is what the check means behind the handle (`opening_judged`), and from it
-  what the decision gives (`opening_gives`), the conditions with one error for the block
-  (`openingArgument`), and the same with an error for each challenge (`openingEach`).
-- **They reach the library.** The premise of the library's rule for a part, the number of blocks
+- **By the theorem for the class** (`Demonstrandum.Source.Round.Code.of_round`) the code of the
+  opening is its round (`code`), from the class, which the kernel decides. So the scheme's generated
+  hearer, read at chunks, is in step with the round
+  (`Demonstrandum.Source.Round.Code.hearer_inStep`), and the opening has what a caller asks of it at
+  the payloads heard (`opening_callable`).
+- **The verifiers' part of the author** is what the check means behind the handle
+  (`QuodSchemes.OpenedEntry.Speaker.opening_judged`), and from it what the decision gives
+  (`opening_gives`), the conditions with one error for the block (`openingArgument`), and the same
+  with an error for each challenge (`openingEach`).
+- **It reaches the library.** The premise of the library's rule for a part, the number of blocks
   and the bound on an error come from the statements on a round (`route`), and the error is the
-  one that the author's own proofs give.
-- **Against what the author proves by hand**: the hearing of the round at payloads is the
-  author's closed form (`round_idealHearing`), and the round accepts what the author's ideal
-  decision accepts (`round_accepts_iff`).
-- **By the theorem for the class** (`Demonstrandum.Source.Round.Code.of_round`): it gives the code
-  of the opening (`code_of_round`), and what a caller asks of it at the payloads heard
-  (`opening_callable`), from the class, which the kernel decides.
+  one that the scheme's own proofs give.
+- **Against what the scheme writes by hand.** The scheme's proofs of soundness and of knowledge are
+  over a hearing in closed form and its ideal decision (`QuodSchemes.OpenedEntry.Evidence`), not
+  over the round. The hearing of the round at payloads is that closed form (`round_idealHearing`),
+  and the round accepts what that decision accepts (`round_accepts_iff`).
+
+The prover's side is in the scheme (`QuodSchemes.OpenedEntry.Speaker`), and its controls are in
+`QuodSchemesTests.OpenedEntry.Completeness`.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Round
 
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodLibrary.Commitment OracleSpec OracleComp
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol QuodSchemes.OpenedEntry.Evidence
+open QuodSchemes.OpenedEntry.Speaker
 
 variable {I : Interpretation vocabulary}
 
@@ -46,110 +48,8 @@ variable {I : Interpretation vocabulary}
 example : Round.isRound Opening.linked = true := by decide +kernel
 example : Round.isPlain Opening.linked = false := by decide +kernel
 
-/-- The wire of the opening. -/
-theorem opening_wire : Round.wire Opening.linked [] =
-    [.committed entriesLabel, .drawn (.bounded length), .drawn (.bounded length),
-      .drawn (.bounded size)] := rfl
-
-/-! ## The code of the opening is its round, by the proofs of its author -/
-
-/-- What the run of the opening's public verifier returns, by its own hearing. -/
-def packetHearing {Message : Type} (read : Reader I Message) :
-    Hearing Message (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier) :=
-  .hear fun message =>
-    match read handleType message with
-    | none => .reject
-    | some name => .coin positionCoin fun first => .coin positionCoin fun second =>
-      .coin targetCoin fun drawn =>
-        .done (.tuple [.tuple [encode I.carrier handleType name, .nat first.val,
-          .nat second.val, .nat drawn.val], .tuple [], .tuple [.tuple []]])
-
-theorem packet_hearing {Message : Type} (read : Reader I Message) (claim : Val I.carrier) :
-    hearingOfBy I read (openingExport.verifiersRun I [] claim) = packetHearing read := by
-  change hearingOfBy I read (Opening.linked.run I Opening.linked.source.signature.verifiers
-    ([] ++ List.range Opening.linked.source.signature.roles.length)
-    (claim :: Opening.linked.source.signature.verifiers.map fun _ => .tuple [])) = _
-  rw [show Opening.linked.source.signature.verifiers = [1] from rfl,
-    show Opening.linked.source.signature.roles.length = 2 from rfl]
-  simp only [Opening.linked, ResolvedDescription.run, opening_view]
-  rw [ite_eq_left (Nat.zero_le _), ite_eq_left (by rfl)]
-  simp only [View.run, LocalBlock.steps, LocalBlock.results, Local.runs, Local.run,
-    LocalPlace.operation, LocalPlace.action, map_eq_bind_pure_comp, bind_assoc, pure_bind,
-    Function.comp_apply, hearing_node, handle_at, position_at, target_at]
-  rw [hearingAtBy_handleNode]
-  refine congrArg Hearing.hear (funext fun message => ?_)
-  cases read handleType message <;> rfl
-
-/-- What the round gives at the entries of a transcript: the told check passed, the empty tuple. -/
-theorem opening_outputAt (known : Known I) (claim handle first second drawn : Val I.carrier) :
-    Round.outputAt I known Opening.linked [] claim [handle, first, second, drawn] =
-      judgedBy I known
-          (meaning I accepts.linked [] [handle, first, second, drawn, claim] >>= checked) >>=
-        fun _ => pure (.tuple []) := by
-  let bench : Bench I :=
-    ⟨[], ⟨[], meanings I [] [(accepts.linked, [])], packageMeanings I [] []⟩, []⟩
-  have unfolded : Round.outputAt I known Opening.linked [] claim [handle, first, second, drawn] =
-      Round.settles known bench [.hearHandle entries.key ⟨[], []⟩, .given position,
-        .given position, .given target, .check 0 [] [3, 2, 1, 0, 4],
-        .shared (.compute unit (.tuple []))] [claim] [handle, first, second, drawn] >>= fun held =>
-          OptionT.mk (some held[0]?) := rfl
-  rw [unfolded]
-  simp only [Round.settles, actionMeaning, callMeaning, inScope, orEnd, List.getElem?_cons_zero,
-    List.getElem?_cons_succ, pure_bind, bench, meanings_cons, meanings_nil, valuesAt,
-    List.mapM_nil, evalExpression, bind_assoc]
-  rfl
-
-/-- The hearing of the round that is read off the description. -/
-def openingRound {Message : Type} (read : Reader I Message) :
-    Hearing Message (CoinTypeOf vocabulary) (CoinOf I)
-      (Round.Values I (Name OracleLabel) (Round.wire Opening.linked [])) :=
-  .hear fun message =>
-    match read handleType message with
-    | none => .reject
-    | some name => .coin positionCoin fun first => .coin positionCoin fun second =>
-      .coin targetCoin fun drawn => .done (Handle.name name, first, second, drawn, ())
-
-theorem openingRound_heard {Message : Type} (read : Reader I Message) (claim : Val I.carrier) :
-    (Round.interaction (Round.Reading.names read) (Round.Behind.names (Round.nothingKnown I)) []
-      Opening.linked []).hearing claim = openingRound read := by
-  refine congrArg Hearing.hear (funext fun message => ?_)
-  change ((read handleType message).map Handle.name).elim Hearing.reject _ = _
-  cases read handleType message <;> rfl
-
-theorem returned {α β : Type} {process : OptionT Option α} {value result : β}
-    (found : (process >>= fun _ => pure value) = pure result) : value = result := by
-  rcases process with _ | _ | _ <;> cases found
-  rfl
-
-/-- **The code of the opening is the round read off its description**, by its author's own
-proofs. -/
-theorem code : Round.Code I openingExport [] where
-  runs read claim := by
-    rw [packet_hearing]
-    change Hearing.InStep _ _ ((Round.interaction (Round.Reading.names read)
-      (Round.Behind.names (Round.nothingKnown I)) [] Opening.linked []).hearing claim)
-    rw [openingRound_heard]
-    refine .hear fun message => ?_
-    cases read handleType message with
-    | none => exact .reject
-    | some name =>
-      refine .coin positionCoin fun first => .coin positionCoin fun second =>
-        .coin targetCoin fun drawn => .done ⟨.tuple [], [.tuple []], rfl, rfl, ?_⟩
-      intro known result found
-      change Round.outputAt I known Opening.linked [] claim [_, _, _, _] = _ at found
-      rw [opening_outputAt] at found
-      exact returned found
-  decides known claim values := by
-    obtain ⟨name, first, second, drawn, ⟨⟩⟩ := values
-    change judgedBy I known (linkedDecision I Opening.linked [] claim (.tuple [_, _, _, _])) =
-      Round.outputAt I known Opening.linked [] claim [_, _, _, _]
-    rw [opening_decision, opening_outputAt]
-    simp only [judgedBy_bind, judgedBy_pure, bind_assoc]
-  typed known claim values output found := by
-    obtain ⟨name, first, second, drawn, ⟨⟩⟩ := values
-    change Round.outputAt I known Opening.linked [] _ [_, _, _, _] = _ at found
-    rw [opening_outputAt] at found
-    exact ⟨(), (returned found).symm⟩
+/-- **The code of the opening is its round**, by the theorem for the class. -/
+theorem code : Round.Code I openingExport [] := .of_round openingExport rfl (by decide +kernel)
 
 /-- **The generated hearer of the scheme, read at chunks, is in step with the round**: the
 general statement on a generated hearer (`Round.Code.hearer_inStep`) at the opening. The scheme's
@@ -163,26 +63,12 @@ example (profile : Nat) (claim : Val I.carrier) :
         (Round.publicView Opening.linked).body.steps [] [claim]) :=
   code.hearer_inStep stagePrograms.heard (heardChunk I profile) claim
 
-/-! ## The author's part -/
+/-! ## The author's part on the verifiers' side -/
 
 section Author
 
 variable {Payload : OracleLabel → Type}
   (read : (label : OracleLabel) → Payload label → QueryPosition I label → AnswerOf I label)
-
-/-- **What the check of the opening means behind its handle**: whether the payload's answer at the
-sum of the positions passes. The check asks the handle at that position, and the payload answers. -/
-theorem opening_judged (claim : Bool) (payload : Payload entriesLabel) (first second : Fin length)
-    (drawn : Fin size) :
-    judgedBy I ((Round.Behind.payloads read).answers [⟨entriesLabel, payload⟩])
-      (meaning I accepts.linked [] [encode I.carrier handleType ⟨0⟩, .nat first.val,
-        .nat second.val, .nat drawn.val, .bool claim]) =
-      pure (.bool (passes (answerNat (read entriesLabel payload (positionAt (first + second))))
-        drawn claim)) := by
-  refine (congrArg (judgedBy I _) (accepts_meaning claim ⟨0⟩ first second drawn)).trans ?_
-  refine (judgedBy_query (value := read entriesLabel payload (positionAt (first + second)))
-    (queryNode_query ⟨0⟩ (first + second)) (by simp [Round.Behind.payloads]) rfl _).trans ?_
-  exact judgedBy_pure _
 
 /-- **What the decision of the opening gives** at a claim, a payload, two positions and a natural:
 the empty tuple, where the payload's answer at the sum of the positions passes the check. -/
@@ -319,11 +205,7 @@ example (profile : Nat) (budget : Budget) : (route provider drawing profile).err
 
 end Route
 
-/-! ## The opening by the theorem for the class -/
-
-/-- **The code of the opening is its round, by the theorem for the class.** -/
-theorem code_of_round : Round.Code I openingExport [] :=
-  .of_round openingExport rfl (by decide +kernel)
+/-! ## What a caller asks -/
 
 section Callable
 
@@ -342,7 +224,7 @@ theorem opening_callable (profile : Nat) (Salt : OracleLabel → Type) (claim : 
 
 end Callable
 
-/-! ## Against what the author proves by hand -/
+/-! ## Against what the scheme proves by hand -/
 
 section Hand
 

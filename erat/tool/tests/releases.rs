@@ -1,10 +1,11 @@
 //! What is released, read by the command `erat`: each folder of `releases/` is whole, its theorems
 //! are about an instance and a prover that the cases have too, and from its items the command makes
-//! and verifies the proofs that the cases have there. The folder stands beside this workspace, so
-//! these tests are not among those that are run on copies of the workspace with a mistake.
+//! and verifies the proofs that the cases have there, and gives each verdict that they have. The
+//! folder stands beside this workspace, so these tests are not among those that are run on copies
+//! of the workspace with a mistake.
 
-use erat_cases::command::{Files, as_in_lean, ran};
-use erat_cases::{Instance, file, instances};
+use erat_cases::command::{Files, Of, as_in_lean, ran};
+use erat_cases::{Instance, file, instances, verdicts};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -67,7 +68,7 @@ fn each_release_is_whole() {
 }
 
 /// With each prover that a theorem names the command does what Lean does at the claims that the
-/// cases have of the instance. A proof of one of them is accepted, and one of them is rejected.
+/// cases have of the instance, and a proof of one of them is accepted.
 #[test]
 fn each_release_proves_and_verifies() {
     let cases = instances();
@@ -84,9 +85,43 @@ fn each_release_proves_and_verifies() {
                 as_in_lean(erat, &folder, &files, case);
             }
             assert!(tried.iter().any(|case| case.accepted), "{folder}: {line}");
-            assert!(tried.iter().any(|case| !case.accepted), "{folder}: {line}");
             provers += 1;
         }
         assert!(provers > 0, "{folder}: no theorem of completeness");
+    }
+}
+
+/// At each instance that a theorem names the command gives the verdict of Lean on each claim and
+/// proof that the cases have there. One is accepted, one is rejected, and of one the claim is no
+/// value. A prover may give no proof of a false claim, so a rejected one is not asked among those
+/// that provers give.
+#[test]
+fn each_release_has_the_verdicts_of_lean() {
+    let cases = verdicts();
+    for (folder, theorems) in releases() {
+        let instances: BTreeSet<_> = theorems.lines().map(|line| of_scheme(line)[2]).collect();
+        let files = Files::new(env!("CARGO_TARGET_TMPDIR"), "judged");
+        for instance in instances {
+            let mut verdicts = BTreeSet::new();
+            for (place, case) in cases.iter().enumerate() {
+                if case.digest != instance {
+                    continue;
+                }
+                let of = Of {
+                    release: &folder,
+                    instance,
+                    claim: &files.with("claim", &case.claim),
+                    proof: &files.with("proof", &case.proof),
+                };
+                let said = match case.accepted {
+                    Some(true) => (0, format!("accepted\ninstance {instance}\n")),
+                    Some(false) => (1, "rejected\n".into()),
+                    None => (2, "refused: the claim is no value of its type\n".into()),
+                };
+                assert_eq!(erat(&of.verify()), said, "{folder}: verdict {place}");
+                verdicts.insert(case.accepted);
+            }
+            assert_eq!(verdicts.len(), 3, "{folder}: {instance}: {verdicts:?}");
+        }
     }
 }

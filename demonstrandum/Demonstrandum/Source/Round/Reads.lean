@@ -126,7 +126,8 @@ theorem reads_paired {d : Description} {has : Nat → Bool} {bench : Bench I} {s
   | @row context last names everyone after later mine theirs step node loop count body middle
       between typed viewed shownAs isRow _ ih =>
     intro types shown before values final aligned reads given
-    obtain ⟨carried, binds, unseen, stands⟩ := row_binds typed shownAs isRow
+    obtain ⟨carried, binds, stand⟩ := row_binds typed shownAs isRow
+    obtain ⟨unseen, stands⟩ := stand shownAs
     refine ih (.sequence (.tuple (Local.wires body)) count :: types)
       (encode I.carrier (rowType _ _) values.1 :: shown) before values.2 final ?_
       ((readsAll_cons I).mpr ⟨?_, reads⟩) given
@@ -141,6 +142,11 @@ theorem reads_paired {d : Description} {has : Nat → Bool} {bench : Bench I} {s
     intro types shown before values final aligned reads given
     exact ih (type :: types) (encode I.carrier _ values.1 :: shown) before values.2 final
       (aligned.wholePush type) ((readsAll_cons I).mpr ⟨reads_encode I _ values.1, reads⟩) given
+  | @pledged context last names everyone after later mine theirs kind statics _ _ _ _ _ _ ih =>
+    intro types shown before values final aligned reads given
+    exact ih (.handle kind statics.naturals statics.families :: types) (_ :: shown) _ values.2 final
+      (aligned.wholePush _) ((readsAll_cons I).mpr ⟨(reads_handle I).mpr ⟨values.1, rfl⟩, reads⟩)
+      given
   | @given context last names everyone after later mine theirs type grounded _ ih =>
     intro types shown before values final aligned reads given
     exact ih (type :: types) (encode I.carrier _ values.1 :: shown) before values.2 final

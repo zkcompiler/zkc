@@ -120,11 +120,13 @@ import Demonstrandum.Source.Round.Renamed
 import Demonstrandum.Source.Round.Row
 import Demonstrandum.Source.Round.Runs
 import Demonstrandum.Source.Round.Says
+import Demonstrandum.Source.Round.Sent
 import Demonstrandum.Source.Round.Speaks
 import Demonstrandum.Source.Round.Spoken
 import Demonstrandum.Source.Round.Stands
 import Demonstrandum.Source.Round.Steps
 import Demonstrandum.Source.Round.Winning
+import Demonstrandum.Source.Round.Writing
 import Demonstrandum.Source.Hearing
 import Demonstrandum.Source.Speaks
 import Demonstrandum.Source.Opening
