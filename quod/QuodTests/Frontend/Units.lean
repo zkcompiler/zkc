@@ -304,12 +304,12 @@ example {uses : List UseItem} {made : Environment} {meaning : Meaning}
     (there : meaning ∈ made.meanings) :
     (∃ declaration, made.vocabulary.function? meaning.function = some declaration ∧
       declaration.parameters = [meaning.left, meaning.right]) ∧
-    ∀ other ∈ made.meanings, other.operator = meaning.operator → other.left = meaning.left →
-      other.right = meaning.right → other.function = meaning.function :=
+    ∀ other ∈ made.meanings, other.operator = meaning.operator →
+      other.operands = meaning.operands → other.function = meaning.function :=
   have sound := sound_of_usingAll (sound_of_none rfl rfl) accepted
   have ⟨declaration, found, _, parameters, _⟩ := sound.meanings meaning there
-  ⟨⟨declaration, found, parameters⟩, fun other member operator left right =>
-    congrArg Meaning.function (sound.each other member meaning there operator left right)⟩
+  ⟨⟨declaration, found, parameters⟩, fun other member operator operands =>
+    congrArg Meaning.function (sound.each other member meaning there operator operands)⟩
 
 /-- A unit with a power of two values. -/
 def power : UnitData := single key% "power" (function key% "field.pow" [field, field] field)
@@ -424,6 +424,30 @@ use ¶second 1") := by kernel_rfl
 
 example : refused .name (.twoMeanings key% "field.add") (characters% "use ¶torn 1") := by
   kernel_rfl
+
+/-- A unit whose `+` is this function on two pairs of numbers, each below the bound of its place. -/
+def pairs (unit sum : Key) (bound : Size) : UnitData :=
+  let pair : Ty := .sequence (.bounded bound) (.literal 2)
+  single unit (function sum [pair, pair] pair)
+
+/-- The reading beside two such units: the bounds of one are the numbers from one on, and those of
+the other a table. -/
+def besidePairs (table : List Nat) : List Nat → Except Refusal Module :=
+  let one := pairs key% "one" key% "pair.add" ((Size.index 0).add (.literal 1))
+  let two := pairs key% "two" key% "pair.join" (.select table (.index 0))
+  (elaborateWith [one, two] ·
+    [record one [(.plus, key% "pair.add")], record two [(.plus, key% "pair.join")]])
+
+-- The units write the type of the operands in two ways, and it is one type, on which `+` would have
+-- two meanings.
+example : refusedIn (besidePairs [1, 2]) .name (.twoMeanings key% "pair.join")
+    (characters% "use one 1
+use ¶two 1") := by kernel_rfl
+
+-- With another bound at the second place these are two types, and `+` has a meaning on each.
+example : (valueOf (fun _ => ()) (besidePairs [1, 3] (characters% "module m
+use one 1
+use two 1"))).isSome := by kernel_rfl
 
 example : refused .name (.operatorOf key% "field.neg") (characters% "use ¶unary 1") := by
   kernel_rfl

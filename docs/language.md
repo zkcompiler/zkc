@@ -177,8 +177,8 @@ The functions of a unit that a text writes `+`, `-`, `*` and `^` are said by the
 beside the text. A unit that has no record there has no operators, and nothing else beside a text gives it one. An
 operator stands for a function that the unit owns, of two values and without a static argument, or the line with `use`
 is refused. So is that line where two records have the name and the version of the unit, and so are units that give one
-operator two meanings on the same types. In an accepted text an operator stands for a function that the units declare,
-and for one alone on two values of given types (`sound_of_usingAll`).
+operator two meanings on values of the same types, however the units write these types. In an accepted text an operator
+stands for a function that the units declare, and for one alone on two values of given types (`sound_of_usingAll`).
 
 In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. Those of
 `prime_group` are the sum and the product of two scalars, the sum of two elements, and the multiple of an element by the

@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Check.Least
+public import Quod.Datum.Ground
 public import Quod.Datum.Unit
 public import Quod.Frontend.Type
 
@@ -26,7 +27,7 @@ says which of the four it names.
 
 What the units of a text declare together passes the check of a vocabulary too, and each operator
 that they give stands for a function that is declared there, and for one alone on two values of
-given types (`sound_of_usingAll`).
+given types, however the units write these types (`sound_of_usingAll`).
 
 A unit declares what it owns, so its operators stand for functions of the text. Whether another unit
 owns the same is not asked of a text. The assembly of a goal asks it
@@ -85,6 +86,11 @@ def Operator.ofUnit : UnitOperator → Operator
   | .times => .times
   | .power => .power
 
+/-- The ground types of the two values that an operator is on. The function takes no static
+argument, so the types have no parameter. -/
+def Meaning.operands (meaning : Meaning) : GroundTy × GroundTy :=
+  (meaning.left.eval [] [] [], meaning.right.eval [] [] [])
+
 /-- What an operator of a unit stands for: a function of the unit on two values, with no static
 argument. -/
 def meaning? (unit : UnitData) (operator : UnitOperator) (function : Key) : Option Meaning :=
@@ -109,7 +115,8 @@ def operatorsOf (records : List UnitRecord) (item : UseItem) :
   | [record] => .ok record.operators
   | _ :: _ :: _ => refuse item.name.position .twoUnits
 
-/-- The meanings of the operators with those of a unit. -/
+/-- The meanings of the operators with those of a unit. An operator with two meanings on values of
+the same types is refused, however the two units write the types. -/
 def meaningsWith (position : Position) (unit : UnitData) (all : List Meaning) :
     List (UnitOperator × Key) → Except Refusal (List Meaning)
   | [] => .ok all
@@ -118,7 +125,7 @@ def meaningsWith (position : Position) (unit : UnitData) (all : List Meaning) :
     | none => refuse position (.operatorOf function)
     | some made =>
       match all.find? fun other =>
-        other.operator = made.operator && other.left = made.left && other.right = made.right with
+        other.operator = made.operator && other.operands = made.operands with
       | some other =>
         if other = made then meaningsWith position unit all rest
         else refuse position (.twoMeanings function)
@@ -382,21 +389,21 @@ theorem declared_of_meaning {unit : UnitData} {operator : UnitOperator} {functio
 
 /-- An operator has one meaning on two values of given types. -/
 def OneEach (meanings : List Meaning) : Prop :=
-  ∀ one ∈ meanings, ∀ other ∈ meanings, one.operator = other.operator → one.left = other.left →
-    one.right = other.right → one = other
+  ∀ one ∈ meanings, ∀ other ∈ meanings, one.operator = other.operator →
+    one.operands = other.operands → one = other
 
 /-- A meaning beside others of which none is of the same operator at the same types. -/
 theorem OneEach.append {all : List Meaning} {made : Meaning} (each : OneEach all)
-    (fresh : ∀ other ∈ all, other.operator = made.operator → other.left = made.left →
-      other.right ≠ made.right) : OneEach (all ++ [made]) := by
-  intro one member other member' operator left right
+    (fresh : ∀ other ∈ all, other.operator = made.operator → other.operands ≠ made.operands) :
+    OneEach (all ++ [made]) := by
+  intro one member other member' operator operands
   rcases List.mem_append.mp member with old | new <;>
     rcases List.mem_append.mp member' with old' | new'
-  · exact each one old other old' operator left right
+  · exact each one old other old' operator operands
   · cases List.mem_singleton.mp new'
-    exact (fresh one old operator left right).elim
+    exact (fresh one old operator operands).elim
   · cases List.mem_singleton.mp new
-    exact (fresh other old' operator.symm left.symm right.symm).elim
+    exact (fresh other old' operator.symm operands.symm).elim
   · exact (List.mem_singleton.mp new).trans (List.mem_singleton.mp new').symm
 
 theorem sound_of_meaningsWith {position : Position} {unit : UnitData} {vocabulary : Vocabulary}
@@ -419,8 +426,8 @@ theorem sound_of_meaningsWith {position : Position} {unit : UnitData} {vocabular
         · nomatch accepted
       next none =>
         refine sound_of_meaningsWith owned accepted (fun other member => ?_)
-          (each.append fun other member operator left right =>
-            List.find?_eq_none.mp none other member (by simp [operator, same, left, right]))
+          (each.append fun other member operator operands =>
+            List.find?_eq_none.mp none other member (by simp [operator, same, operands]))
         rcases List.mem_append.mp member with old | new
         · exact before other old
         · cases List.mem_singleton.mp new
