@@ -41,9 +41,8 @@ impl Written {
     }
 
     pub(crate) fn natural(&mut self, value: &BigUint) -> Run<()> {
-        let mut bytes = vec![];
-        value.write(&mut bytes);
-        self.add(&bytes)
+        value.write(&mut self.out);
+        self.limit.admit(self.out.len())
     }
 
     pub(crate) fn count(&mut self, count: usize) -> Run<()> {
@@ -84,10 +83,16 @@ impl Written {
             (Ground::Sequence(length, ..), Value::Sequence(items))
                 if **length == items.len().into() =>
             {
-                self.items(ty.items()?, items)
+                let types = ty.items()?;
+                if types.are_bytes()
+                    && let Some(text) = items.text()
+                {
+                    return self.bytes(text.as_slice());
+                }
+                self.items(types, items.iter())
             }
             (Ground::Tuple(types), Value::Tuple(items)) if items.len() == types.len() => {
-                self.items(types.iter().map(Ok), items)
+                self.items(types.iter().map(Ok), items.iter())
             }
             (Ground::Variant(cases), Value::Inject(position, payload)) => {
                 self.count(*position)?;
@@ -103,13 +108,25 @@ impl Written {
     }
 
     /// The formats of some values, one after the other.
-    fn items<T: Borrow<Ground>>(
+    fn items<T: Borrow<Ground>, V: Borrow<Value>>(
         &mut self,
         types: impl Iterator<Item = Run<T>>,
-        items: &[Value],
+        items: impl Iterator<Item = V>,
     ) -> Run<()> {
         for (ty, item) in types.zip(items) {
-            self.value(ty?.borrow(), item)?;
+            self.value(ty?.borrow(), item.borrow())?;
+        }
+        Ok(())
+    }
+
+    /// The formats of the naturals that some bytes are, one after the other. One below 128 is its
+    /// own digit, and one from there on has another digit after it, which is one.
+    fn bytes(&mut self, bytes: &[u8]) -> Run<()> {
+        for byte in bytes {
+            self.byte(*byte)?;
+            if *byte > 127 {
+                self.byte(1)?;
+            }
         }
         Ok(())
     }

@@ -164,11 +164,14 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "Ground::Bounded(bound) if **bound == 256_u16.into() => Ok(1),",
          "Ground::Bounded(_) => Ok(1),"),
         ("the items of a reply are counted for each sequence alone",
-         "for item in ty.items_within(left)? {", "for item in ty.items()? {"),
+         "let items = ty.items_within(left)?;", "let items = ty.items()?;"),
         ("a reply is filled from its last item",
-         "ty.items()?.map(|item| filled(&item?, bytes, operation))",
-         "ty.items()?.collect::<Vec<_>>().into_iter().rev()"
+         "types.map(|item| filled(&item?, bytes, operation))",
+         "types.collect::<Vec<_>>().into_iter().rev()"
          ".map(|item| filled(&item?, bytes, operation))"),
+        ("a reply of bytes is filled from its last byte",
+         "bytes.by_ref().take(types.len()).collect();",
+         "bytes.by_ref().take(types.len()).collect::<Vec<_>>().into_iter().rev().collect();"),
     ),
     "tool/src/sample.rs": (
         ("a coin is sampled and a sample is not", 'key.0.0 == b"sample"', 'key.0.0 == b"coin"'),

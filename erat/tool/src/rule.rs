@@ -47,8 +47,12 @@ pub(crate) fn byte_count(ty: &Ground, key: &OperationKey, left: &mut usize) -> R
     match ty {
         Ground::Bounded(bound) if **bound == 256_u16.into() => Ok(1),
         Ground::Sequence(..) => {
+            let items = ty.items_within(left)?;
+            if items.are_bytes() {
+                return Ok(items.len());
+            }
             let mut total = 0_usize;
-            for item in ty.items_within(left)? {
+            for item in items {
                 total = total.saturating_add(byte_count(&item?, key, left)?);
             }
             Ok(total)
@@ -64,7 +68,15 @@ pub(crate) fn filled(
     operation: &Operation<'_>,
 ) -> Run<Value> {
     if let Ground::Sequence(..) = ty {
-        let items = ty.items()?.map(|item| filled(&item?, bytes, operation));
+        let types = ty.items()?;
+        if types.are_bytes() {
+            let taken: Vec<_> = bytes.by_ref().take(types.len()).collect();
+            if taken.len() < types.len() {
+                return Err(Refused::NotBytes(operation.key.clone()).into());
+            }
+            return Value::byte_sequence(taken, operation.limit());
+        }
+        let items = types.map(|item| filled(&item?, bytes, operation));
         return Value::sequence(items.collect::<Run<_>>()?, operation.limit());
     }
     let byte = bytes.next();

@@ -5,7 +5,6 @@ use crate::ground::Ground;
 use crate::natural::{Limit, Natural};
 use crate::primitive::Primitive;
 use alloc::{rc::Rc, vec, vec::Vec};
-use core::ops::Deref;
 use erat_code::Key;
 use num_bigint::BigUint;
 
@@ -44,34 +43,115 @@ impl Text {
     }
 }
 
-/// The items of a sequence of a run.
+/// The items of a sequence of a run. Where each is a natural below 256 they are held as bytes: a
+/// digest is such a sequence, a run may hold millions of them, and a value has the size of some
+/// forty bytes. What a row gives does not say how it is held.
 #[derive(Debug, Clone)]
-pub struct Row(Rc<Vec<Value>>);
+pub struct Row(Held);
 
-impl Deref for Row {
-    type Target = [Value];
-    fn deref(&self) -> &[Value] {
-        &self.0
+#[derive(Debug, Clone)]
+enum Held {
+    Bytes(Rc<Vec<u8>>),
+    /// Any values. All of them may be naturals below 256 after one that is not was replaced.
+    Values(Rc<Vec<Value>>),
+}
+
+impl Held {
+    /// The items as values. No item is copied where they are held so and nothing else holds them.
+    fn into_values(self) -> Rc<Vec<Value>> {
+        match self {
+            Self::Bytes(bytes) => Rc::new(bytes.iter().copied().map(Value::of_byte).collect()),
+            Self::Values(items) => items,
+        }
     }
 }
 
 impl Row {
     fn new(items: Vec<Value>, limit: Limit) -> Run<Self> {
         limit.admit(items.len())?;
-        Ok(Self(Rc::new(items)))
+        let bytes = items.iter().map(Value::byte).collect::<Option<Vec<u8>>>();
+        Ok(Self(match bytes {
+            Some(bytes) => Held::Bytes(Rc::new(bytes)),
+            None => Held::Values(Rc::new(items)),
+        }))
+    }
+
+    /// How many items there are.
+    pub(crate) fn len(&self) -> usize {
+        match &self.0 {
+            Held::Bytes(bytes) => bytes.len(),
+            Held::Values(items) => items.len(),
+        }
+    }
+
+    /// The item at a place; none where no item is there.
+    pub(crate) fn get(&self, place: usize) -> Option<Value> {
+        match &self.0 {
+            Held::Bytes(bytes) => bytes.get(place).copied().map(Value::of_byte),
+            Held::Values(items) => items.get(place).cloned(),
+        }
+    }
+
+    /// The item at a position of code, which has no bound; none past the last item.
+    pub(crate) fn at(&self, position: &BigUint) -> Option<Value> {
+        self.get(usize::try_from(position).ok()?)
+    }
+
+    /// The items in their order.
+    pub(crate) fn iter(&self) -> impl Iterator<Item = Value> {
+        (0..self.len()).filter_map(|place| self.get(place))
+    }
+
+    /// The string that the items are held as, if they are. Items of the type of the naturals below
+    /// 256 always are.
+    pub(crate) fn text(&self) -> Option<Text> {
+        match &self.0 {
+            Held::Bytes(bytes) => Some(Text {
+                data: bytes.clone(),
+                start: 0,
+            }),
+            Held::Values(_) => None,
+        }
     }
 
     /// The items with another one at a place; none where no item is there.
-    pub(crate) fn updated(mut self, place: usize, item: Value) -> Option<Self> {
-        *Rc::make_mut(&mut self.0).get_mut(place)? = item;
-        Some(self)
+    pub(crate) fn updated(self, place: usize, item: Value) -> Option<Self> {
+        Some(Self(match (self.0, item.byte()) {
+            (Held::Bytes(mut bytes), Some(byte)) => {
+                *Rc::make_mut(&mut bytes).get_mut(place)? = byte;
+                Held::Bytes(bytes)
+            }
+            (held, _) => {
+                let mut items = held.into_values();
+                *Rc::make_mut(&mut items).get_mut(place)? = item;
+                Held::Values(items)
+            }
+        }))
     }
 
     /// These items and then others.
-    pub(crate) fn then(mut self, others: &Self, limit: Limit) -> Run<Self> {
+    pub(crate) fn then(self, others: Self, limit: Limit) -> Run<Self> {
         limit.admit(self.len().saturating_add(others.len()))?;
-        Rc::make_mut(&mut self.0).extend_from_slice(others);
-        Ok(self)
+        Ok(Self(match (self.0, others.0) {
+            (Held::Bytes(mut bytes), Held::Bytes(more)) => {
+                Rc::make_mut(&mut bytes).extend_from_slice(&more);
+                Held::Bytes(bytes)
+            }
+            (held, more) => {
+                let mut items = held.into_values();
+                Rc::make_mut(&mut items).extend_from_slice(&more.into_values());
+                Held::Values(items)
+            }
+        }))
+    }
+
+    /// Whether the items are the same, one by one.
+    fn same(&self, other: &Self) -> Run<bool> {
+        if let (Held::Bytes(left), Held::Bytes(right)) = (&self.0, &other.0) {
+            return Ok(left == right);
+        }
+        let [left, right] = [self, other].map(|row| row.0.clone().into_values());
+        all_same(&left, &right, Value::same)
     }
 }
 
@@ -110,6 +190,19 @@ pub(crate) fn all_same<T>(left: &[T], right: &[T], same: fn(&T, &T) -> Run<bool>
 }
 
 impl Value {
+    /// The natural that a byte is, as an item of a sequence.
+    fn of_byte(byte: u8) -> Self {
+        Self::Nat(Natural::of_byte(byte))
+    }
+
+    /// The byte that the value is, where it is a natural below 256.
+    fn byte(&self) -> Option<u8> {
+        match self {
+            Self::Nat(natural) => u8::try_from(&**natural).ok(),
+            _ => None,
+        }
+    }
+
     /// A natural, which is refused above the limit.
     pub fn natural(value: impl Into<BigUint>, limit: Limit) -> Run<Self> {
         Natural::new(value, limit).map(Self::Nat)
@@ -118,6 +211,12 @@ impl Value {
     /// The string of some bytes, which is refused above the limit.
     pub fn bytes(data: Vec<u8>, limit: Limit) -> Run<Self> {
         Text::new(data, limit).map(Self::Bytes)
+    }
+
+    /// The sequence of the naturals that some bytes are, which is refused above the limit.
+    pub fn byte_sequence(bytes: Vec<u8>, limit: Limit) -> Run<Self> {
+        limit.admit(bytes.len())?;
+        Ok(Self::Sequence(Row(Held::Bytes(Rc::new(bytes)))))
     }
 
     /// The sequence of some values, which is refused above the limit.
@@ -155,7 +254,7 @@ impl Value {
             (Self::Bool(left), Self::Bool(right)) => Ok(left == right),
             (Self::Nat(left), Self::Nat(right)) => Ok(left == right),
             (Self::Bytes(left), Self::Bytes(right)) => Ok(left.as_slice() == right.as_slice()),
-            (Self::Sequence(left), Self::Sequence(right)) => all_same(left, right, Self::same),
+            (Self::Sequence(left), Self::Sequence(right)) => left.same(right),
             (Self::Tuple(left), Self::Tuple(right)) => all_same(left, right, Self::same),
             (Self::Inject(at, left), Self::Inject(place, right)) => {
                 Ok(at == place && left.same(right)?)

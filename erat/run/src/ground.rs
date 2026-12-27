@@ -6,7 +6,8 @@ use crate::natural::{Natural, Numbers, at_place};
 use crate::primitive::{Basis, Primitive};
 use crate::value::{Label, all_same};
 use alloc::{rc::Rc, vec, vec::Vec};
-use erat_code::{Key, Size, Ty};
+use core::ops::Range;
+use erat_code::{Atom, Key, Size, Term, Ty};
 use num_bigint::BigUint;
 
 /// What a written type is read in.
@@ -142,21 +143,26 @@ impl Ground {
 
     /// The types of the items of a sequence, one after the other. A sequence of more items than
     /// the limit of the run is refused, since no value of the run is of its type.
-    pub fn items(&self) -> Run<impl ExactSizeIterator<Item = Run<Self>>> {
+    pub fn items(&self) -> Run<Items<'_>> {
         let Self::Sequence(length, item, scope) = self else {
             return Err(End::Fault("the items of no sequence"));
         };
         let length = scope.basis.limit.count(length)?;
-        Ok((0..length).map(move |place| Self::item(item, scope, place, length)))
+        let alike = length > 0 && !speaks_of_place(item, 0);
+        let alike = alike.then(|| Self::item(item, scope, 0, length).ok());
+        Ok(Items {
+            places: 0..length,
+            length,
+            item,
+            scope,
+            alike: alike.flatten(),
+        })
     }
 
     /// The same where the sequence stands in a value that is made in one step: its items are taken
     /// from how many are `left` for all the sequences of that value, and more are refused. An item
     /// may be of no bytes, so no bytes bound them.
-    pub fn items_within<'a>(
-        &'a self,
-        left: &mut usize,
-    ) -> Run<impl ExactSizeIterator<Item = Run<Self>> + use<'a>> {
+    pub fn items_within(&self, left: &mut usize) -> Run<Items<'_>> {
         let items = self.items()?;
         *left = left.checked_sub(items.len()).ok_or(Refused::Limit)?;
         Ok(items)
@@ -264,7 +270,11 @@ impl Ground {
         match self {
             Self::Handle(_) => Ok(true),
             Self::Sequence(..) => {
-                for item in self.items()? {
+                let items = self.items()?;
+                if let Some(ty) = &items.alike {
+                    return ty.holds_handle();
+                }
+                for item in items {
                     if item?.holds_handle()? {
                         return Ok(true);
                     }
@@ -282,6 +292,85 @@ impl Ground {
             _ => Ok(false),
         }
     }
+}
+
+/// The types of the items of a sequence, one after the other: see [`Ground::items`].
+#[derive(Debug)]
+pub struct Items<'a> {
+    /// The positions that are left.
+    places: Range<usize>,
+    /// How many items the sequence has.
+    length: usize,
+    /// The written type of an item, and what it is read in.
+    item: &'a Ty,
+    scope: &'a Scope,
+    /// The type of each item, where the written type says one for all of them. Where it cannot be
+    /// computed there is none here, and the first item says why.
+    alike: Option<Ground>,
+}
+
+impl Items<'_> {
+    /// Whether the items are the naturals below 256, as those of a digest and of a slot are. Then a
+    /// value holds them as bytes. It is not said of a sequence of no item, nor of one whose
+    /// written type speaks of the position.
+    pub fn are_bytes(&self) -> bool {
+        matches!(&self.alike, Some(Ground::Bounded(bound)) if **bound == 256_u16.into())
+    }
+}
+
+impl Iterator for Items<'_> {
+    type Item = Run<Ground>;
+
+    fn next(&mut self) -> Option<Run<Ground>> {
+        let place = self.places.next()?;
+        Some(match &self.alike {
+            Some(ty) => Ok(ty.clone()),
+            None => Ground::item(self.item, self.scope, place, self.length),
+        })
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.places.size_hint()
+    }
+}
+
+impl ExactSizeIterator for Items<'_> {}
+
+/// Whether the written type of an item speaks of the position of the item, and so may be another
+/// type at each. The position is said by the two nearest indices ([`Ground::item`]), which are so
+/// many further out where the type stands `under` more.
+fn speaks_of_place(ty: &Ty, under: usize) -> bool {
+    let size = |size| size_speaks_of_place(size, under);
+    let any = |types: &[Ty]| types.iter().any(|ty| speaks_of_place(ty, under));
+    match ty {
+        Ty::Bool | Ty::Nat | Ty::Bytes | Ty::Primitive { .. } => false,
+        Ty::Bounded { bound } => size(bound),
+        Ty::Sequence { item, length } => {
+            size(length) || speaks_of_place(item, under.saturating_add(2))
+        }
+        Ty::Tuple { items: types } | Ty::Variant { cases: types } => any(types),
+        Ty::Parameter { arguments, .. } => arguments.iter().any(size),
+        Ty::Handle {
+            naturals, types, ..
+        } => naturals.iter().any(size) || any(types),
+    }
+}
+
+/// The same of a size in such a type. The body of a sum stands under one index more.
+fn size_speaks_of_place(size: &Size, under: usize) -> bool {
+    let place = [under, under.saturating_add(1)].map(BigUint::from);
+    let atom = |atom: &Atom| match atom {
+        Atom::Parameter { .. } => false,
+        Atom::Index { depth } => place.contains(depth),
+        Atom::Select { position, .. } => size_speaks_of_place(position, under),
+        Atom::Sum { body, count } => {
+            size_speaks_of_place(count, under)
+                || size_speaks_of_place(body, under.saturating_add(1))
+        }
+    };
+    let term =
+        |term: &Term| term.atoms.iter().any(atom) || size_speaks_of_place(&term.exponent, under);
+    size.terms.iter().any(term)
 }
 
 /// The levels of a written type at families.

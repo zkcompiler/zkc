@@ -181,8 +181,16 @@ fn big(digits: &[u8]) -> BigUint {
     BigUint::from_radix_le(&digits, 128).unwrap_or_default()
 }
 
+/// Write the digits of a natural that a `usize` holds.
 fn write_count(count: usize, out: &mut Vec<u8>) {
-    BigUint::from(count).write(out);
+    let [low, ..] = count.to_le_bytes();
+    let rest = count >> 7;
+    if rest == 0 {
+        out.push(low);
+    } else {
+        out.push(low | 128);
+        write_count(rest, out);
+    }
 }
 
 /// The natural at the front of some bytes, and the bytes after it; none where no natural in its
@@ -268,6 +276,9 @@ impl Canonical for BigUint {
         from.natural()
     }
     fn write(&self, out: &mut Vec<u8>) {
+        if let Ok(small) = usize::try_from(self) {
+            return write_count(small, out);
+        }
         let mut digits = self.to_radix_le(128);
         let last = digits.pop();
         out.extend(digits.into_iter().map(|digit| digit | 128));

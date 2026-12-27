@@ -514,10 +514,11 @@ not taken for different ones.
 
 The limit is for what an argument may say, which is how long naturals and strings are. It bounds
 neither the memory nor the time of a run. These are the program's: its code and its naturals say
-how many values it makes, of what types, and in how many rounds. A program can make many values in
-one step, or one that holds another twice at each of many levels; such a run takes long, or ends
-for want of memory without a result. The two depths bound the stack: 2 MiB hold a run of checked
-code, in a build without optimisation too.
+how many values it makes, of what types, and in how many rounds. A value takes forty bytes beside
+what it holds, and a sequence of naturals below 256, such as a digest, holds one byte for each. A
+program can make many values in one step, or one that holds another twice at each of many levels;
+such a run takes long, or ends for want of memory without a result. The two depths bound the stack:
+2 MiB hold a run of checked code, in a build without optimisation too.
 
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
