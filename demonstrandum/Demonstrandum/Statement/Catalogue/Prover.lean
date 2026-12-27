@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Statement.Catalogue.Verifier
+public import Demonstrandum.Statement.Catalogue.Agree
 
 /-!
 # The prover that a deployment makes
@@ -22,6 +22,10 @@ so of a commitment (`Catalogue.committingUses`).
 **What says which prover it is.** A statement of completeness names its prover by the digest of the
 whole program (`Demonstrandum.Complete`), so whoever reads one reads the prover in hand, and not
 this list.
+
+**It is of the units that the deployment names**, as its verifier is. Two catalogues that agree at
+the uses of a deployment, each with a list that has the same for these uses, make one prover for it
+and draw the same coins (`Catalogue.Agree.prover`, `Provers.Agree.decodes`).
 
 **What is asked of what a prover runs** (`PlacedProver.Lawful`), beside the record of the unit: the
 programs of a commitment ask what the unit declares; a prover that a transport makes speaks to
@@ -275,6 +279,66 @@ theorem alone_of_prover {signature : DescriptionSignature} {decision speaker mad
   · cases makes
 
 end Catalogue
+
+/-! ## Of the units that a deployment names -/
+
+/-- Two lists have the same version under the name of each of some uses, or neither has one. -/
+@[expose] def Provers.Agree (first second : Provers) (uses : List UnitUse) : Prop :=
+  ∀ use ∈ uses, first.find? (·.record.name = use.unit) = second.find? (·.record.name = use.unit)
+
+/-- A prover runs the same at a use by both. -/
+theorem Provers.Agree.place {first second : Provers} {uses : List UnitUse}
+    (agree : first.Agree second uses) (capacity : Nat) {use : UnitUse} (inside : use ∈ uses) :
+    first.place capacity use = second.place capacity use := by
+  rw [Provers.place, Provers.place, agree use inside]
+
+section Agree
+
+variable {first second : Catalogue} {provers others : Provers} {choices : DeploymentChoices}
+  (agree : first.Agree second choices.all) (beside : provers.Agree others choices.all)
+  (capacity : Nat)
+include beside
+
+/-- **Both draw the same coins at a deployment.** -/
+theorem Provers.Agree.decodes (sizes : Key → Option Nat) (type : GroundTy) :
+    provers.decodes choices capacity sizes type = others.decodes choices capacity sizes type := by
+  unfold Provers.decodes
+  split
+  · next over => simp only [beside.place capacity (Catalogue.Agree.transport_mem over)]
+  · rfl
+  · rfl
+
+include agree
+
+/-- The commitments of a deployment give a prover the same uses at both. -/
+theorem Catalogue.Agree.committingUses (whole : Vocabulary) :
+    first.committingUses provers whole choices capacity =
+      second.committingUses others whole choices capacity :=
+  Catalogue.Agree.mapM_eq fun use inside => by
+    have there := Catalogue.Agree.commitment_mem inside
+    simp only [Catalogue.committingUseOf, Catalogue.useOf, agree.place capacity there,
+      beside.place capacity there]
+
+/-- **Both make one prover for a deployment** of the programs of a scheme. -/
+theorem Catalogue.Agree.prover (signature : DescriptionSignature)
+    (decision speaker : Resolved) :
+    first.prover provers choices capacity signature decision speaker =
+      second.prover others choices capacity signature decision speaker := by
+  unfold Catalogue.prover
+  split
+  · next over =>
+    simp only [agree.placed, agree.committingUses beside,
+      beside.place capacity (Catalogue.Agree.transport_mem over)]
+  · rfl
+  · rfl
+
+/-- Both give a deployment one registry. -/
+theorem Catalogue.Agree.registry (sizes : Key → Option Nat) :
+    first.registry provers choices capacity sizes =
+      second.registry others choices capacity sizes := by
+  simp only [Catalogue.registry, agree.verifier, agree.prover beside, beside.decodes]
+
+end Agree
 
 end
 
