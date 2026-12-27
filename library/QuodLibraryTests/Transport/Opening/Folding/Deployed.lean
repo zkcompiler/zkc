@@ -37,8 +37,8 @@ def uses : List Use :=
   [⟨layer, Flat.code layer.key 0 1 [] [] layer⟩,
     ⟨matrix, HashTree.code matrix.key 0 1 [] matrix layout⟩]
 
-/-- What a prover runs of a use: of the matrix the programs of the tree, of a layer those of the flat
-hash. -/
+/-- What a prover runs of a use: of the matrix the programs of the tree, of a layer those of the
+flat hash. -/
 def runs (use : Use) : CommittingCode :=
   if use.kind.key = matrix.key then HashTree.committing matrix.key 0 1 [] matrix layout
   else Flat.committing layer.key 0 1 [] [] layer

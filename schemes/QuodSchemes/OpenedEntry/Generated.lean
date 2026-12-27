@@ -20,9 +20,9 @@ program does.
 
 The scheme's deployment has one use, the kind with the code of the tree at its key (`uses`, `used`),
 of which a prover runs the tree's two programs (`runs`, `ran`), and the use takes the unit as its
-setup (`setupsReader`). The scheme's verifier and prover are what the reader of commitments reads the
-deployment into (`QuodSchemes.OpenedEntry.programs`): the verifier in hand around the hearer and the
-decision (`verifierCode`), and the sender in hand around the prover's program and the decision
+setup (`setupsReader`). The scheme's verifier and prover are what the reader of commitments reads
+the deployment into (`QuodSchemes.OpenedEntry.programs`): the verifier in hand around the hearer and
+the decision (`verifierCode`), and the sender in hand around the prover's program and the decision
 (`proverCode`), both at that use.
 -/
 

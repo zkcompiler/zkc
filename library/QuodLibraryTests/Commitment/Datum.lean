@@ -27,9 +27,10 @@ digests and the tree's hashes under its own key, the vocabulary is one of units 
 pass their checks. Under one key the two declare each twice and the vocabulary is refused.
 
 The controls: the code of a tree at the layout of one length does not serve a kind of another, and
-what a prover runs of the flat hash does not serve beside the code of the tree; a package is refused whose bodies hold a kind that it does not declare held, that declares another
-type held, that holds the kind twice, or whose state holds a handle; and the slot of the decision
-does not take a decision that hears by itself. -/
+what a prover runs of the flat hash does not serve beside the code of the tree; a package is refused
+whose bodies hold a kind that it does not declare held, that declares another type held, that holds
+the kind twice, or whose state holds a handle; and the slot of the decision does not take a decision
+that hears by itself. -/
 
 namespace QuodLibraryTests.Commitment.Datum
 

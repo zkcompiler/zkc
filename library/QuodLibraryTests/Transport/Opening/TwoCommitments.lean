@@ -150,8 +150,8 @@ example : treeVerdicts [[1, 135, 1, 135, 3, 4, 1, 35, 3, 9, 6, 23]] = [some fals
 
 /-! ## The payload in the clear -/
 
-example : proofOfTwo (senderTwo Run.clearCommitted Commitment.Premises.Clear.reader) [5, 9, 4] [4, 12, 4] =
-    some [3, 5, 9, 4, 3, 4, 12, 4, 1, 5, 1, 4] := by decide +kernel
+example : proofOfTwo (senderTwo Run.clearCommitted Commitment.Premises.Clear.reader) [5, 9, 4]
+    [4, 12, 4] = some [3, 5, 9, 4, 3, 4, 12, 4, 1, 5, 1, 4] := by decide +kernel
 example : [[3, 5, 9, 4, 3, 4, 12, 4, 1, 5, 1, 4], [3, 5, 9, 4, 3, 4, 12, 4, 1, 4, 1, 5]].map
     (verdictOf (verifierTwo Run.clear Commitment.Premises.Clear.reader) 2) =
       [some true, some false] := by decide +kernel

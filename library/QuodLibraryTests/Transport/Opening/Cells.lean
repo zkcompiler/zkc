@@ -116,8 +116,8 @@ def verifierTwo : Resolved :=
 
 /-- The sender in hand at the tree, around the speaking group of two blocks. -/
 def senderTwo : Resolved :=
-  senderInHand (jointAt 3) Run.committed [] Run.root 0 1 1 speakerTwo (decisionAt 3 2) Tree.reader 0 []
-    senderTypes
+  senderInHand (jointAt 3) Run.committed [] Run.root 0 1 1 speakerTwo (decisionAt 3 2) Tree.reader
+    0 [] senderTypes
 
 example : [verifierTwo, senderTwo].map (·.checked (jointAt 3)) = [true, true] := by decide +kernel
 

@@ -69,8 +69,8 @@ def sender (uses : List CommittingUse) (reader : Resolved) : Resolved :=
   senderInHand (jointAt 3) uses [] Run.root 0 1 1 speaker (decisionAt 3 2) reader 0 [] senderTypes
 
 example : [verifier Run.uses Tree.reader, sender Run.committed Tree.reader,
-    verifier Run.clear Clear.reader, sender Run.clearCommitted Clear.reader].map (·.checked (jointAt 3)) =
-      List.replicate 4 true := by decide +kernel
+    verifier Run.clear Clear.reader, sender Run.clearCommitted Clear.reader].map
+      (·.checked (jointAt 3)) = List.replicate 4 true := by decide +kernel
 
 /-! ## Run -/
 
@@ -114,10 +114,10 @@ example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.committed Tree.
 example : (List.range 3).map (proofOf (sender Run.clearCommitted Clear.reader) · [5, 9, 4]) =
     [some [3, 5, 9, 4, 1, 4, 1, 4], some [3, 5, 9, 4, 1, 5, 1, 5],
       some [3, 5, 9, 4, 1, 9, 1, 9]] := by decide +kernel
-example : verdicts (verifier Run.clear Clear.reader) (sender Run.clearCommitted Clear.reader) [5, 9, 4] =
-      List.replicate 3 (some true) ∧
-    verdicts (verifier Run.clear Clear.reader) (senderAt Run.clearCommitted Clear.reader) [5, 9, 4] =
-      List.replicate 3 (some false) := by decide +kernel
+example : verdicts (verifier Run.clear Clear.reader) (sender Run.clearCommitted Clear.reader)
+      [5, 9, 4] = List.replicate 3 (some true) ∧
+    verdicts (verifier Run.clear Clear.reader) (senderAt Run.clearCommitted Clear.reader)
+      [5, 9, 4] = List.replicate 3 (some false) := by decide +kernel
 
 /-! ## The interaction at names -/
 

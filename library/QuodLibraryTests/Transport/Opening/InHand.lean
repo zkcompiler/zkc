@@ -107,8 +107,8 @@ example : (verifierDef (jointAt 3) (Run.clear.map (·.kind)) (setupsType Run.cle
       (checkingPackage (jointAt 3) Run.clear).signature Run.root 0 1 1).signature.interface =
     ⟨clearKeys, []⟩ := by decide +kernel
 example : (senderDef (jointAt 3) (Run.clear.map (·.kind)) (setupsType Run.clear) []
-      (committingPackage (jointAt 3) Run.clearCommitted).signature Run.root 0 1 1).signature.interface =
-    ⟨clearKeys, []⟩ := by decide +kernel
+      (committingPackage (jointAt 3) Run.clearCommitted).signature
+      Run.root 0 1 1).signature.interface = ⟨clearKeys, []⟩ := by decide +kernel
 
 /-! ## Run: the bytes of `Run`, accepted -/
 

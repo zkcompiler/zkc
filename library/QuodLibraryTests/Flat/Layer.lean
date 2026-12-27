@@ -14,10 +14,10 @@ exponent: the rules of the side extract, its game is bounded by the loss of the 
 an opening, its tariff is one, an occurrence meets its condition exactly where the hash of the
 payload in evidence is the commitment and the payload reads as the answer, the test that the code
 gives decides the condition (`tests`), the theory's prover is the honest prover of the side, and
-the two programs that the code gives run that prover (`runs_honest`). The commit of the code is the hash
-of the payload with nothing kept, and its present is the payload. The programs that the code gives
-at a label of a layer are the commit and the present of the use, and the setup of the use is the
-empty tuple.
+the two programs that a deployment runs of the code run that prover (`runs_honest`). The commit is
+the hash of the payload with nothing kept, and the present is the payload. The programs of the
+deployment at a label of a layer are the commit and the present of the use, and the setup of the use
+is the empty tuple.
 
 Controls: an occurrence whose payload does not read as the answer does not meet the condition
 (`unread`), and there is one, a layer of one pair with another answer (`misread`); where the hash

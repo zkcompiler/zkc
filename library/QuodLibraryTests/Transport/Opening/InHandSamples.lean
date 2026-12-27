@@ -70,8 +70,8 @@ def repeating : Resolved := sampler [
 
 /-- The sender in hand at the tree around a speaking group that may draw a sample. -/
 def senderOf (speaker : Resolved) : Resolved :=
-  senderInHand (jointAt 3) Run.committed [Core.sample.key] Run.root 0 1 1 speaker (decisionAt 3 2) reader
-    0 [] senderTypes
+  senderInHand (jointAt 3) Run.committed [Core.sample.key] Run.root 0 1 1 speaker (decisionAt 3 2)
+    reader 0 [] senderTypes
 
 -- The sender around `repeating` performs the sample, which no service of the table serves.
 example : Core.sample.key ∈ (senderOf repeating).signature.interface.keys ∧
@@ -102,7 +102,8 @@ theorem repeating_triple (stated : El J.carrier claim) (known : El J.carrier wit
 /-! ## The programs of the tree at a tape -/
 
 /-- The package of the tree that commits is checked, as a part of the sender around `repeating`. -/
-theorem committing_checked : (committingInHand (jointAt 3) Run.committed).checked (jointAt 3) = true :=
+theorem committing_checked :
+    (committingInHand (jointAt 3) Run.committed).checked (jointAt 3) = true :=
   QuodLibrary.Transport.committing_checked (uses := Run.committed) (jointAt 3) [Core.sample.key]
     Run.root 0 1 1 repeating (decisionAt 3 2) reader 0 [] senderTypes (by decide +kernel)
 

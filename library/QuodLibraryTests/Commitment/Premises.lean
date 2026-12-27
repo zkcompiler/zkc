@@ -313,7 +313,8 @@ theorem installed : ∃ handler, evalPackage J
 theorem commits_installed : ∃ handler, evalPackage J
     ⟨[], Run.clear.flatMap fun use =>
       [meaning J (Run.clearRuns use).commit, meaning J (Run.clearRuns use).present], []⟩
-      (committingPackage (jointAt 3) Run.clearCommitted) [] [setupsValue J setups] = .ok handler := by
+      (committingPackage (jointAt 3) Run.clearCommitted) [] [setupsValue J setups] =
+        .ok handler := by
   exact evalPackage_installed _ (by decide +kernel) rfl rfl
 
 end Clear

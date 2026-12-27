@@ -17,9 +17,9 @@ each unit (`PlacedUnit.Lawful`) gives, at every catalogue and every deployment:
 - **A verifier that a deployment carries asks the services alone** (`Catalogue.asks_services`): its
   transport's operations and what the checks of its commitments ask, each an operation that some
   unit of the deployment declares and answers.
-- **A prover that a deployment makes asks** these services too, and beside them what the program that
-  speaks asks, and nothing else (`Catalogue.asks_of_prover`): what the programs of a commitment ask
-  is what its unit declares. This is of what makes provers beside the catalogue
+- **A prover that a deployment makes asks** these services too, and beside them what the program
+  that speaks asks, and nothing else (`Catalogue.asks_of_prover`): what the programs of a commitment
+  ask is what its unit declares. This is of what makes provers beside the catalogue
   (`Demonstrandum.Provers`), and no statement reads it.
 - **An operation of a service is declared by the unit of some use** (`Catalogue.exists_declares`),
   and it is the operation that this unit declares (`Catalogue.declaration_eq`): the assembly is

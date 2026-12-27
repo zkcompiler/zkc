@@ -166,7 +166,8 @@ noncomputable def speaking : Programs J (groundsOf [use]) (keptOf [use] runs) :=
 -- Programs that first speak run the prover's side too, at functions that answer them.
 example (answers : QueryImpl Family Id) :
     honest.Runs speaking (loud (first answers) sent sentReply) answers := by
-  have quietly : honest.Runs (programsOf J setups runs) (loud (first answers) sent sentReply) answers :=
+  have quietly : honest.Runs (programsOf J setups runs) (loud (first answers) sent sentReply)
+      answers :=
     Side.Honest.Runs.cons Mine treeHash [] answers
       (serves.runs_honest holds ran treeHash.counted setups apart inside (first answers)
         (loud_same (first answers) sent sentReply sent_spoken))

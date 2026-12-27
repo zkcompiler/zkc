@@ -19,8 +19,9 @@ in one thing, and the part that speaks of this thing is false of it:
 - `asks`: it stands beside the record of a unit that declares nothing, and its provers ask the hash
   of a line.
 
-**A prover that a deployment makes** speaks to nobody (`Catalogue.alone_of_prover`): of a program that
-says a message and draws a sample it asks the hash of the line and the sample, and nothing else.
+**A prover that a deployment makes** speaks to nobody (`Catalogue.alone_of_prover`): of a program
+that says a message and draws a sample it asks the hash of the line and the sample, and nothing
+else.
 
 **What a prover has of a commitment** is the use that a verifier has, with the two programs that the
 list gives (`Catalogue.uses_of_committingUses`). Where the list has not the unit, and where the

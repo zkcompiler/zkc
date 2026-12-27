@@ -68,7 +68,8 @@ theorem checking_simulated :
 that is not of the kind's receive, the committing handler's step at a table is the installed
 package's step at the table held as a value. -/
 theorem committing_simulated :
-    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.uses) keeps)),
+    ∀ (operation : Operation J)
+      (table : Handles OracleLabel (SavedOf J (groundsOf Run.uses) keeps)),
       (∀ kind action, operation.declaration.key = .ofKind kind action → kind ∈ [Tag] ∧
         action ≠ .receive) →
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
@@ -407,7 +408,8 @@ theorem checking_simulated :
 an operation that is not of the kind's receive, the committing handler's step at a table is the
 installed package's step at the table held as a value. -/
 theorem committing_simulated :
-    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.clear) keeps)),
+    ∀ (operation : Operation J)
+      (table : Handles OracleLabel (SavedOf J (groundsOf Run.clear) keeps)),
       (∀ kind action, operation.declaration.key = .ofKind kind action → kind ∈ [Tag] ∧
         action ≠ .receive) →
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
