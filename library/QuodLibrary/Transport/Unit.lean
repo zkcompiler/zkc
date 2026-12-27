@@ -157,6 +157,14 @@ theorem placed_of_meaning {capacity : Nat} {use : UnitUse} {supplied : PlacedUni
     exact ⟨width, given, ‹_›, rfl⟩
   · cases means
 
+/-- A use of slots of some bytes means the transport at them. -/
+theorem meaning_of_width {capacity : Nat} {use : UnitUse} {width : Nat}
+    (given : use.arguments = [width]) (wide : width ≠ 0) :
+    meaning use capacity = some (placed width capacity use.key) := by
+  unfold meaning
+  rw [given]
+  exact ite_eq_right wide
+
 section Hash
 
 variable {v : Vocabulary} (I : Interpretation v) {width capacity : Nat}

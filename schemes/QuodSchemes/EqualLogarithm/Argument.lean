@@ -6,6 +6,7 @@ public import Demonstrandum.Source.Round.Plain
 public import Demonstrandum.Source.Round.Programs
 public import Demonstrandum.Source.Round.Spoken
 public import Demonstrandum.Statement.Games
+public import Demonstrandum.Statement.Published
 public import Mathlib.Algebra.Field.ZMod
 public import QuodLibrary.PrimeGroup.Module
 public import QuodLibrary.PrimeGroup.Unit
@@ -72,11 +73,20 @@ abbrev units (fits : modulus ≤ 256 ^ bytes) (scalarFits : order ≤ 256 ^ scal
   [QuodLibrary.Transport.placed width capacity line,
     QuodLibrary.PrimeGroup.placed modulus order bytes scalarBytes fits scalarFits]
 
-/-- The type of a scalar, of an element, of a claim and of a commitment. -/
+/-- The type of a scalar. -/
 abbrev scalarT : GroundTy := .primitive key% "field"
+
+/-- The type of an element of the group. -/
 abbrev elementT : GroundTy := .primitive key% "group"
+
+/-- The type of a claim: two bases and their two multiples. -/
 abbrev claimT : GroundTy := .tuple [elementT, elementT, elementT, elementT]
-abbrev commitT : GroundTy := .tuple [elementT, elementT]
+
+/-- **The relation**: the witness `x` of a claim `(g, h, u, w)` multiplies `g` to `u` and `h` to
+`w`. In the group of residues, where the multiple is the power, it is the logarithm of `u` to the
+base `g` and of `w` to the base `h`. -/
+def Multiple (K M : Type) [SMul K M] : M × M × M × M × Unit → K → Prop :=
+  fun (g, h, u, w, _) x => u = x • g ∧ w = x • h
 
 variable (together : PlacedUnit.Together [] (units fits scalarFits width capacity line))
 
@@ -131,6 +141,12 @@ theorem relates_iff (g h u w : Element modulus order) (x : ZMod order) :
   rw [relates, computed, OracleComp.pure_inj]
   simp only [Val.bool.injEq, Bool.and_eq_true, decide_eq_true_eq]
 
+/-- **The relation of the text computes the multiple of both pairs.** -/
+theorem computes : Computes (interpretation together) SameLogarithm.linked []
+    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimT) (witness := scalarT)
+    (Multiple (ZMod order) (Element modulus order)) :=
+  ⟨⟨rfl, rfl, rfl, rfl, trivial⟩, rfl, fun (g, h, u, w, ()) x => relates_iff together g h u w x⟩
+
 /-! ## Completeness -/
 
 theorem exchange_isPlain : Round.isPlain Exchange.linked = true := by decide +kernel
@@ -156,7 +172,8 @@ theorem completes
 /-! ## Soundness -/
 
 /-- **The decision gives an output claim only where the two equations hold.** -/
-theorem passes_of_gives {At : OracleLabel → Type} (behind : Round.Behind (interpretation together) At)
+theorem passes_of_gives {At : OracleLabel → Type}
+    (behind : Round.Behind (interpretation together) At)
     (g h u w a b : Element modulus order) (c z : ZMod order) {output : Unit}
     (accepted : Round.gives behind Exchange.linked [] (claimAt together g h u w)
       (((a, b, ()) : Element modulus order × Element modulus order × Unit), c, z, ()) =

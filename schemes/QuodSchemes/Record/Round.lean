@@ -17,6 +17,9 @@ as the round and that the program of the speaking roles passes are the theorems 
 (`Demonstrandum.Source.Round.Code.of_plain`, `Round.Argument.programsSound`,
 `Round.Prover.of_spoken`), and that the protocol is in their class is part of making the instance
 (`Quod.Datum.Scheme.supported_of_made`).
+
+The author states the part at the units that the uses of the deployment place, and it is carried to
+whatever assembly the catalogue means (`ofPlaced`).
 -/
 
 namespace QuodSchemes.OverLine
@@ -27,6 +30,23 @@ public section
 
 variable {catalogue : Catalogue} {provers : Provers} {text : Scheme} {naturals : List Nat}
   {whole : Instance} {prover : Resolved} {v : Vocabulary} {a : Assembly v}
+
+/-- **What a deployment means, at the units that its uses place**: what is of every assembly over
+the library of these units together, with whatever services, is of what the catalogue means. The
+services are not named, so the result is chosen where it is data. -/
+noncomputable def ofPlaced {catalogue : Catalogue} {choices : DeploymentChoices} {capacity : Nat}
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) {units : List PlacedUnit}
+    (placed : choices.all.mapM (catalogue.place capacity) = some units)
+    {motive : (v : Vocabulary) → Assembly v → Sort*}
+    (over : ∀ (together : PlacedUnit.Together choices.kinds units)
+      (services : List (Ideal.Recipe (PlacedUnit.library together).interpretation)),
+      motive _ ⟨PlacedUnit.library together, PlacedUnit.sampling together, services⟩) :
+    motive v a :=
+  Classical.choice (by
+    obtain ⟨found, here, together, rfl, services, -, rfl⟩ := Catalogue.exists_together means
+    obtain rfl := Option.some.inj (here.symm.trans placed)
+    exact ⟨over together services⟩)
 
 /-- **What is decided of the one protocol of a record**: at the vocabulary that the catalogue
 means, projection gives the hearer and the decision of the record, and the protocol takes as many

@@ -372,6 +372,20 @@ theorem one_le_slotRatio (width : Nat) : 1 ≤ slotRatio width :=
 theorem slotRatio_one : slotRatio 1 = 17 / 16 := by
   norm_num [slotRatio]
 
+/-- **A guess is below one**: the ratio of a slot of some bytes over a number above one, which is
+the bound of one coin of that many values for a player that hashes nothing. -/
+theorem guess_below {width size : Nat} (wide : 0 < width) (above : 1 < size) :
+    (((0 : Nat) : ENNReal) + 1) * (slotRatio width * (1 / (size : ENNReal))) < 1 := by
+  have slot : 1 < 16 ^ width := Nat.one_lt_pow wide.ne' (by decide)
+  have fewer : 16 ^ width + 1 < 16 ^ width * size := by nlinarith
+  have whole : (((0 : Nat) : ENNReal) + 1) * (slotRatio width * (1 / (size : ENNReal))) =
+      ((16 ^ width + 1 : Nat) : ENNReal) / ((16 ^ width * size : Nat) : ENNReal) := by
+    rw [Nat.cast_zero, zero_add, one_mul, slotRatio, Nat.cast_mul, one_div, div_eq_mul_inv,
+      div_eq_mul_inv, mul_assoc, ENNReal.mul_inv (.inr (ENNReal.natCast_ne_top _))
+        (.inl (ENNReal.natCast_ne_top _))]
+  rw [whole]
+  exact ENNReal.div_lt_of_lt_mul (by rw [one_mul]; exact_mod_cast fewer)
+
 /-- **The drawing of the line's slots** at a width and a capacity: the seed of a cell is a seed
 of slots of bytes, the coin at an index of a block is the coin that the slot at that index
 reduces to, and the ratio of a block is the ratio of a slot to the power of the capacity. -/
