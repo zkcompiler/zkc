@@ -429,7 +429,7 @@ type that has the name of a part. The data of the text holds neither these names
 
 **The numbers of a scheme** are the settings and the sizes that its goals read. No program takes them as a static
 natural. The data lists each once, in the order in which the goals read them with the names of parts written out
-([`Number`](../quod/Quod/Datum/Scheme.lean)): a size by its type, and a setting by the key of the use and the place that
+([`Number`](../quod/Quod/Datum/Goal.lean)): a size by its type, and a setting by the key of the use and the place that
 the record of the unit has for it. An error reads the first of them as the parameter after the last static natural. So
 the goal is the same datum whatever the field is and however wide the slots are.
 
@@ -478,6 +478,7 @@ schemes give, of each sort in the order of the text:
 | `check.linked`, `Round.linked` | the same with everything that it calls |
 | `Rounds.stages`, `Rounds.relation`, `Rounds.choices` and `Rounds.goals`, for a scheme `Rounds` | its stages and its relation with everything that they call, what it chooses of the deployment, and its goals |
 | `Rounds.numbers`, for a scheme with such numbers | the numbers that its goals read after the static naturals |
+| `Rounds.scheme` | the scheme, one record of these ([`Scheme`](../quod/Quod/Description/Scheme.lean)) |
 
 A definition that is `= given` has no code and so no data, and what calls it has no `.linked`. The head of the module
 names both. The lines with `use` and the names of types have no data of their own.

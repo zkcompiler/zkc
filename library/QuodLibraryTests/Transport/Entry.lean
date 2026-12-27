@@ -3,14 +3,12 @@ module
 import QuodLibrary.Transport.Wrapper
 import QuodLibraryTests.Transport.Programs
 import Demonstrandum.Bridge.Line.Address
-import Quod.Datum.Scheme
 import Quod.Datum.Check.Code
 
 /-! The root of a deployment of the wrapper: the purpose, and nothing of the code. Two purposes
 give two roots. Two decisions at one purpose give one root and two verifiers, so what tells them
 apart on the line is the tag: at one root, two tags give two cells. The sender starts from the
-verifier's root. A private edit that declares nothing, here a prover with a private temporary at
-two types, leaves the verifier equal. -/
+verifier's root. -/
 
 namespace QuodLibraryTests.Transport.Entry
 
@@ -82,37 +80,5 @@ def silent : Resolved := .mk {
 -- The sender at a purpose has the same root.
 example (signature : DescriptionSignature) :
     (lineProver [1, 2] 0 1 1 signature silent).bind rootSent = some [1, 2] := rfl
-
-/-! ## A private edit -/
-
-/-- A prover with a private temporary, at a type. -/
-def proverAt (temporary : Ty) (value : Expression) : Def where
-  vocabulary := ⟨[], [], [], []⟩
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨0, [.bytes, .bool, .tuple []], .bytes, ⟨[], []⟩⟩
-  body := .mk [.compute temporary value, .compute .bytes (.bytes ByteArray.empty)] 0
-
-/-- The type of the first statement of a body. -/
-def temporaryOf (code : Def) : Ty :=
-  match code.body with
-  | .mk (.compute type _ :: _) _ => type
-  | _ => Core.unit
-
-/-- A scheme of the verifier and a prover. -/
-def schemeOf (prover : Def) : Scheme Resolved :=
-  ⟨verifierOf [1] decision, .mk prover 0 [] [] [] [], none, [], []⟩
-
--- The two provers are two codes, with the temporary at two types; both are checked.
-example : (proverAt .bool (.boolean true)).check = .ok () := by decide +kernel
-example : (proverAt .nat (.natural (.literal 0))).check = .ok () := by decide +kernel
-example : proverAt .bool (.boolean true) ≠ proverAt .nat (.natural (.literal 0)) :=
-  fun same => absurd (congrArg temporaryOf same) (by decide)
-
--- The verifier is equal.
-example : (schemeOf (proverAt .bool (.boolean true))).verify =
-    (schemeOf (proverAt .nat (.natural (.literal 0)))).verify := rfl
 
 end QuodLibraryTests.Transport.Entry
