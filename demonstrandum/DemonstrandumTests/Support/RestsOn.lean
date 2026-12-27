@@ -184,33 +184,54 @@ elab "#stated_over " stated:ident : command => do
     unless roots.contains module.getRoot do roots := roots.push module.getRoot
   logInfo m!"{roots.qsort Name.lt}"
 
-/-- Refuses statements that are stated over something of the given declarations and modules: over a
-declaration that is given or one whose name is under its name, as a field of a structure is, or over
-any declaration of a module that is given. It says for each statement what of these it is stated
-over, in the order of the names. What is given has to be there, so a declaration or a module that
-takes another name leaves the command with an error, and not with nothing to look for. -/
-elab "#stated_without " given:ident+ " in " stated:ident+ : command => do
+/-- The names of what is under some declarations of the libraries, theirs among them. -/
+private meta def namesUnder (names : Array Name) : MetaM (Std.HashSet Name) :=
+  return .ofArray ((← under m!"{names}" libraries packages names).map (·.name))
+
+/-- Refuses statements that share more with what a declaration is made of than what stands under the
+declarations in `shared`. What a declaration is made of is itself with what it names of the
+libraries, in its type and in its body, and what that names in turn. With a structure go its fields.
+
+It says of each statement what more it shares, in the order of the names, and of the parts that Lean
+makes of a declaration only where there is nothing else. It refuses one of `shared` as well, where
+all that stands under it and is shared stands under the others too: so what is no more shared leaves
+the list. -/
+public meta def DemonstrandumTests.Support.sharesOnly (shared : Array Name) (maker : Name)
+    (stated : Array Name) : MetaM Unit := do
   let environment ← getEnv
-  let mut names : Array Name := #[]
-  let mut modules : Array Name := #[]
-  for one in given.map (·.getId) do
-    let declared := (← liftCoreM <| resolveGlobalName one).filter (·.2.isEmpty)
-    let isModule := environment.header.moduleNames.contains one
-    if declared.isEmpty && !isModule then throwError "no declaration and no module {one}"
-    names := names ++ declared.map (privateToUserName ·.1)
-    if isModule then modules := modules.push one
+  let made ← namesUnder #[maker]
+  let parts ← shared.mapM fun one => return (one, ← namesUnder #[one])
+  let covers (part : Std.HashSet Name) (name : Name) : Bool :=
+    part.contains name || (environment.isProjectionFn name && part.contains name.getPrefix)
   let mut wrong : Array MessageData := #[]
-  for one in stated do
-    let name ← liftCoreM <| resolveGlobalConstNoOverload one
-    let mut found : Array Name := #[]
-    for declaration in ← liftTermElabM (do statedOver (← getConstInfo name)) do
-      let shown := privateToUserName declaration.name
-      let ofModule := (environment.getModuleIdxFor? declaration.name).any fun index =>
-        modules.contains environment.header.moduleNames[index.toNat]!
-      if ofModule || names.any (·.isPrefixOf shown) then found := found.push shown
-    unless found.isEmpty do
-      wrong := wrong.push m!"{privateToUserName name} is stated over {found.qsort Name.lt}"
+  let mut used : Std.HashSet Name := {}
+  for name in stated do
+    let mut more : Array Name := #[]
+    for declaration in ← statedOver (← getConstInfo name) do
+      let one := declaration.name
+      unless made.contains one do continue
+      match parts.filter fun (_, part) => covers part one with
+      | #[] => more := more.push (privateToUserName one)
+      | #[(only, _)] => used := used.insert only
+      | _ => pure ()
+    unless more.isEmpty do
+      let written := more.filter (!·.isInternalDetail)
+      wrong := wrong.push m!"{privateToUserName name} shares \
+        {(if written.isEmpty then more else written).qsort Name.lt}"
+  if wrong.isEmpty then
+    for one in shared do
+      unless used.contains one do
+        wrong := wrong.push m!"what is shared under {privateToUserName one} is under the others too"
   unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
+
+/-- Refuses statements that share more with what a declaration is made of than what stands under the
+declarations that are given first (`DemonstrandumTests.Support.sharesOnly`): so a list says all that
+the two have in common. -/
+elab "#shares_only " shared:ident* " with " maker:ident " in " stated:ident+ : command =>
+  liftTermElabM do
+    let names (given : Array (TSyntax `ident)) := given.mapM (realizeGlobalConstNoOverloadWithInfo ·)
+    DemonstrandumTests.Support.sharesOnly (← names shared)
+      (← realizeGlobalConstNoOverloadWithInfo maker) (← names stated)
 
 /-- `#variants_apart stated … end … end` takes two variants of a module, each given by what it
 declares, in which `stated` has the same words and something under it is another. It refuses them

@@ -4,8 +4,6 @@ public import Demonstrandum.Statement.Catalogue.Agree
 public import QuodSchemes.OpenedEntry.Published
 import Demonstrandum.Statement.Published.Laws
 import DemonstrandumTests.Support.KernelRfl
-import DemonstrandumTests.Support.RestsOn
-import QuodLibrary.Provers
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Soundness
 
@@ -28,11 +26,6 @@ commits otherwise, or commits to nothing, is sound at no relation and no bound (
 **The statements are of the two units that the deployment names**, the transport of the line and the
 tree. Each is stated here at these two alone (`sound_units`, `complete_units`). With one of the two
 alone the deployment does not close, so nothing is said of the instance there.
-
-**What soundness is stated over** is the check of the tree, and nothing that a prover alone runs of
-a commitment, of the line or of what makes provers beside a catalogue. The control is completeness,
-which names the prover by its digest and is stated over nothing of these either, and the instance in
-hand with its prover, which is.
 
 **What is refused.** A relation that every claim has a witness in, and one in which none has one; a
 bound that is not below one where nothing is asked.
@@ -174,19 +167,6 @@ example (bound : Budget → ENNReal) : ¬ deployed.Complete catalogue proverCode
 -- A bound of one says nothing.
 example : ¬ deployed.Sound catalogue plainCarriers .bool vectorOf Zeros fun _ => 1 :=
   fun holds => lt_irrefl _ holds.below
-
-/-! ## What soundness is stated over -/
-
-#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
-    QuodLibrary.Transport.Proving QuodLibrary.Transport.senderDef
-    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
-    QuodLibrary.Commitment.committingPackage Quod.Datum.CommittingCode Quod.Datum.CommittingUse
-    QuodLibrary.HashTree.Prover.Datum QuodLibrary.HashTree.Proving in
-  Published.sound sound_opening complete_opening
-
-/-- error: QuodSchemes.OpenedEntry.Published.complete is stated over [Quod.Datum.Committing -/
-#guard_msgs (substring := true) in
-#stated_without Quod.Datum.CommittingCode QuodLibrary.HashTree.Prover.Datum in Published.complete
 
 end
 
