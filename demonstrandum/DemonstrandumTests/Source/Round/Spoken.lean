@@ -335,7 +335,7 @@ theorem right_passes (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape
     (g x : Z) : PassesLine rightSpeaker answer tape g (x * g) x :=
   (Round.Prover.of_spoken right rfl (answered_isPlain 0 (by decide))
     (answered_isSpoken 0 (by decide))).accepts rfl (answered_isPlain 0 (by decide))
-    (Option.some_get _).symm (Option.some_get _).symm (Option.some_get _).symm ⟨fun _ => ()⟩
+    (Option.some_get _).symm (Option.some_get _).symm (Option.some_get _).symm
     (right_completes [] g x) answer tape
 
 /-- Whether the kernel takes a program there, at the claim, the nonce and the challenge of

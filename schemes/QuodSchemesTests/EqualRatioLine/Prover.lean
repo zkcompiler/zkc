@@ -83,7 +83,6 @@ theorem speaker_passes
     type_of% (QuodSchemes.EqualRatioLine.speaker_passes checked F presented answer g h x tape) :=
   (Round.Prover.of_spoken (exchange width) rfl exchange_isPlain exchange_isSpoken).accepts rfl
     exchange_isPlain (stagePrograms width).heard (stagePrograms width).decided
-    (stagePrograms width).spoke ⟨fun _ => ()⟩ (exchange_completes checked F presented g h x)
-    answer tape
+    (stagePrograms width).spoke (exchange_completes checked F presented g h x) answer tape
 
 end QuodSchemesTests.EqualRatioLine.Prover

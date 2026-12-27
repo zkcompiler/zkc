@@ -297,7 +297,6 @@ theorem Passes.accepts (sized : sizes.length = naturalsOf exported.description)
     (decides : exported.description.roleProgram? v .decide = some decision)
     (spoke : exported.description.roleProgram? v (.live (speakers exported.description)) =
       some speaker)
-    (answers : QueryImpl (Asks I) Id)
     (core : Passes I exported sizes addresses answer tape claim witnesses holds) :
     FailsAtMost answer uniformly
       ((valueInteraction I hearing decision sizes
@@ -310,12 +309,9 @@ theorem Passes.accepts (sized : sizes.length = naturalsOf exported.description)
   refine (FailsAtMost.inStep ((Code.of_plain exported sized plain).hearer_inStep heard sized
     (decode I.carrier) (encode I.carrier _ claim)).swap core).mono ?_ le_rfl
   rintro path transcript mine reached ⟨values, rfl, output, results, rfl, gave, -⟩
-  refine ⟨encode I.carrier _ output, returns_of_answeredBy
-    (answers := answers) (decision_only plain decides _ _) ?_⟩
-  unfold answeredBy
+  refine ⟨encode I.carrier _ output, returns_of_decidingOf (decision_only plain decides _ _) ?_⟩
   rw [roleDecision_code decides]
-  exact (congrArg (answeredBy I _)
-    (decision_of_gives exported sized plain _ claim values gave)).trans (answeredBy_pure _)
+  exact congrArg (decidingOf I) (decision_of_gives exported sized plain _ claim values gave)
 
 /-- **In a loop**: the run of the speaking roles of a round that a loop calls, at a tape, passes
 the hearing of the export of the round and returns what the rule of a call
@@ -364,7 +360,6 @@ theorem Prover.accepts (prover : Prover I exported sizes)
     (decides : exported.description.roleProgram? v .decide = some decision)
     (spoke : exported.description.roleProgram? v (.live (speakers exported.description)) =
       some speaker)
-    (answers : QueryImpl (Asks I) Id)
     (completes : Completes I exported sizes claim witnesses holds)
     (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape : Tape I) :
     FailsAtMost answer uniformly
@@ -376,7 +371,7 @@ theorem Prover.accepts (prover : Prover I exported sizes)
       (fun transcript _ => (valueInteraction I hearing decision sizes
         (claimType exported.description sizes)).accepts claim transcript ()) 0 :=
   (prover.passes completes _ List.length_range answer tape).accepts sized plain heard decides
-    spoke answers
+    spoke
 
 /-- **The prover of a round that a loop calls, from the author's part**, where the speaking roles
 ask no sample. Where the round completes at a claim and a witness of each speaking role, the run
