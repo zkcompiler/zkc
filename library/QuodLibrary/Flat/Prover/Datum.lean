@@ -48,12 +48,6 @@ def committing? (use : Key) (profile : Nat) (arguments : List Nat) (types : List
       some (committing use profile width types functions kind) else none
   | _ => none
 
-/-- The flat hash as a unit that a deployment chooses, its argument the bytes of a digest. -/
-def commitmentUnit : CommitmentUnit where
-  name := record.name.key
-  code?
-  committing?
-
 end
 
 end QuodLibrary.Flat

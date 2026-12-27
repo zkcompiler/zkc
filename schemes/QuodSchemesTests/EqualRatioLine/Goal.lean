@@ -26,9 +26,9 @@ namespace QuodSchemesTests.EqualRatioLine.Goal
 open Demonstrandum Quod.Datum QuodSchemes.EqualRatioLine
 open QuodSchemes.EqualRatioLine.Published
 open QuodLibrary.Arithmetic (Primes.p25519 Takes carrier)
-open QuodLibraryTests.Primes (small)
+open QuodLibraryTests.Primes (small smallField)
 open QuodSchemesTests.EqualRatioLine.Published (four one)
-open QuodLibrary.Transport (lineDeployment?)
+open QuodLibrary.Arithmetic (Presented ranks)
 
 public section
 
@@ -104,15 +104,19 @@ example : ∃ (published : Quod.Datum.Instance) (prover : Resolved),
 example : (deployed 64 Primes.p25519 33).deployment.choices ≠ Line.choices := by decide +kernel
 example : (deployed 8 small 4).deployment.choices ≠ Line.choices := by decide +kernel
 
-/-- **The scheme at the numbers of the text** has the deployment that the text chooses, and its
-goals. -/
-example : lineDeployment? Line.choices 1 = some (scheme 64 Primes.p25519).deployment ∧
-    (scheme 64 Primes.p25519).goals = Line.goals := by
+/-- **The scheme at the numbers of the text** has the goals of the text, and they are stated at the
+deployment that the library's catalogue makes of the choices of the text, at every presentation of a
+field. -/
+example (F : Type) [Field F] (presented : Presented F) :
+    QuodLibrary.catalogue.deployment QuodLibrary.provers Line.choices 1
+        (ranks F presented).sizes = overLine 64 F presented ∧
+      (scheme 64 Primes.p25519).goals = Line.goals := by
   rw [said.1, said.2]
-  exact ⟨(chosen 64 Primes.p25519 32 Primes.p25519).1, rfl⟩
+  exact ⟨overLine_chosen (by decide) takes_p25519 F presented, rfl⟩
 
--- At another slot its deployment is another.
-example : lineDeployment? Line.choices 1 ≠ some (scheme 65 Primes.p25519).deployment := by
+-- At another slot the deployment makes another verifier of the scheme.
+example : ((scheme 64 Primes.p25519).verifier (vocabulary 64)
+    (overLine 65 (ZMod small) smallField)).any (decide <| · ≠ verifierCode 64) = true := by
   decide +kernel
 
 /-! ## Goals that are not published -/

@@ -73,11 +73,11 @@ example : denied F { request with services := [{ binding with ports :=
 -- but its model does not cover the goal: it is not stated, even at the approved request.
 omit [Fintype F] in
 theorem uncovered :
-    (model F).covers Deployments.transcriptAndChannel (scheme 0) ⟨0, Nat.zero_lt_two⟩ = false := by
+    (model F).covers .transcript (scheme 0) ⟨0, Nat.zero_lt_two⟩ = false := by
   kernel_rfl
 
 omit [Fintype F] in
-example : ¬ (assembly F).statement request (scheme 0) ⟨0, Nat.zero_lt_two⟩ := by
+example : ¬ (assembly F).statement .transcript request (scheme 0) ⟨0, Nat.zero_lt_two⟩ := by
   rw [Assembly.statement_iff (distinct F)]
   rintro ⟨-, -, -, covered, -⟩
   exact Bool.false_ne_true ((uncovered F).symm.trans covered)
@@ -89,12 +89,12 @@ example : ({ model F with ideals := [] } : Model vocabulary).runsCode false [] l
     false := by kernel_rfl
 
 omit [Fintype F] in
-example : (model F).covers Deployments.transcriptAndChannel { scheme 5 with goals := [
+example : (model F).covers .transcript { scheme 5 with goals := [
     { goal 5 with error := .count (key% "wrong") }] } ⟨0, Nat.zero_lt_one⟩ = false := by
   kernel_rfl
 
 omit [Fintype F] in
-example : (model F).covers Deployments.transcriptAndChannel { scheme 5 with goals := [
+example : (model F).covers .transcript { scheme 5 with goals := [
     { goal 5 with error := .advantage 0 }] } ⟨0, Nat.zero_lt_one⟩ = false := by
   kernel_rfl
 

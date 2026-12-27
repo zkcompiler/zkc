@@ -17,8 +17,8 @@ import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 /-! The goal of soundness of a scheme whose verifier is the wrapper of the line, concluded from
 the reads of the wrapper with every hypothesis discharged, and the statement of the goal at the
-assembly of the table. The programs are written by hand, so the goal is stated at a registry of
-the tests that reads the scheme's deployment into the wrapper over them whatever its stage, and
+assembly of the table. The programs are written by hand, so the goal is stated at the deployment of
+the tests that makes the wrapper over them whatever the programs of the scheme's stage are, and
 the proof takes the steps of `goal_of_line` after the generation: the record of the programs
 carried to the chunks, and the reads of the wrapper. The schemes whose programs are generated
 are in `QuodLibraryTests.Transport.Generated`.
@@ -46,7 +46,7 @@ namespace QuodLibraryTests.Transport.Line
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibraryTests.Transport.Programs (heardType hearing decision claimDecision accept)
-open DemonstrandumTests (fixedDeployments fixedReader fixedScheme fixedScheme_verifier)
+open DemonstrandumTests (fixedDeployment fixedScheme fixedScheme_verifier)
 open QuodLibraryTests.Transport.Table
 
 /-! ## The scheme -/
@@ -81,19 +81,19 @@ def goal : Goal Resolved where
 /-- The scheme of the programs written by hand. -/
 def scheme : CheckedScheme := fixedScheme (vocabulary 1 1) .bool relationR [] [goal]
 
-/-- The registry of the tests that reads its deployment into the wrapper over those programs. -/
-def deployments : Deployments := fixedDeployments verify proveR
+/-- The deployment that makes the wrapper over those programs. -/
+def deployment : Deployment := fixedDeployment verify proveR
 
 example : prove.check = .ok () := by decide +kernel
 
 theorem checked : verify.checked (vocabulary 1 1) = true := by decide +kernel
 
-theorem admitted : scheme.admitted (vocabulary 1 1) deployments = true := by decide +kernel
+theorem admitted : scheme.admitted (vocabulary 1 1) deployment = true := by decide +kernel
 
-theorem generated : scheme.verifier (vocabulary 1 1) deployments = some verify :=
+theorem generated : scheme.verifier (vocabulary 1 1) deployment = some verify :=
   fixedScheme_verifier _ _ _ _ _ _ _ _ (by decide +kernel) (by decide +kernel)
 
-theorem inputs : scheme.inputs (vocabulary 1 1) deployments = some ⟨.bool, .bytes, .tuple []⟩ := by
+theorem inputs : scheme.inputs (vocabulary 1 1) deployment = some ⟨.bool, .bytes, .tuple []⟩ := by
   decide +kernel
 
 /-! ## The hearing program at any reader, in closed form -/
@@ -488,7 +488,7 @@ theorem atMost (stated : El L.carrier .bool) :
   exact heardBy_blocks _
 
 /-- The goal of soundness of the scheme whose verifier is the wrapper of the line. -/
-theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_lt_one⟩ := by
+theorem goalHolds : GoalStatement deployment table.model scheme ⟨0, Nat.zero_lt_one⟩ := by
   classical
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   have reads := fun stated => hearingOfBy_reads L (chunkReader L 0)
@@ -510,26 +510,11 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
     purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only decides
     given cache
 
-/-- The library of the line's unit that supplies the reader of the tests in place of the
-line's: its declarations and its functions are the unit's. -/
-def handLibrary : Library (vocabulary 1 1) :=
-  { QuodLibraryTests.Transport.Spec.wide with
-    units := [{ entry _ 1 1 with deploymentReaders := [fixedReader verify proveR] }]
-    supplied := QuodLibraryTests.Transport.Spec.wide.supplied }
-
-/-- The table of the tests over that library: the registry of its assembly reads the scheme of
-the tests into the wrapper written by hand. Its model is the table's. -/
-def handTable : OracleTable (vocabulary 1 1) ByteArray (Seed 1 1) :=
-  { table with library := handLibrary }
-
-example : handTable.model = table.model := rfl
-example : handTable.assembly.deployments = deployments := rfl
-
-/-- The goal of soundness at the assembly of that table: the statement over the registry of its
-one model, which covers the goal, of a scheme with one relation. -/
+/-- The goal of soundness at the assembly of the table: the statement over the registry of its one
+model, which covers the goal, of a scheme with one relation. -/
 theorem goalStated :
-    handTable.assembly.statement handTable.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
-  (Assembly.statement_iff (show handTable.assembly.names.units.Nodup from
+    table.assembly.statement deployment table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
+  (Assembly.statement_iff (show table.assembly.names.units.Nodup from
     List.nodup_singleton _)).mpr ⟨rfl, installed, admitted, by decide +kernel, goalHolds⟩
 
 /-! ## Controls

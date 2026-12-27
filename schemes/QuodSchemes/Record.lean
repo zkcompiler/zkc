@@ -12,9 +12,6 @@ chosen of its deployment and its goals, over static naturals. At naturals it is 
 statement layer reads one (`Quod.Datum.Scheme.checkedAt`), and at a catalogue, with what makes
 provers beside it, it has an instance and a prover (`Quod.Datum.Scheme.made`), with nothing else
 given.
-
-The deployment that a statement of a game reads in a scheme is not said by a record. An instance is
-made of the choices alone (`CheckedScheme.deployed`), so the field stands at the transcript here.
 -/
 
 namespace Quod.Datum.Scheme
@@ -25,7 +22,7 @@ open Demonstrandum
 
 /-- **The scheme of a record at static naturals.** -/
 def checkedAt (text : Scheme) (naturals : List Nat) : CheckedScheme :=
-  ⟨text.stages, text.relation, .direct, naturals, text.goals⟩
+  ⟨text.stages, text.relation, naturals, text.goals⟩
 
 /-- **The instance of a record and its prover**, at static naturals, a catalogue and what makes
 provers beside it: what the two make of the record's scheme at the record's choices. -/
@@ -84,18 +81,18 @@ theorem emitted_of_roleProgram {v : Vocabulary} {request : Request} {stage : Res
 
 /-- **What the instance of a record is made of.** A statement can be about it; its choices and its
 naturals are the record's, and its capacity is the most coins of a block. The choices mean an
-assembly, and at the registry of the catalogue the record's scheme over the choices is admitted and
-generates the verifier of the instance and the prover. -/
+assembly, and the deployment that the catalogue makes of them admits the record's scheme and makes
+of it the verifier of the instance and the prover. -/
 theorem of_made (made : text.made naturals catalogue provers = some (whole, prover)) :
     whole.wellFormed catalogue = true ∧ whole.deployment.choices = text.choices ∧
       whole.deployment.capacity = text.capacity naturals ∧ whole.naturals = naturals ∧
       ∃ (v : Vocabulary) (a : Assembly v),
         catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ ∧
-          let registry := catalogue.registry provers text.choices (text.capacity naturals)
+          let deployment := catalogue.deployment provers text.choices (text.capacity naturals)
             a.library.interpretation.ranks.sizes
-          let scheme := (text.checkedAt naturals).over text.choices (text.capacity naturals)
-          scheme.verifier v registry = some whole.verifier ∧
-            scheme.prover v registry = some prover ∧ scheme.admitted v registry = true := by
+          let scheme := text.checkedAt naturals
+          scheme.verifier v deployment = some whole.verifier ∧
+            scheme.prover v deployment = some prover ∧ scheme.admitted v deployment = true := by
   have parts := made
   unfold Scheme.made CheckedScheme.deployed at parts
   split at parts

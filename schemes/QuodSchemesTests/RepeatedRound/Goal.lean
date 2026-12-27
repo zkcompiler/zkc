@@ -85,7 +85,7 @@ theorem quarter_le {bound : Budget → ENNReal}
       (.bounded (Protocol.challengeSize 3)) (fun claim _ => claim = true) bound) :
     1 / 4 ≤ bound fun _ => 0 := by
   obtain ⟨-, code, computed, bounded⟩ := holds.at_meant meant
-  rw [computed.sound_eq (computes 1 3), model_eq] at bounded
+  rw [computed.sound_eq (computes 1 3)] at bounded
   exact Player.fixed_advantage.symm.trans_le
     (bounded (fun _ => 0) Player.fixed (Player.fixed_free 1 _ _ _))
 
@@ -116,11 +116,11 @@ def always : Resolved :=
 on the witness, what it says that they are, and no more**: at any types of the two that code
 computes this relation, which looks at neither, exactly where this holds. -/
 theorem always_computes {types : Carriers} {claim witness : GroundTy} :
-    Computes deployedAssembly.model.interpretation always [2, 255] (types := types)
+    Computes assembly.model.interpretation always [2, 255] (types := types)
         (claim := claim) (witness := witness) (fun _ _ => True) ↔
       AgreeOn types plainCarriers claim ∧ AgreeOn types plainCarriers witness :=
   ⟨fun computes => ⟨computes.1, computes.2.1⟩, fun ⟨stating, knowing⟩ => ⟨stating, knowing,
-    fun stated known => iff_of_true (show meaning deployedAssembly.model.interpretation always
+    fun stated known => iff_of_true (show meaning assembly.model.interpretation always
       [2, 255] [encode plainCarriers claim (cast stating.el_eq stated),
         encode plainCarriers witness (cast knowing.el_eq known)] = pure (.bool true)
       by kernel_rfl) trivial⟩⟩
@@ -131,14 +131,14 @@ theorem always_computes {types : Carriers} {claim witness : GroundTy} :
 example : [key% "neither", key% "stated", key% "known"].map (fun key =>
     ((onlyAt key) key% "stated", (onlyAt key) key% "known")) =
       [(Unit, Unit), (Bool, Unit), (Unit, Bool)] := rfl
-example : Computes deployedAssembly.model.interpretation always [2, 255]
+example : Computes assembly.model.interpretation always [2, 255]
     (types := onlyAt key% "neither") (claim := .primitive key% "stated")
     (witness := .primitive key% "known") fun _ _ => True := always_computes.mpr ⟨rfl, rfl⟩
-example : ¬ Computes deployedAssembly.model.interpretation always [2, 255]
+example : ¬ Computes assembly.model.interpretation always [2, 255]
     (types := onlyAt key% "stated") (claim := .primitive key% "stated")
     (witness := .primitive key% "known") fun _ _ => True :=
   fun computes => apart (always_computes.mp computes).1
-example : ¬ Computes deployedAssembly.model.interpretation always [2, 255]
+example : ¬ Computes assembly.model.interpretation always [2, 255]
     (types := onlyAt key% "known") (claim := .primitive key% "stated")
     (witness := .primitive key% "known") fun _ _ => True :=
   fun computes => apart (always_computes.mp computes).2
@@ -146,7 +146,7 @@ example : ¬ Computes deployedAssembly.model.interpretation always [2, 255]
 -- What it computes at such a reading it computes, of the same values, at the model's.
 example : ∃ (stating : AgreeOn (onlyAt key% "neither") plainCarriers (.primitive key% "stated"))
     (knowing : AgreeOn (onlyAt key% "neither") plainCarriers (.primitive key% "known")),
-    ∀ stated known, inRelation deployedAssembly.model.interpretation always [2, 255]
+    ∀ stated known, inRelation assembly.model.interpretation always [2, 255]
       (.primitive key% "stated") (.primitive key% "known") stated known ↔
         (fun _ _ => True : Relates (onlyAt key% "neither") _ _) (cast stating.el_eq.symm stated)
           (cast knowing.el_eq.symm known) :=

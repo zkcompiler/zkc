@@ -6,7 +6,6 @@ public import Demonstrandum.Game
 public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Spec.Cost
 public import Demonstrandum.Semantics.Spec.Interpretation
-public import Demonstrandum.Statement.Deployment
 
 /-!
 # Ownership in one checked vocabulary
@@ -16,11 +15,6 @@ meaning of a function. Check each fragment against the whole vocabulary and
 require a unique owner of every declaration in the opposite direction. A kind
 has no meaning, and no unit owns one (`Quod.Datum.UnitData.fits`).
 The order in the vocabulary is authoritative.
-
-A unit also supplies the readers of deployments that it knows (`UnitSpec.deploymentReaders`):
-the line's unit supplies the reader of the line. The readers of a library are those of its
-units in order (`Library.deploymentReaders`), and the registry of an assembly is read off them
-(`Demonstrandum.Assembly.deployments`), as its model is read off what its units supply.
 -/
 
 namespace Demonstrandum
@@ -34,8 +28,6 @@ structure UnitSpec (carrier : Carriers) where
   declarations : UnitData
   functions : FunctionMeanings carrier declarations.owned.functions
   problems : List (Key × Game) := []
-  /-- The readers of deployments that the unit supplies. -/
-  deploymentReaders : List DeploymentReader := []
 
 variable {carrier : Carriers} {v : Vocabulary}
 
@@ -114,10 +106,6 @@ def Library.interpretation (library : Library v) : Interpretation v where
 
 def Library.declarations (library : Library v) : List UnitData :=
   library.units.map UnitSpec.declarations
-
-/-- The readers of deployments that the units of a library supply, unit by unit in order. -/
-def Library.deploymentReaders (library : Library v) : List DeploymentReader :=
-  library.units.flatMap UnitSpec.deploymentReaders
 
 end
 

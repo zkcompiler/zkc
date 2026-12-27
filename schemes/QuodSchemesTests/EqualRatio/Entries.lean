@@ -75,20 +75,18 @@ example : parametersAt SameRatio.linked [] = [claimG, fieldG] := rfl
 -- So both games exist at the scheme, at any model of the vocabulary: the templates read the
 -- generated verifier and prover and the scheme's one relation.
 example (budget : Budget) :
-    soundness.play Deployments.transcriptAndChannel m (scheme size) none budget =
+    soundness.play .transcript m (scheme size) none budget =
       some (m.sound linkedVerify SameRatio.linked [] claimG transcriptG fieldG) :=
   soundness_of_generated m (scheme size) (verifier_generated size) rfl (inputs size) budget
 
-example (budget : Budget) : completeness.play .transcriptAndChannel m (scheme size) none budget =
+example (budget : Budget) : completeness.play .transcript m (scheme size) none budget =
     some (m.complete linkedVerify linkedProve SameRatio.linked [] claimG transcriptG fieldG) :=
   completeness_of_generated m (scheme size) (verifier_generated size) (prover_generated size) rfl
-    (by simp [scheme, Deployment.direct]) (proverInputs size) budget
+    rfl (proverInputs size) budget
 
-/-- A registry of the tests whose one reader reads the deployment with no coin into the relation
-as the verifier, which takes no tag. -/
-def untagged : Deployments :=
-  { readers :=
-      [{ DeploymentReader.transcript with verifier := fun _ _ _ _ _ _ => some SameRatio.linked }] }
+/-- A deployment of the tests which makes the relation the verifier, and this takes no tag. -/
+def untagged : Deployment :=
+  { Deployment.transcript with verifier := fun _ _ => some SameRatio.linked }
 
 -- A verifier that takes no tag has no calling convention of the games, so no game of
 -- soundness.
@@ -104,8 +102,7 @@ variable (F : Type) [Field F] [DecidableEq F] [SampleableType F] [Fintype F]
 omit [Field F] [DecidableEq F] [SampleableType F] in
 /-- The verifier of the scheme is the generated one at a covered goal. -/
 theorem verify_of_covered {verify : Resolved}
-    (generated :
-      (scheme (Fintype.card F)).verifier vocabulary .transcriptAndChannel = some verify) :
+    (generated : (scheme (Fintype.card F)).verifier vocabulary .transcript = some verify) :
     verify = linkedVerify :=
   Option.some.inj (generated.symm.trans (verifier_generated _))
 
@@ -194,7 +191,7 @@ open QuodLibrary.Hash (claimTy commitTy)
 
 -- The port of an extractor at the scheme's calling convention: given the tag, the claim and the
 -- transcript, it gives a field element.
-example : (scheme 0).inputs vocabulary .transcriptAndChannel = some ⟨claimG, transcriptG, fieldG⟩ :=
+example : (scheme 0).inputs vocabulary .transcript = some ⟨claimG, transcriptG, fieldG⟩ :=
   inputs 0
 
 /-- A straight-line extractor whose code part is the relation: the generic part of the registry
@@ -210,7 +207,7 @@ theorem relation_unported :
   decide +kernel
 
 example (size : Nat) (budget : Budget) :
-    knowledge.play .transcriptAndChannel (model F) (scheme size) (some relationExtractor) budget =
+    knowledge.play .transcript (model F) (scheme size) (some relationExtractor) budget =
       none := by
   simp [Template.play, knowledge, CheckedScheme.convention, inputs, verifier_generated,
     relationExtractor, genericParts_straightLine, show (scheme size).setupStage = none from rfl,
@@ -240,7 +237,7 @@ theorem response_ported :
 -- of knowledge at the witness type of the calling convention, at the extractor that calls the
 -- code part once and reads what it gives at that type.
 example (size : Nat) (budget : Budget) :
-    knowledge.play .transcriptAndChannel (model F) (scheme size) (some responseExtractor) budget =
+    knowledge.play .transcript (model F) (scheme size) (some responseExtractor) budget =
       some ((model F).knows linkedVerify SameRatio.linked [] claimG transcriptG fieldG fun _ =>
         (model F).readExtractor claimG transcriptG fieldG fun values =>
           (model F).call responseCode [] (model F).universalFace.oracles values) := by
@@ -257,7 +254,7 @@ example (tag : ByteArray) (g h u v a b z : F) :
   rfl
 
 example (size : Nat) (budget : Budget) :
-    knowledge.play Deployments.transcriptAndChannel (model F) (scheme size) none budget = none := by
+    knowledge.play .transcript (model F) (scheme size) none budget = none := by
   simp [Template.play, knowledge]
 
 end QuodSchemesTests.EqualRatio.Entries

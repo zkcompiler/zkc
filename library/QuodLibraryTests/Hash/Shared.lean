@@ -37,7 +37,7 @@ def library : Library whole where
   checked := rfl
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [⟨firstUnit, (), [], []⟩, ⟨secondUnit, (), [], []⟩]
+  units := [⟨firstUnit, (), []⟩, ⟨secondUnit, (), []⟩]
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.empty rfl
   supplied := rfl

@@ -64,11 +64,11 @@ gives a verdict.
 The games of the templates (`property`):
 
 - soundness (`Model.sound`, and `Model.soundAfter` after a setup);
-- completeness (`completeness`), of which the deployment's source of coins decides the run:
-  offline, where the verifier takes a proof, the prover runs and then the verifier on its proof
-  (`Model.complete`, and `Model.completeAfter` after a setup); over a channel
-  (`BlockSource.channel`), where the verifier takes no proof and hears, the two programs run
-  against each other (`Model.completeOverChannel`): the verifier, at the addresses of the
+- completeness (`completeness`), of which the deployment decides the run: offline, where the
+  verifier takes a proof, the prover runs and then the verifier on its proof (`Model.complete`, and
+  `Model.completeAfter` after a setup); over a channel (`Deployment.overChannel`), where the
+  verifier takes no proof and hears, the two programs run against each other
+  (`Model.completeOverChannel`): the verifier, at the addresses of the
   public verifier's roles, asks, and the prover, at those of the speaking roles, answers, by
   the run of two sides (`Demonstrandum.link`), the verifier drawing its coins as it hears;
 - straight-line knowledge (`Model.knows`): the extractor is the goal's constructed algorithm,

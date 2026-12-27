@@ -131,14 +131,13 @@ draws. -/
 theorem completeHolds (fits : reduces width presented.ranked.size = true)
     [samplers : ∀ type,
       SampleableType (CoinOf (interpretation width decided.checked F presented) type)] :
-    GoalStatement (assembly width decided.checked F presented).deployments
-      (model width decided.checked F presented) (scheme width presented.ranked.size)
-      ⟨1, Nat.one_lt_two⟩ := by
+    GoalStatement (overLine width F presented) (model width decided.checked F presented)
+      (scheme width presented.ranked.size) ⟨1, Nat.one_lt_two⟩ := by
   let : ∀ type, SampleableType
       (CoinOf (table decided F presented).model.interpretation type) := samplers
   refine complete_of_line (table decided F presented) (scheme width presented.ranked.size)
     ⟨1, Nat.one_lt_two⟩ rfl rfl rfl
-    (lineProved _ (table_installed decided F presented) (read decided F presented) _)
+    (lineProved F presented _ (table_installed decided F presented) _)
     (fun stated known related tape => ?_)
     (readable decided.checked F presented) (slot_permits decided.checked F presented fits)
     (fun budget => ⟨_, errorAt_complete budget⟩)

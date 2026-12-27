@@ -18,11 +18,12 @@ and the prover's program are defined as what projection gives (`stagePrograms`).
 written out: `Code` proves what the hearer and the decision do, and `Speaker` what the prover's
 program does.
 
-The scheme's deployment has one use, the kind with the code of the tree at its key (`uses`, `used`),
-of which a prover runs the tree's two programs (`runs`, `ran`), and the use takes the unit as its
-setup (`setupsReader`). The scheme's verifier and prover are what the reader of commitments reads
-the deployment into (`QuodSchemes.OpenedEntry.programs`): the verifier in hand around the hearer and
-the decision (`verifierCode`), and the sender in hand around the prover's program and the decision
+The deployment has one use, the kind with the code of the tree at its key (`uses`), of which a
+prover runs the tree's two programs (`runs`). The code serves the kind in the scheme's vocabulary
+(`serves`), what a prover runs goes with it there (`fits`), and the use takes the unit as its setup
+(`setupsReader`). The scheme's verifier and prover are what the deployment makes of the three
+programs (`QuodSchemes.OpenedEntry.programs`): the verifier in hand around the hearer and the
+decision (`verifierCode`), and the sender in hand around the prover's program and the decision
 (`proverCode`), both at that use.
 -/
 
@@ -72,34 +73,15 @@ theorem stagePrograms : StagePrograms vocabulary Opening.linked hearer decision 
 
 /-! ## The use of the deployment -/
 
-/-- The layout of the tree of the vector. -/
-def layout : QuodLibrary.HashTree.Layout :=
-  (QuodLibrary.HashTree.shape? entries).get (by decide +kernel)
-
 /-- The tree serves the kind at the layout. -/
 theorem shaped : QuodLibrary.HashTree.shape? entries = some layout := (Option.some_get _).symm
-
-/-- The uses of the deployment: the kind with the code of the tree at its key, at the profile 0 and
-digests of 32 bytes. -/
-def uses : List Use := [⟨entries, QuodLibrary.HashTree.code entries.key 0 digest [] entries layout⟩]
 
 /-- The code of the use serves its kind in the scheme's vocabulary. -/
 theorem serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true := by decide +kernel
 
-/-- The units that the reader serves give the use for the scheme's providers. -/
-theorem used : usesOf served vocabulary 0 providers = some uses := rfl
-
-/-- What a prover runs of the use: the two programs of the tree. -/
-def runs (_ : Use) : CommittingCode :=
-  QuodLibrary.HashTree.committing entries.key 0 digest [] entries layout
-
-/-- What a prover runs of the use serves its kind beside the code, in the scheme's vocabulary. -/
+/-- What a prover runs of the use goes with the code, in the scheme's vocabulary. -/
 theorem fits : ∀ use ∈ uses, (runs use).serves use.code vocabulary use.kind = true := by
   decide +kernel
-
-/-- The units that the reader serves give the use with what a prover runs of it. -/
-theorem ran : committingUsesOf served vocabulary 0 providers = some (committingUses runs uses) :=
-  rfl
 
 /-- The code that fills the slot of the setups, with no vocabulary: the use takes the unit. -/
 def setupsCode : Def := (plainSetups 0 .bool uses).get (by decide +kernel)

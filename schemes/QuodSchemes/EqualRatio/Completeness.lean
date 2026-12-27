@@ -97,11 +97,9 @@ omit [Fintype F] in
 /-- The theory's template of completeness at the scheme, at a goal with no constructed
 algorithm, gives that game. -/
 theorem plays (size : Nat) (budget : Budget) :
-    completeness.play .transcriptAndChannel (model F) (scheme size) none budget =
-      some (game F) :=
+    completeness.play .transcript (model F) (scheme size) none budget = some (game F) :=
   completeness_of_generated (model F) (scheme size) (verifier_generated size)
-    (prover_generated size) rfl (by simp [scheme, Deployment.direct]) (proverInputs size)
-    budget
+    (prover_generated size) rfl rfl (proverInputs size) budget
 
 /-! ## The honest run -/
 

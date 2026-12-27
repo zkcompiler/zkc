@@ -10,13 +10,13 @@ namespace QuodSchemesTests.EqualRatioLine.PrivateCode
 
 open Demonstrandum QuodSchemesTests.EqualRatioLine.Programs QuodSchemes.EqualRatioLine
 
-/-- The registry with the reader of the line at slots of 64 bytes, where every type has as many
-values as there are integers modulo `2 ^ 255 - 19`. -/
-def deployments : Deployments :=
-  .ofReaders [QuodLibrary.Transport.lineReader 64 1] fun _ => some (2 ^ 255 - 19)
+/-- The deployment over the line at a slot of 64 bytes, where every type has as many values as there
+are integers modulo `2 ^ 255 - 19`. -/
+def deployment : Deployment :=
+  QuodLibrary.Transport.lineDeployment purpose 0 64 1 fun _ => some (2 ^ 255 - 19)
 
 theorem unmoved :
-    Unmoved (scheme 64 (2 ^ 255 - 19)) (vocabulary 64) deployments verifier prover := by
+    Unmoved (scheme 64 (2 ^ 255 - 19)) (vocabulary 64) deployment verifier prover := by
   decide +kernel
 
 end QuodSchemesTests.EqualRatioLine.PrivateCode
