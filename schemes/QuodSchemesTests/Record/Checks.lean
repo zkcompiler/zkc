@@ -1,6 +1,6 @@
 module
 
-public import QuodTests.Support.PrintedText
+import QuodTests.Cli.Shapes.Datum
 import QuodSchemes.EqualLogarithm.Datum
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatioLine.Datum
@@ -8,7 +8,6 @@ import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.RepeatedRound.Datum
 import QuodSchemes.Record.OverLine
 import QuodSchemesTests.EqualRatioLine.Record
-import QuodSchemesTests.Support.Units
 
 /-!
 # What is decided of a record over the line, part by part
@@ -19,11 +18,12 @@ the protocol and the relation (`stageShape`), of the numbers (`numbersFit`), and
 that speaks (inside `lineProves`). Each check is the conjunction of its list, by a theorem, and for
 each part but one a record fails that part and no other of its list.
 
-The records are those of the texts of this tree with one thing of another text in them: a relation
-or a protocol that a longer text of the equal ratio over the line gives, the relation of the
-equality of two logarithms, the protocol of the equal ratio whose verifier asks a hash, and the
-record of a text of the opened entry with one passage changed. A text gives a relation only of a
-protocol, so the records with another relation are no record of a text; the checks are of records.
+The records have a protocol of a text in them: one of the test text `shapes.quod`, whose protocols
+have each one coin and one form that a check refuses, or the protocol of the equal ratio whose
+verifier asks a hash. Projection writes the programs of each. Where a part reads the relation
+alone, the record is the plain one with one field of the signature of its relation changed. A text
+gives a relation only of a protocol, so such a record is no record of a text; the checks are of
+records.
 
 The part with no record of its own is the first of the numbers: the blocks are counted. Counting
 blocks refuses no step, so it fails only where the protocol does not stand at the static naturals,
@@ -40,7 +40,7 @@ vocabulary of its own description the protocol of the equality of two logarithms
 
 namespace QuodSchemesTests.Record.Checks
 
-open Demonstrandum Demonstrandum.Source Quod.Datum Quod.Frontend QuodTests.Frontend
+open Demonstrandum Demonstrandum.Source Quod.Datum QuodTests.Cli.Shapes
 open QuodSchemes QuodSchemes.OverLine
 
 set_option maxRecDepth 100000
@@ -132,112 +132,68 @@ theorem lineProves_parts (catalogue : Catalogue) (provers : Provers) (text : Sch
 /-- The record of the equal ratio over the line. -/
 abbrev ratio : Scheme := EqualRatioLine.Line.scheme
 
-/-- Sizes at which a coin of every type fits a slot of 64 bytes. -/
-def sizes : Key → Option Nat := fun _ => some (2 ^ 255 - 19)
+/-- **The plain record**: the plain protocol of the test text and its relation, with what the equal
+ratio chooses of the deployment, which no part here reads. -/
+def plain : Scheme where
+  stages := [Plain.linked]
+  relation := Kept.linked
+  choices := ratio.choices
+  numbers := []
+  goals := []
 
-/-- The text of the equal ratio over the line with a kind of oracle message, five definitions that
-take a claim and one thing more, and three protocols more. -/
-def longer : List Nat :=
-  (changed_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod"
-    "use arithmetic 1
-" "use arithmetic 1
-kind marks = sequence::item<4, nat>
-") ++ characters% "
-def number(claim: Claim, x: field) -> field:
-    return x
-def handle(claim: Claim, marked: Oracle<marks>) -> bool:
-    return true
-def truth(claim: Claim, x: bool) -> bool:
-    return x
-def nothing(claim: Claim, x: index<0>) -> bool:
-    return true
-def nowhere(claim: index<0>, x: field) -> bool:
-    return true
-protocol Giving roles(P, public V)(claim: Claim @(P, V), x: field @P) -> kept: field @all:
-    c <- draw field from V to P
-    return c
-protocol Empty roles(P, public V)(claim: Claim @(P, V), x: index<0> @P):
-    c <- draw field from V to P
-protocol Unclaimed roles(P, public V)(claim: index<0> @(P, V), x: field @P):
-    c <- draw field from V to P
-"
+/-- Linked code with its signature changed. -/
+def signed (change : Signature → Signature) : Resolved → Resolved
+  | .mk written naturals families interfaces slots packages =>
+    .mk { written with signature := change written.signature } naturals families interfaces slots
+      packages
 
-/-- The records of the equal ratio with a relation and a protocol of the longer text in them, each
-by the names of the two; the record's own where a name is none. -/
-def varied (pairs : List (Option Key × Option Key)) : Option (List Scheme) :=
-  (valueOf (fun made => pairs.mapM fun (relation, stage) => do
-    let relation ← match relation with
-      | some name => (made.definitions.find? (·.name == name)).bind (·.linked)
-      | none => some ratio.relation
-    let stages ← match stage with
-      | some name => ((made.protocols.find? (·.name == name)).bind (·.linked)).map ([·])
-      | none => some ratio.stages
-    pure { ratio with relation, stages }) (elaborateWith textUnits longer textRecords)).join
+/-- The plain record with the signature of its relation changed. -/
+def related (change : Signature → Signature) : Scheme :=
+  { plain with relation := signed change plain.relation }
 
-/-- The protocol of the equal ratio as one that takes a static natural before its own. -/
+/-- The plain protocol as one that takes a static natural before its own. -/
 def outer : ResolvedDescription :=
-  match EqualRatioLine.Exchange.linked with
+  match Plain.linked with
   | .mk description _ families interfaces definitions kinds protocols =>
     .mk description 1 families interfaces definitions kinds protocols
 
-/-- The record of a text of the opened entry with one passage changed. -/
-def entry (text : List Nat) : Option Scheme :=
-  (valueOf (·.schemes.head?.map (·.toScheme)) (elaborateWith textUnits text textRecords)).join
+/-- The type of a handle of the oracle message of the test text. -/
+def marked : Ty := .handle key% "marks" [] []
 
-/-- The text of the opened entry with one passage changed. -/
-local macro "entry% " old:str new:str : term =>
-  `(changed_characters% "../../QuodSchemes/OpenedEntry/opened_entry.quod" $old $new)
+/-- A type with no value: the naturals below zero. -/
+def empty : Ty := .bounded (.literal 0)
+
+/-- Sizes at which a coin of every type fits a slot of 64 bytes and not one of a byte. -/
+def sizes : Key → Option Nat := fun _ => some (2 ^ 255 - 19)
 
 /-! ## The form -/
 
-/-- **The records of the texts pass every part**: the equal ratio and the equality of two
-logarithms. -/
-example : shapeParts ratio [] = List.replicate 9 true ∧
-    shapeParts EqualLogarithm.Line.scheme [] = List.replicate 9 true := by decide +kernel
+/-- **The records of the texts pass every part**: the plain one, the equal ratio and the equality of
+two logarithms. -/
+example : [shapeParts plain [], shapeParts ratio [], shapeParts EqualLogarithm.Line.scheme []] =
+    List.replicate 3 (List.replicate 9 true) := by decide +kernel
 
-/-- **Each part of the form refuses by itself.** In the order of the parts: with a protocol that
-takes a static natural before its own, at one natural, which the description does not take, and at
-none, which the protocol does not stand at; with the relation of the equality of two
-logarithms, whose claim is of another type; with a protocol that gives a result; with a relation
-that gives a number; with a claim that holds an oracle message, in a text of the opened entry whose
-verifier asks nothing; with a relation whose witness is an oracle message; with a verifier that
-asks an entry of a committed vector, in a text of the opened entry that decides without it; and
-with the protocol of the equal ratio whose verifier asks a hash. -/
+/-- **Each part of the form refuses by itself.** In the order of the parts: a protocol that takes a
+static natural before its own, at one natural, which the description does not take, and at none,
+which the protocol does not stand at; a relation whose claim is of another type; a protocol that
+gives a result; a relation that gives a number; a claim that holds an oracle message; a relation
+whose witness is an oracle message; a verifier that hears an oracle message; and the protocol of
+the equal ratio whose verifier asks a hash. -/
 example :
-    [some (shapeParts { ratio with stages := [outer] } [7]),
-      some (shapeParts { ratio with stages := [outer] } []),
-      some (shapeParts { ratio with relation := EqualLogarithm.SameLogarithm.linked } []),
-      (varied [(none, some key% "Giving"), (some key% "number", none)]).map
-        (·.flatMap (shapeParts · [])),
-      (entry (entry% "(claim: bool @(P, V), values: [nat; 4] @P):
-    vector <- send values to V as oracle entries
-    first <- draw Position from V to P
-    second <- draw Position from V to P
-    target <- draw index<2 ^ 128> from V to P
-    guard @V accepts(vector, first, second, target, claim)
-" "(claim: bool @(P, V), vector: Oracle<entries> @(P, V), values: [nat; 4] @P):
-    first <- draw Position from V to P
-    guard @V claim
-")).map (shapeParts · []),
-      (varied [(some key% "handle", none)]).map (·.flatMap (shapeParts · [])),
-      (entry (entry% "    answer <- ask entries::query(vector, split.1)
-" "    answer = 0
-")).map (shapeParts · []),
-      some (shapeParts { ratio with stages := [EqualRatio.Proving.linked] } [])] =
-    [some [false, true, true, true, true, true, true, true, true],
-      some [true, false, true, true, true, true, true, true, true],
-      some [true, true, false, true, true, true, true, true, true],
-      some ([true, true, true, false, true, true, true, true, true] ++
-        [true, true, true, true, false, true, true, true, true]),
-      some [true, true, true, true, true, false, true, true, true],
-      some [true, true, true, true, true, true, false, true, true],
-      some [true, true, true, true, true, true, true, false, true],
-      some [true, true, true, true, true, true, true, true, false]] := by decide +kernel
+    [shapeParts { plain with stages := [outer] } [7],
+      shapeParts { plain with stages := [outer] } [],
+      shapeParts (related fun s => { s with parameters := .nat :: s.parameters.drop 1 }) [],
+      shapeParts { plain with stages := [Giving.linked] } [],
+      shapeParts (related ({ · with result := .nat })) [],
+      shapeParts { plain with stages := [Handed.linked], relation := Held.linked } [],
+      shapeParts (related fun s => { s with parameters := s.parameters.take 1 ++ [marked] }) [],
+      shapeParts { plain with stages := [Unread.linked] } [],
+      shapeParts { ratio with stages := [EqualRatio.Proving.linked] } []] =
+    (List.range 9).map fun part => (List.range 9).map (· != part) := by decide +kernel
 
 /-- **A record with two protocols, or with a relation of four parameters, has no part and does not
-pass**; the record of the opened entry, as its text has it, fails the two parts on what the
-verifier asks. -/
-example : shapeParts { ratio with stages := ratio.stages ++ ratio.stages } [] = [] ∧
+pass**; the record of the opened entry fails the two parts on what the verifier asks. -/
+example : shapeParts { plain with stages := plain.stages ++ plain.stages } [] = [] ∧
     shapeParts { ratio with relation := EqualRatioLine.check.linked } [] = [] ∧
     stageShape { ratio with relation := EqualRatioLine.check.linked } [] = false ∧
     shapeParts OpenedEntry.Entry.scheme [] =
@@ -246,30 +202,39 @@ example : shapeParts { ratio with stages := ratio.stages ++ ratio.stages } [] = 
 /-! ## The numbers -/
 
 /-- **Each part of the numbers but the first refuses by itself**: a slot of one byte has no room
-for a coin of the equal ratio, and a claim of a type with no value is no claim. Where the protocol
-does not stand at the static naturals, neither the blocks are counted nor a slot is found to have
-room. -/
+for the coin, and a claim of a type with no value is no claim. Where the protocol does not stand at
+the static naturals, as the repeated round at one natural, neither the blocks are counted nor a
+slot is found to have room. -/
 example :
-    [some (numberParts sizes ratio [] 64 1), some (numberParts sizes ratio [] 1 1),
-      (varied [(some key% "nowhere", some key% "Unclaimed")]).map
-        (·.flatMap (numberParts sizes · [] 64 1)),
-      some (numberParts sizes RepeatedRound.Rounds.scheme [2] 64 1)] =
-    [some [true, true, true], some [true, false, true], some [true, true, false],
-      some [false, false, true]] := by decide +kernel
+    [numberParts sizes plain [] 64 1, numberParts sizes plain [] 1 1,
+      numberParts sizes
+        { related (fun s => { s with parameters := empty :: s.parameters.drop 1 }) with
+          stages := [Unclaimed.linked] } [] 64 1,
+      numberParts sizes RepeatedRound.Rounds.scheme [2] 64 1] =
+    [[true, true, true], [true, false, true], [true, true, false], [false, false, true]] := by
+  decide +kernel
+
+/-- The record with the claim of no value passes the form: the part of the numbers alone refuses
+it. -/
+example : stageShape
+    { related (fun s => { s with parameters := empty :: s.parameters.drop 1 }) with
+      stages := [Unclaimed.linked] } [] = true := by decide +kernel
 
 /-! ## The program that speaks -/
 
 /-- **Each part of the program that speaks refuses by itself**: a relation whose witness is of
 another type than what the program is given; a witness of a type with no value, which the program
 of a protocol of that witness is given; and the program of the equal ratio whose prover asks a
-hash. The record of the equal ratio passes the three. -/
+hash. The plain record and the equal ratio pass the three. -/
 example :
-    [some (speakerParts ratio []),
-      (varied [(some key% "truth", none), (some key% "nothing", some key% "Empty")]).map
-        (·.flatMap (speakerParts · [])),
-      some (speakerParts { ratio with stages := [EqualRatio.Proving.linked] } [])] =
-    [some [true, true, true], some ([false, true, true] ++ [true, false, true]),
-      some [true, true, false]] := by decide +kernel
+    [speakerParts plain [], speakerParts ratio [],
+      speakerParts (related fun s => { s with parameters := s.parameters.take 1 ++ [.bool] }) [],
+      speakerParts
+        { related (fun s => { s with parameters := s.parameters.take 1 ++ [empty] }) with
+          stages := [Empty.linked] } [],
+      speakerParts { ratio with stages := [EqualRatio.Proving.linked] } []] =
+    [[true, true, true], [true, true, true], [false, true, true], [true, false, true],
+      [true, true, false]] := by decide +kernel
 
 /-! ## The programs of a record -/
 

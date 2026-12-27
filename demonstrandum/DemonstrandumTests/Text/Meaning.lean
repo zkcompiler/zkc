@@ -4,6 +4,7 @@ public import Demonstrandum.Text.Meaning
 public import DemonstrandumTests.Text.Forms
 public import QuodTests.Cli.Linear.Datum
 import QuodTests.Cli.Row.Datum
+import QuodTests.Cli.Shapes.Datum
 import QuodTests.Frontend.Schemes
 import QuodTests.Support.SourceText
 import QuodTests.Support.TextLines
@@ -87,5 +88,17 @@ theorem code_as_said : Says row.vocabulary (Units.records ++ Schemes.records)
   text_says
 
 end Row
+
+namespace Shapes
+
+open QuodTests.Cli.Shapes
+
+/-- The code of `shapes.quod` means what the text says: the relations of two of its protocols. -/
+theorem code_as_said : Says shapes.vocabulary (Units.records ++ Schemes.records)
+    (file_characters% "../../../quod/QuodTests/Cli/Shapes/shapes.quod") [
+      ⟨key% "Kept", Kept.linked, []⟩, ⟨key% "Held", Held.linked, []⟩] := by
+  text_says
+
+end Shapes
 
 end DemonstrandumTests.Text
