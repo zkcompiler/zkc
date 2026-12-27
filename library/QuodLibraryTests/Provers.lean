@@ -33,7 +33,8 @@ gives a verifier its use and a prover none.
 (`proves_iff`), and about the commitments to a kind (`commits_iff`). With no list, and with one that
 has a second version of the transport alone (`second`), the catalogue makes verifiers where nothing
 makes provers; with no list, and with the transport alone, it gives a verifier the code of a
-commitment where a prover has nothing to run.
+commitment where a prover has nothing to run. At a second version of a unit it is the other way
+round.
 -/
 
 namespace QuodLibraryTests.Provers
@@ -215,6 +216,21 @@ example (use : UnitUse) : commitsAlike provers use = true :=
   beq_iff_eq.mpr (commits_iff use 1 0 [] [] maskKind)
 
 example : [[], [Transport.proving]].map (commitsAlike · tree.use) = [false, false] := by
+  decide +kernel
+
+/-- What a prover runs of a second version of the flat hash, as of the first. -/
+def secondFlat : ProvingUnit where
+  record := { Flat.record with name := ⟨Flat.record.name.key, 2⟩ }
+  runs := Flat.provingAt
+  lawful use capacity placed runs :=
+    have lawful := Flat.proving.lawful use capacity placed runs
+    ⟨lawful.commits, lawful.alone, lawful.asks⟩
+
+/-- A use of the second version of the flat hash. -/
+def laterFlat : UnitUse := { tree.use with unit := secondFlat.record.name }
+
+-- There the list of that version gives a prover what it runs, and the catalogue a verifier no code.
+example : runsAt [secondFlat] laterFlat = true ∧ commitsAlike [secondFlat] laterFlat = false := by
   decide +kernel
 
 -- Both take the use at one byte and at two, and neither at none.
