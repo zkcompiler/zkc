@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Check.Least
+public import Quod.Datum.Ground
 public import Quod.Datum.Unit
 public import Quod.Frontend.Type
 
@@ -26,7 +27,7 @@ says which of the four it names.
 
 What the units of a text declare together passes the check of a vocabulary too, and each operator
 that they give stands for a function that is declared there, and for one alone on two values of
-given types (`sound_of_usingAll`).
+given types, however the units write these types (`sound_of_usingAll`).
 
 A unit declares what it owns, so its operators stand for functions of the text. Whether another unit
 owns the same is not asked of a text. The assembly of a goal asks it
@@ -85,6 +86,23 @@ def Operator.ofUnit : UnitOperator → Operator
   | .times => .times
   | .power => .power
 
+/-- The ground types of the two values that an operator is on. The function takes no static
+argument, and the check of its unit has the types in the scope of the function, so they name no
+parameter. -/
+def Meaning.operands (meaning : Meaning) : GroundTy × GroundTy :=
+  (meaning.left.eval [] [] [], meaning.right.eval [] [] [])
+
+/-- Whether two types with no parameter are one type of values. Two that are written alike are one,
+and no item of them is looked at. Two others are compared position by position (`GroundTy.same`),
+and nothing bounds this work but the lengths in the types. -/
+def sameValues (one other : Ty) : Bool :=
+  one = other || one.eval [] [] [] = other.eval [] [] []
+
+/-- Whether two meanings are of one operator on values of the same types. -/
+def Meaning.overlaps (one other : Meaning) : Bool :=
+  one.operator = other.operator && sameValues one.left other.left &&
+    sameValues one.right other.right
+
 /-- What an operator of a unit stands for: a function of the unit on two values, with no static
 argument. -/
 def meaning? (unit : UnitData) (operator : UnitOperator) (function : Key) : Option Meaning :=
@@ -109,7 +127,8 @@ def operatorsOf (records : List UnitRecord) (item : UseItem) :
   | [record] => .ok record.operators
   | _ :: _ :: _ => refuse item.name.position .twoUnits
 
-/-- The meanings of the operators with those of a unit. -/
+/-- The meanings of the operators with those of a unit. An operator with two meanings on values of
+the same types is refused, however the two units write the types. -/
 def meaningsWith (position : Position) (unit : UnitData) (all : List Meaning) :
     List (UnitOperator × Key) → Except Refusal (List Meaning)
   | [] => .ok all
@@ -117,8 +136,7 @@ def meaningsWith (position : Position) (unit : UnitData) (all : List Meaning) :
     match meaning? unit operator function with
     | none => refuse position (.operatorOf function)
     | some made =>
-      match all.find? fun other =>
-        other.operator = made.operator && other.left = made.left && other.right = made.right with
+      match all.find? (·.overlaps made) with
       | some other =>
         if other = made then meaningsWith position unit all rest
         else refuse position (.twoMeanings function)
@@ -380,23 +398,32 @@ theorem declared_of_meaning {unit : UnitData} {operator : UnitOperator} {functio
         cases made
         exact ⟨rfl, declaration, found, statics, parameters, rfl⟩
 
+theorem sameValues_iff {one other : Ty} :
+    sameValues one other = true ↔ one.eval [] [] [] = other.eval [] [] [] := by
+  simp only [sameValues, Bool.or_eq_true, decide_eq_true_eq]
+  exact ⟨fun same => same.elim (congrArg fun type : Ty => type.eval [] [] []) id, .inr⟩
+
+theorem Meaning.overlaps_iff {one other : Meaning} :
+    one.overlaps other = true ↔ one.operator = other.operator ∧ one.operands = other.operands := by
+  simp [overlaps, operands, sameValues_iff, and_assoc]
+
 /-- An operator has one meaning on two values of given types. -/
 def OneEach (meanings : List Meaning) : Prop :=
-  ∀ one ∈ meanings, ∀ other ∈ meanings, one.operator = other.operator → one.left = other.left →
-    one.right = other.right → one = other
+  ∀ one ∈ meanings, ∀ other ∈ meanings, one.operator = other.operator →
+    one.operands = other.operands → one = other
 
 /-- A meaning beside others of which none is of the same operator at the same types. -/
 theorem OneEach.append {all : List Meaning} {made : Meaning} (each : OneEach all)
-    (fresh : ∀ other ∈ all, other.operator = made.operator → other.left = made.left →
-      other.right ≠ made.right) : OneEach (all ++ [made]) := by
-  intro one member other member' operator left right
+    (fresh : ∀ other ∈ all, other.operator = made.operator → other.operands ≠ made.operands) :
+    OneEach (all ++ [made]) := by
+  intro one member other member' operator operands
   rcases List.mem_append.mp member with old | new <;>
     rcases List.mem_append.mp member' with old' | new'
-  · exact each one old other old' operator left right
+  · exact each one old other old' operator operands
   · cases List.mem_singleton.mp new'
-    exact (fresh one old operator left right).elim
+    exact (fresh one old operator operands).elim
   · cases List.mem_singleton.mp new
-    exact (fresh other old' operator.symm left.symm right.symm).elim
+    exact (fresh other old' operator.symm operands.symm).elim
   · exact (List.mem_singleton.mp new).trans (List.mem_singleton.mp new').symm
 
 theorem sound_of_meaningsWith {position : Position} {unit : UnitData} {vocabulary : Vocabulary}
@@ -412,15 +439,15 @@ theorem sound_of_meaningsWith {position : Position} {unit : UnitData} {vocabular
     split at accepted
     · nomatch accepted
     next meaning found =>
-      obtain ⟨same, declared⟩ := declared_of_meaning found
+      obtain ⟨_, declared⟩ := declared_of_meaning found
       split at accepted
       · split at accepted
         · exact sound_of_meaningsWith owned accepted before each
         · nomatch accepted
       next none =>
         refine sound_of_meaningsWith owned accepted (fun other member => ?_)
-          (each.append fun other member operator left right =>
-            List.find?_eq_none.mp none other member (by simp [operator, same, left, right]))
+          (each.append fun other member operator operands =>
+            List.find?_eq_none.mp none other member (Meaning.overlaps_iff.mpr ⟨operator, operands⟩))
         rcases List.mem_append.mp member with old | new
         · exact before other old
         · cases List.mem_singleton.mp new

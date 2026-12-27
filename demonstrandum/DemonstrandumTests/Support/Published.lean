@@ -211,15 +211,27 @@ elab "#published_theorems " root:ident " at " catalogue:ident : command => do
     publishedUnder root.getId catalogue
   logInfo (MessageData.joinSep (found.map fun stated => m!"{stated.line}") "\n")
 
+/-- The names of the published theorems of the modules under a root at a catalogue, all of them. A
+root under which nothing is published is refused: so a command that asks something of each of them
+asks it of one at least. -/
+def publishedNames (root catalogue : Ident) : TermElabM (Array Name) := do
+  let found ← publishedUnder root.getId (← realizeGlobalConstNoOverloadWithInfo catalogue)
+  if found.isEmpty then throwError "nothing is published under {root.getId}"
+  return (found.map (·.name.toName)).toArray
+
 /-- Asks of the published theorems of the modules under a root at a catalogue, all of them, what
 `#shares_only` asks of the theorems that it is given: what they share with what a declaration is
 made of stands under the declarations that are given first. -/
 elab "#published_share_only " shared:ident* " with " maker:ident " in " root:ident " at "
     catalogue:ident : command => Command.liftTermElabM do
-  let found ← publishedUnder root.getId (← realizeGlobalConstNoOverloadWithInfo catalogue)
-  if found.isEmpty then throwError "nothing is published under {root.getId}"
+  let names ← publishedNames root catalogue
   sharesOnly (← shared.mapM (realizeGlobalConstNoOverloadWithInfo ·))
-    (← realizeGlobalConstNoOverloadWithInfo maker) (found.map (·.name.toName)).toArray
+    (← realizeGlobalConstNoOverloadWithInfo maker) names
+
+/-- Reports the places of code under the published theorems of the modules under a root at a
+catalogue, all of them (`placesOfCode`). -/
+elab "#published_places_of_code " root:ident " at " catalogue:ident : command =>
+  Command.liftTermElabM do logInfo m!"{← placesOfCode (← publishedNames root catalogue)}"
 
 end
 

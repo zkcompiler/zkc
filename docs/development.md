@@ -983,9 +983,14 @@ of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
-final goal theorems. It asks that the published theorems share nothing with what makes the provers of
-the library but what it lists, which a verifier runs too (`#published_share_only`): so a program that
-only a prover runs stands under none of them, and whoever publishes a scheme is asked the same.
+final goal theorems. Two of its audits ask of every published theorem which programs it is stated
+over, so whoever publishes a scheme is asked the same. The theorems share nothing with what makes the
+provers of the library (`QuodLibrary.provers`) but what the first lists (`#published_share_only`): so no
+program stands under them that this list of provers names and that a verifier does not run. The second
+lists the places at which a program can stand under them, by the fields of the types that they are
+stated over (`#published_places_of_code`): so a unit that is given a place for a prover's program is
+seen there, whatever the program is called. What a commitment runs to commit and to present is not of
+the list of provers. It stands under the published theorems, at two of these places.
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
 which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a

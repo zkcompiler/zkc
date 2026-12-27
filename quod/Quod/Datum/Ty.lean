@@ -8,8 +8,10 @@ public import Quod.Datum.Size
 
 A written type is data. Its lengths and bounds are sizes (`Quod.Datum.Size`): they may
 mention the natural parameters of the definition and the public naturals in scope, so the
-type of what a round sends may change by round. Two written types are compared as data and
-in no other way, because a size is one datum however it was built.
+type of what a round sends may change by round. Two written types are compared as data,
+because a size is one datum however it was built. The one exception is in the reader of a
+text: whether two units give one operator two meanings is asked of the ground types of the
+operands (`Quod.Frontend.Meaning.operands`).
 
 A definition has two kinds of static parameters that a type can mention, each counted on its
 own: naturals, and families of types with an arity (a type parameter is a family of arity

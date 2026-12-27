@@ -11,10 +11,14 @@ The transports of the library, each with what it makes of the program that speak
 declaration of this module.
 
 **What ties the two.** The unit of each version here is the one that the catalogue has under its
-name (`provers_beside`), and at every use and every capacity the catalogue makes verifiers exactly
-where this list makes provers (`proves_iff`). So no version has one and not the other. That a prover
-is one of its verifier, at the same slot, purpose and format, neither says: a statement of
-completeness says it of an instance and of the prover that it names.
+name (`provers_beside`), and at every use and every capacity the catalogue has what makes verifiers
+exactly where this list has what makes provers (`proves_iff`). So no version has one and not the
+other.
+
+**What does not follow** is anything of the programs that the two make: not that a prover is one of
+its verifier, at the same slot, purpose and format, and not that the one is made of every program of
+which the other is. A statement of completeness says of an instance that its verifier takes what the
+prover gives that the statement names.
 -/
 
 namespace QuodLibrary
@@ -56,8 +60,8 @@ private theorem wraps_of_catalogue {entry : CatalogueUnit} (inside : entry ∈ c
   · obtain ⟨-, rfl⟩ := Clear.placed_of_meaning (capacity := capacity) means
     rfl
 
-/-- **The catalogue makes verifiers exactly where the list makes provers**, at every use and every
-capacity. -/
+/-- **The catalogue has what makes verifiers exactly where the list has what makes provers**, at
+every use and every capacity. -/
 theorem proves_iff (use : UnitUse) (capacity : Nat) :
     (provers.place capacity use).isSome =
       ((catalogue.place capacity use).bind (·.wraps)).isSome := by
