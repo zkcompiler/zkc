@@ -272,9 +272,9 @@ theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carri
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 /-! **Soundness is stated over nothing that only a prover runs.** Of what the provers of the library
-are made of (`QuodLibrary.provers`) it has what is listed here, with what stands under it, and nothing
-else, as each published theorem has. The control: completeness, which names the prover, is stated over
-the programs of the tree. -/
+are made of (`QuodLibrary.provers`) it has what is listed here and what stands under it, and nothing
+else, as each published theorem has. The control: completeness, which names the prover, is stated
+over the programs of the tree. -/
 
 #shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
     QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?

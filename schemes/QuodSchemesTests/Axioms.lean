@@ -282,7 +282,7 @@ package: the goal of a scheme is stated over all four. -/
 #stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
 
 /-! **No published theorem is stated over anything that only a prover runs.** Of what the provers of
-the library are made of (`QuodLibrary.provers`) the published theorems have what is listed here, with
+the library are made of (`QuodLibrary.provers`) the published theorems have what is listed here and
 what stands under it, and nothing else: the game, the data of an instance, the records of the units,
 the verifier that the line makes of the programs of a scheme, and the check of each commitment. The
 last of the list is the signature of a description: a unit of a library may have readers of

@@ -18,9 +18,9 @@ library's catalogue and names no declaration of this module.
 name (`provers_beside`). At every use and every capacity the catalogue makes verifiers exactly where
 this list makes provers (`proves_iff`), and it gives a verifier the code of a commitment to a kind
 exactly where this list gives a prover what it runs of it (`commits_iff`). So no version has one and
-not the other. That a prover is one of its verifier, at the same slot, purpose and format, or commits
-and presents as the check asks, none of them says: a statement of completeness says it of an instance
-and of the prover that it names.
+not the other. That a prover is one of its verifier, at the same slot, purpose and format, or that
+it commits and presents as the check asks, none of them says: a statement of completeness says it of
+an instance and of the prover that it names.
 -/
 
 namespace QuodLibrary
