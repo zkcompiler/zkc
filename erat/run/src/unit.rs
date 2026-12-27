@@ -122,7 +122,8 @@ impl Use {
     /// - where the unit has a row among some, and the row does not take the arguments, computes
     ///   other primitive types than are declared, or lacks a function that is declared;
     /// - where it has none, and a function or a primitive type is declared;
-    /// - where a primitive type has no value, or has one that its bytes do not hold;
+    /// - where no natural is below the size of a primitive type, or its bytes do not hold each that
+    ///   is, whether or not it is a value;
     /// - where what is declared does not stand in what it is written over, or is a kind.
     pub fn new(
         units: &[&'static Unit],
@@ -233,9 +234,13 @@ impl Units {
         Ok(units)
     }
 
-    /// What the types and the values of a run with a limit are made with.
-    pub(crate) fn basis(&self, limit: Limit) -> Basis {
-        Basis::new(limit, self.primitives.clone())
+    /// What the types and the values of a run with a limit are made with. The limit is asked of the
+    /// arguments of each unit, whether or not the program takes anything from it: a function of a
+    /// unit and the test of a value compute with them.
+    pub(crate) fn basis(&self, limit: Limit) -> Run<Basis> {
+        let mut arguments = self.uses.iter().flat_map(|one| &one.arguments);
+        arguments.try_for_each(|number| limit.admit_bits(number.bits()))?;
+        Ok(Basis::new(limit, self.primitives.clone()))
     }
 
     /// The first primitive type, function or operation of a vocabulary that no unit here declares
