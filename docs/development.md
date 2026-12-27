@@ -539,23 +539,25 @@ a sequence and the most rounds of a loop. A value that is read from bytes in one
 among them, the reply of a hash and a sample have no more items than that in all their sequences
 together. Of a primitive type and of a type of bounded naturals the limit is asked before a value is
 made, of the greatest natural that a value may have and of the bound, so it refuses each value of
-the type or none.
-A run makes each value with the limit at hand, and what is surely above it, such as a power of two
+the type or none. Of the arguments of each unit in use it is asked before anything is read. A run
+makes each value with the limit at hand, and what is surely above it, such as a power of two
 at a long exponent, is refused before it is computed. The equality of two types may be above the
 limit too, as where the bound of one is such a power: then the run is refused, and the types are
 not taken for different ones.
 
 The limit is for what an argument may say, which is how long naturals and strings are. It bounds
-neither the memory nor the time of a run. These are the program's: its code and its naturals say how
-many values it makes, of what types, and in how many rounds. They are the deployment's too: to read
-an element of `prime_group` is to take a power by the order, which the use of the unit gives, and
-the limit is asked of the bytes of an element and not of the order. A value takes forty bytes beside
-what it holds. A sequence that is made of naturals below 256, such as a digest, holds one byte for
-each, and any other holds a value for each item; it holds values still where an update leaves
-nothing but such naturals in it. A program can make many values in one step, or one that holds
-another twice at each of many levels; such a run takes long, or ends for want of memory without a
-result. The two depths bound the stack: 2 MiB hold a run of checked code, in a build without
-optimisation too.
+neither the memory nor the time of a run. These are the program's and its units': the code and its
+naturals say how many values it makes, of what types, in how many rounds, and over how many places a
+sum in a size goes, and the arguments of a unit how long its functions and the test of a value take.
+To read an element of `prime_group` is to take a power by the order, for each element that a claim
+or a proof has. Its time goes by the bits of the order and by the square of those of the modulus: it
+is eight times as long where both have twice as many, and may be hours where both are far below the
+limit. A value takes forty bytes beside what it holds. A sequence that is made of naturals below
+256, such as a digest, holds one byte for each, and any other holds a value for each item; it holds
+values still where an update leaves nothing but such naturals in it. A program can make many values
+in one step, or one that holds another twice at each of many levels; such a run takes long, or ends
+for want of memory without a result. The two depths bound the stack: 2 MiB hold a run of checked
+code, in a build without optimisation too.
 
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
@@ -742,9 +744,18 @@ file or no second name of one, `prove` fails before the prover runs, and leaves 
 is. Only a regular file, or a link to one, is read, since another may have no end.
 
 The limit of a run is 1 MiB where `--limit` gives none, and a file of a claim, a witness or a proof
-has no more bytes. `verify` and `prove` run no code but what a digest of their words leads to, and
-do not know whether one was published. So how long a run takes, and how much memory, rests on the
-digest that is given, as what an accepted proof says does.
+has no more bytes. The instance is opened within it: it is asked of its naturals, of the arguments
+of the units that it is deployed with, and of each size in the types of what its verifier and a
+prover take and give, but for the type of an item of a sequence. A size in such a type, or in the
+body of a program, is computed where a run needs it, and the limit is asked of it there. It is not
+asked of the number of the coins, with which nothing here computes. `show` and `check` open an
+instance within 1 MiB.
+
+`verify` and `prove` run no code but what a digest of their words leads to, and do not know whether
+one was published. So how long it takes to open an instance and to run it, and how much memory,
+rests on the digest that is given, as what an accepted proof says does. The limit is of each natural
+that an instance has, and not of how many it has: to open a record of 15 MiB that has a natural for
+each byte takes 1.5 GiB of memory. A record has no more than 16 MiB.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
@@ -782,10 +793,10 @@ Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks
 |---|---|
 | a release that has not all the items, or that is above its size | the instance is opened |
 | a unit that declares a function or a primitive type and has no row here, and one that takes a hash and declares no operation; none of the library's is such a unit | the instance is opened |
-| a primitive type that has no value, one that its bytes do not hold, or more bytes than a `usize` counts | the instance is opened |
+| a primitive type that has no natural below its size, one whose bytes do not hold each that is, or more bytes than a `usize` counts | the instance is opened |
 | a program that may ask a query of a kind which no package in it answers | the instance or the prover is opened |
 | a verifier that draws a sample | it draws one |
-| what is above the limit of a run, and what stands in each other deeper than 128 levels | it is read or run |
+| what is above the limit of a run, and what stands in each other deeper than 128 levels | the instance is opened, or it is read or run |
 
 **What to ask of Lean.** Whether a theorem is about an instance, and what it says of an accepted
 proof, is read in its statement, with the digest that `verify` is given:
@@ -1023,7 +1034,7 @@ kind of case, with bytes in hexadecimal:
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
-| `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at four edges of the numbers, one an order above the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
+| `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
 | `digests.txt` | at digests of 1, 2, 32 and 33 bytes: the two functions of the units `tree` and `flat` between a digest and its bytes, each alone and after the other, the equality of digests, and their format at digests, at bytes with more after them, at bytes too few and at none; and that no coin gives a digest | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
@@ -1061,12 +1072,12 @@ A case of the command (`QuodSchemesTests.Support.ReleaseCases`) stands in files,
 `erat` on them as a program of its own. They ask that a proof is made and verified with the verdict
 that Lean has, that each way to end has its code, and that a file or a word of the command that is
 wrong in one place is refused. Other tests run it on small verifiers that are written for them: they
-ask that each byte of a file counts, that a file above its limit or with no end is not read, that a
-file that is there is not written over, that a part of a proof never stands at its path, and that
-what is not said is not done. Where the system is to fail in one of them, as where it gives no
-random bytes or does not keep a file, a function that `cc` builds is loaded in the place of the
-system's; these tests are on Linux alone. Tests of the crate make other releases and deployments,
-part by part, and ask for each refusal.
+ask that each byte of a file counts, that a file above its limit or with no end is not read, that an
+instance is opened within the limit of its runs, that a file that is there is not written over, that
+a part of a proof never stands at its path, and that what is not said is not done. Where the system
+is to fail in one of them, as where it gives no random bytes or does not keep a file, a function
+that `cc` builds is loaded in the place of the system's; these tests are on Linux alone. Tests of
+the crate make other releases and deployments, part by part, and ask for each refusal.
 
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the
