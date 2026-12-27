@@ -32,15 +32,17 @@ open Quod.Datum Quod.Frontend
 def defined (one : Definition) : Key × Option Def × Option Resolved :=
   (one.name, one.code, one.linked)
 
-/-- What a text gives, each value beside the name that the text has for it: the vocabulary beside
-the name of the text, the definitions, the protocols, the relations and the schemes. A scheme stands
-twice, since a module declares its parts under their names, and the scheme. -/
+/-- What a text gives, each value beside the name that the text has for it: the kinds of oracle
+message, the vocabulary beside the name of the text, the definitions, the protocols, the relations
+and the schemes. A scheme stands twice, since a module declares its parts under their names, and the
+scheme. -/
 def named (made : Module) :
-    (Key × Vocabulary) × List (Key × Option Def × Option Resolved) ×
+    List (Key × KindDecl) × (Key × Vocabulary) × List (Key × Option Def × Option Resolved) ×
       List (Key × Description × Option ResolvedDescription) ×
       List (Key × Option Def × Option Resolved) ×
       List (Key × Scheme × Scheme) :=
-  ((made.name, made.vocabulary), made.definitions.map defined,
+  (made.kinds.map fun one => (one.key, one),
+    (made.name, made.vocabulary), made.definitions.map defined,
     made.protocols.map fun one => (one.name, one.code, one.linked),
     made.relations.map fun one => defined one.definition,
     made.schemes.map fun one => (one.name, one.toScheme, one.toScheme))
@@ -73,6 +75,8 @@ def sides (constant space : Lean.Name) (read : Read)
   let coded := fun (one : Definition) => do
     `(($(← key one.name), $(← whole one.code.isSome (at_ one.name "code")),
       $(← whole one.linked.isSome (at_ one.name "linked"))))
+  let kinds ← made.kinds.toArray.mapM fun one => do
+    `(($(← key one.key), $(at_ one.key "kind")))
   let definitions ← made.definitions.toArray.mapM coded
   let protocols ← made.protocols.toArray.mapM fun one => do
     `(($(← key one.name), $(at_ one.name "description"),
@@ -87,7 +91,7 @@ def sides (constant space : Lean.Name) (read : Read)
         $(at_ one.name "goals")⟩,
       $(at_ one.name "scheme")))
   return (← `(QuodTests.Frontend.valueOf QuodTests.Printer.named $(mkCIdent constant)),
-    ← `(some (($(← key made.name), $(at_ made.name "vocabulary")), [$definitions,*],
+    ← `(some ([$kinds,*], ($(← key made.name), $(at_ made.name "vocabulary")), [$definitions,*],
       [$protocols,*], [$relations,*], [$schemes,*])))
 
 /-- Has the kernel find that the two sides are the same. -/

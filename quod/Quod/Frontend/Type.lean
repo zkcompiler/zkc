@@ -15,8 +15,9 @@ with the names that the file gives to types. A name that the file gives is a typ
 static naturals: it is elaborated once, where it is declared, and a use puts sizes for them. So
 two names of one type are one type.
 
-The vocabulary holds what the units that are in use declare. A text declares nothing of the
-kind: it reads the declarations by their names.
+The vocabulary holds what the units that are in use declare, and the kinds of oracle message that
+the text declares. Its primitive types, functions and operations are those of the units, and the
+text reads them by their names.
 -/
 
 namespace Quod.Frontend
@@ -126,9 +127,12 @@ structure Meaning where
 /-- What a declaration of a file may speak of: the declarations of the units, and those of the
 file that stand before it. -/
 structure Environment where
+  /-- What the units declare, and the kinds of the text. -/
   vocabulary : Vocabulary
   /-- The units that the text uses, each at its version. -/
   units : List UnitName := []
+  /-- The kinds of oracle message that the text declares, in its order. -/
+  kinds : List KindDecl := []
   types : List NamedType := []
   definitions : List Definition := []
   protocols : List ProtocolDefinition := []

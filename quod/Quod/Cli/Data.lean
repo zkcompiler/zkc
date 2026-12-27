@@ -7,16 +7,17 @@ public import Quod.Printer.Source
 # The data that a text gives, as a module of Lean
 
 What proofs speak of is data in a module of Lean, and the text of a protocol is where the data comes
-from. `Module.data` gives the declarations of that module (`Quod.Printer.Source`): of a text
-`module sample` the vocabulary that it is read at (`sample.vocabulary`); of a definition `check` and
-of a relation its code (`check.code`), of a protocol `Round` its description (`Round.description`),
-and of each the same with everything that it calls (`check.linked`); and of a scheme `Rounds` its
-stages, its relation, what it chooses of the deployment and its goals (`Rounds.stages`,
-`Rounds.relation`, `Rounds.choices`, `Rounds.goals`), where the goals read numbers beside the static
-naturals these numbers (`Rounds.numbers`), and the scheme that is made of them (`Rounds.scheme`). So
-each name of the text stands before a second part, and any name of a text can: neither a word of
-Lean nor another name of the module is in its way, nor is a name of one part that a module written
-by hand has in the same namespace.
+from. `Module.data` gives the declarations of that module (`Quod.Printer.Source`): of a kind
+`entries` of oracle message what it is (`entries.kind`); of a text `module sample` the vocabulary
+that it is read at (`sample.vocabulary`); of a definition `check` and of a relation its code
+(`check.code`), of a protocol `Round` its description (`Round.description`), and of each the same
+with everything that it calls (`check.linked`); and of a scheme `Rounds` its stages, its relation,
+what it chooses of the deployment and its goals (`Rounds.stages`, `Rounds.relation`,
+`Rounds.choices`, `Rounds.goals`), where the goals read numbers beside the static naturals these
+numbers (`Rounds.numbers`), and the scheme that is made of them (`Rounds.scheme`). So each name of
+the text stands before a second part, and any name of a text can: neither a word of Lean nor another
+name of the module is in its way, nor is a name of one part that a module written by hand has in the
+same namespace.
 
 A declaration of the text that has no body has no code, and one that calls it is not whole. Neither
 has data (`Module.unfinished`). Of the rest of the text the lines with `use` and the names of types
@@ -85,10 +86,17 @@ def SchemeDefinition.data : SchemeDefinition → List Declaration
         ⟨leanName name "scheme", s!"The scheme `{shown name}{shownAll "<" ">" naturals}`.",
           .scheme ⟨stages, relation, choices, numbers, goals⟩⟩]
 
+/-- The data of a kind of oracle message that a text declares. -/
+def kindData (kind : KindDecl) : Declaration :=
+  ⟨leanName kind.key "kind",
+    s!"The kind of oracle message `{shown kind.key}`, which {written kind.read} reads.",
+    .kind kind⟩
+
 /-- **The data that a text gives**, each value under its name. -/
 def Module.data : Module → List Declaration
-  | ⟨name, _, vocabulary, _, definitions, protocols, relations, schemes⟩ =>
-    ⟨leanName name "vocabulary", "What the units in use declare.", .vocabulary vocabulary⟩ ::
+  | ⟨name, _, kinds, vocabulary, _, definitions, protocols, relations, schemes⟩ =>
+    kinds.map kindData ++ ⟨leanName name "vocabulary", "What the units in use declare" ++
+        (if kinds.isEmpty then "." else ", and the kinds of the text."), .vocabulary vocabulary⟩ ::
       definitions.flatMap (·.data) ++ protocols.flatMap (·.data) ++ relations.flatMap (·.data) ++
       schemes.flatMap (·.data)
 

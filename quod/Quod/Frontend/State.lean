@@ -112,7 +112,7 @@ def placesOf : List Nat → Elab (List Nat)
   | [] => return []
   | level :: rest => do return (← placeOf level) :: (← placesOf rest)
 
-/-- The operations that a body may ask: those that the units declare, and the queries of their
+/-- The operations that a body may ask: those that the vocabulary declares, and the queries of its
 kinds. What a role says, hears, draws and samples is a statement of its own in a text. -/
 def askable (vocabulary : Vocabulary) : Interface :=
   ⟨vocabulary.operations.map (·.key) ++ vocabulary.kinds.map fun kind => .ofKind kind.key .query,
