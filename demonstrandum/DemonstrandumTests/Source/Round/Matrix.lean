@@ -161,7 +161,7 @@ def mixAllCode {V : Type} (start : Nat) (held drawn : V) : Code V :=
       .compute (.tuple [unit, mixedRow]) (.tuple [carried, entries]) .ret)) fun all =>
   .compute mixed (.project all 1) .ret
 
-/-- The prover's computation, at the four naturals. -/
+/-- The prover's computation from a start, at the four naturals. -/
 def mixAll (start : Nat) : Def where
   vocabulary := ⟨[], [], [], []⟩
   families := []

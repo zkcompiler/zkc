@@ -15,11 +15,12 @@ import Quod.Description.Check
 # Which of two committed messages a check asks
 
 Two provers speak. The first samples a number and commits to two copies of it. The verifier draws a
-row of pairs of places, at a natural of the description. The second prover samples a number too,
-commits to two copies of its witness and says its witness. The verifier draws a place. The told
-check asks one of the two messages there and compares the number with the one that was said. The
-output claim is the handle of the second message, and each prover returns its witness. Both messages
-are of one label, so nothing but the number of its handle tells one from the other.
+row of pairs of places, whose number of rounds is a natural of the description. The second prover
+samples a number too, which it does not use, commits to two copies of its witness and says its
+witness. The verifier draws a place. The told check asks one of the two messages there and compares
+the number with the one that was said. The output claim is the handle of the second message, and
+each prover returns its witness. Both messages are of one label, so nothing but the number of its
+handle tells one from the other.
 
 **Two rounds** are written so, and differ in the message that the check asks: the second in the
 right round, and the first, the copies of the first sample, in the wrong one. The classes do not

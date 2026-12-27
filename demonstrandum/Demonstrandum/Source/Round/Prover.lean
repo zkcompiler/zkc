@@ -46,9 +46,9 @@ author's part is what cannot be given.
 
 **The class refuses more than it must.** In a row the speaking roles are given the challenges and do
 nothing else, so a role that carries a value through the rounds, or reads a sequence of its own or
-computes in them, is outside, though none of that is in a message. The author's part has no rule for
-such a row and is false at it. `DemonstrandumTests.Source.Round.Rows` has a prover that does no more
-in its row than read its witness, and whose run passes its round.
+computes in them, is outside, though none of that is in a message.
+`DemonstrandumTests.Source.Round.Rows` has a prover that does no more in its row than read its
+witness, and whose run passes its round.
 
 Each place that uses a prover's side follows from the statement, with no word of the run:
 
