@@ -204,10 +204,16 @@ fn an_operation_of_more_bytes_than_the_limit_is_refused() {
     let text = Expression::Bytes {
         value: Bytes(vec![7; 1024]),
     };
-    // The one type is written with each of its 1,024 items, and the other in one byte.
+    let zero = Expression::Natural {
+        value: *constant(0_u8),
+    };
+    let below = Ty::Bounded { bound: power(8000) };
+    // The first type is written with each of its 1,024 items, the second in one byte, and the
+    // last with its bound, which has a byte for seven of its bits.
     for (ty, mut statements) in [
         (many, repeating),
         (Ty::Bytes, vec![compute(Ty::Bytes, text)]),
+        (below.clone(), vec![compute(below, zero)]),
     ] {
         statements.push(sending(ty));
         let code = doing(Ty::Bool, 0, statements);
