@@ -529,6 +529,13 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          'name: "prime_group",…b"field.add" => |call| elements(&call, Natural::product_modulo)'),
         ("a multiple is the power of the scalar by the residue",
          "residue.power_modulo(scalar, &ty.size)", "scalar.power_modulo(residue, &ty.size)"),
+        ("the scalar of a multiple is reduced by the modulus",
+         "let power = residue.power_modulo(scalar, &ty.size)?;",
+         "let one = Natural::new(1_u8, Limit(1))?;\n"
+         "            let small = Natural::product_modulo(scalar, &one, &ty.size)?;\n"
+         "            let power = residue.power_modulo(&small, &ty.size)?;"),
+        ("the order by which an element is tested is reduced by the modulus",
+         "residue.modpow(order, modulus)", "residue.modpow(&(order % modulus), modulus)"),
         ("a multiple is reduced by the order",
          "[Value::Primitive(_, scalar), Value::Primitive(ty, residue)] => {\n"
          "            let power = residue.power_modulo(scalar, &ty.size)?;",

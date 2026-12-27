@@ -194,12 +194,12 @@ A group stands in a deployment with its scalars, as one unit that supplies both 
 (`QuodLibrary.PrimeGroup`): the functions of a unit are given at the types that it supplies itself,
 so a group over the scalars of another unit is in no catalogue, as that of `Group`. The unit takes
 the modulus, the order and the bytes of an element and of a scalar. It asks that the modulus is
-above one, that there is a scalar and that the bytes hold every residue, and not that the order is a
-prime or divides the modulus less one: these are facts about the numbers of a deployment, as the
-prime of a field is. What reads as an element is of the group, since a read asks that the power by
-the order is one. The scalars stand under the key of the field, so a deployment has the arithmetic
-of a field or this group. A scheme that computes with one value in both has no deployment with these
-versions of the two units.
+above one, that there is a scalar and that the bytes hold every residue and every scalar. It asks
+neither that the modulus or the order is a prime nor that the order divides the modulus less one:
+these are facts about the numbers of a deployment, as the prime of a field is. What reads as an
+element is of the group, since a read asks that the power by the order is one. The scalars stand
+under the key of the field, so a deployment has the arithmetic of a field or this group. A scheme
+that computes with one value in both has no deployment with these versions of the two units.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
@@ -533,8 +533,10 @@ limit too, as where the bound of one is such a power: then the run is refused, a
 not taken for different ones.
 
 The limit is for what an argument may say, which is how long naturals and strings are. It bounds
-neither the memory nor the time of a run. These are the program's: its code and its naturals say
-how many values it makes, of what types, and in how many rounds. A value takes forty bytes beside
+neither the memory nor the time of a run. These are the program's: its code and its naturals say how
+many values it makes, of what types, and in how many rounds. They are the deployment's too: to read
+an element of `prime_group` is to take a power by the order, which the use of the unit gives, and
+the limit is asked of the bytes of an element and not of the order. A value takes forty bytes beside
 what it holds. A sequence that is made of naturals below 256, such as a digest, holds one byte for
 each, and any other holds a value for each item; it holds values still where an update leaves
 nothing but such naturals in it. A program can make many values in one step, or one that holds
@@ -989,7 +991,7 @@ kind of case, with bytes in hexadecimal:
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
-| `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at three edges of the numbers: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
+| `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at four edges of the numbers, one an order above the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
