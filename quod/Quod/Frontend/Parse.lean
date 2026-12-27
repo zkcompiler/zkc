@@ -640,6 +640,19 @@ def goal (fuel : Nat) : Reader GoalItem := do
   lineEnd
   return ⟨property, bound⟩
 
+/-- The parts of the bounds of a scheme under their names, each in a line of its own. They end where
+the suite ends, and at a word that begins another line of it. -/
+def parts (fuel : Nat) : Nat → Reader (List PartItem)
+  | 0 => wrong .depth
+  | left + 1 => do
+    if [.dedent, .name key% "relation", .name key% "deployment", .name key% "goal"].contains
+        (← next).tok then return []
+    let name ← newName
+    let _ ← symbol key% "="
+    let bound ← expression fuel
+    lineEnd
+    return ⟨name, bound⟩ :: (← parts fuel left)
+
 /-- A declaration. -/
 def item (fuel : Nat) : Reader Item := do
   let start := (← next).position
@@ -694,8 +707,9 @@ def item (fuel : Nat) : Reader Item := do
     let _ ← expect (.name key% "deployment")
     let _ ← symbol key% "="
     let deployed ← deployment fuel
+    let named ← parts fuel fuel
     let goals ← linesUp (goal fuel) fuel
-    return .scheme ⟨start, exported, name, protocol, relation, deployed, goals⟩
+    return .scheme ⟨start, exported, name, protocol, relation, deployed, named, goals⟩
   else refuse found.position .declaration
 
 /-- The declarations up to the end of the text. -/

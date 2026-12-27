@@ -30,6 +30,7 @@ inductive Datum where
   | protocol (value : ResolvedDescription)
   | stages (value : List ResolvedDescription)
   | choices (value : DeploymentChoices)
+  | numbers (value : List Number)
   | goals (value : List (Goal Resolved))
   /-- A digest of 32 bytes as one natural, written in hexadecimal. -/
   | digest (value : Nat)
@@ -48,6 +49,7 @@ def Datum.written : Datum → String × Written
   | .protocol value => ("ResolvedDescription", Prints.written value)
   | .stages value => ("List ResolvedDescription", Prints.written value)
   | .choices value => ("DeploymentChoices", Prints.written value)
+  | .numbers value => ("List Number", Prints.written value)
   | .goals value => ("List (Goal Resolved)", Prints.written value)
   | .digest value => ("Nat", .word (hexadecimal value))
 

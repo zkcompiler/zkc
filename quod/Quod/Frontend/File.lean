@@ -432,8 +432,10 @@ text uses:
   implementation of each function that the unit leaves open, or of none; a commitment has the key of
   a kind of the vocabulary. A unit of the deployment whose name is that of a unit in use has the
   version of that one. The units in use are those of the lines with `use`
-  (`uses_of_elaborateWith`). No two goals are of one property, and a bound is over the static
-  naturals and the classes of queries that the deployment counts (`Bound`).
+  (`uses_of_elaborateWith`). No two goals are of one property. A bound is over the static naturals,
+  the numbers of the scheme and the classes of queries that the deployment counts (`Bound`). Each of
+  these numbers is of a type of which a coin can be drawn, or an argument that a use of the
+  deployment has (`Given`), and none is listed twice.
 
 It says nothing of a definition that is `= given` but that nothing is linked with it, nothing of
 the meaning of the code, and not that the code says what the text says. -/

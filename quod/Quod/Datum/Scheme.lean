@@ -25,12 +25,19 @@ calls of the code part it makes, and for a reduction how many queries of each cl
 problem its solver makes, over the scheme's naturals and the adversary's budget. An advantage
 against a problem is a claim only beside what the solver spends.
 
+A bound can read numbers that no program takes as a static natural (`Number`): how many values a
+coin of a type can take, and an argument that the deployment gives a use. A scheme lists them, and
+an error has them as the parameters after the scheme's naturals. So a goal is one datum over a field
+of any size and a line with slots of any width.
+
 The entries of a scheme (`Scheme`) are its generated verifier and prover and its generated keys,
 with the naturals and the goals. No statement reads them. What is published names an instance and a
 prover by digest (`Quod.Datum.Instance`).
 
 SKELETON: the data is real. Owed: canonical bytes of a goal; the cost of the code part beside its
-calls.
+calls; what a number is worth in a model over a deployment, and the statement of a goal that reads
+one. The statement of a goal gives its error a value at the scheme's naturals alone, so an error
+that reads a number has none, and its goal is published of no instance.
 -/
 
 namespace Quod.Datum
@@ -59,11 +66,22 @@ end Property
 
 end
 
-public section
+@[expose] public section
+
+/-- **A number that the goals of a scheme read, and that no program takes as a static natural.** It
+says which number is meant, and not what it is: a type has its values in a model, and a use its
+arguments in a deployment. -/
+inductive Number where
+  /-- How many values a coin of this type can take. The type is over the scheme's naturals. -/
+  | values (type : Ty)
+  /-- The argument at a position of the use of the deployment under this key. -/
+  | setting (use : Key) (position : Nat)
+  deriving DecidableEq
 
 /-- The error of a claim. -/
 inductive Error where
-  /-- A constant: the ratio of two naturals written over the scheme's naturals. -/
+  /-- A constant: the ratio of two naturals written over the scheme's naturals, and after them the
+  numbers that its goals read. -/
   | ratio (numerator denominator : NatExpr)
   /-- How many queries of a named class the player may make. The game of the goal's property
   names its classes: operations of the model, and oracles of the game's own. -/

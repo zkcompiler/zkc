@@ -287,7 +287,10 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
       else "its line does not give every coin that its verifier draws at these static naturals"
 
 /-- **A scheme of a text at static naturals, with its instance and its prover**, or why there is
-none. The capacity is the widest block of coins that the verifier draws at these naturals. -/
+none. The capacity is the widest block of coins that the verifier draws at these naturals.
+
+Owed: the numbers of the scheme. No statement takes them (`Quod.Datum.Number`), so they are left out
+here, and a goal that reads one is proved by no theorem. -/
 def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed := do
   let name := shown made.name
   unless naturals.length = made.naturals.length do
