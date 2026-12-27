@@ -6,12 +6,14 @@ public meta import Lean.Elab.Term
 public meta import Lean.Meta.WHNF
 public meta import Lean.Util.CollectAxioms
 public meta import DemonstrandumTests.Support.TermDigest
+import Quod.Datum.Binders
+import Quod.Datum.Resolved
 
 /-!
 Commands for the test of what the libraries rest on. They ask the environment after a build
 and read no source: the kernel's own account of every theorem and every definition of the
-modules of a library, which modules publish an equation that Lean derived for them, and
-which names two modules declare.
+modules of a library, what a statement is stated over, which modules publish an equation that
+Lean derived for them, and which names two modules declare.
 -/
 
 open Lean Elab Command
@@ -125,8 +127,12 @@ private meta structure Statement where
   /-- The digest of the statement with those declarations. -/
   whole : Digest
 
+/-- The declarations of the libraries that a statement is stated over. -/
+private meta def statedOver (info : ConstantInfo) : MetaM (Array Declared) :=
+  under m!"{privateToUserName info.name}" libraries packages info.type.getUsedConstants
+
 private meta def statement (info : ConstantInfo) : MetaM Statement := do
-  let over ← under m!"{privateToUserName info.name}" libraries packages info.type.getUsedConstants
+  let over ← statedOver info
   let digest (over : List Declared) : MetaM Digest :=
     match digestOver info.levelParams info.type over with
     | .ok digest => return digest
@@ -173,12 +179,102 @@ elab "#stated_over " stated:ident : command => do
   let environment ← getEnv
   let name ← liftCoreM <| resolveGlobalConstNoOverload stated
   let mut roots : Array Name := #[]
-  for declaration in (← liftTermElabM <| do statement (← getConstInfo name)).over do
+  for declaration in ← liftTermElabM (do statedOver (← getConstInfo name)) do
     let module := match environment.getModuleIdxFor? declaration.name with
       | some index => environment.header.moduleNames[index.toNat]!
       | none => environment.mainModule
     unless roots.contains module.getRoot do roots := roots.push module.getRoot
   logInfo m!"{roots.qsort Name.lt}"
+
+/-- The names of what is under some declarations of the libraries, theirs among them. -/
+private meta def namesUnder (names : Array Name) : MetaM (Std.HashSet Name) :=
+  return .ofArray ((← under m!"{names}" libraries packages names).map (·.name))
+
+/-- Refuses statements that share more with what a declaration is made of than what stands under the
+declarations in `shared`. What a declaration is made of is itself with what it names of the
+libraries, in its type and in its body, and what that names in turn. With a structure go its fields.
+
+It says of each statement what more it shares, in the order of the names, and of the parts that Lean
+makes of a declaration only where there is nothing else. It refuses one of `shared` as well, where
+all that stands under it and is shared stands under the others too: so what is no more shared leaves
+the list. -/
+public meta def DemonstrandumTests.Support.sharesOnly (shared : Array Name) (maker : Name)
+    (stated : Array Name) : MetaM Unit := do
+  let environment ← getEnv
+  let made ← namesUnder #[maker]
+  let parts ← shared.mapM fun one => return (one, ← namesUnder #[one])
+  let covers (part : Std.HashSet Name) (name : Name) : Bool :=
+    part.contains name || (environment.isProjectionFn name && part.contains name.getPrefix)
+  let mut wrong : Array MessageData := #[]
+  let mut used : Std.HashSet Name := {}
+  for name in stated do
+    let mut more : Array Name := #[]
+    for declaration in ← statedOver (← getConstInfo name) do
+      let one := declaration.name
+      unless made.contains one do continue
+      match parts.filter fun (_, part) => covers part one with
+      | #[] => more := more.push (privateToUserName one)
+      | #[(only, _)] => used := used.insert only
+      | _ => pure ()
+    unless more.isEmpty do
+      let written := more.filter (!·.isInternalDetail)
+      wrong := wrong.push m!"{privateToUserName name} shares \
+        {(if written.isEmpty then more else written).qsort Name.lt}"
+  if wrong.isEmpty then
+    for one in shared do
+      unless used.contains one do
+        wrong := wrong.push m!"what is shared under {privateToUserName one} is under the others too"
+  unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
+
+/-- Refuses statements that share more with what a declaration is made of than what stands under the
+declarations that are given first (`DemonstrandumTests.Support.sharesOnly`): so a list says all that
+the two have in common. -/
+elab "#shares_only " shared:ident* " with " maker:ident " in " stated:ident+ : command =>
+  liftTermElabM do
+    let names (given : Array (TSyntax `ident)) :=
+      given.mapM (realizeGlobalConstNoOverloadWithInfo ·)
+    DemonstrandumTests.Support.sharesOnly (← names shared)
+      (← realizeGlobalConstNoOverloadWithInfo maker) (← names stated)
+
+/-- The types of code: a statement of the language, what is made of statements in a definition, a
+package and code in hand, and code over variables. -/
+private meta def typesOfCode : Array Name :=
+  #[``Quod.Datum.Statement, ``Quod.Datum.Body, ``Quod.Datum.Def, ``Quod.Datum.Package,
+    ``Quod.Datum.Resolved, ``Quod.Datum.ResolvedPackage, ``Quod.Datum.Binders.Code,
+    ``Quod.Datum.Binders.Round]
+
+/-- **The places of code under some statements**: of each type that the statements are stated over,
+and that is no type of code itself, the fields that are code or give it at their parameters. They
+come in the order of the names, each under its type, or under the constructor where the type has
+more than one.
+
+A program under a statement is a program of something by the place that it has there. So a type that
+gets a place for another program is seen, whatever the names of the programs are, and a type of code
+that is not known here is seen by its own fields. A field is not seen where its type is code under
+another name, by a definition, or bytes. -/
+public meta def DemonstrandumTests.Support.placesOfCode (stated : Array Name) :
+    MetaM (Array Name) := do
+  let mut places : Std.HashSet Name := {}
+  for name in stated do
+    for declaration in ← statedOver (← getConstInfo name) do
+      let .inductInfo type ← getConstInfo declaration.name | continue
+      if typesOfCode.contains type.name then continue
+      for constructor in type.ctors do
+        let owner := privateToUserName (if type.ctors.length = 1 then type.name else constructor)
+        let fields ← Meta.forallTelescope (← getConstInfo constructor).type fun given _ =>
+          (given.extract type.numParams given.size).filterMapM fun field => do
+            let says ← Meta.inferType field
+            if ← Meta.isProp says then return none
+            let gives ← Meta.forallTelescope says fun _ result => return result.getUsedConstants
+            unless gives.any typesOfCode.contains do return none
+            return some (← field.fvarId!.getUserName)
+        places := places.insertMany (fields.map (owner ++ ·))
+  return places.toArray.qsort Name.lt
+
+/-- Reports the places of code under some statements (`DemonstrandumTests.Support.placesOfCode`). -/
+elab "#places_of_code " stated:ident+ : command => liftTermElabM do
+  let names ← stated.mapM (realizeGlobalConstNoOverloadWithInfo ·)
+  logInfo m!"{← DemonstrandumTests.Support.placesOfCode names}"
 
 /-- `#variants_apart stated … end … end` takes two variants of a module, each given by what it
 declares, in which `stated` has the same words and something under it is another. It refuses them

@@ -5,6 +5,7 @@ import Demonstrandum.Publication.Installed
 import Demonstrandum.Publication.Verdict
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.RestsOn
+import QuodLibrary.Provers
 import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Relation
@@ -60,6 +61,7 @@ namespace QuodSchemesTests.OpenedEntry.Instance
 
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
 open Catalogue (catalogue kindEntry)
+open QuodLibrary (provers)
 
 /-! The digest that each record has is that of the unit's meaning. -/
 
@@ -164,19 +166,47 @@ example : closable misplaced = false := by decide +kernel
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
 
 /-- **The instance is what the catalogue makes of the scheme**, with its prover. -/
-theorem made : scheme.deployed catalogue choices = some (placed, Programs.prover) := by
+theorem made : scheme.deployed catalogue provers choices = some (placed, Programs.prover) := by
   decide +kernel
 
 /-- Nothing of the deployment that the scheme itself says is read. -/
-theorem made_other : { scheme with deployment := .direct }.deployed catalogue choices =
+theorem made_other : { scheme with deployment := .direct }.deployed catalogue provers choices =
     some (placed, Programs.prover) := by decide +kernel
 
 /-- The deployment carries the scheme's verifier. -/
 theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
 
+/-- The list of what makes provers has a unit of the catalogue. -/
+theorem provers_beside : provers.Beside catalogue := by
+  intro entry inside
+  obtain rfl := List.mem_singleton.mp inside
+  rfl
+
+/-- The prover is what the deployment makes of the scheme's decision and of its program that
+speaks. -/
+theorem prover_made : catalogue.prover provers choices 3 Opening.description.signature decision
+    speaker = some Programs.prover := by decide +kernel
+
+/-- What the services of the deployment answer. -/
+def served : List OperationKey := meaning.model.ideals.flatMap (·.provides)
+
+/-- **The prover asks** these services, what the programs of the tree ask to commit and to present,
+and what the program that speaks asks. -/
+theorem prover_asks : ∀ key ∈ Programs.prover.signature.interface.keys, key ∈ served ∨
+    (∃ uses, catalogue.uses vocabulary choices 3 = some uses ∧ ∃ use ∈ uses,
+      key ∈ use.code.commit.signature.interface.keys ∨
+        key ∈ use.code.present.signature.interface.keys) ∨
+    key ∈ speaker.signature.interface.keys :=
+  Catalogue.asks_of_prover provers_beside meant prover_made
+
+-- Here the services answer all of it, the hash of the line and the two of the tree. They do not
+-- answer what the program that speaks says and hears, which the prover asks nobody.
+example : Programs.prover.signature.interface.keys.all served.contains = true ∧
+    speaker.signature.interface.keys.any served.contains = false := by decide +kernel
+
 -- Its digest, by compiled code.
-/-- info: 0x2bf5b2894a51d82d8dffc9cb4e76bfb14ce379e128381da480f97337be2253c9 -/
+/-- info: 0xf0b8b35879f05fd1c5cf3ece07d3df4d030c885645e56c21f3c697a7ab782f8b -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -196,7 +226,8 @@ def shortUse : UnitUse := { treeUse with arguments := [16] }
 that has the verifier of the tree, and whether the deployment carries the verifier of the tree. -/
 def seen (commitment : UnitUse) : Bool × Option Bool × Bool :=
   let choices := beside [commitment] [kindUse]
-  (closable choices, (scheme.deployed catalogue choices).map (·.1.verifier == Programs.verifier),
+  (closable choices,
+    (scheme.deployed catalogue provers choices).map (·.1.verifier == Programs.verifier),
     catalogue.carries choices 3 Programs.verifier)
 
 example : [treeUse, flatUse, clearUse, shortUse].map seen =
@@ -206,7 +237,7 @@ example : [treeUse, flatUse, clearUse, shortUse].map seen =
 they mean nothing. -/
 def admits (capacity : Nat) : Option Bool :=
   (catalogue.assembly choices capacity).map fun meant => (scheme.over choices capacity).admitted
-    meant.1 (catalogue.registry choices capacity meant.2.library.interpretation.ranks.sizes)
+    meant.1 (catalogue.registry provers choices capacity meant.2.library.interpretation.ranks.sizes)
 
 -- A capacity below the widest block.
 example : [0, 1, 2, 3].map (fun capacity =>
@@ -242,7 +273,7 @@ theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ =>
 /-- **Completeness of the instance and the generated prover**, with no error. -/
 theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl (programs found) (by decide +kernel)
+  publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 /-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/
