@@ -24,7 +24,7 @@ At the payload in the clear, the answer 4 at the position 0 is not valid (`wrong
 so the provider's check with it does not pass (`multiple`), and the check does not separate at the
 validity that holds of every item (`all_answers`). The test that accepts every item does not test
 validity and is not the check of the use (`yes`, `different_test`, `different_check`); the programs
-that commit the vector of zeros do not commit as the prover and are not the commitment code of the
+that commit the vector of zeros do not commit as the prover and are not what a prover runs of the
 use (`discard`, `sent`, `different_commit`, `different_code`); and at the tree's tariff the
 interaction at names is bounded neither at the count 1 and the work 6 nor at the count 2 and the
 work 5 (`count_short`, `work_short`). -/

@@ -24,12 +24,13 @@ slots that the kind and the types fix (`checkSlot`, `commitSlot`, `presentSlot`)
 
 A use of a deployment is a kind with the code that serves it (`Use`). A prover has each use with
 what it runs of the commitment (`CommittingUse`), and the uses that a verifier has of the same
-deployment are those without it (`checkedUses`). A unit of the library that implements kinds gives
-functions from a deployment's profile, the unit's arguments and the types and functions that the
-kind mentions to the two parts at the kind (`CommitmentUnit`); a deployment chooses a unit and its
-arguments for each kind (`Choice`). `uses?` gives the uses, and `committingUses?` those of a prover,
-each part checked with `serves`. So the code of a commitment is the same in every vocabulary that
-declares the kind alike.
+deployment are those without it (`checkedUses`). A list of uses as a prover has them is the same as
+the uses with a function of what it runs of each (`committingUses`, `runsOf`). A unit of the library
+that implements kinds gives functions from a deployment's profile, the unit's arguments and the
+types and functions that the kind mentions to the two parts at the kind (`CommitmentUnit`); a
+deployment chooses a unit and its arguments for each kind (`Choice`). `uses?` gives the uses, and
+`committingUses?` those of a prover, each part checked with `serves`. So the code of a commitment is
+the same in every vocabulary that declares the kind alike.
 -/
 
 namespace Quod.Datum
@@ -147,6 +148,38 @@ def committingUses (runs : Use → CommittingCode) (uses : List Use) : List Comm
 @[simp] theorem checkedUses_committingUses (runs : Use → CommittingCode) (uses : List Use) :
     checkedUses (committingUses runs uses) = uses := by
   simp [checkedUses, committingUses, Function.comp_def]
+
+/-- What a prover runs of a use, by a list of uses as a prover has them: that of the first one whose
+kind has the key of the use's. Of another kind the list says nothing, and the check stands in the
+place of both programs. -/
+def runsOf (uses : List CommittingUse) (use : Use) : CommittingCode :=
+  match uses.find? (·.kind.key = use.kind.key) with
+  | some found => found.committing
+  | none => ⟨Core.unit, use.code.check, use.code.check⟩
+
+/-- In a list whose keys are apart, an item is the first one with its key. -/
+private theorem find?_of_apart {α κ : Type} [DecidableEq κ] {key : α → κ} :
+    {items : List α} → (items.map key).Nodup → ∀ item ∈ items,
+      items.find? (key · = key item) = some item
+  | [], _ => fun _ none => nomatch none
+  | first :: rest, apart => by
+    obtain ⟨other, later⟩ := List.nodup_cons.mp apart
+    intro item member
+    rcases List.mem_cons.mp member with rfl | member
+    · exact List.find?_cons_of_pos (decide_eq_true rfl)
+    · have differ : key first ≠ key item := fun same => other (same ▸ List.mem_map_of_mem member)
+      rw [List.find?_cons_of_neg (by simpa using differ)]
+      exact find?_of_apart later item member
+
+/-- **Uses as a prover has them are uses with a function of what it runs of each**, where the keys
+of the kinds are apart, as they are in a deployment. -/
+theorem committingUses_runsOf {uses : List CommittingUse}
+    (apart : (uses.map (·.kind.key)).Nodup) :
+    committingUses (runsOf uses) (checkedUses uses) = uses := by
+  rw [committingUses, checkedUses, List.map_map]
+  refine (List.map_congr_left fun use member => ?_).trans (List.map_id uses)
+  change (⟨use.toUse, runsOf uses use.toUse⟩ : CommittingUse) = use
+  rw [runsOf, find?_of_apart (key := fun use : CommittingUse => use.kind.key) apart use member]
 
 /-- The chunk of an occurrence: the answer, then its evidence, as one value. -/
 def Use.occurrence (use : Use) : Ty := .tuple [use.kind.answer, use.code.evidence]
