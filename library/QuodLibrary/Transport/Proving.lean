@@ -9,8 +9,8 @@ public import Demonstrandum.Statement.Catalogue.Prover
 What the transport makes of the program that speaks (`proves`), beside the meaning of its unit: the
 sender of the line at the purpose, the format, the slot and the capacity, around the program alone
 where the deployment commits to nothing, and with the package that commits and presents where it
-commits to something. It starts its line as the verifier in the same place does, and so it is one
-prover of the runs of that verifier's deployment. A coin is drawn from a slot, where the slot
+commits to something. It starts its line as the verifier in the same place does: from the purpose,
+and then from the tag, the naturals and the claim. A coin is drawn from a slot, where the slot
 reduces to its type (`Demonstrandum.coinReduces`).
 
 A prover of the line speaks to nobody. It asks the hash of the line, what the programs of the
