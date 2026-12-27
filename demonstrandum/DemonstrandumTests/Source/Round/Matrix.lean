@@ -1,0 +1,419 @@
+module
+
+import Demonstrandum.Source.Round.Steps
+import Demonstrandum.Source.Round.Ideal
+import Demonstrandum.Source.Round.Means
+import Quod.Datum.Binders
+import Quod.Description.Linked
+import Quod.Description.Check
+
+/-!
+# The wire of a committed matrix
+
+A description with the wire of a committed matrix with a linear check (`matrix`), at four naturals:
+the number of mixes, the number of rows, the number of columns less one, and the number of
+positions. The prover commits to a matrix by its columns. The verifier draws a weight for each row
+in each mix, as one row of challenges. The prover says the mixed rows in the clear. The verifier
+draws the positions, as a second row of challenges. The told check asks the commitment for the
+column at each position, and compares its mix at the weights of each mix with what the prover
+said there.
+
+Its types are those that the line admits today: a weight is a natural below sixteen and an entry
+is a natural, for the line has no element of a field as a challenge. So the description has the
+wire and the decision of the committed matrix and not its mathematics, which is over a field and a
+code; no bound is proved of it here. What is tested is the form.
+
+- **In the class, by the kernel**, at symbolic sizes, and not plain.
+- **Read off**: the wire is the commitment, the row of the weights, the mixed rows said and the
+  row of the positions. The first row has as many rounds as the mixes times the rows, and the wire
+  has two blocks.
+- **The author's part, stated with two errors**: the conditions by their places
+  (`matrixPoints`), one error for the weights and one for the positions (`matrixErrors`), and what
+  the author owes of them (`MatrixOwes`), which the kernel spells out (`matrix_owes_iff`): a
+  message keeps a condition that held before it, and each row carries one bound, over the whole
+  row.
+- **It reaches the library** (`matrixRoute`): from what the author owes, the route from the
+  ideal game, whose error charges the two blocks at the larger of the two errors. The code of
+  the description is its round by the theorem for the class
+  (`Demonstrandum.Source.Round.Code.of_cases`), whose two cases are premises: what a committed
+  message owes and what a row of challenges owes. No module proves either of a description that
+  has one.
+-/
+
+namespace DemonstrandumTests.Source.Round.Matrix
+
+open Demonstrandum Demonstrandum.Source Quod.Datum Quod.Datum.Binders OracleSpec OracleComp
+
+/-! ## The description -/
+
+/-- The empty tuple. -/
+abbrev unit : Ty := Core.unit
+
+/-- The first natural: the number of mixes. -/
+abbrev mixes : Size := .parameter 0
+
+/-- The second natural: the number of rows of the matrix. -/
+abbrev rows : Size := .parameter 1
+
+/-- The number of columns: the third natural and one. A position among the columns is a
+challenge, and the check admits a coin type at a bound that is positive as it is written. -/
+abbrev width : Size := (Size.parameter 2).add (.literal 1)
+
+/-- The fourth natural: the number of positions. -/
+abbrev samples : Size := .parameter 3
+
+/-- The naturals of the description, as it gives them to its slots. -/
+abbrev static : List Size := [mixes, rows, .parameter 2, samples]
+
+/-- A column of a matrix of a number of rows. -/
+def column (count : Size) : Ty := .sequence .nat count
+
+/-- **The kind of the matrix**: at a number of rows and a number of columns, the columns, read one
+column at a position. -/
+def columns : KindDecl where
+  key := key% "columns"
+  statics := ⟨2, []⟩
+  payload := .sequence (column (.parameter 0)) (.parameter 1)
+  index := .bounded (.parameter 1)
+  answer := column (.parameter 0)
+  read := Core.sequenceItem.key
+  readArgs := ⟨[.parameter 1], [column (.parameter 0)]⟩
+
+/-- The vocabulary: the kind. -/
+def vocabulary : Vocabulary := ⟨[], [], [], [columns]⟩
+
+/-- A weight. -/
+def weight : Ty := .bounded (.literal 16)
+
+/-- A position among the columns. -/
+def position : Ty := .bounded width
+
+/-- The handle of the matrix. -/
+def handle : Ty := .handle columns.key [rows, width] []
+
+/-- What the first row leaves in the transcript: a weight for each row in each mix. -/
+def weights : Ty := .sequence (.tuple [weight]) (mixes.mul rows)
+
+/-- The weights of the mixes, mix by mix. -/
+def chunked : Ty := .sequence (.sequence (.tuple [weight]) rows) mixes
+
+/-- A mixed row: an entry for each column. -/
+def mixedRow : Ty := .sequence .nat width
+
+/-- The mixed rows, one for each mix. -/
+def mixed : Ty := .sequence mixedRow mixes
+
+/-- What the second row leaves in the transcript: the positions. -/
+def sampled : Ty := .sequence (.tuple [position]) samples
+
+/-- The prover's matrix, by its columns. -/
+def witness : Ty := .sequence (column rows) width
+
+/-- The mix of a column at the weights of one mix: from zero, the sum of each weight times the
+entry of its row. -/
+def mixCode {V : Type} (values drawn : V) (rest : V → Code V) : Code V :=
+  .compute .nat (.natural (.literal 0)) fun zero =>
+  .loop (.tuple [.nat, .sequence unit rows]) rows .nat zero [values, drawn] unit
+    (fun current => .item fun entry => .item fun scale => .code (
+      .compute weight (.project scale 0) fun factor =>
+      .compute .nat (.function Core.boundedNatural.key ⟨[.literal 16], []⟩ [factor]) fun number =>
+      .compute .nat (.function Core.natMul.key ⟨[], []⟩ [number, entry]) fun product =>
+      .compute .nat (.function Core.natAdd.key ⟨[], []⟩ [current, product]) fun next =>
+      .compute unit (.tuple []) fun nothing =>
+      .compute (.tuple [.nat, unit]) (.tuple [next, nothing]) .ret)) fun summed =>
+  .compute .nat (.project summed 0) rest
+
+/-- The weights, mix by mix. -/
+def chunksCode {V : Type} (drawn : V) (rest : V → Code V) : Code V :=
+  .compute chunked (.function Core.sequenceChunks.key ⟨[mixes, rows], [.tuple [weight]]⟩ [drawn])
+    rest
+
+/-- The prover's computation: the mixed rows of its matrix at the weights, the mix of every column
+at the weights of each mix. -/
+def mixAllCode {V : Type} (held drawn : V) : Code V :=
+  chunksCode drawn fun chunks =>
+  .compute unit (.tuple []) fun nothing =>
+  .loop (.tuple [unit, mixed]) mixes unit nothing [chunks] mixedRow
+    (fun carried => .item fun chunk => .code (
+      .loop (.tuple [unit, mixedRow]) width unit carried [held] .nat
+        (fun inner => .item fun values => .code (
+          mixCode values chunk fun sum =>
+          .compute (.tuple [unit, .nat]) (.tuple [inner, sum]) .ret)) fun row =>
+      .compute mixedRow (.project row 1) fun entries =>
+      .compute (.tuple [unit, mixedRow]) (.tuple [carried, entries]) .ret)) fun all =>
+  .compute mixed (.project all 1) .ret
+
+/-- The prover's computation, at the four naturals. -/
+def mixAll : Def where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨4, [witness, weights], mixed, ⟨[], []⟩⟩
+  body := (mixAllCode (V := Nat) 0 1).body 2
+
+/-- **The told check**: at each position, the column of the matrix there is asked, and its mix at
+the weights of each mix is compared with the entry of the mixed row that the prover said. Its
+parameters are the handle, the weights, the mixed rows and the positions. -/
+def acceptsCode {V : Type} (name drawn said places : V) : Code V :=
+  chunksCode drawn fun chunks =>
+  .compute .bool (.boolean true) fun yes =>
+  .loop (.tuple [.bool, .sequence unit samples]) samples .bool yes [places] unit
+    (fun passed => .item fun item => .code (
+      .compute position (.project item 0) fun place =>
+      .op (column rows) (.ofKind columns.key .query) ⟨[rows, width], []⟩ [name, place]
+        fun values =>
+      .loop (.tuple [.bool, .sequence unit mixes]) mixes .bool passed [chunks, said] unit
+        (fun met => .item fun chunk => .item fun row => .code (
+          mixCode values chunk fun sum =>
+          .compute .nat (.function Core.sequenceItem.key ⟨[width], [.nat]⟩ [row, place])
+            fun told =>
+          .compute .bool (.function Core.dataEq.key ⟨[], [.nat]⟩ [sum, told]) fun same =>
+          .compute .bool (.function Core.boolAnd.key ⟨[], []⟩ [met, same]) fun kept =>
+          .compute unit (.tuple []) fun nothing =>
+          .compute (.tuple [.bool, unit]) (.tuple [kept, nothing]) .ret)) fun compared =>
+      .compute .bool (.project compared 0) fun kept =>
+      .compute unit (.tuple []) fun nothing =>
+      .compute (.tuple [.bool, unit]) (.tuple [kept, nothing]) .ret)) fun done =>
+  .compute .bool (.project done 0) .ret
+
+/-- The told check, at the four naturals. It asks the kind. -/
+def accepts : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨4, [handle, weights, mixed, sampled], .bool, ⟨[.ofKind columns.key .query], []⟩⟩
+  body := (acceptsCode (V := Nat) 0 1 2 3).body 4
+
+/-- The prover, whose witness is the matrix: it commits to it and says the mixed rows. -/
+def prover : Role :=
+  ⟨false, witness, unit, ⟨[], []⟩, [.fixed (.ofKind columns.key .send), .fixed Core.send.key], []⟩
+
+/-- The public verifier, which draws coins. -/
+def verifier : Role := ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩
+
+/-- **The description**: the prover commits to the matrix, the verifier draws the weights in one
+row, the prover computes the mixed rows and says them, the verifier draws the positions in a
+second row, and the check is told. -/
+def matrix : Description where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := [accepts.signature, mixAll.signature]
+  packages := []
+  protocols := []
+  signature := { naturals := 4, roles := [prover, verifier], claim := unit, output := unit,
+                 transcript := .tuple [handle, weights, mixed, sampled],
+                 decisionInterface := ⟨[.ofKind columns.key .query], []⟩ }
+  body := .mk [
+    .sendOracle 0 columns.key ⟨[rows, width], []⟩ 1,
+    .loop (mixes.mul rows) [] [] (.mk [.coin 1 weight] []),
+    .own 0 (.call mixed 1 static [3, 0]),
+    .send 0 mixed 0,
+    .loop samples [] [] (.mk [.coin 1 position] []),
+    .tell 0 static [4, 3, 1, 0],
+    .shared (.compute unit (.tuple []))] [0, 0, 0]
+
+/-- The description linked with its check and with the prover's computation. -/
+def matrixLinked : ResolvedDescription :=
+  .mk matrix 0 [] [] [(.mk accepts 0 [] [] [] [], []), (.mk mixAll 0 [] [] [] [], [])] [] []
+
+/-- It is typed, and its public verifier only hears and draws. -/
+def matrixExport : Exported vocabulary := ⟨matrixLinked, by decide +kernel⟩
+
+/-! ## In the class, and what is read off -/
+
+theorem matrix_isRound : Round.isRound matrixLinked = true := by decide +kernel
+
+/-- It is no plain round: it commits to a message and has rows. -/
+example : Round.isPlain matrixLinked = false := by decide +kernel
+
+/-- What everyone sees: the commitment, the row of the weights, the mixed rows said, the row of
+the positions, the told check and the computation of the output. The prover's own computation is
+not among them. -/
+example : (Round.publicView matrixLinked).body.steps =
+    [.hearHandle columns.key ⟨[rows, width], []⟩,
+      .loop (mixes.mul rows) [] [] (.mk [.given weight] []), .hear mixed,
+      .loop samples [] [] (.mk [.given position] []), .check 0 static [3, 2, 1, 0],
+      .shared (.compute unit (.tuple []))] := rfl
+
+section Sizes
+
+variable (count height last positions : Nat)
+
+/-- The scale of a run, at the four naturals. -/
+abbrev scale : Round.Scale := Round.scaleOf matrixLinked [count, height, last, positions]
+
+/-- The label of the commitment, at the sizes of the run. -/
+abbrev label : OracleLabel :=
+  (scale count height last positions).label columns.key ⟨[rows, width], []⟩
+
+/-- **The wire**: the commitment, the row of the weights, the mixed rows said and the row of the
+positions, each at the sizes of the run. -/
+theorem matrix_wire : Round.wire matrixLinked [count, height, last, positions] =
+    [.committed (label count height last positions),
+      .row ((scale count height last positions).size (mixes.mul rows))
+        (Round.rowTypes (scale count height last positions) (mixes.mul rows) [.given weight]),
+      .said ((scale count height last positions).type [] mixed),
+      .row ((scale count height last positions).size samples)
+        (Round.rowTypes (scale count height last positions) samples [.given position])] := rfl
+
+/-- The first row has a weight for each row in each mix, -/
+example : (scale count height last positions).size (mixes.mul rows) = count * height :=
+  (Size.value_eq [count, height, last, positions] (mixes.mul rows)).symm
+
+/-- and the second a position for each sample. -/
+example : (scale count height last positions).size samples = positions :=
+  (Size.value_eq [count, height, last, positions] samples).symm
+
+/-- The matrix that is committed has the rows and the columns of the run. -/
+example : label count height last positions =
+    ⟨columns.key, [(scale count height last positions).size rows,
+      (scale count height last positions).size width], []⟩ := rfl
+
+/-- **The wire has two blocks of challenges**: the weights and the positions. -/
+example : Round.blocks false (Round.wire matrixLinked [count, height, last, positions]) = 2 := rfl
+
+end Sizes
+
+/-! ## The author's part, stated with two errors -/
+
+variable {I : Interpretation vocabulary} {At : OracleLabel → Type}
+
+section Author
+
+variable (count height last positions : Nat)
+
+/-- The weights of a run: a weight for each round of the first row. -/
+abbrev Weights (I : Interpretation vocabulary) : Type :=
+  (round : Fin ((scale count height last positions).size (mixes.mul rows))) →
+    ElAll I.carrier (Round.rowTypes (scale count height last positions) (mixes.mul rows)
+      [.given weight] round)
+
+/-- The mixed rows that a run says. -/
+abbrev Mixed (I : Interpretation vocabulary) : Type :=
+  El I.carrier ((scale count height last positions).type [] mixed)
+
+/-- The positions of a run: a position for each round of the second row. -/
+abbrev Positions (I : Interpretation vocabulary) : Type :=
+  (round : Fin ((scale count height last positions).size samples)) →
+    ElAll I.carrier (Round.rowTypes (scale count height last positions) samples
+      [.given position] round)
+
+/-- **The conditions of the committed matrix, by their places**: before the commitment; after it,
+of what is committed; after the weights; after the mixed rows said; and after the positions. -/
+def matrixPoints (start : Prop) (committed : At (label count height last positions) → Prop)
+    (weighed : At (label count height last positions) → Weights count height last positions I →
+      Prop)
+    (said : At (label count height last positions) → Weights count height last positions I →
+      Mixed count height last positions I → Prop)
+    (sampled : At (label count height last positions) → Weights count height last positions I →
+      Mixed count height last positions I → Positions count height last positions I → Prop) :
+    Round.Points I At false (Round.wire matrixLinked [count, height, last, positions]) :=
+  (start, fun payload => (committed payload, fun drawn => (weighed payload drawn, fun told =>
+    (said payload drawn told, fun places => sampled payload drawn told places))))
+
+/-- **The two errors**: one for the weights and one for the positions. -/
+def matrixErrors (weightsError positionsError : ENNReal) :
+    Round.Errors false (Round.wire matrixLinked [count, height, last, positions]) :=
+  (weightsError, positionsError, ())
+
+/-- The first block stands after the commitment, and the second after the mixed rows said. -/
+example (weightsError positionsError : ENNReal) :
+    [1, 2].map (matrixErrors count height last positions weightsError positionsError).at =
+      [weightsError, positionsError] := rfl
+
+variable [∀ type, SampleableType (CoinOf I type)]
+
+/-- **What the conditions and the two errors owe**, spelled out: the commitment and the mixed rows
+said keep a condition that held before them; each row draws a challenge; where the condition
+before the weights does not hold, the one after uniform weights holds with at most the first
+error; and where the condition before the positions does not hold, the one after uniform positions
+holds with at most the second. -/
+theorem matrix_owes_iff (start : Prop) (committed : At (label count height last positions) → Prop)
+    (weighed : At (label count height last positions) → Weights count height last positions I →
+      Prop)
+    (said : At (label count height last positions) → Weights count height last positions I →
+      Mixed count height last positions I → Prop)
+    (sampled : At (label count height last positions) → Weights count height last positions I →
+      Mixed count height last positions I → Positions count height last positions I → Prop)
+    (weightsError positionsError : ENNReal) :
+    (matrixPoints count height last positions start committed weighed said sampled).Sound
+        (matrixErrors count height last positions weightsError positionsError) ↔
+      ∀ payload, (committed payload → start) ∧
+        (∃ round, Round.rowTypes (scale count height last positions) (mixes.mul rows)
+          [.given weight] round ≠ []) ∧
+        (∀ coins : Round.Drawable vocabulary
+            (Round.wire matrixLinked [count, height, last, positions]).tail,
+          ¬ committed payload →
+          Pr{let drawn ← Round.drawRow I _ _ coins.1}[weighed payload drawn] ≤ weightsError) ∧
+        ∀ drawn told, (said payload drawn told → weighed payload drawn) ∧
+          (∃ round, Round.rowTypes (scale count height last positions) samples
+            [.given position] round ≠ []) ∧
+          (∀ coins : Round.Drawable vocabulary
+              (Round.wire matrixLinked [count, height, last, positions]).tail.tail.tail,
+            ¬ said payload drawn told →
+            Pr{let places ← Round.drawRow I _ _ coins.1}[sampled payload drawn told places]
+              ≤ positionsError) ∧
+          ∀ _ : Positions count height last positions I, True := by
+  refine forall_congr' fun payload => and_congr Iff.rfl (and_congr Iff.rfl (and_congr
+    (forall_congr' fun coins => imp_congr_right fun _ => ?_) (forall_congr' fun drawn =>
+      forall_congr' fun told => and_congr Iff.rfl (and_congr Iff.rfl (and_congr
+        (forall_congr' fun coins => imp_congr_right fun _ => ?_) Iff.rfl)))))
+  · exact Iff.of_eq (congrArg (· ≤ weightsError)
+      (Round.prEvent_after_last (Round.drawRow I _ _ coins.1) (weighed payload)))
+  · exact Iff.of_eq (congrArg (· ≤ positionsError)
+      (Round.prEvent_after_last (Round.drawRow I _ _ coins.1) (sampled payload drawn told)))
+
+end Author
+
+/-! ## From the author's part to the library's route -/
+
+section Route
+
+variable {Payload : OracleLabel → Type}
+  [∀ type, SampleableType (CoinOf I type)] [DecidableEq (Val I.carrier)]
+  {ι : Type} {prim : OracleSpec.{0, 0} ι} {Com Evidence : OracleLabel → Type}
+  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
+  (provider : Opening.Rules prim Com Payload (QueryPosition I) (AnswerOf I) Evidence)
+  (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
+  {sizes : List Nat} {valid : El I.carrier (Round.claimType matrixLinked sizes) → Prop}
+
+/-- **The route of the committed matrix, from its author's part**: no player of the ideal game
+wins at a claim that is not valid but with the errors of the two blocks. The code of the
+description is its round by the theorem for the class, where its committed message and its two
+rows of challenges are as the two cases say, which are premises. -/
+noncomputable def matrixRoute (sized : sizes.length = 4)
+    (stands : Round.CommittedStands I matrixLinked sizes)
+    (follows : Round.RowFollows I matrixLinked sizes)
+    (argument : Round.Argument (Round.Behind.payloads provider.read) matrixLinked sizes valid
+      fun _ => True) (profile : Nat) {largest : ENNReal}
+    (within : argument.errors.Within largest) :
+    Route ((matrixExport.names I (heardChunk I profile) sizes).idealGame Com provider.read drawing
+      (fun claim => ∃ witness, Round.reads I _ valid claim witness)) [] :=
+  argument.route provider drawing (.of_cases matrixExport sized matrix_isRound stands follows) sized
+    (Round.hearsHandles_heardChunk I profile) (Round.hearsPlain_heardChunk I profile)
+    (fun _ => trivial) within
+
+/-- **Its error charges the two blocks**, at the larger of the two errors. -/
+example (count height last positions : Nat)
+    (stands : Round.CommittedStands I matrixLinked [count, height, last, positions])
+    (follows : Round.RowFollows I matrixLinked [count, height, last, positions])
+    (argument : Round.Argument (Round.Behind.payloads provider.read) matrixLinked
+      [count, height, last, positions] valid fun _ => True) (profile : Nat) {largest : ENNReal}
+    (within : argument.errors.Within largest) (budget : Budget) :
+    (matrixRoute provider drawing rfl stands follows argument profile within).error budget [] =
+      ((budget cells + 2 : Nat) : ENNReal) * (drawing.ratio * largest) := rfl
+
+/-- The two errors are within the larger of them. -/
+example (count height last positions : Nat) (weightsError positionsError : ENNReal) :
+    (matrixErrors count height last positions weightsError positionsError).Within
+      (max weightsError positionsError) :=
+  ⟨le_max_left _ _, le_max_right _ _, trivial⟩
+
+end Route
+
+end DemonstrandumTests.Source.Round.Matrix
