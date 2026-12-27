@@ -187,7 +187,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          'key.0.0.starts_with(b"sample")'),
         ("a query of a kind under the name of a sample is one",
          "matches!(key, OperationKey::Declared { key } if",
-         "matches!(key, OperationKey::Declared { key } | OperationKey::OfKind { kind: key, .. } if"),
+         "matches!(key,\n"
+         "        OperationKey::Declared { key } | OperationKey::OfKind { kind: key, .. } if"),
         ("the system fills the first bytes alone", "getrandom::fill(bytes);",
          "getrandom::fill(bytes.split_at_mut(bytes.len().min(16)).0);"),
         ("the system gives one random byte again and again", "getrandom::fill(bytes);",
@@ -331,10 +332,16 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
     "tool/src/instance.rs": (
         ("a program may ask what nothing answers", "self.deployment.answers(code)?;", ""),
         ("the language is not looked at", "if record.language != LANGUAGE.into() {", "if false {"),
-        ("types have twice the limit", "const TYPES: Limit = Limit(1 << 20);",
-         "const TYPES: Limit = Limit(1 << 21);"),
-        ("types have half the limit", "const TYPES: Limit = Limit(1 << 20);",
-         "const TYPES: Limit = Limit(1 << 19);"),
+        ("an instance is opened within 1 MiB at the least",
+         "program.signature(&self.record.naturals, self.limit)?",
+         "program.signature(&self.record.naturals, Limit(self.limit.0.max(1 << 20)))?"),
+        ("an instance is opened within 1 MiB at the most",
+         "program.signature(&self.record.naturals, self.limit)?",
+         "program.signature(&self.record.naturals, Limit(self.limit.0.min(1 << 20)))?"),
+        ("an instance is run within 1 MiB at the least",
+         "&arguments, self.limit)", "&arguments, Limit(self.limit.0.max(1 << 20)))"),
+        ("an instance is run within 1 MiB at the most",
+         "&arguments, self.limit)", "&arguments, Limit(self.limit.0.min(1 << 20)))"),
         ("the length of a string has one byte", "Bytes(bytes.to_vec()).write(&mut out);",
          "out.push(bytes.len() as u8);\n    out.extend(bytes);"),
         ("a long proof is cut", "&string(proof)", "&string(proof.get(..1024).unwrap_or(proof))"),
@@ -551,6 +558,12 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the first bytes alone are written", "file.write_all(bytes)?;",
          "let _ = file.write(bytes)?;"),
         ("a proof is not waited for until it is kept", "file.sync_all()?;", ""),
+        ("a proof has its name before it is waited for",
+         "file.sync_all()?;\n        fs::hard_link(&part.0, path)",
+         "fs::hard_link(&part.0, path)?;\n        file.sync_all()"),
+        ("a proof stands at its path while it is written", "file.write_all(bytes)?;",
+         "fs::hard_link(&part.0, path)?;\n        let written = file.write_all(bytes);\n"
+         "        fs::remove_file(path)?;\n        written?;"),
     ),
     "tool/src/command.rs": (
         ("an option that no command has is not seen",
@@ -570,6 +583,18 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "const LIMIT: Limit = Limit(1 << 21);"),
         ("a run has half the limit that is told", "const LIMIT: Limit = Limit(1 << 20);",
          "const LIMIT: Limit = Limit(1 << 19);"),
+        ("an instance is shown with no limit",
+         "Instance::open(&options.release()?, digest, LIMIT)?",
+         "Instance::open(&options.release()?, digest, Limit(usize::MAX))?"),
+        ("an instance is shown within half the limit that is told",
+         "Instance::open(&options.release()?, digest, LIMIT)?",
+         "Instance::open(&options.release()?, digest, Limit(LIMIT.0 / 2))?"),
+        ("a release is checked with no limit",
+         "Instance::open(&release, theorem.instance, LIMIT)?",
+         "Instance::open(&release, theorem.instance, Limit(usize::MAX))?"),
+        ("a release is checked within half the limit that is told",
+         "Instance::open(&release, theorem.instance, LIMIT)?",
+         "Instance::open(&release, theorem.instance, Limit(LIMIT.0 / 2))?"),
         ("a prover does not hear the limit",
          "options.limit()?);\n    let prover =", "LIMIT);\n    let prover ="),
         ("the path of a proof is not looked at before the prover runs",
@@ -583,15 +608,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a witness has no limit", 'options.file("witness", limit)?',
          'options.file("witness", Limit(usize::MAX))?'),
         ("the spaces at the end of a claim are not seen",
-         "let verdict = instance.verify(&claim, &proof, limit);\n"
+         "let verdict = instance.verify(&claim, &proof);\n"
          "    verdict.map_err(Outcome::of_run)?;\n    say(",
-         "let verdict = instance.verify(claim.trim_ascii_end(), &proof, limit);\n"
+         "let verdict = instance.verify(claim.trim_ascii_end(), &proof);\n"
          "    verdict.map_err(Outcome::of_run)?;\n    say("),
-        ("a proof that is made is verified at the limit of a command that names none",
-         "let verdict = instance.verify(&claim, &proof, limit);\n"
-         "    verdict.map_err(Outcome::of_run)?;\n    file::write(",
-         "let verdict = instance.verify(&claim, &proof, LIMIT);\n"
-         "    verdict.map_err(Outcome::of_run)?;\n    file::write("),
         ("what is done and not said is done",
          'told.map_err(|why| Outcome::failed(format_args!("what is said is not written: {why}")))',
          "told.or(Ok(()))"),
@@ -619,18 +639,21 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "meaning, and\n  that they declare what the release says;\n", ""),
         ("it is not said that the units may have no model",
          "- that what the units declare is one vocabulary with the kinds of messages, where each "
-         "kind has the\n  types of the function that reads it, all of them declared and well "
-         "formed over its own numbers and\n  types, an answer that has a value, and no handle, "
-         "and that Lean's library gives it a model;\n", ""),
+         "kind gives\n  the function that reads it the static arguments that it takes and has the "
+         "types that it has there,\n  all of them declared and well formed over its own numbers "
+         "and types, an answer that has a value,\n  and no handle, and that Lean's library gives "
+         "it a model;\n", ""),
         ("it is not said that a kind is not compared with its reader",
-         ", where each kind has the\n  types of the function that reads it, all of them declared "
-         "and well formed over its own numbers and\n  types, an answer that has a value, and no "
-         "handle", ""),
+         ", where each kind gives\n  the function that reads it the static arguments that it "
+         "takes and has the types that it has there,\n  all of them declared and well formed over "
+         "its own numbers and types, an answer that has a value,\n  and no handle", ""),
+        ("it is not said that a kind may give its reader other static arguments",
+         " gives\n  the function that reads it the static arguments that it takes and has", " has"),
         ("it is not said that a kind may name what nothing declares",
-         ", all of them declared and well formed over its own numbers and\n  types", ""),
+         ",\n  all of them declared and well formed over its own numbers and types", ""),
         ("it is not said that an answer of a kind may have no value",
          " an answer that has a value,", ""),
-        ("it is not said that a kind may hold a handle", ", and no handle", ""),
+        ("it is not said that a kind may hold a handle", ",\n  and no handle", ""),
         ("it is not said that a run may have no verdict",
          ";\n- that each run of the verifier ends with an acceptance or a rejection.", "."),
         ("the help does not say that a run is compared with Lean on cases alone",
@@ -656,8 +679,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "        verdict.map_err(Outcome::of_run)?;\n    }\n    file::write("),
         ("a release that names no theorem is whole", "if theorems.is_empty() {", "if false {"),
         ("an instance of a release that is not served is passed over",
-         "let instance = Instance::open(&release, theorem.instance)?;",
-         "let Ok(instance) = Instance::open(&release, theorem.instance) else {\n"
+         "let instance = Instance::open(&release, theorem.instance, LIMIT)?;",
+         "let Ok(instance) = Instance::open(&release, theorem.instance, LIMIT) else {\n"
          "            continue;\n        };"),
         ("an instance is shown where the theorems are not read",
          "let theorems = options.theorems()?;",

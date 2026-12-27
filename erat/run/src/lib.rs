@@ -14,9 +14,10 @@
 //!
 //! No natural, no string and no sequence that a run makes is above its [`Limit`]. It is for what an
 //! argument may say, which is how long naturals and strings are. It bounds neither the memory nor
-//! the time of a run, which are the program's: its code and its naturals say how many values it
-//! makes, of what types, and in how many rounds. A run that needs more memory than there is ends as
-//! the allocator has it, without a result.
+//! the time of a run, which are the program's and its units': the code and its naturals say how
+//! many values it makes, of what types, and in how many rounds, and the arguments of a unit how
+//! long its functions and the test of a value take. A run that needs more memory than there is ends
+//! as the allocator has it, without a result.
 //!
 //! The crate uses no standard library, only an allocator.
 

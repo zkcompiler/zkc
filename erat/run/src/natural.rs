@@ -32,7 +32,7 @@ impl Limit {
     }
 
     /// Refuse a natural of more bits than the limit has.
-    fn admit_bits(self, bits: u64) -> Run<()> {
+    pub(crate) fn admit_bits(self, bits: u64) -> Run<()> {
         let bytes = usize::try_from(bits.div_ceil(8)).map_err(|_| Refused::Limit)?;
         self.admit(bytes)
     }
