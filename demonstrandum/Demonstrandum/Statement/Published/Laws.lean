@@ -22,11 +22,16 @@ public import Demonstrandum.Statement.Published
   what a pin is the digest of knows what that unit declares, or two sequences of bytes collide
   (`UnitData.eq_or_collide`).
 - Which code computes the relation does not matter (`Computes.sound_eq`, `Computes.complete_eq`),
-  and code computes one relation (`Instance.Sound.of_computes`, `Instance.Complete.of_computes`).
-- What a statement takes a primitive type for says something where the claim or the witness names
-  this type, and there alone (`Instance.Sound.at_types`, `Instance.Complete.at_types`). Nothing of a
-  relation is lost by that: code computes it exactly where it computes, of the same values, a
-  relation at types that are the model's at every key (`Computes.iff_everywhere`).
+  and code computes one relation of the values of a claim and a witness (`Computes.unique`). So a
+  statement for one that it computes is a statement for every other (`Instance.Sound.of_computes`,
+  `Instance.Complete.of_computes`).
+- What a statement takes a primitive type for says something of the model where the claim or the
+  witness names this type, and there alone: with one relation of their values it holds at every
+  reading that agrees on these two (`Instance.Sound.at_types`, `Instance.Complete.at_types`). What
+  the model takes another type for, it does not say. Of a relation nothing is lost by that: at types
+  that are the model's at every key code computes it exactly where it is true of the claims and the
+  witnesses that are related (`Computes.iff_of_same`), and at any types exactly where it computes, of
+  the same values, a relation at such types (`Computes.iff_everywhere`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
   is complete at none (`Instance.not_complete_of_refuses`).
@@ -215,8 +220,67 @@ theorem Computes.complete_eq (one : Computes model.interpretation first naturals
 
 variable {others : Carriers} {other : Relates others claim witness}
 
-/-- **Code computes one relation**, at whatever types it is written: a statement of soundness for a
-relation that the code computes is one for every other that it computes. -/
+mutual
+
+/-- Two readings of the primitive types agree on a ground type where a third agrees with both. -/
+theorem AgreeOn.of_both {one two : Carriers} : ∀ {type : GroundTy}, AgreeOn types one type →
+    AgreeOn types two type → AgreeOn one two type
+  | .bool, _, _ | .nat, _, _ | .bounded _, _, _ | .bytes, _, _ => trivial
+  | .primitive _, same, same' => same.symm.trans same'
+  | .sequence _ _, same, same' => fun position => (same position).of_both (same' position)
+  | .tuple _, same, same' => AgreeOnAll.of_both same same'
+  | .variant _, same, same' => AgreeOnAll.of_both same same'
+  | .handle _ _ _, same, same' => AgreeOnAll.of_both same same'
+termination_by structural type => type
+
+/-- The same of a list of ground types. -/
+theorem AgreeOnAll.of_both {one two : Carriers} : ∀ {items : List GroundTy},
+    AgreeOnAll types one items → AgreeOnAll types two items → AgreeOnAll one two items
+  | [], _, _ => trivial
+  | _ :: _, same, same' => ⟨same.1.of_both same'.1, same.2.of_both same'.2⟩
+termination_by structural items => items
+
+end
+
+mutual
+
+/-- A reading of the primitive types agrees with itself on every ground type. -/
+theorem AgreeOn.refl (types : Carriers) : ∀ type : GroundTy, AgreeOn types types type
+  | .bool | .nat | .bounded _ | .bytes => trivial
+  | .primitive _ => rfl
+  | .sequence _ item => fun position => AgreeOn.refl types (item position)
+  | .tuple items => AgreeOnAll.refl types items
+  | .variant cases => AgreeOnAll.refl types cases
+  | .handle _ _ held => AgreeOnAll.refl types held
+termination_by structural type => type
+
+/-- The same of a list of ground types. -/
+theorem AgreeOnAll.refl (types : Carriers) : ∀ items : List GroundTy, AgreeOnAll types types items
+  | [] => trivial
+  | type :: rest => ⟨AgreeOn.refl types type, AgreeOnAll.refl types rest⟩
+termination_by structural items => items
+
+end
+
+/-- Two readings agree in both directions. -/
+theorem AgreeOn.symm {type : GroundTy} (same : AgreeOn types others type) :
+    AgreeOn others types type :=
+  same.of_both (.refl types type)
+
+/-- **Code computes one relation**: two that it computes, at whatever types each is written, are of
+the same types where the claim and the witness name one, and hold of the same claims and
+witnesses. -/
+theorem Computes.unique {I : Interpretation v} (one : Computes I first naturals relation)
+    (two : Computes I first naturals other) :
+    ∃ (stating : AgreeOn types others claim) (knowing : AgreeOn types others witness),
+      ∀ stated known, relation stated known ↔
+        other (cast stating.el_eq stated) (cast knowing.el_eq known) :=
+  ⟨one.1.symm.of_both two.1.symm, one.2.1.symm.of_both two.2.1.symm, fun stated known => by
+    rw [← one.2.2, two.iff]
+    simp only [cast_cast]⟩
+
+/-- So a statement of soundness for a relation that the code computes is one for every other that it
+computes. -/
 theorem _root_.Quod.Datum.Instance.Sound.of_computes
     (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
       some ⟨v, a⟩)
@@ -226,11 +290,10 @@ theorem _root_.Quod.Datum.Instance.Sound.of_computes
     deployed.Sound catalogue others claim witness other bound := by
   obtain ⟨runs, code, computes, bounded⟩ := sound.at_meant meant
   obtain ⟨stated, none⟩ := sound.unrelated
-  refine ⟨⟨cast (one.1.el_eq.trans two.1.el_eq.symm) stated, fun known related => ?_⟩, sound.below,
+  obtain ⟨stating, knowing, both⟩ := one.unique two
+  exact ⟨⟨cast stating.el_eq stated, fun known related => none (cast knowing.el_eq.symm known)
+      ((both _ _).mpr (by simpa only [cast_cast, cast_eq] using related))⟩, sound.below,
     v, a, runs, first, two, one.sound_eq computes deployed.verifier .bytes ▸ bounded⟩
-  have held := (one.iff _ _).mp ((two.2.2 _ known).mpr related)
-  simp only [cast_cast, cast_eq] at held
-  exact none _ held
 
 /-- **The same of completeness.** -/
 theorem _root_.Quod.Datum.Instance.Complete.of_computes
@@ -242,35 +305,24 @@ theorem _root_.Quod.Datum.Instance.Complete.of_computes
     deployed.Complete catalogue prover others claim witness other bound := by
   obtain ⟨runs, proves, code, computes, bounded⟩ := complete.at_meant meant
   obtain ⟨stated, known, related⟩ := complete.related
-  refine ⟨⟨cast (one.1.el_eq.trans two.1.el_eq.symm) stated,
-    cast (one.2.1.el_eq.trans two.2.1.el_eq.symm) known, ?_⟩, complete.below, v, a, runs, proves,
-    first, two, one.complete_eq computes deployed.verifier prover .bytes ▸ bounded⟩
-  have held := (two.iff _ _).mp ((one.2.2 stated known).mpr related)
-  simpa only [cast_cast, cast_eq] using held
+  obtain ⟨stating, knowing, both⟩ := one.unique two
+  exact ⟨⟨cast stating.el_eq stated, cast knowing.el_eq known, (both _ _).mp related⟩,
+    complete.below, v, a, runs, proves, first, two,
+    one.complete_eq computes deployed.verifier prover .bytes ▸ bounded⟩
 
-mutual
+/-- **At types that are the model's at every key** code computes a relation where it gives the value
+true of a claim and a witness that are related, and of no others. -/
+theorem Computes.iff_of_same {I : Interpretation v} (same : types = I.carrier) :
+    Computes I first naturals relation ↔ ∀ stated known,
+      inRelation I first naturals claim witness (same ▸ stated) (same ▸ known) ↔
+        relation stated known := by
+  subst same
+  exact ⟨Computes.iff, fun both => ⟨.refl _ _, .refl _ _, both⟩⟩
 
-/-- A reading of the primitive types agrees with itself on every ground type. -/
-theorem AgreeOn.refl (types : Carriers) : ∀ type : GroundTy, AgreeOn types types type
-  | .bool | .nat | .bounded _ | .bytes | .handle .. => trivial
-  | .primitive _ => rfl
-  | .sequence _ item => fun position => AgreeOn.refl types (item position)
-  | .tuple items => AgreeOnAll.refl types items
-  | .variant cases => AgreeOnAll.refl types cases
-termination_by structural type => type
-
-/-- The same of a list of ground types. -/
-theorem AgreeOnAll.refl (types : Carriers) : ∀ items : List GroundTy, AgreeOnAll types types items
-  | [] => trivial
-  | type :: rest => ⟨AgreeOn.refl types type, AgreeOnAll.refl types rest⟩
-termination_by structural items => items
-
-end
-
-/-- **Nothing of a relation is lost by asking of the types that the claim and the witness name
-alone.** Code computes a relation exactly where, at some reading of the primitive types that agrees
-with that of the relation on the claim and on the witness and is the model's at every key, it gives
-the value true of a claim and a witness where the relation holds of the same two. -/
+/-- **Of a relation nothing is lost by asking of the types that the claim and the witness name
+alone.** Code computes one exactly where, at some reading of the primitive types that agrees with
+that of the relation on the claim and on the witness and is the model's at every key, it gives the
+value true of a claim and a witness where the relation holds of the same two. -/
 theorem Computes.iff_everywhere {I : Interpretation v} :
     Computes I first naturals relation ↔
       ∃ (whole : Carriers) (stating : AgreeOn types whole claim)
@@ -283,34 +335,6 @@ theorem Computes.iff_everywhere {I : Interpretation v} :
     exact ⟨stating, knowing, fun stated known => by
       simpa only [cast_cast, cast_eq] using both (cast stating.el_eq stated)
         (cast knowing.el_eq known)⟩
-
-/-- So it computes a relation at types that are the model's at every key where it gives the value
-true of a claim and a witness that are related, and of no others. -/
-theorem Computes.of_everywhere {I : Interpretation v} (same : types = I.carrier)
-    (both : ∀ stated known, inRelation I first naturals claim witness (same ▸ stated)
-      (same ▸ known) ↔ relation stated known) : Computes I first naturals relation :=
-  Computes.iff_everywhere.mpr ⟨types, .refl _ _, .refl _ _, same, both⟩
-
-mutual
-
-/-- Two readings of the primitive types agree on a ground type where a third agrees with both. -/
-theorem AgreeOn.of_both {one two : Carriers} : ∀ {type : GroundTy}, AgreeOn types one type →
-    AgreeOn types two type → AgreeOn one two type
-  | .bool, _, _ | .nat, _, _ | .bounded _, _, _ | .bytes, _, _ | .handle .., _, _ => trivial
-  | .primitive _, same, same' => same.symm.trans same'
-  | .sequence _ _, same, same' => fun position => (same position).of_both (same' position)
-  | .tuple _, same, same' => AgreeOnAll.of_both same same'
-  | .variant _, same, same' => AgreeOnAll.of_both same same'
-termination_by structural type => type
-
-/-- The same of a list of ground types. -/
-theorem AgreeOnAll.of_both {one two : Carriers} : ∀ {items : List GroundTy},
-    AgreeOnAll types one items → AgreeOnAll types two items → AgreeOnAll one two items
-  | [], _, _ => trivial
-  | _ :: _, same, same' => ⟨same.1.of_both same'.1, same.2.of_both same'.2⟩
-termination_by structural items => items
-
-end
 
 /-- Code that computes a relation computes it at every other reading of the primitive types that
 agrees on the claim and on the witness. -/

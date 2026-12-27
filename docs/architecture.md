@@ -102,8 +102,10 @@ instance at one catalogue holds at every other that has the same units under the
 ([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
 so whoever reads a statement of an instance may read it at these units alone. And of the primitive
 types of a deployment a statement says what those stand for that its claim or its witness names. Of
-any other, such as the digest that a commitment says, it says nothing, and what it gives this type
-makes no difference (`Instance.Sound.at_types`, `Instance.Complete.at_types`).
+any other, such as the digest that a commitment says, it says nothing: for one relation of the
+values of the two it holds whatever it gives this type (`Instance.Sound.at_types`,
+`Instance.Complete.at_types`), and a relation that speaks of the type by itself speaks of what the
+statement gives it.
 
 No unit of [the library's catalogue](../library/QuodLibrary/Catalogue.lean) declares a kind of
 oracle message (`kinds_of_declares`). A deployment commits to the kinds that its units declare and to
