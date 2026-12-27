@@ -125,8 +125,12 @@ private meta structure Statement where
   /-- The digest of the statement with those declarations. -/
   whole : Digest
 
+/-- The declarations of the libraries that a statement is stated over. -/
+private meta def statedOver (info : ConstantInfo) : MetaM (Array Declared) :=
+  under m!"{privateToUserName info.name}" libraries packages info.type.getUsedConstants
+
 private meta def statement (info : ConstantInfo) : MetaM Statement := do
-  let over ← under m!"{privateToUserName info.name}" libraries packages info.type.getUsedConstants
+  let over ← statedOver info
   let digest (over : List Declared) : MetaM Digest :=
     match digestOver info.levelParams info.type over with
     | .ok digest => return digest
@@ -173,7 +177,7 @@ elab "#stated_over " stated:ident : command => do
   let environment ← getEnv
   let name ← liftCoreM <| resolveGlobalConstNoOverload stated
   let mut roots : Array Name := #[]
-  for declaration in (← liftTermElabM <| do statement (← getConstInfo name)).over do
+  for declaration in ← liftTermElabM (do statedOver (← getConstInfo name)) do
     let module := match environment.getModuleIdxFor? declaration.name with
       | some index => environment.header.moduleNames[index.toNat]!
       | none => environment.mainModule
@@ -187,26 +191,25 @@ over, in the order of the names. What is given has to be there, so a declaration
 takes another name leaves the command with an error, and not with nothing to look for. -/
 elab "#stated_without " given:ident+ " in " stated:ident+ : command => do
   let environment ← getEnv
-  let bare (name : Name) := (privateToUserName? name).getD name
   let mut names : Array Name := #[]
   let mut modules : Array Name := #[]
   for one in given.map (·.getId) do
     let declared := (← liftCoreM <| resolveGlobalName one).filter (·.2.isEmpty)
     let isModule := environment.header.moduleNames.contains one
     if declared.isEmpty && !isModule then throwError "no declaration and no module {one}"
-    names := names ++ declared.map (bare ·.1)
+    names := names ++ declared.map (privateToUserName ·.1)
     if isModule then modules := modules.push one
   let mut wrong : Array MessageData := #[]
   for one in stated do
     let name ← liftCoreM <| resolveGlobalConstNoOverload one
     let mut found : Array Name := #[]
-    for declaration in (← liftTermElabM <| do statement (← getConstInfo name)).over do
-      let under := bare declaration.name
+    for declaration in ← liftTermElabM (do statedOver (← getConstInfo name)) do
+      let shown := privateToUserName declaration.name
       let ofModule := (environment.getModuleIdxFor? declaration.name).any fun index =>
         modules.contains environment.header.moduleNames[index.toNat]!
-      if ofModule || names.any (·.isPrefixOf under) then found := found.push under
+      if ofModule || names.any (·.isPrefixOf shown) then found := found.push shown
     unless found.isEmpty do
-      wrong := wrong.push m!"{bare name} is stated over {found.qsort Name.lt}"
+      wrong := wrong.push m!"{privateToUserName name} is stated over {found.qsort Name.lt}"
   unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
 
 /-- `#variants_apart stated … end … end` takes two variants of a module, each given by what it

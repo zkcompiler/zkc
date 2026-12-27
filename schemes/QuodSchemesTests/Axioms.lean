@@ -299,7 +299,7 @@ is under these statements still. -/
   QuodSchemes.EqualRatioLine.Published.complete_p25519
 
 -- The control: that a scheme has an instance is stated over them.
-/-- error: Demonstrandum.CheckedScheme.of_deployed is stated over [Demonstrandum.Catalogue.prover, -/
+/-- error: Demonstrandum.CheckedScheme.of_deployed is stated over [Demonstrandum.Provers, -/
 #guard_msgs (substring := true) in
 #stated_without Demonstrandum.Statement.Catalogue.Prover in Demonstrandum.CheckedScheme.of_deployed
 
