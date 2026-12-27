@@ -70,7 +70,7 @@ def meaning : Assembly vocabulary :=
 /-- **The catalogue gives a meaning over the scheme's vocabulary.** -/
 theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, meaning⟩ :=
   Catalogue.assembly_of_together (placed := units) rfl together (services := assembly.services) rfl
-    (PlacedUnit.sampling_eq together (fun _ => rfl) assembly.sampling) (by decide +kernel)
+    (PlacedUnit.sampling_eq together plain assembly.sampling) (by decide +kernel)
 
 /-- **Its model is the one that the scheme is stated at.** -/
 theorem model_eq : meaning.model = assembly.model := rfl

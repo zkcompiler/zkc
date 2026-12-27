@@ -124,7 +124,7 @@ def record : UnitRecord where
     match arguments with
     | [width] => if width = 0 then none else some (declarations use width)
     | _ => none
-  meaning := 0xee5814617176744570ffe1575aa39756c13c61d205bcdf0d9a2a4186b530ade3
+  meaning := 0x53efaad87f15087195e0673d6e5b8cdef76290b5fcc4d3b4d8db67b9059d4b5e
 
 end
 

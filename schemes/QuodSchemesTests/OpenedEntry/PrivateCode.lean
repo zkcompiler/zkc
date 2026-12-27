@@ -74,13 +74,14 @@ theorem natural : counting.admitted vocabulary assembly.deployments = true ∧
 /-- The kind of the opened entry under another key. Nothing of the scheme mentions it. -/
 def otherKind : KindDecl := { entries with key := key% "entries.other" }
 
-/-- The vocabulary of the opened entry with that kind and the hashes of a tree under its key. -/
+/-- The vocabulary of the opened entry with that kind and what a tree declares under its key. -/
 def withOther : Vocabulary :=
   let vocabulary := vocabulary
+  let tree := QuodLibrary.HashTree.vocabulary otherKind.key digest
   { vocabulary with
-    operations := vocabulary.operations ++
-      [QuodLibrary.HashTree.leafHash otherKind.key digest,
-        QuodLibrary.HashTree.nodeHash otherKind.key digest]
+    types := vocabulary.types ++ tree.types
+    functions := vocabulary.functions ++ tree.functions
+    operations := vocabulary.operations ++ tree.operations
     kinds := vocabulary.kinds ++ [otherKind] }
 
 /-- The opened entry whose protocol declares the kind, deployed with other providers too. -/

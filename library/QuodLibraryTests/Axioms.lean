@@ -33,6 +33,12 @@ import QuodLibrary.Commitment.Served
 import QuodLibrary.Commitment.Sides
 import QuodLibrary.Commitment.Tagged
 import QuodLibrary.Commitment.Together
+import QuodLibrary.Digest.Datum
+import QuodLibrary.Digest.Format
+import QuodLibrary.Digest.Law
+import QuodLibrary.Digest.Spec
+import QuodLibrary.Digest.Supplied
+import QuodLibrary.Digest.Unit
 import QuodLibrary.Flat.Asked
 import QuodLibrary.Flat.Datum
 import QuodLibrary.Flat.Law
@@ -99,9 +105,10 @@ kinds' keys are apart (`HashTree.Serves.side`, `HashTree.Serves.tests`,
 width (`HashTree.TreeAnswers.ofPort`), the same laws of the flat hash (`Flat.Serves.side`,
 `Flat.Serves.tests`, `Flat.Serves.honest`, `Flat.Serves.runs`, `Flat.Answers.ofPort`), the sides
 of the labels together and along a map of labels (`Commitment.Side.cons`, `Commitment.Side.along`,
-`Commitment.Side.Honest.opens`, `Commitment.Side.Honest.Runs.commits`), and the goals of a scheme
-deployed over the line
-(`goal_of_line`, `complete_of_line`). -/
+`Commitment.Side.Honest.opens`, `Commitment.Side.Honest.Runs.commits`), that a digest which is
+said reads back and is given by its bytes alone (`Digest.read_write`, `Digest.write_of_read`) and is
+packed and unpacked by the functions of a valid library (`Digest.packs_of_valid`), and the goals of
+a scheme deployed over the line (`goal_of_line`, `complete_of_line`). -/
 
 /-- info: [] -/
 #guard_msgs in

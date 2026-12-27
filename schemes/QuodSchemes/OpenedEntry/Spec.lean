@@ -157,6 +157,7 @@ def library : Library vocabulary where
     QuodLibrary.HashTree.entry _ entries.key digest rfl]
   equal := SuppliedType.equals types
   formats := SuppliedType.formats types
+  ranks := SuppliedType.ranks types
   readers := by exact ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
 

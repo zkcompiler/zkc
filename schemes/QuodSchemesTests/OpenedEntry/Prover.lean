@@ -13,10 +13,10 @@ the one before it, so the bytes of a digest differ from place to place.
 
 The prover in hand (`QuodSchemes.OpenedEntry.proverCode`), at a true claim and a vector, gives a
 proof that the verifier in hand accepts: the frame of the root's digest, then the frame of the one
-occurrence, which is the answer and the digests of its path with no position. The verifier refuses,
-at the same functions, a proof that writes the position too, one with another sibling, one with
-another answer, one with no occurrence, one with bytes left, and the proof of the true claim at the
-false claim. -/
+occurrence, which is the answer and the digests of its path with no position. Each digest is written
+as its 32 bytes. The verifier refuses, at the same functions, a proof that writes the position too,
+one with another sibling, one with another answer, one with no occurrence, one with bytes left, and
+the proof of the true claim at the false claim. -/
 
 namespace QuodSchemesTests.OpenedEntry.Prover
 
@@ -69,10 +69,8 @@ before it, modulo 256. -/
 def rising (first step : Nat) : List Nat :=
   (List.range digest).map fun place => (first + step * place) % 256
 
-/-- What a proof writes for the bytes of a digest: each as a natural, so one of 128 or more in two
-bytes. -/
-def written (bytes : List Nat) : List UInt8 :=
-  bytes.flatMap fun byte => if byte < 128 then [byte.toUInt8] else [byte.toUInt8, 1]
+/-- What a proof writes for a digest: its bytes. -/
+def written (bytes : List Nat) : List UInt8 := bytes.map Nat.toUInt8
 
 /-- A proof: the root's digest after its length, and after its length the occurrence, which is what
 is written before the digests of the path, and these. -/
@@ -86,10 +84,10 @@ def framed (root : List Nat) (answered : List UInt8) (path : List (List Nat)) : 
 answer 0 and the two digests of its path, of a leaf and of a node. -/
 def zerosProof : List UInt8 := framed (rising 51 16) [0] [rising 1 1, rising 11 4]
 
--- The prover gives it, and the verifier accepts it. It is of 117 bytes: 48 of the root's digest, 32
--- and 34 of the digests of the path, the answer and the two lengths.
+-- The prover gives it, and the verifier accepts it. It is of 99 bytes: 32 of each of the three
+-- digests, the answer and the two lengths.
 example : proofOn proverCode 0 true [0, 0, 0, 0] = some zerosProof ∧
-    zerosProof.length = 117 := by decide +kernel
+    zerosProof.length = 99 := by decide +kernel
 example : verdictOn verifierCode 0 true zerosProof = some true := by decide +kernel
 
 -- The prover hashes four leaves, one empty leaf and three nodes, and the verifier one leaf and two
@@ -108,7 +106,7 @@ example : [framed (rising 51 16) [1, 0] [rising 1 1, rising 11 4],
     framed (rising 51 16) [0] [rising 1 1, (rising 11 4).set 0 12],
     framed (rising 51 16) [0] [rising 1 1, (rising 11 4).set 31 136],
     framed (rising 51 16) [5] [rising 1 1, rising 11 4],
-    48 :: written (rising 51 16), zerosProof ++ [0], []].map (verdictOn verifierCode 0 true) =
+    32 :: written (rising 51 16), zerosProof ++ [0], []].map (verdictOn verifierCode 0 true) =
       List.replicate 7 (some false) := by decide +kernel
 
 -- The proof above at the false claim, where the answer zero is accepted only as the natural drawn.
