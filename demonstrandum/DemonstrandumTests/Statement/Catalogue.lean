@@ -19,7 +19,8 @@ Its controls are here: at the terms and at what a declaration says (`digestOver`
 of declarations (`#stated_apart`), and at a statement in the same words over another declaration
 (`#variants_apart`). `#language_recorded` reports the same digest of what is under a declaration in
 the language and the semantics. `#shares_only` refuses a statement that shares more of the same
-declarations with what makes something than a list says.
+declarations with what makes something than a list says. `#places_of_code` reports the places of the
+types that a statement is stated over at which a program can stand.
 -/
 
 namespace DemonstrandumTests.Statement.Catalogue
@@ -400,6 +401,53 @@ error: what is shared under DemonstrandumTests.Statement.Catalogue.Pair.sum is u
 -/
 #guard_msgs (whitespace := lax) in
 #shares_only Pair.twice Pair.sum with six in summed doubled
+
+/-! `#places_of_code` reports the fields that are code or give it, of the types that a statement is
+stated over. -/
+
+/-- Fields that are code or give it (`held`, `gives` and `listed`), and three that do not: a number,
+what takes code and gives a number, and a proof about code. -/
+structure Placed where
+  number : Nat
+  held : Resolved
+  gives : Nat → Option Def
+  takes : Def → Nat
+  listed : List (Nat × Package)
+  proved : gives 0 = gives 1
+
+/-- A type with two constructors, one of them with code over variables. -/
+inductive Written where
+  | nothing
+  | something (code : Binders.Code Nat)
+
+/-- A type that has no place of code but in a structure that is under it. -/
+structure Around where
+  inner : Placed
+
+theorem around (one : Around) : one = one := rfl
+theorem written (one : Written) : one = one := rfl
+
+/--
+info: [DemonstrandumTests.Statement.Catalogue.Placed.gives,
+ DemonstrandumTests.Statement.Catalogue.Placed.held,
+ DemonstrandumTests.Statement.Catalogue.Placed.listed]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code around
+
+-- Of two statements it reports the places of both, and of one over no code none.
+/--
+info: [DemonstrandumTests.Statement.Catalogue.Placed.gives,
+ DemonstrandumTests.Statement.Catalogue.Placed.held,
+ DemonstrandumTests.Statement.Catalogue.Placed.listed,
+ DemonstrandumTests.Statement.Catalogue.Written.something.code]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code written around
+
+/-- info: [] -/
+#guard_msgs in
+#places_of_code summed
 
 /-! Two variants of a module, in which one declaration under a statement is another and the
 statement has the same words. First two orders of the universe parameters: every type of the first

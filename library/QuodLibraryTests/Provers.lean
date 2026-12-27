@@ -110,6 +110,13 @@ example (use : UnitUse) : agrees provers use = true := beq_iff_eq.mpr (proves_if
 
 example : [[], [second]].map (agrees · (use 1)) = [false, false] := by decide +kernel
 
+/-- A use of the second version of the transport. -/
+def later : UnitUse := { use 1 with unit := second.record.name }
+
+-- There the list of that version makes provers, and the catalogue no verifier.
+example : (Provers.place [second] 1 later).isSome = true ∧ agrees [second] later = false := by
+  decide +kernel
+
 -- Both take the use at one byte and at two, and neither at none.
 example : [1, 2, 0].map (fun width => (provers.place 1 (use width)).isSome) =
     [true, true, false] := by decide +kernel
