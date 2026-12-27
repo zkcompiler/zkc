@@ -434,19 +434,30 @@ theorem stopping_refused (types : Carriers) (witness : GroundTy)
 
 /-! ## Primitive types, relations and bounds -/
 
-/-- To the library's catalogue a primitive type is the type of one value, so nothing is published of
-the scheme where the types of a statement give a key another type. -/
-theorem unmatched {types : Carriers} (key : Key) (other : types key ≠ Unit)
-    (claim witness : GroundTy) (relation : Relates types claim witness) (bound : Budget → ENNReal) :
-    ¬ (deployed 2 255).Sound QuodLibrary.catalogue types claim witness relation bound := by
+-- Neither the claim nor the witness names a primitive type, so the statements are the same at every
+-- reading of these types.
+example (others : Carriers) : (deployed 2 255).Sound QuodLibrary.catalogue others .bool
+    (.bounded 256) (fun claim _ => claim = true)
+    fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
+  (sound 2 (top := 255) (by decide) (by decide)).at_types trivial trivial
+example (others : Carriers) : (deployed 2 255).Complete QuodLibrary.catalogue proverCode others
+    .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
+  (complete 2 (top := 255) (by decide)).at_types trivial trivial
+
+/-- To the library's catalogue a primitive type is the type of one value here. So nothing is
+published of the instance where a witness is of a primitive type and the statement takes this type
+for another. -/
+theorem unmatched {types : Carriers} (key : Key) (other : types key ≠ Unit) (claim : GroundTy)
+    (relation : Relates types claim (.primitive key)) (bound : Budget → ENNReal) :
+    ¬ (deployed 2 255).Sound QuodLibrary.catalogue types claim (.primitive key) relation bound := by
   intro holds
-  obtain ⟨-, _, ⟨same, -⟩, -⟩ := holds.at_meant meant
-  exact other (congrFun same key)
+  obtain ⟨-, _, ⟨-, same, -⟩, -⟩ := holds.at_meant meant
+  exact other same
 
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue
-    (fun _ => Bool) .bool (.bounded 256) (fun claim _ => claim = true) bound :=
+    (fun _ => Bool) .bool (.primitive key% "field") (fun claim _ => claim = true) bound :=
   unmatched key% "field" (fun same : Bool = Unit => Bool.false_ne_true
-    ((same ▸ (inferInstance : Subsingleton Unit) : Subsingleton Bool).elim false true)) _ _ _ _
+    ((same ▸ (inferInstance : Subsingleton Unit) : Subsingleton Bool).elim false true)) _ _ _
 
 -- Where every claim has a witness no claim is false, and where none has one no claim is proved.
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue plainCarriers
@@ -543,8 +554,8 @@ example (relation : Relates plainCarriers .bool (.bounded 256)) :
     Apart (deployed 1 255) relation := fun tied => absurd tied.naturals (by decide)
 -- The relation in which every claim has a witness.
 example : Apart (deployed 2 255) fun _ _ => True := fun tied =>
-  have same := (tied.computes.2 false (0 : Fin 256)).symm.trans
-    ((computes 2 255).2 false (0 : Fin 256))
+  have same := (tied.computes.2.2 false (0 : Fin 256)).symm.trans
+    ((computes 2 255).2.2 false (0 : Fin 256))
   Bool.false_ne_true (same.mp trivial)
 
 /-! ## A prover that says nothing -/

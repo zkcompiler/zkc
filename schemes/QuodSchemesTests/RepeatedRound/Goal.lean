@@ -109,8 +109,9 @@ def always : Resolved :=
 /-- It computes that relation. -/
 theorem always_computes : Computes deployedAssembly.model.interpretation always [2, 255]
     (types := plainCarriers) (claim := .bool) (witness := .bounded 256) fun _ _ => True :=
-  ⟨rfl, fun stated known => iff_of_true (show meaning deployedAssembly.model.interpretation always
-    [2, 255] [encode _ .bool stated, encode _ (.bounded 256) known] = pure (.bool true)
+  ⟨trivial, trivial, fun stated known => iff_of_true (show meaning
+    deployedAssembly.model.interpretation always [2, 255]
+      [encode _ .bool stated, encode _ (.bounded 256) known] = pure (.bool true)
     by kernel_rfl) trivial⟩
 
 /-- **With a relation that every claim has a witness in, the goal of soundness is not
