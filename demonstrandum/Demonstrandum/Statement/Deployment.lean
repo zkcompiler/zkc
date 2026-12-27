@@ -6,36 +6,29 @@ public import Quod.Description.Role
 public import Quod.Datum.Ground
 
 /-!
-# A deployment as data, and the readers that read it
+# What a deployment makes of the programs of a scheme
 
-**A deployment is data** (`Deployment`), keyed by what the description declares: where the
-coins of a block of the claim's hearer come from (`BlockSource`: none, the proof being the
-transcript given whole; the line, at a purpose and a profile; or a channel, over which the
-verifier hears the prover as it speaks), and for each kind of oracle message that the stages
-declare, the provider chosen for it (`ProviderChoice`). The author of a scheme writes this data
-and nothing else of its deployment.
+A scheme says its stages, its relation and its goals, and lists no verifier and no prover. A
+deployment makes the two of the programs that projection gives of the stage of the claim: the
+program that hears and draws, the decision, and the program of the roles that speak.
 
-**A reader of deployments reads the data** (`DeploymentReader`): which deployments it reads,
-and of one that it reads, the wrapper of the two programs of the claim's stage as one verifier,
-the sender of the speaking group as one prover, and the coin types that its decoder draws. The
-programs of a stage declare what they mention, so a reader is given the vocabulary of the scheme,
-and finds in it the kinds of oracle message and what its own units declare. A
-registry of deployments (`Deployments`) is readers, of which the first that reads a deployment
-reads it; a deployment that no reader reads has no verifier, no prover and no coin.
+**A deployment, as the statement of a goal reads one** (`Deployment`), is what it makes of these
+programs (`Programs`), and beside the two functions what the admission of a scheme asks: the most
+coins of one block, the types of coins that can be drawn, the kinds of oracle message that are
+committed to, and whether the two programs run together over a channel. Admission takes these at the
+deployment's word. The game of a goal takes none of them for granted: it runs the programs that the
+deployment makes. A deployment is an argument of the generated programs, of admission and of the
+statement of a goal, so whoever reads a statement sees which one it is made at.
 
-The statement layer has two readers, named for what they read: the reader of the transcript
-(`DeploymentReader.transcript`), whose verifier runs the decision on the transcript given whole,
-before a setup and after one, and the reader of the channel (`DeploymentReader.channel`), whose
-verifier runs the hearer and then the decision. Their registry alone is
-`Deployments.transcriptAndChannel`. Units supply more: the record of a unit holds the readers
-that it supplies (`Demonstrandum.UnitSpec`), as the line's unit supplies the reader of the line,
-whose wrapper and sender start the line from the deployment's purpose. The registry of an
-assembly is the statement layer's readers first and then those of its units
-(`Deployments.ofReaders`), so a reader that a unit supplies does not change what the statement
-layer's read (`Deployments.reader?_ofReaders`). A reader says which kinds of oracle message it
-serves (`DeploymentReader.serves`), and the registry reads a deployment into a verifier only
-where its reader serves each kind that the deployment gives a provider (`Deployments.verifier`);
-a reader that reads no provider serves no kind. -/
+**Where one comes from.** An author chooses a deployment as data, by the names of units
+(`Quod.Datum.DeploymentChoices`), and a catalogue that has the units gives what it makes
+(`Demonstrandum.Catalogue.deployment`). Two deployments use no unit and are written here:
+
+- `Deployment.transcript`: the proof is the transcript of the stage, given whole. The verifier runs
+  the decision on it, before a setup and after one, and no coin is drawn.
+- `Deployment.channel`: the verifier hears the prover as it speaks, draws its coins as it hears, and
+  then decides. No proof is given.
+-/
 
 namespace Demonstrandum
 
@@ -43,61 +36,51 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- The profile of a line, chosen by the deployer: the format of its frames, the bytes of a
-slot, and the slots of the seed of a block. -/
-structure LineProfile where
-  /-- The profile of the format in which a frame is written. -/
-  format : Nat
-  /-- The bytes of a slot of a seed. -/
-  width : Nat
-  /-- The slots of a seed: the most coins of one block. -/
-  capacity : Nat
-  deriving DecidableEq
+/-- **The programs of a stage that a verifier is made of**: the number of their naturals, the types
+of the claim, of the transcript and of the output over these, the program that hears and draws, and
+the decision. -/
+structure Programs where
+  naturals : Nat
+  claim : Ty
+  transcript : Ty
+  output : Ty
+  hearer : Resolved
+  decision : Resolved
 
-/-- Where the coins of a block of the claim's hearer come from, and with it how a proof is
-carried. -/
-inductive BlockSource where
-  /-- No coin: the proof is the transcript of the claim's stage, given whole. -/
-  | transcript
-  /-- The line: a proof is chunks, and the coins of a block are drawn from the slots of the
-  answer of a hash at the line of what was heard, at a purpose and a profile. -/
-  | line (purpose : List UInt8) (profile : LineProfile)
-  /-- A channel: the verifier hears what the prover says as the prover says it, and draws its
-  coins as it hears, uniform coins of every type from the model's world; no proof is given. -/
-  | channel
-  deriving DecidableEq
+/-- The hearer and the decision of a stage as such programs, at the naturals and the types of the
+stage's signature. -/
+def Programs.ofStage (signature : DescriptionSignature) (hearer decision : Resolved) :
+    Programs where
+  naturals := signature.naturals
+  claim := signature.claim
+  transcript := signature.transcript
+  output := signature.output
+  hearer := hearer
+  decision := decision
 
-/-- The most coins of one block that a source of coins can give: none with the transcript, the
-slots of a seed on the line, and no bound from a channel. -/
-def BlockSource.capacity : BlockSource → Option Nat
-  | .transcript => some 0
-  | .line _ profile => some profile.capacity
-  | .channel => none
-
-/-- The provider chosen for a kind of oracle message: the provider's key and the operation of
-the hash that its check asks. No type of an item is chosen: the type of an item at a label of
-the kind is the label's own. -/
-structure ProviderChoice where
-  kind : Key
-  provider : Key
-  hash : Key
-  deriving DecidableEq
-
-/-- **A deployment as data**: the source of the coins of a block, and the provider of each
-kind of oracle message that the stages declare. -/
+/-- **A deployment, as the statement of a goal reads one**: what it makes of the programs of a
+stage, and what the admission of a scheme asks of it. -/
 structure Deployment where
-  coins : BlockSource
-  providers : List ProviderChoice := []
-  deriving DecidableEq
+  /-- The verifier, at the types of the public output of a setup (none without a setup), of the
+  programs of the claim's stage; none where the deployment makes none of these. It takes a tag as
+  bytes, the context, the claim and a proof, in that order; over a channel, no proof. -/
+  verifier : (context : List Ty) → Programs → Option Resolved
+  /-- The prover, at the same types and the signature of the stage, of the decision and of the
+  program of the roles that speak; none where the deployment makes none of these. A prover may run
+  the decision, to learn what it asks. It takes a tag as bytes, the context, the claim and a
+  witness, and gives a proof. -/
+  prover : (context : List Ty) → DescriptionSignature → (decision speaker : Resolved) →
+    Option Resolved
+  /-- The most coins of one block; none where nothing bounds them. -/
+  capacity : Option Nat
+  /-- Whether a coin of a type can be drawn. -/
+  decodes : GroundTy → Bool
+  /-- The kinds of oracle message that are committed to, by their keys. -/
+  kinds : List Key := []
+  /-- Whether the two programs run together over a channel, so that no proof is given. -/
+  overChannel : Bool := false
 
 namespace Deployment
-
-/-- The deployment with no coin and no provider: the proof is the transcript, given whole. -/
-def direct : Deployment := { coins := .transcript }
-
-/-- The deployment over a channel with no provider: the verifier hears the prover as it
-speaks. -/
-def channel : Deployment := { coins := .channel }
 
 /-- The vocabulary of code in hand. -/
 def codeVocabulary : Resolved → Vocabulary
@@ -207,178 +190,46 @@ def channelVerifier (hearer decision : Resolved) : Resolved :=
       .call decided.result 1 ((List.range decided.naturals).map .parameter) [1, 0]] 0 }
     0 [] [] [(hearer, []), (decision, [])] []
 
-end Deployment
-
-/-- **The programs of a stage that a verifier is made of**: the number of their naturals, the types
-of the claim, of the transcript and of the output over these, the program that hears and draws, and
-the decision. -/
-structure Programs where
-  naturals : Nat
-  claim : Ty
-  transcript : Ty
-  output : Ty
-  hearer : Resolved
-  decision : Resolved
-
-/-- The hearer and the decision of a stage as such programs, at the naturals and the types of the
-stage's signature. -/
-def Programs.ofStage (signature : DescriptionSignature) (hearer decision : Resolved) :
-    Programs where
-  naturals := signature.naturals
-  claim := signature.claim
-  transcript := signature.transcript
-  output := signature.output
-  hearer := hearer
-  decision := decision
-
-/-- **A reader of deployments**: which deployments it reads, and of one that it reads, what it
-reads it into. -/
-structure DeploymentReader where
-  /-- Whether the reader reads a deployment. -/
-  reads : Deployment → Bool
-  /-- The verifier: the wrapper over the hearer and the decision of the claim's stage, at the
-  vocabulary of the scheme, the types of the setup's public output (none without a setup) and the
-  stage's signature; none where the reader refuses them. The verifier takes a tag as bytes, the
-  context, the claim and a proof, in that order; over a channel, no proof. -/
-  verifier : Vocabulary → Deployment → (context : List Ty) → DescriptionSignature →
-    (hearer decision : Resolved) → Option Resolved
-  /-- The prover: the speaking group's program under the sender, at the vocabulary of the scheme,
-  the types of the setup's public output and the stage's signature, given also the decision of the
-  claim's stage, which a sender may run (a provider's sender runs it to learn what it asks); none
-  where the reader has no sender for it. The prover takes a tag as bytes, the context, the claim
-  and a witness, and gives a proof. -/
-  prover : Vocabulary → Deployment → (context : List Ty) → DescriptionSignature →
-    (decision speaker : Resolved) → Option Resolved
-  /-- Whether the reader's decoder draws a coin of a type from what the deployment has, given
-  the number of values of each primitive type that the interpretation ranks. -/
-  decodes : Deployment → (Key → Option Nat) → GroundTy → Bool
-  /-- Whether the reader serves a kind of oracle message, as a vocabulary declares it, that a
-  deployment that it reads gives a provider: every label of the kind that the vocabulary admits
-  is one that the provider serves. A reader that reads no provider serves no kind. -/
-  serves : Deployment → KindDecl → Bool := fun _ _ => false
-
-namespace DeploymentReader
-
-/-- **The reader of the transcript**: it reads the deployment with no coin and no provider. Its
-verifier runs the decision on the transcript, and does not run the hearer, which it admits only
-where the hearer draws no coin (every value of the transcript is then said by the prover, so a
-transcript is what a hearer could hear). Its prover is the speaking role's program, whose sends
-the model's world records. After a setup, the verifier and the prover take the setup's public
-output before the statement and give the stage the pair of the two as its claim, so the
-stage's code reads the output. It decodes no coin. -/
-def transcript : DeploymentReader where
-  reads := (· == Deployment.direct)
-  verifier := fun _ _ context signature hearer decision =>
-    if hearer.signature.interface.keys.contains Core.coin.key then none
+/-- **The deployment whose proof is the transcript**, given whole. Its verifier runs the decision on
+the transcript, and does not run the hearer, which it admits only where the hearer draws no coin
+(every value of the transcript is then said by the prover, so a transcript is what a hearer could
+hear). Its prover is the speaking role's program, whose sends the model's world records. After a
+setup, the verifier and the prover take the setup's public output before the statement and give the
+stage the pair of the two as its claim, so the stage's code reads the output. No coin is drawn, and
+nothing is committed to. -/
+def transcript : Deployment where
+  verifier context programs :=
+    if programs.hearer.signature.interface.keys.contains Core.coin.key then none
     else match context with
-      | [] => some (Deployment.directVerifier decision)
-      | [output] => (Deployment.statementAfter output signature.claim).map fun statement =>
-        Deployment.directVerifierAfter output statement decision
+      | [] => some (directVerifier programs.decision)
+      | [output] => (statementAfter output programs.claim).map fun statement =>
+        directVerifierAfter output statement programs.decision
       | _ => none
-  prover := fun _ _ context signature _ speaker =>
+  prover context signature _ speaker :=
     match context with
-    | [] => Deployment.directProver signature speaker
-    | [output] => (Deployment.statementAfter output signature.claim).bind fun statement =>
-      Deployment.directProverAfter output statement signature speaker
+    | [] => directProver signature speaker
+    | [output] => (statementAfter output signature.claim).bind fun statement =>
+      directProverAfter output statement signature speaker
     | _ => none
-  decodes := fun _ _ _ => false
+  capacity := some 0
+  decodes _ := false
 
-/-- **The reader of the channel**: it reads the deployment over a channel with no provider. Its
-verifier takes no proof: of a tag and the claim, it runs the hearer of the claim's stage, which
-hears, draws and gives the transcript, and then the decision of the claim and that transcript,
-which runs the told checks. Its prover is the speaking group's program, as the transcript's
-reader's. It decodes every coin type, since the channel gives uniform coins of every type. A
-scheme with a setup has no verifier over a channel here. -/
-def channel : DeploymentReader where
-  reads := (· == Deployment.channel)
-  verifier := fun _ _ context _ hearer decision =>
-    if context.isEmpty then some (Deployment.channelVerifier hearer decision) else none
-  prover := fun _ _ context signature _ speaker =>
-    if context.isEmpty then Deployment.directProver signature speaker else none
-  decodes := fun _ _ _ => true
+/-- **The deployment over a channel.** Its verifier takes no proof: of a tag and the claim, it runs
+the hearer of the claim's stage, which hears, draws and gives the transcript, and then the decision
+of the claim and that transcript, which runs the told checks. Its prover is the speaking group's
+program, as with the transcript. Every type of coin is drawn, however many to a block, since the
+channel gives uniform coins of every type. Nothing is committed to, and a scheme with a setup has no
+verifier over a channel here. -/
+def channel : Deployment where
+  verifier context programs :=
+    if context.isEmpty then some (channelVerifier programs.hearer programs.decision) else none
+  prover context signature _ speaker :=
+    if context.isEmpty then directProver signature speaker else none
+  capacity := none
+  decodes _ := true
+  overChannel := true
 
-/-- The reader of the transcript reads the deployment with no coin and no provider, and no
-other. -/
-theorem transcript_reads (deployment : Deployment) :
-    transcript.reads deployment = true ↔ deployment = Deployment.direct := by
-  simp [transcript]
-
-/-- The reader of the channel reads the deployment over a channel with no provider, and no
-other. -/
-theorem channel_reads (deployment : Deployment) :
-    channel.reads deployment = true ↔ deployment = Deployment.channel := by
-  simp [channel]
-
-end DeploymentReader
-
-/-- **A registry of deployments**: readers, of which the first that reads a deployment reads
-it. -/
-structure Deployments where
-  readers : List DeploymentReader
-  /-- The number of values of each primitive type that the interpretation ranks. -/
-  sizes : Key → Option Nat := fun _ => none
-
-namespace Deployments
-
-/-- The registry of the statement layer's readers, the transcript's and the channel's, and then
-the readers given. -/
-def ofReaders (readers : List DeploymentReader) (sizes : Key → Option Nat := fun _ => none) :
-    Deployments :=
-  ⟨DeploymentReader.transcript :: DeploymentReader.channel :: readers, sizes⟩
-
-/-- The registry of the statement layer: it reads the transcript and the channel. -/
-def transcriptAndChannel : Deployments := ofReaders []
-
-variable (registry : Deployments) (deployment : Deployment)
-
-/-- The reader of a deployment: the first that reads it. -/
-def reader? : Option DeploymentReader :=
-  registry.readers.find? (·.reads deployment)
-
-/-- Whether the registry's reader of a deployment serves each kind that the deployment gives a
-provider, as a vocabulary declares it; a kind that the vocabulary does not declare is not
-served. -/
-def serves (vocabulary : Vocabulary) : Bool :=
-  (registry.reader? deployment).any fun reader =>
-    deployment.providers.all fun choice =>
-      (vocabulary.kind? choice.kind).any (reader.serves deployment)
-
-/-- The verifier that the registry reads a deployment into, at a vocabulary: none where its reader
-does not serve a kind that the deployment gives a provider, as the vocabulary declares it. -/
-def verifier (vocabulary : Vocabulary) (context : List Ty) (signature : DescriptionSignature)
-    (hearer decision : Resolved) : Option Resolved :=
-  (registry.reader? deployment).bind fun reader =>
-    if deployment.providers.all fun choice =>
-        (vocabulary.kind? choice.kind).any (reader.serves deployment)
-    then reader.verifier vocabulary deployment context signature hearer decision
-    else none
-
-/-- The prover that the registry reads a deployment into, at a vocabulary. -/
-def prover (vocabulary : Vocabulary) (context : List Ty) (signature : DescriptionSignature)
-    (decision speaker : Resolved) : Option Resolved :=
-  (registry.reader? deployment).bind fun reader =>
-    reader.prover vocabulary deployment context signature decision speaker
-
-/-- Whether the registry's reader of a deployment decodes a coin of a type. -/
-def decodes (type : GroundTy) : Bool :=
-  (registry.reader? deployment).any fun reader =>
-    reader.decodes deployment registry.sizes type
-
-/-- A registry of the statement layer's readers and others reads a deployment that neither of
-the statement layer's readers reads with the first of the others that reads it. -/
-theorem reader?_ofReaders (readers : List DeploymentReader)
-    (notTranscript : deployment ≠ Deployment.direct)
-    (notChannel : deployment ≠ Deployment.channel) :
-    (ofReaders readers).reader? deployment = readers.find? (·.reads deployment) := by
-  have transcript : DeploymentReader.transcript.reads deployment = false :=
-    Bool.eq_false_iff.mpr fun reads =>
-      notTranscript ((DeploymentReader.transcript_reads deployment).mp reads)
-  have channel : DeploymentReader.channel.reads deployment = false :=
-    Bool.eq_false_iff.mpr fun reads =>
-      notChannel ((DeploymentReader.channel_reads deployment).mp reads)
-  simp [reader?, ofReaders, transcript, channel]
-
-end Deployments
+end Deployment
 
 end
 

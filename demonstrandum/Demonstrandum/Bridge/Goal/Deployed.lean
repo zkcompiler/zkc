@@ -95,14 +95,14 @@ soundness of that verifier at a
 model into the non-interactive game of an interaction compiled by a provider, the provider's
 transfer and theorem, the author's evidence at the ideal game, and the value of the goal's
 error not below the bound of the composed route, the goal's statement holds at the model. -/
-theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (model : Model v)
+theorem Provider.goal_of_deployed {v : Vocabulary} {deployment : Deployment} (model : Model v)
     (scheme : CheckedScheme)
     (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
     {verify : Resolved} {claim proof witness : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
+    (programs : scheme.GeneratedVerifier v deployment verify ⟨claim, proof, witness⟩)
     {Bytes : Type} [DecidableEq Bytes]
     (P : Provider prim Plain Label CoinType Coin Position Reply Com Payload)
     (most : Label → Nat)
@@ -125,7 +125,7 @@ theorem Provider.goal_of_deployed {v : Vocabulary} {deployments : Deployments} (
       errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
         (P.deployedFrom most names line drawing world start classes valid Context messages
           openings entry transfer evidence bound).error budget [] ≤ value) :
-    GoalStatement deployments model scheme position :=
+    GoalStatement deployment model scheme position :=
   goalStatement_of_route model scheme position (template := soundness)
     (by rw [property]; simp [Demonstrandum.property, Property.soundness, Property.completeness])
     (fun budget => by
@@ -654,12 +654,12 @@ checked scheme with no setup, from the one equation of the generated verifier's 
 soundness of the interaction, and the value of the goal's error. -/
 theorem OracleTable.goal_of_reads (drawing : Drawing CoinType Coin)
     (a : OracleTable v X drawing.Seed) (installed : a.assembly.valid = true)
-    {deployments : Deployments} (scheme : CheckedScheme) (position : Fin scheme.goals.length)
+    {deployment : Deployment} (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
     {verify : Resolved} {claim proof witness : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
+    (programs : scheme.GeneratedVerifier v deployment verify ⟨claim, proof, witness⟩)
     (interaction : Interaction Message CoinType Coin Claim Transcript Unit)
     (valid : Claim → Prop) {error : Claim → Path Message CoinType Coin → ENNReal}
     (sound : RoundByRound interaction (fun stated (_ : Unit) => valid stated)
@@ -681,7 +681,7 @@ theorem OracleTable.goal_of_reads (drawing : Drawing CoinType Coin)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧
         ((budget a.charge + blocks : Nat) : ENNReal) * (drawing.ratio * largest) ≤ bound) :
-    GoalStatement deployments a.model scheme position := by
+    GoalStatement deployment a.model scheme position := by
   have bounded := sound.stateRestoration drawing blocks atMost largest below
   rw [Backward.unit_extract_eq] at bounded
   refine Provider.goal_of_deployed a.model scheme position property alone unconstructed programs

@@ -103,13 +103,13 @@ def proving : Resolved :=
 
 def soundGoal : Goal Resolved := ⟨Property.soundness, none, [], .ratio (.literal 0) (.literal 1)⟩
 
-/-- The scheme after the setup, deployed by the deployment of the tests. -/
+/-- The scheme after the setup. -/
 def afterSetup : CheckedScheme :=
-  ⟨[setupStage, silentStage vocabulary 0 pairClaim], sameAsOutput, fixedDeployment, [],
+  ⟨[setupStage, silentStage vocabulary 0 pairClaim], sameAsOutput, [],
     [soundGoal]⟩
 
 /-- The registry of a verifier after the setup, with its prover. -/
-def setupBy (verify : Resolved) : Deployments := fixedDeployments verify proving
+def setupBy (verify : Resolved) : Deployment := fixedDeployment verify proving
 
 def first : Fin afterSetup.goals.length := ⟨0, Nat.zero_lt_one⟩
 
@@ -205,9 +205,11 @@ example {catalogue : Catalogue} {deployed : Quod.Datum.Instance}
 
 -- Nor is a goal of the scheme carried to an instance: what the two would have in common asks for a
 -- scheme with no setup.
-example (a : Assembly vocabulary) (catalogue : Catalogue) (deployed : Quod.Datum.Instance)
+example (a : Assembly vocabulary) (deployment : Deployment) (catalogue : Catalogue)
+    (deployed : Quod.Datum.Instance)
     {types : Carriers} {claim witness : GroundTy} (relation : Relates types claim witness) :
-    ¬ Publishes a afterSetup catalogue deployed relation := fun tied => nomatch tied.verifier.bare
+    ¬ Publishes a deployment afterSetup catalogue deployed relation :=
+  fun tied => nomatch tied.verifier.bare
 
 /-- The player that states true with the empty tag and the proof true, and asks nothing. -/
 noncomputable def statesTrue : (install.model.soundAfter setup readsTrue sameAsOutput [] .bool
@@ -322,8 +324,7 @@ def always : Resolved := code [unitClaim, .bool] .bool (truth true)
 
 /-- A scheme whose setup is the setup of a family, linked at a type. -/
 def linkedAt (type : Ty) : CheckedScheme :=
-  ⟨[.mk generic 0 [type] [] [] [] [], silentStage vocabulary 0 unitClaim], always, .direct, [],
-    []⟩
+  ⟨[.mk generic 0 [type] [] [] [] [], silentStage vocabulary 0 unitClaim], always, [], []⟩
 
 -- The setup linked at the naturals is checked as a description, and is no stage of a scheme:
 -- it takes a family from its instance.
@@ -331,7 +332,7 @@ example : (ResolvedDescription.mk generic 0 [.nat] [] [] [] []).checked vocabula
   decide +kernel
 example : (linkedAt .nat).stages.all (CheckedScheme.stageAdmitted vocabulary) = false := by
   decide +kernel
-example : (linkedAt .nat).admitted vocabulary .transcriptAndChannel = false := by decide +kernel
+example : (linkedAt .nat).admitted vocabulary .transcript = false := by decide +kernel
 
 -- Its keys are not of the shape that the games run, so the scheme has no setup, and no game
 -- runs the keys on the empty tuple in place of a natural.
@@ -369,14 +370,14 @@ example : CheckedScheme.stageClosed (.mk setupDescription 0 [] [[]] [] [] []) = 
 def silentOf : Description := { silent vocabulary 0 family with families := [⟨0, .data⟩] }
 
 def claimOf (claim : Ty) : CheckedScheme :=
-  ⟨[.mk silentOf 0 [.nat] [] [] [] []], code [claim, .bool] .bool (truth true), .direct, [], []⟩
+  ⟨[.mk silentOf 0 [.nat] [] [] [] []], code [claim, .bool] .bool (truth true), [], []⟩
 
 example : (ResolvedDescription.mk silentOf 0 [.nat] [] [] [] []).checked vocabulary = true := by
   decide +kernel
-example : ((claimOf .nat).inputs vocabulary .transcriptAndChannel).map (·.claim) = some .nat := by
+example : ((claimOf .nat).inputs vocabulary .transcript).map (·.claim) = some .nat := by
   decide +kernel
-example : (claimOf .nat).admitted vocabulary .transcriptAndChannel = false ∧
-    (claimOf Core.unit).admitted vocabulary .transcriptAndChannel = false := by decide +kernel
+example : (claimOf .nat).admitted vocabulary .transcript = false ∧
+    (claimOf Core.unit).admitted vocabulary .transcript = false := by decide +kernel
 
 -- The keys are read at the scheme's naturals and the addresses of the roles: at a scheme of
 -- one natural more than the setup's, they are not of the shape that the games run.
@@ -415,11 +416,15 @@ def callingStage : ResolvedDescription :=
 
 /-- The scheme whose setup is the calling setup. -/
 def wrapped : CheckedScheme :=
-  ⟨[callingStage, silentStage vocabulary 0 unitClaim], always, .direct, [], []⟩
+  ⟨[callingStage, silentStage vocabulary 0 unitClaim], always, [], []⟩
 
 example : CheckedScheme.stageAdmitted vocabulary callingStage = true := by decide +kernel
 example : wrapped.setupShaped vocabulary = true := by decide +kernel
-example : wrapped.admitted vocabulary .transcriptAndChannel = true := by decide +kernel
+example : wrapped.admitted vocabulary .transcript = true := by decide +kernel
+
+-- A scheme with a setup has no verifier and no prover over a channel, and is not admitted there.
+example : wrapped.verifier vocabulary .channel = none ∧ wrapped.prover vocabulary .channel = none ∧
+    wrapped.admitted vocabulary .channel = false := by decide +kernel
 
 /-! ## A description that a stage lists and no program calls
 
@@ -449,8 +454,8 @@ def listed (length : Nat) : CheckedScheme :=
 
 /-- What admission asks of a scheme beside its stages. -/
 def besideStages (scheme : CheckedScheme) : Bool :=
-  scheme.kindsProvided && scheme.coinsPermitted (setupBy readsOutput) && scheme.claimShaped &&
-    scheme.setupShaped withVectors && scheme.relationShaped withVectors &&
+  scheme.kindsProvided (setupBy readsOutput) && scheme.coinsPermitted (setupBy readsOutput) &&
+    scheme.claimShaped && scheme.setupShaped withVectors && scheme.relationShaped withVectors &&
     (scheme.prover withVectors (setupBy readsOutput)).all
       (CheckedScheme.programAdmitted withVectors) &&
     (scheme.verifier withVectors (setupBy readsOutput)).any

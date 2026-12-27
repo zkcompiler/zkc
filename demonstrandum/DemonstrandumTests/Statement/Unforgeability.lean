@@ -78,12 +78,12 @@ def signer : Resolved := code [.bytes, .bool, .bytes, .bool] .bool (.mk [] 0)
 def unforgeable : Goal Resolved :=
   ⟨Property.unforgeability, none, [], .mul (.count Property.signingClass) (.ratio (.literal 0) (.literal 1))⟩
 
-/-- The scheme after the key generation, deployed by the deployment of the tests. -/
+/-- The scheme after the key generation. -/
 def signing : CheckedScheme :=
-  ⟨[keyStage, silentStage vocabulary 0 signedClaim], related, fixedDeployment, [], [unforgeable]⟩
+  ⟨[keyStage, silentStage vocabulary 0 signedClaim], related, [], [unforgeable]⟩
 
 /-- The registry of a verifier, with the signer as its prover. -/
-def signedBy (verify : Resolved) : Deployments := fixedDeployments verify signer
+def signedBy (verify : Resolved) : Deployment := fixedDeployment verify signer
 
 def first : Fin signing.goals.length := ⟨0, Nat.zero_lt_one⟩
 

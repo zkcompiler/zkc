@@ -14,10 +14,10 @@ record of a unit has a digest of it, so a change of the list moves the digest of
 instance.
 
 **Who reads the list.** The making of an instance reads it (`Demonstrandum.CheckedScheme.deployed`),
-through the registry of a deployment at a catalogue (`Catalogue.registry`): a scheme is deployed
-where its prover is made too, and where the transport draws each type of coin that the verifier asks
-(`Proves.decodes`). Of a transport that is not in the list no prover is made, and no instance, and
-so of a commitment (`Catalogue.committingUses`).
+through the deployment that a catalogue and this list give the choices of an author
+(`Catalogue.deployment`): a scheme is deployed where its prover is made too, and where the transport
+draws each type of coin that the verifier asks (`Proves.decodes`). Of a transport that is not in the
+list no prover is made, and no instance, and so of a commitment (`Catalogue.committingUses`).
 
 **What says which prover it is.** A statement of completeness names its prover by the digest of the
 whole program (`Demonstrandum.Complete`), so whoever reads one reads the prover in hand, and not
@@ -180,24 +180,20 @@ def Provers.decodes (provers : Provers) (choices : DeploymentChoices) (capacity 
     ((provers.place capacity transport).bind (·.proves)).any (·.decodes sizes type)
   | .transcript | .channel => false
 
-/-- **The registry of a deployment at a catalogue** and what makes provers beside it, through which
-the statement of a goal reads a deployment (`Demonstrandum.Deployments`): one reader, which gives
-what the deployment makes of the programs of a scheme, and reads nothing of the deployment that a
-scheme says. It makes no program of a stage that a setup comes before: no transport takes the output
-of a setup. -/
-def Catalogue.registry (catalogue : Catalogue) (provers : Provers) (choices : DeploymentChoices)
-    (capacity : Nat) (sizes : Key → Option Nat) : Deployments where
-  readers := [{
-    reads := fun _ => true
-    verifier := fun _ _ context signature hearer decision =>
-      if context.isEmpty then
-        catalogue.verifier choices capacity (.ofStage signature hearer decision) else none
-    prover := fun _ _ context signature decision speaker =>
-      if context.isEmpty then
-        catalogue.prover provers choices capacity signature decision speaker else none
-    decodes := fun _ sizes type => provers.decodes choices capacity sizes type
-    serves := fun _ _ => true }]
-  sizes
+/-- **The deployment that choices mean** at a catalogue and what makes provers beside it, as the
+statement of a goal reads one (`Demonstrandum.Deployment`), at a capacity and at the number of
+values of each primitive type. The kinds that are committed to are those of the choices. It makes no
+program of a stage that a setup comes before: no transport takes the output of a setup. -/
+def Catalogue.deployment (catalogue : Catalogue) (provers : Provers) (choices : DeploymentChoices)
+    (capacity : Nat) (sizes : Key → Option Nat) : Deployment where
+  verifier context programs :=
+    if context.isEmpty then catalogue.verifier choices capacity programs else none
+  prover context signature decision speaker :=
+    if context.isEmpty then catalogue.prover provers choices capacity signature decision speaker
+    else none
+  capacity := some capacity
+  decodes := provers.decodes choices capacity sizes
+  kinds := choices.kinds.map (·.key)
 
 end
 
@@ -333,11 +329,12 @@ theorem Catalogue.Agree.prover (signature : DescriptionSignature)
   · rfl
   · rfl
 
-/-- Both give a deployment one registry. -/
-theorem Catalogue.Agree.registry (sizes : Key → Option Nat) :
-    first.registry provers choices capacity sizes =
-      second.registry others choices capacity sizes := by
-  simp only [Catalogue.registry, agree.verifier, agree.prover beside, beside.decodes]
+/-- **Both give choices one deployment.** -/
+theorem Catalogue.Agree.deployment (sizes : Key → Option Nat) :
+    first.deployment provers choices capacity sizes =
+      second.deployment others choices capacity sizes := by
+  have decoded := funext fun type => beside.decodes capacity sizes type
+  simp only [Catalogue.deployment, agree.verifier, agree.prover beside, decoded]
 
 end Agree
 

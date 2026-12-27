@@ -12,18 +12,14 @@ choose of the deployment as data (`Quod.Datum.DeploymentChoices`). `CheckedSchem
 the instance of the two at a catalogue and at what makes provers beside it
 (`Demonstrandum.Provers`), with nothing else given: the capacity is the widest block of coins that
 the scheme's hearer draws, the verifier and the prover are what the deployment makes of the scheme's
-programs, and the naturals are the scheme's. What cannot run is refused there, whichever check
-refuses it: the choices do not close, they mean nothing, no verifier or no prover is made, the
-scheme is not admitted at what they mean, or the instance is none that a statement can be about
-(`Quod.Datum.Instance.wellFormed`).
+programs (`Demonstrandum.Catalogue.deployment`), and the naturals are the scheme's. What cannot run
+is refused there, whichever check refuses it: the choices do not close, they mean nothing, no
+verifier or no prover is made, the scheme is not admitted at what they mean, or the instance is none
+that a statement can be about (`Quod.Datum.Instance.wellFormed`).
 
 The prover runs alone (`CheckedScheme.deployed_alone`), as a published statement of completeness
 asks of one. And the instance and its prover are of the units that the choices name, and of no
 others of the catalogue and of the list beside it (`CheckedScheme.deployed_at_units`).
-
-The deployment that a scheme itself names, which a statement about its games reads, is not read
-here. The scheme is taken over the one that the choices say (`CheckedScheme.over`), at the registry
-that the catalogue gives (`Catalogue.registry`).
 
 A published statement names an instance by its digest and says nothing of a scheme. That the
 instance is the one of a scheme is a fact beside it, which the programs that write a release
@@ -38,27 +34,18 @@ open Quod.Datum
 
 namespace CheckedScheme
 
-/-- A scheme over the deployment that choices say, as its admission reads one: the most coins of a
-block, and the kinds that are committed to. The purpose and the bytes of a slot stand empty, since
-the reader of a catalogue's registry takes both from the choices. -/
-def over (scheme : CheckedScheme) (choices : DeploymentChoices) (capacity : Nat) : CheckedScheme :=
-  { scheme with deployment := {
-      coins := .line [] ⟨choices.format, 0, capacity⟩
-      providers := choices.commitments.map fun use => ⟨use.kind.key, use.unit.key, use.kind.key⟩ } }
-
 /-- The instance of a scheme, and its prover, at a closed deployment and at what it means, where the
 scheme is admitted and a statement can be about the instance. The programs are what the deployment
 makes of those of the scheme. -/
 def deployedAt (scheme : CheckedScheme) (catalogue : Catalogue) (provers : Provers)
-    (deployment : ClosedDeployment) {v : Vocabulary} (a : Assembly v) :
+    (closed : ClosedDeployment) {v : Vocabulary} (a : Assembly v) :
     Option (Instance × Resolved) := do
-  let registry := catalogue.registry provers deployment.choices deployment.capacity
+  let deployment := catalogue.deployment provers closed.choices closed.capacity
     a.library.interpretation.ranks.sizes
-  let scheme := scheme.over deployment.choices deployment.capacity
-  let verifier ← scheme.verifier v registry
-  let prover ← scheme.prover v registry
-  let whole : Instance := ⟨languageVersion, deployment, scheme.naturals, verifier⟩
-  if scheme.admitted v registry && whole.wellFormed catalogue then some (whole, prover)
+  let verifier ← scheme.verifier v deployment
+  let prover ← scheme.prover v deployment
+  let whole : Instance := ⟨languageVersion, closed, scheme.naturals, verifier⟩
+  if scheme.admitted v deployment && whole.wellFormed catalogue then some (whole, prover)
   else none
 
 /-- **The instance of a scheme, and its prover**, at a catalogue, at what makes provers beside it
@@ -69,7 +56,7 @@ def deployed (scheme : CheckedScheme) (catalogue : Catalogue) (provers : Provers
   | none => none
   | some (widest, _) =>
     match choices.close catalogue.records widest, catalogue.assembly choices widest with
-    | some deployment, some ⟨_, a⟩ => scheme.deployedAt catalogue provers deployment a
+    | some closed, some ⟨_, a⟩ => scheme.deployedAt catalogue provers closed a
     | _, _ => none
 
 end CheckedScheme
@@ -83,18 +70,17 @@ namespace CheckedScheme
 variable {scheme : CheckedScheme} {catalogue : Catalogue} {provers : Provers}
   {choices : DeploymentChoices} {whole : Instance} {prover : Resolved}
 
-/-- **What the instance of a scheme and its prover are made of**: at what the choices mean, the
-scheme over the deployment that they say is admitted, the two programs are the ones that are
-generated there, and a statement can be about the instance. -/
+/-- **What the instance of a scheme and its prover are made of**: at the deployment that the choices
+mean, the scheme is admitted, the two programs are the ones that are generated there, and a
+statement can be about the instance. -/
 theorem of_deployed (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
     whole.wellFormed catalogue = true ∧ whole.deployment.choices = choices ∧
       ∃ (v : Vocabulary) (a : Assembly v),
         catalogue.assembly choices whole.deployment.capacity = some ⟨v, a⟩ ∧
-          let registry := catalogue.registry provers choices whole.deployment.capacity
+          let deployment := catalogue.deployment provers choices whole.deployment.capacity
             a.library.interpretation.ranks.sizes
-          let scheme := scheme.over choices whole.deployment.capacity
-          whole.naturals = scheme.naturals ∧ scheme.verifier v registry = some whole.verifier ∧
-            scheme.prover v registry = some prover ∧ scheme.admitted v registry = true := by
+          whole.naturals = scheme.naturals ∧ scheme.verifier v deployment = some whole.verifier ∧
+            scheme.prover v deployment = some prover ∧ scheme.admitted v deployment = true := by
   unfold deployed at made
   split at made
   · cases made
@@ -123,8 +109,6 @@ theorem prover_of_deployed
   obtain ⟨stage, -, proves⟩ := Option.bind_eq_some_iff.mp proves
   obtain ⟨decision, -, proves⟩ := Option.bind_eq_some_iff.mp proves
   obtain ⟨speaker, -, proves⟩ := Option.bind_eq_some_iff.mp proves
-  obtain ⟨_, reads, proves⟩ := Option.bind_eq_some_iff.mp proves
-  cases reads
   exact ⟨_, _, _, (Option.ite_none_right_eq_some.mp proves).2⟩
 
 /-- **The prover of an instance runs alone**, as a published statement of completeness asks. -/
@@ -147,10 +131,10 @@ theorem deployed_at_units (scheme : CheckedScheme) {other : Catalogue} {others :
     simp only [DeploymentChoices.close, agree.found]
   rw [closes, agree.assembly]
   split
-  · next deployment _ _ here _ =>
+  · next here _ =>
     obtain ⟨_, -, rfl⟩ := DeploymentChoices.found_of_close here
     unfold deployedAt
-    simp only [agree.registry beside,
+    simp only [agree.deployment beside,
       Instance.wellFormed_at_units (deployed := ⟨_, ⟨choices, _, _⟩, _, _⟩) agree]
   · rfl
 
