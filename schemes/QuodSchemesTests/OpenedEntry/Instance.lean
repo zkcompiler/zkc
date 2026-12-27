@@ -292,24 +292,36 @@ theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carri
   publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
-/-! **Soundness is stated over nothing that only a prover runs.** Of what the provers of the library
-are made of (`QuodLibrary.provers`) it has what is listed here and what stands under it, and nothing
-else, as each published theorem has. The control: completeness, which names the prover, is stated
-over the programs of the tree. -/
+/-! **Soundness is stated over nothing that only a prover runs.** These are the programs that it
+shares with what the provers of the library are made of (`QuodLibrary.provers`), and a verifier runs
+each. The control: completeness, which names the prover, shares the programs of the tree too. -/
 
-#shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
-    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
-    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record QuodLibrary.Clear.code?
-    Quod.Datum.DescriptionSignature
-  with QuodLibrary.provers in sound
+/--
+info: [Quod.Datum.ending,
+ QuodLibrary.Flat.hashCode,
+ QuodLibrary.Transport.closedState,
+ QuodLibrary.Transport.coinBody,
+ QuodLibrary.Transport.frameStatements,
+ QuodLibrary.Transport.lineStart,
+ QuodLibrary.Transport.naturalsCode,
+ QuodLibrary.Transport.partCode,
+ QuodLibrary.Transport.plainSetups,
+ QuodLibrary.Transport.setupsDef?,
+ QuodLibrary.Transport.startCode,
+ Quod.Datum.Def.body,
+ Quod.Datum.Package.operations,
+ Quod.Datum.Resolved.closed,
+ Quod.Datum.Use.code,
+ Quod.Datum.Binders.Code.body,
+ Quod.Datum.Binders.Code.each,
+ Quod.Datum.Binders.Code.statements]
+-/
+#guard_msgs (whitespace := lax) in
+#shared_programs with QuodLibrary.provers in sound
 
-/-- error: QuodSchemesTests.OpenedEntry.Instance.complete shares [Quod.Datum.CommittingCode, -/
-#guard_msgs (substring := true) in
-#shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
-    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
-    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record QuodLibrary.Clear.code?
-    Quod.Datum.DescriptionSignature
-  with QuodLibrary.provers in complete
+/-- QuodLibrary.HashTree.commitCode, QuodLibrary.HashTree.committing, -/
+#guard_msgs (whitespace := lax, substring := true) in
+#shared_programs with QuodLibrary.provers in complete
 
 /-! So say the places at which a program can stand under the two. Completeness has two more than
 soundness: what a prover runs of a commitment, to commit and to present. The places that no

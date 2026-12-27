@@ -1023,18 +1023,18 @@ of the interpreter's recursion: a proof rewrites by one step of it
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
 final goal theorems. Two of its audits ask of every published theorem which programs it is stated
-over, so whoever publishes a scheme is asked the same. The theorems share nothing with what makes the
-provers of the library (`QuodLibrary.provers`) but what the first lists (`#published_share_only`): so no
-program stands under them that this list of provers names and that a verifier does not run. The second
-lists the places at which a program can stand under them, by the fields of the types that they are
-stated over (`#published_places_of_code`): so a unit that is given a place for a prover's program is
-seen there, whatever the program is called. What a prover runs of a commitment is of the list of
-provers, as what makes the prover of a transport is.
+over, so whoever publishes a scheme is asked the same. The first reports, by their names, the
+programs that the theorems share with what the provers of the library are made of
+(`#published_shared_programs`, `QuodLibrary.provers`). What a prover runs of a commitment is of that,
+as what makes the prover of a transport is. A verifier runs each program of the report, and whoever
+adds a name to it answers for the same. The second lists the places at which a program can stand
+under the theorems, by the fields of the types that they are stated over
+(`#published_places_of_code`): so a unit that is given a place for a prover's program is seen there,
+whatever the program is called.
 
-The two audits do not see everything. The first does not ask what stands under a name that it lists.
-The second sees no place whose type is code under another name, by a definition, or bytes. Neither
-tells a program that a unit names inside a place that a verifier has, as a copy of a prover's
-program that is made there and dropped: the digest of the unit's meaning is another then.
+What the two audits do not see is a copy: a program of a prover that is written again under another
+name, and that a unit makes and drops. Under the meaning of the unit the digest of the meaning is
+another then. Under its record nothing tells it.
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
 which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a

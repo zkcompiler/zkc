@@ -18,9 +18,9 @@ The digest is that of `DemonstrandumTests.Support.TermDigest`, which `#hole_stat
 Its controls are here: at the terms and at what a declaration says (`digestOver`), at the statements
 of declarations (`#stated_apart`), and at a statement in the same words over another declaration
 (`#variants_apart`). `#language_recorded` reports the same digest of what is under a declaration in
-the language and the semantics. `#shares_only` refuses a statement that shares more of the same
-declarations with what makes something than a list says. `#places_of_code` reports the places of the
-types that a statement is stated over at which a program can stand.
+the language and the semantics. `#shared_programs` reports the programs of the libraries that a
+statement shares with what something is made of, and `#places_of_code` the places of the types that a
+statement is stated over at which a program can stand.
 -/
 
 namespace DemonstrandumTests.Statement.Catalogue
@@ -356,60 +356,73 @@ which the digest does not cover
 #guard_msgs (whitespace := lax) in
 #stated_apart ofLean near
 
-/-! `#shares_only` compares what a statement is stated over with what a declaration is made of, each
-however far below. It refuses a statement that shares more than what stands under the declarations
-that are given first, and says what. With a structure go its fields, and no function of it. -/
+/-! `#shared_programs` reports the programs that stand under a statement and that something else is
+made of too, each however far below: the definitions that are code, or give it, or hold it. -/
 
-/-- Two numbers. -/
-structure Pair where
-  low : Nat
-  high : Nat
+/-- Code by a definition of its type. -/
+def Program : Type := Def
 
-def Pair.sum (pair : Pair) : Nat := pair.low + pair.high
-def Pair.twice (pair : Pair) : Nat := 2 * pair.sum
+/-- What holds code in a field. -/
+structure Holder where
+  program : Program
 
-/-- What is made of a pair, its sum and twice that. -/
-def six : Nat := Pair.twice ⟨1, 2⟩
-/-- What is made of a pair and its sum. -/
-def three : Nat := Pair.sum ⟨1, 2⟩
+/-- A program, one that holds it, and a number of a program, which is none. -/
+def asked (code : Def) : Option Def := some code
+def held (code : Def) : Holder := ⟨(asked code).getD code⟩
+def counted (code : Def) : Nat := (asked code).toList.length
 
-theorem summed : three = 3 := rfl
-theorem doubled : Pair.twice ⟨1, 2⟩ = 6 := rfl
+/-- What is made of the three. -/
+def made (code : Def) : List Holder := List.replicate (counted code) (held code)
 
-#shares_only Pair.sum with six in summed near
-#shares_only Pair.twice with six in summed doubled
-#shares_only with six in near far
+/-- What names a program and makes nothing of it. -/
+def dropped (code : Def) : Nat := (fun _ => 0) (held code)
 
-/--
-error: DemonstrandumTests.Statement.Catalogue.doubled shares
-[DemonstrandumTests.Statement.Catalogue.Pair.twice]
--/
-#guard_msgs (whitespace := lax) in
-#shares_only Pair.sum with six in summed doubled
+/-- The program again, under another name. -/
+def again (code : Def) : Option Def := some code
 
-/--
-error: DemonstrandumTests.Statement.Catalogue.summed shares
-[DemonstrandumTests.Statement.Catalogue.Pair.sum]
--/
-#guard_msgs (whitespace := lax) in
-#shares_only Pair with six in summed
+theorem asks (code : Def) : asked code = some code := rfl
+theorem holds (code : Def) : (held code).program = code := rfl
+theorem counts (code : Def) : counted code = 1 := rfl
+theorem drops (code : Def) : dropped code = 0 := rfl
+theorem repeats (code : Def) : again code = some code := rfl
 
-/-! One of the list is refused too where all that is shared under it is under the others. -/
+/-- info: [DemonstrandumTests.Statement.Catalogue.asked] -/
+#guard_msgs in
+#shared_programs with made in asks
 
 /--
-error: what is shared under DemonstrandumTests.Statement.Catalogue.Pair.sum is under the others too
+info: [DemonstrandumTests.Statement.Catalogue.asked, DemonstrandumTests.Statement.Catalogue.held]
 -/
 #guard_msgs (whitespace := lax) in
-#shares_only Pair.twice Pair.sum with six in summed doubled
+#shared_programs with made in asks holds
+
+-- The number is over the program, and is none itself.
+/-- info: [DemonstrandumTests.Statement.Catalogue.asked] -/
+#guard_msgs in
+#shared_programs with made in counts
+
+-- A program is seen where it is named and nothing is made of it.
+/--
+info: [DemonstrandumTests.Statement.Catalogue.asked, DemonstrandumTests.Statement.Catalogue.held]
+-/
+#guard_msgs (whitespace := lax) in
+#shared_programs with made in drops
+
+-- What a statement has that the other is not made of is not shared, and a copy is another program.
+/-- info: [] -/
+#guard_msgs in
+#shared_programs with asked in repeats
 
 /-! `#places_of_code` reports the fields that are code or give it, of the types that a statement is
 stated over. -/
 
-/-- Fields that are code or give it (`held`, `gives` and `listed`), and three that do not: a number,
-what takes code and gives a number, and a proof about code. -/
+/-- Fields that are code or give it (`held`, `gives` and `listed`, and `named`, whose type is code by
+a definition), and three that do not: a number, what takes code and gives a number, and a proof
+about code. -/
 structure Placed where
   number : Nat
   held : Resolved
+  named : Program
   gives : Nat → Option Def
   takes : Def → Nat
   listed : List (Nat × Package)
@@ -430,7 +443,8 @@ theorem written (one : Written) : one = one := rfl
 /--
 info: [DemonstrandumTests.Statement.Catalogue.Placed.gives,
  DemonstrandumTests.Statement.Catalogue.Placed.held,
- DemonstrandumTests.Statement.Catalogue.Placed.listed]
+ DemonstrandumTests.Statement.Catalogue.Placed.listed,
+ DemonstrandumTests.Statement.Catalogue.Placed.named]
 -/
 #guard_msgs (whitespace := lax) in
 #places_of_code around
@@ -440,6 +454,7 @@ info: [DemonstrandumTests.Statement.Catalogue.Placed.gives,
 info: [DemonstrandumTests.Statement.Catalogue.Placed.gives,
  DemonstrandumTests.Statement.Catalogue.Placed.held,
  DemonstrandumTests.Statement.Catalogue.Placed.listed,
+ DemonstrandumTests.Statement.Catalogue.Placed.named,
  DemonstrandumTests.Statement.Catalogue.Written.something.code]
 -/
 #guard_msgs (whitespace := lax) in
@@ -447,7 +462,7 @@ info: [DemonstrandumTests.Statement.Catalogue.Placed.gives,
 
 /-- info: [] -/
 #guard_msgs in
-#places_of_code summed
+#places_of_code near
 
 /-! Two variants of a module, in which one declaration under a statement is another and the
 statement has the same words. First two orders of the universe parameters: every type of the first

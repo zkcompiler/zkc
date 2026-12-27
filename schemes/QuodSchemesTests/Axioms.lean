@@ -285,41 +285,41 @@ package: the goal of a scheme is stated over all four. -/
 /-! **No published theorem is stated over anything that only a prover runs.** Two audits say so of
 all of them.
 
-Of what the provers of the library are made of (`QuodLibrary.provers`), and what a prover runs of a
-commitment is among it, the published theorems have what is listed here, with what stands under it,
-and nothing else: the game, the data of an instance, the records of the units, the verifier that the
-line makes of the programs of a scheme, and the check of each commitment. The last of the list is
-the signature of a description: a unit of a library may have readers of deployments, and the type of
-a reader names it, though no published theorem has a reader. -/
+These are the programs that the published theorems share with what the provers of the library are
+made of (`QuodLibrary.provers`), and what a prover runs of a commitment is among that. A verifier
+runs each: the hash of a payload; of the line its start, the frames of the naturals, the setups, the
+state before a block is opened and the body that draws a coin; and functions of the language on
+code. A program is seen by its name wherever it stands, also where a unit names it and makes nothing
+of it. -/
 
-#published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
-    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
-    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record QuodLibrary.Clear.code?
-    Quod.Datum.DescriptionSignature
-  with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
-
--- The controls: with one name of the list left out each published theorem is refused, by its name.
 /--
-error: QuodSchemes.EqualRatioLine.Published.complete_p25519 shares [QuodLibrary.Clear.space]
-QuodSchemes.EqualRatioLine.Published.sound_p25519 shares [QuodLibrary.Clear.space]
-QuodSchemes.RepeatedRound.Published.complete_bytes shares [QuodLibrary.Clear.space]
-QuodSchemes.RepeatedRound.Published.sound_bytes shares [QuodLibrary.Clear.space]
+info: [Quod.Datum.ending,
+ QuodLibrary.Flat.hashCode,
+ QuodLibrary.Transport.closedState,
+ QuodLibrary.Transport.coinBody,
+ QuodLibrary.Transport.frameStatements,
+ QuodLibrary.Transport.lineStart,
+ QuodLibrary.Transport.naturalsCode,
+ QuodLibrary.Transport.partCode,
+ QuodLibrary.Transport.plainSetups,
+ QuodLibrary.Transport.setupsDef?,
+ QuodLibrary.Transport.startCode,
+ Quod.Datum.Def.body,
+ Quod.Datum.Package.operations,
+ Quod.Datum.Resolved.closed,
+ Quod.Datum.Use.code,
+ Quod.Datum.Binders.Code.body,
+ Quod.Datum.Binders.Code.each,
+ Quod.Datum.Binders.Code.statements]
 -/
 #guard_msgs (whitespace := lax) in
-#published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
-    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
-    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record
-    Quod.Datum.DescriptionSignature
-  with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
+#published_shared_programs with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
 
--- And a theorem of completeness that has the prover, where the published one has a digest.
-/-- error: QuodSchemes.RepeatedRound.Published.complete shares [ -/
+-- The control: a theorem of completeness that has the prover, where the published one has a digest,
+-- shares what the line makes of a program that speaks.
+/-- QuodLibrary.Transport.lineSender, -/
 #guard_msgs (substring := true) in
-#shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
-    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
-    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record QuodLibrary.Clear.code?
-    Quod.Datum.DescriptionSignature
-  with QuodLibrary.provers in QuodSchemes.RepeatedRound.Published.complete
+#shared_programs with QuodLibrary.provers in QuodSchemes.RepeatedRound.Published.complete
 
 /-! **The places at which a program can stand under a published theorem**: the verifier of an
 instance, the verifiers that a transport makes and the two programs that it reads back out of one,
@@ -327,11 +327,9 @@ and the check of a commitment. None of these is a prover's. The type of a reader
 a place for each side, and no published theorem has a reader. A unit that is given a place for
 another program is seen here, whatever the program is called.
 
-**What the two do not see.** The first does not ask what stands under a name that it lists. The
-second sees no place whose type is code under another name, by a definition, or bytes. Neither tells
-a program that a unit names inside a place that a verifier has, as a copy of a prover's program that
-is made there and dropped: the digest of the unit's meaning is another then
-(`#meanings_recorded`). -/
+**What the two do not see** is a copy: a program of a prover that is written again under another
+name, and that a unit makes and drops. Under the meaning of the unit the digest of the meaning is
+another then (`#meanings_recorded`). Under its record nothing tells it. -/
 
 /--
 info: [Demonstrandum.DeploymentReader.prover,
