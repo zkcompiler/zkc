@@ -128,6 +128,14 @@ capacities at which the library's catalogue makes verifiers, gives the programs 
 where the catalogue gives its check, and does neither anywhere else (`QuodLibrary.proves_iff`,
 `QuodLibrary.commits_iff`).
 
+The goals of a scheme are stated at a
+[deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean), which is a value: what makes
+the verifier and the prover of the programs of a scheme. A catalogue and the list beside it make one
+of the choices of an author (`Catalogue.deployment`). The statement of a goal names one and reads
+neither of the two. So it says in one way
+[which verifier it is about](selected-goals.md#from-names-to-a-game), whether the scheme is over the
+line, has a commitment or gives its transcript as the proof.
+
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So
 [the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
@@ -165,8 +173,8 @@ That what is published is a goal as it is written is a statement of its own,
 prover, the code of a relation, and a goal with the expression of its error. It says that the
 instance has the goal's property for the relation that the code computes, with the value of that
 error as the bound. With a smaller error, or the code of another relation, it is another statement,
-which the proof does not give. Each published theorem of the three schemes has its goal beside it,
-under its own name with `_goal`, as `sound_bytes_goal`.
+which the proof does not give. Each published theorem of these three schemes has its goal beside
+it, under its own name with `_goal`, as `sound_bytes_goal`.
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
 text gives
@@ -269,9 +277,9 @@ The gate of a release has a layer in the table and no module: tests and scripts 
 text. The frontend reads a text of [the language](language.md) at the units that the text uses and
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
-beside the text, but for the names of the types, and the kernel ties the two. The data of the five
-schemes is printed so. What is published of the three schemes over a line is about the programs that
-are generated from this data. Of the properties, the two of zero knowledge and strong unforgeability
-have no template. Of the protocols, the library holds no sumcheck and no proximity test: the schemes
-are small ones that exercise the parts. The [list of holes](holes.md) names the parts that have no
-declaration.
+beside the text, but for the names of the types, and the kernel ties the two. The data of the six
+schemes is printed so. What is published of the repeated round, of equal ratio over the line and of
+the opened entry is about the programs that are generated from this data. Of the properties, the two
+of zero knowledge and strong unforgeability have no template. Of the protocols, the library holds no
+sumcheck and no proximity test: the schemes are small ones that exercise the parts. The
+[list of holes](holes.md) names the parts that have no declaration.

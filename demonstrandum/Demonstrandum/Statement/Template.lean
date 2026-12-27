@@ -5,18 +5,18 @@ public import Demonstrandum.Statement.Games
 /-!
 # The templates of the properties
 
-A template of the game of a property is two parts (`Template`). Its preparation reads, from
-the registry of deployments, the scheme and the goal's constructed algorithm, the pieces that
-its game takes: the generated code, the types of the calling convention (`CheckedScheme.inputs`,
-`CheckedScheme.proverInputs`, `CheckedScheme.channelInputs`), the setup with the types of its
-result (`CheckedScheme.setupAt`), the stage's sides, the generic part of an extractor; or none,
-where the scheme or the goal does not give them. Its game is a total function of the pieces,
-the model and the budget (`Demonstrandum.Statement.Games`). So whether a property applies at a
-scheme is decided once, by the preparation, and the coverage of a goal reads that decision
-(`Demonstrandum.Model.covers`). A property that takes no constructed algorithm refuses a goal
-that gives one, and the game of knowledge refuses a goal whose generic part is not marked as
-applying at every extractor's face (`GenericPart.extracts`) or whose code part does not take
-the port of an extractor (`extractorPort`, `Port.takes`).
+A template of the game of a property is two parts (`Template`). Its preparation reads, from the
+deployment, the scheme and the goal's constructed algorithm, the pieces that its game takes: the
+generated code, the types of the calling convention (`CheckedScheme.inputs`,
+`CheckedScheme.proverInputs`, `CheckedScheme.channelInputs`), the setup with the types of its result
+(`CheckedScheme.setupAt`), the stage's sides, the generic part of an extractor; or none, where these
+do not give them. Its game is a total function of the pieces, the model and the budget
+(`Demonstrandum.Statement.Games`). So whether a property applies at a scheme is decided once, by the
+preparation, and the coverage of a goal reads that decision (`Demonstrandum.Model.covers`). A
+property that takes no constructed algorithm refuses a goal that gives one, and the game of
+knowledge refuses a goal whose generic part is not marked as applying at every extractor's face
+(`GenericPart.extracts`) or whose code part does not take the port of an extractor (`extractorPort`,
+`Port.takes`).
 
 No program of a scheme reads its goals: neither the verifier and the prover
 (`CheckedScheme.goals_unread`) nor the keys (`CheckedScheme.goals_unread_keys`). So where a number
@@ -84,8 +84,8 @@ and its relation: the verifier takes a tag, the context, a claim and a proof, an
 empty tuple; the relation takes the claim, with the context before it where there is one, and
 a witness, and gives a Boolean. The claim, the proof and the witness are data; the claim and
 the proof have a value. -/
-def inputs (deployments : Deployments) : Option GameInputs := do
-  let verify ← scheme.verifier v deployments
+def inputs (deployment : Deployment) : Option GameInputs := do
+  let verify ← scheme.verifier v deployment
   let .bytes :: given := parametersAt verify scheme.naturals | none
   let [claim, proof] := given.drop scheme.contextAt.length | none
   let [related, witness] := parametersAt scheme.relation scheme.naturals | none
@@ -100,9 +100,9 @@ def inputs (deployments : Deployments) : Option GameInputs := do
 /-- The calling convention of the prover: it takes a tag, the context, the claim and a witness
 of the games' types, and gives a proof of the type that the verifier takes; the witness has a
 value. -/
-def proverInputs (deployments : Deployments) : Option GameInputs := do
-  let inputs ← scheme.inputs v deployments
-  let prove ← scheme.prover v deployments
+def proverInputs (deployment : Deployment) : Option GameInputs := do
+  let inputs ← scheme.inputs v deployment
+  let prove ← scheme.prover v deployment
   let .bytes :: given := parametersAt prove scheme.naturals | none
   let [claim, witness] := given.drop scheme.contextAt.length | none
   if GroundTy.sameAll (given.take scheme.contextAt.length) scheme.contextAt &&
@@ -113,19 +113,19 @@ def proverInputs (deployments : Deployments) : Option GameInputs := do
 
 /-- **The verifier and the prover of a scheme do not read its goals**: whichever goals are put in
 the place of a scheme's, it has the verifier, the prover, the admission and the calling convention
-of the prover that it has, at every vocabulary and every registry of deployments. -/
-theorem goals_unread (goals : List (Goal Resolved)) (deployments : Deployments) :
-    { scheme with goals }.verifier v deployments = scheme.verifier v deployments ∧
-      { scheme with goals }.prover v deployments = scheme.prover v deployments ∧
-      { scheme with goals }.admitted v deployments = scheme.admitted v deployments ∧
-      { scheme with goals }.proverInputs v deployments = scheme.proverInputs v deployments :=
+of the prover that it has, at every vocabulary and every deployment. -/
+theorem goals_unread (goals : List (Goal Resolved)) (deployment : Deployment) :
+    { scheme with goals }.verifier v deployment = scheme.verifier v deployment ∧
+      { scheme with goals }.prover v deployment = scheme.prover v deployment ∧
+      { scheme with goals }.admitted v deployment = scheme.admitted v deployment ∧
+      { scheme with goals }.proverInputs v deployment = scheme.proverInputs v deployment :=
   ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The convention of the games at the scheme: the generated verifier, the relation, the
 scheme's naturals and the types of the calling convention (`inputs`). -/
-def convention (deployments : Deployments) : Option Convention := do
-  let types ← scheme.inputs v deployments
-  let verify ← scheme.verifier v deployments
+def convention (deployment : Deployment) : Option Convention := do
+  let types ← scheme.inputs v deployment
+  let verify ← scheme.verifier v deployment
   pure ⟨verify, scheme.relation, scheme.naturals, types⟩
 
 /-- The setup that the games run, at a scheme with a setup stage whose keys are of the shape
@@ -147,8 +147,8 @@ def staging : Option (Option SetupAt) :=
 /-- **An admitted scheme has what its games run before the player**: nothing where it has no
 setup stage, and the setup of its keys where it has one. Admission reads the shape of the keys
 that the setup is built from. -/
-theorem staging_of_admitted {deployments : Deployments}
-    (admits : scheme.admitted v deployments = true) : (scheme.staging v).isSome = true := by
+theorem staging_of_admitted {deployment : Deployment}
+    (admits : scheme.admitted v deployment = true) : (scheme.staging v).isSome = true := by
   simp only [admitted, Bool.and_eq_true] at admits
   have shaped := admits.1.1.1.2
   unfold setupShaped at shaped
@@ -164,9 +164,9 @@ verifier and prover and its relation: the verifier takes a tag and a claim, take
 (what it decides on, it hears), and returns the empty tuple; the prover takes a tag, the claim
 and a witness; the relation takes the claim and the witness and gives a Boolean. The claim and
 the witness are data and have a value. It gives the types of the claim and the witness. -/
-def channelInputs (deployments : Deployments) : Option (GroundTy × GroundTy) := do
-  let verify ← scheme.verifier v deployments
-  let prove ← scheme.prover v deployments
+def channelInputs (deployment : Deployment) : Option (GroundTy × GroundTy) := do
+  let verify ← scheme.verifier v deployment
+  let prove ← scheme.prover v deployment
   let [.bytes, claim] := parametersAt verify scheme.naturals | none
   let [.bytes, stated, witness] := parametersAt prove scheme.naturals | none
   let [related, known] := parametersAt scheme.relation scheme.naturals | none
@@ -206,10 +206,10 @@ theorem goals_unread_keys (goals : List (Goal Resolved)) (witness : GroundTy) :
 
 /-! ### What the calling convention fixes -/
 
-variable {v scheme} {deployments : Deployments}
+variable {v scheme} {deployment : Deployment}
 
 /-- The claim and the proof of the calling convention have a value. -/
-theorem inputs_valued {types : GameInputs} (found : scheme.inputs v deployments = some types) :
+theorem inputs_valued {types : GameInputs} (found : scheme.inputs v deployment = some types) :
     types.claim.hasValue = true ∧ types.proof.hasValue = true := by
   unfold inputs at found
   obtain ⟨verify, -, found⟩ := Option.bind_eq_some_iff.mp found
@@ -224,8 +224,8 @@ theorem inputs_valued {types : GameInputs} (found : scheme.inputs v deployments 
 /-- The witness of the calling convention of the prover has a value, and the convention is the
 games'. -/
 theorem proverInputs_valued {types : GameInputs}
-    (found : scheme.proverInputs v deployments = some types) :
-    scheme.inputs v deployments = some types ∧ types.witness.hasValue = true := by
+    (found : scheme.proverInputs v deployment = some types) :
+    scheme.inputs v deployment = some types ∧ types.witness.hasValue = true := by
   unfold proverInputs at found
   obtain ⟨inputs, given, found⟩ := Option.bind_eq_some_iff.mp found
   obtain ⟨prove, -, found⟩ := Option.bind_eq_some_iff.mp found
@@ -238,7 +238,7 @@ theorem proverInputs_valued {types : GameInputs}
 
 /-- The claim and the witness of the calling convention over a channel have a value. -/
 theorem channelInputs_valued {claim witness : GroundTy}
-    (found : scheme.channelInputs v deployments = some (claim, witness)) :
+    (found : scheme.channelInputs v deployment = some (claim, witness)) :
     claim.hasValue = true ∧ witness.hasValue = true := by
   unfold channelInputs at found
   obtain ⟨verify, -, found⟩ := Option.bind_eq_some_iff.mp found
@@ -253,7 +253,7 @@ theorem channelInputs_valued {claim witness : GroundTy}
 
 /-- The convention's claim and proof have a value. -/
 theorem convention_valued {convention : Convention}
-    (found : scheme.convention v deployments = some convention) :
+    (found : scheme.convention v deployment = some convention) :
     convention.types.claim.hasValue = true ∧ convention.types.proof.hasValue = true := by
   unfold CheckedScheme.convention at found
   obtain ⟨types, given, found⟩ := Option.bind_eq_some_iff.mp found
@@ -265,8 +265,8 @@ end CheckedScheme
 
 /-! ## The templates -/
 
-/-- **A template of the game of a property**: a preparation, which reads from the registry of
-deployments, the scheme and the goal's constructed algorithm the pieces that the game takes, or
+/-- **A template of the game of a property**: a preparation, which reads from the deployment,
+the scheme and the goal's constructed algorithm the pieces that the game takes, or
 none; the code that the game runs in the model's world, of its pieces; the game, a total
 function of the pieces, the model and the budget of the player; and the classes of the game's
 own queries, beside the model's, which an error may count. A prepared game is played: its
@@ -274,9 +274,9 @@ player gives a value of a type that has one, so a player within every budget exi
 structure Template (vocabulary : Vocabulary) where
   /-- What the game takes of a scheme. -/
   Pieces : Type 1
-  /-- What the game takes, from the registry of deployments, the scheme and the goal's
-  constructed algorithm; none where they do not give it. -/
-  prepare : Deployments → CheckedScheme → Option (Constructed Resolved) → Option Pieces
+  /-- What the game takes, from the deployment, the scheme and the goal's constructed algorithm;
+  none where they do not give it. -/
+  prepare : Deployment → CheckedScheme → Option (Constructed Resolved) → Option Pieces
   /-- The code that the game runs in the model's world. -/
   code : Pieces → List CodeAt
   /-- The game, at a model and a budget of the player. -/
@@ -288,17 +288,17 @@ structure Template (vocabulary : Vocabulary) where
   named : ∀ (pieces : Pieces) model budget,
     (game pieces model budget).names = model.classes.map (·.1) ++ ownClasses
   /-- What a player of a prepared game gives has a value. -/
-  inhabited : ∀ deployments scheme construction (pieces : Pieces),
-    prepare deployments scheme construction = some pieces →
+  inhabited : ∀ deployment scheme construction (pieces : Pieces),
+    prepare deployment scheme construction = some pieces →
       ∀ model budget, Nonempty (game pieces model budget).Output
 
-/-- The game of a template at a registry of deployments, a model, a checked scheme, the goal's
-constructed algorithm and a budget of the player: the game of the prepared pieces; none where the
-preparation gives none. -/
-def Template.play (template : Template vocabulary) (deployments : Deployments)
+/-- The game of a template at a deployment, a model, a checked scheme, the goal's constructed
+algorithm and a budget of the player: the game of the prepared pieces; none where the preparation
+gives none. -/
+def Template.play (template : Template vocabulary) (deployment : Deployment)
     (model : Model vocabulary) (scheme : CheckedScheme)
     (construction : Option (Constructed Resolved)) (budget : Budget) : Option Game :=
-  (template.prepare deployments scheme construction).map fun pieces =>
+  (template.prepare deployment scheme construction).map fun pieces =>
     template.game pieces model budget
 
 /-- A tag, a claim and a proof of types that have a value can be given. -/
@@ -318,9 +318,9 @@ structure Sounding : Type 1 where
 the scheme has one. -/
 noncomputable def soundness : Template vocabulary where
   Pieces := Sounding
-  prepare := fun deployments scheme construction =>
+  prepare := fun deployment scheme construction =>
     if construction.isSome then none else
-      (scheme.convention vocabulary deployments).bind fun convention =>
+      (scheme.convention vocabulary deployment).bind fun convention =>
         (scheme.staging vocabulary).map fun setup => (⟨convention, setup⟩ : Sounding)
   code := fun pieces =>
     pieces.convention.code ++ pieces.setup.toList.map (·.code pieces.convention.naturals)
@@ -338,7 +338,7 @@ noncomputable def soundness : Template vocabulary where
   named := fun pieces model _ => by
     obtain ⟨convention, setup⟩ := pieces
     cases setup <;> exact (List.append_nil _).symm
-  inhabited := fun deployments scheme construction pieces prepared model _ => by
+  inhabited := fun deployment scheme construction pieces prepared model _ => by
     split at prepared
     · cases prepared
     · obtain ⟨convention, found, prepared⟩ := Option.bind_eq_some_iff.mp prepared
@@ -371,26 +371,25 @@ inductive Completing : Type 1 where
   | offline (pieces : Proving)
   | overChannel (pieces : OverChannel)
 
-/-- The template of completeness: the generated prover and verifier and the relation. The run is
-the deployment's, read off its source of coins: over a channel, the two programs at the
-addresses of the two sides of the claim's stage, at the calling convention over a channel
+/-- The template of completeness: the generated prover and verifier and the relation. The run is the
+deployment's: over a channel (`Deployment.overChannel`), the two programs at the addresses of the
+two sides of the claim's stage, at the calling convention over a channel
 (`CheckedScheme.channelInputs`); otherwise offline, after the setup where the scheme has one. -/
 noncomputable def completeness : Template vocabulary where
   Pieces := Completing
-  prepare := fun deployments scheme construction =>
+  prepare := fun deployment scheme construction =>
     if construction.isSome then none else
-    match scheme.deployment.coins with
-    | .channel =>
-      (scheme.channelInputs vocabulary deployments).bind fun types =>
-      (scheme.verifier vocabulary deployments).bind fun verify =>
-      (scheme.prover vocabulary deployments).bind fun prove =>
+    if deployment.overChannel then
+      (scheme.channelInputs vocabulary deployment).bind fun types =>
+      (scheme.verifier vocabulary deployment).bind fun verify =>
+      (scheme.prover vocabulary deployment).bind fun prove =>
       scheme.sides.map fun sides =>
         .overChannel ⟨verify, prove, scheme.relation, scheme.naturals, types.1, types.2, sides.1,
           sides.2⟩
-    | _ =>
-      (scheme.proverInputs vocabulary deployments).bind fun types =>
-      (scheme.verifier vocabulary deployments).bind fun verify =>
-      (scheme.prover vocabulary deployments).bind fun prove =>
+    else
+      (scheme.proverInputs vocabulary deployment).bind fun types =>
+      (scheme.verifier vocabulary deployment).bind fun verify =>
+      (scheme.prover vocabulary deployment).bind fun prove =>
       (scheme.staging vocabulary).map fun setup =>
         .offline ⟨⟨verify, scheme.relation, scheme.naturals, types⟩, prove, setup⟩
   code := fun
@@ -419,7 +418,7 @@ noncomputable def completeness : Template vocabulary where
     rcases pieces with ⟨convention, prove, setup⟩ | pieces
     · cases setup <;> exact (List.append_nil _).symm
     · exact (List.append_nil _).symm
-  inhabited := fun deployments scheme construction pieces prepared model _ => by
+  inhabited := fun deployment scheme construction pieces prepared model _ => by
     split at prepared
     · cases prepared
     · split at prepared
@@ -454,8 +453,8 @@ applying at every extractor's face, and the code part where it takes the port of
 algorithm none. -/
 noncomputable def knowledge : Template vocabulary where
   Pieces := Extracting
-  prepare := fun deployments scheme construction =>
-    (scheme.convention vocabulary deployments).bind fun convention =>
+  prepare := fun deployment scheme construction =>
+    (scheme.convention vocabulary deployment).bind fun convention =>
     construction.bind fun constructed =>
     (genericParts constructed.generic).bind fun part =>
       if scheme.setupStage.isSome then none else
@@ -474,7 +473,7 @@ noncomputable def knowledge : Template vocabulary where
         pieces.marked budget)
   ownClasses := []
   named := fun _ _ _ => (List.append_nil _).symm
-  inhabited := fun deployments scheme construction pieces prepared model _ => by
+  inhabited := fun deployment scheme construction pieces prepared model _ => by
     obtain ⟨convention, found, prepared⟩ := Option.bind_eq_some_iff.mp prepared
     obtain ⟨constructed, -, prepared⟩ := Option.bind_eq_some_iff.mp prepared
     obtain ⟨part, -, prepared⟩ := Option.bind_eq_some_iff.mp prepared
@@ -500,11 +499,11 @@ verifier and prover, at a scheme whose setup is a key generation with one signer
 is the prover's witness. A scheme with no setup, or with another, has none. -/
 noncomputable def unforgeability : Template vocabulary where
   Pieces := Signer
-  prepare := fun deployments scheme construction =>
+  prepare := fun deployment scheme construction =>
     if construction.isSome then none else
-      (scheme.proverInputs vocabulary deployments).bind fun types =>
-      (scheme.verifier vocabulary deployments).bind fun verify =>
-      (scheme.prover vocabulary deployments).bind fun prove =>
+      (scheme.proverInputs vocabulary deployment).bind fun types =>
+      (scheme.verifier vocabulary deployment).bind fun verify =>
+      (scheme.prover vocabulary deployment).bind fun prove =>
       (scheme.keysAt vocabulary types.witness).map fun keyed =>
         (⟨⟨verify, scheme.relation, scheme.naturals, types⟩, prove, keyed⟩ : Signer)
   code := fun pieces =>
@@ -519,7 +518,7 @@ noncomputable def unforgeability : Template vocabulary where
     change (model.signingClasses pieces.convention.types.claim
       pieces.convention.types.proof).map (·.1) = model.classes.map (·.1) ++ [Property.signingClass]
     simp [Model.signingClasses, List.map_map, Function.comp_def]
-  inhabited := fun deployments scheme construction pieces prepared model _ => by
+  inhabited := fun deployment scheme construction pieces prepared model _ => by
     split at prepared
     · cases prepared
     · obtain ⟨types, found, prepared⟩ := Option.bind_eq_some_iff.mp prepared

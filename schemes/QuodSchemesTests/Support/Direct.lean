@@ -127,18 +127,18 @@ theorem different_targets : [ideal, game] ≠ ([] : List Game) := by simp
 /-- **The goal from `closed`**: at a goal of soundness with no reductions and no construction, and
 at a generated verifier `verify`, an entry route from the game of soundness to `start` whose error
 with `closed` substituted is at every budget at most the goal's states the goal. -/
-theorem fits_goal {v : Vocabulary} {deployments : Deployments} (model : Model v)
+theorem fits_goal {v : Vocabulary} {deployment : Deployment} (model : Model v)
     (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
     {verify : Resolved} {c p w : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨c,p,w⟩)
+    (programs : scheme.GeneratedVerifier v deployment verify ⟨c,p,w⟩)
     (entry : Route (model.sound verify scheme.relation scheme.naturals c p w) [start])
     (stated : ∀ budget, ∃ value,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
         (entry.substitute closed).error budget [] ≤ value) :
-    GoalStatement deployments model scheme position :=
+    GoalStatement deployment model scheme position :=
   goal_of_closed model scheme position property alone unconstructed programs entry closed stated
 
 end TreeRoute
@@ -199,18 +199,18 @@ theorem different_targets : [ideal, game] ≠ ([] : List Game) := by simp
 /-- **The goal from `closed`**: at a goal of soundness with no reductions and no construction, and
 at a generated verifier `verify`, an entry route from the game of soundness to `start` whose error
 with `closed` substituted is at every budget at most the goal's states the goal. -/
-theorem fits_goal {v : Vocabulary} {deployments : Deployments} (model : Model v)
+theorem fits_goal {v : Vocabulary} {deployment : Deployment} (model : Model v)
     (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
     {verify : Resolved} {c p w : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨c,p,w⟩)
+    (programs : scheme.GeneratedVerifier v deployment verify ⟨c,p,w⟩)
     (entry : Route (model.sound verify scheme.relation scheme.naturals c p w) [start])
     (stated : ∀ budget, ∃ value,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
         (entry.substitute closed).error budget [] ≤ value) :
-    GoalStatement deployments model scheme position :=
+    GoalStatement deployment model scheme position :=
   goal_of_closed model scheme position property alone unconstructed programs entry closed stated
 
 end ClearRoute

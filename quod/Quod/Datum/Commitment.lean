@@ -2,7 +2,6 @@ module
 
 public import Quod.Datum.Binders
 public import Quod.Datum.Check.Code
-public import Quod.Datum.Least
 
 /-!
 # What a commitment gives as code, and the uses of a deployment
@@ -26,12 +25,12 @@ A use of a deployment is a kind with the code that serves it (`Use`). A prover h
 what it runs of the commitment (`CommittingUse`), and the uses that a verifier has of the same
 deployment are those without it (`checkedUses`). What is proved of a prover takes the uses with a
 function of what it runs of each (`committingUses`), and the uses of a deployment are of that form
-(`exists_committingUses`). A unit of the library that implements kinds gives functions from a
-deployment's profile, the unit's arguments and the types and functions that the kind mentions to the
-two parts at the kind (`CommitmentUnit`); a deployment chooses a unit and its arguments for each
-kind (`Choice`). `uses?` gives the uses, and `committingUses?` those of a prover, each part checked
-with `serves`. So the code of a commitment is the same in every vocabulary that declares the kind
-alike.
+(`exists_committingUses`).
+
+What a deployment commits by is chosen by the name of a unit. A unit gives the code at the format of
+the deployment, its own arguments and the types and the functions that the kind mentions, and at
+nothing else of the vocabulary, so the code of a commitment is the same in every vocabulary that
+declares the kind alike.
 -/
 
 namespace Quod.Datum
@@ -182,56 +181,6 @@ def Use.occurrence (use : Use) : Ty := .tuple [use.kind.answer, use.code.evidenc
 /-- What the prover holds of a handle: the payload and what it keeps of it. -/
 def CommittingUse.kept (use : CommittingUse) : Ty :=
   .tuple [use.kind.payload, use.committing.kept]
-
-/-- **What a unit that implements a kind gives**: at the key of the use, the deployment's profile,
-the use's arguments and the vocabulary that the kind's types need, the code of the commitment, or
-none where the unit does not serve the kind (a length without a layout, a type parameter, a bad
-number of arguments), and at the same what a prover runs of it. The unit's declarations carry the
-key of the use (`Key.within`), so two uses of one unit declare apart. -/
-structure CommitmentUnit where
-  /-- The name by which a deployment chooses the unit. -/
-  name : Key
-  /-- The code at a kind, or none where the unit does not serve it. -/
-  code? : (use : Key) → (profile : Nat) → (arguments : List Nat) → (types : List TypeDecl) →
-    (functions : List FunctionDecl) → KindDecl → Option CommitmentCode
-  /-- What a prover runs at a kind, or none where the unit does not serve it. -/
-  committing? : (use : Key) → (profile : Nat) → (arguments : List Nat) → (types : List TypeDecl) →
-    (functions : List FunctionDecl) → KindDecl → Option CommittingCode
-
-/-- One line of the deployment: a kind, the unit that implements it, the unit's arguments. -/
-structure Choice where
-  /-- The key of the kind. -/
-  kind : Key
-  /-- The name of the unit. -/
-  unit : Key
-  /-- The unit's arguments. -/
-  arguments : List Nat
-
-/-- **The uses of a deployment**: for each kind of the vocabulary, in order, the code that the
-deployment's choice gives under the kind's key, which is the key of its use; none where a kind
-has no choice or its unit does not serve it. A unit is given the types and the functions that the
-kind mentions, and no other of the vocabulary. The result is `serves`-checked, so no wrapper is
-made of code that does not fit. -/
-def uses? (units : List CommitmentUnit) (vocabulary : Vocabulary) (profile : Nat)
-    (choices : List Choice) : Option (List Use) :=
-  vocabulary.kinds.mapM fun kind => do
-    let choice ← choices.find? (·.kind = kind.key)
-    let unit ← units.find? (·.name = choice.unit)
-    let needed := vocabulary.mentioned [.kind kind.key]
-    let code ← unit.code? kind.key profile choice.arguments needed.types needed.functions kind
-    if code.serves vocabulary kind then some ⟨kind, code⟩ else none
-
-/-- **The uses of a deployment as a prover has them**: each of the uses that a verifier has, with
-what the same choice gives a prover; none where one gives nothing that fits. -/
-def committingUses? (units : List CommitmentUnit) (vocabulary : Vocabulary) (profile : Nat)
-    (choices : List Choice) (uses : List Use) : Option (List CommittingUse) :=
-  uses.mapM fun use => do
-    let choice ← choices.find? (·.kind = use.kind.key)
-    let unit ← units.find? (·.name = choice.unit)
-    let needed := vocabulary.mentioned [.kind use.kind.key]
-    let committing ← unit.committing? use.kind.key profile choice.arguments needed.types
-      needed.functions use.kind
-    if committing.serves use.code vocabulary use.kind then some ⟨use, committing⟩ else none
 
 end
 

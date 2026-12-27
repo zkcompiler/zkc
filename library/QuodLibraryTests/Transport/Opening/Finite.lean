@@ -15,9 +15,8 @@ the verifier in hand that `lineInstance` gives (`same`). The uses `tree` and `cl
 `tree_finish`, `tree_checked`, `clear_receive`, `clear_finish`, `clear_checked`), and `receive`
 performs only the coin and `receive` (`only`). At every submission, `ok` holds exactly where a
 witness is related to the claim by `relation` (`related`), and the relation gives false at the
-vector of zeros (`other_witness`). The
-schemes `usingTree` and `usingClear` choose the tree and the payload in the clear at the kind
-(`chosen`, `withTree`, `withClear`), with soundness at `treeError` and at zero. -/
+vector of zeros (`other_witness`). The schemes `usingTree` and `usingClear` are of the one stage and
+this relation, with soundness at the error at the tree (`treeError`) and at zero. -/
 
 @[expose] public section
 
@@ -190,16 +189,6 @@ theorem other_witness :
     meaning J relation [] [stated, encode J.carrier witness (show Vector from fun _ => 0)] =
       pure (.bool false) := by kernel_rfl
 
-/-- The deployment over the line at the purpose 7, the format 0, the width 1 and the capacity 1,
-with a provider and a hash chosen for the kind. -/
-def chosen (provider hash : Key) : Deployment :=
-  ⟨.line [7] ⟨0,1,1⟩, [⟨Tag, provider, hash⟩]⟩
-
-/-- The deployment with the provider `tree` and the hash `chargeTree`. -/
-def withTree := chosen (key% "tree") chargeTree
-/-- The deployment with the provider `clear` and the hash `none`. -/
-def withClear := chosen (key% "clear") (key% "none")
-
 /-- The constant error `n`: the ratio of `n` to one. -/
 def constant (n : Nat) : Quod.Datum.Error := .ratio (.literal n) (.literal 1)
 
@@ -210,15 +199,15 @@ def treeError : Quod.Datum.Error :=
   let noted := Quod.Datum.Error.add (.mul (.count chargeLine) (constant 3)) (constant 2)
   .mul (.mul paid (.add (.mul (constant 3) paid) noted)) (.ratio (.literal 1) (.literal 256))
 
-/-- The checked scheme of the one stage `SourceStage.linked`, the relation `relation`, a deployment
-and no naturals, with the goal of soundness at an error, with no construction and no reduction. -/
-def scheme (d : Deployment) (error : Quod.Datum.Error) : CheckedScheme :=
-  ⟨[SourceStage.linked], relation, d, [], [⟨Property.soundness, none, [], error⟩]⟩
+/-- The scheme of the one stage `SourceStage.linked`, the relation `relation` and no naturals, with
+the goal of soundness at an error, with no construction and no reduction. -/
+def scheme (error : Quod.Datum.Error) : CheckedScheme :=
+  ⟨[SourceStage.linked], relation, [], [⟨Property.soundness, none, [], error⟩]⟩
 
-/-- The scheme at `withTree` and `treeError`. -/
-abbrev usingTree := scheme withTree treeError
-/-- The scheme at `withClear` and the error zero. -/
-abbrev usingClear := scheme withClear (constant 0)
+/-- The scheme at the error at the tree. -/
+abbrev usingTree := scheme treeError
+/-- The scheme at the error at the payload in the clear, zero. -/
+abbrev usingClear := scheme (constant 0)
 
 end QuodLibraryTests.Commitment.Premises.Finite
 

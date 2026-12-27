@@ -8,12 +8,11 @@ public import Demonstrandum.Source.Round.Programs
 /-!
 # A round repeated: soundness over the line
 
-The scheme's goal of soundness follows from `QuodLibrary.Transport.goal_of_line` at every table
-of the line, every count of rounds and every top value of a challenge, at the registry of
-deployments of the table's assembly where it reads the deployment with the line's reader, with
-the export of the protocol computed from the author's part of one round through the protocol's
-blocks (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The facts of data
-of the scheme at the table are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`).
+The scheme's goal of soundness follows from `QuodLibrary.Transport.goal_of_line` at every table of
+the line, every count of rounds and every top value of a challenge, with the export of the protocol
+computed from the author's part of one round through the protocol's blocks
+(`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The facts of data of the
+scheme at the table are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`).
 The record of soundness carries to the interaction of the two programs by the theorem for the
 generated programs of a description (`Demonstrandum.Source.Exported.programsSound`): the hearer
 and the decision that projection gives are inside the interaction of the description's export, at
@@ -102,19 +101,17 @@ theorem error_half (count top : Nat) (budget : Budget)
 /-! ## The goal -/
 
 /-- **The goal of soundness of the repeated round**, at every table of one slot of one byte in
-which the line's unit is installed, whose charge is the class of the queries, at the registry
-of deployments of its assembly, and at every count of rounds and top value: a player that makes
-a false claim accepted makes at most the queries of the hash and the rounds each win a guess of
-a challenge below the size, drawn within the bias of a slot. -/
+which the line's unit is installed, whose charge is the class of the queries, and at every count of
+rounds and top value: a player that makes a false claim accepted makes at most the queries of the
+hash and the rounds each win a guess of a challenge below the size, drawn within the bias of a
+slot. -/
 theorem goalHolds (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
-    (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
-      some (lineReader 1 1))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (written : Function.Injective (writeValue a.model.interpretation.formats 0 .bool))
     (charged : a.charge = queries) (count top : Nat) :
-    GoalStatement a.assembly.deployments a.model (scheme count top) ⟨0, Nat.zero_lt_two⟩ :=
+    GoalStatement overLine a.model (scheme count top) ⟨0, Nat.zero_lt_two⟩ :=
   goal_of_line a (scheme count top) ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
-    (lineDeployed a installed read count top) written valid
+    (lineDeployed a installed count top) written valid
     (sound count top)
     count (atMost count top) (1 / (challengeSize top : ENNReal))
     (fun stated path => Loop.repeatedEvidence_error_le noAnswers count top _ path)
@@ -134,7 +131,7 @@ theorem sound_holds (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize t
     statement request count top ⟨0, Nat.zero_lt_two⟩ := by
   refine (statement_iff request count fits _).mpr ⟨rfl, covered_sound count top, ?_⟩
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := sampling.uniform
-  exact goalHolds table table_installed read written rfl count top
+  exact goalHolds table table_installed written rfl count top
 end
 
 end QuodSchemes.RepeatedRound.Soundness

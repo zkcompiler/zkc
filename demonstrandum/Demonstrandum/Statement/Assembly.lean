@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Statement.Ideal.RandomOracle
 public import Demonstrandum.Statement.Ownership
-public import Demonstrandum.Statement.Deployment
 
 /-!
 # An approved assembly
@@ -17,10 +16,8 @@ An approved assembly is a registry of one model (`Assembly.registry`, in
 over that registry, which asks admission of the scheme, the request's check and the model's
 coverage of the goal. An invalid request therefore cannot give a vacuous proof.
 
-The registry of deployments of an assembly is read off its library (`Assembly.deployments`):
-the statement layer's readers first, which are always there, and then the readers that its units
-supply, unit by unit. A request of names therefore fixes the registry as it fixes the model: the
-units that it names supply both.
+An assembly says nothing of a deployment. The statement of a goal at an assembly takes one beside
+it.
 -/
 
 namespace Demonstrandum
@@ -46,11 +43,6 @@ def model : Model v where
   sampling := a.sampling
   ideals := a.services.map Ideal.Recipe.install
   problems := a.library.units.flatMap (·.problems)
-
-/-- The registry of deployments of the assembly: the statement layer's readers, and then those
-that its units supply. -/
-def deployments : Deployments :=
-  .ofReaders a.library.deploymentReaders a.library.interpretation.ranks.sizes
 
 def names : ModelRequest where
   units := a.library.declarations.map (·.name)

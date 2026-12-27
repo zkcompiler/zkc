@@ -28,7 +28,7 @@ open Quod.Datum
 
 public section
 
-variable {v : Vocabulary} {a : Assembly v} {scheme : CheckedScheme}
+variable {v : Vocabulary} {a : Assembly v} {deployment : Deployment} {scheme : CheckedScheme}
 
 /-- **A goal is published of an instance**, with a prover and the code of a relation: the instance
 has the property that the goal names, completeness with this prover, for the relation that the code
@@ -113,7 +113,7 @@ variable {catalogue : Catalogue} {deployed : Instance} {types : Carriers}
 
 /-- **A goal of soundness is published of the instance** where the instance is sound for the
 scheme's relation at the value of the goal's error, whatever the prover is. -/
-theorem goal_sound (tied : Publishes a scheme catalogue deployed relation)
+theorem goal_sound (tied : Publishes a deployment scheme catalogue deployed relation)
     (named : goal.property = Property.soundness) (plain : goal.construction = none)
     (valued : ∀ budget, errorAt scheme.naturals budget [] goal.error = some (bound budget))
     (holds : deployed.Sound catalogue types claim witness relation bound) (prover : Resolved) :
@@ -127,7 +127,7 @@ theorem goal_sound (tied : Publishes a scheme catalogue deployed relation)
 
 /-- **A goal of completeness is published of the instance and a prover** where the instance is
 complete with it for the scheme's relation at the value of the goal's error. -/
-theorem goal_complete (tied : Publishes a scheme catalogue deployed relation)
+theorem goal_complete (tied : Publishes a deployment scheme catalogue deployed relation)
     (named : goal.property = Property.completeness) (plain : goal.construction = none)
     (valued : ∀ budget, errorAt scheme.naturals budget [] goal.error = some (bound budget))
     {prover : Resolved}

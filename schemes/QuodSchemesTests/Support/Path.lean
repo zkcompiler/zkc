@@ -323,16 +323,13 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
         "protocol, its relation or what they call mentions needs a line there, as does each " ++
         "kind of messages"
     | none =>
-      let scheme := scheme.over choices widest
-      let readers := QuodLibrary.catalogue.registry QuodLibrary.provers choices widest
+      let deployment := QuodLibrary.catalogue.deployment QuodLibrary.provers choices widest
         a.library.interpretation.ranks.sizes
-      if scheme.coinsPermitted readers then "it is not admitted over its deployment"
+      if scheme.coinsPermitted deployment then "it is not admitted over its deployment"
       else "its line does not give every coin that its verifier draws at these static naturals"
 
 /-- **A scheme of a text at static naturals, with its instance and its prover**, or why there is
-none. The capacity is the widest block of coins that the verifier draws at these naturals. The
-instance is over the choices of the text, and what a scheme says of a deployment by itself is not
-read, so this one says none.
+none. The capacity is the widest block of coins that the verifier draws at these naturals.
 
 Owed: the numbers of the scheme. No statement takes them (`Quod.Datum.Number`), so they are left out
 here, and a goal that reads one is proved by no theorem. -/
@@ -340,7 +337,7 @@ def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed
   let name := shown made.name
   unless naturals.length = made.naturals.length do
     throw s!"{name} has the static naturals {listed made.naturals}"
-  let scheme : CheckedScheme := ⟨made.stages, made.relation, .direct, naturals, made.goals⟩
+  let scheme : CheckedScheme := ⟨made.stages, made.relation, naturals, made.goals⟩
   unless bounded scheme do
     throw (s!"the claim, the witness and the transcript of {name} have more than {most} parts " ++
       "at these static naturals, and this command runs none so large")

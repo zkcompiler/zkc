@@ -72,7 +72,7 @@ The folders of `Demonstrandum`:
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
 | `Text` | [what a text says](language.md#what-a-text-says): its definitions and relations as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model and its verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, what a deployment makes of the programs of a scheme, the statement of a goal at a deployment, and a catalogue of units with their meanings and the primitive types that they supply, which gives the choices of an author their vocabulary, their model and their verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
@@ -154,12 +154,13 @@ completeness over the line takes and the bound that the rule of a call takes bot
 rules of a call and of a loop (`Source/Speaks`) are of a run with no tape, so a round that samples
 has its prover over the line and not in a loop.
 
-A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
-unit at the root of its deployment, which is the deployment's purpose. The module that holds a
-unit's wrapper and reader, named `Wrapper`, has a layer of its own: it imports what a statement
-does and no writer of canonical bytes. The read layer of a unit and a scheme's statement import
-it: a scheme's statement over the line reaches the line's wrapper and reader, and nothing of the
-codec, the laws, the theory or the bridges.
+The goals of a scheme are stated at a deployment, a value that makes the verifier and the prover of
+the programs of the scheme (`Demonstrandum.Deployment`). The unit of the line gives such values: its
+wrappers at a purpose, which is the root of the line, a format and a slot, with commitments or
+without. The module that holds a unit's wrapper and the deployments that it makes, named `Wrapper`,
+has a layer of its own: it imports what a statement does and no writer of canonical bytes. A
+scheme's statement imports it, and what the unit declares, its `Spec`, does not. So a statement over
+the line reaches the line's wrapper, and nothing of the codec, the laws, the theory or the bridges.
 
 ### The library `QuodLibrary`
 
@@ -170,7 +171,7 @@ codec, the laws, the theory or the bridges.
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
 | `PrimeGroup` | the unit of a group of residues with its scalars, in the catalogue at a modulus, an order and the bytes of an element and of a scalar: the residues whose power by the order is one, the group that they are over the integers modulo the order, and their format and its two laws |
-| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, what the line makes of the program that speaks (`Proving`), and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
+| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, what the line makes of the program that speaks (`Proving`), and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments and their laws; the deployments over the line that a goal is stated at (`Wrapper`), and that a catalogue makes them of the choices of an author (`Chosen`); and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
 | `Digest` | the type of a digest that a hash of the library says: its declarations under the key of a use, its values and its format, which are the bytes of the digest, and the laws of the two functions between a digest that is said and the bytes that a hash replies |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
@@ -313,13 +314,13 @@ that instance.
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
+| `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, and no theorem of a goal |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
-`Record.Placed` says what the
-registry of a catalogue makes of a scheme over the line alone, and `Record.OverLine` gives what is
-published of such a record from one check and the argument of its author. These modules import no
-scheme.
+`Record.Placed` says what the choices of a scheme over the line alone make at a catalogue, and
+`Record.OverLine` gives what is published of such a record from one check and the argument of its
+author. These modules import no scheme.
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
 the protocol, its two checks and the relation, and `Datum` is [the module of its
@@ -341,15 +342,15 @@ checked scheme and the assembly. The template of unforgeability prepares the goa
 reduction names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-The three schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
-programs in one form. `Generated` defines the hearer, the decision and the program of the roles that
+Three of the schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
+programs in Lean, in one form. `Generated` defines the hearer, the decision and the program of the roles that
 speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
 and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
 says what the programs mean; in `OpenedEntry` the meaning of the prover's program is in `Speaker`.
-`Installation` proves that every registry that reads the scheme's deployment with the reader of the
-line, or in `OpenedEntry` with the reader of commitments, gives this verifier and this prover, at
-the types that the games write by (`programs`). For a scheme without a commitment it also holds the
-data that the library's theorems about the line start from (`lineDeployed`, `lineProved`).
+`Spec` writes the deployment over the line that the goals are stated at (`overLine`), and
+`Installation` proves that it makes this verifier and this prover, at the types that the games write
+by (`programs`). For a scheme without a commitment it also holds the data that the library's
+theorems about the line start from (`lineDeployed`, `lineProved`).
 
 None of the three writes a program out. What a program means is proved in one of two ways. A law of
 descriptions says it of every description, at every number of rounds: the program of a group of
@@ -365,8 +366,9 @@ verifier draws the coin, a field element, with the check and the relation of `Eq
 the line at a slot of 64 bytes and the integers modulo `2 ^ 255 - 19`, and it states the two goals.
 `Spec` takes these from the data. It fixes the vocabulary at every width, the number of bytes of the
 line's one slot, and the checked scheme with its two goals at every width and number of elements.
-It says that the deployment of the scheme is the one that the choices ask for (`chosen`), and that
-at the numbers of the text the choices and the goals are those of the text (`said`). It holds the
+It writes the deployment that the goals are stated at, and says that its purpose, its format and its
+slot are those of the choices (`chosen`), and that at the numbers of the text the choices and the
+goals are those of the text (`said`). It holds the
 library of the arithmetic unit, at a field as it is presented, and of the transport unit, the
 assembly, and the statement over the assembly's registry. The programs of the roles are the same at
 every width. `Installation` proves, at every width and every presented field, the installation of
@@ -383,7 +385,8 @@ verifier's two programs, read at the wire, are round by round sound, since at a 
 witness and a commitment at most one coin has a response that is accepted.
 `Instance` closes the scheme's choices of a deployment at the library's catalogue, at every slot of
 some bytes, and at every modulus and number of bytes of an element that the unit takes, and shows
-that the model of the deployment is the scheme's over the integers modulo a prime. `Published`
+that the model of the deployment is the scheme's over the integers modulo a prime, and that the
+catalogue makes of the choices the deployment of the goals (`overLine_chosen`). `Published`
 states the soundness and the completeness of the instance there, each from the goal
 (`Demonstrandum.Publication`), and both at the digest of the instance over the integers modulo
 `2 ^ 255 - 19` at a slot of 64 bytes, with no premise (`sound_p25519`, `complete_p25519`), and says
@@ -404,8 +407,9 @@ at bytes; and a protocol that calls the round in a loop over its first natural, 
 claim that the round before outputs and at the top value, its second natural, with a told check of
 the last claim. It chooses the line, and it states the two goals.
 `Spec` takes these from the data, and fixes the checked scheme at every count of rounds and top
-value, the library of the transport unit alone and the assembly, and the statement over the
-assembly's registry. `Protocol` names what the scheme exports, the round and the loop of rounds,
+value, the deployment that its goals are stated at, the library of the transport unit alone and the
+assembly, and the statement over the assembly's registry. `Protocol` names what the scheme exports,
+the round and the loop of rounds,
 proves what the check of a round means, and gives the relations of the two goals. `Round` is the
 author's part of the round. Its wire, its hearing and its decision are read off its description
 (`Source/Round` of `Demonstrandum`), so the module says what the decision gives, from what the
@@ -437,7 +441,7 @@ from the protocol's export (`Exported.programsSound`); `Completeness` reads the 
 `Speaks`: the program of the speaking group means
 the run of the protocol's prover, so read at the wire it fails the hearer and the decision with
 no chance at a related claim, and the hearer hears only naturals below the size on the way to
-an end, which read back from their chunks. The line's reader gives the scheme a sender, whose
+an end, which read back from their chunks. The deployment makes the scheme a sender, whose
 speaking group takes a value below the size as its witness, which is the relation's, so the
 calling convention of the prover holds. The two goals rest on no hole: the program of the
 speaking group and the hearer are read through the tie of a program to the run of its group, and
@@ -447,8 +451,9 @@ The error of soundness is the queries and the
 rounds each at one in the size times the ratio of the bias of a slot, seventeen sixteenths, at
 most one half where seventeen times their number is at most eight times the size; the error of
 completeness is zero.
-`Instance` holds the scheme's choices of a deployment closed at the library's catalogue, and the
-instance at every count and every top value, with what the scheme's relation computes. `Published`
+`Instance` holds the scheme's choices of a deployment closed at the library's catalogue, which makes
+of them the deployment of the goals (`overLine_chosen`), and the instance at every count and every
+top value, with what the scheme's relation computes. `Published`
 states the soundness and the completeness of the instance at two rounds and challenges of a whole
 byte at its digest, each from the goal at the scheme's assembly (`Demonstrandum.Publication`), and
 says that the two are the scheme's goals as they are written (`Demonstrandum.Publication.Goal`).
@@ -476,15 +481,16 @@ zero. The error of soundness is one in `2 ^ 128` at the lines asked and four mor
 of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
 32 bytes, and that of completeness is zero.
 The scheme is deployed over the line with the library's hash tree as the commitment of the vector,
-whose kind the text declares and the commitment of the deployment holds. `Spec` says that the
-deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked scheme
-with the reader of commitments, the library of the transport unit with this reader and the unit of
-the tree at the key of the kind, the assembly of two services, the line's hash and the tree's hash,
+whose kind the text declares and the commitment of the deployment holds. `Spec` fixes the checked
+scheme, the deployment that its goals are stated at, whose purpose and numbers are those that the
+text chooses (`chosen`), the library of the transport unit and the unit of the tree at the key of
+the kind, the assembly of two services, the line's hash and the tree's hash,
 and the statement over the assembly's registry. `Protocol` gives
 the decision of code as one query of the vector at the sum of the positions, by the core's sum of
 positions and its equality of data. `Relation` gives the relation's meaning: a true claim with a
 vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
-and the prover are those that the reader of commitments gives. `Code` has the hearer and the
+and the prover are the wrappers of the line with the tree around the scheme's programs. `Code` has
+the hearer and the
 decision from the laws of descriptions, and the kinds of the hearer fixed by place; `Speaker`
 computes the meaning of the speaking group's program, and gives what it is at names. `Evidence`
 gives the hearing of the ideal interaction at names in closed form, the decision's acceptance there
@@ -535,14 +541,15 @@ refusal, and one that gives the second position for the first in its transcript,
 premise of the speaking group fails.
 
 `Instance` closes the deployment that the text chooses at the library's catalogue, with the tree as
-the commitment to the kind of the entries, and shows that its model is that of the scheme's
-assembly. `Published` states the soundness and the completeness of the instance, each from the goal,
-and both at its digest with no premise (`sound_opening`, `complete_opening`), and says that these
-are the goals of the text as they are written. The tests show the deployments that close and give
-the scheme another verifier or none, as with a flat hash in the place of the tree; that the verifier
-in such a deployment has no published statement at any bound; and that the published soundness is
-stated over nothing that only a prover runs. The kernel decides that the verifier of the digest
-accepts the bytes of a proof, and that it rejects them with one bit turned.
+the commitment to the kind of the entries. It shows that the model there is that of the scheme's
+assembly, and that what the catalogue makes of the choices is the deployment that the goals are
+stated at. `Published` states the soundness and the completeness of the instance, each from the
+goal, and both at its digest with no premise (`sound_opening`, `complete_opening`), and says that
+these are the goals of the text as they are written. The tests show the deployments that close and
+give the scheme another verifier or none, as with a flat hash in the place of the tree; that the
+verifier in such a deployment has no published statement at any bound; and that the published
+soundness is stated over nothing that only a prover runs. The kernel decides that the verifier of
+the digest accepts the bytes of a proof, and that it rejects them with one bit turned.
 
 ### The native side
 
@@ -911,7 +918,7 @@ module of them.
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again. It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
-| `just test-path` | runs `just path` on the texts of the three schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
+| `just test-path` | runs `just path` on the texts of the four schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, and asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |

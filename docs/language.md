@@ -34,7 +34,9 @@ module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/r
 [opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. Those of the
 [equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
 [signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the
-relation, and their goals are stated in Lean.
+relation, and their goals are stated in Lean. A sixth text says the whole scheme of the
+[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod), whose goals no theorem says:
+`just path` runs the scheme and names both goals as not published.
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
@@ -48,14 +50,17 @@ Lean. The protocol, the relation, the purpose, the units and the goal of complet
 
 `Spec` also writes that a block has one coin, which a text does not say.
 
-The statement of a scheme has no place for the settings of a commitment, the keys of the uses and the names of the
-implementations. Beside the statements of the three schemes that are deployed over a line it is proved that the
-deployment is the one that the text chooses ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean)
-`chosen`, [of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`,
-[of the opened entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and
-those of a digest of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose
-that `Spec` writes of the opened entry is that of its text. The number of coins of a block is in `Spec` alone: one for
-the repeated round and for the equal ratio over the line, and three for the opened entry.
+The goals of a scheme are stated at a deployment, and `Spec` writes out the one of each of the three schemes over a line
+that have a statement (`overLine`): the purpose, the format and the slot of the line, how many coins a block has, and
+for the opened entry the tree as the commitment to its kind. It has no place for the key of the line's use, nor for the
+names of what computes the hashes. Beside the statement it is proved that the text chooses the same ([of the repeated
+round](../schemes/QuodSchemes/RepeatedRound/Spec.lean) `chosen`, [of the equal ratio over the
+line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`, [of the opened
+entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and those of a digest
+of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose that `Spec` writes
+of the opened entry is that of its text. That the library makes this deployment of the choices is proved where the
+instance of the scheme is made (`overLine_chosen`). The number of coins of a block is in `Spec` alone: one for the
+repeated round and for the equal ratio over the line, and three for the opened entry.
 
 What a text cannot say is [listed last](#what-has-no-form-in-a-text).
 
@@ -517,9 +522,10 @@ beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.qu
 [repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean), of the
 [equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean), of the
 [equal ratio](../schemes/QuodSchemes/EqualRatio/Datum.lean), of the
-[signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean) and of the
-[opened entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean). `just data` writes these modules, and nobody edits
-them. The texts of these five schemes are read beside
+[signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean), of the
+[opened entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean) and of the
+[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean). `just data` writes these modules, and
+nobody edits them. The texts of these six schemes are read beside
 [one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A
 module declares the digest, the kinds of the text and the vocabulary, and then what the definitions, the protocols, the
 relations and the schemes give, of each sort in the order of the text:
@@ -549,7 +555,8 @@ ratio over the line takes them from there in its module
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean), of the
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the
 [signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean), of the
-[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean)) reads the file, and the kernel finds that under
+[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), of the
+[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean)) reads the file, and the kernel finds that under
 each of its names the text gives the values that the module declares there. The test also asks that the module is, word
 for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or a
 value under another name, the test fails. That the data says what the text means is another question. Of the code of the
@@ -713,7 +720,7 @@ with the bound are equal as data to those of the text, and for completeness its 
 `QuodSchemesTests.Support.Path`). Soundness holds whatever the prover is. A text with a smaller bound, with another
 relation or with another prover can have the same instance: where a goal has no theorem, the command names the one that
 is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the three
-schemes over a line the kernel makes it, in the module `Path` of their tests.
+schemes that are published the kernel makes it, in the module `Path` of their tests.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
 that says it through a definition. So where a goal is incomplete, this list has no theorem for it, and no more is said.

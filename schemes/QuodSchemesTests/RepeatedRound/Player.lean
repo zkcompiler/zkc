@@ -242,7 +242,7 @@ theorem chance : Pr{let seed ← $ᵗ (Seed 1 1)}[(cut (seed 0 0)).val = 0] = 1 
 
 /-! ## The game at a decision -/
 
-/-- The verifier that the line's reader gives around a hearer and a decision. -/
+/-- The verifier that the deployment over the line makes around a hearer and a decision. -/
 abbrev verifierWith (hears decides : Resolved) : Resolved :=
   lineEntry purpose 0 1 1 hears decides 2
     [Repeated.description.signature.claim, Repeated.description.signature.transcript,
@@ -315,7 +315,7 @@ def Heard (count : Nat) (hears : Resolved) : Prop :=
 
 /-- The scheme's hearer is one that the line takes. -/
 theorem hearer_heard (count : Nat) : Heard count hearer :=
-  fun _ => (lineDeployed table table_installed read count 3).only L _ _
+  fun _ => (lineDeployed table table_installed count 3).only L _ _
 
 /-- **The advantage of the player** at the game of a hearer that the line takes and a checked
 decision that performs nothing: the chance that the line accepts
@@ -394,10 +394,9 @@ example : verifierWith hearer decision = verifierCode := rfl
 round and the size four and at every budget, is the game of the generated verifier and the
 scheme's relation. -/
 theorem plays (budget : Budget) :
-    soundness.play table.assembly.deployments table.model (scheme 1 3) none budget =
-      some game :=
-  soundness_of_generated table.model (scheme 1 3) (programs 1 3 read).generated rfl
-    (programs 1 3 read).verifier.convention budget
+    soundness.play overLine table.model (scheme 1 3) none budget = some game :=
+  soundness_of_generated table.model (scheme 1 3) (programs 1 3).generated rfl
+    (programs 1 3).verifier.convention budget
 
 /-- The scheme's decision is checked code. -/
 theorem decision_checked : decision.checked vocabulary false = true := by decide +kernel
@@ -442,16 +441,16 @@ def faultyRound : ResolvedDescription :=
 def faultyLoop : ResolvedDescription :=
   .mk Repeated.description 0 [] [] [(holds.linked, [])] [] [(faultyRound, [])]
 
-/-- The variant of the scheme: the loop of the rounds at fault, with the scheme's relation,
-deployment, naturals and goals. -/
+/-- The variant of the scheme: the loop of the rounds at fault, with the scheme's relation, naturals
+and goals. -/
 def faulty (count top : Nat) : CheckedScheme :=
-  ⟨[faultyLoop], Valid.linked, lineDeployment purpose 0 1 1, [count, top], [goal, complete]⟩
+  ⟨[faultyLoop], Valid.linked, [count, top], [goal, complete]⟩
 
 -- The check at fault is checked, and the variant is admitted at one and two rounds and the size
 -- four.
 example : faultyPasses.check = .ok () := by decide +kernel
-example : (faulty 1 3).admitted vocabulary assembly.deployments = true := by decide +kernel
-example : (faulty 2 3).admitted vocabulary assembly.deployments = true := by decide +kernel
+example : (faulty 1 3).admitted vocabulary overLine = true := by decide +kernel
+example : (faulty 2 3).admitted vocabulary overLine = true := by decide +kernel
 
 /-- The decision of the loop at fault, as projection gives it. -/
 def faultyDecisionCode : Resolved :=
@@ -511,15 +510,14 @@ theorem faulty_decided (count top : Nat) :
 /-- The variant's verifier is the wrapper of the line around its hearer and the decision at
 fault. -/
 theorem faulty_generated (count top : Nat) :
-    (faulty count top).verifier vocabulary table.assembly.deployments =
+    (faulty count top).verifier vocabulary overLine =
       some (verifierWith faultyHearer faultyDecision) := by
-  unfold CheckedScheme.verifier Deployments.verifier
+  unfold CheckedScheme.verifier
   rw [faulty_heard, faulty_decided]
-  simp only [show (faulty count top).deployment = lineDeployment purpose 0 1 1 from rfl]
   rfl
 
 theorem faulty_inputs (count top : Nat) :
-    (faulty count top).inputs vocabulary table.assembly.deployments =
+    (faulty count top).inputs vocabulary overLine =
       some ⟨.bool, .bytes, .bounded (challengeSize top)⟩ := by
   unfold CheckedScheme.inputs
   rw [faulty_generated count top]
@@ -527,7 +525,7 @@ theorem faulty_inputs (count top : Nat) :
 
 /-- The template of soundness at the variant gives the game of its verifier. -/
 theorem faulty_plays (count : Nat) (budget : Budget) :
-    soundness.play table.assembly.deployments table.model (faulty count 3) none budget =
+    soundness.play overLine table.model (faulty count 3) none budget =
       some (gameWith count faultyHearer faultyDecision) :=
   soundness_of_generated table.model (faulty count 3) (faulty_generated count 3) rfl
     (faulty_inputs count 3) budget
@@ -581,8 +579,7 @@ theorem refuted_of_wins (count : Nat) (bytes : ByteArray) {bound : ENNReal}
     (wins : (gameWith count faultyHearer faultyDecision).advantage
       (fixedWith count faultyHearer faultyDecision bytes) = 1)
     (error : errorAt [count, 3] (fun _ => 0) [] goal.error = some bound) (small : bound < 1) :
-    ¬ GoalStatement table.assembly.deployments table.model (faulty count 3)
-      ⟨0, Nat.zero_lt_two⟩ := by
+    ¬ GoalStatement overLine table.model (faulty count 3) ⟨0, Nat.zero_lt_two⟩ := by
   rintro ⟨template, found, all⟩
   have templated : template = soundness := by
     simp [faulty, goal, Rounds.goals, property, Property.completeness, Property.soundness] at found
@@ -606,7 +603,7 @@ theorem refuted_of_wins (count : Nat) (bytes : ByteArray) {bound : ENNReal}
 /-- **The control**: the statement of the goal of soundness with the scheme's error is false for
 the variant, at one round and the size four. -/
 theorem faulty_refuted :
-    ¬ GoalStatement table.assembly.deployments table.model (faulty 1 3) ⟨0, Nat.zero_lt_two⟩ :=
+    ¬ GoalStatement overLine table.model (faulty 1 3) ⟨0, Nat.zero_lt_two⟩ :=
   refuted_of_wins 1 proof faulty_advantage (bound := 17 / 16 * 4⁻¹)
     (by simp [goal, Rounds.goals, errorAt, ratioTerms, NatExpr.eval?])
     ((ENNReal.toReal_lt_toReal (ENNReal.mul_ne_top (ENNReal.div_ne_top (by simp) (by simp))
@@ -748,10 +745,9 @@ noncomputable abbrev fixedTwo : gameTwo.Player := fixedWith 2 hearer decision pr
 
 /-- The template gives the game at two rounds. -/
 theorem plays_two (budget : Budget) :
-    soundness.play table.assembly.deployments table.model (scheme 2 3) none budget =
-      some gameTwo :=
-  soundness_of_generated table.model (scheme 2 3) (programs 2 3 read).generated rfl
-    (programs 2 3 read).verifier.convention budget
+    soundness.play overLine table.model (scheme 2 3) none budget = some gameTwo :=
+  soundness_of_generated table.model (scheme 2 3) (programs 2 3).generated rfl
+    (programs 2 3).verifier.convention budget
 
 /-- The decision of the scheme at the false claim, at two rounds and the size four, accepts the
 transcript of the value `0` said at both exactly where a coin is `0`. -/
@@ -884,7 +880,7 @@ theorem faulty_advantage_two :
 /-- **The control at two rounds**: the statement of the goal of soundness with the scheme's error
 is false for the variant at two rounds and the size four. -/
 theorem faulty_refuted_two :
-    ¬ GoalStatement table.assembly.deployments table.model (faulty 2 3) ⟨0, Nat.zero_lt_two⟩ :=
+    ¬ GoalStatement overLine table.model (faulty 2 3) ⟨0, Nat.zero_lt_two⟩ :=
   refuted_of_wins 2 proofTwo faulty_advantage_two error_two
     ((ENNReal.toReal_lt_toReal error_two_finite ENNReal.one_ne_top).mp
       (by norm_num [ENNReal.toReal_mul, ENNReal.toReal_div]))

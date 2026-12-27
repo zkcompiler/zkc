@@ -715,11 +715,11 @@ namespace LineProved
 
 /-- The speaking group's program of a scheme deployed over the line is itself at every tape,
 where its interface has no sample. -/
-theorem unsampled {deployments : Deployments}
+theorem unsampled {deployment : Deployment}
     {a : OracleTable v ByteArray (Seed width capacity)} {scheme : CheckedScheme}
     {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
     {hearing decision speaker : Resolved} {claimSlot witnessSlot : Ty} {claim witness : GroundTy}
-    (line : LineProved deployments a scheme purpose profile stage hearing decision speaker claimSlot
+    (line : LineProved deployment a scheme purpose profile stage hearing decision speaker claimSlot
       witnessSlot claim witness)
     (quiet : Core.sample.key ∉ speaker.signature.interface.keys) (I : Interpretation v)
     (naturals : List Nat) (arguments : List (Val I.carrier)) (tape : Tape I) :
@@ -749,10 +749,10 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (property : scheme.goals[position].property = Property.completeness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    {deployments : Deployments} {purpose : List UInt8} {profile : Nat}
+    {deployment : Deployment} {purpose : List UInt8} {profile : Nat}
     {stage : ResolvedDescription} {hearing decision speaker : Resolved}
     {claimSlot witnessSlot : Ty} {claim witness : GroundTy}
-    (line : LineProved deployments a scheme purpose profile stage hearing decision speaker claimSlot
+    (line : LineProved deployment a scheme purpose profile stage hearing decision speaker claimSlot
       witnessSlot claim witness)
     (passes : ∀ stated known, relates a.model.interpretation scheme.relation scheme.naturals
         [encode a.model.interpretation.carrier claim stated,
@@ -778,7 +778,7 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
           (fun type => slotSupports a.model.interpretation width type = true) capacity)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound) :
-    GoalStatement deployments a.model scheme position := by
+    GoalStatement deployment a.model scheme position := by
   classical
   have programs := line.prover
   refine ⟨completeness, by rw [property]; simp [Demonstrandum.property], fun budget =>

@@ -39,8 +39,7 @@ local macro "changed% " old:str new:str : term =>
 /-! ## The scheme of the text -/
 
 /-- The scheme, the instance and the prover that the published theorems are about. -/
-def released : Placed :=
-  ⟨{ scheme 2 255 with deployment := .direct }, deployed 2 255, proverCode⟩
+def released : Placed := ⟨scheme 2 255, deployed 2 255, proverCode⟩
 
 /-- **The text gives the released scheme, instance and prover**, at two rounds and challenges of a
 whole byte. -/
@@ -303,8 +302,8 @@ def passes<top: nat>(claim: bool, said: index<top + 1>, drawn: index<top + 1>) -
     unread = format::read<0, field>(\"\")\n"))
 
 /-- The released scheme has an instance, so no reason with a sentence of its own holds of it, and
-the sentence for every other condition is left: its coins are asked of the readers that the
-catalogue gives for its deployment. -/
+the sentence for every other condition is left: its coins are asked of the deployment that the
+catalogue makes of its choices. -/
 example : whyNone released.scheme QuodSchemes.RepeatedRound.Rounds.choices 1 =
     "it is not admitted over its deployment" := by kernel_rfl
 

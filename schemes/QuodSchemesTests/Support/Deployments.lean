@@ -12,7 +12,7 @@ is checked for elaboration. -/
 
 @[expose] public section
 
-namespace QuodSchemesTests.Registry
+namespace QuodSchemesTests.Specialized
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibraryTests.Commitment.Premises
@@ -30,11 +30,11 @@ noncomputable def treeRoute :
   services.entry drawing serviceApart serviceInstalled (verify tree) relation []
     claim .bytes witness provider taggedWire written ok read related tree_reads
 
-/-- **The goal of the scheme at the tree is stated through its deployment**: at the registry and
-the tree's model, the goal statement of `usingTree` at `treeGoal`, by `goal_of_deployed` at
+/-- **The goal of the scheme at the tree is stated through its deployment**: at `overTree` and the
+tree's model, the goal statement of `usingTree` at `treeGoal`, by `goal_of_deployed` at
 `treeRoute`, the provider's transfer, the author's evidence and the certificate of the provider's
 game. -/
-theorem tree_deployment : GoalStatement registry services.model usingTree treeGoal :=
+theorem tree_deployment : GoalStatement overTree services.model usingTree treeGoal :=
   goal_of_deployed provider services.model usingTree treeGoal
     rfl rfl rfl programsTree tagged taggedWire written drawing world ∅ classes ok tariff
     2 6 treeRoute transfer idealEvidence certificate.route stated_tree
@@ -57,11 +57,11 @@ noncomputable def clearRoute :
   services.entry drawing serviceApart serviceInstalled (verify clear) relation []
     claim .bytes witness provider taggedWire written ok read related clear_reads
 
-/-- **The goal of the scheme at the payload in the clear is stated through its deployment**: at the
-registry and its model, the goal statement of `usingClear` at `clearGoal`, by `goal_of_deployed`
+/-- **The goal of the scheme at the payload in the clear is stated through its deployment**: at
+`overClear` and its model, the goal statement of `usingClear` at `clearGoal`, by `goal_of_deployed`
 at `clearRoute`, the provider's transfer, the author's evidence and the certificate of the
 provider's game. -/
-theorem clear_deployment : GoalStatement registry services.model usingClear clearGoal :=
+theorem clear_deployment : GoalStatement overClear services.model usingClear clearGoal :=
   goal_of_deployed provider services.model usingClear clearGoal
     rfl rfl rfl programsClear tagged taggedWire written drawing world ∅ classes ok tariff
     2 2 clearRoute transfer idealEvidence certificate.route stated_clear
@@ -73,6 +73,6 @@ theorem clear_deployment : GoalStatement registry services.model usingClear clea
 
 end ClearExample
 
-end QuodSchemesTests.Registry
+end QuodSchemesTests.Specialized
 
 end

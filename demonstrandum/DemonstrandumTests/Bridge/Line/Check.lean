@@ -128,17 +128,16 @@ def goal : Goal Resolved where
 
 def scheme : CheckedScheme := fixedScheme vocabulary .bytes linkedRelation [] [goal]
 
-/-- The registry of the tests at the verifier and the prover written by hand: the registry of
-deployments of the assembly of the table below, whose units supply the reader of the tests. -/
-def deployments : Deployments := fixedDeployments linkedVerify linkedProve
+/-- The deployment that makes the verifier and the prover written by hand. -/
+def deployment : Deployment := fixedDeployment linkedVerify linkedProve
 
 example : verify.check = .ok () := by decide +kernel
 example : relation.check = .ok () := by decide +kernel
 example : prove.check = .ok () := by decide +kernel
-example : scheme.admitted vocabulary deployments = true := by decide +kernel
-theorem inputs : scheme.inputs vocabulary deployments = some ⟨.bytes, .bytes, .tuple []⟩ := by
+example : scheme.admitted vocabulary deployment = true := by decide +kernel
+theorem inputs : scheme.inputs vocabulary deployment = some ⟨.bytes, .bytes, .tuple []⟩ := by
   decide +kernel
-theorem generated : scheme.verifier vocabulary deployments = some linkedVerify := by
+theorem generated : scheme.verifier vocabulary deployment = some linkedVerify := by
   decide +kernel
 
 /-! ## The meanings -/
@@ -152,11 +151,9 @@ def declarations : UnitData := ⟨⟨key% "guess", 1⟩, vocabulary, vocabulary�
 
 def carrier : Carriers := fun _ => Unit
 
-/-- The unit of the tests: its functions, and the reader of the tests at the verifier and the
-prover written by hand. -/
+/-- The unit of the tests, with its functions. -/
 def entry : UnitSpec carrier where
   declarations := declarations
-  deploymentReaders := [fixedReader linkedVerify linkedProve]
   functions :=
     ((.total fun _ (claim, proof, ()) => lineB claim proof : FunctionMeaning carrier lineOf),
      (.total fun _ (claim, ()) => holdsB claim : FunctionMeaning carrier isEmpty),
@@ -189,8 +186,6 @@ def table : OracleTable vocabulary ByteArray Bool :=
   ⟨library, sampling, key% "cache", queries, [⟨declarations.name, hash.key, key% "identity"⟩], port⟩
 
 theorem installed : table.assembly.valid = true := rfl
-
-example : table.assembly.deployments = deployments := rfl
 
 def asks (line : ByteArray) : Operation I := ⟨hash, [], [], rfl, (line, ())⟩
 
@@ -428,7 +423,7 @@ example := table.trivial_entry_le (Drawing.oneCoin Bool) installed linkedVerify 
   reads
 
 /-- Soundness of the scheme at the installation, with no hypothesis. -/
-theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
+theorem goalHolds : GoalStatement deployment table.model scheme ⟨0, Nat.zero_lt_one⟩ :=
   table.goal_of_reads (Drawing.oneCoin Bool) installed scheme ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl
     ⟨rfl, generated, inputs⟩
     guess (fun claim => claim = []) sound 1 oneBlock (1 / 2) (fun _ _ => le_rfl)
@@ -441,7 +436,7 @@ theorem goalHolds : GoalStatement deployments table.model scheme ⟨0, Nat.zero_
 /-- Soundness of the scheme at the assembly of the table: the statement over the registry of
 its one model, which covers the goal. -/
 theorem goalStated :
-    table.assembly.statement table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
+    table.assembly.statement deployment table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
   (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
     ⟨rfl, installed, by decide +kernel, by decide +kernel, goalHolds⟩
 
@@ -464,7 +459,7 @@ def linkedStop : Resolved := .mk verifyStop 0 [] [] [] []
 
 -- The scheme with that verifier is covered at the model of the table: the check of code and
 -- the coverage of a goal do not exclude a stop.
-example : table.model.covers (fixedDeployments linkedStop linkedProve) scheme
+example : table.model.covers (fixedDeployment linkedStop linkedProve) scheme
     ⟨0, Nat.zero_lt_one⟩ = true := by decide +kernel
 
 example : verifyStop.check = .ok () := by decide +kernel

@@ -60,7 +60,7 @@ theorem rejected : deployed.verdict catalogue [0] proof = some false ∧
 
 /-- What a statement asks of an instance holds of the published one, at what its deployment
 means. -/
-theorem runsAt : deployed.RunsAt catalogue .bool deployedAssembly := by
+theorem runsAt : deployed.RunsAt catalogue .bool assembly := by
   obtain ⟨b, -, runs⟩ := publishes.runsAt Soundness.sound_holds
   cases runs.meant.symm.trans meant
   exact runs

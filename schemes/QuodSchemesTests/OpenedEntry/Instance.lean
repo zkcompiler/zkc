@@ -4,6 +4,7 @@ import Demonstrandum.Publication.Installed
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.KernelRfl
 import QuodLibrary.Provers
+import QuodLibrary.Transport.Chosen
 import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Instance
 meta import QuodSchemes.OpenedEntry.Instance
@@ -15,8 +16,7 @@ The deployment is the library's line at the scheme's purpose with blocks of thre
 library's tree, over a hash of its own, as the commitment to the kind of the entries, which it
 holds. The two pins that closing writes out are here in full (`pinned`). **The scheme's code and
 these choices are all that the instance is made of** (`made`): the deployment makes the scheme's
-verifier and prover, with the check of the commitment that it names, and what the scheme itself says
-of a deployment is not read (`made_other`).
+verifier and prover, with the check of the commitment that it names.
 
 A deployment is refused where a kind is served twice, where the kind says another answer than its
 reader gives, where the tree stands in another part, where its hash has no name, where a digest or a
@@ -42,7 +42,7 @@ refuses a commitment that the scheme does not use.
 (`installed`). The services are a table of the line's hash and the tree's (`table_means`), and the
 classes that they charge are the two names that closing keeps apart (`charged`). The scheme's
 soundness is proved at a table of its own, which counts the queries of the tree under another class
-(`QuodSchemes.OpenedEntry.table`); the model of the two is one (`model_eq`).
+(`QuodSchemes.OpenedEntry.table`), and the assembly of the two is one (`table_assembly`).
 
 Compiled code prints the digests in the pins and that of the instance. This module imports nothing
 that names one, so where a program, a declaration or a meaning changes, its build says the new
@@ -117,17 +117,13 @@ theorem unnamed_means :
 theorem made : scheme.deployed catalogue provers choices = some (deployed, proverCode) := by
   kernel_rfl
 
-/-- Nothing of the deployment that the scheme itself says is read. -/
-theorem made_other : { scheme with deployment := .direct }.deployed catalogue provers choices =
-    some (deployed, proverCode) := by kernel_rfl
-
 /-- The prover is what the deployment makes of the scheme's decision and of its program that
 speaks. -/
 theorem prover_made : catalogue.prover provers choices 3 Opening.description.signature decision
     speaker = some proverCode := by decide +kernel
 
 /-- What the services of the deployment answer. -/
-def served : List OperationKey := deployedAssembly.model.ideals.flatMap (·.provides)
+def served : List OperationKey := assembly.model.ideals.flatMap (·.provides)
 
 /-- **The prover asks** these services, and beside them what the program that speaks asks. -/
 theorem prover_asks : ∀ key ∈ proverCode.signature.interface.keys, key ∈ served ∨
@@ -193,8 +189,9 @@ in its vocabulary. -/
 def asked (commitments : List CommitmentUse) : Bool × Option (Bool × Bool) :=
   let choices := beside commitments
   (closable choices, (catalogue.assembly choices 3).map fun meant =>
-    ((scheme.over choices 3).kindsProvided,
-      (scheme.over choices 3).stages.all (CheckedScheme.stageAdmitted meant.1)))
+    (scheme.kindsProvided (catalogue.deployment provers choices 3
+        meant.2.library.interpretation.ranks.sizes),
+      scheme.stages.all (CheckedScheme.stageAdmitted meant.1)))
 
 /-- **Another kind under the key of a stage's is refused with the stage**, where the keys are the
 same: one of a longer vector, and one that differs in its own numbers alone. A kind that no stage
@@ -207,9 +204,8 @@ theorem asked_of_kinds : [[treeUse], [longer], [counted], [treeUse, secondUse], 
 none where they mean nothing. -/
 def closedAdmits (choices : DeploymentChoices) (capacity : Nat) : Bool × Option Bool :=
   ((choices.close catalogue.records capacity).isSome,
-    (catalogue.assembly choices capacity).map fun meant =>
-      (scheme.over choices capacity).admitted meant.1
-        (catalogue.registry provers choices capacity meant.2.library.interpretation.ranks.sizes))
+    (catalogue.assembly choices capacity).map fun meant => scheme.admitted meant.1
+      (catalogue.deployment provers choices capacity meant.2.library.interpretation.ranks.sizes))
 
 -- A capacity below the widest block.
 example : [0, 1, 2, 3].map (closedAdmits choices) =
@@ -228,31 +224,31 @@ theorem closed_and_admitted : [[treeUse], [treeUse, secondUse], [secondUse], []]
 
 /-- **Each unit that the deployment uses is installed in what it means.** -/
 theorem installed : ∀ use ∈ choices.all, ∃ unit, catalogue.place 3 use = some unit ∧
-    unit.Installed deployedAssembly :=
+    unit.Installed assembly :=
   fun _ => Catalogue.installed_of_assembly meant
 
 /-- The flat hash, which the deployment does not use, is not installed there: its hash is declared
 nowhere. -/
-theorem flat_absent : ¬ ((QuodLibrary.Flat.placed 32 entries.key).Installed deployedAssembly) :=
+theorem flat_absent : ¬ ((QuodLibrary.Flat.placed 32 entries.key).Installed assembly) :=
   fun stands => Bool.false_ne_true ((by decide +kernel :
     vocabulary.holds (QuodLibrary.Flat.placed 32 entries.key).declarations.fragment =
       false).symm.trans stands.holds)
 
 /-- **The classes that the services charge are the names that closing keeps apart**: the queries of
 the line and those of the tree. -/
-theorem charged : deployedAssembly.model.ideals.map (·.service.charge) = [lineCharge, hashCharge] :=
+theorem charged : assembly.model.ideals.map (·.service.charge) = [lineCharge, hashCharge] :=
   (Catalogue.charges_of_assembly meant (Option.some_get (by decide +kernel :
     (choices.found catalogue.records 3).isSome = true)).symm).trans (by decide +kernel)
 
 /-- **What the deployment means is a table of the line's hash and the tree's**, which is counted
 under the class at which it is charged. -/
 theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
-      deployedAssembly.library.interpretation),
+      assembly.library.interpretation),
     hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
     (Opening.ServiceTable.mk (X := ByteArray) (Seed := QuodLibrary.Transport.Seed slot 3)
-      deployedAssembly.library deployedAssembly.sampling key% "line" lineCharge
+      assembly.library assembly.sampling key% "line" lineCharge
       [QuodLibrary.Transport.port slot 3] (QuodLibrary.Transport.linePort _ lineFound)
-      [hash]).assembly = deployedAssembly := by
+      [hash]).assembly = assembly := by
   obtain ⟨lineFound, hashes, counted, is, -⟩ :=
     QuodLibrary.Transport.table_of_means (catalogue := catalogue) rfl (choices := choices) rfl meant
   have one : hashes.length = 1 := by

@@ -4,6 +4,7 @@ public import Quod.Datum.Commitment
 public import Quod.Datum.Deployment
 public import Quod.Datum.Joined
 public import Demonstrandum.Statement.Assembly
+public import Demonstrandum.Statement.Deployment
 public import Demonstrandum.Statement.Supplied
 import Demonstrandum.Semantics.Function
 
@@ -84,9 +85,9 @@ structure PlacedUnit where
   no transport makes none. -/
   wraps : Option Wraps := none
 
-/-- **The unit of a library that a unit placed is**, at carriers that hold its types. It supplies no
-reader of deployments: which verifier a deployment makes at a catalogue is what its transport makes
-(`Wraps`), and is said nowhere beside. -/
+/-- **The unit of a library that a unit placed is**, at carriers that hold its types. It says
+nothing of a verifier: which one a deployment makes at a catalogue is what its transport makes
+(`Wraps`). -/
 def PlacedUnit.spec (placed : PlacedUnit) (carrier : Carriers)
     (held : ∀ type ∈ placed.types, type.carrier = carrier type.key) : UnitSpec carrier where
   declarations := placed.declarations

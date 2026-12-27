@@ -160,8 +160,8 @@ So the program of a role depends on what that role runs. A slot that the prover 
 function, an operation or a type that only the prover's private code mentions, stand in the
 description and in the program of the prover. The program of the verifier has none of them, and an
 edit of them leaves its bytes and its digest as they are. A
-[test](../schemes/QuodSchemesTests/Support/PrivateCode.lean) holds each of the five schemes to this,
-with its deployment.
+[test](../schemes/QuodSchemesTests/Support/PrivateCode.lean) holds each scheme of the repository to
+this, with its deployment.
 
 The wrappers of a commitment take their header from the scheme's vocabulary
 ([`wrapperVocabulary`](../library/QuodLibrary/Transport/Opening/Wrapper.lean)). It declares what the

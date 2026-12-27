@@ -1,7 +1,7 @@
 module
 
 public import QuodLibraryTests.Transport.Opening.Folding.Deployed
-public import QuodLibrary.Transport.Opening.Spec
+public import QuodLibrary.Transport.Spec
 public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Function

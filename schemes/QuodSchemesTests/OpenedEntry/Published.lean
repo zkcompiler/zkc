@@ -101,7 +101,7 @@ example (others : Carriers) :
   complete.at_types trivial fun _ => trivial
 
 /-- The primitive types of the scheme's model. -/
-abbrev carrier : Carriers := deployedAssembly.model.interpretation.carrier
+abbrev carrier : Carriers := assembly.model.interpretation.carrier
 
 /-- The type in which the tree says a digest is to the model the digests of 32 bytes. -/
 theorem digests : carrier digestNames.type = QuodLibrary.Digest 32 :=

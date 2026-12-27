@@ -48,13 +48,13 @@ public section
 
 /-! ## At the instance -/
 
-/-- What the instance and the scheme at its assembly have in common. -/
-theorem publishes : Publishes assembly scheme QuodLibrary.catalogue deployed
+/-- What the instance and the scheme at its assembly and its deployment have in common. -/
+theorem publishes : Publishes assembly overLine scheme QuodLibrary.catalogue deployed
     (types := plainCarriers) (claim := .bool) (witness := .sequence 4 fun _ => .nat)
     fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0 where
   formed := formed
-  meant := ⟨deployedAssembly, meant, model_eq⟩
-  verifier := (programs found).verifier
+  meant := ⟨assembly, meant, rfl⟩
+  verifier := programs.verifier
   alone := by decide +kernel
   rightly := by decide +kernel
   naturals := rfl
@@ -99,7 +99,7 @@ theorem sound : deployed.Sound QuodLibrary.catalogue plainCarriers .bool
 theorem complete : deployed.Complete QuodLibrary.catalogue proverCode plainCarriers .bool
     (.sequence 4 fun _ => .nat)
     (fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0) fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl (programs found) (by decide +kernel)
+  publishes.complete Prover.complete_holds rfl programs (by decide +kernel)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 /-! ## At the digests -/

@@ -138,13 +138,6 @@ def committing? (use : Key) (profile : Nat) (arguments : List Nat) (types : List
     if layout.fits then some (committing use profile width types kind layout) else none
   | _, _ => none
 
-/-- The tree as a unit that a deployment chooses at the key of the use, its argument the bytes of a
-digest. -/
-def commitmentUnit : CommitmentUnit where
-  name := record.name.key
-  code?
-  committing?
-
 end
 
 end QuodLibrary.HashTree

@@ -87,14 +87,13 @@ theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero
     (takes : Takes modulus bytes) (wide : 0 < width) (room : width ≤ 2 ^ 37) :
     letI := uniform modulus
     Publishes (assembly width decided.checked (ZMod modulus) (presented modulus bytes takes))
-      (scheme width modulus) QuodLibrary.catalogue (deployed width modulus bytes)
-      (types := carrier (ZMod modulus)) (claim := claim) (witness := element)
-      (Ratio (ZMod modulus)) :=
+      (overLine width (ZMod modulus) (presented modulus bytes takes)) (scheme width modulus)
+      QuodLibrary.catalogue (deployed width modulus bytes) (types := carrier (ZMod modulus))
+      (claim := claim) (witness := element) (Ratio (ZMod modulus)) :=
   let _ := uniform modulus
   { formed := formed decided wide room takes
     meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
-    verifier := (programs modulus
-      (read decided (ZMod modulus) (presented modulus bytes takes))).verifier
+    verifier := (programs (ZMod modulus) (presented modulus bytes takes) modulus).verifier
     alone := rfl
     rightly := show Execution.readsRightly (verifierCode width) = true by cbv
     naturals := rfl
@@ -126,7 +125,7 @@ theorem complete (decided : Decided width) (room : width ≤ 2 ^ 37) [prime : Fa
   let := uniform modulus
   exact (publishes decided takes (slot_positive fits prime.out.one_lt) room).complete
     (complete_holds decided (ZMod modulus) (presented modulus bytes takes) fits) rfl
-    (programs modulus (read decided (ZMod modulus) (presented modulus bytes takes))) rfl
+    (programs (ZMod modulus) (presented modulus bytes takes) modulus) rfl
     errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod modulus), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 

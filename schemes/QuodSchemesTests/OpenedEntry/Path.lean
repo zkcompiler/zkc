@@ -33,7 +33,7 @@ local macro "changed% " old:str new:str : term =>
   `(changed_characters% "../../QuodSchemes/OpenedEntry/opened_entry.quod" $old $new)
 
 /-- The scheme, the instance and the prover that the published theorems are about. -/
-def released : Placed := ⟨{ scheme with deployment := .direct }, deployed, proverCode⟩
+def released : Placed := ⟨scheme, deployed, proverCode⟩
 
 /-- **The text gives the released scheme, instance and prover.** -/
 theorem placed_text : placed text% [] = [some released] := by kernel_rfl

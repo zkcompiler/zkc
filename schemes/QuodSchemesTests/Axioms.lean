@@ -40,6 +40,7 @@ import QuodSchemes.RepeatedRound.Soundness
 import QuodSchemes.RepeatedRound.Completeness
 import QuodSchemes.RepeatedRound.Instance
 import QuodSchemes.RepeatedRound.Published
+import QuodSchemes.EqualLogarithm.Datum
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
@@ -298,8 +299,8 @@ next value. Where it says the same in other words, the digest alone moves here. 
 release is given out where every published statement says of its instance at least what it said. -/
 
 /--
-info: language 0: 0x463c1d800017d71032b7006d0873cffd7d02f808bc8d944d24d2577c207d4cb2,
-over 2736 declarations
+info: language 0: 0x78628f9a25b48927a966360f2884f88dadd09072551073316021c01bd15f5a25,
+over 2717 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
@@ -370,18 +371,15 @@ info: [Quod.Datum.ending,
 
 /-! **The places at which a program can stand under a published theorem**: the verifier of an
 instance, the verifiers that a transport makes and the two programs that it reads back out of one,
-and the check of a commitment. None of these is a prover's. The type of a reader of deployments has
-a place for each side, and no published theorem has a reader. A unit that is given a place for
-another program is seen here, whatever the program is called.
+and the check of a commitment. None of these is a prover's. A unit that is given a place for another
+program is seen here, whatever the program is called.
 
 **What the two do not see** is a copy: a program of a prover that is written again under another
 name, and that a unit makes and drops. Under the meaning of the unit the digest of the meaning is
 another then (`#meanings_recorded`). Under its record nothing tells it. -/
 
 /--
-info: [Demonstrandum.DeploymentReader.prover,
- Demonstrandum.DeploymentReader.verifier,
- Demonstrandum.Programs.decision,
+info: [Demonstrandum.Programs.decision,
  Demonstrandum.Programs.hearer,
  Demonstrandum.Wraps.verifier,
  Quod.Datum.CommitmentCode.check,
@@ -393,9 +391,7 @@ info: [Demonstrandum.DeploymentReader.prover,
 -- The control: the theorem of completeness that has the prover has the two places of what a prover
 -- runs of a commitment. The others that no published theorem has are of a description.
 /--
-info: [Demonstrandum.DeploymentReader.prover,
- Demonstrandum.DeploymentReader.verifier,
- Demonstrandum.Programs.decision,
+info: [Demonstrandum.Programs.decision,
  Demonstrandum.Programs.hearer,
  Demonstrandum.Wraps.verifier,
  Quod.Datum.CommitmentCode.check,
