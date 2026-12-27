@@ -141,8 +141,11 @@ def prover : Opening.Prover []ₒ Com Sent (QueryPosition J) Evidence where
   commit l y := pure (fromSent l y, ())
   present l y _ _ := pure (by obtain rfl := sent_label y; exact ())
 
+/-- The types of what a prover keeps of the payload in the clear. -/
+abbrev keeps : OracleLabel → GroundTy := keptOf Run.clear Run.clearRuns
+
 /-- What `prover` keeps at a served label, as the unit. -/
-def keptAs (l : OracleLabel) (h : g.serves l = true) (_ : prover.Kept l) : KeptOf J g l := by
+def keptAs (l : OracleLabel) (h : g.serves l = true) (_ : prover.Kept l) : KeptOf J keeps l := by
   obtain rfl := only_served Run.clear One.one h
   exact ()
 
@@ -156,7 +159,7 @@ theorem commits : Commits J g clearPrograms prover keptAs fixed answers where
 /-- The commit and the present of the payload in the clear are its two programs, at its use and its
 setup. -/
 theorem commitShares : ∀ entry ∈ withSetups J (uses := Run.clear) setups,
-    CommitShare J g clearPrograms entry.1 entry.2 := Refused.clear_shares
+    CommitShare J g clearPrograms ⟨entry.1, Run.clearRuns entry.1⟩ entry.2 := Refused.clear_shares
 
 /-- **The prover opens the rules of the payload in the clear**: its openings pass the check of
 `provider`. -/

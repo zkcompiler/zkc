@@ -14,8 +14,10 @@ open Quod.Datum QuodLibrary QuodLibraryTests.Commitment.Datum
 
 example : ([Size.literal 2, .literal 8, .literal (2 ^ 20), Size.two ((Size.parameter 0).add
     (.literal 1))].map fun length => (HashTree.layout? length).map fun layout =>
-      let code := HashTree.code key% "v" 0 32 [] (vectorKind key% "v" 1 length) layout
-      [code.check, code.commit, code.present].map (bodyCount ·.source.body)) =
+      let kind := vectorKind key% "v" 1 length
+      let committing := HashTree.committing key% "v" 0 32 [] kind layout
+      [(HashTree.code key% "v" 0 32 [] kind layout).check, committing.commit,
+        committing.present].map (bodyCount ·.source.body)) =
     List.replicate 4 (some [14, 27, 11]) := by decide +kernel
 
 end QuodLibraryTests.HashTree.Datum

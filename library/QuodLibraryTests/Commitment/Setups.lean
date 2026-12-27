@@ -27,11 +27,14 @@ open QuodLibraryTests.FixedRun (Asked)
 
 @[expose] public section
 
-/-- The payload in the clear with a key before it. -/
+/-- The commitment to a payload with a key before it: the two, in the clear. -/
+def keyedType (key : Ty) (kind : KindDecl) : Ty := .tuple [key, kind.payload]
+
+/-- The payload in the clear with a key before it, as a verifier has it. -/
 def keyed (key : Ty) (kind : KindDecl) : CommitmentCode :=
   let clear := Clear.code [] [] kind
   let naturals := kind.statics.naturals
-  let com := Ty.tuple [key, kind.payload]
+  let com := keyedType key kind
   { clear with
     setup := key
     com
@@ -41,7 +44,14 @@ def keyed (key : Ty) (kind : KindDecl) : CommitmentCode :=
         .compute .bool (.function Core.dataEq.key ⟨[], [key]⟩ [said, 0]) fun same =>
         .branch .bool same (.ret same)
           (.compute kind.payload (.project 1 1) fun payload => Clear.checkCode kind payload 2 3)
-          .ret).body 5)
+          .ret).body 5) }
+
+/-- What a prover runs of the payload in the clear with a key before it. -/
+def keyedCommitting (key : Ty) (kind : KindDecl) : CommittingCode :=
+  let clear := Clear.code [] [] kind
+  let naturals := kind.statics.naturals
+  let com := keyedType key kind
+  { Clear.committing [] [] kind with
     commit := Resolved.closed clear.vocabulary naturals [key, kind.payload]
       (.tuple [com, Core.unit])
       ⟨[], []⟩ ((Binders.Code.compute (V := Nat) Core.unit (.tuple []) fun nothing =>
@@ -53,20 +63,30 @@ def keyed (key : Ty) (kind : KindDecl) : CommitmentCode :=
 /-- The use of the kind by the payload in the clear with a key of naturals. -/
 def keyedUses : List Use := [⟨kind, keyed .nat kind⟩]
 
+/-- What a prover runs of it. -/
+def keyedRuns (_ : Use) : CommittingCode := keyedCommitting .nat kind
+
+/-- The use of the kind by the payload in the clear with a key, with what a prover runs of it. -/
+abbrev keyedCommitted : List CommittingUse := committingUses keyedRuns keyedUses
+
 /-- The unit and then the key. -/
 def keyClaim : Ty := .tuple [Core.unit, .nat]
 
 /-- The claim with a key, and where the key is. -/
 def at_ (key : Nat) : Stated := ⟨keyClaim, .tuple [.tuple [], .nat key], fun _ => [some [1]]⟩
 
-example : keyedUses.all (fun use => use.code.serves (jointAt 3) use.kind) = true := by
+example : keyedCommitted.all (fun use => use.code.serves (jointAt 3) use.kind &&
+    use.committing.serves use.code (jointAt 3) use.kind) = true := by
   decide +kernel
 example : [(checkingPackage (jointAt 3) keyedUses).check,
-    (committingPackage (jointAt 3) keyedUses).check].map
+    (committingPackage (jointAt 3) keyedCommitted).check].map
     passed = [true, true] := by decide +kernel
+-- Control: the programs of the payload in the clear without a key do not serve beside that code.
+example : (Clear.committing [] [] kind).serves (keyed .nat kind) (jointAt 3) kind = false := by
+  decide +kernel
 
 /-- The proofs of the vector 5, 9, 4 at two keys, and the verdicts on them. -/
-def proofAt (key : Nat) : Option (List UInt8) := proof 2 [5, 9, 4] keyedUses (at_ key)
+def proofAt (key : Nat) : Option (List UInt8) := proof 2 [5, 9, 4] keyedCommitted (at_ key)
 
 -- The key is in the bytes: the commitment is made at the setup of the claim.
 example : [proofAt 7, proofAt 8] =
@@ -133,12 +153,13 @@ def verifierAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses
     shown (runNoted J offset code) == shown (runNoted J offset theory)
 
 /-- The two sides of the prover's wrapper agree at three offsets of the line's hash. -/
-def proverAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses) : Bool :=
+def proverAgrees (uses : List Use) (runs : Use → CommittingCode) (stated : Stated)
+    (setups : SetupsOf J uses) : Bool :=
   let witness := Val.sequence #[.nat 5, .nat 9, .nat 4]
   [0, 1, 2].all fun offset =>
-    let code := prover uses stated [] [.bytes ⟨#[]⟩, stated.value, witness]
+    let code := prover (committingUses runs uses) stated [] [.bytes ⟨#[]⟩, stated.value, witness]
     let theory := QuodLibrary.Transport.senderProcess J 0 admitted root.data.toList (lineOf stated)
-      ((·.1) <$> (simulateQ (committing J (groundsOf uses) (Opening.programsOf J setups))
+      ((·.1) <$> (simulateQ (committing J (groundsOf uses) (Opening.programsOf J setups runs))
         (meaning J (speakerAt 3) [] [stated.value, witness] >>= fun result =>
           meaning J (decisionAt 3 2) [] [stated.value, givenView J result])).run [])
     shown (runNoted J offset code) == shown (runNoted J offset theory)
@@ -154,13 +175,13 @@ def keyedProofs : List (List UInt8) := [[4, 7, 5, 9, 4, 1, 4, 1, 4], [4, 8, 5, 9
 
 example : verifierAgrees uses {} ((), ()) treeProofs = true := by decide +kernel
 example : verifierAgrees keyedUses (at_ 7) ((7 : Nat), ()) keyedProofs = true := by decide +kernel
-example : proverAgrees uses {} ((), ()) = true := by decide +kernel
-example : proverAgrees clear {} ((), ()) = true := by decide +kernel
-example : proverAgrees keyedUses (at_ 7) ((7 : Nat), ()) = true := by decide +kernel
+example : proverAgrees uses runs {} ((), ()) = true := by decide +kernel
+example : proverAgrees clear clearRuns {} ((), ()) = true := by decide +kernel
+example : proverAgrees keyedUses keyedRuns (at_ 7) ((7 : Nat), ()) = true := by decide +kernel
 -- Control: at a setup that is not the one of the claim, the sides differ. This is the premise
 -- `carried`.
 example : [verifierAgrees keyedUses (at_ 7) ((8 : Nat), ()) keyedProofs,
-    proverAgrees keyedUses (at_ 7) ((8 : Nat), ())] =
+    proverAgrees keyedUses keyedRuns (at_ 7) ((8 : Nat), ())] =
     [false, false] := by decide +kernel
 
 -- Control: the law that the setup of a use is the empty tuple (`Opening.setup_unit`) asks a code

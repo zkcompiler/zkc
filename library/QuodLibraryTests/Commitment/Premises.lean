@@ -20,8 +20,9 @@ kind (`valid`), and it gives the line's installation, the tree's and the two fun
 (`install`, `tree_installed`, `tree_packs`).
 The programs of the stage perform only their own operations (`hearer_only`, `decision_only`,
 `speaker_only`). At each use the code of the setups gives the unit at any claim
-(`Tree.carried`, `Clear.carried`), the code of the use serves its kind as declared, and the two
-packages check and are installed (`Tree.installed`, `Tree.commits_installed`, `Clear.installed`,
+(`Tree.carried`, `Clear.carried`), the code of the use serves its kind as declared, what a prover
+runs of it serves beside that code (`Tree.fits`, `Clear.fits`), and the two packages check and are
+installed (`Tree.installed`, `Tree.commits_installed`, `Clear.installed`,
 `Clear.commits_installed`). -/
 
 @[expose] public section
@@ -241,10 +242,13 @@ theorem holds : (jointAt 3).holds (jointAt 3) = true := by decide +kernel
 /-- The package that checks the commitments checks. -/
 theorem checked : (checkingPackage (jointAt 3) Run.uses).check = .ok () := by decide +kernel
 /-- The package that commits checks. -/
-theorem commits_checked : (committingPackage (jointAt 3) Run.uses).check = .ok () := by
+theorem commits_checked : (committingPackage (jointAt 3) Run.committed).check = .ok () := by
   decide +kernel
 /-- The code of each use serves the use's kind. -/
 theorem serves : ∀ use ∈ Run.uses, use.code.serves (jointAt 3) use.kind = true := by decide +kernel
+/-- What a prover runs of each use serves the use's kind beside its code. -/
+theorem fits : ∀ use ∈ Run.uses, (Run.runs use).serves use.code (jointAt 3) use.kind = true := by
+  decide +kernel
 /-- The kind of each use is the kind declared at its key. -/
 theorem declared : ∀ use ∈ Run.uses, (jointAt 3).kind? use.kind.key = some use.kind :=
   fun use member => CommitmentCode.serves_declared (serves use member) holds
@@ -260,8 +264,9 @@ theorem installed : ∃ handler, evalPackage J
 
 /-- The package that commits is installed at the value of the setups. -/
 theorem commits_installed : ∃ handler, evalPackage J
-    ⟨[], Run.uses.flatMap fun use => [meaning J use.code.commit, meaning J use.code.present], []⟩
-      (committingPackage (jointAt 3) Run.uses) [] [setupsValue J setups] = .ok handler := by
+    ⟨[], Run.uses.flatMap fun use =>
+      [meaning J (Run.runs use).commit, meaning J (Run.runs use).present], []⟩
+      (committingPackage (jointAt 3) Run.committed) [] [setupsValue J setups] = .ok handler := by
   exact evalPackage_installed _ (by decide +kernel) rfl rfl
 
 end Tree
@@ -283,10 +288,14 @@ theorem carried (stated : El J.carrier claim) :
 /-- The package that checks the commitments checks. -/
 theorem checked : (checkingPackage (jointAt 3) Run.clear).check = .ok () := by decide +kernel
 /-- The package that commits checks. -/
-theorem commits_checked : (committingPackage (jointAt 3) Run.clear).check = .ok () := by
+theorem commits_checked : (committingPackage (jointAt 3) Run.clearCommitted).check = .ok () := by
   decide +kernel
 /-- The code of each use serves the use's kind. -/
 theorem serves : ∀ use ∈ Run.clear, use.code.serves (jointAt 3) use.kind = true := by decide +kernel
+/-- What a prover runs of each use serves the use's kind beside its code. -/
+theorem fits :
+    ∀ use ∈ Run.clear, (Run.clearRuns use).serves use.code (jointAt 3) use.kind = true := by
+  decide +kernel
 /-- The kind of each use is the kind declared at its key. -/
 theorem declared : ∀ use ∈ Run.clear, (jointAt 3).kind? use.kind.key = some use.kind :=
   fun use member => CommitmentCode.serves_declared (serves use member) Tree.holds
@@ -302,8 +311,9 @@ theorem installed : ∃ handler, evalPackage J
 
 /-- The package that commits is installed at the value of the setups. -/
 theorem commits_installed : ∃ handler, evalPackage J
-    ⟨[], Run.clear.flatMap fun use => [meaning J use.code.commit, meaning J use.code.present], []⟩
-      (committingPackage (jointAt 3) Run.clear) [] [setupsValue J setups] = .ok handler := by
+    ⟨[], Run.clear.flatMap fun use =>
+      [meaning J (Run.clearRuns use).commit, meaning J (Run.clearRuns use).present], []⟩
+      (committingPackage (jointAt 3) Run.clearCommitted) [] [setupsValue J setups] = .ok handler := by
   exact evalPackage_installed _ (by decide +kernel) rfl rfl
 
 end Clear
