@@ -8,8 +8,9 @@ public import QuodLibrary.Commitment.Datum
 a flat hash for a layer and a hash tree for the matrix, both at digests of one byte, over the line
 at slots of one byte and blocks of four coins.
 
-The vocabulary declares the line's hash and the three hashes of the two commitments beside the two
-kinds. The description is checked in it and gives a hearer, a decision and the program of the
+The vocabulary is what the line's unit and the units of the two commitments declare together beside
+the two kinds: the hash of the line, the three hashes of the commitments, and the digests of each as
+a type. The description is checked in it and gives a hearer, a decision and the program of the
 speaking group; the code of each commitment serves its kind; and the verifier and the sender in hand
 around them are checked programs at the three naturals. -/
 
@@ -20,12 +21,10 @@ open Quod.Datum Quod.Datum.Binders QuodLibrary QuodLibrary.Commitment QuodLibrar
 @[expose] public section
 
 /-- The vocabulary of the deployment: the line at slots of one byte and blocks of four coins, the
-flat hash of a layer, the two hashes of the matrix's tree, and the two kinds. -/
+flat hash for a layer and the tree for the matrix, and the two kinds. -/
 def vocabulary : Vocabulary :=
-  ⟨[], [Transport.slot, Transport.chunked],
-    [Transport.hash 1 4, Flat.payloadHash layer.key 1, HashTree.leafHash matrix.key 1,
-      HashTree.nodeHash matrix.key 1],
-    [layer, matrix]⟩
+  UnitData.vocabulary [layer, matrix]
+    [Transport.declarations 1 4, Flat.declarations layer.key 1, HashTree.declarations matrix.key 1]
 
 /-- The shape of the matrix's tree. -/
 def layout : HashTree.Layout := (HashTree.shape? matrix).get (by decide +kernel)

@@ -13,17 +13,17 @@ decision that asks the position drawn twice. The two packages hold a value for e
 their state, and the wrappers are run by the language's own `eval`, against the fixed functions
 of the tests.
 
-**The tree.** At the offset 2 the position is 2. The proof is the frame of the root, then for
-each query, the second at the same position too, the frame of the answer 4 and of its siblings,
-the leaf's first: `1`, the hash of the empty leaf, and `35`. No position is written. The verifier
-accepts it. The controls are rejected: the opening of another position; the second occurrence
-wrong and the first right; an answer that is not the vector's; an occurrence missing; a byte and
-a chunk left over.
+**The tree.** At the offset 0 the position is 2. The proof is the frame of the root, whose one byte
+is 135, then for each query, the second at the same position too, the frame of the answer 4 and of
+its siblings, the leaf's first: `1`, the hash of the empty leaf, and `35`. No position is written,
+and each digest is written in its one byte. The verifier accepts it. The controls are rejected: the
+opening of another position; the second occurrence wrong and the first right; an answer that is not
+the vector's; an occurrence missing; a byte and a chunk left over.
 
 **The payload in the clear.** The payload is sent once, and at each query the answer alone. The
-coin is drawn from what was said, so at the offset 2 it is the position 0 here and not 2. The
-controls are rejected: a second answer that is not the payload's; an occurrence missing; one too
-many. -/
+coin is drawn from what was said, so at the offset 2 it is the position 0 here, and with the tree it
+is 1. The controls are rejected: a second answer that is not the payload's; an occurrence missing;
+one too many. -/
 
 namespace QuodLibraryTests.Transport.Opening.Run
 
@@ -122,16 +122,17 @@ def clear : List Use := [⟨kind, Clear.code [] [] kind⟩]
 
 /-! ## The tree: bytes, verdicts, controls -/
 
-example : proof 2 [5, 9, 4] = some [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35] := by decide +kernel
-example : proof 0 [5, 9, 4] = some [2, 135, 1, 3, 5, 10, 23, 3, 5, 10, 23] := by decide +kernel
-example : verdict 2 [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35] = some true := by decide +kernel
+example : [0, 1, 2].map (proof · [5, 9, 4]) =
+    [some [1, 135, 3, 4, 1, 35, 3, 4, 1, 35], some [1, 135, 3, 5, 10, 23, 3, 5, 10, 23],
+      some [1, 135, 3, 9, 6, 23, 3, 9, 6, 23]] := by decide +kernel
+example : verdict 0 [1, 135, 3, 4, 1, 35, 3, 4, 1, 35] = some true := by decide +kernel
 -- Rejected: the opening of another position; the second occurrence wrong and the first right; an
 -- answer that is not the vector's; an occurrence missing; a byte and a chunk left over.
-example : [[2, 135, 1, 3, 5, 10, 23, 3, 5, 10, 23], [2, 135, 1, 3, 4, 1, 35, 3, 4, 2, 35],
-    [2, 135, 1, 3, 9, 1, 35, 3, 9, 1, 35], [2, 135, 1, 3, 4, 1, 35],
-    [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35, 0],
-    [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35, 3, 4, 1, 35]].map
-      (verdict 2 ·) = List.replicate 6 (some false) := by decide +kernel
+example : [[1, 135, 3, 5, 10, 23, 3, 5, 10, 23], [1, 135, 3, 4, 1, 35, 3, 4, 2, 35],
+    [1, 135, 3, 9, 1, 35, 3, 9, 1, 35], [1, 135, 3, 4, 1, 35],
+    [1, 135, 3, 4, 1, 35, 3, 4, 1, 35, 0],
+    [1, 135, 3, 4, 1, 35, 3, 4, 1, 35, 3, 4, 1, 35]].map
+      (verdict 0 ·) = List.replicate 6 (some false) := by decide +kernel
 
 /-! ## The payload in the clear: bytes, verdicts, controls -/
 

@@ -80,7 +80,7 @@ example : ¬ unserved.Lawful { Flat.record with classes := [] } use 1 := fun law
 noncomputable def constant {v : Vocabulary} (I : Interpretation v)
     (found : v.operationInScope? (Flat.payloadHash use.key 32).key =
       some (Flat.payloadHash use.key 32)) : Ideal.Recipe I :=
-  .oracle (X := List UInt8) (Y := HashTree.Digest 32) use.key (use.key.counted Flat.hashClass)
+  .oracle (X := List UInt8) (Y := Digest 32) use.key (use.key.counted Flat.hashClass)
     [Flat.payloadPort flat.declarations.name use.key 32]
     ⟨fun asked => ⟨[], ((Flat.port I found).project asked).property⟩⟩
 

@@ -122,9 +122,10 @@ theorem carried_by {other : DeploymentChoices} {purpose : List UInt8}
     purpose = [7] ∧ other.format = 0 ∧ catalogue.checks other 1 = catalogue.checks choices 1 :=
   Catalogue.carries_told over rfl carries carried
 
-/-- What the checks of the deployment with some commitments take and ask. -/
-def signatures (commitments : List CommitmentUse) : Option (List Signature) :=
-  (catalogue.checks (over commitments) 1).map (·.map (·.signature))
+/-- What the checks of the deployment with some commitments take and ask, and what they declare. -/
+def headers (commitments : List CommitmentUse) : Option (List (Signature × Vocabulary)) :=
+  (catalogue.checks (over commitments) 1).map
+    (·.map fun check => (check.signature, check.source.vocabulary))
 
 /-- One of the two left out, the units exchanged, and a tree of other digests. -/
 def others : List (List CommitmentUse) :=
@@ -132,15 +133,20 @@ def others : List (List CommitmentUse) :=
     [vectorBy HashTree.record 32, columnBy Flat.record 32],
     [vectorBy Flat.record 32, columnBy HashTree.record 16]]
 
--- Each of them has checks that take or ask something else.
-theorem apart : ∀ commitments ∈ others,
-    signatures commitments ≠ signatures choices.commitments := by
+-- Each of them has checks that take, ask or declare something else. The tree of other digests is
+-- told by its declarations alone: a check takes the digests as they are said, whose type has a key
+-- and not the count of their bytes.
+theorem apart : ∀ commitments ∈ others, headers commitments ≠ headers choices.commitments := by
   decide +kernel
+
+example : (catalogue.checks (over [vectorBy Flat.record 32, columnBy HashTree.record 16]) 1).map
+      (·.map (·.signature)) =
+    (catalogue.checks choices 1).map (·.map (·.signature)) := by decide +kernel
 
 example {commitments : List CommitmentUse} (among : commitments ∈ others) :
     catalogue.carries (over commitments) 1 made = false :=
   Bool.eq_false_iff.mpr fun carries => apart commitments among <| by
-    rw [signatures, (carried_by rfl carries).2.2]
+    rw [headers, (carried_by rfl carries).2.2]
     rfl
 
 end QuodLibraryTests.Transport.Commitments

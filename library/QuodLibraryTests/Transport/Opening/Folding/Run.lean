@@ -28,14 +28,19 @@ open QuodLibraryTests.FixedRun (Handler lineHash bytesHash treeHashes digestOf)
 
 @[expose] public section
 
+/-- The digests that the two units of commitments supply. -/
+def digests : List SuppliedType :=
+  [Digest.supplied (Flat.names layer.key) 1, Digest.supplied (HashTree.names matrix.key) 1]
+
 /-- The library of the deployment's vocabulary: the line, the flat hash and the tree. The two kinds
 are of no unit. -/
 def library : Library vocabulary where
   checked := by decide +kernel
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := [Transport.entry _ 1 4, Flat.entry _ layer.key 1, HashTree.entry _ matrix.key 1]
-  formats := SuppliedType.formats []
+  carrier := SuppliedType.carriers digests
+  inhabited := SuppliedType.inhabited_carriers digests
+  units := [Transport.entry _ 1 4, Flat.entry _ layer.key 1 rfl, HashTree.entry _ matrix.key 1 rfl]
+  equal := SuppliedType.equals digests
+  formats := SuppliedType.formats digests
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
 
@@ -96,7 +101,8 @@ def changed (offset : Nat) (naturals : List Nat) (columns : List (List Nat)) :
 
 /-! ## Run -/
 
--- One round, one row, one sample: the proof at four offsets of the line's hash.
+-- One round, one row, one sample: the proof at four offsets of the line's hash. At the second and
+-- the third the number that is sent in the clear takes two bytes.
 example : (List.range 4).map (proofOf · [1, 1, 1] [[5], [9]]) =
     [some [1, 95, 1, 127, 1, 122, 2, 5, 25, 4, 5, 9, 5, 9],
       some [1, 95, 1, 127, 2, 131, 1, 2, 5, 25, 4, 5, 9, 5, 9],
@@ -106,9 +112,9 @@ example : honest 4 [1, 1, 1] [[5], [9]] = List.replicate 4 (some true) := by dec
 
 -- Two rounds, two rows, two samples.
 example : proofOf 0 [2, 2, 2] [[5, 1], [2, 3], [7, 0], [1, 1]] =
-    some [1, 33, 1, 108, 2, 219, 1, 2, 133, 30, 4, 5, 1, 58, 14, 6, 71, 31, 71, 31, 98, 15, 8, 222,
-      2, 233, 1, 222, 2, 233, 1, 4, 1, 1, 70, 4, 6, 98, 15, 71, 31, 98, 15, 8, 222, 2, 233, 1, 222,
-      2, 233, 1] := by decide +kernel
+    some [1, 33, 1, 108, 1, 219, 2, 153, 8, 4, 7, 0, 53, 4, 6, 98, 15, 71, 31, 98, 15, 8, 222, 2,
+      233, 1, 222, 2, 233, 1, 4, 2, 3, 65, 14, 6, 71, 31, 71, 31, 98, 15, 8, 222, 2, 233, 1, 222, 2,
+      233, 1] := by decide +kernel
 example : honest 3 [2, 2, 2] [[5, 1], [2, 3], [7, 0], [1, 1]] = List.replicate 3 (some true) := by
   decide +kernel
 
@@ -124,7 +130,7 @@ example : honest 2 [3, 0, 0] [[], [], [], [], [], [], [], []] = List.replicate 2
 -- Each byte of an honest proof changed: refused.
 example : changed 0 [1, 1, 1] [[5], [9]] = List.replicate 14 (some false) := by decide +kernel
 example : changed 0 [2, 2, 2] [[5, 1], [2, 3], [7, 0], [1, 1]] =
-    List.replicate 52 (some false) := by decide +kernel
+    List.replicate 51 (some false) := by decide +kernel
 
 -- No byte, a byte more, a byte less, another offset of the line's hash, another count of samples:
 -- refused.
