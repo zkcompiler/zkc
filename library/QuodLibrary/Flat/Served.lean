@@ -18,9 +18,9 @@ What is asked of the use is `Serves`: its kind is declared, has no parameter of 
 payload with a value; its code is the flat code; the two functions of a digest pack and unpack it;
 and the formats read back. So at a served label the commitment is a digest as it is said, the
 evidence is the payload and nothing is kept (`com_type`, `evidence_type`, `kept_type`), and there is
-a payload (`payload_nonempty`). The theory's hash is
-sound (`sound`): the format reads back what it writes, so two payloads with the same bytes are
-one. The setup of the use is the empty tuple (`setup_unit`).
+a payload (`payload_nonempty`). The theory's hash is sound (`sound`): the format reads back what it
+writes, so two payloads with the same bytes are one. The setup of the use is the empty tuple
+(`setup_unit`).
 
 SKELETON: real.
 -/
