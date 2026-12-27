@@ -1,8 +1,8 @@
 module
 
 public import Demonstrandum.Bridge.World.Held
-public import Demonstrandum.Statement.Catalogue.Prover
 public import Demonstrandum.Statement.Published.Laws
+public import Demonstrandum.Statement.Published.Scheme
 import Demonstrandum.Bridge.World.Assembly
 
 /-!
