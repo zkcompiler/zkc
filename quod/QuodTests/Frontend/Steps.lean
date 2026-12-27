@@ -53,16 +53,18 @@ abbrev unit : Ty := .tuple []
 abbrev product (left right : Nat) : Expression :=
   .function key% "field.mul" ⟨[], []⟩ [left, right]
 
-/-- Code over the vocabulary of the tests. -/
-def codeOf (naturals : Nat) (parameters : List Ty) (result : Ty) (statements : List Statement) :
-    Def where
-  vocabulary := vocabulary
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨naturals, parameters, result, ⟨[], []⟩⟩
-  body := .mk statements 0
+/-- Code that asks these operations and declares, of the vocabulary of the tests, what it
+mentions. -/
+def codeOf (naturals : Nat) (parameters : List Ty) (result : Ty) (statements : List Statement)
+    (asks : List OperationKey := []) : Def :=
+  Def.least {
+    vocabulary := vocabulary
+    families := []
+    interfaces := []
+    slots := []
+    packages := []
+    signature := ⟨naturals, parameters, result, ⟨asks, []⟩⟩
+    body := .mk statements 0 }
 
 /-- The empty tuple that everyone computes last. -/
 abbrev closing : Step := .shared (.compute unit (.tuple []))
@@ -191,12 +193,10 @@ example : asked (characters% "protocol t roles(P, public V)(y: field @all, x: fi
         read <- ask codeword::query<2, field>(w, at)
         return read == y") =
     some (⟨[.ofKind key% "codeword" .query], []⟩, [.tell 0 [] [5, 1, 0], closing],
-      [{ codeOf 0 [field, Description.Sumcheck.handle, .bounded (.literal 2)]
-          .bool [
-            .op field (.ofKind key% "codeword" .query) ⟨[.literal 2], [field]⟩ [1, 0],
-            .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [0, 3])] with
-        signature := ⟨0, [field, Description.Sumcheck.handle,
-          .bounded (.literal 2)], .bool, ⟨[.ofKind key% "codeword" .query], []⟩⟩ }]) := by
+      [codeOf 0 [field, Description.Sumcheck.handle, .bounded (.literal 2)] .bool [
+        .op field (.ofKind key% "codeword" .query) ⟨[.literal 2], [field]⟩ [1, 0],
+        .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [0, 3])]
+        [.ofKind key% "codeword" .query]]) := by
   kernel_rfl
 
 -- In a loop the static naturals are also the rounds done and the rounds left. A check in place is

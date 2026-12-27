@@ -9,9 +9,9 @@
 
 use crate::end::{End, Refused, Run};
 use crate::ground::Family;
-use crate::natural::{Limit, Natural, at_place};
+use crate::natural::{Limit, Natural};
 use crate::primitive::{Basis, Primitive, Values};
-use crate::value::Value;
+use crate::value::{Text, Value};
 use alloc::{collections::BTreeSet, rc::Rc, vec, vec::Vec};
 use erat_code::{
     Bytes, Digest, FunctionDecl, Key, KindDecl, OperationKey, Ty, UnitName, Vocabulary,
@@ -307,12 +307,14 @@ fn seed_slot(call: Call<'_>) -> Run<Value> {
     let [Value::Sequence(seed), Value::Nat(position)] = call.arguments.as_slice() else {
         return Err(ARGUMENTS);
     };
-    let Some(slot) = at_place(seed, position) else {
+    let Some(slot) = seed.at(position) else {
         return Ok(Value::none());
     };
     let next = position.next(call.limit)?;
-    let bytes = Value::bytes(bytes_of(slot)?, call.limit)?;
-    Ok(Value::some(Value::tuple(vec![bytes, Value::Nat(next)])))
+    Ok(Value::some(Value::tuple(vec![
+        Value::Bytes(bytes_of(&slot)?),
+        Value::Nat(next),
+    ])))
 }
 
 /// Whether bytes are strings end to end, each its length and then its bytes.
@@ -333,16 +335,11 @@ fn frames_valid(call: Call<'_>) -> Run<Value> {
 }
 
 /// The bytes of a sequence of naturals below 256.
-fn bytes_of(value: &Value) -> Run<Vec<u8>> {
+fn bytes_of(value: &Value) -> Run<Text> {
     let Value::Sequence(items) = value else {
         return Err(End::Fault("bytes that are no sequence"));
     };
-    let byte = |item: &Value| match item {
-        Value::Nat(value) => u8::try_from(&**value).ok(),
-        _ => None,
-    };
-    let bytes = items.iter().map(byte).collect::<Option<_>>();
-    bytes.ok_or(End::Fault("a byte that is none"))
+    items.text().ok_or(End::Fault("a byte that is none"))
 }
 
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes

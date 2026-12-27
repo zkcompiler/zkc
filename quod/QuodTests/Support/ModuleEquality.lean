@@ -15,6 +15,7 @@ namespace Quod.Datum
 
 deriving instance BEq for Resolved, ResolvedPackage
 deriving instance BEq for ResolvedDescription
+deriving instance BEq for Scheme
 
 end Quod.Datum
 

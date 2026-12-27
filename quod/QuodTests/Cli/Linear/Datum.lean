@@ -1,8 +1,6 @@
 module
 
-public import Quod.Datum.Deployment
-public import Quod.Datum.Scheme
-public import Quod.Description.Linked
+public import Quod.Description.Scheme
 
 /-!
 # The data of the text `linear`
@@ -53,7 +51,7 @@ def check.linked : Resolved := .mk check.code 0 [] [] [] []
 
 /-- The definition `tagged(message)`. -/
 def tagged.code : Def where
-  vocabulary := linear.vocabulary
+  vocabulary := { types := [], functions := [], operations := [], kinds := [] }
   families := []
   interfaces := []
   slots := []
@@ -103,7 +101,13 @@ def Linear.linked : ResolvedDescription := .mk Linear.description 0 [] [] [(chec
 
 /-- The relation `Known` of `Linear`. -/
 def Known.code : Def where
-  vocabulary := linear.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []
@@ -147,6 +151,14 @@ def Proof.goals : List (Goal Resolved) := [
     construction := .none,
     reductions := [],
     error := .ratio (.literal 0) (.literal 1) }]
+
+/-- The scheme `Proof`. -/
+def Proof.scheme : Scheme where
+  stages := Proof.stages
+  relation := Proof.relation
+  choices := Proof.choices
+  numbers := []
+  goals := Proof.goals
 
 end
 

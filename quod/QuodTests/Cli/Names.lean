@@ -9,9 +9,13 @@ import QuodTests.Frontend.Units
 # The names of the data of a text
 
 The kernel compares the values of a module under the names that the text has. So a module with every
-value of a text, two of them under the name of each other, is refused: two definitions, and the
-numbers that the goals of two schemes read. Of a definition whose body is left out the kernel finds
-that the text gives no code, and of one that calls it that it is not whole.
+value of a text, two of them under the name of each other, is refused: two definitions, the numbers
+that the goals of two schemes read, and the two schemes. All else in each of these modules is right.
+Of a definition whose body is left out the kernel finds that the text gives no code, and of one that
+calls it that it is not whole.
+
+Two schemes may have a part alike. The record of each is written with the names of its own parts,
+and it cannot leave out the numbers that its goals read.
 -/
 
 namespace QuodTests.Cli.Names
@@ -47,28 +51,36 @@ scheme Wide of Say:
 
 printed_text (Units.reading characters)
 
-/-- The module of what a text gives, in which the two names of each pair stand in the place of each
-other. -/
-public meta def exchanged (space : Lean.Name) (pairs : List (Lean.Name × Lean.Name))
-    (read : Except Refusal Module) : String :=
-  match read with
-  | .error refusal => refusal.shown
-  | .ok made => ({ made.source space [] with
-      declarations := made.data.map fun one => { one with
-        name := ((pairs ++ pairs.map (·.swap)).lookup one.name).getD one.name } } : Source).text
+/-! ## Two names in the place of each other -/
 
-printed_module (exchanged `Exchanged [(`once.code, `square.code), (`once.linked, `square.linked)]
-  (Units.reading characters))
-refuses_data (Units.reading characters) Exchanged
-
-namespace Goals
-
-printed_module (exchanged `Renumbered [(`Narrow.numbers, `Wide.numbers)] (Units.reading characters))
-refuses_data (Units.reading characters) Renumbered
+exchanged_data (Units.reading characters) Definitions
+  [(`once.code, `square.code), (`once.linked, `square.linked)]
 
 /-- The two schemes have the same goals, so their numbers alone tell them apart. -/
 example : Printed.Narrow.goals = Printed.Wide.goals := by kernel_rfl
 
-end Goals
+exchanged_data (Units.reading characters) Numbers [(`Narrow.numbers, `Wide.numbers)]
+exchanged_data (Units.reading characters) Schemes [(`Narrow.scheme, `Wide.scheme)]
+
+/-! ## The record of a scheme -/
+
+-- The two schemes have each part alike but the numbers.
+#guard ["Narrow", "Wide"].all fun name =>
+  (QuodTests.Printer.sourceOf (Units.reading characters)).contains s!"
+def {name}.scheme : Scheme where
+  stages := {name}.stages
+  relation := {name}.relation
+  choices := {name}.choices
+  numbers := {name}.numbers
+  goals := {name}.goals
+"
+
+/-- error: Fields missing: `numbers` -/
+#guard_msgs in
+example : Quod.Datum.Scheme where
+  stages := Printed.Wide.stages
+  relation := Printed.Wide.relation
+  choices := Printed.Wide.choices
+  goals := Printed.Wide.goals
 
 end QuodTests.Cli.Names

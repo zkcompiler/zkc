@@ -54,8 +54,8 @@ The folders of `Quod`, each importing only the ones above it:
 | Folder | Content |
 |---|---|
 | `Bytes` | the bytes of a natural, the frame of canonical bytes, the digest, and the same bytes and digest as the kernel computes them, each a natural and proved equal; they know nothing of a datum |
-| `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, schemes), the records of a unit, a deployment and an instance, functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
-| `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw |
+| `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, goals), the records of a unit, a deployment and an instance, functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
+| `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw; and a scheme, as a text says it |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
 | `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
 | `Printer` | data as Lean source: the terms, their lines, and a module of declarations in which a name stands for the value above it; it knows no text |
@@ -70,7 +70,7 @@ The folders of `Demonstrandum`:
 | `Substrate`, `Probability` (modules) | the requirements that the meaning of code and the statements read; they define nothing |
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
-| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, the run of several sides, and the log of a run |
+| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model, its verifier and its prover; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
@@ -172,9 +172,10 @@ refused later:
 Of its units together closing asks what a valid assembly asks of the units of its library
 (`Demonstrandum.Ownership.valid_vocabulary`): what they declare beside the kinds of the commitments
 is one vocabulary, none of them declares a kind, no two are declared under one name, and each fits
-the others. What a unit is written over is a vocabulary, it has what the unit declares, in its
-order, and each declaration of it is made by a unit of the deployment in the same words. No
-deployment that has a meaning is refused for this (`Demonstrandum.Catalogue.together_of_assembly`).
+the others. What a unit is written over is a vocabulary, and it has what the unit declares, in its
+order. A unit of the deployment declares each type, function and operation of it in the same words,
+and a commitment holds each kind of it. No deployment that has a meaning is refused for this
+(`Demonstrandum.Catalogue.together_of_assembly`).
 A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
 every coin would be the same.
 
@@ -534,10 +535,13 @@ not taken for different ones.
 
 The limit is for what an argument may say, which is how long naturals and strings are. It bounds
 neither the memory nor the time of a run. These are the program's: its code and its naturals say
-how many values it makes, of what types, and in how many rounds. A program can make many values in
-one step, or one that holds another twice at each of many levels; such a run takes long, or ends
-for want of memory without a result. The two depths bound the stack: 2 MiB hold a run of checked
-code, in a build without optimisation too.
+how many values it makes, of what types, and in how many rounds. A value takes forty bytes beside
+what it holds. A sequence that is made of naturals below 256, such as a digest, holds one byte for
+each, and any other holds a value for each item; it holds values still where an update leaves
+nothing but such naturals in it. A program can make many values in one step, or one that holds
+another twice at each of many levels; such a run takes long, or ends for want of memory without a
+result. The two depths bound the stack: 2 MiB hold a run of checked code, in a build without
+optimisation too.
 
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.

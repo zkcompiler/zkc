@@ -34,7 +34,7 @@ def agrees (text : List Nat) : Option (Bool × Bool × Bool × Bool × Bool) :=
   valueOf (fun made => (made.definitions.map (·.code) == [some accepts.code],
     made.protocols.map (·.code) == [Opening.description],
     made.schemes.map (·.relation) == [Entry.relation],
-    made.schemes.map (·.deployment) == [Entry.choices],
+    made.schemes.map (·.choices) == [Entry.choices],
     made.schemes.map (·.goals.map (·.error)) == [Entry.goals.map (·.error)]))
     (elaborateWith textUnits text textRecords)
 

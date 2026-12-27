@@ -35,12 +35,12 @@ def seen {α : Type} (records : List UnitRecord) (read : Module → α) (text : 
     Option α :=
   valueOf read (elaborateWith textUnits text records)
 
-/-- The check and the relation are those of `QuodSchemes.EqualRatio`, where the challenge is an
-operation that the prover asks, over the vocabulary of this text. -/
-example : check.code = { QuodSchemes.EqualRatio.check.code with
-      vocabulary := equal_ratio_line.vocabulary } ∧
-    SameRatio.code = { QuodSchemes.EqualRatio.SameRatio.code with
-      vocabulary := equal_ratio_line.vocabulary } := by
+/-- The check and the relation are the code of those of `QuodSchemes.EqualRatio`, whose text uses a
+unit more: there the challenge is an operation that the prover asks. Code declares what it mentions,
+so what else its text uses does not show in it. -/
+example : check.code = QuodSchemes.EqualRatio.check.code ∧
+    SameRatio.code = QuodSchemes.EqualRatio.SameRatio.code ∧
+    QuodSchemes.EqualRatio.equal_ratio.vocabulary ≠ equal_ratio_line.vocabulary := by
   decide +kernel
 
 /-! ## Another deployment -/
@@ -60,12 +60,13 @@ scheme Narrow of Exchange:
 
 /-- **At other numbers a text says the scheme that is stated there**: its stages, its relation, what
 it chooses of the deployment, and its goals. -/
-example : seen textRecords (·.schemes.map fun made =>
-      (made.stages, made.relation, made.deployment, made.goals)) longer =
-    some [
-      (Line.stages, Line.relation, Line.choices, Line.goals),
-      ((scheme 8 (2 ^ 31 - 1)).stages, (scheme 8 (2 ^ 31 - 1)).relation,
-        choices 8 (2 ^ 31 - 1) 4, (scheme 8 (2 ^ 31 - 1)).goals)] := by
+example : seen textRecords (·.schemes.map (·.toScheme)) longer =
+    some [Line.scheme, {
+      stages := (scheme 8 (2 ^ 31 - 1)).stages
+      relation := (scheme 8 (2 ^ 31 - 1)).relation
+      choices := choices 8 (2 ^ 31 - 1) 4
+      numbers := []
+      goals := (scheme 8 (2 ^ 31 - 1)).goals }] := by
   kernel_rfl
 
 /-! ## Texts of other schemes -/
@@ -77,7 +78,7 @@ def agrees (text : List Nat) (records : List UnitRecord := textRecords) :
   seen records (fun made => (made.definitions.map (·.code) == [some check.code],
     made.protocols.map (·.code) == [Exchange.description],
     made.schemes.map (·.relation) == [Line.relation],
-    made.schemes.map (·.deployment) == [Line.choices],
+    made.schemes.map (·.choices) == [Line.choices],
     made.schemes.map (·.goals.map (·.error)) == [Line.goals.map (·.error)])) text
 
 /-- The text with one passage changed. -/

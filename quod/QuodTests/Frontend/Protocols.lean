@@ -13,8 +13,9 @@ import QuodTests.Support.SourceTexts
 # Texts of the descriptions that are written by hand
 
 Descriptions that other tests use are written there as data. Here each has a text, in
-`QuodTests.Support.SourceTexts`, and the kernel computes that the text gives that data whole: the
-steps, who holds each value, the records of the roles, the transcript and the slots.
+`QuodTests.Support.SourceTexts`, and the kernel computes that the text gives that data whole, with
+the least vocabulary: the steps, who holds each value, the records of the roles, the transcript and
+the slots.
 
 The slots of a text are in the order in which the first calls are computed. Two of the descriptions
 by hand have another order, and they are compared with the slots renumbered, by a function that is
@@ -33,20 +34,21 @@ def descriptions (vocabulary : Vocabulary) (text : List Nat) : Option (List Desc
 /-! ## The three moves -/
 
 example : descriptions Description.Thread.vocabulary Texts.threeMoves =
-    some [Description.Thread.schnorr] := by kernel_rfl
+    some [Description.Thread.schnorr.least] := by kernel_rfl
 
 /-! ## Rounds -/
 
 example : descriptions Description.Thread.rounds.vocabulary Texts.rounds =
-    some [Description.Thread.rounds] := by kernel_rfl
+    some [Description.Thread.rounds.least] := by kernel_rfl
 
 /-! ## The last checks of the sumcheck -/
 
 example : descriptions Description.Sumcheck.vocabulary Texts.terminal =
-    some [Description.Sumcheck.terminal false, Description.Sumcheck.direct] := by kernel_rfl
+    some [(Description.Sumcheck.terminal false).least, Description.Sumcheck.direct.least] := by
+  kernel_rfl
 
 example : (valueOf (·.definitions.map (·.code)) (elaborate Description.Sumcheck.vocabulary
-    Texts.terminal)) = some [some Description.Sumcheck.ask, none] := by kernel_rfl
+    Texts.terminal)) = some [some Description.Sumcheck.ask.least, none] := by kernel_rfl
 
 /-! ## Messages in private -/
 
@@ -86,12 +88,12 @@ theorem checked_of_inHand {vocabulary : Vocabulary} {text : List Nat} {place : N
     obtain ⟨protocol, at_, linked⟩ := Option.bind_eq_some_iff.mp found
     cases same
     rw [← vocabulary_of_elaborate accepted]
-    exact ((checked_of_elaborate accepted).protocols protocol
-      (List.mem_of_getElem? at_)).linked whole linked
+    exact (((checked_of_elaborate accepted).protocols protocol
+      (List.mem_of_getElem? at_)).linked whole linked).checked
 
 -- The three moves by hand, with their check in the slot.
-example : (ResolvedDescription.mk Description.Thread.schnorr 0 [] []
-    [(.mk Description.Thread.check 0 [] [] [] [], [])] [] []).checked
+example : (ResolvedDescription.mk Description.Thread.schnorr.least 0 [] []
+    [(.mk Description.Thread.check.least 0 [] [] [] [], [])] [] []).checked
       Description.Thread.vocabulary = true :=
   checked_of_inHand (text := Texts.threeMoves) (place := 0) (by kernel_rfl)
 
@@ -174,15 +176,15 @@ def swapped : Nat → Nat
 example : descriptions Description.Folding.vocabulary Texts.foldingTest =
     some [{ Description.Folding.folding with
       slots := [Description.Folding.fold.signature, Description.Folding.check.signature]
-      body := .mk (stepsAt swapped Description.Folding.steps) [0, 0, 0] }] := by kernel_rfl
+      body := .mk (stepsAt swapped Description.Folding.steps) [0, 0, 0] }.least] := by kernel_rfl
 
 -- The code of the two definitions is in the text, so the description is linked with it, and that
 -- is what the check of a description in hand accepts.
 example : (valueOf (·.protocols.map (·.linked))
       (elaborate Description.Folding.vocabulary Texts.foldingTest)) =
     (descriptions Description.Folding.vocabulary Texts.foldingTest).map (·.map fun found =>
-      some (.mk found 0 [] [] [(.mk Description.Folding.fold 0 [] [] [] [], []),
-        (.mk Description.Folding.check 0 [] [] [] [], [])] [] [])) := by kernel_rfl
+      some (.mk found 0 [] [] [(.mk Description.Folding.fold.least 0 [] [] [] [], []),
+        (.mk Description.Folding.check.least 0 [] [] [] [], [])] [] [])) := by kernel_rfl
 
 example : inHand Description.Folding.vocabulary Texts.foldingTest = some [true] := by kernel_rfl
 
@@ -194,9 +196,9 @@ def stepsOf (description : Description) : List Step :=
 -- A role that only listens. The text yields one empty tuple that it makes last, and the description
 -- by hand the empty results of the call and what the listener started with.
 example : descriptions Description.Thread.vocabulary Texts.watched =
-    some [Description.Thread.schnorr, { Description.Thread.watched with
+    some [Description.Thread.schnorr.least, { Description.Thread.watched with
       body := .mk (stepsOf Description.Thread.watched ++
-        [.shared (.compute (.tuple []) (.tuple []))]) [0, 0, 0, 0] }] := by kernel_rfl
+        [Step.shared (.compute (.tuple []) (.tuple []))]) [0, 0, 0, 0] }.least] := by kernel_rfl
 
 /-- The rounds of the sumcheck by hand, which return the reduced claim with the point, and the
 rest of the table. The loop, and the call that takes the coins out of the transcripts of its
@@ -226,7 +228,7 @@ def sumcheckRounds : Description :=
       .shared (.compute empty (.tuple []))]) [1, 4, 0] }
 
 example : descriptions Description.Sumcheck.vocabulary Texts.sumcheckRounds =
-    some [sumcheckRounds] := by kernel_rfl
+    some [sumcheckRounds.least] := by kernel_rfl
 
 /-! ## The head of a protocol is kept -/
 

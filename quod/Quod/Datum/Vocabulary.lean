@@ -327,6 +327,25 @@ theorem Vocabulary.operation?_of_holds {whole part : Vocabulary}
     rw [← same]
     exact held.2 declared member
 
+/-- What a part of the whole holds, the whole holds. -/
+theorem Vocabulary.holds_trans {whole middle part : Vocabulary}
+    (first : whole.holds middle = true) (second : middle.holds part = true) :
+    whole.holds part = true := by
+  have types := fun key declaration => Vocabulary.type?_of_holds first (key := key)
+    (declaration := declaration)
+  have functions := fun key declaration => Vocabulary.function?_of_holds first (key := key)
+    (declaration := declaration)
+  simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at first second ⊢
+  refine ⟨⟨⟨fun one member => types _ _ (second.1.1.1 one member),
+    fun one member => functions _ _ (second.1.1.2 one member)⟩, fun one member => ?_⟩,
+    fun one member => ?_⟩
+  · obtain ⟨inside, same⟩ := find?_key OperationDecl.key middle.operations one.key one
+      (second.1.2 one member)
+    exact first.1.2 one inside
+  · obtain ⟨inside, same⟩ := find?_key KindDecl.key middle.kinds one.key one
+      (second.2 one member)
+    exact first.2 one inside
+
 /-- An operation of a vocabulary, declared or of a kind, is declared under the key that
 finds it. -/
 theorem Vocabulary.operation?_key {vocabulary : Vocabulary} {key : OperationKey}

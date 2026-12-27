@@ -1,8 +1,6 @@
 module
 
-public import Quod.Datum.Deployment
-public import Quod.Datum.Scheme
-public import Quod.Description.Linked
+public import Quod.Description.Scheme
 
 /-!
 # The data of the text `equal_ratio`
@@ -36,7 +34,15 @@ def equal_ratio.vocabulary : Vocabulary where
 
 /-- The definition `check(claim, commitment, c, z)`. -/
 def check.code : Def where
-  vocabulary := equal_ratio.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []
@@ -67,7 +73,14 @@ def check.linked : Resolved := .mk check.code 0 [] [] [] []
 
 /-- The definition `check_proof(claim, proof)`. -/
 def check_proof.code : Def where
-  vocabulary := equal_ratio.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [],
+    operations := [
+      ⟨.declared key% "challenge", ⟨0, []⟩, [.tuple [.primitive key% "field",
+        .primitive key% "field", .primitive key% "field", .primitive key% "field"],
+        .tuple [.primitive key% "field", .primitive key% "field"]], .primitive key% "field"⟩],
+    kinds := [] }
   families := []
   interfaces := []
   slots := [check.code.signature]
@@ -132,7 +145,13 @@ def Proving.linked : ResolvedDescription :=
 
 /-- The relation `SameRatio` of `Proving`. -/
 def SameRatio.code : Def where
-  vocabulary := equal_ratio.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []

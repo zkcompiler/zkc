@@ -21,6 +21,11 @@ speaks of this thing is false of it:
 - `told`: a transport starts every line at no purpose, writes every line in the first format, or
   checks no commitment;
 - `asks`: it declares nothing, and as a transport it makes verifiers that ask the hash of a line.
+
+Each part is asked at one capacity. A transport that takes the bytes of a purpose in the other order
+at every capacity but one has all the parts at each (`turning`), and two deployments at two
+capacities, at two purposes, carry one verifier of it. So a verifier tells the purpose of its
+deployment among the deployments at its capacity (`Catalogue.carries_told`), and no further.
 -/
 
 namespace QuodLibraryTests.Catalogue
@@ -172,5 +177,65 @@ example : ¬ silent.Lawful Clear.record ⟨key% "line", Clear.record.name, [], [
       (by decide +kernel) with own | ⟨_, checked, _⟩
     · cases own
     · cases checked
+
+/-! ## At one capacity -/
+
+/-- The bytes of a purpose, in the other order at every capacity but one. -/
+def turned (capacity : Nat) (purpose : List UInt8) : List UInt8 :=
+  if capacity = 1 then purpose else purpose.reverse
+
+theorem turned_injective (capacity : Nat) : Function.Injective (turned capacity) := by
+  unfold turned
+  split
+  · exact fun _ _ => id
+  · exact List.reverse_injective
+
+/-- What the transport supplies where it makes a line at the purpose turned. -/
+def turnedLine (capacity : Nat) (key : Key) : PlacedUnit :=
+  { Transport.placed 1 1 key with
+    wraps := some { Transport.wraps 1 1 with
+      verifier := fun whole uses purpose =>
+        Transport.wrapped 1 1 whole uses (turned capacity purpose) } }
+
+/-- That transport, with slots of one byte and blocks of one coin at every capacity. -/
+def turning : CatalogueUnit where
+  record := { Transport.record with
+    declares := fun _ arguments _ =>
+      if arguments = [1] then some (Transport.declarations 1 1) else none }
+  meaning use capacity :=
+    if use.arguments = [1] then some (turnedLine capacity use.key) else none
+  lawful use capacity placed means := by
+    split at means <;> cases means
+    next given =>
+    have lawful := Transport.lawful_placed (capacity := 1) (use := use) given one_ne_zero
+    exact {
+      declared := ite_eq_left given
+      counted := lawful.counted
+      provided := lawful.provided
+      apart := lawful.apart
+      kept := by
+        rintro _ ⟨⟩ _ _ _ _ _ _ makes
+        exact Transport.unwrapped_of_wraps makes
+      told := by
+        rintro _ ⟨⟩ _ _ _ _ _ _ _ _ _ _ _ makes again
+        exact (Transport.told_of_wraps makes again).imp_left (turned_injective capacity ·)
+      asks := by
+        rintro _ ⟨⟩ _ _ _ _ _ _ makes key asked
+        exact lawful.asks _ rfl _ _ _ _ _ _ makes key asked }
+
+/-- A deployment over that transport, at a purpose. -/
+def lineAt (purpose : List UInt8) : DeploymentChoices := ⟨0, .line purpose lineUse, [], []⟩
+
+/-- At one capacity no verifier is that of two purposes. -/
+example {capacity : Nat} {verifier : Resolved}
+    (carried : Catalogue.carries [turning] (lineAt [1, 2]) capacity verifier = true) :
+    Catalogue.carries [turning] (lineAt [2, 1]) capacity verifier = false :=
+  Bool.eq_false_iff.mpr fun other =>
+    absurd (Catalogue.carries_told rfl rfl carried other).1 (by decide)
+
+/-- At two capacities one is. -/
+example : (Catalogue.verifier [turning] (lineAt [1, 2]) 1 programs).any (fun verifier =>
+    Catalogue.carries [turning] (lineAt [1, 2]) 1 verifier &&
+      Catalogue.carries [turning] (lineAt [2, 1]) 2 verifier) = true := by decide +kernel
 
 end QuodLibraryTests.Catalogue

@@ -638,9 +638,11 @@ structure Performed where
   calls : List Key
 
 /-- A protocol with its description, which passes the datum's check of descriptions, as each
-definition that the text writes in place passes the check of code. -/
+definition that the text writes in place passes the check of code. Each declares what it mentions
+and nothing else. -/
 def checkedProtocol (environment : Environment) (item : ProtocolItem) (made : Performed) :
     Except Refusal ProtocolDefinition :=
+  let made := { made with code := made.code.least, slots := made.slots.map Called.least }
   match made.code.check, made.slots.all Called.passes with
   | .error why, _ => refuse item.name.position (.check why)
   | .ok _, false => refuse item.name.position (.check (.type "what is written in place"))

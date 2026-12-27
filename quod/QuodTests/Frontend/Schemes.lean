@@ -92,7 +92,7 @@ def fullDeployment : DeploymentChoices where
     ⟨kind key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩]
   uses := [⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩]
 
-example : schemes (·.deployment) full = some [fullDeployment] := by kernel_rfl
+example : schemes (·.choices) full = some [fullDeployment] := by kernel_rfl
 
 /-- The error of the goal of soundness. -/
 def fullError : Error :=
@@ -114,6 +114,67 @@ example : schemes (fun made => (made.stages.map some, some made.relation)) full 
       (elaborate vocabulary ((characters% "module m\n") ++ head)) := by
   kernel_rfl
 
+/-- Two protocols, each with an oracle message of a kind of its own, one that calls the first of
+them and sends nothing itself, and a scheme of each with a commitment to that kind. -/
+abbrev sending : List Nat := characters% "module m
+
+protocol Rooted roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    sent <- send x to V as oracle roots
+    at <- draw index<4> from V to P
+    guard @V:
+        read <- ask roots::query(sent, at)
+        return claim or read == 0
+
+protocol Opened roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    sent <- send x to V as oracle openings
+    at <- draw index<4> from V to P
+    guard @V:
+        read <- ask openings::query(sent, at)
+        return claim or read == 0
+
+protocol Through roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    () <- Rooted(claim, x)
+
+relation Root of Rooted: claim
+relation Open of Opened: claim
+relation Called of Through: claim
+
+scheme R of Rooted:
+    relation = Root
+    deployment = transcript(format = 0):
+        roots = tree 2 (digest = 32, slot = 8)
+
+scheme O of Opened:
+    relation = Open
+    deployment = transcript(format = 0):
+        openings = tree 2 (digest = 32, slot = 8)
+
+scheme T of Through:
+    relation = Called
+    deployment = transcript(format = 0):
+        roots = tree 2 (digest = 32, slot = 8)
+"
+
+/-- The keys of the kinds that the protocol of each scheme declares, and whether they are the kinds
+that the commitments of its deployment hold. -/
+def served (kinds : ResolvedDescription → List KindDecl) : Option (List (List Key × Bool)) :=
+  valueOf (·.schemes.map fun made =>
+    let declared := made.stages.flatMap kinds
+    (declared.map (·.key), decide (made.choices.kinds = declared)))
+      (elaborate vocabulary sending records)
+
+-- **A scheme declares the kinds of its own protocol**, and among them those of a protocol that it
+-- calls, which the transcript of the call mentions. So a kind of another protocol of the text asks
+-- no commitment of its deployment.
+example : served (·.source.vocabulary.kinds) =
+    some [([key% "roots"], true), ([key% "openings"], true), ([key% "roots"], true)] := by
+  kernel_rfl
+
+-- With every kind of the text in its header no scheme would have its commitments.
+example : served (fun _ => vocabulary.kinds) =
+    some (List.replicate 3 ([key% "roots", key% "openings"], false)) := by
+  kernel_rfl
+
 /-- The lines of a scheme before what follows `deployment =`. -/
 abbrev plain : List Nat := characters% "
 scheme S of Ask:
@@ -121,22 +182,22 @@ scheme S of Ask:
     deployment = "
 
 -- The other carriers, a scheme without a goal, and a unit without its implementation.
-example : schemes (fun made => (made.deployment, made.goals.length))
+example : schemes (fun made => (made.choices, made.goals.length))
       (plain ++ characters% "transcript(format = 0)") =
     some [(⟨0, .transcript, [], []⟩, 0)] := by kernel_rfl
 
-example : schemes (·.deployment) (plain ++ characters% "channel(format = 2):
+example : schemes (·.choices) (plain ++ characters% "channel(format = 2):
         a = entries 2 (length = 7)") =
     some [⟨2, .channel, [], [⟨key% "a", ⟨key% "entries", 2⟩, [7], []⟩]⟩] := by kernel_rfl
 
-example : schemes (·.deployment.all.map fun use => (use.arguments, use.implementations))
+example : schemes (·.choices.all.map fun use => (use.arguments, use.implementations))
       (plain ++ characters% "line(purpose = \"\", format = 0):
         a = transport 1 (slot = 1)
         roots = tree 2 (digest = 2, slot = 3)") =
     some [[([1], []), ([2, 3], [])]] := by kernel_rfl
 
 -- One unit under two keys, and a unit that leaves two functions open.
-example : schemes (·.deployment.uses) (plain ++ characters% "transcript(format = 0):
+example : schemes (·.choices.uses) (plain ++ characters% "transcript(format = 0):
         b = entries 1
         c = pair 1 (hash = \"one\", hash = \"two\")
         a = entries 1") =
@@ -152,15 +213,15 @@ example : schemes (·.goals.map (·.error)) (plain ++ characters% "line(purpose 
     some [[.add (.count key% "n.queries") (.ratio (.parameter 0) (.literal 1))]] := by kernel_rfl
 
 -- The reader asks no range of a number.
-example : schemes (·.deployment.all.map (·.arguments))
+example : schemes (·.choices.all.map (·.arguments))
       (plain ++ characters% "line(purpose = \"\", format = 0):
         line = transport 1 (slot = 0)") =
     some [[[0]]] := by kernel_rfl
 
 -- The commitments and the units of the protocol stand in the order of their keys, a shorter one
 -- first, whatever the order of the lines.
-example : schemes (fun made => (made.deployment.kinds.map (·.key),
-      made.deployment.uses.map (·.key))) (plain ++ characters% "transcript(format = 0):
+example : schemes (fun made => (made.choices.kinds.map (·.key),
+      made.choices.uses.map (·.key))) (plain ++ characters% "transcript(format = 0):
         openings = tree 2 (digest = 1, slot = 1)
         ab = entries 1
         c = entries 1
@@ -423,7 +484,7 @@ example : refusedIn beside .scheme (.twoVersions key% "entries" 2 1)
         a = ¶entries 1") := by kernel_rfl
 
 -- At the version of the text it is accepted, and so is a unit that the text does not use.
-example : valueOf (fun made => (made.uses, made.schemes.map (·.deployment.all.map (·.unit))))
+example : valueOf (fun made => (made.uses, made.schemes.map (·.choices.all.map (·.unit))))
       (beside ((characters% "module m\nuse entries 2") ++ head ++ plain ++
         characters% "channel(format = 0):
         a = entries 2 (length = 7)
@@ -495,7 +556,7 @@ and a number for each of its settings. -/
 theorem transport_fits {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {purpose : List UInt8} {use : UnitUse}
-    (line : scheme.deployment.carrier = .line purpose use) :
+    (line : scheme.choices.carrier = .line purpose use) :
     ∃ record, UnitRecord.find? records use.unit = some record ∧ record.part = .transport ∧
       use.arguments.length = record.settings.length := by
   obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
@@ -507,7 +568,7 @@ deployment under the tree is at the version of each line of the text that uses t
 theorem tree_version {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {use : CommitmentUse}
-    (used : use ∈ scheme.deployment.commitments) (named : use.unit.key = key% "tree") :
+    (used : use ∈ scheme.choices.commitments) (named : use.unit.key = key% "tree") :
     ∃ file, parse text = .ok file ∧
       ∀ line ∈ file.uses, line.name.key = key% "tree" → use.unit.version = line.version := by
   obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
@@ -525,7 +586,7 @@ declares. -/
 theorem kind_declared {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {use : CommitmentUse}
-    (used : use ∈ scheme.deployment.commitments) : use.kind ∈ made.vocabulary.kinds :=
+    (used : use ∈ scheme.choices.commitments) : use.kind ∈ made.vocabulary.kinds :=
   ((checked_of_elaborateWith accepted).schemes scheme found).kinds _
     (List.mem_map_of_mem used)
 
@@ -533,7 +594,7 @@ theorem kind_declared {units : List UnitData} {text : List Nat} {made : Module}
 text says the first number as `digest`, the second as `slot` and the name as `hash`. -/
 theorem line_of_tree {item : SchemeItem} {scheme : SchemeDefinition}
     (says : item.Says records scheme) {key hash : Key} {digest slot : Nat}
-    (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.deployment.all) :
+    (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.choices.all) :
     ∃ line ∈ item.deployment.uses, line.key.key = key ∧ line.settings.map Setting.held =
       [(key% "digest", .inl digest), (key% "slot", .inl slot), (key% "hash", .inr hash)] := by
   obtain ⟨line, inside, says⟩ := says.uses _ used
@@ -545,7 +606,7 @@ theorem line_of_tree {item : SchemeItem} {scheme : SchemeDefinition}
 theorem tree_said {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
     (found : scheme ∈ made.schemes) {key hash : Key} {digest slot : Nat}
-    (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.deployment.all) :
+    (used : ⟨key, ⟨key% "tree", 2⟩, [digest, slot], [.named hash]⟩ ∈ scheme.choices.all) :
     ∃ file item, parse text = .ok file ∧ .scheme item ∈ file.items ∧
       ∃ line ∈ item.deployment.uses, line.key.key = key ∧ line.settings.map Setting.held =
         [(key% "digest", .inl digest), (key% "slot", .inl slot), (key% "hash", .inr hash)] := by
@@ -558,12 +619,12 @@ theorem tree_said {units : List UnitData} {text : List Nat} {made : Module}
 /-- The scheme `Full` is checked: the theorem on every text, at the values that the kernel reads
 from this one. -/
 theorem full_checked : ∃ scheme : SchemeDefinition, scheme.Checked vocabulary [] records ∧
-    scheme.naturals.length = 2 ∧ scheme.deployment = fullDeployment ∧ scheme.numbers = [] ∧
+    scheme.naturals.length = 2 ∧ scheme.choices = fullDeployment ∧ scheme.numbers = [] ∧
       scheme.goals.map (·.error) = [fullError, .ratio (.literal 0) (.literal 1)] := by
   obtain ⟨made, accepted, values⟩ := exists_of_valueOf
     (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
     (read := fun made => (made.uses, made.schemes.map fun scheme =>
-      (scheme.naturals.length, scheme.deployment, scheme.numbers, scheme.goals.map (·.error))))
+      (scheme.naturals.length, scheme.choices, scheme.numbers, scheme.goals.map (·.error))))
     (value := ([], [(2, fullDeployment, [], [fullError, .ratio (.literal 0) (.literal 1)])]))
     (by kernel_rfl)
   obtain ⟨uses, schemes⟩ := Prod.mk.inj values
@@ -593,7 +654,7 @@ example : ∃ file item, parse ((characters% "module m\n") ++ head ++ full) = .o
           (key% "hash", .inr key% "sha2-256.mgf1")] := by
   obtain ⟨made, accepted, values⟩ := exists_of_valueOf
     (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
-    (read := (·.schemes.map (·.deployment))) (value := [fullDeployment]) (by kernel_rfl)
+    (read := (·.schemes.map (·.choices))) (value := [fullDeployment]) (by kernel_rfl)
   obtain ⟨scheme, only, deployment⟩ := List.map_eq_singleton_iff.mp values
   obtain ⟨file, tree, said, -⟩ := said_of_elaborate accepted
   obtain ⟨item, there, says⟩ := said scheme (only ▸ List.mem_singleton_self _)
@@ -633,7 +694,7 @@ example (scheme : SchemeDefinition) (goal : Goal Resolved) :
   fun checked => by simpa using checked.properties
 
 /-- A commitment to a kind under the key of the text's that takes no index. -/
-example (scheme : SchemeDefinition) : ¬ { scheme with deployment := { fullDeployment with
+example (scheme : SchemeDefinition) : ¬ { scheme with choices := { fullDeployment with
     commitments := [⟨{ kind key% "openings" with index := .nat }, ⟨key% "tree", 2⟩, [32, 8], []⟩] }
       }.Checked vocabulary [] records :=
   fun checked => absurd (checked.kinds _ (List.mem_singleton_self _)) (by decide +kernel)

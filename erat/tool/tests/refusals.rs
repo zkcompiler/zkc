@@ -1,10 +1,10 @@
 //! What a deployment and a deployed run are refused for, and the hash on its own.
 
 use erat::{Deployment, Hash, Use, World, hash_named};
-use erat_cases::build::{byte_string, literal};
+use erat_cases::build::{byte_string, literal, rows, size};
 use erat_cases::runs::{LIMIT, UseLine, hex, key};
 use erat_code::{
-    Body, Bytes, Def, Expression, Header, Interface, Key, KindDecl, KindOperation, NatExpr,
+    Atom, Body, Bytes, Def, Expression, Header, Interface, Key, KindDecl, KindOperation, NatExpr,
     OperationDecl, OperationKey, OperationStatics, Resolved, Signature, Statement, StaticArgs, Ty,
     TypeClass, UnitName, Vocabulary,
 };
@@ -152,6 +152,10 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
         (handle(), named(), digest(), false),
         (empty(), nothing_at_all(), below(256), true),
         (empty(), nothing_at_all(), below(255), false),
+        (empty(), nothing_at_all(), below(257), false),
+        (empty(), nothing_at_all(), row(below(256), 2), true),
+        (empty(), nothing_at_all(), row(below(255), 2), false),
+        (empty(), nothing_at_all(), row(below(257), 2), false),
         (empty(), nothing_at_all(), Ty::Bytes, false),
         (empty(), nothing_at_all(), row(Ty::Bool, 0), true),
         (empty(), nothing_at_all(), row(Ty::Bool, 1), false),
@@ -208,6 +212,48 @@ fn a_reply_above_the_limit_is_refused() {
         let at = |limit| program.run(&mut World(&deployment), &[], &[], Limit(limit));
         assert_eq!(at(items), Ok(vec![]));
         assert_eq!(at(items - 1), Err(End::Refused(Refused::Limit)));
+    }
+}
+
+/// A hash that gives fewer bytes than a reply has answers nothing, wherever the last of them
+/// stands: in a sequence of bytes, in the last of some such, and in one whose written type speaks
+/// of the position of a byte.
+#[test]
+fn a_hash_that_gives_too_few_bytes_is_refused() {
+    static SHORT: Hash = Hash {
+        name: "short",
+        most: 3,
+        expand: |_, count| vec![7; count.min(3)],
+    };
+    let index = |depth: u8| Atom::Index {
+        depth: depth.into(),
+    };
+    // The items before an item and those after it are one less than all.
+    let by_place = |length| {
+        let one = |atom| (1, vec![atom], literal(0));
+        let mut bound = size(vec![one(index(0)), one(index(1))]);
+        bound.terms.extend(literal(257 - length).terms);
+        rows(Ty::Bounded { bound }, length)
+    };
+    let bytes = |count| byte_string(literal(count));
+    for (reply, accepted) in [
+        (bytes(3), true),
+        (bytes(4), false),
+        (rows(bytes(1), 3), true),
+        (rows(bytes(2), 2), false),
+        (by_place(3), true),
+        (by_place(4), false),
+    ] {
+        let mut one = hashing(vec![], vec![], reply.clone());
+        one.hash = Some(&SHORT);
+        let declared = &one.unit.declared.vocabulary;
+        let code = performing(note(), &Ty::Bool, None, reply.clone(), declared);
+        let deployment = Deployment::new(vec![one]).expect("a hash that gives bytes");
+        let program = deployment.program(&code).expect("a program of the unit");
+        let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
+        let refused = Err(End::Refused(Refused::NotBytes(note())));
+        let expected = if accepted { Ok(vec![]) } else { refused };
+        assert_eq!(result, expected, "{reply:?}");
     }
 }
 

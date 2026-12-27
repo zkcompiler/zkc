@@ -2,7 +2,6 @@ module
 
 public import QuodSchemes.EqualRatio.Generated
 public import Demonstrandum.Semantics.Branch
-import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # Code equations at typed inputs
@@ -89,27 +88,25 @@ def verifier (g h u v a b z : F) : Process (view F formats) (Val (carrier F)) :=
   let coin : F ← perform (asks F formats g h u v a b)
   if passes F g h u v a b coin z then pure (.tuple []) else exit .reject
 
-/-- The check of a proof with the header that the decision has it with: it asks the challenge at the
-claim and the commitment, and gives whether the check passes. -/
+/-- The check of a proof asks the challenge at the claim and the commitment, and gives whether the
+check passes. -/
 theorem meaning_check_proof (g h u v a b z : F) :
-    meaning (view F formats) check_proof.linked.restrict []
-        [ofClaim F g h u v, ofProof F a b z] =
+    meaning (view F formats) check_proof.linked [] [ofClaim F g h u v, ofProof F a b z] =
       perform (asks F formats g h u v a b) >>= fun coin : F =>
-        pure (.bool (passes F g h u v a b coin z)) := by
-  rw [meaning_restrict (view F formats) (statement := false) (by decide +kernel)]
+        pure (.bool (passes F g h u v a b coin z)) :=
   rfl
 
 /-- The generated decision takes the proof out of the transcript, calls the check of a proof on the
 claim and the proof, and goes on as after a check, whatever program it has for the check. -/
 theorem decision_calls : ∃ code : Def,
-    decision = .mk code 0 [] [] [(check_proof.linked.restrict, [])] [] ∧
+    decision = .mk code 0 [] [] [(check_proof.linked, [])] [] ∧
       ∀ (check : Resolved) (g h u v a b z : F), ∃ inHand,
         meaning (view F formats) (.mk code 0 [] [] [(check, [])] []) []
             [ofClaim F g h u v, ofTranscript F a b z] =
           meaning (view F formats) check [] [ofClaim F g h u v, ofProof F a b z] >>= fun outcome =>
             afterCheck (view F formats) inHand [] [] outcome
               [ofProof F a b z, ofTranscript F a b z, ofClaim F g h u v] := by
-  rw [show decision = _ by cbv, show check_proof.linked.restrict = _ by cbv]
+  rw [show decision = _ by cbv, show check_proof.linked = _ by cbv]
   exact ⟨_, rfl, fun _ _ _ _ _ _ _ _ => ⟨_, rfl⟩⟩
 
 /-- The generated verifier calls the decision on the claim and the transcript. -/
@@ -124,7 +121,7 @@ theorem meaning_verify (tag : ByteArray) (g h u v a b z : F) :
     meaning (view F formats) linkedVerify [] [.bytes tag, ofClaim F g h u v, ofTranscript F a b z] =
       verifier F formats g h u v a b z := by
   obtain ⟨code, same, calls⟩ := decision_calls F formats
-  obtain ⟨inHand, called⟩ := calls check_proof.linked.restrict g h u v a b z
+  obtain ⟨inHand, called⟩ := calls check_proof.linked g h u v a b z
   rw [meaning_verify_decision, same, called, meaning_check_proof]
   exact (bind_assoc _ _ _).trans
     (bind_congr fun coin : F =>

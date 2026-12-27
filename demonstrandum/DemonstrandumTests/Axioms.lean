@@ -246,6 +246,8 @@ import Demonstrandum.Semantics.Sequences
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Least
+import Demonstrandum.Semantics.Over
+import Demonstrandum.Semantics.Over.Meaning
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Instantiate
@@ -347,6 +349,7 @@ import Quod.Description.Packing
 import Quod.Description.Project
 import Quod.Description.Role
 import Quod.Description.RoleMap
+import Quod.Description.Scheme
 import Quod.Description.Description
 import Quod.Frontend.Beside
 import Quod.Frontend.Code
@@ -378,7 +381,7 @@ import Quod.Datum.Resolved
 import Quod.Datum.Selection
 import Quod.Datum.Binders
 import Quod.Datum.Commitment
-import Quod.Datum.Scheme
+import Quod.Datum.Goal
 import Quod.Datum.Size
 import Quod.Datum.Ty
 import Quod.Datum.Ty.Facts
@@ -454,14 +457,22 @@ info: 'Demonstrandum.Source.hearing_code' depends on axioms: [propext,
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Source.hearing_code
 
-/-! That checked code means the same with its least headers, and that the program of a role means
-what projection gives, rest on no hole. -/
+/-! That checked code means the same with its least headers and at every larger vocabulary, and that
+the program of a role means what projection gives, rest on no hole. -/
 
 /--
 info: 'Demonstrandum.meaning_least' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.meaning_least
+
+/--
+info: 'Demonstrandum.meaning_over' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.meaning_over
 
 /--
 info: 'Demonstrandum.meaning_restrict' depends on axioms: [propext,

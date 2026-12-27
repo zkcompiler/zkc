@@ -362,7 +362,7 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
   let some related := relation.definition.linked | refuse item.relation.position .elsewhere
   let scope ←
     environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩) .inScope
-  let (deployment, uses) ← readDeployment environment.vocabulary.kinds environment.units
+  let (choices, uses) ← readDeployment environment.vocabulary.kinds environment.units
     environment.records item.deployment
   let taken := item.deployment.uses.map (·.key.key) ++ scope.taken
   let named := item.parts.map (·.name)
@@ -385,7 +385,7 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
       naturals := protocol.naturals
       stages := [stage]
       relation := related
-      deployment
+      choices
       numbers
       goals }
   else refuse ((repeated [] (item.goals.map (·.property))).getD place) .twice

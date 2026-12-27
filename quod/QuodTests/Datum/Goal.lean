@@ -1,6 +1,6 @@
 module
 
-import Quod.Datum.Scheme
+import Quod.Datum.Goal
 
 /-!
 # Tests of goals
@@ -10,7 +10,7 @@ a module that imports the datum finds which property a key is by evaluation, as 
 does.
 -/
 
-namespace QuodTests.Datum.Scheme
+namespace QuodTests.Datum.Goal
 
 open Quod.Datum
 
@@ -36,4 +36,4 @@ example : needsConstruction ⟨Property.knowledge, none, [], .ratio (.literal 0)
 example : needsConstruction ⟨Property.soundness, none, [], .ratio (.literal 0) (.literal 1)⟩ =
     false := by decide
 
-end QuodTests.Datum.Scheme
+end QuodTests.Datum.Goal
