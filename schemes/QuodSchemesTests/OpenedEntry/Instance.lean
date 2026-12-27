@@ -1,31 +1,22 @@
 module
 
-import Demonstrandum.Publication
 import Demonstrandum.Publication.Installed
-import Demonstrandum.Publication.Verdict
 import Demonstrandum.Statement.Published.Scheme
-import DemonstrandumTests.Support.RestsOn
+import DemonstrandumTests.Support.KernelRfl
 import QuodLibrary.Provers
 import QuodLibrary.Transport.Installed
-import QuodSchemes.OpenedEntry.Prover
-import QuodSchemes.OpenedEntry.Relation
-import QuodSchemes.OpenedEntry.Soundness
-import QuodSchemesTests.OpenedEntry.Programs
-import Quod.Codec.Instance
-meta import QuodSchemesTests.OpenedEntry.Programs
-meta import Quod.Codec.Instance
+import QuodSchemes.OpenedEntry.Instance
+meta import QuodSchemes.OpenedEntry.Instance
 
 /-!
-# The opened entry as an instance
+# The deployment of the opened entry, closed
 
-The deployment that the scheme names as data (`QuodSchemes.OpenedEntry.choices`): the library's line
-at the scheme's purpose with blocks of three coins, and the library's tree, over a hash of its own,
-as the commitment to the kind of the entries, which it holds. **The library's catalogue, which has
-nothing for this kind, gives the scheme's vocabulary and its model there**, by computation in the
-kernel (`meant`, `model_eq`), closing writes out a pin for each use (`closes`), and **the scheme's
-code and these choices are all that the instance is made of** (`made`): the deployment makes the
-scheme's verifier and prover, with the check of the commitment that it names, and what the scheme
-itself says of a deployment is not read (`made_other`).
+The deployment is the library's line at the scheme's purpose with blocks of three coins, and the
+library's tree, over a hash of its own, as the commitment to the kind of the entries, which it
+holds. The two pins that closing writes out are here in full (`pinned`). **The scheme's code and
+these choices are all that the instance is made of** (`made`): the deployment makes the scheme's
+verifier and prover, with the check of the commitment that it names, and what the scheme itself says
+of a deployment is not read (`made_other`).
 
 A deployment is refused where a kind is served twice, where the kind says another answer than its
 reader gives, where the tree stands in another part, where its hash has no name, where a digest or a
@@ -45,16 +36,16 @@ that its commitments hold, and a scheme is admitted where they are the ones that
 closing asks no commitment for a kind that a text has and its deployment does not use, and admission
 refuses a commitment that the scheme does not use.
 
-**The two goals are published of the instance** by the theorems that publish those of the schemes
-over the line alone (`publishes`, `sound`, `complete`), and so is the law of the verdict
-(`verdict_iff`). The verifier here opens a commitment and makes handles, the error of soundness
-counts the queries of two hashes, and the passage from a goal to an instance is the same.
-
 **What the units of the deployment are to a theorem.** Each is installed in what the catalogue means
 (`installed`). The services are a table of the line's hash and the tree's (`table_means`), and the
 classes that they charge are the two names that closing keeps apart (`charged`). The scheme's
 soundness is proved at a table of its own, which counts the queries of the tree under another class
 (`QuodSchemes.OpenedEntry.table`); the model of the two is one (`model_eq`).
+
+Compiled code prints the digests in the pins and that of the instance. This module imports nothing
+that names one, so where a program, a declaration or a meaning changes, its build says the new
+digests. The kernel computes them again where a theorem names them
+(`QuodSchemes.OpenedEntry.Published`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Instance
@@ -62,44 +53,16 @@ namespace QuodSchemesTests.OpenedEntry.Instance
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
 open QuodLibrary (catalogue provers)
 
-/-- What the deployment places: the transport and the tree. -/
-def units : List PlacedUnit := (choices.all.mapM (catalogue.place 3)).get (by decide +kernel)
-
-theorem together : PlacedUnit.Together choices.kinds units := .of_found (by decide +kernel)
-
-/-- What the catalogue means by the deployment: the library of its units, with the draws and the
-services of the scheme's assembly. -/
-def meaning : Assembly vocabulary :=
-  ⟨PlacedUnit.library together, assembly.sampling, assembly.services⟩
-
-/-- **The catalogue gives a meaning over the scheme's vocabulary.** -/
-theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, meaning⟩ :=
-  Catalogue.assembly_of_together (placed := units) rfl together (services := assembly.services) rfl
-    (PlacedUnit.sampling_eq together plain assembly.sampling) (by decide +kernel)
-
-/-- **Its model is the one that the scheme is stated at.** -/
-theorem model_eq : meaning.model = assembly.model := rfl
-
 /-! ## Closing -/
 
-/-- The closed deployment, with the pin of the line and of the tree. -/
-def deployment : ClosedDeployment where
-  choices := choices
-  capacity := 3
-  pins := [
-    ⟨0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85,
-      QuodLibrary.Transport.record.meaning⟩,
-    ⟨0x6db4b251913918bd228e1fb9b4460a44613171bc123884b672c2f9222a1e70a6,
-      QuodLibrary.HashTree.record.meaning⟩]
+/-- The pins of the line and of the tree. -/
+def pins : List Pin := [
+  ⟨0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85,
+    QuodLibrary.Transport.record.meaning⟩,
+  ⟨0x6db4b251913918bd228e1fb9b4460a44613171bc123884b672c2f9222a1e70a6,
+    QuodLibrary.HashTree.record.meaning⟩]
 
-/-- **The deployment is made from the choices of the text.** -/
-theorem deployment_choices : deployment.choices = choices := rfl
-
-/-- The digests of the declarations and of the meanings are those of the catalogue. -/
-theorem closes : choices.close catalogue.records 3 = some deployment := by decide +kernel
-
-theorem closed : deployment.closed catalogue.records = true :=
-  DeploymentChoices.closed_of_close closes
+theorem pinned : deployment = ⟨choices, 3, pins⟩ := by decide +kernel
 
 /-- Whether choices close at the catalogue, at blocks of three coins. -/
 def closable (choices : DeploymentChoices) : Bool := (choices.close catalogue.records 3).isSome
@@ -148,49 +111,50 @@ theorem unnamed_means :
 
 /-! ## The instance -/
 
-/-- The opened entry deployed: it has no naturals. -/
-def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
-
 /-- **The instance is what the catalogue makes of the scheme**, with its prover. -/
-theorem made : scheme.deployed catalogue provers choices = some (placed, Programs.prover) := by
-  decide +kernel
+theorem made : scheme.deployed catalogue provers choices = some (deployed, proverCode) := by
+  kernel_rfl
 
 /-- Nothing of the deployment that the scheme itself says is read. -/
 theorem made_other : { scheme with deployment := .direct }.deployed catalogue provers choices =
-    some (placed, Programs.prover) := by decide +kernel
-
-/-- The deployment carries the scheme's verifier. -/
-theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
-  (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
+    some (deployed, proverCode) := by kernel_rfl
 
 /-- The prover is what the deployment makes of the scheme's decision and of its program that
 speaks. -/
 theorem prover_made : catalogue.prover provers choices 3 Opening.description.signature decision
-    speaker = some Programs.prover := by decide +kernel
+    speaker = some proverCode := by decide +kernel
 
 /-- What the services of the deployment answer. -/
-def served : List OperationKey := meaning.model.ideals.flatMap (·.provides)
+def served : List OperationKey := deployedAssembly.model.ideals.flatMap (·.provides)
 
 /-- **The prover asks** these services, and beside them what the program that speaks asks. -/
-theorem prover_asks : ∀ key ∈ Programs.prover.signature.interface.keys, key ∈ served ∨
+theorem prover_asks : ∀ key ∈ proverCode.signature.interface.keys, key ∈ served ∨
     key ∈ speaker.signature.interface.keys :=
   Catalogue.asks_of_prover QuodLibrary.provers_beside meant prover_made
 
 -- Here the services answer all of it, the hash of the line and the two of the tree. They do not
 -- answer what the program that speaks says and hears, which the prover asks nobody.
-example : Programs.prover.signature.interface.keys.all served.contains = true ∧
+example : proverCode.signature.interface.keys.all served.contains = true ∧
     speaker.signature.interface.keys.any served.contains = false := by decide +kernel
 
--- Its digest, by compiled code.
-/-- info: 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694 -/
+/-! ## The digests -/
+
+/--
+info: declared 0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85
+declared 0x6db4b251913918bd228e1fb9b4460a44613171bc123884b672c2f9222a1e70a6
+instance 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+-/
 #guard_msgs in
-#eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
+#eval show IO Unit from do
+  let shown (digest : DigestNumber) := "0x" ++ Bytes.hex ⟨digest.write.toArray⟩
+  for pin in deployment.pins do IO.println s!"declared {shown pin.declarations}"
+  IO.println s!"instance {shown deployed.digest}"
 
 /-! ## Deployments that close and carry another verifier, or none -/
 
 -- Another purpose, and the format in which no deployment closes.
 example : [choices, { choices with carrier := .line [4] lineUse }, { choices with format := 1 }].map
-    (catalogue.carries · 3 Programs.verifier) = [true, false, false] := by decide +kernel
+    (catalogue.carries · 3 verifierCode) = [true, false, false] := by decide +kernel
 
 /-- Another commitment to the kind: the library's flat hash of 32 bytes, the payload in the clear,
 and the tree with digests of 16 bytes. -/
@@ -204,8 +168,8 @@ tree. -/
 def seen (commitments : List CommitmentUse) : Bool × Option Bool × Bool :=
   let choices := beside commitments
   (closable choices,
-    (scheme.deployed catalogue provers choices).map (·.1.verifier == Programs.verifier),
-    catalogue.carries choices 3 Programs.verifier)
+    (scheme.deployed catalogue provers choices).map (·.1.verifier == verifierCode),
+    catalogue.carries choices 3 verifierCode)
 
 example : [[treeUse], [flatUse], [clearUse], [shortUse]].map seen =
     (true, some true, true) :: List.replicate 3 (true, some false, false) := by decide +kernel
@@ -239,85 +203,34 @@ theorem closed_and_admitted : [[treeUse], [treeUse, secondUse], [secondUse], []]
       [(true, some true), (true, some false), (true, some false), (true, some false)] := by
   decide +kernel
 
-/-! ## What is published of it -/
-
-/-- The relation: the claim is true and the four naturals of the witness are zero. -/
-def Zeros (claim : Bool) (witness : Fin 4 → Nat) : Prop := claim = true ∧ ∀ place, witness place = 0
-
-/-- What the instance and the scheme at its assembly have in common. -/
-theorem publishes : Publishes assembly scheme catalogue placed
-    (types := plainCarriers) (claim := .bool)
-    (witness := .sequence 4 fun _ => .nat) Zeros where
-  formed := (CheckedScheme.deployed_formed made).1
-  meant := ⟨meaning, meant, model_eq⟩
-  verifier := (programs found).verifier
-  alone := by decide +kernel
-  rightly := by decide +kernel
-  naturals := rfl
-  computes := ⟨trivial, fun _ => trivial, Relation.relates_iff⟩
-
-/-- **Soundness of the instance**, at the goal's error: the guess at each line hashed, and the loss
-of the tree. -/
-theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ => .nat) Zeros
-    Soundness.errorValue :=
-  publishes.sound Soundness.sound_holds rfl Soundness.errorAt_goal
-    ⟨false, fun _ related => Bool.false_ne_true related.1⟩
-    (((Soundness.errorWith_mono slot digest size (Nat.zero_le _) (Nat.zero_le _)).trans
-      Soundness.errorOf_real).trans_lt (ENNReal.inv_lt_one.mpr (by norm_num)))
-
-/-- **Completeness of the instance and the generated prover**, with no error. -/
-theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
-    (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
-    Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
-
-/-! **Soundness is stated over nothing that only a prover runs**: over no declaration of what makes
-provers beside a catalogue, over neither sender of the line, and over nothing that the tree runs to
-commit to a vector and to present an entry, of which the statement has the check alone. The control:
-completeness, which names the prover, is stated over the programs of the tree. -/
-
-#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
-    QuodLibrary.Transport.Proving QuodLibrary.Transport.senderDef
-    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
-    QuodLibrary.Commitment.committingPackage Quod.Datum.CommittingCode Quod.Datum.CommittingUse
-    QuodLibrary.HashTree.Prover.Datum QuodLibrary.HashTree.Proving in sound
-
-/-- error: QuodSchemesTests.OpenedEntry.Instance.complete is stated over [Quod.Datum.Committing -/
-#guard_msgs (substring := true) in
-#stated_without Quod.Datum.CommittingCode QuodLibrary.HashTree.Prover.Datum in complete
-
-/-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/
-theorem verdict_iff (bytes proof : List UInt8) :
-    (placed.verdict catalogue bytes proof).isSome ↔ placed.IsClaim catalogue .bool bytes :=
-  sound.verdict_isSome_iff bytes proof
-
 /-! ## What the units of the deployment are to a theorem over the line -/
 
 /-- **Each unit that the deployment uses is installed in what it means.** -/
 theorem installed : ∀ use ∈ choices.all, ∃ unit, catalogue.place 3 use = some unit ∧
-    unit.Installed meaning :=
+    unit.Installed deployedAssembly :=
   fun _ => Catalogue.installed_of_assembly meant
 
 /-- The flat hash, which the deployment does not use, is not installed there: its hash is declared
 nowhere. -/
-theorem flat_absent : ¬ ((QuodLibrary.Flat.placed 32 entries.key).Installed meaning) :=
+theorem flat_absent : ¬ ((QuodLibrary.Flat.placed 32 entries.key).Installed deployedAssembly) :=
   fun stands => Bool.false_ne_true ((by decide +kernel :
     vocabulary.holds (QuodLibrary.Flat.placed 32 entries.key).declarations.fragment =
       false).symm.trans stands.holds)
 
 /-- **The classes that the services charge are the names that closing keeps apart**: the queries of
 the line and those of the tree. -/
-theorem charged : meaning.model.ideals.map (·.service.charge) = [lineCharge, hashCharge] :=
+theorem charged : deployedAssembly.model.ideals.map (·.service.charge) = [lineCharge, hashCharge] :=
   (Catalogue.charges_of_assembly meant (Option.some_get (by decide +kernel :
     (choices.found catalogue.records 3).isSome = true)).symm).trans (by decide +kernel)
 
 /-- **What the deployment means is a table of the line's hash and the tree's**, which is counted
 under the class at which it is charged. -/
 theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
-      meaning.library.interpretation), hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
+      deployedAssembly.library.interpretation), hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
     (Opening.ServiceTable.mk (X := ByteArray) (Seed := QuodLibrary.Transport.Seed slot 3)
-      meaning.library meaning.sampling key% "line" lineCharge [QuodLibrary.Transport.port slot 3]
-      (QuodLibrary.Transport.linePort _ lineFound) [hash]).assembly = meaning := by
+      deployedAssembly.library deployedAssembly.sampling key% "line" lineCharge [QuodLibrary.Transport.port slot 3]
+      (QuodLibrary.Transport.linePort _ lineFound) [hash]).assembly =
+        deployedAssembly := by
   obtain ⟨lineFound, hashes, counted, is, -⟩ :=
     QuodLibrary.Transport.table_of_means (catalogue := catalogue) rfl (choices := choices) rfl meant
   have one : hashes.length = 1 := by

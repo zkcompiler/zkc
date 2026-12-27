@@ -29,7 +29,8 @@ local macro "changed% " old:str new:str : term =>
 
 /-- The scheme, the instance and the prover that the published theorems are about. -/
 def released : Placed :=
-  ⟨scheme 64 (2 ^ 255 - 19), deployed 64 (2 ^ 255 - 19) 32, proverCode 64⟩
+  ⟨{ scheme 64 (2 ^ 255 - 19) with deployment := .direct }, deployed 64 (2 ^ 255 - 19) 32,
+    proverCode 64⟩
 
 /-- **The text gives the released scheme, instance and prover.** -/
 theorem placed_text : placed text% [] = [some released] := by kernel_rfl

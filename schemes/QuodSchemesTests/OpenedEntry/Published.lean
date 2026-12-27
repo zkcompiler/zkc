@@ -1,0 +1,156 @@
+module
+
+public import QuodSchemes.OpenedEntry.Published
+import Demonstrandum.Statement.Published.Laws
+import DemonstrandumTests.Support.KernelRfl
+import DemonstrandumTests.Support.RestsOn
+import QuodLibrary.Provers
+import QuodSchemes.OpenedEntry.Prover
+import QuodSchemes.OpenedEntry.Soundness
+
+/-!
+# What is published of the opened entry, and what is not
+
+The library publishes the scheme at the deployment that its text chooses, with a tree of hashes as
+the commitment to its message.
+
+**What is said of the two goals of the text.** That they are published says exactly that the
+instance is sound, or complete, with the bound that a user reads (`says_sound`, `says_complete`). At
+`2 ^ 64` lines and as many queries of the tree's hash this bound is at most `2 ^ -60`
+(`at_real_counts`).
+
+**The commitment is in the instance, and not in what the statement says.** The two statements hold
+at every reading of the primitive types, since neither the claim nor the witness names one: what the
+type is in which the tree says a digest, no statement says. The same verifier in a deployment that
+commits otherwise, or commits to nothing, is sound at no relation and no bound (`refused`).
+
+**What soundness is stated over** is the check of the tree, and nothing that a prover alone runs of
+a commitment, of the line or of what makes provers beside a catalogue. The control is completeness,
+which names the prover by its digest and is stated over nothing of these either, and the instance in
+hand with its prover, which is.
+
+**What is refused.** A relation that every claim has a witness in, and one in which none has one; a
+bound that is not below one where nothing is asked.
+-/
+
+namespace QuodSchemesTests.OpenedEntry.Published
+
+open Demonstrandum Quod.Datum QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Published
+open QuodLibrary (catalogue)
+
+public section
+
+/-- The relation: the claim is true and each of the four entries is zero. -/
+abbrev Zeros (claim : Bool) (entries : Fin 4 → Nat) : Prop :=
+  claim = true ∧ ∀ place, entries place = 0
+
+/-- The type of a witness. -/
+abbrev vectorOf : GroundTy := .sequence 4 fun _ => .nat
+
+/-- The bound of the published statement. -/
+noncomputable abbrev bound (budget : Budget) : ENNReal :=
+  (budget key% "line.queries" + 4) *
+      (((2 ^ 128 + 1) ^ 3 : Nat) / (2 ^ 384 : Nat) * (1 / (2 ^ 128 : Nat))) +
+    (budget key% "entries.queries" + 6) *
+      (3 * (budget key% "entries.queries" + 6) + (budget key% "line.queries" * 2 + 2)) *
+        (1 / (2 ^ 256 : Nat))
+
+/-! ## What is said of the two goals -/
+
+/-- That the goal of soundness is published says that the instance is sound with the bound that a
+user reads, whatever the prover is. -/
+theorem says_sound (prover : Resolved) :
+    GoalPublished catalogue deployed prover Entry.relation Entry.goals[0] ↔
+      deployed.Sound catalogue plainCarriers .bool vectorOf Zeros bound :=
+  GoalPublished.sound_iff rfl rfl meant rfl computes errorAt_sound
+
+/-- That the goal of completeness is published says that the instance is complete with the prover
+and no error. -/
+theorem says_complete (prover : Resolved) :
+    GoalPublished catalogue deployed prover Entry.relation Entry.goals[1] ↔
+      deployed.Complete catalogue prover plainCarriers .bool vectorOf Zeros fun _ => 0 :=
+  GoalPublished.complete_iff rfl rfl meant rfl computes Prover.errorAt_complete
+
+-- So the two theorems at the digest follow from the goals of the text.
+example : Sound catalogue 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+    plainCarriers .bool vectorOf Zeros bound :=
+  ⟨_, digest_opening, (says_sound _).mp sound_opening_goal⟩
+example : Complete catalogue 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+    0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
+    plainCarriers .bool vectorOf Zeros fun _ => 0 :=
+  ⟨_, _, digest_opening, prover_number, (says_complete _).mp complete_opening_goal⟩
+
+/-- **The bound at real counts**: at most `2 ^ -60` at `2 ^ 64` lines and as many queries of the
+tree's hash. -/
+theorem at_real_counts (budget : Budget) (lines : budget key% "line.queries" ≤ 2 ^ 64)
+    (hashes : budget key% "entries.queries" ≤ 2 ^ 64) : bound budget ≤ ((2 : ENNReal) ^ 60)⁻¹ := by
+  obtain ⟨value, valued, small⟩ := Soundness.error_real budget lines hashes
+  exact (Option.some.inj ((errorAt_sound budget).symm.trans valued)).trans_le small
+
+/-! ## The commitment -/
+
+-- What the type of a digest of the tree is to Lean, no statement says.
+example (others : Carriers) : deployed.Sound catalogue others .bool vectorOf Zeros bound :=
+  sound.at_types trivial fun _ => trivial
+example (others : Carriers) :
+    deployed.Complete catalogue proverCode others .bool vectorOf Zeros fun _ => 0 :=
+  complete.at_types trivial fun _ => trivial
+
+/-- The instance with other commitments in its deployment, closed at the library's catalogue, where
+this closes. -/
+def committing (commitments : List CommitmentUse) : Option Quod.Datum.Instance :=
+  ({ choices with commitments }.close catalogue.records 3).map fun deployment =>
+    { deployed with deployment }
+
+/-- The commitments that are tried: the tree of the text; the library's flat hash, the payload in
+the clear and a tree with digests of 16 bytes in its place; and none. -/
+def tried : List (List CommitmentUse) :=
+  [[treeUse], [{ treeUse with unit := QuodLibrary.Flat.record.name }],
+    [⟨treeUse.kind, QuodLibrary.Clear.record.name, [], []⟩], [{ treeUse with arguments := [16] }],
+    []]
+
+/-- Each of these deployments closes, and with that of the text alone the instance is well
+formed. -/
+theorem formed_alone : tried.map (fun commitments => (committing commitments).map
+    (·.wellFormed catalogue)) = [some true, some false, some false, some false, some false] := by
+  decide +kernel
+
+/-- **Nothing is published of the verifier in a deployment that commits otherwise.** -/
+theorem refused {commitments : List CommitmentUse} (other : commitments ∈ tried.tail)
+    {whole : Quod.Datum.Instance} (made : committing commitments = some whole) (types : Carriers)
+    (claim witness : GroundTy) (relation : Relates types claim witness)
+    (bound : Budget → ENNReal) : ¬ whole.Sound catalogue types claim witness relation bound := by
+  refine Instance.not_sound_of_refused ?_
+  have all : ∀ commitments ∈ tried.tail, ((committing commitments).map
+      (·.wellFormed catalogue)) = some false := by decide +kernel
+  simpa [made] using all commitments other
+
+/-! ## Relations and bounds that are refused -/
+
+-- Where every claim has a witness no claim is false, and where none has one no claim is proved.
+example (bound : Budget → ENNReal) : ¬ deployed.Sound catalogue plainCarriers .bool vectorOf
+    (fun _ _ => True) bound :=
+  fun holds => holds.unrelated.elim fun _ none => none (fun _ => (0 : Nat)) trivial
+example (bound : Budget → ENNReal) : ¬ deployed.Complete catalogue proverCode plainCarriers .bool
+    vectorOf (fun _ _ => False) bound :=
+  fun holds => holds.related.elim fun _ some => some.elim fun _ => id
+-- A bound of one says nothing.
+example : ¬ deployed.Sound catalogue plainCarriers .bool vectorOf Zeros fun _ => 1 :=
+  fun holds => lt_irrefl _ holds.below
+
+/-! ## What soundness is stated over -/
+
+#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
+    QuodLibrary.Transport.Proving QuodLibrary.Transport.senderDef
+    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
+    QuodLibrary.Commitment.committingPackage Quod.Datum.CommittingCode Quod.Datum.CommittingUse
+    QuodLibrary.HashTree.Prover.Datum QuodLibrary.HashTree.Proving in
+  Published.sound sound_opening complete_opening
+
+/-- error: QuodSchemes.OpenedEntry.Published.complete is stated over [Quod.Datum.Committing -/
+#guard_msgs (substring := true) in
+#stated_without Quod.Datum.CommittingCode QuodLibrary.HashTree.Prover.Datum in Published.complete
+
+end
+
+end QuodSchemesTests.OpenedEntry.Published

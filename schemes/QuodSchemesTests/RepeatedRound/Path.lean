@@ -39,7 +39,8 @@ local macro "changed% " old:str new:str : term =>
 /-! ## The scheme of the text -/
 
 /-- The scheme, the instance and the prover that the published theorems are about. -/
-def released : Placed := ⟨scheme 2 255, deployed 2 255, proverCode⟩
+def released : Placed :=
+  ⟨{ scheme 2 255 with deployment := .direct }, deployed 2 255, proverCode⟩
 
 /-- **The text gives the released scheme, instance and prover**, at two rounds and challenges of a
 whole byte. -/
@@ -269,7 +270,7 @@ the relation Valid does not hold of the claim and the witness
   IO.println (answer "false" known)
 
 /--
-info: Rounds is not over a line alone, and this command runs no other deployment
+info: Rounds is not over a line, and this command runs no other deployment
 the library does not close the deployment of Rounds, with 1 as the most coins of a block
 the text:36:16: name: no relation has this name here
 -/
@@ -285,8 +286,9 @@ the text:36:16: name: no relation has this name here
 /--
 info: Rounds has no instance: the library has no function under the name sha2-257.mgf1 that answers
 for the use line
-Rounds has no instance: no unit of its deployment declares field as the text has it, and each unit
-that its protocol, its relation or what they call mentions needs a line there
+Rounds has no instance: its deployment does not have field as the text has it, and each unit that
+its protocol, its relation or what they call mentions needs a line there, as does each kind of
+messages
 -/
 #guard_msgs (whitespace := lax) in
 #eval show IO Unit from do

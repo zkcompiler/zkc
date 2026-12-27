@@ -8,6 +8,7 @@ public import Quod.Frontend.Beside
 public import QuodLibrary.Provers
 public import QuodLibrary.Transport.Wrapper
 public import QuodSchemes.EqualRatioLine.Published
+public import QuodSchemes.OpenedEntry.Published
 public import QuodSchemes.RepeatedRound.Published
 public import QuodSchemesTests.Support.Units
 public import Lean.Elab.Term
@@ -296,8 +297,8 @@ end
 
 /-- **Why a scheme has no instance** over a deployment that the library closes, at the most coins of
 a block. It is the first of these conditions of `CheckedScheme.deployed` that fails: a function
-answers what each unit asks of a hash, the units have a meaning together, they declare what the
-protocol and the relation mention and what these reach, and the line gives the coins of the
+answers what each unit asks of a hash, the units have a meaning together, the deployment has what
+the protocol and the relation mention and what these reach, and the line gives the coins of the
 verifier. The last sentence is for every other condition. -/
 def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat) : String :=
   let unanswered := choices.all.filter fun use => !HashRule.answerAll
@@ -312,16 +313,20 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
     match (scheme.stages.flatMap protocolHeaders ++ headers scheme.relation).findSome?
         (lacking? v) with
     | some key =>
-      s!"no unit of its deployment declares {shown key} as the text has it, and each unit that " ++
-        "its protocol, its relation or what they call mentions needs a line there"
+      s!"its deployment does not have {shown key} as the text has it, and each unit that its " ++
+        "protocol, its relation or what they call mentions needs a line there, as does each kind " ++
+        "of messages"
     | none =>
+      let scheme := scheme.over choices widest
       let readers := QuodLibrary.catalogue.registry QuodLibrary.provers choices widest
         a.library.interpretation.ranks.sizes
       if scheme.coinsPermitted readers then "it is not admitted over its deployment"
       else "its line does not give every coin that its verifier draws at these static naturals"
 
 /-- **A scheme of a text at static naturals, with its instance and its prover**, or why there is
-none. The capacity is the widest block of coins that the verifier draws at these naturals.
+none. The capacity is the widest block of coins that the verifier draws at these naturals. The
+instance is over the choices of the text, and what a scheme says of a deployment by itself is not
+read, so this one says none.
 
 Owed: the numbers of the scheme. No statement takes them (`Quod.Datum.Number`), so they are left out
 here, and a goal that reads one is proved by no theorem. -/
@@ -335,9 +340,8 @@ def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed
       "at these static naturals, and this command runs none so large")
   let some (widest, _) := scheme.needs
     | throw s!"{name} has no verifier at these static naturals"
-  let some deployment := QuodLibrary.Transport.lineDeployment? made.choices widest
-    | throw s!"{name} is not over a line alone, and this command runs no other deployment"
-  let scheme := { scheme with deployment }
+  unless made.choices.carrier.transport?.isSome do
+    throw s!"{name} is not over a line, and this command runs no other deployment"
   unless (made.choices.close QuodLibrary.records widest).isSome do
     throw (s!"the library does not close the deployment of {name}, with {widest} as the most " ++
       "coins of a block")
