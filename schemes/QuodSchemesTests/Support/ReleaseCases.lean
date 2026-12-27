@@ -32,11 +32,11 @@ public meta import QuodSchemesTests.Support.RunGroups
   of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
   opened entry, where a commitment serves a kind of messages, and of the equality of two logarithms
   in the group that its text deploys. The instances that the library publishes are among them
-  (`QuodSchemes.RepeatedRound.Published`, `QuodSchemes.EqualRatioLine.Published`), and `just check`
-  refuses a digest that a scheme publishes and that no case has. The items are those of the
-  instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of their provers, each
-  once. The command shows the names of theorems and looks for none of them, so the two at each
-  instance are names that no theorem has;
+  (`QuodSchemes.RepeatedRound.Published`, `QuodSchemes.EqualRatioLine.Published`,
+  `QuodSchemes.OpenedEntry.Published`), and `just check` refuses a digest that a scheme publishes
+  and that no case has. The items are those of the instances (`Quod.Datum.Instance.items`) and what
+  is hashed for the digests of their provers, each once. The command shows the names of theorems and
+  looks for none of them, so the two at each instance are names that no theorem has;
 * `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
   tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
   gives in Lean, and whether the verifier accepts it there. The proof of a prover that samples rests
