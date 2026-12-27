@@ -53,8 +53,8 @@ def commas (words : List String) : String :=
 
 /-! ## A deployment -/
 
-/-- What a case has of a deployment: the kinds that its commitments serve, and each use with what its
-unit declares there. -/
+/-- What a case has of a deployment: the kinds that its commitments serve, and each use with what
+its unit declares there. -/
 structure Deployed where
   kinds : List KindDecl
   uses : List (UnitUse × UnitData)
@@ -63,14 +63,14 @@ structure Deployed where
 def Deployed.owned (deployment : Deployed) : List (UnitUse × Vocabulary) :=
   deployment.uses.map fun (use, declared) => (use, declared.owned)
 
-/-- One use of a unit that no record says. It declares what a vocabulary has, under the key of the use
-and over nothing else, and the kinds of the vocabulary stand beside it. -/
+/-- One use of a unit that no record says. It declares what a vocabulary has, under the key of the
+use and over nothing else, and the kinds of the vocabulary stand beside it. -/
 def Deployed.one (use : UnitUse) (vocabulary : Vocabulary) : Deployed :=
   let own := { vocabulary with kinds := [] }
   ⟨vocabulary.kinds, [(use, ⟨⟨use.key, 1⟩, own, own⟩)]⟩
 
-/-- Uses of units at the records of the units and a capacity, beside some kinds. An error where a unit
-has no record, or does not take its use. -/
+/-- Uses of units at the records of the units and a capacity, beside some kinds. An error where a
+unit has no record, or does not take its use. -/
 def deployed (records : List UnitRecord) (capacity : Nat) (kinds : List KindDecl)
     (uses : List UnitUse) : Except String Deployed := do
   let placed ← uses.mapM fun use =>

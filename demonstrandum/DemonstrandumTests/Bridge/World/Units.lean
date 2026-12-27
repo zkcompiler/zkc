@@ -15,10 +15,10 @@ over it, and the two own what they declare together. With another result of that
 the name of the first, they do neither. Its control: units that stand together own no vocabulary
 with one declaration more.
 
-The units of a deployment that has a meaning stand together. The control is of the other way: units
-that stand together, of which one has a service that is not found, give no meaning. A deployment with
-a commitment means a vocabulary with the kind that the commitment holds, and it means nothing where
-the function that reads the kind gives another type. -/
+The units of a deployment that has a meaning stand together. The control is of the other way:
+units that stand together, of which one has a service that is not found, give no meaning. A
+deployment with a commitment means a vocabulary with the kind that the commitment holds, and it
+means nothing where the function that reads the kind gives another type. -/
 
 namespace DemonstrandumTests.Bridge.World.Units
 
