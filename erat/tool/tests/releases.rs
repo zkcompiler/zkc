@@ -67,7 +67,7 @@ fn each_release_is_whole() {
 }
 
 /// With each prover that a theorem names the command does what Lean does at the claims that the
-/// cases have of the instance, and a proof of one of them is accepted.
+/// cases have of the instance. A proof of one of them is accepted, and one of them is rejected.
 #[test]
 fn each_release_proves_and_verifies() {
     let cases = instances();
@@ -84,6 +84,7 @@ fn each_release_proves_and_verifies() {
                 as_in_lean(erat, &folder, &files, case);
             }
             assert!(tried.iter().any(|case| case.accepted), "{folder}: {line}");
+            assert!(tried.iter().any(|case| !case.accepted), "{folder}: {line}");
             provers += 1;
         }
         assert!(provers > 0, "{folder}: no theorem of completeness");

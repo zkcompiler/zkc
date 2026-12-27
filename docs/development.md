@@ -1044,7 +1044,8 @@ theorem in the audit's report. It refuses a release with no theorem, and a theor
 another scheme.
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
 tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
-do not have of its scheme. Lean writes the cases from the code of the schemes, and `just check`
+do not have of its scheme, and where the cases of an instance lack a claim that is accepted or one
+that is rejected. Lean writes the cases from the code of the schemes, and `just check`
 refuses a digest that a scheme publishes and that no case has.
 
 ## Tests
