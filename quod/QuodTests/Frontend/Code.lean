@@ -303,9 +303,10 @@ def inHand (text : List Nat) (place : Nat) : Option Resolved :=
     (definitions[place]?).bind (·.linked)
 
 /-- `checked_of_elaborate` read at one text: code in hand that the text gives passes the check of
-code in hand. -/
+code in hand, and each item of it declares what the item mentions and nothing else. -/
 theorem checked_of_inHand {text : List Nat} {place : Nat} {whole : Resolved}
-    (found : inHand text place = some whole) : whole.checked vocabulary = true := by
+    (found : inHand text place = some whole) :
+    whole.checked vocabulary = true ∧ whole.least = whole := by
   unfold inHand at found
   cases accepted : elaborate vocabulary text with
   | error => rw [accepted] at found; nomatch found
@@ -315,8 +316,9 @@ theorem checked_of_inHand {text : List Nat} {place : Nat} {whole : Resolved}
     obtain ⟨definition, at_, linked⟩ := Option.bind_eq_some_iff.mp found
     cases same
     rw [← vocabulary_of_elaborate accepted]
-    exact (((checked_of_elaborate accepted).definitions definition
-      (List.mem_of_getElem? at_)).linked whole linked).checked
+    have holds := ((checked_of_elaborate accepted).definitions definition
+      (List.mem_of_getElem? at_)).linked whole linked
+    exact ⟨holds.checked, holds.least⟩
 
 /-- A text of two definitions, the second of which calls the first. -/
 abbrev twice : List Nat := characters% "module m
@@ -341,7 +343,7 @@ def fourth : Resolved :=
     body := .mk [.call field 0 [] [0], .call field 0 [] [0]] 0 } 0 [] []
     [(.mk square 0 [] [] [] [], [])] []
 
-example : fourth.checked vocabulary = true :=
+example : fourth.least.checked vocabulary = true ∧ fourth.least.least = fourth.least :=
   checked_of_inHand (text := twice) (place := 1) (by kernel_rfl)
 
 -- What a call stands for is checked beside the code: code whose slot has another signature than

@@ -263,11 +263,41 @@ def bounded (scheme : CheckedScheme) : Bool :=
   (leftAfterAll (parametersAt scheme.relation scheme.naturals ++
     scheme.stages.map (transcriptAt · scheme.naturals)) most).isSome
 
+mutual
+
+/-- What a definition of a text and those that it reaches declare, each by itself. -/
+def headers : Resolved → List Vocabulary
+  | .mk definition _ _ _ slots _ => definition.vocabulary :: headersAll slots
+termination_by structural whole => whole
+
+def headersAll : List (Resolved × List Size) → List Vocabulary
+  | [] => []
+  | (filler, _) :: rest => headers filler ++ headersAll rest
+termination_by structural slots => slots
+
+end
+
+mutual
+
+/-- What a protocol of a text, the definitions and the protocols that it reaches declare, each by
+itself. -/
+def protocolHeaders : ResolvedDescription → List Vocabulary
+  | .mk description _ _ _ slots _ protocols =>
+    description.vocabulary :: (headersAll slots ++ protocolHeadersAll protocols)
+termination_by structural whole => whole
+
+def protocolHeadersAll : List (ResolvedDescription × List Size) → List Vocabulary
+  | [] => []
+  | (protocol, _) :: rest => protocolHeaders protocol ++ protocolHeadersAll rest
+termination_by structural protocols => protocols
+
+end
+
 /-- **Why a scheme has no instance** over a deployment that the library closes, at the most coins of
 a block. It is the first of these conditions of `CheckedScheme.deployed` that fails: a function
-answers what each unit asks of a hash, the units have a meaning together, they declare what the text
-speaks of, and the line gives the coins of the verifier. The last sentence is for every other
-condition. -/
+answers what each unit asks of a hash, the units have a meaning together, they declare what the
+protocol and the relation mention and what these reach, and the line gives the coins of the
+verifier. The last sentence is for every other condition. -/
 def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat) : String :=
   let unanswered := choices.all.filter fun use => !HashRule.answerAll
     ((QuodLibrary.catalogue.place widest use).toList.map (use, ·.declarations.owned))
@@ -278,10 +308,11 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
   else match QuodLibrary.catalogue.assembly choices widest with
   | none => "the units of its deployment have no meaning together"
   | some ⟨v, a⟩ =>
-    match scheme.stages.findSome? fun stage => lacking? v stage.source.vocabulary with
+    match (scheme.stages.flatMap protocolHeaders ++ headers scheme.relation).findSome?
+        (lacking? v) with
     | some key =>
       s!"no unit of its deployment declares {shown key} as the text has it, and each unit that " ++
-        "the text uses needs a line there"
+        "its protocol, its relation or what they call mentions needs a line there"
     | none =>
       if scheme.coinsPermitted a.deployments then "it is not admitted over its deployment"
       else "its line does not give every coin that its verifier draws at these static naturals"

@@ -78,6 +78,12 @@ theorem narrower_types : ({ wide with vocabulary } : Description).typed = .ok ()
 example : vocabulary.holds wide.least.vocabulary = true ∧ vocabulary ≠ wide.least.vocabulary :=
   ⟨Description.least_held wide_types (by decide +kernel) narrower_types, by decide +kernel⟩
 
+/-- **The least vocabulary has no smaller one**, by the law: with it the description is its own
+least form, and with more it is not. -/
+example : wide.least.least = wide.least ∧ wide.least ≠ wide :=
+  ⟨Description.least_least _,
+    fun same => absurd (congrArg (·.vocabulary) same) (by decide +kernel)⟩
+
 /-- With a vocabulary that leaves out what the description mentions it does not. That one does not
 hold the least. -/
 def lacking : Vocabulary := vocabulary.without (.function key% "group.exp")
