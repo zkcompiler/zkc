@@ -295,6 +295,12 @@ termination_by structural protocols => protocols
 
 end
 
+/-- The key of the first name that a vocabulary lacks of what a text declares: of a type, a function
+or an operation, and else of a kind of messages. -/
+def missing? (whole part : Vocabulary) : Option Key :=
+  lacking? whole part <|>
+    (part.kinds.find? fun kind => whole.kind? kind.key != some kind).map (·.key)
+
 /-- **Why a scheme has no instance** over a deployment that the library closes, at the most coins of
 a block. It is the first of these conditions of `CheckedScheme.deployed` that fails: a function
 answers what each unit asks of a hash, the units have a meaning together, the deployment has what
@@ -311,7 +317,7 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
   | none => "the units of its deployment have no meaning together"
   | some ⟨v, a⟩ =>
     match (scheme.stages.flatMap protocolHeaders ++ headers scheme.relation).findSome?
-        (lacking? v) with
+        (missing? v) with
     | some key =>
       s!"its deployment does not have {shown key} as the text has it, and each unit that its " ++
         "protocol, its relation or what they call mentions needs a line there, as does each " ++
