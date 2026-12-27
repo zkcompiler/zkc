@@ -143,13 +143,25 @@ theorem claims {claim : GroundTy}
   have taken : [.bytes, four, .bytes] = [.bytes, claim, .bytes] := runs.verifies.2.2.1
   simpa using taken.symm
 
-example {other : Nat} (apart : other ≠ small) (claim witness : GroundTy)
+/-- **Where the statement of soundness takes the field for another it does not hold**, at any
+relation and any bound. The claim alone refuses it: the witness is of any type. -/
+theorem elsewhere {other : Nat} (apart : other ≠ small) (claim witness : GroundTy)
     (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
     ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) claim witness relation
       bound := fun holds => by
   obtain ⟨runs, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow (by decide))
   exact apart (same_field takes (claims runs ▸ same))
 
+-- The statement of this instance with another field in it, and one whose witness names no primitive
+-- type.
+example {other : Nat} (apart : other ≠ small) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) four one
+      (Ratio (ZMod other)) bound := elsewhere apart _ _ _ _
+example {other : Nat} (apart : other ≠ small) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) four .bool
+      (fun stated _ => ∃ known, Ratio (ZMod other) stated known) bound := elsewhere apart _ _ _ _
+
+-- Completeness is refused there too.
 example {other : Nat} (apart : other ≠ small) (prover : Resolved) (claim witness : GroundTy)
     (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
     ¬ (deployed 8 small 4).Complete QuodLibrary.catalogue prover (carrier (ZMod other)) claim

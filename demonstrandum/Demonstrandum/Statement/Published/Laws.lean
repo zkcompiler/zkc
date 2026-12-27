@@ -24,7 +24,9 @@ public import Demonstrandum.Statement.Published
 - Which code computes the relation does not matter (`Computes.sound_eq`, `Computes.complete_eq`),
   and code computes one relation (`Instance.Sound.of_computes`, `Instance.Complete.of_computes`).
 - What a statement takes a primitive type for says something where the claim or the witness names
-  this type, and there alone (`Instance.Sound.at_types`, `Instance.Complete.at_types`).
+  this type, and there alone (`Instance.Sound.at_types`, `Instance.Complete.at_types`). Nothing of a
+  relation is lost by that: code computes it exactly where it computes, of the same values, a
+  relation at types that are the model's at every key (`Computes.iff_everywhere`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
   is complete at none (`Instance.not_complete_of_refuses`).
@@ -245,6 +247,49 @@ theorem _root_.Quod.Datum.Instance.Complete.of_computes
     first, two, one.complete_eq computes deployed.verifier prover .bytes ▸ bounded⟩
   have held := (two.iff _ _).mp ((one.2.2 stated known).mpr related)
   simpa only [cast_cast, cast_eq] using held
+
+mutual
+
+/-- A reading of the primitive types agrees with itself on every ground type. -/
+theorem AgreeOn.refl (types : Carriers) : ∀ type : GroundTy, AgreeOn types types type
+  | .bool | .nat | .bounded _ | .bytes | .handle .. => trivial
+  | .primitive _ => rfl
+  | .sequence _ item => fun position => AgreeOn.refl types (item position)
+  | .tuple items => AgreeOnAll.refl types items
+  | .variant cases => AgreeOnAll.refl types cases
+termination_by structural type => type
+
+/-- The same of a list of ground types. -/
+theorem AgreeOnAll.refl (types : Carriers) : ∀ items : List GroundTy, AgreeOnAll types types items
+  | [] => trivial
+  | type :: rest => ⟨AgreeOn.refl types type, AgreeOnAll.refl types rest⟩
+termination_by structural items => items
+
+end
+
+/-- **Nothing of a relation is lost by asking of the types that the claim and the witness name
+alone.** Code computes a relation exactly where, at some reading of the primitive types that agrees
+with that of the relation on the claim and on the witness and is the model's at every key, it gives
+the value true of a claim and a witness where the relation holds of the same two. -/
+theorem Computes.iff_everywhere {I : Interpretation v} :
+    Computes I first naturals relation ↔
+      ∃ (whole : Carriers) (stating : AgreeOn types whole claim)
+        (knowing : AgreeOn types whole witness) (same : whole = I.carrier), ∀ stated known,
+        inRelation I first naturals claim witness (same ▸ stated) (same ▸ known) ↔
+          relation (cast stating.el_eq.symm stated) (cast knowing.el_eq.symm known) := by
+  constructor
+  · exact fun computes => ⟨_, computes.1, computes.2.1, rfl, computes.iff⟩
+  · rintro ⟨_, stating, knowing, rfl, both⟩
+    exact ⟨stating, knowing, fun stated known => by
+      simpa only [cast_cast, cast_eq] using both (cast stating.el_eq stated)
+        (cast knowing.el_eq known)⟩
+
+/-- So it computes a relation at types that are the model's at every key where it gives the value
+true of a claim and a witness that are related, and of no others. -/
+theorem Computes.of_everywhere {I : Interpretation v} (same : types = I.carrier)
+    (both : ∀ stated known, inRelation I first naturals claim witness (same ▸ stated)
+      (same ▸ known) ↔ relation stated known) : Computes I first naturals relation :=
+  Computes.iff_everywhere.mpr ⟨types, .refl _ _, .refl _ _, same, both⟩
 
 mutual
 
