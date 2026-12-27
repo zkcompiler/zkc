@@ -1,19 +1,18 @@
 module
 
 public import Quod.Datum.Commitment
-public import Quod.Datum.Selection
-public import Quod.Datum.Unit
+public import QuodLibrary.Digest.Datum
 
 /-!
 # The binary hash tree as a commitment: its declarations and its code
 
-A digest is `width` bytes, each a natural below 256 (`digest`). The hash of a leaf is asked at
-the bytes of the leaf (`leafHash`), and the hash of a node at its two children's digests
-(`nodeHash`); the unit declares the two operations and no function (`vocabulary`). Both are
-declared under the key of the use (`Key.within`), as `codeword/tree.leaf` for the use `codeword`,
-so two trees of two widths are two uses in one vocabulary. One round of the climb from a leaf
-asks the node of what was computed and the sibling, in the order that the side says
-(`climbCode`).
+A digest is `width` bytes (`QuodLibrary.Digest.digest`). The hash of a leaf is asked at the bytes of
+the leaf (`leafHash`), and the hash of a node at its two children's digests (`nodeHash`). The unit
+declares the two operations, and the type of a digest that is said with its two functions (`names`,
+`vocabulary`). All are declared under the key of the use (`Key.within`), as `codeword/tree.leaf` for
+the use `codeword`, so two trees of two widths are two uses in one vocabulary. One round of the
+climb from a leaf asks the node of what was computed and the sibling, in the order that the side
+says (`climbCode`).
 
 The tree commits to a kind of vectors whose length is `c * 2 ^ e` over the kind's naturals: its
 layout (`layout?`) is the depth `clog c + e` and the leaves past the length. Everything is
@@ -27,6 +26,10 @@ tree as the code of a commitment at a layout, `shape?` the layout of a kind that
 and `commitmentUnit` the tree as a unit that a deployment chooses at the key of the use, its
 argument the bytes of a digest.
 
+**What is said is packed and what is hashed and kept is bytes.** The commitment packs the root at
+its end and the presentation packs each sibling. The check gets the bytes of each sibling where it
+climbs, and compares two packed digests at its end.
+
 The record of the unit (`record`) is what a text names and a deployment uses: a use gives the bytes
 of a digest, and the function that computes both hashes. Its meaning is a function of Lean elsewhere
 (`QuodLibrary.HashTree.Unit`), and the record has the digest of its term.
@@ -37,16 +40,11 @@ SKELETON: real.
 namespace QuodLibrary.HashTree
 
 open Quod.Datum
+open QuodLibrary.Digest (Names digest noStatics)
 
 @[expose] public section
 
 /-! ## The declarations and the climb -/
-
-/-- No static argument. -/
-def noStatics : StaticArgs := ⟨[], []⟩
-
-/-- A digest: `width` bytes, each a natural below 256. -/
-def digest (width : Nat) : Ty := .sequence (.bounded (.literal 256)) (.literal width)
 
 /-- The hash of a leaf, asked at its bytes, under the key of the use. -/
 def leafHash (use : Key) (width : Nat) : OperationDecl :=
@@ -57,17 +55,24 @@ of the use. -/
 def nodeHash (use : Key) (width : Nat) : OperationDecl :=
   ⟨.declared (Key.within use key% "tree.node"), ⟨0, []⟩, [digest width, digest width], digest width⟩
 
+/-- The names of the type of a digest that is said and of its two functions, under the key of the
+use. -/
+def names (use : Key) : Names :=
+  .within use key% "tree.digest" key% "tree.pack" key% "tree.unpack"
+
 /-- The declarations of the unit, in increasing order of keys. -/
 def vocabulary (use : Key) (width : Nat) : Vocabulary :=
-  ⟨[], [], [leafHash use width, nodeHash use width], []⟩
+  ⟨[(names use).declared], (names use).functions width, [leafHash use width, nodeHash use width],
+    []⟩
 
-/-- The declarations that the unit owns at the key of a use: the two hashes. -/
+/-- The declarations that the unit owns at the key of a use: the type of a digest that is said, its
+two functions and the two hashes. -/
 def declarations (use : Key) (width : Nat) : UnitData :=
   ⟨⟨Key.within use key% "tree", 1⟩, vocabulary use width, vocabulary use width⟩
 
-/-- The digests of the siblings along a path, from the leaf up: a sequence of `depth`
-digests. -/
-def siblingsType (width : Nat) (depth : Size) : Ty := .sequence (digest width) depth
+/-- The digests of the siblings along a path as they are said, from the leaf up: a sequence of
+`depth` digests. -/
+def siblingsType (use : Key) (depth : Size) : Ty := .sequence (names use).said depth
 
 /-- What a round of the climb gives: the digest one level up, and no item. -/
 def climbItem (width : Nat) : Ty := .tuple [digest width, Core.unit]
@@ -171,7 +176,7 @@ def levelCode (use : Key) (width : Nat) {V : Type} (below : V) : Binders.Code V 
   .compute (.sequence (digest width) half) (.project built 1) fun level =>
   .compute (.tuple [.sequence (digest width) half, rowType width]) (.tuple [level, below]) .ret
 
-/-- The commitment of a payload: the leaves, one loop over the levels, the root. -/
+/-- The commitment of a payload: the leaves, one loop over the levels, the root packed. -/
 def commitCode (use : Key) (profile width : Nat) (item : Ty) (layout : Layout) {V : Type}
     (payload : V) : Binders.Code V :=
   leavesCode use profile width item layout payload fun leaves =>
@@ -182,16 +187,18 @@ def commitCode (use : Key) (profile width : Nat) (item : Ty) (layout : Layout) {
   .compute (keptType width layout) (.project climbed 1) fun rows =>
   .compute (digest width)
     (.function Core.sequenceGet.key ⟨[.literal 0, .literal 0], [digest width]⟩ [top]) fun root =>
-  .compute (.tuple [digest width, keptType width layout]) (.tuple [root, rows]) .ret
+  .compute (names use).said (.function (names use).pack noStatics [root]) fun said =>
+  .compute (.tuple [(names use).said, keptType width layout]) (.tuple [said, rows]) .ret
 
-/-- The siblings of an index, from the leaf up: one loop over the levels kept. -/
-def presentCode (width : Nat) (layout : Layout) {V : Type} (kept index : V) : Binders.Code V :=
+/-- The siblings of an index packed, from the leaf up: one loop over the levels kept. -/
+def presentCode (use : Key) (width : Nat) (layout : Layout) {V : Type} (kept index : V) :
+    Binders.Code V :=
   let half := Size.two (.index 1)
   let whole := Size.two ((Size.index 1).add (.literal 1))
   .compute (.bounded (Size.two layout.depth))
     (.function Core.boundedLeft.key ⟨[layout.length, layout.pad], []⟩ [index]) fun leaf =>
-  .loop (.tuple [.bounded (.literal 1), siblingsType width layout.depth]) layout.depth
-    (.bounded (Size.two (.index 1))) leaf [kept] (digest width)
+  .loop (.tuple [.bounded (.literal 1), siblingsType use layout.depth]) layout.depth
+    (.bounded (Size.two (.index 1))) leaf [kept] (names use).said
     (fun place => .item fun row => .code (
       .compute (.tuple [.bounded half, .bounded (.literal 2)])
         (.function Core.boundedSplit.key ⟨[half, .literal 2], []⟩ [place]) fun parts =>
@@ -203,11 +210,13 @@ def presentCode (width : Nat) (layout : Layout) {V : Type} (kept index : V) : Bi
         (.function Core.boundedPair.key ⟨[half, .literal 2], []⟩ [above, other]) fun beside =>
       .compute (digest width) (.function Core.sequenceItem.key ⟨[whole], [digest width]⟩
         [row, beside]) fun sibling =>
-      .compute (.tuple [.bounded half, digest width]) (.tuple [above, sibling]) .ret))
+      .compute (names use).said (.function (names use).pack noStatics [sibling]) fun said =>
+      .compute (.tuple [.bounded half, (names use).said]) (.tuple [above, said]) .ret))
     fun climbed =>
-  .compute (siblingsType width layout.depth) (.project climbed 1) .ret
+  .compute (siblingsType use layout.depth) (.project climbed 1) .ret
 
-/-- The check of one occurrence: the position is the index asked, so no position is read. -/
+/-- The check of one occurrence: the position is the index asked, so no position is read. The
+digest that the climb ends at is packed, and compared with the root as it was said. -/
 def checkCode (use : Key) (profile width : Nat) (item : Ty) (layout : Layout) {V : Type}
     (root index answer siblings : V) : Binders.Code V :=
   .compute (.bounded (Size.two layout.depth))
@@ -219,37 +228,44 @@ def checkCode (use : Key) (profile width : Nat) (item : Ty) (layout : Layout) {V
   .op (digest width) (leafHash use width).key noStatics [bytes] fun start =>
   .loop (.tuple [digest width, .sequence Core.unit layout.depth]) layout.depth (digest width)
     start [siblings, sides] Core.unit
-    (fun computed => .item fun sibling => .item fun side =>
-      .code (climbCode use width computed sibling side)) fun climbed =>
+    (fun computed => .item fun said => .item fun side => .code (
+      .compute (digest width) (.function (names use).unpack noStatics [said]) fun sibling =>
+      climbCode use width computed sibling side)) fun climbed =>
   .compute (digest width) (.project climbed 0) fun top =>
-  .compute .bool (.function Core.dataEq.key ⟨[], [digest width]⟩ [top, root]) .ret
+  .compute (names use).said (.function (names use).pack noStatics [top]) fun found =>
+  .compute .bool (.function Core.dataEq.key ⟨[], [(names use).said]⟩ [found, root]) .ret
 
 /-- What the tree's programs ask: the hash of a leaf and the hash of a node. -/
 def asks (use : Key) (width : Nat) : Interface :=
   ⟨[(leafHash use width).key, (nodeHash use width).key], []⟩
 
+/-- The vocabulary of the tree's code: the unit's declarations, with the primitive types that the
+item names. -/
+abbrev space (use : Key) (width : Nat) (types : List TypeDecl) : Vocabulary :=
+  Digest.joined (vocabulary use width) types []
+
 /-- **The tree as a commitment to a kind of vectors**, at a layout of its length. `types` are the
 primitive types that the item names. -/
 def code (use : Key) (profile width : Nat) (types : List TypeDecl) (kind : KindDecl)
     (layout : Layout) : CommitmentCode :=
-  let vocabulary : Vocabulary := { HashTree.vocabulary use width with types }
+  let vocabulary := space use width types
   let naturals := kind.statics.naturals
   { vocabulary
     setup := Core.unit
-    com := digest width
-    evidence := siblingsType width layout.depth
+    com := (names use).said
+    evidence := siblingsType use layout.depth
     kept := keptType width layout
     check := Resolved.closed vocabulary naturals
-      [Core.unit, digest width, kind.index, kind.answer, siblingsType width layout.depth] .bool
+      [Core.unit, (names use).said, kind.index, kind.answer, siblingsType use layout.depth] .bool
       (asks use width)
       ((checkCode use profile width kind.answer layout (V := Nat) 1 2 3 4).body 5)
     commit := Resolved.closed vocabulary naturals [Core.unit, kind.payload]
-      (.tuple [digest width, keptType width layout]) (asks use width)
+      (.tuple [(names use).said, keptType width layout]) (asks use width)
       ((commitCode use profile width kind.answer layout (V := Nat) 1).body 2)
     present := Resolved.closed vocabulary naturals
       [Core.unit, kind.payload, keptType width layout, kind.index]
-      (siblingsType width layout.depth) ⟨[], []⟩
-      ((presentCode width layout (V := Nat) 2 3).body 4) }
+      (siblingsType use layout.depth) ⟨[], []⟩
+      ((presentCode use width layout (V := Nat) 2 3).body 4) }
 
 /-- The layout of a kind that the tree serves: its payload is a sequence of its answer type at a
 length with a layout, its index a position there, its read the item. The kind may have naturals. -/

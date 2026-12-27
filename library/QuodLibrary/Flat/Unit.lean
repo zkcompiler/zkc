@@ -7,22 +7,25 @@ public import Demonstrandum.Statement.Catalogue
 # The flat hash in the catalogue
 
 The meaning of the flat hash's unit at a use of its record (`QuodLibrary.Flat.record`). There the
-unit supplies the hash of a whole payload as one random function, installed under the key of the
-use, its queries counted under that key (`Quod.Datum.Key.counted`). To each kind with no type
-parameter it is the commitment that the flat hash is (`QuodLibrary.Flat.commitmentUnit`), whose
-check asks this hash and nothing else (`asks_of_commits`).
+unit supplies the type of a digest that is said with its two functions (`QuodLibrary.Digest`), and
+the hash of a whole payload as one random function, installed under the key of the use, its queries
+counted under that key (`Quod.Datum.Key.counted`). To each kind with no type parameter it is the
+commitment that the flat hash is (`QuodLibrary.Flat.commitmentUnit`), whose check asks this hash and
+nothing else (`asks_of_commits`).
 -/
 
 namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum
+open QuodLibrary.Digest (functionsAt)
 
 @[expose] public section
 
 /-- What the flat hash supplies at the key of a use, for digests of a number of bytes. -/
 def placed (width : Nat) (key : Key) : PlacedUnit where
   declarations := declarations key width
-  functions _ _ := ()
+  types := [Digest.supplied (names key) width]
+  functions _ held := functionsAt (held _ List.mem_cons_self)
   services {v} I :=
     if found : v.operationInScope? (payloadHash key width).key = some (payloadHash key width) then
       some [oracle I found key (key.counted hashClass)]

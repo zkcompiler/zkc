@@ -1,5 +1,6 @@
 module
 
+public import QuodLibrary.Digest.Unit
 public import QuodLibrary.HashTree.Datum
 public import Demonstrandum.Statement.Ownership
 public import Demonstrandum.Statement.Ideal.RandomOracle
@@ -7,17 +8,17 @@ public import Demonstrandum.Statement.Ideal.RandomOracle
 /-!
 # The unit of the tree at a use, and its hashes as one random function
 
-The unit of the tree at the key of a use (`entry`) declares the two hashes under that key and no
-function, so its record gives no meaning of one. Two uses of the tree are two units, each named by
-the key of its use. A deployment names the tree's hash by `hashKey`.
+The unit of the tree at the key of a use (`entry`) declares under that key the two hashes and the
+type of a digest that is said with its two functions, whose meanings are those of
+`QuodLibrary.Digest.functionsAt`. Two uses of the tree are two units, each named by the key of its
+use. A deployment names the tree's hash by `hashKey`.
 
-A digest is a natural below 256 at each byte (`Digest`), and these are the values of its type
-(`digest_values`). The two hashes are asked at the bytes of a leaf or at two digests (`Asked`).
-Each is a port of the operation it projects (`leafAsked`, `nodeAsked`), and the two joined are one
-random function from what is asked to a digest (`treePort`): two ports of one service with one
-cache. The names of the two ports (`leafPort`, `nodePort`) name the unit that owns the hashes at
-the use. `oracle` is the random function installed under an instance name and a charge. There is no
-domain tag or concrete hash function in this model.
+The two hashes are asked at the bytes of a leaf or at two digests (`Asked`). Each is a port of the
+operation it projects (`leafAsked`, `nodeAsked`), and the two joined are one random function from
+what is asked to a digest (`treePort`): two ports of one service with one cache. The names of the
+two ports (`leafPort`, `nodePort`) name the unit that owns the hashes at the use. `oracle` is the
+random function installed under an instance name and a charge. There is no domain tag or concrete
+hash function in this model.
 -/
 
 @[expose] public section
@@ -25,47 +26,19 @@ domain tag or concrete hash function in this model.
 namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum
+open QuodLibrary.Digest (digest_values functionsAt)
 
 /-! ## The unit at a use -/
 
 /-- The name by which a deployment names the tree's hash. -/
 def hashKey : Key := key% "tree.hash"
 
-/-- The record of the unit at the key of a use over any carriers. -/
-def entry (carrier : Carriers) (use : Key) (width : Nat) : UnitSpec carrier where
+/-- The record of the unit at the key of a use, over carriers that hold the digests at the key of
+the type of one that is said. -/
+def entry (carrier : Carriers) (use : Key) (width : Nat)
+    (held : Digest width = carrier (names use).type) : UnitSpec carrier where
   declarations := declarations use width
-  functions := ()
-
-/-! ## The digests -/
-
-/-- A digest: a natural below 256 at each byte. -/
-abbrev Digest (width : Nat) : Type := Fin width → Fin 256
-
-/-- A literal size evaluates to its value at any naturals and indices. -/
-private theorem literal_eval (value : Nat) (naturals indices : List Nat) :
-    (Size.literal value).eval naturals indices = value := by
-  rcases value with _ | value <;>
-    simp [Size.literal, Term.insert, Term.coefficient, Size.eval, Term.evalAll, Term.eval,
-      Atom.evalAll, Size.zero]
-
-/-- Functions on the positions below one length, at items all of one type, are the functions on the
-positions below an equal length to that type. -/
-private theorem fin_pi {length other : Nat} {item : Fin length → Type} {same : Type}
-    (equal : length = other) (each : ∀ position, item position = same) :
-    ((position : Fin length) → item position) = (Fin other → same) := by
-  subst equal
-  exact congrArg (fun item : Fin length → Type => (position : Fin length) → item position)
-    (funext each)
-
-/-- The values of the type of a digest, at any static values, are digests. -/
-theorem digest_values (carrier : Carriers) (width : Nat) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) :
-    Digest width = El carrier ((digest width).eval naturals families []) :=
-  (fin_pi (literal_eval width naturals []) fun _ =>
-    congrArg Fin (literal_eval 256 naturals _)).symm
-
-/-- The ground type of a digest. -/
-abbrev digestType (width : Nat) : GroundTy := (digest width).eval [] [] []
+  functions := functionsAt held
 
 /-! ## The hashes as one random function -/
 

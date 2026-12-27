@@ -2,6 +2,7 @@ module
 
 public import QuodLibrary.Clear.Datum
 public import QuodLibrary.Flat.Datum
+public import QuodLibrary.HashTree.Datum
 public import QuodLibrary.Transport.Opening.Datum
 import DemonstrandumTests.Support.KernelRfl
 
@@ -20,9 +21,9 @@ with a wrong number of arguments is refused. The payload in the clear is chosen 
 and refused with an argument, and both wrappers pass their checks there. A unit is given what the
 kind mentions: the code at a kind of words declares the words and no other type.
 
-Two trees of 16 and of 32 bytes are two uses in one vocabulary: each declares the tree's hashes
-under its own key, the vocabulary is one of units and both packages pass their checks. Under one
-key the two declare each hash twice and the vocabulary is refused.
+Two trees of 16 and of 32 bytes are two uses in one vocabulary: each declares the type of its
+digests and the tree's hashes under its own key, the vocabulary is one of units and both packages
+pass their checks. Under one key the two declare each twice and the vocabulary is refused.
 
 The controls: the code of a tree at the layout of one length does not serve a kind of another; a
 package is refused whose bodies hold a kind that it does not declare held, that declares another
@@ -52,17 +53,17 @@ def fifthKind : KindDecl :=
 /-- A mask of four entries. -/
 def maskKind : KindDecl := vectorKind key% "mask" 0 (.literal 4)
 
-/-- The hashes of a use at a width by the flat hash and by the tree, in increasing order of
-keys. -/
-def hashesOf (use : Key) (width : Nat) : List OperationDecl :=
-  [Flat.payloadHash use width, HashTree.leafHash use width, HashTree.nodeHash use width]
+/-- The three kinds. -/
+def kinds : List KindDecl := [maskKind, fifthKind, layerKind]
 
-/-- A vocabulary with the hashes of the three uses by either unit at 32 bytes, and the kinds. -/
-def exampleVocabulary : Vocabulary :=
-  { types := [], functions := [],
-    operations := hashesOf maskKind.key 32 ++ hashesOf fifthKind.key 32 ++
-      hashesOf layerKind.key 32,
-    kinds := [maskKind, fifthKind, layerKind] }
+/-- The flat hash and the tree at the key of each of the three, at digests of 32 bytes. -/
+def hashes : List UnitData :=
+  kinds.flatMap fun kind => [Flat.declarations kind.key 32, HashTree.declarations kind.key 32]
+
+/-- What these declare together beside the kinds. -/
+def exampleVocabulary : Vocabulary := UnitData.vocabulary kinds hashes
+
+example : UnitData.together kinds hashes = true := by decide +kernel
 
 /-- The kind has a layout that fits, and the tree's code at it serves the kind. -/
 def treeServes (kind : KindDecl) : Bool :=
@@ -96,10 +97,7 @@ def exampleUses : List Use :=
   ⟨maskKind, Flat.code maskKind.key 0 32 [] [] maskKind⟩ :: tree fifthKind ++ tree layerKind
 
 /-- The vocabulary of the example with the line's declarations. -/
-def lineVocabulary : Vocabulary :=
-  { exampleVocabulary with
-    functions := [slot, chunked]
-    operations := hash 32 4 :: exampleVocabulary.operations }
+def lineVocabulary : Vocabulary := UnitData.vocabulary kinds (declarations 32 4 :: hashes)
 
 /-- The verifier's wrapper at a list of uses. -/
 def verifierOf (vocabulary : Vocabulary) (uses : List Use) : Def :=
@@ -176,7 +174,7 @@ example : refused { checkingPackage lineVocabulary maskUse with holds := [] } = 
 example : refused { checkingPackage lineVocabulary maskUse with
     holds := [(maskKind.key, .bool)] } = true := by decide +kernel
 example : refused { checkingPackage lineVocabulary maskUse with
-    holds := [(maskKind.key, HashTree.digest 32), (maskKind.key, .bool)] } = true := by
+    holds := [(maskKind.key, (Flat.names maskKind.key).said), (maskKind.key, .bool)] } = true := by
   decide +kernel
 example : refused { checkingPackage lineVocabulary maskUse with
     state := .handle maskKind.key [] [] } = true := by decide +kernel
@@ -217,30 +215,29 @@ def wordKind : KindDecl where
   read := Core.sequenceItem.key
   readArgs := ⟨[.literal 3], [.primitive key% "word"]⟩
 
-/-- A vocabulary with the kind, its words and types of the keys given. -/
+/-- A vocabulary with the kind, its words, types of the keys given and the flat hash. -/
 def withWords (others : List Key) : Vocabulary :=
-  { types := ⟨key% "word", true⟩ :: others.map (⟨·, true⟩), functions := [],
-    operations := [Flat.payloadHash wordKind.key 32], kinds := [wordKind] }
+  { Flat.space wordKind.key 32 (⟨key% "word", true⟩ :: others.map (⟨·, true⟩)) [] with
+    kinds := [wordKind] }
 
 /-- The uses of the kind in such a vocabulary by the flat hash. -/
 def wordUses (others : List Key) : Option (List Use) :=
   uses? units (withWords others) 0 [⟨wordKind.key, key% "flat", [32]⟩]
 
--- The code declares the words, which the kind mentions, and not the type that it does not mention.
+-- The code declares the words, which the kind mentions, beside the unit's digests, and not the type
+-- that the kind does not mention.
 example : (withWords [key% "other"]).check = .ok () := by decide +kernel
 example : (wordUses []).map (·.map (·.code.vocabulary.types.map (·.key))) =
-    some [[key% "word"]] := by decide +kernel
+    some [[key% "word", (Flat.names wordKind.key).type]] := by decide +kernel
 example : wordUses [key% "other"] = wordUses [] := by kernel_rfl
 
 /-! ## Two trees of two widths -/
 
 /-- The fifths by a tree of 16 bytes and the layers by a tree of 32, in one vocabulary: the two
-uses of the tree declare its hashes under their own keys. -/
+uses of the tree declare its hashes and its digests under their own keys. -/
 def twoWidths : Vocabulary :=
-  { types := [], functions := [],
-    operations := [HashTree.leafHash fifthKind.key 16, HashTree.nodeHash fifthKind.key 16,
-      HashTree.leafHash layerKind.key 32, HashTree.nodeHash layerKind.key 32],
-    kinds := [fifthKind, layerKind] }
+  UnitData.vocabulary [fifthKind, layerKind]
+    [HashTree.declarations fifthKind.key 16, HashTree.declarations layerKind.key 32]
 
 /-- The two trees chosen at their widths. -/
 def twoTrees : Option (List Use) :=
@@ -252,12 +249,19 @@ example : twoWidths.check = .ok () := by decide +kernel
 example : twoTrees.map (·.length) = some 2 := by decide +kernel
 example : twoTrees.any (fun uses => (checkingPackage twoWidths uses).check.isOk &&
     (committingPackage twoWidths uses).check.isOk) = true := by decide +kernel
--- The control: the two widths under one key declare each hash twice. Listed with the equal keys
--- side by side, the vocabulary is refused for the order of its operations, and for nothing else.
-example : ({ twoWidths with
-    operations := [HashTree.leafHash key% "tree" 16, HashTree.leafHash key% "tree" 32,
-      HashTree.nodeHash key% "tree" 16, HashTree.nodeHash key% "tree" 32] } : Vocabulary).check =
-      .error (.order "operations") := by decide +kernel
+/-- What two trees of two widths under one key declare together: each type, function and hash
+twice. -/
+def oneKey : Vocabulary :=
+  UnitData.vocabulary [fifthKind, layerKind]
+    [HashTree.declarations key% "tree" 16, HashTree.declarations key% "tree" 32]
+
+-- The control: the equal keys stand side by side, and the vocabulary is refused for their order.
+-- Each of the three lists is refused by itself.
+example : [oneKey, { twoWidths with types := oneKey.types },
+      { twoWidths with functions := oneKey.functions },
+      { twoWidths with operations := oneKey.operations }].map (·.check) =
+    [.error (.order "types"), .error (.order "types"), .error (.order "functions"),
+      .error (.order "operations")] := by decide +kernel
 
 end
 

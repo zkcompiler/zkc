@@ -1,21 +1,22 @@
 module
 
+public import QuodLibrary.Digest.Unit
 public import QuodLibrary.Flat.Datum
-public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Statement.Ownership
 public import Demonstrandum.Statement.Ideal.RandomOracle
 
 /-!
 # The unit of the flat hash at a use, and its hash as a random function
 
-The unit of the flat hash at the key of a use (`entry`) declares the hash under that key and no
-function, so its record gives no meaning of one. Two uses of the flat hash are two units, each
-named by the key of its use.
+The unit of the flat hash at the key of a use (`entry`) declares under that key the hash and the
+type of a digest that is said with its two functions, whose meanings are those of
+`QuodLibrary.Digest.functionsAt`. Two uses of the flat hash are two units, each named by the key of
+its use.
 
-The hash is asked at the bytes of a whole payload and answers a digest
-(`QuodLibrary.HashTree.Digest`). It is a port of the operation (`port`), whose name (`payloadPort`)
-names the unit that owns the hash at the use. `oracle` is the random function installed under an
-instance name and a charge. There is no domain tag or concrete hash function in this model.
+The hash is asked at the bytes of a whole payload and answers a digest. It is a port of the
+operation (`port`), whose name (`payloadPort`) names the unit that owns the hash at the use.
+`oracle` is the random function installed under an instance name and a charge. There is no domain
+tag or concrete hash function in this model.
 -/
 
 @[expose] public section
@@ -23,14 +24,16 @@ instance name and a charge. There is no domain tag or concrete hash function in 
 namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum
-open QuodLibrary.HashTree (Digest digest_values)
+open QuodLibrary.Digest (digest_values functionsAt)
 
 /-! ## The unit at a use -/
 
-/-- The record of the unit at the key of a use over any carriers. -/
-def entry (carrier : Carriers) (use : Key) (width : Nat) : UnitSpec carrier where
+/-- The record of the unit at the key of a use, over carriers that hold the digests at the key of
+the type of one that is said. -/
+def entry (carrier : Carriers) (use : Key) (width : Nat)
+    (held : Digest width = carrier (names use).type) : UnitSpec carrier where
   declarations := declarations use width
-  functions := ()
+  functions := functionsAt held
 
 /-! ## The hash as a random function -/
 
