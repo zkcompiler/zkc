@@ -331,10 +331,10 @@ and the three programs of a commitment, of which a prover alone runs two. A read
 has a place for each side, and no published theorem has a reader. So what a unit means has a place
 for no other program, whatever a program is called, and a unit that is given one is seen here.
 
-**What the two do not see.** The first does not ask what stands under one of the six. A place whose
-type is code under another name, by a definition, or bytes, is none for the second. And neither
-tells a program that a unit names inside a place that a verifier has, as a copy of a prover's
-program that is made there and dropped: the digest of the unit's meaning is another then
+**What the two do not see.** The first does not ask what stands under a name that it lists. The
+second sees no place whose type is code under another name, by a definition, or bytes. Neither tells
+a program that a unit names inside a place that a verifier has, as a copy of a prover's program that
+is made there and dropped: the digest of the unit's meaning is another then
 (`#meanings_recorded`). -/
 
 /--
