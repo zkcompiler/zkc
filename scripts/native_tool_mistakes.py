@@ -241,6 +241,21 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "Self::new(kinds.take(0).collect(), uses)"),
         ("the first kind alone stands in a deployment", "Self::new(kinds.collect(), uses)",
          "Self::new(kinds.take(1).collect(), uses)"),
+        ("the first kind does not stand in a deployment", "Self::new(kinds.collect(), uses)",
+         "Self::new(kinds.skip(1).collect(), uses)"),
+        ("a commitment that asks no hash serves no kind",
+         "let kinds = choices.commitments.iter().map(",
+         "let kinds = choices.commitments.iter().filter(|one| !one.implementations.is_empty()).map("
+         ),
+        *((f"a use that needs no row is asked {what}",
+           "let unit = erat_run::Use::new(units, key(), name, arguments, declared)?;",
+           "let mut unit = erat_run::Use::new(units, key(), name, arguments, declared)?;\n"
+           f"        if unit.computed().is_none() {{\n            {change}\n        }}")
+          for what, change in (
+              ("under the name of its unit", "unit.key = unit.unit.key.clone();"),
+              ("with its key for the name of its unit", "unit.unit.key = unit.key.clone();"),
+              ("at another version of its unit", "unit.unit.version += 1_u8;"),
+              ("at no argument", "unit.arguments.clear();"))),
         ("a unit stands for another part", "if computed.part != part {",
          "if computed.part != part && false {"),
         ("a use names a hash that its unit does not ask",
@@ -399,6 +414,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
     "tool/src/show.rs": (
         ("a commitment is not told", "lines.extend(commitments.map(",
          "lines.extend(commitments.take(0).map("),
+        ("what a kind is seems to be told", ", its kind not told", ""),
+        ("each unit is told at its first version", "number(&one.unit.version),", "1,"),
         ("a type of eight items is shown in part", "const ITEMS: usize = 8;",
          "const ITEMS: usize = 7;"),
         ("sixty-four types are shown in part", "const TYPES: usize = 64;",
@@ -559,14 +576,16 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "that they\ndeclare,", ","),
         ("the help does not say that a kind is to fit its reader",
          ", nor that a kind of messages has a function that reads it, at the types that the kind "
-         "says.", "."),
+         "says,\nand holds no handle.", "."),
+        ("the help does not say that a kind is to hold no handle", ",\nand holds no handle", ""),
         ("the help does not say that the time of a prover tells of the witness",
          "How long `prove` runs and what stands in\nits memory tell of",
          "What stands in\nits memory tells of"),
         ("a check does not say that the units are not looked up",
          ", that \\\nLean's library has the units, with what they declare,", ""),
         ("a check does not say that a kind is not compared with its reader",
-         ", and that a kind of messages has the types of \\\nthe function that reads it", ""),
+         ", and that a kind of messages has the types of \\\nthe function that reads it, and holds "
+         "no handle", ""),
         ("a proof that the verifier does not accept is written",
          "verdict.map_err(Outcome::of_run)?;\n    file::write(",
          "let _ = verdict;\n    file::write("),

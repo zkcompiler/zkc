@@ -204,11 +204,10 @@ impl Units {
             uses,
             primitives,
         };
-        let mut over = units.uses.iter().map(|one| &one.declared.fragment);
-        match over.find_map(|fragment| units.undeclared(fragment)) {
-            Some(key) => Err(Refused::Over(key.clone())),
-            None => Ok(units),
+        for one in &units.uses {
+            units.declare(&one.declared.fragment, Refused::Over)?;
         }
+        Ok(units)
     }
 
     /// What the types and the values of a run with a limit are made with.
@@ -217,7 +216,7 @@ impl Units {
     }
 
     /// The first primitive type, function or operation of a vocabulary that no unit here declares
-    /// alike, or the first of its kinds that is none of those here.
+    /// alike.
     fn undeclared<'a>(&self, own: &'a Vocabulary) -> Option<&'a Key> {
         let declared = self.uses.iter().map(|one| &one.declared.vocabulary);
         let has = |of: &dyn Fn(&Vocabulary) -> bool| declared.clone().any(of);
@@ -238,15 +237,22 @@ impl Units {
                 return Some(key);
             }
         }
-        let kind = own.kinds.iter().find(|kind| !self.kinds.contains(kind));
-        kind.map(|kind| &kind.key)
+        None
     }
 
     /// Whether each primitive type, function and operation of a vocabulary is declared by a unit
-    /// here, and declared alike, and each of its kinds is one of those here; the first that is not.
-    pub(crate) fn declare(&self, own: &Vocabulary) -> Result<(), Refused> {
-        match self.undeclared(own) {
-            Some(key) => Err(Refused::Declaration(key.clone())),
+    /// here, and declared alike, and each of its kinds is one of those here. The first that is not
+    /// is refused: a kind as one that no commitment serves, and another thing as is given.
+    pub(crate) fn declare(
+        &self,
+        own: &Vocabulary,
+        undeclared: fn(Key) -> Refused,
+    ) -> Result<(), Refused> {
+        if let Some(key) = self.undeclared(own) {
+            return Err(undeclared(key.clone()));
+        }
+        match own.kinds.iter().find(|kind| !self.kinds.contains(kind)) {
+            Some(kind) => Err(Refused::Kind(kind.key.clone())),
             None => Ok(()),
         }
     }

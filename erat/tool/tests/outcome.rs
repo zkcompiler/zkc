@@ -160,6 +160,13 @@ fn a_refusal_says_what_is_refused() {
             format!("no unit in use declares {named} as the program does"),
         ),
         (
+            Refused::Kind(strange()).into(),
+            format!(
+                "no commitment in use serves the kind {named} that the program or a unit is \
+                 written over"
+            ),
+        ),
+        (
             Refused::Twice(strange()).into(),
             format!("two uses declare {named}"),
         ),

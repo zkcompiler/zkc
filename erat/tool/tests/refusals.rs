@@ -370,11 +370,64 @@ fn an_operation_that_is_no_hash_is_refused() {
         let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
         assert_eq!(result, Err(End::Refused(Refused::Operation(operation))));
     }
-    let mut other = flag.kinds.clone();
-    other[0].answer = Ty::Nat;
-    let code = asking(&received, handle(), &flag);
-    for kinds in [vec![], other] {
-        let refused = beside(kinds).program(&code).map(drop);
-        assert_eq!(refused, Err(Refused::Declaration(key("flag"))));
+}
+
+/// A program is run beside the kinds that it declares, whichever of them it is and whatever is said
+/// of it in other words. Other kinds may stand beside them, in any order.
+#[test]
+fn a_kind_is_the_one_that_a_commitment_serves() {
+    let named = |name: &str| KindDecl {
+        key: key(name),
+        statics: OperationStatics {
+            naturals: 0_u8.into(),
+            types: vec![],
+        },
+        payload: Ty::Bool,
+        index: empty(),
+        answer: Ty::Bool,
+        read: key("read"),
+        read_args: StaticArgs {
+            naturals: vec![],
+            families: vec![],
+        },
+    };
+    let kinds = ["flag", "mark", "note"].map(named).to_vec();
+    let vocabulary = Vocabulary {
+        types: vec![],
+        functions: vec![],
+        operations: vec![],
+        kinds: kinds.clone(),
+    };
+    let sample = OperationKey::Declared { key: key("sample") };
+    let code = performing(sample, &Ty::Bool, None, Ty::Bool, &vocabulary);
+    let beside = |kinds| {
+        let deployment = Deployment::new(kinds, vec![library("line", "transport")]);
+        deployment.expect("a line").program(&code).map(drop)
+    };
+    let more = [vec![named("other")], kinds.clone(), vec![named("more")]].concat();
+    let mut turned = more.clone();
+    turned.reverse();
+    for served in [kinds.clone(), more, turned] {
+        assert_eq!(beside(served), Ok(()));
+    }
+    let changes: [fn(&mut KindDecl); 7] = [
+        |kind| kind.key = key("other"),
+        |kind| kind.statics.naturals = 1_u8.into(),
+        |kind| kind.payload = Ty::Nat,
+        |kind| kind.index = Ty::Nat,
+        |kind| kind.answer = Ty::Nat,
+        |kind| kind.read = key("other"),
+        |kind| kind.read_args.naturals.push(literal(1)),
+    ];
+    for (place, name) in ["flag", "mark", "note"].into_iter().enumerate() {
+        let refused = Err(Refused::Kind(key(name)));
+        for change in changes {
+            let mut other = kinds.clone();
+            change(&mut other[place]);
+            assert_eq!(beside(other), refused);
+        }
+        let mut fewer = kinds.clone();
+        fewer.remove(place);
+        assert_eq!(beside(fewer), refused);
     }
 }

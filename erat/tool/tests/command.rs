@@ -43,7 +43,7 @@ const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 const WHOLE: &str = "whole\nnot checked: that the programs are well typed, that a verifier hashes \
                      the purpose of its line, that Lean's library has the units, with what they \
                      declare, and that a kind of messages has the types of the function that reads \
-                     it";
+                     it, and holds no handle";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
 /// is the one that Lean has, but where the prover samples. A proof that the verifier rejects is not
@@ -224,7 +224,8 @@ fn the_commands_are_told() {
         "that the deployment carries it",
         "that Lean's library has the units of the deployment",
         "with what the release says that they\ndeclare",
-        "that a kind of messages has a function that reads it, at the types that the kind says",
+        "that a kind of messages has a function that reads it, at the types that the kind says,\nand \
+         holds no handle",
         "One that Lean refuses is run, and may accept anything",
         "How long `prove` runs and what stands in\nits memory tell of the witness",
         "nothing is done here against that",
@@ -536,7 +537,8 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
     said
 }
 
-/// Each commitment is told under the key of the kind that it serves, after the transport.
+/// Each commitment is told under the key of the kind that it serves, after the transport, with the
+/// version of its unit, whichever that is.
 #[test]
 fn a_commitment_is_shown_under_the_key_of_its_kind() {
     let mut cases = deployments().into_iter();
@@ -544,12 +546,13 @@ fn a_commitment_is_shown_under_the_key_of_its_kind() {
     let two = two.expect("a deployment with two commitments").bytes;
     let said = shown(&files("commitments"), Ty::Bool, |record| {
         record.deployment = decode(&two).expect("a deployment");
+        record.deployment.choices.commitments[1].unit.version = 2_u8.into();
     });
     let uses: Vec<_> = said.lines().skip(4).take(3).collect();
     let lines = [
         r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#,
-        r#"commitment "entries": "flat" 1 at (32) with ("sha2-256.mgf1")"#,
-        r#"commitment "entries_second": "tree" 1 at (32) with ("sha2-256.mgf1")"#,
+        r#"commitment "entries": "flat" 1 at (32) with ("sha2-256.mgf1"), its kind not told"#,
+        r#"commitment "entries_second": "tree" 2 at (32) with ("sha2-256.mgf1"), its kind not told"#,
     ];
     assert_eq!(uses, lines);
 }

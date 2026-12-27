@@ -679,8 +679,8 @@ item is left. It runs no program, but it reads the types that the programs take 
 the instance, so how long it takes rests on the release. What it does not see it says: whether the
 programs are well typed, whether a verifier hashes the purpose of its line, whether Lean's library
 has the units, with what they declare, whether a kind of messages has the types of the function that
-reads it, and whether Lean has the theorems. It tells each instance that no theorem of soundness is
-named for, as `show` does.
+reads it and holds no handle, and whether Lean has the theorems. It tells each instance that no
+theorem of soundness is named for, as `show` does.
 
 An **instance** (`tool/src/instance.rs`) is served where the release has all that its digest leads
 to, its language, its format of values, its hashes and the rows of its units are known here, and its
@@ -691,12 +691,13 @@ stands beside it in the same words. It has no list of the units of Lean's librar
 needs no row it does not ask whether the library has it, whether it is for the part in which it
 stands, whether it takes its arguments, nor whether it has the meaning that its pin names. Of no
 unit does it ask whether it declares at its arguments what its pin names. Of a kind it does not ask
-whether the function that reads it is declared, nor whether that function has the types that the
-kind says. So it may serve an instance that Lean refuses. No published theorem is about such an
-instance, since each says that the deployment of its instance is closed
+whether the function that reads it is declared, whether that function has the types that the kind
+says, nor whether these hold no handle. So it may serve an instance that Lean refuses. No published
+theorem is about such an instance, since each says that the deployment of its instance is closed
 (`Quod.Datum.Instance.wellFormed`), and `just path` has Lean close a deployment before it runs
 `erat`. The text of `Deployment::closed` (`tool/src/deployment.rs`) has all that the two ask
-differently.
+differently of a record that is read: one that is nested deeper than the reader goes is refused
+before, as code is.
 
 The digest of an instance fixes its record. What a record names by a number is known here and is not
 in it. The number of the language stands for the meaning of code, for the rule by which an operation
@@ -704,13 +705,14 @@ becomes the input of a hash and for the function of each name of a hash, and the
 formats for the format of values. An instance with another number is refused.
 
 `show` says what the record of an instance has, the type of a claim, and the theorems that the
-release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
-sequences the first eight items. The purpose of the line is what the record says. The verifier
-hashes the one that its code holds, and the command does not compare the two, which the text says
-beside the purpose. The number of the coins and the arguments of the units are what the record says
-too, and the programs are run with what the units declare. The command does not compare these
-either, which the text says beside the coins. A published theorem compares both: it asks that the
-deployment of the instance is closed and carries its verifier (`Quod.Datum.Instance.wellFormed`).
+release names for the instance. Of a kind of messages it tells the key alone and says so. Of a type
+it tells the first 64 types inside it, and of a type of sequences the first eight items. The purpose
+of the line is what the record says. The verifier hashes the one that its code holds, and the
+command does not compare the two, which the text says beside the purpose. The number of the coins
+and the arguments of the units are what the record says too, and the programs are run with what the
+units declare. The command does not compare these either, which the text says beside the coins. A
+published theorem compares both: it asks that the deployment of the instance is closed and carries
+its verifier (`Quod.Datum.Instance.wellFormed`).
 
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run
@@ -955,8 +957,8 @@ kind of case, with bytes in hexadecimal:
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
-| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these thirteen alone: one whose pins are those of another capacity, six for what is not asked of a kind: whether the function that reads it is declared, and has the types that the kind says, and six for what is not asked of a unit without a row: whether it has a record, its part, how many arguments it takes and which, its meaning, and whether it declares what its pin names |
-| `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
+| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these fourteen alone: one whose pins are those of another capacity, seven for what is not asked of a kind: whether the function that reads it is declared, whether it has the types that the kind says, and whether these hold no handle, and six for what is not asked of a unit without a row: whether it has a record, its part, how many arguments it takes and which, its meaning, and whether it declares what its pin names |
+| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, and of the opened entry, whose deployment has a commitment; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 
