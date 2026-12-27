@@ -56,9 +56,9 @@ an oracle handler as a parameter.
    its own numbers of values. Two deployments are the statement layer's, that
    of the transcript and that of a channel. A unit gives others: the one over
    the line is written out at a purpose, a format and a slot, with a commitment
-   for each kind of oracle message. So two statements at one assembly may speak of two verifiers, each
-   says of which one, and no unit of the assembly changes that. An author
-   chooses a deployment by the names of units, and a
+   for each kind of oracle message. So two statements at one assembly may speak
+   of two verifiers, each says of which one, and no unit of the assembly
+   changes that. An author chooses a deployment by the names of units, and a
    [catalogue](../demonstrandum/Demonstrandum/Statement/Catalogue.lean) that
    has the units gives what the choices make. Beside a scheme over the line
    it is proved that the library makes of the choices of its text the
@@ -73,8 +73,8 @@ an oracle handler as a parameter.
    the stages declare (each declared kind once, and no other),
    the widest block of coins of the claim's hearer, read off its demand at the
    scheme's naturals, within the capacity of the deployment, the relation of
-   the claim's type, the claim's protocol in the
-   shape that the games take, the setup's generated keys taking what the games
+   the claim's type, the claim's protocol in the shape that the games take, the
+   setup's generated keys taking what the games
    give them (the empty tuple as the claim and as every role's witness, at the
    scheme's naturals and the addresses of the roles; the setup of the games
    reads the same shape, so a scheme whose keys are of another has no game and

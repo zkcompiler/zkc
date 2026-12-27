@@ -87,8 +87,8 @@ example : [(model 3).interpretation.ranks.sizes, (model 257).interpretation.rank
     (scheme.coinsDrawn deployment) = [true, false] := by decide +kernel
 theorem covered : (model 3).covers deployment scheme position = true := by decide +kernel
 theorem uncovered : (model 257).covers deployment scheme position = false := by decide +kernel
--- For what it draws at some numbers the deployment is taken at its word: one that says that it draws
--- every type covers the goal at both.
+-- For what it draws at some numbers a deployment is taken at its word: at one that says that it
+-- draws every type, both models cover the goal.
 example : [(model 3).covers, (model 257).covers].map
     (· { deployment with decodes := fun _ _ => true } scheme position) = [true, true] := by
   decide +kernel

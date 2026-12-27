@@ -118,9 +118,9 @@ symbolic count of rounds the author states its value in closed form and proves i
 round does to it. The demand of coins that admission and coverage read is one such tally
 (`Description/Demand` of `Quod`). A checked description whose public verifiers only hear has the
 value of every tally that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of
-a tally that refuses something. A bound that is not here is a tally with the rules of the theorem, not a proof
-about one description. What the kind of an oracle message says is not among them: how many answers
-the decision asks and what each costs speak of a commitment, and stay with the scheme.
+a tally that refuses something. A bound that is not here is a tally with the rules of the theorem,
+not a proof about one description. What the kind of an oracle message says is not among them: how
+many answers the decision asks and what each costs speak of a commitment, and stay with the scheme.
 
 A description of one round has its round read off it (`Source/Round`). Its steps are a value
 heard, a committed message, a challenge given, a row of challenges, a computation of everyone and a
