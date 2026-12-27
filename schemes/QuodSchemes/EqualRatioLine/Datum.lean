@@ -1,8 +1,6 @@
 module
 
-public import Quod.Datum.Deployment
-public import Quod.Datum.Scheme
-public import Quod.Description.Linked
+public import Quod.Description.Scheme
 
 /-!
 # The data of the text `equal_ratio_line`
@@ -162,6 +160,14 @@ def Line.goals : List (Goal Resolved) := [
     construction := .none,
     reductions := [],
     error := .ratio (.literal 0) (.literal 1) }]
+
+/-- The scheme `Line`. -/
+def Line.scheme : Scheme where
+  stages := Line.stages
+  relation := Line.relation
+  choices := Line.choices
+  numbers := []
+  goals := Line.goals
 
 end
 

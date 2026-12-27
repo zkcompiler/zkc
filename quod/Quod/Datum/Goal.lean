@@ -4,13 +4,12 @@ public import Quod.Datum.NatExpr
 public import Quod.Datum.Ty
 
 /-!
-# Goals, and the entries of a scheme
+# Goals
 
 A goal is data; one function of the formal side gives its statement. How a goal holds code is a
 parameter: a statement speaks of code in hand, and canonical bytes of a goal would hold it by
-digest. A goal claims a property of a checked scheme
-(`Demonstrandum.CheckedScheme`): the scheme has one relation, and its verifier, its prover and
-its keys are generated from its stages, so a goal names no entry of its own.
+digest. A goal claims a property of a scheme: the scheme has one relation, and its verifier, its
+prover and its keys are generated from its stages, so a goal names no program of them.
 
 A goal names its property by key: a game of the theory. So a further game (strong
 unforgeability, a game for another class of adversary) is an entry of the theory and no
@@ -30,9 +29,8 @@ coin of a type can take, and an argument that the deployment gives a use. A sche
 an error has them as the parameters after the scheme's naturals. So a goal is one datum over a field
 of any size and a line with slots of any width.
 
-The entries of a scheme (`Scheme`) are its generated verifier and prover and its generated keys,
-with the naturals and the goals. No statement reads them. What is published names an instance and a
-prover by digest (`Quod.Datum.Instance`).
+The scheme that has the goals is `Quod.Datum.Scheme` in `Quod.Description.Scheme`. What is published
+names an instance and a prover by digest (`Quod.Datum.Instance`).
 
 SKELETON: the data is real. Owed: canonical bytes of a goal; the cost of the code part beside its
 calls; what a number is worth in a model over a deployment, and the statement of a goal that reads
@@ -131,18 +129,6 @@ structure Goal (Code : Type) where
   reductions : List (Reduction Code) := []
   /-- What the claim bounds the adversary's advantage by. -/
   error : Error
-
-/-- The entries of a scheme: the verifier and the prover that the generation gives a checked
-scheme, the keys where a stage generates them, the scheme's naturals and its goals. A statement
-reads the checked scheme and not this record. -/
-structure Scheme (Code : Type) where
-  verify : Code
-  prove : Code
-  /-- The program that generates the keys, where the scheme has a setup stage. -/
-  keys : Option Code
-  /-- The scheme's naturals: the static arguments of the generated programs. -/
-  naturals : List Nat
-  goals : List (Goal Code)
 
 end
 

@@ -1,8 +1,6 @@
 module
 
-public import Quod.Datum.Deployment
-public import Quod.Datum.Scheme
-public import Quod.Description.Linked
+public import Quod.Description.Scheme
 
 /-!
 # The data of the text `equal_ratio`

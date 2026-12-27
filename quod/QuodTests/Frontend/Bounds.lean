@@ -290,7 +290,7 @@ theorem coin_of_number {lines : List Nat} {made : Module} (accepted : reading li
 theorem argument_of_number {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)
     {scheme : SchemeDefinition} (found : scheme ∈ made.schemes) {key : Key} {position : Nat}
     (read : .setting key position ∈ scheme.numbers) :
-    ∃ use ∈ scheme.deployment.all, use.key = key ∧ (use.arguments[position]?).isSome := by
+    ∃ use ∈ scheme.choices.all, use.key = key ∧ (use.arguments[position]?).isSome := by
   cases ((checked_of_elaborate accepted).schemes scheme found).numbers _ read with
   | setting member below => exact ⟨_, member, rfl, by simp [below]⟩
 
@@ -304,7 +304,7 @@ theorem count_of_number {lines : List Nat} {made : Module} (accepted : reading l
 theorem over_of_error {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)
     {scheme : SchemeDefinition} (found : scheme ∈ made.schemes) {goal : Goal Resolved}
     (states : goal ∈ scheme.goals) :
-    Bound (scheme.naturals.length + scheme.numbers.length) (scheme.deployment.counts records ·)
+    Bound (scheme.naturals.length + scheme.numbers.length) (scheme.choices.counts records ·)
       goal.error :=
   (((checked_of_elaborate accepted).schemes scheme found).goals goal states).2.2
 

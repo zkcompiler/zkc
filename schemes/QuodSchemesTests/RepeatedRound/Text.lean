@@ -46,7 +46,7 @@ def agrees : List Nat → Option (Bool × Bool × Bool × Bool × Bool) :=
   seen fun made => (made.definitions.map (·.code) == [some passes.code, some holds.code],
     made.protocols.map (·.code) == [Round.description, Repeated.description],
     made.schemes.map (·.relation) == [Rounds.relation],
-    made.schemes.map (·.deployment) == [Rounds.choices],
+    made.schemes.map (·.choices) == [Rounds.choices],
     made.schemes.map (·.goals.map (·.error)) == [Rounds.goals.map (·.error)])
 
 /-- The text with one passage changed. -/
@@ -108,7 +108,7 @@ local macro "beside% " line:str : term => do
 
 /-- **A text names the numbers of a unit as its record does**, in the record's order: of a field the
 modulus and the bytes of an element. -/
-example : valueOf (·.schemes.map (·.deployment.uses.map (·.arguments)))
+example : valueOf (·.schemes.map (·.choices.uses.map (·.arguments)))
       (beside% "        field = arithmetic 1 (modulus = 257, bytes = 2)\n") =
     some [[[257, 2]]] := by kernel_rfl
 
