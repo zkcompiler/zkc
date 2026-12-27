@@ -6,7 +6,9 @@
 Each of the four results is reached at the text of the repeated round, and the equal ratio over the
 line is proved from its own. With a bound that reads the size of its field and the slot of its line
 it is the same instance, and is incomplete: the published form of a goal reads the static naturals
-alone. The opened entry is refused, whose deployment has a commitment beside the line. Three texts
+alone. The equality of two logarithms runs at a claim that has a witness and is incomplete, since no
+theorem says its goals, and is refused at a claim of two logarithms that differ. The opened entry is
+refused, whose deployment has a commitment beside the line. Three texts
 could be taken for the released one: that with a smaller bound, that with another relation and that
 with no goal have the digests of its instance, and are incomplete. Three native tools could be taken
 for `erat`: one takes every proof and spoils the one that it makes, one rejects every proof, and one
@@ -28,6 +30,7 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -47,10 +50,10 @@ GOALS = ("    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top +
          "    goal completeness <= 0\n")
 
 
-def elements(*numbers: int) -> str:
-    """The expression of the type `bytes` for elements of a field, each of 32 bytes. A string has a
-    character of ASCII that is shown as itself, but for two."""
-    written = b"".join(number.to_bytes(32, "little") for number in numbers)
+def elements(*numbers: int, size: int = 32) -> str:
+    """The expression of the type `bytes` for elements of a field, each of 32 bytes, or for numbers
+    of another size. A string has a character of ASCII that is shown as itself, but for two."""
+    written = b"".join(number.to_bytes(size, "little") for number in numbers)
     shown = set(range(0x20, 0x7f)) - set(b'"\\')
     return '"' + "".join(chr(byte) if byte in shown else f"\\x{byte:02x}" for byte in written) + '"'
 
@@ -62,6 +65,20 @@ RATIO_THEOREMS = "QuodSchemes.EqualRatioLine.Published."
 COUNTED = """    share = 2 ^ (4 * line::slot)
     goal soundness <= (line::queries + 1) * ((share + 1) / share * (1 / size<field>))
 """
+
+LOGARITHM = ROOT / "schemes" / "QuodSchemes" / "EqualLogarithm" / "equal_logarithm.quod"
+
+
+def logarithms(other: int = 0) -> tuple[str, str, str]:
+    """The words of a claim of the equality of two logarithms and of its witness, at the group of the
+    text: two elements of the order, and their multiples by seven, or the second by seven and
+    another number."""
+    text = LOGARITHM.read_text(encoding="utf-8")
+    modulus, order = (int(re.search(rf"{name} = (\d+)", text)[1]) for name in ("modulus", "order"))
+    g, h = (pow(base, (modulus - 1) // order, modulus) for base in (2, 3))
+    claim = (g, h, pow(g, 7, modulus), pow(h, 7 + other, modulus))
+    return ("-", elements(*claim, size=512), elements(7))
+
 
 # Its deployment has a tree of hashes as a commitment beside the line.
 OPENED = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
@@ -240,6 +257,8 @@ def main() -> int:
             ratio = pool.submit(run, path(RATIO, "Line", RELATED), runs)
             numbers = pool.submit(run, path(counted, "Line", RELATED), runs)
             opened = pool.submit(run, path(OPENED, "Entry", ("-", "true", "[0, 0, 0, 0]")), runs)
+            logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
+            differ = pool.submit(run, path(LOGARITHM, "Line", logarithms(1)), runs)
             tools = pool.map(with_tool, enumerate(TOOLS))
             for case, result in zip(CASES, pool.map(ended, enumerate(CASES)), strict=True):
                 compare(case.name, result, case.code, case.said)
@@ -256,6 +275,12 @@ def main() -> int:
                 f"incomplete: {NONE} soundness"))
             if digests(numbers.result()) != digests(ratio.result()):
                 wrong.append("a bound that reads the size of a field: another instance")
+            compare("the equality of two logarithms", logarithm.result(), 1, (
+                "accepted: `erat verify` takes the proof of `erat prove`, and so does the instance "
+                f"in Lean\nsoundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
+                f"incomplete: {NONE} soundness, completeness"))
+            compare("two logarithms that differ", differ.result(), 2,
+                    ("refused: the relation SameLogarithm does not hold",))
             compare("a scheme with a commitment", opened.result(), 2,
                     ("refused: Entry is not over a line alone",))
 
