@@ -35,15 +35,13 @@ def _root_.Quod.Datum.StaticArgs.dependOn (arguments : StaticArgs) (position : N
   (arguments.naturals.map Ty.bounded ++ arguments.families).any (dependsOn · position)
 
 /-- What is asked of a kind and of its reader, each with the rule that a text is told: that the
-reader has an answer at each question, is not for statements alone and takes these static arguments,
-that no oracle message is held, and that the type of an answer has a value by its form. -/
-def kindRules (vocabulary : Vocabulary) (reader : FunctionDecl) (kind : KindDecl) :
-    List (Bool × Rule) :=
+reader has an answer at each question and is not for statements alone, that no oracle message is
+held, and that the type of an answer has a value by its form. -/
+def kindRules (reader : FunctionDecl) (kind : KindDecl) : List (Bool × Rule) :=
   [(!reader.guarded, .declines),
    (!reader.statementOnly, .statementsAlone),
    (kind.isData, .oracleInside),
-   (kind.answer.inhabited fun position => kind.statics.types[position]?.isSome, .emptyAnswer),
-   (reader.readsAs vocabulary kind, .readerType)]
+   (kind.answer.inhabited fun position => kind.statics.types[position]?.isSome, .emptyAnswer)]
 
 /-- **The kind that a line declares.** Each of its static naturals makes a difference to it: the
 reader is given it. The kind and the reader keep to the rules of a kind (`kindRules`). -/
@@ -54,8 +52,7 @@ def declaredKind (environment : Environment) (item : KindItem) : Except Refusal 
     match environment.vocabulary.functionInScope? name.key with
     | none => refuse name.position (.unknown .function)
     | some reader =>
-      let given ← staticsOf environment scope name.position reader.statics.naturals
-        (reader.statics.families.map (·.arity)) statics
+      let given ← staticsOf environment scope name.position reader.statics statics
       let written := Ty.instantiate given.naturals given.families
       match reader.parameters.map written with
       | [payload, index] =>
@@ -70,7 +67,7 @@ def declaredKind (environment : Environment) (item : KindItem) : Except Refusal 
             answer := written reader.result
             read := name.key
             readArgs := given }
-          match (kindRules environment.vocabulary reader kind).find? (!·.1) with
+          match (kindRules reader kind).find? (!·.1) with
           | some (_, rule) => refuse name.position rule
           | none => return kind
       | _ => refuse name.position .reader
