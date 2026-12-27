@@ -18,22 +18,27 @@ whatever the claim, and at two rounds a path of two values and two coins ends wi
 of the two transcripts. The control: at a claim that is no Boolean a path of a value and a coin
 ends in a rejection.
 
-The kernel runs the protocol's part (`repeatedPart`) too: at one round it hears the round and
-ends with its packet; at two rounds the second round is heard at the claim that the first round's
-check gives. The control: at a claim that is no Boolean a value and a coin end the part in a
-rejection. The records of the scheme owe nothing of such a claim (`Loop.holds` asks only of a
-claim that reads as a Boolean), so it is tried by runs alone.
+The protocol's part (`repeatedPart`) at one round and a Boolean claim is in step with the round
+read off its description and ends with its packet (`one_heard`); at two rounds the second round
+is heard at the claim that the first round's check gives (`two_heard`). The kernel runs both once,
+which shows the verifier's result in a packet: `Demonstrandum.Source.Round.Code` tells the number
+of the results and not their values. The control: at a claim that is no Boolean a round hears a
+value and a coin and then rejects (`refused_round`), so the part at a round or more does
+(`part_refused`).
 
-The decision of a round at the false claim gives whether the value said is the coin drawn, and
-at the true claim true (`round_decides`, which is the decision read off the description); the
-kernel computes that at a claim that is no Boolean it gives nothing. The kernel computes the
-decision of the protocol: at no round it accepts the true claim alone;
+The decision of a round at the false claim gives whether the value said is the coin drawn, at
+the true claim true, and at a claim that is no Boolean nothing. The kernel computes the decision
+of the protocol: at no round it accepts the true claim alone;
 at one round and the false claim it accepts where the value said is the coin drawn; at two
 rounds it accepts where some round's value is its coin. The controls: at a claim that is no
 Boolean or at values not below the size, the protocol does not accept.
 
 The protocol agrees with its part (`repeated_agree`). The control: at no round the protocol
-accepts the false claim at no end, since its part checks the last claim (`none_false`).
+accepts the false claim at no end, since its part checks the last claim (`none_false`). At a round
+or more and a claim that is no Boolean it hears a value and a coin and then rejects, as its part
+does (`protocol_refused`): no path takes it to an end there (`refused_ends`), and one block bounds
+it (`refused_blocks`), at every count of rounds. The scheme's hearer is given a Boolean, so the
+protocol alone is read at such a claim.
 
 The error of the protocol's export is at most one in the size, a quarter at the size four
 (`repeatedEvidence_error_le`), and none at no round; that a player attains a quarter at one round
@@ -118,35 +123,142 @@ example : (publicHearing L (decode L.carrier) Repeated.linked [2, 3] five).advan
 
 /-! ## The hearing of the protocol's part -/
 
--- At one round the part hears the round, and its transcript is the round's packet: the kernel's
--- run of the part along a value said and a coin drawn ends with it.
+section Part
+
+variable {Message : Type} (read : Reader L Message)
+
+/-- The round read off its description, as the code hears it. -/
+abbrev roundHeard (claim : Val L.carrier) :=
+  Round.hears (Round.Reading.names read) Round.byName (benchOf L Round.linked [3])
+    (Round.scaleOf Round.linked [3]) (Round.publicView Round.linked).body.steps [] [claim]
+
+/-- The values of a round: the value said and the coin drawn. -/
+abbrev Heard := Round.Values L (Name OracleLabel) (Round.wire Round.linked [3])
+
+/-- The claim after a round at a Boolean claim: the claim holds, or the value said is the coin. -/
+abbrev nextClaim (claim : Bool) (values : Heard) : Bool :=
+  claim || (show Fin (challengeSize 3) from values.1) == values.2.1
+
+/-- A packet of a round at a Boolean claim: the entries of its wire, the claim after it, and the
+results of its verifiers. -/
+def Packs (claim : Bool) (values : Heard) (packet : AtKept L Unit) : Prop :=
+  ∃ kept, packet = (.tuple [.tuple (Round.fields Round.byName _ [] values),
+    .bool (nextClaim claim values), .tuple kept], ())
+
+/-- The code of a round is in step with the round read off its description, and ends with a packet
+of its values. -/
+theorem round_heard (claim : Bool) :
+    Hearing.InStep (fun packet values => Packs claim values packet)
+      ((roundAt read noAnswers 3).hearing (.bool claim, ())) (roundHeard read (.bool claim)) :=
+  ((round_code 3).inStep rfl (Round.keeps_names read noAnswers) (claim := (.bool claim, ()))
+    (before := []) trivial).weaken fun packet values ⟨_, kept, packed, _, _, gives⟩ =>
+      ⟨kept, Prod.ext (packed.trans (by
+        rw [gives (Round.nothingKnown L) (.bool (nextClaim claim values))
+          (Round.outputAt_of_gives (.names (Round.nothingKnown L))
+            (round_gives _ 3 claim values.1 values.2.1))]
+        rfl)) rfl⟩
+
+/-- At one round the part hears the round, and its transcript is the round's packet. -/
+theorem one_heard (claim : Bool) :
+    Hearing.InStep (fun transcript values => ∃ packet, Packs claim values packet ∧
+        transcript = (((packet, ()), ()), Val.tuple [], ()))
+      ((repeatedPart read noAnswers 1 3).hearing (.bool claim, ()))
+      (roundHeard read (.bool claim)) := by
+  unfold repeatedPart roundsPart
+  rw [calledRounds_eq, ← Hearing.bind_done (roundHeard read (.bool claim))]
+  dsimp only [calledInFrame, Interaction.seq, Interaction.inFrame, Interaction.iterate]
+  simp only [Hearing.map_eq_bind]
+  erw [Hearing.bind_assoc, Hearing.bind_assoc]
+  exact (round_heard read claim).bind fun packet _ packs => .done ⟨packet, packs, rfl⟩
+
+/-- At two rounds the part hears the first round and then the second, at the claim that the
+first round's check gives. -/
+theorem two_heard (claim : Bool) :
+    Hearing.InStep (fun transcript (values : Heard × Heard) => ∃ first second,
+        Packs claim values.1 first ∧ Packs (nextClaim claim values.1) values.2 second ∧
+        transcript = (((first, second, ()), ()), Val.tuple [], ()))
+      ((repeatedPart read noAnswers 2 3).hearing (.bool claim, ()))
+      ((roundHeard read (.bool claim)).bind fun first =>
+        (roundHeard read (.bool (nextClaim claim first))).bind fun second =>
+          .done (first, second)) := by
+  unfold repeatedPart roundsPart
+  rw [calledRounds_eq]
+  dsimp only [calledInFrame, Interaction.seq, Interaction.inFrame, Interaction.iterate]
+  simp only [Hearing.map_eq_bind]
+  erw [Hearing.bind_assoc, Hearing.bind_assoc]
+  refine (round_heard read claim).bind fun first values packs => ?_
+  obtain ⟨kept, rfl⟩ := packs
+  erw [Hearing.map_eq_bind, Hearing.bind_assoc, Hearing.bind_assoc]
+  exact (round_heard read (nextClaim claim values)).bind fun second _ packs =>
+    .done ⟨_, second, ⟨kept, rfl⟩, packs, rfl⟩
+
+-- The kernel's run of the part along the values said and the coins drawn, at one round and at
+-- two: each round's packet has the empty tuple as the result of its verifier.
 example : ((repeatedPart (decode L.carrier) noAnswers 1 3).hearing (.bool false, ())).advance
       [.heard (.nat 0), .coin four (coinOf 1)] =
     some (.done ((((packetOf (roundOf 0 1) (.bool false), ()), ()), ()), .tuple [], ())) := by
   kernel_rfl
-
--- At two rounds the part hears the first round and then the second, at the claim that the first
--- round's check gives: the true claim after a round whose value is its coin, and the false claim
--- after a round whose value is not.
 example : ((repeatedPart (decode L.carrier) noAnswers 2 3).hearing (.bool false, ())).advance
       [.heard (.nat 0), .coin four (coinOf 0), .heard (.nat 2), .coin four (coinOf 1)] =
     some (.done ((((packetOf (roundOf 0 0) (.bool true), ()),
       (packetOf (roundOf 2 1) (.bool true), ()), ()), ()), .tuple [], ())) := by
   kernel_rfl
-example : ((repeatedPart (decode L.carrier) noAnswers 2 3).hearing (.bool false, ())).advance
-      [.heard (.nat 0), .coin four (coinOf 1), .heard (.nat 2), .coin four (coinOf 1)] =
-    some (.done ((((packetOf (roundOf 0 1) (.bool false), ()),
-      (packetOf (roundOf 2 1) (.bool false), ()), ()), ()), .tuple [], ())) := by
-  kernel_rfl
 
--- **Control of the claim**: at a claim that is no Boolean the part hears a value and a coin and
--- then rejects, at one round and at two, since the round's check gives nothing there.
-example : ((repeatedPart (decode L.carrier) noAnswers 1 3).hearing (five, ())).advance
-    [.heard (.nat 0), .coin four (coinOf 1)] = some .reject := by
-  kernel_rfl
-example : ((repeatedPart (decode L.carrier) noAnswers 2 3).hearing (five, ())).advance
-    [.heard (.nat 0), .coin four (coinOf 1)] = some .reject := by
-  kernel_rfl
+/-- A hearing of a value and a coin that then rejects, whatever the two are. -/
+def refusal {Ended : Type} : Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Ended :=
+  .hear fun message => match read (.bounded (challengeSize 3)) message with
+    | none => .reject
+    | some _ => .coin four fun _ => .reject
+
+/-- **Control of the claim**: at a claim that is no Boolean, a round hears a value and a coin and
+then rejects, since its check gives nothing there. -/
+theorem refused_round {claim : Val L.carrier} (notBool : ∀ bit, claim ≠ .bool bit) :
+    roundHeard read claim = refusal read := by
+  refine congrArg Hearing.hear (funext fun message => ?_)
+  show Option.elim (read (.bounded (challengeSize 3)) message) _ _ = _
+  cases read (.bounded (challengeSize 3)) message with
+  | none => rfl
+  | some said =>
+    refine congrArg (Hearing.coin four) (funext fun drawn => ?_)
+    cases claim with
+    | bool bit => exact absurd rfl (notBool bit)
+    | _ => rfl
+
+/-- What follows a hearing in step with a refusal is in step with one: neither has an end. -/
+theorem refusal_follows {First Second Third : Type} {related : First → Third → Prop}
+    {hearing : Hearing Message (CoinTypeOf vocabulary) (CoinOf L) First}
+    (inStep : Hearing.InStep related hearing (refusal read))
+    (after : First → Hearing Message (CoinTypeOf vocabulary) (CoinOf L) Second) :
+    Hearing.InStep (fun _ (_ : Unit) => False) (hearing.bind after) (refusal read) := by
+  have none_ends {Ended Other : Type} (next : Ended → Hearing Message _ _ Other) :
+      Hearing.InStep (fun _ (_ : Unit) => False) ((refusal read).bind next) (refusal read) := by
+    refine .hear fun message => ?_
+    beta_reduce
+    cases read (.bounded (challengeSize 3)) message with
+    | none => exact .reject
+    | some _ => exact .coin four fun _ => .reject
+  have ended := inStep.trans (Hearing.bind_done (refusal read) ▸ none_ends .done)
+    (joined := fun _ _ => False) fun _ _ _ _ absurd => absurd
+  exact (ended.bind (joined := fun _ (_ : Unit) => False) (after := after) (afterOther := .done)
+    fun _ _ absurd => absurd.elim).trans (none_ends _) fun _ _ _ absurd _ => absurd
+
+/-- **Control of the claim**: at a round or more and a claim that is no Boolean, the part hears a
+value and a coin and then rejects, as its first round does. -/
+theorem part_refused (count : Nat) {claim : Val L.carrier} (notBool : ∀ bit, claim ≠ .bool bit) :
+    Hearing.InStep (fun _ (_ : Unit) => False)
+      ((repeatedPart read noAnswers (count + 1) 3).hearing (claim, ())) (refusal read) := by
+  have first := (round_code 3).inStep rfl (Round.keeps_names read noAnswers)
+    (claim := (claim, ())) (before := []) trivial
+  rw [show (Round.interaction (Round.Reading.names read) _ [] roundExport.description [3]).hearing
+    (claim, ()).1 = refusal read from refused_round read notBool] at first
+  unfold repeatedPart roundsPart
+  rw [calledRounds_eq]
+  dsimp only [calledInFrame, Interaction.seq, Interaction.inFrame, Interaction.iterate]
+  simp only [Hearing.map_eq_bind]
+  erw [Hearing.bind_assoc, Hearing.bind_assoc]
+  exact refusal_follows read first _
+
+end Part
 
 /-! ## The decision -/
 
@@ -166,21 +278,20 @@ theorem round_false (said drawn : Fin (challengeSize 3)) :
   (congrArg (answeredBy L noAnswers) (round_decides 3 false said drawn)).trans
     (answeredBy_pure _)
 
-/-- The decision of a round at the true claim: true, whatever its two values below the size. -/
-theorem round_true (said drawn : Fin (challengeSize 3)) :
-    roundDecided (.bool true) (.tuple [.nat said.val, .nat drawn.val]) = some (.bool true) :=
-  (congrArg (answeredBy L noAnswers) (round_decides 3 true said drawn)).trans (answeredBy_pure _)
+/-- The decision of a round at the true claim: true, whatever its two values. -/
+theorem round_true (said drawn : Val L.carrier) :
+    roundDecided (.bool true) (.tuple [said, drawn]) = some (.bool true) := by
+  kernel_rfl
 
--- The kernel computes the same decisions of a round; at the true claim it is true also at values
--- that are not below the size.
+/-- **Control of the round's check**: the decision of a round at a claim that is no Boolean gives
+nothing, whatever its two values. -/
+theorem round_five (said drawn : Val L.carrier) :
+    roundDecided five (.tuple [said, drawn]) = none := by
+  kernel_rfl
+
+-- The kernel computes the decision of a round at the false claim.
 example : roundDecided (.bool false) (roundOf 2 2) = some (.bool true) := by kernel_rfl
 example : roundDecided (.bool false) (roundOf 2 1) = some (.bool false) := by kernel_rfl
-example : roundDecided (.bool true) (roundOf 7 7) = some (.bool true) := by kernel_rfl
-
--- **Control of the round's check**: the decision of a round at a claim that is no Boolean gives
--- nothing, where the value said is the coin drawn and where it is not.
-example : roundDecided five (roundOf 0 0) = none := by kernel_rfl
-example : roundDecided five (roundOf 0 1) = none := by kernel_rfl
 
 -- At no round the true claim is accepted with the empty tuple; the false claim and a claim that
 -- is no Boolean are not.
@@ -247,6 +358,48 @@ theorem none_false (path : Path (Val L.carrier) (CoinTypeOf vocabulary) (CoinOf 
   obtain ⟨after, passed, -⟩ := inside output accepted
   have held : (Val.bool false : Val L.carrier) = .bool true := passed.1.1.2.1
   cases held
+
+section Refused
+
+variable {Message : Type} (read : Reader L Message) (count : Nat) {claim : Val L.carrier}
+  (notBool : ∀ bit, claim ≠ .bool bit)
+include notBool
+
+/-- **Control of the claim**: at a round or more and a claim that is no Boolean, the protocol
+hears a value and a coin and then rejects, as its part does. -/
+theorem protocol_refused :
+    Hearing.InStep (fun _ (_ : Unit) => False)
+      ((repeatedExport.interaction L read noAnswers [count + 1, 3]).hearing claim)
+      (refusal read) := by
+  have inStep := (repeated_agree read noAnswers (count + 1) 3).1 claim
+  unfold Interaction.InsideAt at inStep
+  rw [Interaction.unkept_hearing] at inStep
+  exact inStep.trans (part_refused read count notBool) fun _ _ _ _ absurd => absurd
+
+/-- No path takes the protocol at a round or more and such a claim to an end. -/
+theorem refused_ends (path : Path Message (CoinTypeOf vocabulary) (CoinOf L))
+    (transcript : Val L.carrier) :
+    ((repeatedExport.interaction L read noAnswers [count + 1, 3]).hearing claim).advance path ≠
+      some (.done transcript) := fun reached =>
+  have ⟨_, _, absurd⟩ := (protocol_refused read count notBool).swap.endAt path reached
+  absurd
+
+/-- One block bounds the protocol at such a claim, at every count of rounds. -/
+theorem refused_blocks :
+    ((repeatedExport.interaction L read noAnswers [count + 1, 3]).hearing claim).blocksAtMost
+      1 := by
+  refine (protocol_refused read count notBool).blocksAtMost fun message => ?_
+  beta_reduce
+  cases read (.bounded (challengeSize 3)) message with
+  | none => trivial
+  | some _ => exact fun _ => trivial
+
+end Refused
+
+-- `refused_blocks` at two rounds and the claim five.
+example : ((repeatedExport.interaction L (decode L.carrier) noAnswers [2, 3]).hearing
+    five).blocksAtMost 1 :=
+  refused_blocks _ 1 five_notBool
 
 /-! ## The records -/
 
