@@ -10,9 +10,8 @@ import Demonstrandum.Bridge.World.Coins
 # A round repeated: completeness over the line
 
 The scheme's goal of completeness follows from `QuodLibrary.Transport.complete_of_line` at every
-table of the line, every count of rounds and every top value that a slot of one byte reduces to, at
-the registry of deployments of the table's assembly where it reads the deployment with the line's
-reader, from a bound on the program of its speaking group: read at the wire, the program fails the
+table of the line, every count of rounds and every top value that a slot of one byte reduces to,
+from a bound on the program of its speaking group: read at the wire, the program fails the
 hearer and the decision with no chance at a related claim and witness (`speaker_passes`). The
 program means the run of the protocol's prover (`speaking_same`), which passes the protocol's
 detailed interaction round by round (`QuodSchemes.RepeatedRound.Speaks.repeated_speaks_detailed`);
@@ -112,21 +111,17 @@ theorem speaker_passes [∀ type, SampleableType (CoinOf I type)]
 /-! ## The goal -/
 
 /-- **The goal of completeness of the repeated round**, at every table of one slot of one byte
-in which the line's unit is installed, at the registry of deployments of its assembly, at every
-count of rounds and at
-every top value that the slot reduces to: the honest run of the generated prover and verifier
-accepts a true claim. -/
+in which the line's unit is installed, at every count of rounds and at every top value that the slot
+reduces to: the honest run of the generated prover and verifier accepts a true claim. -/
 theorem completeHolds (a : OracleTable vocabulary ByteArray (Seed 1 1))
     (installed : LineTable a)
-    (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
-      some (lineReader 1 1))
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
-    GoalStatement a.assembly.deployments a.model (scheme count top) ⟨1, Nat.one_lt_two⟩ :=
+    GoalStatement overLine a.model (scheme count top) ⟨1, Nat.one_lt_two⟩ :=
   complete_of_line a (scheme count top) ⟨1, Nat.one_lt_two⟩ rfl rfl rfl
-    (lineProved a installed read count top)
+    (lineProved a installed count top)
     (fun stated known related tape => by
-      rw [(lineProved a installed read count top).unsampled
+      rw [(lineProved a installed count top).unsampled
         (by rw [speaker_signature]; decide)]
       exact (speaker_passes _ count top stated known related).mono
         (fun _ _ _ _ both => both.2) le_rfl)
@@ -140,7 +135,7 @@ theorem complete_holds (count : Nat) {top : Nat} (fits : reduces 1 (challengeSiz
     statement request count top ⟨1, Nat.one_lt_two⟩ := by
   refine (statement_iff request count fits _).mpr ⟨rfl, covered_complete count top, ?_⟩
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := sampling.uniform
-  exact completeHolds table table_installed read count fits
+  exact completeHolds table table_installed count fits
 
 end
 

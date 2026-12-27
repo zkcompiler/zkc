@@ -3,6 +3,7 @@ module
 public import QuodSchemes.EqualRatioLine.Datum
 public import QuodLibrary.Arithmetic.Spec.Presented
 public import QuodLibrary.Transport.Spec
+public import QuodLibrary.Transport.Wrapper
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
 
@@ -18,11 +19,11 @@ the response `r + c * x`; and a told check asks the two equations of the respons
 commitment and the coin. In `QuodSchemes.EqualRatio` the same challenge is an operation that the
 prover asks. Here it is a coin that the verifier draws, so a deployment says where it comes from.
 
-The scheme is the protocol deployed over the line: a proof is the chunks of the commitment and the
-response, and the coin of the field is reduced from the one slot of a seed, the answer of the
-line's hash at what was heard. Its verifier and its prover are generated: the registry of the
-assembly reads the deployment into the wrapper of the line around the programs that projection
-gives of the verifier, and into the line's sender around the prover's.
+The scheme is deployed over the line: a proof is the chunks of the commitment and the response, and
+the coin of the field is reduced from the one slot of a seed, the answer of the line's hash at what
+was heard. Its verifier and its prover are generated: the deployment over the line makes the wrapper
+of the line around the programs that projection gives of the verifier, and the line's sender around
+the prover's.
 
 There are two parameters. The width is the number of bytes of the slot, which the deployment names.
 The field comes with its presentation (`QuodLibrary.Arithmetic.Presented`): the ranks of its
@@ -33,14 +34,13 @@ integers modulo a number of 255 bits are written in 32 bytes each and take a slo
 **The text says the scheme at one choice of the numbers**: a slot of 64 bytes, and the integers
 modulo `2 ^ 255 - 19`, each in 32 bytes. The goals are proved at others too, so the choices, the
 error of soundness and the scheme are functions of the numbers here. At the numbers of the text they
-are what the text says (`said`), and at every slot the deployment of the scheme is the one that the
-choices ask for (`chosen`).
+are what the text says (`said`). The goals are stated at the deployment over the line at the purpose
+of the choices, in their format and at their slot (`chosen`), with blocks of one coin (`overLine`).
 
 The assembly is the library of the field's unit, so presented, and of the transport unit at the
-width, whose record supplies the reader of the line, with the hash of the line as its one random
-function and the uniform draws of the field, the prover's nonce among them. A library holds that
-its vocabulary is checked, which is decided at each width by computation, so the assembly and the
-statement take it as a premise (`checked`).
+width, with the hash of the line as its one random function and the uniform draws of the field, the
+prover's nonce among them. A library holds that its vocabulary is checked, which is decided at each
+width by computation, so the assembly and the statement take it as a premise (`checked`).
 
 A slot gives a coin of the field only where its bytes reduce to the number of elements
 (`Demonstrandum.reduces`). That is a condition of the admission of the scheme, and the scheme is
@@ -93,12 +93,10 @@ def goal (width size : Nat) : Goal Resolved :=
 accepted. -/
 def complete : Goal Resolved := Line.goals[1]
 
-/-- The deployment at a width: over the line at one slot of that many bytes, at the profile zero. -/
-def deployment (width : Nat) : Deployment := lineDeployment purpose 0 width 1
-
-/-- **The scheme**, at a width of the slot and a number of field elements. -/
+/-- **The scheme**, at a width of the slot and a number of field elements. The width is in the error
+of soundness alone. -/
 def scheme (width size : Nat) : CheckedScheme :=
-  ⟨Line.stages, Line.relation, deployment width, [], [goal width size, complete]⟩
+  ⟨Line.stages, Line.relation, [], [goal width size, complete]⟩
 
 /-- The use of the transport that the text chooses, at a width: one slot of that many bytes, and the
 hash of the line by the name of the function that computes it. -/
@@ -116,15 +114,16 @@ def choices (width modulus bytes : Nat) : DeploymentChoices :=
     carrier := .line purpose (lineUse width)
     uses := [fieldUse modulus bytes] }
 
-/-- **The deployment of the scheme is the one that these choices ask for**, at every slot and at
-blocks of one coin: the line at its purpose, in its format and at the slot. The transport and the
-field are the library's, and no other unit is used. The scheme is of a number of field elements and
-not of a modulus: that an instance is over the field of the modulus is for what is published. -/
-theorem chosen (width modulus bytes size : Nat) :
-    lineDeployment? (choices width modulus bytes) 1 = some (scheme width size).deployment ∧
-      (lineUse width).unit = record.name ∧
-      (choices width modulus bytes).uses.map (·.unit) = [QuodLibrary.Arithmetic.record.name] :=
-  ⟨rfl, rfl, rfl⟩
+/-- **What these choices say of the deployment**, at every slot: the line at the purpose in the
+first format, by the library's transport at a slot of that many bytes, and the library's field. The
+scheme is of a number of field elements and not of a modulus: that an instance is over the field of
+the modulus is for what is published. -/
+theorem chosen (width modulus bytes : Nat) :
+    choices width modulus bytes =
+        ⟨0, .line purpose (lineUse width), [], [fieldUse modulus bytes]⟩ ∧
+      (lineUse width).unit = record.name ∧ (lineUse width).arguments = [width] ∧
+      (fieldUse modulus bytes).unit = QuodLibrary.Arithmetic.record.name :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- **The choices and the goals of the text are these at its numbers**: a slot of 64 bytes, and the
 integers modulo `2 ^ 255 - 19`, each in 32 bytes. -/
@@ -145,6 +144,11 @@ def request (width : Nat) : ModelRequest where
 /-- The hash is in scope of the vocabulary. -/
 theorem found (width : Nat) :
     (vocabulary width).operationInScope? (hash width 1).key = some (hash width 1) := rfl
+
+/-- **The deployment that the goals are stated at**: over the line at the purpose in the first
+format, at one slot of the width, where the field has as many elements as it is presented with. -/
+def overLine (width : Nat) (F : Type) [Field F] (presented : Presented F) : Deployment :=
+  lineDeployment purpose 0 width 1 (QuodLibrary.Arithmetic.ranks F presented).sizes
 
 variable (width : Nat) (checked : (vocabulary width).check = .ok ())
   (F : Type) [Field F] [DecidableEq F] (presented : Presented F)
@@ -191,11 +195,12 @@ def assembly : Assembly (vocabulary width) where
 def model : Model (vocabulary width) := (assembly width checked F presented).model
 
 /-- The statement of a goal of the scheme over a presented field, at a request of names and a
-position: the statement over the registry of the assembly's one model, whose registry of
-deployments holds the reader of the line that the transport unit supplies. -/
+position: the statement at the deployment over the line, over the registry of the assembly's one
+model. -/
 def statement (names : ModelRequest)
     (position : Fin (scheme width presented.ranked.size).goals.length) : Prop :=
-  (assembly width checked F presented).statement names (scheme width presented.ranked.size) position
+  (assembly width checked F presented).statement (overLine width F presented) names
+    (scheme width presented.ranked.size) position
 
 end
 

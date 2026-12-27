@@ -14,7 +14,7 @@ its natural and hears the verifier's. The hearer, the decision and the prover's 
 as what projection gives (`stagePrograms`). No program is written out: `Code` proves what each of
 them means.
 
-The scheme's verifier and prover are what the line's reader reads the deployment into
+The scheme's verifier and prover are what the deployment over the line makes of these programs
 (`QuodSchemes.RepeatedRound.programs`): the wrapper of the line around the hearer and the decision
 (`verifierCode`), and the line's sender around the prover's program (`proverCode`). The two take the
 count of rounds and the top value as naturals, so they are the same at every count and every top
@@ -83,7 +83,7 @@ def verifierCode : Resolved :=
 def proverCode : Resolved :=
   senderInstance (lineRoot purpose) 0 1 1 speaker 2 2 [.bool, challenge 1, endTy] []
 
-/-- The line's reader makes this prover of the prover's program. -/
+/-- The line makes this prover of the prover's program. -/
 theorem proverCode_inHand :
     lineProver purpose 0 1 1 Repeated.description.signature speaker = some proverCode := by
   rw [lineProver, speaker_signature]

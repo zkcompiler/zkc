@@ -7,12 +7,11 @@ public import QuodSchemes.EqualRatio.Spec
 
 Projection of the protocol gives three programs: the verifier's live program, which receives the
 proof; the decision, which takes the proof out of the transcript and runs the check of a proof on
-it; and the prover's program, which draws, asks and says the proof. The statement layer's reader of
-the transcript reads the deployment with no coin into a wrapper over the decision, the scheme's
-verifier, and one over the prover's program, the scheme's prover. The decision and the prover's
-program are defined as what projection gives of the text's protocol. No program is written out:
-`Code` and `Completeness` prove what the verifier and the prover do. The scheme is admitted at the
-registry of the statement layer's readers, which is the registry of its assembly.
+it; and the prover's program, which draws, asks and says the proof. The deployment whose proof is
+the transcript makes of them a wrapper over the decision, the scheme's verifier, and one over the
+prover's program, the scheme's prover. The decision and the prover's program are defined as what
+projection gives of the text's protocol. No program is written out: `Code` and `Completeness` prove
+what the verifier and the prover do. The scheme is admitted at that deployment.
 -/
 
 namespace QuodSchemes.EqualRatio
@@ -47,22 +46,19 @@ program gives at the addresses of the two roles. -/
 They and the admission are the same at every size, which is in a goal alone
 (`Demonstrandum.CheckedScheme.goals_unread`). So the kernel decides each at one size. -/
 
-/-- **The scheme's verifier** is the one that the reader of the transcript reads the deployment with
-no coin into. -/
+/-- **The scheme's verifier** is the one that the deployment makes. -/
 theorem verifier_generated (size : Nat) :
-    (scheme size).verifier vocabulary Deployments.transcriptAndChannel = some linkedVerify :=
+    (scheme size).verifier vocabulary .transcript = some linkedVerify :=
   ((scheme 0).goals_unread vocabulary (scheme size).goals _).1.trans (by decide +kernel)
 
-/-- **The scheme's prover** is the one that the reader of the transcript reads the deployment with
-no coin into. -/
+/-- **The scheme's prover** is the one that the deployment makes. -/
 theorem prover_generated (size : Nat) :
-    (scheme size).prover vocabulary Deployments.transcriptAndChannel = some linkedProve :=
+    (scheme size).prover vocabulary .transcript = some linkedProve :=
   ((scheme 0).goals_unread vocabulary (scheme size).goals _).2.1.trans (by decide +kernel)
 
 /-- The scheme is admitted: its one stage is typed, its verifier only hears, and it has the
 shape of the games of the deployment with no coin. -/
-theorem admitted (size : Nat) :
-    (scheme size).admitted vocabulary Deployments.transcriptAndChannel = true :=
+theorem admitted (size : Nat) : (scheme size).admitted vocabulary .transcript = true :=
   ((scheme 0).goals_unread vocabulary (scheme size).goals _).2.2.1.trans (by decide +kernel)
 
 end

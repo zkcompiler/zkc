@@ -1,8 +1,7 @@
 module
 
+public import QuodLibrary.Transport.Chosen
 public import QuodLibrary.Transport.Complete
-public import QuodLibrary.Transport.Proving
-public import QuodLibrary.Transport.Unit
 public import Demonstrandum.Statement.Published.Scheme
 public import Demonstrandum.Publication.Services
 
@@ -15,12 +14,11 @@ deployment uses counts a class of queries. That assembly is a table of the line 
 installed (`lineTable_of_assembly`). So the laws of a scheme over the line hold at what the
 catalogue means, with no assembly of the scheme's own beside it.
 
-The registry of the catalogue (`Demonstrandum.Catalogue.registry`) makes of a scheme the verifier
-of the line around the programs that projection gives (`registry_verifier`), and the prover of the
-line where what makes provers beside the catalogue holds the line's unit under its name
-(`registry_prover`). The purpose and the format are those of the choices, and the slot is the one
-number that the use of the transport takes. The deployment that a scheme itself names is not read:
-the laws are of every scheme with these stages.
+The deployment that the catalogue makes of the choices (`Demonstrandum.Catalogue.deployment`) gives
+a scheme the verifier of the line around the programs that projection gives
+(`verifier_of_overLine`), and the prover of the line where what makes provers beside the catalogue
+holds the line's unit under its name (`prover_of_overLine`). The purpose and the format are those of
+the choices, and the slot is the one number that the use of the transport takes.
 -/
 
 namespace QuodSchemes.OverLine
@@ -151,108 +149,42 @@ theorem lineTable_of_assembly
   obtain ⟨found, rfl⟩ := services_of_placed _ ours
   refine ⟨lineTable (PlacedUnit.library together) (PlacedUnit.sampling together) transport.key
     (transport.key.counted hashClass) found, rfl, counted.symm, ?_⟩
-  exact .ofReaders _ found rfl valid [] List.mem_cons_self
-
-/-- What a catalogue places at the transport of choices over the line alone, where it places
-every unit of the deployment: the line's unit at the slot of the choices. -/
-theorem place_of_overLine
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (over : overLine catalogue choices = true)
-    (placed : (choices.all.mapM (catalogue.place capacity)).isSome = true) :
-    ∃ transport, choices.carrier = .line (purposeOf choices) transport ∧
-      choices.commitments = [] ∧ catalogue.place capacity transport =
-        some (QuodLibrary.Transport.placed (slotOf choices) capacity transport.key) := by
-  obtain ⟨transport, line, named, slot, -, plain, -, all⟩ := of_overLine over
-  refine ⟨transport, line, plain, ?_⟩
-  obtain ⟨units, here⟩ := Option.isSome_iff_exists.mp placed
-  rw [all] at here
-  simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at here
-  obtain ⟨first, found, -⟩ := here
-  rw [found]
-  rw [Catalogue.place, named, carried, Option.bind_some] at found
-  obtain ⟨width, given, -, rfl⟩ := placed_of_meaning found
-  obtain rfl : width = slotOf choices := List.head_eq_of_cons_eq (given.symm.trans slot)
-  rfl
-
-/-- What makes provers gives at the transport of choices over the line alone, where it holds the
-line's unit under its name and the catalogue places every unit of the deployment: what the line
-makes of the program that speaks, at the slot of the choices. -/
-theorem proves_of_overLine {provers : Provers}
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (listed : provers.find? (·.record.name = record.name) = some proving)
-    (over : overLine catalogue choices = true)
-    (placed : (choices.all.mapM (catalogue.place capacity)).isSome = true)
-    {purpose : List UInt8} {transport : UnitUse}
-    (line : choices.carrier = .line purpose transport) :
-    provers.place capacity transport =
-      some { proves := some (proves (slotOf choices) capacity) } := by
-  obtain ⟨found, line', named, slot, -, -, -, all⟩ := of_overLine over
-  obtain ⟨-, rfl⟩ := Carrier.line.inj (line.symm.trans line')
-  obtain ⟨units, here⟩ := Option.isSome_iff_exists.mp placed
-  rw [all] at here
-  simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at here
-  obtain ⟨first, places, -⟩ := here
-  rw [Catalogue.place, named, carried, Option.bind_some] at places
-  obtain ⟨width, given, positive, -⟩ := placed_of_meaning places
-  obtain rfl : width = slotOf choices := List.head_eq_of_cons_eq (given.symm.trans slot)
-  rw [Provers.place, named, listed, Option.bind_some]
-  simp [proving, provingAt, slot, positive]
+  exact lineTable_installs _ found rfl valid List.mem_cons_self
 
 variable {v : Vocabulary} {scheme : CheckedScheme} {stage : ResolvedDescription}
   {provers : Provers}
+  (carried : catalogue.find? (·.record.name = record.name) = some unit)
+  (over : overLine catalogue choices = true)
+  (placed : (choices.all.mapM (catalogue.place capacity)).isSome = true)
+  (sizes : Key → Option Nat) (bare : scheme.setupStage = none)
+  (last : scheme.claimStage = some stage) {decision : Resolved}
+  (decided : scheme.decision v = some decision)
+include carried over placed bare last decided
 
-/-- **The verifier that the registry of a catalogue makes of a scheme over the line alone** is the
+/-- **The verifier that a catalogue makes of a scheme at choices over the line alone** is the
 wrapper of the line around the hearer and the decision of the claim's stage, at the purpose, the
-format and the slot of the choices. -/
-theorem registry_verifier
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (over : overLine catalogue choices = true)
-    (placed : (choices.all.mapM (catalogue.place capacity)).isSome = true)
-    (sizes : Key → Option Nat) (bare : scheme.setupStage = none)
-    (last : scheme.claimStage = some stage) {hearing decision : Resolved}
-    (heard : scheme.hearer v = some hearing) (decided : scheme.decision v = some decision) :
-    (scheme.over choices capacity).verifier v
-        (catalogue.registry provers choices capacity sizes) =
+format and the slot of the choices. Nothing is asked of what makes provers. -/
+theorem verifier_of_overLine {hearing : Resolved} (heard : scheme.hearer v = some hearing) :
+    scheme.verifier v (catalogue.deployment provers choices capacity sizes) =
       some (lineEntry (purposeOf choices) choices.format (slotOf choices) capacity hearing decision
         stage.source.signature.naturals [stage.source.signature.claim,
           stage.source.signature.transcript, stage.source.signature.output] []) := by
-  obtain ⟨transport, line, plain, places⟩ := place_of_overLine carried over placed
-  obtain ⟨units, here⟩ := Option.isSome_iff_exists.mp placed
-  have bare' : (scheme.over choices capacity).setupStage = none := bare
-  have last' : (scheme.over choices capacity).claimStage = some stage := last
-  have heard' : (scheme.over choices capacity).hearer v = some hearing := heard
-  have decided' : (scheme.over choices capacity).decision v = some decision := decided
-  have none : (scheme.over choices capacity).deployment.providers = [] := by
-    simp [CheckedScheme.over, plain]
-  simp [CheckedScheme.verifier, last', heard', decided', CheckedScheme.context, bare',
-    Deployments.verifier, Deployments.reader?, Catalogue.registry, none, Catalogue.verifier, line,
-    here, Catalogue.uses, plain, places, QuodLibrary.Transport.placed, wraps, wrapped,
-    Programs.ofStage]
+  obtain ⟨transport, line, named, slot, -, plain, -, -⟩ := of_overLine over
+  simp [CheckedScheme.verifier, last, heard, decided, CheckedScheme.context, bare,
+    Catalogue.deployment, verifier_of_line carried line named slot placed plain, Programs.ofStage]
 
-/-- **The prover that the registry of a catalogue makes of a scheme over the line alone**, where
-what makes provers holds the line's unit under its name, is the sender of the line around the
-program of the roles that speak. -/
-theorem registry_prover
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (listed : provers.find? (·.record.name = record.name) = some proving)
-    (over : overLine catalogue choices = true)
-    (placed : (choices.all.mapM (catalogue.place capacity)).isSome = true)
-    (sizes : Key → Option Nat) (bare : scheme.setupStage = none)
-    (last : scheme.claimStage = some stage) {decision speaker : Resolved}
-    (decided : scheme.decision v = some decision) (spoke : scheme.speaker v = some speaker) :
-    (scheme.over choices capacity).prover v (catalogue.registry provers choices capacity sizes) =
+/-- **The prover that a catalogue makes of a scheme at choices over the line alone**, where what
+makes provers holds the line's unit under its name, is the sender of the line around the program of
+the roles that speak. -/
+theorem prover_of_overLine
+    (listed : provers.find? (·.record.name = record.name) = some proving) {speaker : Resolved}
+    (spoke : scheme.speaker v = some speaker) :
+    scheme.prover v (catalogue.deployment provers choices capacity sizes) =
       lineProver (purposeOf choices) choices.format (slotOf choices) capacity
         stage.source.signature speaker := by
-  obtain ⟨transport, line, plain, -⟩ := place_of_overLine carried over placed
-  have runs := proves_of_overLine carried listed over placed (capacity := capacity) line
-  obtain ⟨units, here⟩ := Option.isSome_iff_exists.mp placed
-  have bare' : (scheme.over choices capacity).setupStage = none := bare
-  have last' : (scheme.over choices capacity).claimStage = some stage := last
-  have decided' : (scheme.over choices capacity).decision v = some decision := decided
-  have spoke' : (scheme.over choices capacity).speaker v = some speaker := spoke
-  simp [CheckedScheme.prover, last', decided', spoke', CheckedScheme.context, bare',
-    Deployments.prover, Deployments.reader?, Catalogue.registry, Catalogue.prover, line, here,
-    Catalogue.committingUses, plain, runs, proves, wrappedProver]
+  obtain ⟨transport, line, named, slot, -, plain, -, -⟩ := of_overLine over
+  rw [deployment_of_line carried line named slot placed plain listed sizes]
+  exact generated_lineProver scheme bare last decided spoke
 
 end
 

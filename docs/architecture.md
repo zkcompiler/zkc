@@ -127,6 +127,14 @@ capacities at which the library's catalogue makes verifiers, gives the programs 
 where the catalogue gives its check, and does neither anywhere else (`QuodLibrary.proves_iff`,
 `QuodLibrary.commits_iff`).
 
+The goals of a scheme are stated at a
+[deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean), which is a value: what makes
+the verifier and the prover of the programs of a scheme. A catalogue and the list beside it make one
+of the choices of an author (`Catalogue.deployment`). The statement of a goal names one and reads
+neither of the two. So it says in one way
+[which verifier it is about](selected-goals.md#from-names-to-a-game), whether the scheme is over the
+line, has a commitment or gives its transcript as the proof.
+
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So
 [the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and

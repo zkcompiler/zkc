@@ -83,24 +83,24 @@ def another (published : Resolved) (program : Option Resolved) : Bool :=
   program.any (decide <| · ≠ published)
 
 /-- What is said of a scheme that is changed in the code of its prover alone, at a vocabulary and a
-registry: it is admitted, its verifier is the published one and its prover is not. -/
-abbrev OfProver (mine : CheckedScheme) (vocabulary : Vocabulary) (deployments : Deployments)
+deployment: it is admitted, its verifier is the published one and its prover is not. -/
+abbrev OfProver (mine : CheckedScheme) (vocabulary : Vocabulary) (deployment : Deployment)
     (verifier prover : Resolved) : Prop :=
-  mine.admitted vocabulary deployments = true ∧
-    mine.verifier vocabulary deployments = some verifier ∧
-    another prover (mine.prover vocabulary deployments) = true
+  mine.admitted vocabulary deployment = true ∧
+    mine.verifier vocabulary deployment = some verifier ∧
+    another prover (mine.prover vocabulary deployment) = true
 
-/-- What is said of a scheme at a vocabulary and a registry, of its published verifier and prover.
+/-- What is said of a scheme at a vocabulary and a deployment, of its published verifier and prover.
 Where the prover, which is the role 0, computes the value for itself, and where it performs the
 operation, the change is of the prover alone. Where everyone computes the value, the scheme is
 admitted too, and its verifier is not the published one. -/
-abbrev Unmoved (scheme : CheckedScheme) (vocabulary : Vocabulary) (deployments : Deployments)
+abbrev Unmoved (scheme : CheckedScheme) (vocabulary : Vocabulary) (deployment : Deployment)
     (verifier prover : Resolved) : Prop :=
   (∀ mine ∈ [changed scheme (.own 0 newNote),
       changed scheme (.perform 0 ask.reply ask.key ⟨[], []⟩ []) [ask.key]],
-    OfProver mine (noted vocabulary) deployments verifier prover) ∧
+    OfProver mine (noted vocabulary) deployment verifier prover) ∧
     let shared := changed scheme (.shared newNote)
-    shared.admitted (noted vocabulary) deployments = true ∧
-      another verifier (shared.verifier (noted vocabulary) deployments) = true
+    shared.admitted (noted vocabulary) deployment = true ∧
+      another verifier (shared.verifier (noted vocabulary) deployment) = true
 
 end QuodSchemesTests

@@ -227,13 +227,13 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 construction, and at a generated verifier `verify`, a route from the game of soundness to a game
 `wireGame` and a route from `wireGame` with no target, whose substitution has at every budget an
 error at most the goal's, state the goal. -/
-theorem goal_of_closed {v : Vocabulary} {deployments : Deployments} (model : Model v)
+theorem goal_of_closed {v : Vocabulary} {deployment : Deployment} (model : Model v)
     (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
     {verify : Resolved} {claim proof witness : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
+    (programs : scheme.GeneratedVerifier v deployment verify ⟨claim, proof, witness⟩)
     {wireGame : Game}
     (entry : Route (model.sound verify scheme.relation scheme.naturals claim proof witness)
       [wireGame])
@@ -241,7 +241,7 @@ theorem goal_of_closed {v : Vocabulary} {deployments : Deployments} (model : Mod
     (stated : ∀ budget, ∃ value,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
         (entry.substitute deployed).error budget [] ≤ value) :
-    GoalStatement deployments model scheme position :=
+    GoalStatement deployment model scheme position :=
   goalStatement_of_route model scheme position (template := soundness)
     (by rw [property]; simp [Demonstrandum.property, Property.soundness, Property.completeness])
     (fun budget => by

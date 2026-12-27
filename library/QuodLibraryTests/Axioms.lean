@@ -70,6 +70,7 @@ import QuodLibrary.HashTree.Spec
 import QuodLibrary.HashTree.Unit
 import QuodLibrary.HashTree.Vector
 import QuodLibrary.Provers
+import QuodLibrary.Transport.Chosen
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Installed
 import QuodLibrary.Transport.Opening.Accepts
@@ -83,7 +84,6 @@ import QuodLibrary.Transport.Opening.Reads
 import QuodLibrary.Transport.Opening.Shares
 import QuodLibrary.Transport.Opening.Sides
 import QuodLibrary.Transport.Opening.Sender
-import QuodLibrary.Transport.Opening.Spec
 import QuodLibrary.Transport.Opening.Unsampled
 import QuodLibrary.Transport.Opening.Wrapper
 import QuodLibrary.Transport.Law

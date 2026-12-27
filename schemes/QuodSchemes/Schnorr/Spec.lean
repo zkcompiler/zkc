@@ -12,11 +12,12 @@ public import Mathlib.Data.Fintype.Card
 
 The two protocols, the checks, the relation and the extraction are those of the text `schnorr.quod`,
 whose data is in `QuodSchemes.Schnorr.Datum`. The scheme is the generation of a key and the signing
-of a message, deployed directly, where the signature is the transcript, with the relation and the
-goal of unforgeability. Its keys, its verifier and its prover are generated.
+of a message, with the relation and the goal of unforgeability. Its keys, its verifier and its
+prover are generated.
 
 The goal is stated here and not in the text. A text does not say that one protocol is the setup of
-another, and no goal of a text takes a reduction.
+another, and no goal of a text takes a reduction. The goal is stated at the deployment whose proof
+is the transcript itself (`Demonstrandum.Deployment.transcript`), so a signature is the transcript.
 
 The goal is existential unforgeability under chosen messages, with one reduction to the discrete
 logarithm in the group by forking the adversary at the query of the challenge that its forgery
@@ -81,10 +82,10 @@ def goal (order : Nat) : Goal Resolved where
 
 /-! ## The scheme and its model -/
 
-/-- The scheme, with its goal at the order of the group: the two protocols of the text, deployed
-directly, and its relation. -/
+/-- The scheme, with its goal at the order of the group: the two protocols of the text and its
+relation. -/
 def scheme (order : Nat) : CheckedScheme :=
-  ⟨[KeyGeneration.linked, Signing.linked], KeyPair.linked, .direct, [], [goal order]⟩
+  ⟨[KeyGeneration.linked, Signing.linked], KeyPair.linked, [], [goal order]⟩
 
 variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Module F G]
   [DecidableEq G]
@@ -145,12 +146,12 @@ noncomputable def model := (assembly F G generator).model
 /-- The scheme is instantiated at the order of the group, the number of scalars, and stated at
 a generator whose multiples by the scalars are the elements of the group, each once: at the zero
 generator every public key is zero and the pair of zeros is a signature of every message. The
-statement is the statement over the registry of the assembly's one model, with admission: the
-scheme is admitted and the model covers the goal. -/
+statement is at the deployment whose proof is the transcript, over the registry of the assembly's
+one model, with admission: the scheme is admitted and the model covers the goal. -/
 def statement [Fintype F] (names : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) : Prop :=
   Function.Bijective (fun scalar : F => scalar • generator) →
-    (assembly F G generator).statement names (scheme (Fintype.card F)) position
+    (assembly F G generator).statement .transcript names (scheme (Fintype.card F)) position
 
 end
 

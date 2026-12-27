@@ -44,18 +44,15 @@ abbrev messageG : GroundTy := .bytes
 abbrev transcriptG : GroundTy := .tuple [.tuple [.primitive key% "group", .primitive key% "field"]]
 abbrev secretG : GroundTy := .primitive key% "field"
 
-/-- The registry of deployments of the scheme's assembly: the statement layer's readers. -/
-abbrev registry : Deployments := .transcriptAndChannel
-
 -- The order is in the goal alone, so the kernel decides the admission, the convention and the
 -- programs at one.
-example (order : Nat) : (scheme order).admitted vocabulary registry = true :=
-  ((scheme 0).goals_unread vocabulary (scheme order).goals registry).2.2.1.trans
+example (order : Nat) : (scheme order).admitted vocabulary .transcript = true :=
+  ((scheme 0).goals_unread vocabulary (scheme order).goals .transcript).2.2.1.trans
     (by decide +kernel)
 
 theorem proverInputs (order : Nat) :
-    (scheme order).proverInputs vocabulary registry = some ⟨messageG, transcriptG, secretG⟩ :=
-  ((scheme 0).goals_unread vocabulary (scheme order).goals registry).2.2.2.trans
+    (scheme order).proverInputs vocabulary .transcript = some ⟨messageG, transcriptG, secretG⟩ :=
+  ((scheme 0).goals_unread vocabulary (scheme order).goals .transcript).2.2.2.trans
     (by decide +kernel)
 
 /-- The generated key generation with its signer. It is the same at every order of the group, as the
@@ -68,18 +65,15 @@ example : keyed.front = [] ∧ keyed.secret = secretG := by decide +kernel
 theorem keysFound (order : Nat) : (scheme order).keysAt vocabulary secretG = some keyed :=
   ((scheme 0).goals_unread_keys vocabulary (scheme order).goals secretG).2.trans
     (Option.some_get _).symm
-theorem verified (order : Nat) : (scheme order).verifier vocabulary registry = some verifier :=
-  ((scheme 0).goals_unread vocabulary (scheme order).goals registry).1.trans
+theorem verified (order : Nat) : (scheme order).verifier vocabulary .transcript = some verifier :=
+  ((scheme 0).goals_unread vocabulary (scheme order).goals .transcript).1.trans
     (Option.some_get _).symm
-theorem proved (order : Nat) : (scheme order).prover vocabulary registry = some prover :=
-  ((scheme 0).goals_unread vocabulary (scheme order).goals registry).2.1.trans
+theorem proved (order : Nat) : (scheme order).prover vocabulary .transcript = some prover :=
+  ((scheme 0).goals_unread vocabulary (scheme order).goals .transcript).2.1.trans
     (Option.some_get _).symm
 
 variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Module F G]
   [DecidableEq G] [SampleableType F] (generator : G)
-
-/-- The registry of deployments of the scheme's assembly is the statement layer's readers. -/
-example : (assembly F G generator).deployments = registry := rfl
 
 /-- The assembly has the units, the service and the problem that the request names, and is valid:
 each unit that the text uses has one place in it. A statement over an assembly that is not valid
@@ -249,7 +243,7 @@ example [Fintype F] (names : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) :
     (statement F G generator names position ↔
       (Function.Bijective (fun scalar : F => scalar • generator) →
-        (assembly F G generator).statement names (scheme (Fintype.card F)) position)) ∧
+        (assembly F G generator).statement .transcript names (scheme (Fintype.card F)) position)) ∧
     (Function.Bijective (fun scalar : F => scalar • generator) → Nat.card G = Fintype.card F) :=
   ⟨Iff.rfl, fun once => (Nat.card_congr (Equiv.ofBijective _ once)).symm.trans
     Nat.card_eq_fintype_card⟩
@@ -288,11 +282,11 @@ example (order : Nat) (challenged challenged' response response' : F) :
 /-- The preparation of unforgeability at a scheme with the generated code of this one: the goal
 is ready. -/
 theorem prepared (checked : CheckedScheme)
-    (inputs : checked.proverInputs vocabulary registry = some ⟨messageG, transcriptG, secretG⟩)
-    (verified : checked.verifier vocabulary registry = some verifier)
-    (proved : checked.prover vocabulary registry = some prover)
+    (inputs : checked.proverInputs vocabulary .transcript = some ⟨messageG, transcriptG, secretG⟩)
+    (verified : checked.verifier vocabulary .transcript = some verifier)
+    (proved : checked.prover vocabulary .transcript = some prover)
     (found : checked.keysAt vocabulary secretG = some keyed) :
-    (unforgeability (vocabulary := vocabulary)).prepare registry checked none =
+    (unforgeability (vocabulary := vocabulary)).prepare .transcript checked none =
       some ⟨⟨verifier, checked.relation, checked.naturals, ⟨messageG, transcriptG, secretG⟩⟩,
         prover, keyed⟩ := by
   simp only [unforgeability, Option.isSome_none, Bool.false_eq_true, ite_false, inputs, verified,
@@ -302,7 +296,7 @@ theorem prepared (checked : CheckedScheme)
 oracle runs the generated prover at the signer's secret, and the referee the generated
 verifier. -/
 theorem played (order : Nat) (budget : Budget) :
-    unforgeability.play registry (model F G generator) (scheme order) none budget =
+    unforgeability.play .transcript (model F G generator) (scheme order) none budget =
       some ((model F G generator).forgery keyed verifier prover [] messageG transcriptG) := by
   simp only [Template.play, unforgeability, Option.isSome_none, Bool.false_eq_true, ite_false,
     proverInputs, verified, proved, Option.bind_some, keysFound, Option.map_some,
@@ -324,7 +318,7 @@ theorem unsolved (model : Model vocabulary) (naturals : List Nat) (game : Game) 
 /-- No model covers the goal, which is ready: its reduction names a part that the registry does
 not have. -/
 theorem uncovered (model : Model vocabulary) (order : Nat) :
-    model.covers registry (scheme order) (first order) = false := by
+    model.covers .transcript (scheme order) (first order) = false := by
   rw [model.covers_prepared (scheme := scheme order) (position := first order)
     (template := unforgeability)
     (by simp [scheme, goal, first, property, Property.completeness, Property.soundness,
@@ -359,7 +353,7 @@ theorem problemNames : (QuodLibrary.Group.logarithmGame F G generator).names = [
 model runs the keys, the verifier, the prover and the relation, has the problem, and gives the
 error a value at every positive order. So the goal is refused for the missing part alone. -/
 theorem registered_covered (order : Nat) (positive : order ≠ 0) :
-    (model F G generator).covers registry (registered order) ⟨0, Nat.zero_lt_one⟩ = true := by
+    (model F G generator).covers .transcript (registered order) ⟨0, Nat.zero_lt_one⟩ = true := by
   rw [(model F G generator).covers_prepared (scheme := registered order)
     (position := ⟨0, Nat.zero_lt_one⟩) (template := unforgeability)
     (by simp [registered, scheme, goal, property, Property.completeness, Property.soundness,
@@ -376,7 +370,7 @@ theorem registered_covered (order : Nat) (positive : order ≠ 0) :
 
 /-- At the order zero the error's ratios have no value, and the goal is not covered. -/
 theorem registered_order_zero :
-    (model F G generator).covers registry (registered 0) ⟨0, Nat.zero_lt_one⟩ = false := by
+    (model F G generator).covers .transcript (registered 0) ⟨0, Nat.zero_lt_one⟩ = false := by
   rw [(model F G generator).covers_prepared (scheme := registered 0)
     (position := ⟨0, Nat.zero_lt_one⟩) (template := unforgeability)
     (by simp [registered, scheme, goal, property, Property.completeness, Property.soundness,
@@ -392,7 +386,7 @@ theorem registered_order_zero :
 /-- **The goal as worded is false**: at every budget, a player that asks nothing is within it,
 and no solver is built for the reduction. -/
 theorem goal_false (order : Nat) :
-    ¬ GoalStatement registry (model F G generator) (scheme order) (first order) := by
+    ¬ GoalStatement .transcript (model F G generator) (scheme order) (first order) := by
   rintro ⟨maker, known, claim⟩
   obtain rfl : maker = unforgeability := (Option.some.inj known).symm
   obtain ⟨game, plays, -, claim⟩ := claim (fun _ => 0)

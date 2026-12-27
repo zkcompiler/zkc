@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Commitment
+public import Quod.Datum.Least
 public import Quod.Datum.Unit
 
 /-!

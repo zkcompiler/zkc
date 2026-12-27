@@ -9,8 +9,8 @@ import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Generic
 
 /-!
-The game of knowledge over values of their types, at schemes of code written by hand, read by
-the reader of the tests (`fixedReader`) in the registry of an assembly whose unit supplies it.
+The game of knowledge over values of their types, at schemes of code written by hand and the
+deployment that makes their verifier and their prover (`fixedDeployment`).
 
 A scheme whose relation says true at a value outside the type of its witness, whose verifier
 accepts every claim and whose extractor's code gives such a value: the code does not take the
@@ -32,29 +32,27 @@ open Demonstrandum Quod.Datum OracleSpec OracleComp
 
 def vocabulary : Vocabulary := ⟨[], [], [], []⟩
 
-/-- The library of the unit of the tests, which supplies the reader of the tests at a verifier
-and a prover and declares nothing. -/
-def libraryWith (verify prove : Resolved) : Library vocabulary where
+/-- The library of no unit. -/
+def library : Library vocabulary where
   checked := rfl
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [fixedUnit _ verify prove]
+  units := []
   readers := ReadersAligned.empty rfl
   formats := DemonstrandumTests.unwritten _
   supplied := rfl
 
-/-- The assembly whose unit supplies the reader of the tests at a verifier and a prover. -/
-def installWith (verify prove : Resolved) : Assembly vocabulary :=
-  ⟨libraryWith verify prove,
-    ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩, []⟩
+/-- The assembly of no unit and no service. -/
+def install : Assembly vocabulary :=
+  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
+    []⟩
 
-/-- The names of every assembly of the unit of the tests. -/
-def request : ModelRequest := ⟨[fixedUnitName], [], []⟩
+/-- The names of the assembly. -/
+def request : ModelRequest := ⟨[], [], []⟩
 
-example (verify prove : Resolved) : (installWith verify prove).names = request := rfl
+example : install.names = request := rfl
 
-theorem distinct (verify prove : Resolved) : (installWith verify prove).names.units.Nodup :=
-  List.nodup_singleton _
+theorem distinct : install.names.units.Nodup := List.nodup_nil
 
 /-- Code of the vocabulary with no slot. -/
 def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
@@ -104,10 +102,8 @@ noncomputable def claiming (stated : Bool) {Index : Type} {oracles : OracleSpec.
     (carrier : Carriers) : Unit → OracleComp oracles (ElAll carrier [.bytes, .bool, .tuple []]) :=
   fun _ => pure (ByteArray.empty, stated, (), ())
 
-/-- The model of the assemblies of the tests; it does not depend on the reader. -/
-noncomputable abbrev model := (installWith acceptingAll acceptingAll).model
-
-example (verify prove : Resolved) : (installWith verify prove).model = model := rfl
+/-- The model of the assembly. -/
+noncomputable abbrev model := install.model
 
 noncomputable abbrev I := model.interpretation
 
@@ -143,7 +139,7 @@ the witness type. -/
 def outsideScheme : CheckedScheme :=
   fixedScheme vocabulary .bool outsideTrue [] [knowledgeGoal (natural 1)]
 
-def outsideAt : Deployments := fixedDeployments acceptingAll emptyProof
+def outsideAt : Deployment := fixedDeployment acceptingAll emptyProof
 
 example : (natural 1).checked vocabulary false = true := by decide +kernel
 example : outsideScheme.admitted vocabulary outsideAt = true := by decide +kernel
@@ -205,7 +201,7 @@ knowledge has an extractor that gives the witness true; and a goal of soundness.
 def control : CheckedScheme :=
   fixedScheme vocabulary .bool claimHolds [] [knowledgeGoal witnessing, soundnessGoal]
 
-def controlAt : Deployments := fixedDeployments acceptingAll proving
+def controlAt : Deployment := fixedDeployment acceptingAll proving
 
 def knowing : Fin control.goals.length := ⟨0, by decide⟩
 def sounding : Fin control.goals.length := ⟨1, by decide⟩
@@ -278,8 +274,8 @@ theorem control_knows_one :
 /-- **The statement of knowledge at error zero is refuted at the control**, a goal that the
 model covers. -/
 theorem control_unstated :
-    ¬ (installWith acceptingAll proving).statement request control knowing := by
-  rw [Assembly.statement_iff (a := installWith _ _) (distinct _ _)]
+    ¬ install.statement controlAt request control knowing := by
+  rw [Assembly.statement_iff distinct]
   rintro ⟨-, -, -, -, maker, known, claimed⟩
   obtain rfl : maker = knowledge := Option.some.inj (known.symm.trans property_knowledge)
   obtain ⟨game, plays, -, bounded⟩ := claimed (fun _ => 0)
@@ -414,7 +410,7 @@ goal of knowledge has an extractor that gives the witness true; and a goal of so
 def proper : CheckedScheme :=
   fixedScheme vocabulary .bool claimHolds [] [knowledgeGoal witnessing, soundnessGoal]
 
-def properAt : Deployments := fixedDeployments claimTrue proving
+def properAt : Deployment := fixedDeployment claimTrue proving
 
 def properKnowing : Fin proper.goals.length := ⟨0, by decide⟩
 def properSounding : Fin proper.goals.length := ⟨1, by decide⟩
@@ -482,8 +478,8 @@ theorem proper_bounded :
 
 open Classical in
 /-- **The statement of knowledge at error zero holds** at the scheme's assembly. -/
-theorem proper_knows : (installWith claimTrue proving).statement request proper properKnowing :=
-  (Assembly.statement_iff (a := installWith _ _) (distinct _ _)).mpr
+theorem proper_knows : install.statement properAt request proper properKnowing :=
+  (Assembly.statement_iff distinct).mpr
     ⟨rfl, rfl, proper_admitted, proper_covers_knowing,
       goalStatement_of_route model proper properKnowing property_knowledge proper_game
         (straight_within witnessing) (Route.ofBounded proper_bounded) (fun _ _ => rfl)
@@ -492,12 +488,12 @@ theorem proper_knows : (installWith claimTrue proving).statement request proper 
             ratioTerms, NatExpr.eval?], le_rfl⟩⟩
 
 /-- **The statement of soundness** at the scheme's assembly, from the statement of knowledge. -/
-theorem proper_sound : (installWith claimTrue proving).statement request proper properSounding :=
-  (Assembly.statement_iff (a := installWith _ _) (distinct _ _)).mpr
+theorem proper_sound : install.statement properAt request proper properSounding :=
+  (Assembly.statement_iff distinct).mpr
     ⟨rfl, rfl, proper_admitted, proper_covers_sounding,
       goalStatement_soundness_of_knowledge model proper properKnowing properSounding rfl rfl rfl
         rfl rfl
-        ((Assembly.statement_iff (a := installWith _ _) (distinct _ _)).mp proper_knows).2.2.2.2⟩
+        ((Assembly.statement_iff distinct).mp proper_knows).2.2.2.2⟩
 
 -- The same bound through the route from the game of soundness to the game of knowledge,
 -- discharged by the bound of knowledge.
