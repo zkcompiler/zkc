@@ -97,6 +97,16 @@ counted are the names that closing keeps apart (`Catalogue.charges_of_assembly`)
 do with the claim and the proof is not asked of a transport, since soundness is proved of each
 instance. Nor is it asked that they hash the tag of a run, which no statement says.
 
+Of a catalogue nothing matters to a deployment but the units that it names. What is said of an
+instance at one catalogue holds at every other that has the same units under these names
+([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
+so whoever reads a statement of an instance may read it at these units alone. And of the primitive
+types of a deployment a statement says what those stand for that its claim or its witness names. Of
+any other, such as the digest that a commitment says, it says nothing: for one relation of the
+values of the two it holds whatever it gives this type (`Instance.Sound.at_types`,
+`Instance.Complete.at_types`), and a relation that speaks of the type by itself speaks of what the
+statement gives it.
+
 No unit of [the library's catalogue](../library/QuodLibrary/Catalogue.lean) declares a kind of
 oracle message (`kinds_of_declares`). A deployment commits to the kinds that its units declare and to
 no other, so an instance of that catalogue commits to nothing, and none is published of a scheme with

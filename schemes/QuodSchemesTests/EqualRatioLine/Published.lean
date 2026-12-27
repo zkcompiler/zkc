@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Statement.Catalogue.Agree
 public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemesTests.EqualRatioLine.Runs
 import Demonstrandum.Statement.Published.Laws
@@ -13,8 +14,13 @@ Each names the instance by its digest. That the number is a prime is a theorem h
 
 **The statement tells the field that the digest names.** The instance is sound and complete over no
 other: not where the primitive type is said to be the integers modulo another number, whatever the
-relation and the bound are. And at its own field a relation that every claim has a witness in is
-refused, as is a bound that is not below one.
+relation and the bound are, since the claim names this type. What the statement takes every other
+primitive type for makes no difference. And at its own field a relation that every claim has a
+witness in is refused, as is a bound that is not below one.
+
+**The statements are of the two units that the deployment names.** Each is stated here at these two
+alone, with nothing of the library's other units in it. With one of the two alone the deployment
+does not close, so nothing is said of the instance there.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Published
@@ -72,29 +78,108 @@ theorem complete_small : Complete QuodLibrary.catalogue
   ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
     Published.complete narrow (by decide) takes (by decide +kernel)⟩
 
+/-! ## At the two units that the deployment names -/
+
+/-- The units of a line over a field, of all those of the library. -/
+@[expose] def lineOverField : Demonstrandum.Catalogue :=
+  [QuodLibrary.Transport.unit, QuodLibrary.Arithmetic.unit]
+
+/-- The library has these units under the names that the deployment uses. -/
+theorem agree : Catalogue.Agree QuodLibrary.catalogue lineOverField
+    (deployed 8 small 4).deployment.choices.all := by
+  rw [show (deployed 8 small 4).deployment.choices.all = [lineUse 8, fieldUse small 4] from rfl,
+    Catalogue.Agree, List.forall_mem_cons, List.forall_mem_singleton]
+  exact ⟨rfl, rfl⟩
+
+/-- **The statement of soundness, at these two units alone.** -/
+theorem sound_units : Sound lineOverField
+    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
+    fun budget => (budget key% "line.queries" + 1) *
+      ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
+  ⟨deployed 8 small 4, digest_small,
+    (Published.sound narrow (by decide) takes (by decide +kernel)).at_units agree⟩
+
+/-- **The statement of completeness, at these two units alone.** -/
+theorem complete_units : Complete lineOverField
+    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
+    (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
+  ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
+    (Published.complete narrow (by decide) takes (by decide +kernel)).at_units agree⟩
+
+-- And back: what holds at these two units holds at the library's catalogue, since the two agree in
+-- both directions.
+example {types : Carriers} {claim witness : GroundTy} {relation : Relates types claim witness}
+    {bound : Budget → ENNReal}
+    (holds : (deployed 8 small 4).Sound lineOverField types claim witness relation bound) :
+    (deployed 8 small 4).Sound QuodLibrary.catalogue types claim witness relation bound :=
+  holds.at_units agree.symm
+
+-- With one of the two alone the library does not agree, and the instance is not sound there at any
+-- relation and any bound.
+example (unit : CatalogueUnit) (one : unit ∈ lineOverField) (claim witness : GroundTy)
+    (types : Carriers) (relation : Relates types claim witness) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound [unit] types claim witness relation bound := by
+  have refused : (deployed 8 small 4).wellFormed [unit] = false := by
+    rcases List.mem_pair.mp one with rfl | rfl <;> decide +kernel
+  exact Instance.not_sound_of_refused refused
+
 /-! ## The field that a statement tells -/
 
-/-- The types of a statement are those of the model, so a field is told by its number. -/
+/-- A statement and the model have one type for each primitive type that the claim names, so the
+field is told by its number. -/
 theorem same_field {modulus other bytes : Nat} [NeZero modulus] [Fact modulus.Prime]
-    (inside : QuodLibrary.Arithmetic.Takes modulus bytes)
-    (same : carrier (ZMod other) = (deployedAssembly inside narrow).model.interpretation.carrier) :
+    (inside : QuodLibrary.Arithmetic.Takes modulus bytes) (same : AgreeOn (carrier (ZMod other))
+      (deployedAssembly inside narrow).model.interpretation.carrier four) :
     other = modulus := by
-  have here : ZMod other = ZMod modulus := congrFun same key% "field"
+  have here : ZMod other = ZMod modulus := same.1
   simpa using congrArg Nat.card here
 
-example {other : Nat} (apart : other ≠ small) (claim witness : GroundTy)
+/-- The claim of every statement about the instance is of four elements of the field. -/
+theorem claims {claim : GroundTy}
+    (runs : (deployed 8 small 4).RunsAt QuodLibrary.catalogue claim
+      (deployedAssembly takes narrow)) : claim = four := by
+  have taken : [.bytes, four, .bytes] = [.bytes, claim, .bytes] := runs.verifies.2.2.1
+  simpa using taken.symm
+
+/-- **Where the statement of soundness takes the field for another it does not hold**, at any
+relation and any bound. The claim alone refuses it: the witness is of any type. -/
+theorem elsewhere {other : Nat} (apart : other ≠ small) (claim witness : GroundTy)
     (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
     ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) claim witness relation
       bound := fun holds => by
-  obtain ⟨-, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow (by decide))
-  exact apart (same_field takes same)
+  obtain ⟨runs, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow (by decide))
+  exact apart (same_field takes (claims runs ▸ same))
 
+-- The statement of this instance with another field in it, and one whose witness names no primitive
+-- type.
+example {other : Nat} (apart : other ≠ small) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) four one
+      (Ratio (ZMod other)) bound := elsewhere apart _ _ _ _
+example {other : Nat} (apart : other ≠ small) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound QuodLibrary.catalogue (carrier (ZMod other)) four .bool
+      (fun stated _ => ∃ known, Ratio (ZMod other) stated known) bound := elsewhere apart _ _ _ _
+
+-- Completeness is refused there too.
 example {other : Nat} (apart : other ≠ small) (prover : Resolved) (claim witness : GroundTy)
     (relation : Relates (carrier (ZMod other)) claim witness) (bound : Budget → ENNReal) :
     ¬ (deployed 8 small 4).Complete QuodLibrary.catalogue prover (carrier (ZMod other)) claim
       witness relation bound := fun holds => by
-  obtain ⟨-, -, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow (by decide))
-  exact apart (same_field takes same)
+  obtain ⟨runs, -, _, ⟨same, -⟩, -⟩ := holds.at_meant (meant takes narrow (by decide))
+  exact apart (same_field takes (claims runs ▸ same))
+
+-- What a statement takes another primitive type for says nothing: the same statement holds at every
+-- reading that gives the type of a field element this field.
+example (others : Carriers) (same : ZMod small = others key% "field") :
+    (deployed 8 small 4).Sound QuodLibrary.catalogue others four one
+      (fun stated known => Ratio (ZMod small)
+        (cast (AgreeOn.el_eq (types := carrier (ZMod small)) (others := others) (type := four)
+          ⟨same, same, same, same, trivial⟩).symm stated) (cast same.symm known))
+      fun budget => (budget key% "line.queries" + 1) *
+        ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (small : Nat))) :=
+  (Published.sound narrow (by decide) takes (by decide +kernel)).at_types
+    ⟨same, same, same, same, trivial⟩ same
 
 /-! ## The relation and the bound -/
 

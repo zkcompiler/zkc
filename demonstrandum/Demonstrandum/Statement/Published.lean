@@ -42,9 +42,13 @@ of that is no such program (`Resolved.alone`).
 
 **The relation** is a proposition of Lean about a claim and a witness. A game reads a relation in
 code, so the statement asks that some code computes the relation (`Computes`), and that the
-primitive types are to the model what the statement says that they are. It does not matter which
-code: any two that compute one relation give one game (`Computes.sound_eq`, in
-`Demonstrandum.Statement.Published.Laws`).
+primitive types that the claim and the witness name are to the model what the statement says that
+they are. It does not matter which code: any two that compute one relation give one game
+(`Computes.sound_eq`, in `Demonstrandum.Statement.Published.Laws`). Of a primitive type that
+neither names, such as the one in which a commitment says its root, a statement says nothing: for
+one relation of the values of the two it holds whatever it gives such a type
+(`Instance.Sound.at_types`). A relation that speaks of such a type by itself speaks of what the
+statement gives it, and not of the model's.
 
 **What makes a statement empty** is refused. Soundness asks for a claim with no witness, and
 completeness for a claim with one. Each asks that the bound is below one for a player that asks
@@ -69,7 +73,9 @@ completeness at the same digest. The bound is asked to be below one for a player
 and for no other: it may reach one at the first query, so it is read at the budget that a reader
 cares for. The digest binds more than a statement shows: the naturals of a run, the purpose, what
 commits to each kind of message and at which settings, and the names of the functions that run.
-Whoever holds the instance reads them there. The catalogue is a part of the statement. Of a
+Whoever holds the instance reads them there. The catalogue is a part of the statement, as far as the
+deployment names its units: what is said of an instance holds at every catalogue that has the same
+units under these names (`Instance.Sound.at_units`), so it may be read at these units alone. Of a
 primitive type the statement shows the type of Lean alone: which bytes are which value, and which
 value a uniform rank gives a coin, the catalogue says (`Demonstrandum.SuppliedType`), and the laws
 of a supplied type hold at any such reading. No theorem says that the digest of a meaning in a
@@ -139,14 +145,64 @@ statement names, where each primitive type is the type of Lean that `types` give
 abbrev Relates (types : Carriers) (claim witness : GroundTy) :=
   El types claim → El types witness → Prop
 
-/-- Code computes a relation: the primitive types are to the model those of the relation, and at the
-naturals the code gives the value true of a claim and a witness, with no operation, exactly where
-the two are related. -/
+mutual
+
+/-- Two readings of the primitive types agree on a ground type: each one that it names stands for
+the same type of Lean in both. A handle names the types that it is of, though its values have none
+of them, as a written type does (`Quod.Datum.Ty.mentions`). A sequence with no item names none. -/
+def AgreeOn (types others : Carriers) : GroundTy → Prop
+  | .primitive key => types key = others key
+  | .sequence length item => ∀ position : Fin length, AgreeOn types others (item position)
+  | .tuple items => AgreeOnAll types others items
+  | .variant cases => AgreeOnAll types others cases
+  | .handle _ _ held => AgreeOnAll types others held
+  | .bool | .nat | .bounded _ | .bytes => True
+termination_by structural type => type
+
+/-- Two readings of the primitive types agree on each ground type of a list. -/
+def AgreeOnAll (types others : Carriers) : List GroundTy → Prop
+  | [] => True
+  | type :: rest => AgreeOn types others type ∧ AgreeOnAll types others rest
+termination_by structural types => types
+
+end
+
+mutual
+
+/-- Where two readings agree on a ground type, its values are the same in both. -/
+theorem AgreeOn.el_eq {types others : Carriers} :
+    ∀ {type : GroundTy}, AgreeOn types others type → El types type = El others type
+  | .bool, _ | .nat, _ | .bounded _, _ | .bytes, _ | .handle .., _ => rfl
+  | .primitive _, same => same
+  | .sequence _ _, same => pi_congr fun position => (same position).el_eq
+  | .tuple _, same => AgreeOnAll.elAll_eq same
+  | .variant _, same => AgreeOnAll.elAny_eq same
+termination_by structural type => type
+
+/-- The same of the values of a tuple. -/
+theorem AgreeOnAll.elAll_eq {types others : Carriers} : ∀ {items : List GroundTy},
+    AgreeOnAll types others items → ElAll types items = ElAll others items
+  | [], _ => rfl
+  | _ :: _, same => congrArg₂ Prod same.1.el_eq same.2.elAll_eq
+termination_by structural items => items
+
+/-- The same of the values of a variant. -/
+theorem AgreeOnAll.elAny_eq {types others : Carriers} : ∀ {cases : List GroundTy},
+    AgreeOnAll types others cases → ElAny types cases = ElAny others cases
+  | [], _ => rfl
+  | _ :: _, same => congrArg₂ Sum same.1.el_eq same.2.elAny_eq
+termination_by structural cases => cases
+
+end
+
+/-- Code computes a relation: each primitive type that the claim or the witness names is to the
+model what it is to the relation, and at the naturals the code gives the value true of a claim and
+a witness, with no operation, exactly where the two are related. -/
 def Computes (I : Interpretation v) (code : Resolved) (naturals : List Nat) {types : Carriers}
     {claim witness : GroundTy} (relation : Relates types claim witness) : Prop :=
-  ∃ same : types = I.carrier, ∀ stated known,
-    inRelation I code naturals claim witness (same ▸ stated) (same ▸ known) ↔
-      relation stated known
+  ∃ (stating : AgreeOn types I.carrier claim) (knowing : AgreeOn types I.carrier witness),
+    ∀ stated known, inRelation I code naturals claim witness
+      (cast stating.el_eq stated) (cast knowing.el_eq known) ↔ relation stated known
 
 /-- Every player of a game within a budget has at most the advantage that a bound gives there. -/
 def Game.boundedBy (game : Game) (bound : Budget → ENNReal) : Prop :=
