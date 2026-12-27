@@ -22,8 +22,9 @@ erat show   --release DIR --instance 0x…
 erat check  --release DIR
 erat help";
 
-/// What a user of the command is to know of it.
-const HELP: &str = "\
+/// What a user of the command is to know of it: what stands before [`UNASKED`] and what after it.
+const HELP: [&str; 2] = [
+    "\
 verify  says whether the verifier of an instance accepts a proof of a claim
 prove   writes a proof of a claim to a new file, where the verifier accepts it
 show    says what an instance is, and which theorems the release names for it
@@ -35,23 +36,39 @@ said, the system gives no random bytes, or a program fails. Any other code is no
 
 A digest says which program is run, and what an accepted proof says. Give one that stands in the
 statement of a theorem: the command does not know whether a digest does, and the theorems that a
-release names are not looked up. Not all that a theorem asks of a verifier is asked here: not that
-its program is well typed, nor that the deployment carries it, so that it hashes the purpose of its
-line, nor that Lean's library has the units of the deployment, with what the release says that they
-declare. One that Lean refuses is run, and may accept anything.
+release names are not looked up. A theorem asks more of an instance than any command does. Not
+asked here is",
+    "\
+An instance where one of these does not hold is run all the same, and may accept anything.
 
-A prover is given the witness, which may be a secret key. How long `prove` runs and what stands in
-its memory tell of the witness and of the samples, and nothing is done here against that: run it
-where nobody else can measure the one or read the other.
+That a program is run here as Lean means it is compared on cases and not proved. That SHA-256 is as
+good as the random function of a theorem is assumed.
+
+A prover is given the witness, which may be a secret key. A theorem of completeness does not say
+what a proof tells of it. How long `prove` runs and what stands in its memory tell of the witness
+and of the samples: the arithmetic here does not take the same time for each value, neither for a
+product nor for a power by a secret scalar. Run it where nobody else can measure the one or read
+the other.
 
 The limit bounds the numbers and the strings of a run, and is 1 MiB where none is given. How long a
 run takes, and how much memory, rests on what the digest leads to. The digests that `check` starts
-from are those that the release names.";
+from are those that the release names.",
+];
 
-/// What `check` does not ask of a release.
-const UNCHECKED: &str = "\
-not checked: that the programs are well typed, that a verifier hashes the purpose of its line, and \
-that Lean's library has the units, with what they declare";
+/// What `check` says before [`UNASKED`].
+const BEFORE_UNASKED: &str = "\
+not asked here of an instance, which may accept anything where one of these does not hold:";
+
+/// What a theorem asks of an instance and no command does. The guide has it beside all that a
+/// theorem asks (`docs/development.md`).
+const UNASKED: &str = "\
+- that the programs are code which Lean's check takes;
+- that the deployment carries the verifier: that it is what the line makes of some programs, with
+  the purpose, the format and the checks of the commitments that the deployment names;
+- that Lean's library has the units, each for its part, at its arguments and with its meaning, and
+  that they declare what the release says;
+- that what the units declare is one vocabulary, and that Lean's library gives it a model;
+- that each run of the verifier ends with an acceptance or a rejection.";
 
 /// The limit of a run where the command names none: 1 MiB.
 const LIMIT: Limit = Limit(1 << 20);
@@ -145,7 +162,11 @@ pub fn run(words: &[String], out: &mut dyn Write) -> Outcome {
             "prove" => prove(rest, out),
             "show" => shown(rest, out),
             "check" => check(rest, out),
-            "help" if rest.is_empty() => say(out, format_args!("{USAGE}\n\n{HELP}")),
+            "help" if rest.is_empty() => {
+                let [before, after] = HELP;
+                let told = format!("{USAGE}\n\n{before}\n\n{UNASKED}\n\n{after}");
+                say(out, told)
+            }
             _ => Err(usage()),
         },
         None => Err(usage()),
@@ -215,5 +236,6 @@ fn check(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     }
     let instances = theorems.iter().map(|theorem| theorem.instance);
     let named = show::named(instances, theorems.iter());
-    say(out, format_args!("whole\n{UNCHECKED}\n{named}"))
+    let whole = format!("whole\n{BEFORE_UNASKED}\n{UNASKED}\n{named}");
+    say(out, whole)
 }

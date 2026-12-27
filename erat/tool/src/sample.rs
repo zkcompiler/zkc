@@ -24,6 +24,11 @@ impl Random for System {
     }
 }
 
+/// Whether an operation is the draw of a sample.
+pub(crate) fn is_sample(key: &OperationKey) -> bool {
+    matches!(key, OperationKey::Declared { key } if key.0.0 == b"sample")
+}
+
 /// The world of a deployed prover: the hashes of the deployment, and samples that are drawn from a
 /// source. Nothing here hides a sample from one who measures the time or reads the memory of the
 /// run.
@@ -36,17 +41,15 @@ pub struct ProverWorld<'a> {
 
 impl erat_run::World for ProverWorld<'_> {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        match operation.key {
-            OperationKey::Declared { key } if key.0.0 == b"sample" => {
-                let mut sample = Sample {
-                    operation,
-                    random: self.random,
-                    left: operation.limit().0,
-                };
-                sample.value(&operation.reply()?)
-            }
-            _ => World(self.deployment).answer(operation),
+        if !is_sample(operation.key) {
+            return World(self.deployment).answer(operation);
         }
+        let mut sample = Sample {
+            operation,
+            random: self.random,
+            left: operation.limit().0,
+        };
+        sample.value(&operation.reply()?)
     }
 }
 

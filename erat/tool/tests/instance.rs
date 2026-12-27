@@ -7,10 +7,10 @@ use erat_cases::build::{
 };
 use erat_cases::release::{Items, instance};
 use erat_cases::runs::{LIMIT, key};
-use erat_cases::{hex, instances, programs, verdicts};
+use erat_cases::{Asking, deployments, file, hex, instances, interfaces, programs, verdicts};
 use erat_code::{
-    Digest, Exit, FunctionDecl, InstanceRecord, OperationKey, ReadError, Resolved, Statement,
-    StaticArgs, StaticSignature, Ty, decode,
+    ClosedDeployment, Digest, Exit, FunctionDecl, InstanceRecord, OperationKey, ReadError,
+    Resolved, Statement, StaticArgs, StaticSignature, Ty, decode,
 };
 use erat_run::{End, Refused, Run};
 use num_bigint::BigUint;
@@ -197,6 +197,120 @@ fn a_verdict_is_that_of_lean() {
             "claim {claim}, proof {proof} at {digest}"
         );
     }
+}
+
+/// What nothing answers of what a program may ask, by the name of its interface, with what Lean
+/// says of the program: whether the check of code takes it, whether the model of the deployment
+/// answers all that it may ask, and whether none of this is of an interaction. Of two programs of
+/// one shape the one that may ask a sample in the place of a coin is not here.
+///
+/// The last two are so of two that are refused here. The model answers a query of a kind that a
+/// unit in use declares out of the messages that were sent, and a program that runs alone sends
+/// none (`query-entries`). What a program is to hear and is no send is not among what it may ask as
+/// Lean reads it, and the check does not take the program (`hears-a-receive`).
+const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
+    ("send", "send", [true, true, false]),
+    ("receive", "receive", [true, false, false]),
+    ("coin", "coin", [true, true, false]),
+    ("get-coin", "getCoin", [true, false, false]),
+    ("send-to", "sendTo", [true, false, false]),
+    ("receive-from", "receiveFrom", [true, false, false]),
+    ("send-kind", "Send of the kind flag", [false; 3]),
+    ("receive-kind", "Receive of the kind flag", [false; 3]),
+    ("query-kind", "Query of the kind flag", [false, false, true]),
+    (
+        "query-sample",
+        "Query of the kind sample",
+        [false, false, true],
+    ),
+    ("unknown", "unknown", [false, false, true]),
+    ("samples", "samples", [false, false, true]),
+    ("coin-first", "coin", [true, true, false]),
+    ("coin-last", "coin", [true, true, false]),
+    ("filled-by-coin", "coin", [true, true, false]),
+    ("filled-by-more", "coin", [true, true, false]),
+    ("second-filled", "coin", [true, true, false]),
+    ("other-of-two", "coin", [true, true, false]),
+    ("hears-a-send", "send", [true, false, false]),
+    ("hears-a-kind", "Send of the kind flag", [false; 3]),
+    ("hears-a-receive", "receive", [false, true, true]),
+    (
+        "send-entries",
+        "Send of the kind entries",
+        [true, true, false],
+    ),
+    (
+        "receive-entries",
+        "Receive of the kind entries",
+        [true, false, false],
+    ),
+    ("query-entries", "Query of the kind entries", [true; 3]),
+];
+
+/// A program of the cases at a deployment with these declarations: a verifier as that of an
+/// instance, and a prover beside a verifier that accepts. One that is opened runs to its end.
+fn asked(case: &Asking, at: ClosedDeployment, declared: &str) -> Result<(), Refusal> {
+    let code: Resolved = decode(&case.bytes).expect("a program of the cases");
+    let mut items = Items::default();
+    let one = items.program(&code, vec![]);
+    let accepts = items.program(&verifier(Ty::Bool), vec![]);
+    let verifies = case.name.starts_with("verifier.");
+    let whole = items.add(
+        4,
+        &InstanceRecord {
+            deployment: at,
+            ..instance(&[], if verifies { one } else { accepts })
+        },
+    );
+    let release = Release::read(&(items.text() + declared)).expect("a release");
+    let whole = Instance::open(&release, whole);
+    if verifies {
+        let ended = whole?.verify(&[1], b"", LIMIT);
+        assert_eq!(ended, Ok(()), "{}", case.name);
+    } else {
+        let whole = whole.expect("an instance");
+        let prover = whole.prover(&release, &one)?;
+        let made = whole.prove(&prover, &mut Ones, [&[1], &[1]], LIMIT);
+        assert_eq!(made, Ok(vec![]), "{}", case.name);
+    }
+    Ok(())
+}
+
+/// A verifier and a prover that Lean's check takes are opened where the model of the deployment
+/// answers all that they may ask and none of it is of an interaction, but for a query of a kind.
+/// Whether the check takes them is not asked: one that has a parameter which nothing fills is
+/// opened.
+#[test]
+fn a_program_that_may_ask_what_nothing_answers_is_refused() {
+    let (deployments, declared) = (deployments(), file("declarations.txt"));
+    let (mut refused, mut unchecked) = (0, vec![]);
+    for case in interfaces() {
+        let at = deployments.iter().find(|one| one.name == case.deployment);
+        let at = decode(&at.expect("a deployment").bytes).expect("a record");
+        let leans = [case.checked, case.covered, case.alone];
+        match asked(&case, at, &declared) {
+            Ok(()) => {
+                assert_eq!(leans[1..], [true; 2], "{}", case.name);
+                if !case.checked {
+                    unchecked.push(case.name);
+                }
+            }
+            Err(why) => {
+                let (_, interface) = case.name.split_once('.').expect("a name of two parts");
+                let known = UNANSWERED.iter().find(|(name, ..)| *name == interface);
+                let (_, asked, says) = known.unwrap_or_else(|| panic!("{}: {why}", case.name));
+                let said = why.to_string().replace('"', "");
+                assert_eq!(said, format!("nothing answers {asked}"), "{}", case.name);
+                assert_eq!(leans, *says, "{}", case.name);
+                refused += 1;
+            }
+        }
+    }
+    assert_eq!(refused, 2 * UNANSWERED.len());
+    assert_eq!(
+        unchecked,
+        ["verifier.filled-by-none", "prover.filled-by-none"]
+    );
 }
 
 /// A prover has random bytes and a verifier has none.
