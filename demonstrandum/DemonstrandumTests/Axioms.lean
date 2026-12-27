@@ -112,6 +112,7 @@ import Demonstrandum.Source.Round.Means
 import Demonstrandum.Source.Round.Paired
 import Demonstrandum.Source.Round.Plain
 import Demonstrandum.Source.Round.Programs
+import Demonstrandum.Source.Round.Prover
 import Demonstrandum.Source.Round.Quiet
 import Demonstrandum.Source.Round.Reads
 import Demonstrandum.Source.Round.Record
