@@ -218,7 +218,7 @@ theorem copying_hearer_apart :
   obtain ⟨next, goes⟩ := copying_goes_on (I := I)
   have heard : hearingOfBy (Message := Unit) I (fun _ _ => none)
       (meaning I copyingHearer [] [.nat 0]) = .coin coin fun _ => .reject := by
-    rw [hearing_code _ copyingHearer_found (sizes := []) rfl, publicHearing_eq]
+    rw [hearing_code _ copyingHearer_found, publicHearing_eq]
     exact congrArg (Hearing.map wireOf) copying_stops
   rw [heard] at step
   have step := goes ▸ step

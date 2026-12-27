@@ -773,11 +773,11 @@ theorem publicHearing_tells
 theorem hearer_tells {P : S → Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) → Prop}
     (tells : Tells t read P) {root : ResolvedDescription} (checked : root.checked v = true)
     {hearer : Resolved} (found : root.hearer? v = some hearer) {sizes : List Nat}
-    (sized : sizes.length = naturalsOf root) (claim : Val I.carrier) (s later : S)
+    (claim : Val I.carrier) (s later : S)
     (folded : root.tally t sizes s = some later) (good : P later .reject)
     (ends : ∀ transcript, P later (.done transcript)) :
     P s (hearingOfBy I read (meaning I hearer sizes [claim])) := by
-  rw [hearing_code read found sized]
+  rw [hearing_code read found]
   exact publicHearing_tells tells root checked sizes claim s later folded good ends
 
 end

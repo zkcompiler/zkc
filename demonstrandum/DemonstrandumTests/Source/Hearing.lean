@@ -275,7 +275,17 @@ example {Message : Type} (read : Reader I Message) {hearer : Resolved}
     (found : challengeLinked.hearer? vocabulary = some hearer) (claim : Val I.carrier) :
     hearingOfBy I read (meaning I hearer [] [claim]) =
       publicHearing I read challengeLinked [] claim :=
-  hearing_code read found rfl claim
+  hearing_code read found claim
+
+-- It applies at another number of sizes than the description has naturals, where each of the two is
+-- a fault.
+example {Message : Type} (read : Reader I Message) {hearer : Resolved}
+    (found : challengeLinked.hearer? vocabulary = some hearer) (claim : Val I.carrier) :
+    hearingOfBy I read (meaning I hearer [2] [claim]) =
+      publicHearing I read challengeLinked [2] claim :=
+  hearing_code read found claim
+example : codeHeard challengeLinked [2] (.tuple []) = .reject := by kernel_rfl
+example : heard challengeLinked [2] (.tuple []) = .reject := by kernel_rfl
 
 example : endsOf threeMessages 6 (codeHeard challengeLinked [] (.tuple [])) =
     endsOf threeMessages 6 (heard challengeLinked [] (.tuple [])) := by kernel_rfl

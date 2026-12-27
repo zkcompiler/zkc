@@ -161,7 +161,7 @@ example (profile : Nat) (claim : Val I.carrier) :
       (Round.hears (Round.Reading.names (heardChunk I profile)) Round.byName
         (benchOf I Opening.linked []) (Round.scaleOf Opening.linked [])
         (Round.publicView Opening.linked).body.steps [] [claim]) :=
-  code.hearer_inStep stagePrograms.heard rfl (heardChunk I profile) claim
+  code.hearer_inStep stagePrograms.heard (heardChunk I profile) claim
 
 /-! ## The author's part -/
 
