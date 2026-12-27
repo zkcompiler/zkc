@@ -2,6 +2,7 @@ module
 
 import DemonstrandumTests.Support.Published
 import DemonstrandumTests.Support.RestsOn
+import QuodLibrary.Provers
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
 import QuodSchemes.EqualRatio.Generated
@@ -280,6 +281,27 @@ package: the goal of a scheme is stated over all four. -/
 /-- info: [Demonstrandum, Quod, QuodLibrary] -/
 #guard_msgs in
 #stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
+
+/-! No published statement is stated over anything that only a prover runs: over no declaration of
+what makes provers beside a catalogue, and over neither sender of the line. What a commitment runs
+to commit and to present stands beside its check in one structure (`Quod.Datum.CommitmentCode`), and
+is under these statements still. -/
+
+#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
+    QuodLibrary.Transport.Proving QuodLibrary.Transport.lineProver
+    QuodLibrary.Transport.senderPackage QuodLibrary.Transport.lineSender
+    QuodLibrary.Transport.senderInstance QuodLibrary.Transport.committedProver
+    QuodLibrary.Transport.committedProverIn QuodLibrary.Transport.senderDef
+    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
+    QuodLibrary.Commitment.committingPackage in
+  QuodSchemes.RepeatedRound.Published.sound_bytes QuodSchemes.RepeatedRound.Published.complete_bytes
+  QuodSchemes.EqualRatioLine.Published.sound_p25519
+  QuodSchemes.EqualRatioLine.Published.complete_p25519
+
+-- The control: that a scheme has an instance is stated over them.
+/-- error: Demonstrandum.CheckedScheme.of_deployed is stated over [Demonstrandum.Catalogue.prover, -/
+#guard_msgs (substring := true) in
+#stated_without Demonstrandum.Statement.Catalogue.Prover in Demonstrandum.CheckedScheme.of_deployed
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

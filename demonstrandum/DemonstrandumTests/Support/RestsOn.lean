@@ -180,6 +180,32 @@ elab "#stated_over " stated:ident : command => do
     unless roots.contains module.getRoot do roots := roots.push module.getRoot
   logInfo m!"{roots.qsort Name.lt}"
 
+/-- Refuses statements that are stated over something of the given declarations and modules: over a
+declaration that is given or one whose name is under its name, as a field of a structure is, or over
+any declaration of a module that is given. It says for each statement what of these it is stated
+over, in the order of the names. What is given has to be there, so a declaration or a module that
+takes another name leaves the command with an error, and not with nothing to look for. -/
+elab "#stated_without " given:ident+ " in " stated:ident+ : command => do
+  let environment ← getEnv
+  let mut names : Array Name := #[]
+  let mut modules : Array Name := #[]
+  for one in given.map (·.getId) do
+    if let some (name, _) := (← liftCoreM <| resolveGlobalName one).find? (·.2.isEmpty) then
+      names := names.push name
+    else if environment.header.moduleNames.contains one then modules := modules.push one
+    else throwError "no declaration and no module {one}"
+  let mut wrong : Array MessageData := #[]
+  for one in stated do
+    let name ← liftCoreM <| resolveGlobalConstNoOverload one
+    let mut found : Array Name := #[]
+    for declaration in (← liftTermElabM <| do statement (← getConstInfo name)).over do
+      let bare := (privateToUserName? declaration.name).getD declaration.name
+      let ofModule := (environment.getModuleIdxFor? declaration.name).any fun index =>
+        modules.contains environment.header.moduleNames[index.toNat]!
+      if ofModule || names.any (·.isPrefixOf bare) then found := found.push bare
+    unless found.isEmpty do wrong := wrong.push m!"{name} is stated over {found.qsort Name.lt}"
+  unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
+
 /-- `#variants_apart stated … end … end` takes two variants of a module, each given by what it
 declares, in which `stated` has the same words and something under it is another. It refuses them
 where `#hole_statements` would report two digests of the statement alone, or one digest of the

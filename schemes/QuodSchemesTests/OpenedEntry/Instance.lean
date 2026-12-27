@@ -5,6 +5,7 @@ import Demonstrandum.Publication.Installed
 import Demonstrandum.Publication.Verdict
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.RestsOn
+import QuodLibrary.Provers
 import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Relation
@@ -60,6 +61,7 @@ namespace QuodSchemesTests.OpenedEntry.Instance
 
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
 open Catalogue (catalogue kindEntry)
+open QuodLibrary (provers)
 
 /-! The digest that each record has is that of the unit's meaning. -/
 
@@ -164,11 +166,11 @@ example : closable misplaced = false := by decide +kernel
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
 
 /-- **The instance is what the catalogue makes of the scheme**, with its prover. -/
-theorem made : scheme.deployed catalogue choices = some (placed, Programs.prover) := by
+theorem made : scheme.deployed catalogue provers choices = some (placed, Programs.prover) := by
   decide +kernel
 
 /-- Nothing of the deployment that the scheme itself says is read. -/
-theorem made_other : { scheme with deployment := .direct }.deployed catalogue choices =
+theorem made_other : { scheme with deployment := .direct }.deployed catalogue provers choices =
     some (placed, Programs.prover) := by decide +kernel
 
 /-- The deployment carries the scheme's verifier. -/
@@ -196,7 +198,8 @@ def shortUse : UnitUse := { treeUse with arguments := [16] }
 that has the verifier of the tree, and whether the deployment carries the verifier of the tree. -/
 def seen (commitment : UnitUse) : Bool × Option Bool × Bool :=
   let choices := beside [commitment] [kindUse]
-  (closable choices, (scheme.deployed catalogue choices).map (·.1.verifier == Programs.verifier),
+  (closable choices,
+    (scheme.deployed catalogue provers choices).map (·.1.verifier == Programs.verifier),
     catalogue.carries choices 3 Programs.verifier)
 
 example : [treeUse, flatUse, clearUse, shortUse].map seen =
@@ -206,7 +209,7 @@ example : [treeUse, flatUse, clearUse, shortUse].map seen =
 they mean nothing. -/
 def admits (capacity : Nat) : Option Bool :=
   (catalogue.assembly choices capacity).map fun meant => (scheme.over choices capacity).admitted
-    meant.1 (catalogue.registry choices capacity meant.2.library.interpretation.ranks.sizes)
+    meant.1 (catalogue.registry provers choices capacity meant.2.library.interpretation.ranks.sizes)
 
 -- A capacity below the widest block.
 example : [0, 1, 2, 3].map (fun capacity =>

@@ -51,6 +51,7 @@ import QuodLibrary.HashTree.Side
 import QuodLibrary.HashTree.Spec
 import QuodLibrary.HashTree.Unit
 import QuodLibrary.HashTree.Vector
+import QuodLibrary.Provers
 import QuodLibrary.Transport.Datum
 import QuodLibrary.Transport.Installed
 import QuodLibrary.Transport.Opening.Accepts
@@ -72,6 +73,7 @@ import QuodLibrary.Transport.Complete
 import QuodLibrary.Transport.Generated
 import QuodLibrary.Transport.Line
 import QuodLibrary.Transport.Prover
+import QuodLibrary.Transport.Proving
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
 import QuodLibrary.Transport.Unit

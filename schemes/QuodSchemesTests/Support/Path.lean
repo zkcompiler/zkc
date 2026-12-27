@@ -5,6 +5,7 @@ public import Demonstrandum.Statement.Published.Scheme
 public import Quod.Cli.Data
 public import Quod.Datum.Equality
 public import Quod.Frontend.Beside
+public import QuodLibrary.Provers
 public import QuodLibrary.Transport.Wrapper
 public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemes.RepeatedRound.Published
@@ -338,7 +339,7 @@ def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed
   unless (made.choices.close QuodLibrary.records widest).isSome do
     throw (s!"the library does not close the deployment of {name}, with {widest} as the most " ++
       "coins of a block")
-  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue made.choices
+  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue QuodLibrary.provers made.choices
     | throw s!"{name} has no instance: {whyNone scheme made.choices widest}"
   return ⟨scheme, whole, prover⟩
 

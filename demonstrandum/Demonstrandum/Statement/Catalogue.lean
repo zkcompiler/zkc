@@ -14,7 +14,7 @@ A catalogue (`Catalogue`) is a list of versions of units, each with its record a
 (`CatalogueUnit`). The meaning is a function of a use and of the capacity of a block of coins: what
 the unit supplies there (`PlacedUnit`). That is its declarations, with the primitive types and the
 functions among them, its problems and its ideal services; of a commitment, the code that it is to a
-kind; and of a transport, what it makes of the programs of a scheme (`Wraps`).
+kind; and of a transport, the verifiers that it makes of the programs of a scheme (`Wraps`).
 
 **What is asked of a unit** (`PlacedUnit.Lawful`) is asked of what it supplies at a use, beside its
 record, and is proved once, where the unit is written. The meaning declares what the record
@@ -37,8 +37,10 @@ closing (`Quod.Datum.ClosedDeployment.closed`), which a published statement asks
 meaning. What closing finds of the uses is what the units of that library declare
 (`Catalogue.found_of_assembly`).
 
-Which verifier and which prover a deployment makes of the programs of a scheme is in
-`Demonstrandum.Statement.Catalogue.Verifier`.
+Which verifier a deployment makes of the programs of a scheme is in
+`Demonstrandum.Statement.Catalogue.Verifier`. Which prover it makes is no part of what a unit means:
+a published statement goes through the meanings of units, and it names a prover by its digest. So
+what makes provers stands beside a catalogue (`Demonstrandum.Statement.Catalogue.Prover`).
 -/
 
 namespace Demonstrandum
@@ -47,20 +49,13 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- **What a transport makes of the programs of a scheme**, given the commitment to each kind of
-oracle message. -/
+/-- **The verifiers that a transport makes of the programs of a scheme**, given the commitment to
+each kind of oracle message. -/
 structure Wraps where
   /-- The verifier in a vocabulary, at the commitments, a purpose and a format; none where the
   transport makes none of these programs. -/
   verifier : (whole : Vocabulary) → (uses : List Use) → (purpose : List UInt8) → (format : Nat) →
     Programs → Option Resolved
-  /-- The prover in the same place, of the decision and of the program of the group that speaks, at
-  the signature of the stage; none where the transport makes none of these. -/
-  prover : (whole : Vocabulary) → (uses : List Use) → (purpose : List UInt8) → (format : Nat) →
-    DescriptionSignature → (decision speaker : Resolved) → Option Resolved
-  /-- Whether the transport draws a coin of a type, given the number of values of each primitive
-  type. -/
-  decodes : (Key → Option Nat) → GroundTy → Bool
   /-- The programs in a verifier that the transport makes. -/
   inside : Resolved → Option Programs
 
@@ -84,8 +79,8 @@ structure PlacedUnit where
   commitment serves none. -/
   commits : (format : Nat) → (types : List TypeDecl) → (functions : List FunctionDecl) →
     KindDecl → Option CommitmentCode := fun _ _ _ _ => none
-  /-- What the unit makes, as a transport, of the programs of a scheme. A unit that is no transport
-  makes nothing. -/
+  /-- The verifiers that the unit makes, as a transport, of the programs of a scheme. A unit that is
+  no transport makes none. -/
   wraps : Option Wraps := none
 
 /-- **The unit of a library that a unit placed is**, at carriers that hold its types. It supplies no
@@ -104,12 +99,11 @@ def PlacedUnit.operations (placed : PlacedUnit) : List OperationKey :=
 /-- **What is asked of what a unit supplies at a use**, beside the record of the unit.
 
 **What is not asked.** Of a verifier that a transport makes, it is not asked that it hashes the tag
-of a run, that it reads the claim or the proof, or that it runs the programs that it is made of. Of
-the prover that a transport makes (`Wraps.prover`) and of the coins that it draws (`Wraps.decodes`)
-nothing is asked. No false statement about an instance follows where a transport lacks these, since
-soundness and completeness are proved of the programs of each instance: a verifier that accepts
-every claim is sound at no relation and no bound (`Instance.not_sound_of_accepts`). That a proof is
-bound to the tag of its run is said by no statement, and is read off the transport. -/
+of a run, that it reads the claim or the proof, or that it runs the programs that it is made of. No
+false statement about an instance follows where a transport lacks these, since soundness and
+completeness are proved of the programs of each instance: a verifier that accepts every claim is
+sound at no relation and no bound (`Instance.not_sound_of_accepts`). That a proof is bound to the
+tag of its run is said by no statement, and is read off the transport. -/
 structure PlacedUnit.Lawful (placed : PlacedUnit) (record : UnitRecord) (use : UnitUse)
     (capacity : Nat) : Prop where
   /-- It declares what the record declares. -/

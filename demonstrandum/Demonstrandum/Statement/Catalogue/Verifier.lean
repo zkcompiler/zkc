@@ -5,15 +5,15 @@ public import Demonstrandum.Statement.Catalogue
 public import Demonstrandum.Statement.Deployment
 
 /-!
-# The verifier and the prover that a deployment makes
+# The verifier that a deployment makes
 
 A scheme says programs, and a deployment says what they are run over. Over a line its transport
 makes one verifier of the program that hears and draws and of the decision
-(`Catalogue.verifier`), and one prover of the decision and of the program that speaks
-(`Catalogue.prover`). It makes them at the vocabulary that the uses declare together, at the
-purpose and the format of the deployment, and at its commitments (`Catalogue.uses`): each use of a
+(`Catalogue.verifier`). It makes it at the vocabulary that the uses declare together, at the purpose
+and the format of the deployment, and at its commitments (`Catalogue.uses`): each use of a
 commitment gives the kind under its key, with the code that its unit gives for the kind
-(`Catalogue.of_uses`). So nothing of them is said beside the uses.
+(`Catalogue.of_uses`). So nothing of it is said beside the uses. The prover that is made in the same
+place is in `Demonstrandum.Statement.Catalogue.Prover`.
 
 **Which verifier a deployment carries** (`Catalogue.carries`) is one that it makes of some programs,
 and no other (`Catalogue.carries_iff`). The programs are read out of the verifier (`Wraps.inside`),
@@ -22,9 +22,6 @@ the check of another commitment, is not carried, though it may run at the same a
 deployments at one capacity, over one use of a transport, that carry one verifier have these in
 common (`Catalogue.carries_told`). Which programs they are is not asked: that is what the statement
 about the verifier is about.
-
-The statement of a goal reads a deployment through a registry (`Demonstrandum.Deployments`), and
-`Catalogue.registry` is that of a deployment at a catalogue.
 -/
 
 namespace Demonstrandum.Catalogue
@@ -63,44 +60,6 @@ def verifier (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : N
         ((catalogue.place capacity transport).bind (·.wraps)).bind fun wraps =>
           wraps.verifier whole uses purpose choices.format programs
   | .transcript | .channel => none
-
-/-- **The prover that a deployment makes** of the decision and of the program that speaks, in the
-place of its verifier. -/
-def prover (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat)
-    (signature : DescriptionSignature) (decision speaker : Resolved) : Option Resolved :=
-  match choices.carrier with
-  | .line purpose transport =>
-    (choices.all.mapM (catalogue.place capacity)).bind fun placed =>
-      let whole := PlacedUnit.vocabulary placed
-      (catalogue.uses whole choices capacity).bind fun uses =>
-        ((catalogue.place capacity transport).bind (·.wraps)).bind fun wraps =>
-          wraps.prover whole uses purpose choices.format signature decision speaker
-  | .transcript | .channel => none
-
-/-- Whether a deployment draws a coin of a type, given the number of values of each primitive
-type. -/
-def decodes (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat)
-    (sizes : Key → Option Nat) (type : GroundTy) : Bool :=
-  match choices.carrier with
-  | .line _ transport =>
-    ((catalogue.place capacity transport).bind (·.wraps)).any (·.decodes sizes type)
-  | .transcript | .channel => false
-
-/-- **The registry of a deployment at a catalogue**: one reader, which gives what the deployment
-makes of the programs of a scheme, and reads nothing of the deployment that a scheme says. It makes
-no program of a stage that a setup comes before: no transport takes the output of a setup. -/
-def registry (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat)
-    (sizes : Key → Option Nat) : Deployments where
-  readers := [{
-    reads := fun _ => true
-    verifier := fun _ _ context signature hearer decision =>
-      if context.isEmpty then
-        catalogue.verifier choices capacity (.ofStage signature hearer decision) else none
-    prover := fun _ _ context signature decision speaker =>
-      if context.isEmpty then catalogue.prover choices capacity signature decision speaker else none
-    decodes := fun _ sizes type => catalogue.decodes choices capacity sizes type
-    serves := fun _ _ => true }]
-  sizes
 
 /-- The programs in a verifier, as the transport of a deployment finds them. -/
 def inside (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat)

@@ -7,6 +7,7 @@ import Demonstrandum.Semantics.Signature
 import Demonstrandum.Statement.Published.Laws
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.KernelRfl
+import QuodLibrary.Provers
 
 /-!
 # What is published of the repeated round, and what is not
@@ -294,7 +295,7 @@ theorem doubled_means_nothing : (doubled.assembly answeredTwice.deployment.choic
     answeredTwice.deployment.capacity).isSome = false := by decide +kernel
 -- The choices close, and the scheme has no instance at them.
 example : (twofold.close doubled.records 1).isSome = true ∧
-    ((scheme 1 3).deployed doubled twofold).isSome = false := by decide +kernel
+    ((scheme 1 3).deployed doubled QuodLibrary.provers twofold).isSome = false := by decide +kernel
 
 example (types : Carriers) (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) :
