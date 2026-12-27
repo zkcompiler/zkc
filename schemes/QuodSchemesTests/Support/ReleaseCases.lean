@@ -239,8 +239,9 @@ def unserved : List (String × DeploymentChoices) :=
 
 /-- Choices of the opened entry that are not closed for what they say of a kind: a reader that
 nothing declares, a reader at other static arguments, another payload, index or answer than the
-reader has, a type that nothing declares, and messages that hold handles. The native side takes a
-kind as it is said, and sees none of these. -/
+reader has, a type that nothing declares, one at a number that the kind has not, an answer that has
+no value, and messages that hold handles. The native side takes a kind as it is said, and sees none
+of these. -/
 def misread : List (String × DeploymentChoices) :=
   [("kind-reader", fun kind : KindDecl => { kind with read := key% "sequence.other" }),
     ("kind-arguments", fun kind => { kind with readArgs := ⟨[.literal 5], [.nat]⟩ }),
@@ -250,6 +251,12 @@ def misread : List (String × DeploymentChoices) :=
     ("kind-type", fun kind => { kind with
       payload := .sequence (.primitive key% "point") (.literal 4), answer := .primitive key% "point"
       readArgs := ⟨[.literal 4], [.primitive key% "point"]⟩ }),
+    ("kind-scope", fun kind => { kind with
+      payload := .sequence .nat (.parameter 0), index := .bounded (.parameter 0)
+      readArgs := ⟨[.parameter 0], [.nat]⟩ }),
+    ("kind-no-answer", fun kind => { kind with
+      payload := .sequence (.bounded (.literal 0)) (.literal 4), answer := .bounded (.literal 0)
+      readArgs := ⟨[.literal 4], [.bounded (.literal 0)]⟩ }),
     ("kind-handle", fun kind =>
       let handle : Ty := .handle kind.key [] []
       { kind with
