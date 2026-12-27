@@ -356,6 +356,8 @@ theorem undeclared_of_using {units : List UnitData} {records : List UnitRecord}
   · nomatch accepted
   split at accepted
   · nomatch accepted
+  split at accepted
+  · nomatch accepted
   obtain ⟨operators, -, accepted⟩ := of_bind accepted
   obtain ⟨meanings, -, accepted⟩ := of_bind accepted
   cases accepted
@@ -386,6 +388,8 @@ theorem units_of_using {units : List UnitData} {environment made : Environment} 
     (accepted : environment.using units item = .ok made) :
     made.units = environment.units ++ [⟨item.name.key, item.version⟩] := by
   obtain ⟨unit, found, accepted⟩ := of_bind accepted
+  split at accepted
+  · nomatch accepted
   split at accepted
   · nomatch accepted
   split at accepted
@@ -596,6 +600,8 @@ theorem kinds_of_usingAll {units : List UnitData} : ∀ {uses : List UseItem}
     obtain ⟨next, first, accepted⟩ := of_bind accepted
     rw [kinds_of_usingAll accepted]
     obtain ⟨unit, -, first⟩ := of_bind first
+    split at first
+    · nomatch first
     split at first
     · nomatch first
     split at first

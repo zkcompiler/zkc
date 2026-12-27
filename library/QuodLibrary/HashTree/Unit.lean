@@ -7,29 +7,32 @@ public import Demonstrandum.Statement.Catalogue
 # The tree of hashes in the catalogue
 
 The meaning of the tree's unit at a use of its record (`QuodLibrary.HashTree.record`). There the
-unit supplies the hashes of the leaves and of the nodes as one random function, installed under the
-key of the use, the queries of both counted together under that key (`Quod.Datum.Key.counted`). To
-each kind of vectors whose length has a layout it is the commitment that the tree is
-(`QuodLibrary.HashTree.commitmentUnit`), whose check asks these two hashes and nothing else
+unit supplies the type of a digest that is said with its two functions (`QuodLibrary.Digest`), and
+the hashes of the leaves and of the nodes as one random function, installed under the key of the
+use, the queries of both counted together under that key (`Quod.Datum.Key.counted`). To each kind of
+vectors whose length has a layout it is the commitment that the tree is
+(`QuodLibrary.HashTree.code?`), whose check asks these two hashes and nothing else
 (`asks_of_commits`).
 -/
 
 namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum
+open QuodLibrary.Digest (digest digest_values functionsAt)
 
 @[expose] public section
 
 /-- What the tree supplies at the key of a use, for digests of a number of bytes. -/
 def placed (width : Nat) (key : Key) : PlacedUnit where
   declarations := declarations key width
-  functions _ _ := ()
+  types := [Digest.supplied (names key) width]
+  functions _ held := functionsAt (held _ List.mem_cons_self)
   services {v} I :=
     if found : v.operationInScope? (leafHash key width).key = some (leafHash key width) ∧
         v.operationInScope? (nodeHash key width).key = some (nodeHash key width) then
       some [oracle I found.1 found.2 key (key.counted hashClass)]
     else none
-  commits format := commitmentUnit.code? key format [width]
+  commits format := code? key format [width]
 
 /-- **The meaning of the unit** at a use: none for digests of no bytes, which are all the same. -/
 def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
@@ -56,7 +59,7 @@ theorem asks_of_commits {width format : Nat} {key : Key} {types : List TypeDecl}
   have declared : (placed width key).operations = [(leafHash key width).key,
     (nodeHash key width).key] := rfl
   rw [declared]
-  simp only [placed, commitmentUnit] at gives
+  simp only [placed, code?] at gives
   cases shaped : shape? kind with
   | none => simp [shaped] at gives
   | some layout =>

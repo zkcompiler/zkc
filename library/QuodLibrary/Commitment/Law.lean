@@ -58,7 +58,7 @@ theorem select (k : Key) (present : k ∈ uses.map (·.kind.key)) :
 theorem noTypes (serves : u.code.serves vocabulary u.kind = true) :
     u.kind.statics.types = [] := by
   simp only [CommitmentCode.serves, Bool.and_eq_true, List.isEmpty_iff] at serves
-  exact serves.1.1.1.1.1.1.1.1.1.1.2
+  exact serves.1.1.1.1.1.1.2
 
 /-- An operation of the kind of a use, where the code serves the kind and the vocabulary
 declares it, has as many naturals as the kind and no types. -/

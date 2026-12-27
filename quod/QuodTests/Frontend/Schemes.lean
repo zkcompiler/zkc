@@ -90,14 +90,14 @@ example : schemes (fun made => (made.name, made.exported, made.protocol, made.re
     some [(key% "Full", true, key% "Ask", key% "Known", [key% "n", key% "m"])] := by
   kernel_rfl
 
-/-- The transport is in the carrier, the tree is a commitment, and the unit of the protocol stands
-by itself. -/
+/-- The transport is in the carrier, the tree is a commitment to the kind of its key, which it
+holds, and the unit of the protocol stands by itself. -/
 def fullDeployment : DeploymentChoices where
   format := 1
   carrier := .line [2, 32, 97]
     ⟨key% "line", ⟨key% "transport", 1⟩, [16], [.named key% "other"]⟩
   commitments := [
-    ⟨key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩]
+    ⟨kind key% "openings", ⟨key% "tree", 2⟩, [32, 8], [.named key% "sha2-256.mgf1"]⟩]
   uses := [⟨key% "entries", ⟨key% "entries", 1⟩, [], []⟩]
 
 example : schemes (·.choices) full = some [fullDeployment] := by kernel_rfl
@@ -163,12 +163,13 @@ scheme T of Through:
         roots = tree 2 (digest = 32, slot = 8)
 "
 
-/-- The keys of the kinds that the protocol of each scheme declares, and whether the commitments of
-its deployment serve these kinds. -/
+/-- The keys of the kinds that the protocol of each scheme declares, and whether they are the kinds
+that the commitments of its deployment hold. -/
 def served (kinds : ResolvedDescription → List KindDecl) : Option (List (List Key × Bool)) :=
   valueOf (·.schemes.map fun made =>
     let declared := made.stages.flatMap kinds
-    (declared.map (·.key), made.choices.serves declared)) (elaborate vocabulary sending records)
+    (declared.map (·.key), decide (made.choices.kinds = declared)))
+      (elaborate vocabulary sending records)
 
 -- **A scheme declares the kinds of its own protocol**, and among them those of a protocol that it
 -- calls, which the transcript of the call mentions. So a kind of another protocol of the text asks
@@ -227,7 +228,7 @@ example : schemes (·.choices.all.map (·.arguments))
 
 -- The commitments and the units of the protocol stand in the order of their keys, a shorter one
 -- first, whatever the order of the lines.
-example : schemes (fun made => (made.choices.commitments.map (·.key),
+example : schemes (fun made => (made.choices.kinds.map (·.key),
       made.choices.uses.map (·.key))) (plain ++ characters% "transcript(format = 0):
         openings = tree 2 (digest = 1, slot = 1)
         ab = entries 1
@@ -498,16 +499,16 @@ example : refused .scheme .commitment (sendingWith (characters% "Rooted:
 -- A protocol mentions what the protocols that it calls mention. That each kind has a commitment is
 -- not asked of a text, and neither is that a message of the kind is sent: a protocol whose claim
 -- holds one mentions the kind too.
-example : schemes (·.choices.commitments.map (·.key)) (sendingWith (characters% "Through:
+example : schemes (·.choices.kinds.map (·.key)) (sendingWith (characters% "Through:
     relation = Called
     deployment = transcript(format = 0):
         roots = tree 2 (digest = 1, slot = 1)")) = some [[key% "roots"]] := by kernel_rfl
 
-example : schemes (·.choices.commitments.map (·.key)) (sendingWith (characters% "Rooted:
+example : schemes (·.choices.kinds.map (·.key)) (sendingWith (characters% "Rooted:
     relation = Root
     deployment = transcript(format = 0)")) = some [[]] := by kernel_rfl
 
-example : schemes (·.choices.commitments.map (·.key)) (characters% "
+example : schemes (·.choices.kinds.map (·.key)) (characters% "
 protocol Taking roles(P, public V)(claim: bool @all, root: Oracle<roots> @(P, V)):
     guard @V claim
 
@@ -523,9 +524,9 @@ scheme S of Taking:
 A unit that the text uses stands in its deployment at the version of the line with `use`. The unit
 is given here at two versions, and so are its records. -/
 
-/-- The unit `entries` at a version. It declares the two kinds. -/
+/-- The unit `entries` at a version. It names the two kinds, and owns nothing. -/
 def entriesAt (version : Nat) : UnitData :=
-  ⟨⟨key% "entries", version⟩, vocabulary, vocabulary⟩
+  ⟨⟨key% "entries", version⟩, vocabulary, .none⟩
 
 /-- The reading of a text that can use the unit at both versions. -/
 def beside (text : List Nat) : Except Refusal Module :=
@@ -624,18 +625,28 @@ theorem transport_fits {units : List UnitData} {text : List Nat} {made : Module}
 deployment under the tree is at the version of each line of the text that uses the tree. -/
 theorem tree_version {units : List UnitData} {text : List Nat} {made : Module}
     (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
-    (found : scheme ∈ made.schemes) {use : UnitUse}
+    (found : scheme ∈ made.schemes) {use : CommitmentUse}
     (used : use ∈ scheme.choices.commitments) (named : use.unit.key = key% "tree") :
     ∃ file, parse text = .ok file ∧
       ∀ line ∈ file.uses, line.name.key = key% "tree" → use.unit.version = line.version := by
   obtain ⟨record, fits⟩ := ((checked_of_elaborateWith accepted).schemes scheme found).uses
-    .commitment use (by simp [DeploymentChoices.parts, used])
+    .commitment use.use (List.mem_append_left _ (List.mem_append_right _
+      (List.mem_map.mpr ⟨use, used, rfl⟩)))
   obtain ⟨file, tree, uses⟩ := uses_of_elaborateWith accepted
   refine ⟨file, tree, fun line inside tree => ?_⟩
   have used : ⟨line.name.key, line.version⟩ ∈ made.uses := by
     rw [uses]
     exact List.mem_map.mpr ⟨line, inside, rfl⟩
-  rw [← fits.version _ used (tree.trans named.symm)]
+  exact congrArg UnitName.version (fits.version _ used (tree.trans named.symm)).symm
+
+/-- `checked_of_elaborateWith` read at one kind: a commitment holds a kind that the protocol of the
+scheme declares. -/
+theorem kind_declared {units : List UnitData} {text : List Nat} {made : Module}
+    (accepted : elaborateWith units text records = .ok made) {scheme : SchemeDefinition}
+    (found : scheme ∈ made.schemes) {use : CommitmentUse}
+    (used : use ∈ scheme.choices.commitments) : use.kind ∈ scheme.kinds :=
+  ((checked_of_elaborateWith accepted).schemes scheme found).kinds _
+    (List.mem_map_of_mem used)
 
 /-- Where a scheme that a text says deploys the tree with two numbers and one name, a line of the
 text says the first number as `digest`, the second as `slot` and the name as `hash`. -/
@@ -706,8 +717,8 @@ example : ∃ file item, parse ((characters% "module m\n") ++ head ++ full) = .o
   obtain ⟨scheme, only, deployment⟩ := List.map_eq_singleton_iff.mp values
   obtain ⟨file, tree, said, -⟩ := said_of_elaborate accepted
   obtain ⟨item, there, says⟩ := said scheme (only ▸ List.mem_singleton_self _)
-  exact ⟨file, item, tree, there, line_of_tree says (by simp [deployment, fullDeployment,
-    DeploymentChoices.all, DeploymentChoices.parts, Carrier.transport?])⟩
+  exact ⟨file, item, tree, there, line_of_tree says (by simp [deployment, fullDeployment, kind,
+    CommitmentUse.use, DeploymentChoices.all, DeploymentChoices.parts, Carrier.transport?])⟩
 
 /-! ### Schemes that are not so
 
@@ -740,6 +751,18 @@ example : ¬ Bound 2 (fullDeployment.counts records ·)
 example (scheme : SchemeDefinition) (goal : Goal Resolved) :
     ¬ { scheme with goals := [goal, goal] }.Checked vocabulary [] records :=
   fun checked => by simpa using checked.properties
+
+/-- A commitment to a kind under a key of the protocol's that takes no index. -/
+example (scheme : SchemeDefinition) (declared : scheme.kinds = vocabulary.kinds) :
+    ¬ { scheme with choices := { fullDeployment with
+      commitments :=
+        [⟨{ kind key% "openings" with index := .nat }, ⟨key% "tree", 2⟩, [32, 8], []⟩] }
+          }.Checked vocabulary [] records :=
+  fun checked => absurd (declared ▸ checked.kinds _ (List.mem_singleton_self _))
+    (by decide +kernel)
+
+-- These are the kinds of the scheme `Full`.
+example : schemes (·.kinds) full = some [vocabulary.kinds] := by kernel_rfl
 
 example (scheme : SchemeDefinition) (protocols : List ProtocolDefinition)
     (relations : List Relation) : ¬ { scheme with stages := [] }.Of protocols relations :=

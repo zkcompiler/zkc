@@ -25,6 +25,11 @@ text (`Quod.Frontend.Kind`), in increasing order of keys. Two units may declare 
 operation or kind if they declare it alike. A name may stand for one of each: the place in a text
 says which of the four it names.
 
+A unit may name a kind, as in the type of what an operation takes, and no unit owns one: a kind has
+no meaning for a unit to give, and in a deployment the commitment to its messages holds it. A
+deployment with a unit that owns a kind does not close (`Quod.Datum.UnitData.fits`), so a text that
+uses such a unit is refused at the line that uses it.
+
 What the units of a text declare together passes the check of a vocabulary too, and each operator
 that they give stands for a function that is declared there, and for one alone on two values of
 given types, however the units write these types (`sound_of_usingAll`).
@@ -68,14 +73,13 @@ def joinedVocabulary (first second : Vocabulary) : Except Key Vocabulary := do
     operations := ← together (·.listedKey) first.operations second.operations
     kinds := ← together (·.key) first.kinds second.kinds }
 
-/-- The key of the first type, function, operation or kind of a part that a vocabulary lacks: it
-declares none under this key, or another one. -/
+/-- The key of the first type, function or operation of a part that a vocabulary lacks: it declares
+none under this key, or another one. -/
 def lacking? (whole part : Vocabulary) : Option Key :=
   (part.types.find? fun item => whole.type? item.key != some item).map (·.key) <|>
     (part.functions.find? fun item => whole.function? item.key != some item).map (·.key) <|>
     (part.operations.find? fun item =>
-      whole.operations.find? (·.key = item.key) != some item).map (·.listedKey) <|>
-    (part.kinds.find? fun item => whole.kind? item.key != some item).map (·.key)
+      whole.operations.find? (·.key = item.key) != some item).map (·.listedKey)
 
 /-! ## The operators -/
 
@@ -162,7 +166,7 @@ def givenUnder {α : Type} (name : α → UnitName) (entries : List α) (item : 
         (name entry).version)))
 
 /-- The declarations around a text with those of one more unit. By themselves the declarations of
-the unit pass the check of a vocabulary, and what the unit owns is among them. -/
+the unit pass the check of a vocabulary. The unit owns no kind, and what it owns is among them. -/
 def Environment.using (environment : Environment) (units : List UnitData) (item : UseItem) :
     Except Refusal Environment := do
   let position := item.name.position
@@ -170,17 +174,20 @@ def Environment.using (environment : Environment) (units : List UnitData) (item 
   match unit.fragment.check with
   | .error why => refuse position (.check why)
   | .ok _ =>
-    match lacking? unit.fragment unit.owned with
-    | some key => refuse position (.owned key)
-    | none =>
-      match joinedVocabulary environment.vocabulary unit.fragment with
-      | .error key => refuse position (.twoDeclarations key)
-      | .ok vocabulary =>
-        let operators ← operatorsOf environment.records item
-        return { environment with
-          vocabulary
-          units := environment.units ++ [unit.name]
-          meanings := ← meaningsWith position unit environment.meanings operators }
+    match unit.owned.kinds with
+    | kind :: _ => refuse position (.ownKind kind.key)
+    | [] =>
+      match lacking? unit.fragment unit.owned with
+      | some key => refuse position (.owned key)
+      | none =>
+        match joinedVocabulary environment.vocabulary unit.fragment with
+        | .error key => refuse position (.twoDeclarations key)
+        | .ok vocabulary =>
+          let operators ← operatorsOf environment.records item
+          return { environment with
+            vocabulary
+            units := environment.units ++ [unit.name]
+            meanings := ← meaningsWith position unit environment.meanings operators }
 
 /-- The declarations around a text with those of the units that it uses. -/
 def Environment.usingAll (units : List UnitData) :
@@ -190,13 +197,13 @@ def Environment.usingAll (units : List UnitData) :
 
 /-! ## What the units declare together -/
 
-/-- A vocabulary that lacks nothing of a part holds it. -/
-theorem holds_of_lacking? {whole part : Vocabulary} (none : lacking? whole part = none) :
-    whole.holds part = true := by
+/-- A vocabulary that lacks nothing of a part that has no kind holds it. -/
+theorem holds_of_lacking? {whole part : Vocabulary} (kinds : part.kinds = [])
+    (none : lacking? whole part = none) : whole.holds part = true := by
   simp only [lacking?, Option.orElse_eq_orElse, Option.orElse_eq_or, Option.or_eq_none_iff,
     Option.map_eq_none_iff, List.find?_eq_none, bne_iff_ne, ne_eq, Decidable.not_not] at none
   simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq]
-  exact ⟨⟨⟨none.1, none.2.1⟩, none.2.2.1⟩, none.2.2.2⟩
+  exact ⟨⟨⟨none.1, none.2.1⟩, none.2.2⟩, by simp [kinds]⟩
 
 /-- What is inserted into a list in increasing order of keys gives such a list, which has the entry
 and what the list had. -/
@@ -477,19 +484,23 @@ theorem sound_of_using {environment made : Environment} {units : List UnitData} 
   next passes =>
     split at accepted
     · nomatch accepted
-    next owned =>
+    next kinds =>
       split at accepted
       · nomatch accepted
-      next joins =>
-        obtain ⟨operators, -, accepted⟩ := of_bind accepted
-        obtain ⟨meanings, given, accepted⟩ := of_bind accepted
-        cases accepted
-        have both := together_of_joined before.vocabulary joins
-        obtain ⟨declared, each⟩ := sound_of_meaningsWith
-          (fun there => (there.of_holds (holds_of_lacking? owned)).of_holds both.holds_second) given
-          (fun meaning member => (before.meanings meaning member).of_holds both.holds_first)
-          before.each
-        exact ⟨check_of_joined before.vocabulary passes joins, declared, each⟩
+      next owned =>
+        split at accepted
+        · nomatch accepted
+        next joins =>
+          obtain ⟨operators, -, accepted⟩ := of_bind accepted
+          obtain ⟨meanings, given, accepted⟩ := of_bind accepted
+          cases accepted
+          have both := together_of_joined before.vocabulary joins
+          have held := holds_of_lacking? kinds owned
+          obtain ⟨declared, each⟩ := sound_of_meaningsWith
+            (fun there => (there.of_holds held).of_holds both.holds_second) given
+            (fun meaning member => (before.meanings meaning member).of_holds both.holds_first)
+            before.each
+          exact ⟨check_of_joined before.vocabulary passes joins, declared, each⟩
 
 /-- **What the units of a text declare together passes the check of a vocabulary**, though each unit
 is checked alone, and each operator stands for a function that is declared there, and for one alone

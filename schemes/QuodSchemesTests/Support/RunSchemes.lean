@@ -1,6 +1,6 @@
 module
 
-public meta import QuodSchemesTests.OpenedEntry.Catalogue
+public meta import QuodLibrary.Catalogue
 public meta import QuodSchemesTests.OpenedEntry.Programs
 public meta import QuodSchemesTests.OpenedEntry.Speakers
 public meta import QuodSchemesTests.RepeatedRound.Programs
@@ -117,7 +117,6 @@ end RepeatedRound
 namespace OpenedEntry
 
 open QuodSchemes.OpenedEntry QuodSchemesTests.OpenedEntry
-open QuodSchemesTests.OpenedEntry.Catalogue (catalogue)
 open QuodSchemesTests.OpenedEntry.Speakers (around speakerSwapped)
 
 /-- The vectors that are committed. Each run is at an input of its own, so each has positions of
@@ -127,9 +126,13 @@ The prover gives no proof of the last two, which have no entry zero. -/
 def vectors : List (List Nat) :=
   [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 130, 3, 4]]
 
+/-- The input of the run at a place of this list. Its first byte is one at which the second vector
+is opened at an entry zero, and at another entry at the other input of the run. -/
+def inputAt (place : Nat) : List UInt8 := [11, place.toUInt8]
+
 /-- The runs of the scheme's programs, at the deployment that its text chooses. -/
 def lines : Except String (List String) := do
-  let deployment ← closed catalogue.records 3 choices
+  let deployment ← closed QuodLibrary.records 3 choices
   let prover : Program := ⟨"opened-entry.prover", Programs.prover⟩
   let verifier : Program := ⟨"opened-entry.verifier", Programs.verifier⟩
   let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat)
@@ -138,19 +141,19 @@ def lines : Except String (List String) := do
       (.sequence (vector.map Val.nat).toArray) [.bool false] each
   let honest ← schemeLines "opened-entry" deployment prover verifier <|
     vectors.zipIdx.map fun (vector, place) =>
-      run prover s!"opened-entry.{place}" [7, place.toUInt8] vector (if place == 0 then 1 else 9)
+      run prover s!"opened-entry.{place}" (inputAt place) vector (if place == 0 then 1 else 9)
   let swapped : Program := ⟨"opened-entry.prover-swapped", around speakerSwapped⟩
   -- At the input and the vector of the second honest run. The verifier refuses this proof, where it
   -- accepts the honest one.
-  let changed ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0] 9
+  let changed ← run swapped "opened-entry.swapped" (inputAt 1) [5, 0, 0, 0] 9
   unless changed.ends.contains ("", false) do
     throw "no run shows a proof of the swapped speaking group that is refused"
   -- No program is run at these, but the declarations of the units are compared, among them those of
   -- the two commitments of the library that the scheme does not use.
-  let wider ← deployed catalogue.records 11
+  let wider ← deployed QuodLibrary.records 11 []
     [{ lineUse with arguments := [48] },
-      { treeUse with key := key% "codeword", arguments := [64] },
-      { treeUse with key := key% "mask", unit := QuodLibrary.Flat.record.name },
+      { treeUse.use with key := key% "codeword", arguments := [64] },
+      { treeUse.use with key := key% "mask", unit := QuodLibrary.Flat.record.name },
       ⟨key% "vector", QuodLibrary.Clear.record.name, [], []⟩]
   -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
   return honest ++ changed.verified ++ programLines swapped ++ changed.proved ++

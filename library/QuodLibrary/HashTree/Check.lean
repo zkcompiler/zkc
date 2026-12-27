@@ -1,5 +1,6 @@
 module
 
+public import QuodLibrary.Digest.Law
 public import QuodLibrary.HashTree.Spec
 public import QuodLibrary.Commitment.Law
 public import Demonstrandum.Semantics.Types.Size
@@ -40,6 +41,7 @@ SKELETON: real.
 namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
+open QuodLibrary.Digest (D digestType noStatics)
 
 /-! ## The theory's path as a climb from the leaf -/
 
@@ -275,20 +277,6 @@ theorem climbCode_run (environment : Environment I) (naturals : List Nat)
 
 end Steps
 
-/-- The ground type of a digest, at any static values. -/
-theorem digest_eval (width : Nat) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    (digest width).eval naturals families indices = digestType width := by
-  simp only [digestType, digest, Ty.eval, Size.eval_literal]
-  rw [Size.eval_literal, Size.eval_literal]
-
-/-- The family of a digest is its ground type wherever it is evaluated. -/
-theorem digest_family (width : Nat) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (indices : List Nat) :
-    Ty.family naturals families indices (digest width) = fun _ => digestType width :=
-  funext fun _ => digest_eval _ _ _ _
-
-
 end QuodLibrary.HashTree
 
 
@@ -298,6 +286,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (digestType digest_values)
 
 /-- The three sizes of a layout are in scope at the naturals: each names only naturals that are
 given and no index, so each is computed as an instruction. -/
@@ -358,26 +347,20 @@ theorem sum {kind : KindDecl} (shaped : shape? kind = some s) (ns : List Nat) :
 variable {v : Vocabulary} {I : Interpretation v} {use : Key} {profile width : Nat}
   {types : List TypeDecl} {kind : KindDecl}
 
-/-- The vocabulary of the tree's code: the unit's declarations, with the primitive types that the
-item names. -/
-abbrev space (use : Key) (width : Nat) (types : List TypeDecl) : Vocabulary :=
-  { QuodLibrary.HashTree.vocabulary use width with types }
-
 /-- Where the vocabulary of the tree's code holds, the unit is installed. -/
-theorem installed (holds : v.holds (space use width types) = true) : TreeInstallation I use width
-  := by
-  have whole : v.holds (QuodLibrary.HashTree.vocabulary use width) = true := by
-    simp only [Vocabulary.holds, QuodLibrary.HashTree.vocabulary, List.all_nil, Bool.and_true,
+theorem installed (holds : v.holds (space use width types) = true) :
+    TreeInstallation I use width := by
+  have whole : v.holds ⟨[], [], [leafHash use width, nodeHash use width], []⟩ = true := by
+    simp only [Vocabulary.holds, Digest.joined, vocabulary, List.all_nil, Bool.and_true,
       Bool.true_and, Bool.and_eq_true] at holds ⊢
     exact holds.2
   have value : (digestType width).hasValue = true :=
-    hasValue_of_El (carrier := I.carrier) _ (cast (QuodLibrary.HashTree.digest_values I.carrier
-      width
-      [] []) (fun _ => 0))
+    hasValue_of_El (carrier := I.carrier) _
+      (cast (digest_values I.carrier width [] []) (fun _ => 0))
   have leaf : v.operationInScope? (leafHash use width).key = some (leafHash use width) :=
-    Vocabulary.operationInScope?_of_check I.checked whole (by simp [vocabulary]) rfl
+    Vocabulary.operationInScope?_of_check I.checked whole (by simp) rfl
   have node : v.operationInScope? (nodeHash use width).key = some (nodeHash use width) :=
-    Vocabulary.operationInScope?_of_check I.checked whole (by simp [vocabulary]) rfl
+    Vocabulary.operationInScope?_of_check I.checked whole (by simp) rfl
   refine ⟨?_, ?_⟩
   · rw [admits, leaf, beq_self_eq_true]
     exact value
@@ -420,16 +403,10 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Packs digestType equal noStatics)
 
 variable {v : Vocabulary} {I : Interpretation v} {use : Key} {profile width : Nat}
   {types : List TypeDecl} {kind : KindDecl} {s : Layout} {ns : List Nat}
-
-/-- A digest of the interpretation's carrier, at the digest's ground type. -/
-abbrev D (I : Interpretation v) (width : Nat) := El I.carrier (digestType width)
-
-/-- Whether two digests are equal, by the interpretation's equality of values. -/
-def equal (I : Interpretation v) (a b : D I width) :=
-  @decide (a = b) (El.decEq I.carrier I.equal (digestType width) a b)
 
 /-- The theory's check of a path under the unit's operations: the root recomputed by the theory's
 path from the bytes of the answer in the format of the profile and the siblings turned round,
@@ -441,18 +418,18 @@ def checkPath (install : TreeInstallation I use width) (profile : Nat)
     simulateQ (treeAnswer I install.leafAdmitted install.nodeAdmitted)
       (pathRoot ⟨(writeValue I.formats profile item answer).toArray⟩ siblings.reverse index)
 
-/-- The run of the check's code, at sizes in scope, a root, an index below the length and below two
-to the depth, an answer and siblings, is the theory's check of the path at the siblings' list. -/
-theorem stepPath (install : TreeInstallation I use width)
+/-- The run of the check's code, at sizes in scope, a root as it is said, an index below the length
+and below two to the depth, an answer and siblings as they are said, is the theory's check of the
+path at the list of the siblings. -/
+theorem stepPath (install : TreeInstallation I use width) (packs : Packs I (names use) width)
     (scope : Scoped s ns) (item : Ty) (profile : Nat) (root : D I width)
     (index : Nat) (inside : index < s.length.eval ns [])
     (below : index < 2 ^ s.depth.eval ns []) (answer : El I.carrier (item.eval ns [] []))
-    (siblings : El I.carrier (.sequence (s.depth.eval ns []) (fun _ => digestType width))) :
-    (checkCode use profile width item s (encode I.carrier _ root) (.nat index)
-      (encode I.carrier _ answer)
-      (encode I.carrier (.sequence (s.depth.eval ns []) (fun _ => digestType width)) siblings)).run
+    (siblings : Fin (s.depth.eval ns []) → D I width) :
+    (checkCode use profile width item s (packs.written root) (.nat index)
+        (encode I.carrier _ answer) (packs.sequence (List.ofFn siblings))).run
         I (emptyEnv I) ns [] =
-      Val.bool <$> checkPath install profile root index answer (List.ofFn (itemAt siblings)) := by
+      Val.bool <$> checkPath install profile root index answer (List.ofFn siblings) := by
   obtain ⟨length, depth, pad⟩ := scope.sizes
   have leaf := I.apply_boundedLeft _ (s.pad.eval ns []) ⟨index, inside⟩
   have sides := I.apply_boundedBits _ ⟨index, below⟩
@@ -464,7 +441,7 @@ theorem stepPath (install : TreeInstallation I use width)
   simp only [Binders.Code.run_compute, Binders.Code.run_op, Binders.Expression.value,
     orEnd, List.mapM_cons, List.mapM_nil, List.map_nil, List.map_cons, length, depth, pad,
     sized_literal, except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, leaf, sides,
-    show (emptyEnv I).families = [] from rfl, format, QuodLibrary.HashTree.noStatics,
+    show (emptyEnv I).families = [] from rfl, format, noStatics,
     Binders.performAt_noStatics (emptyEnv I) ns _ _ _ _ (ofValues_leaf install _),
     bind_map_left]
   rw [pathRoot_reverse _ _ _ (by rw [List.length_ofFn]; exact below), simulateQ_bind]
@@ -472,73 +449,67 @@ theorem stepPath (install : TreeInstallation I use width)
   refine bind_congr fun (reply : D I width) => ?_
   refine (Binders.Code.run_loop (emptyEnv I) ns (encode I.carrier (digestType width))
     (fun _ : Unit => Val.tuple []) _ _ _ _ _ _ _ [] _ depth
-    (List.ofFn (itemAt siblings)) List.length_ofFn
+    (List.ofFn siblings) List.length_ofFn
     (fun i => if ok : i < s.depth.eval ns [] then
-      [encode I.carrier (digestType width) (itemAt siblings ⟨i, ok⟩), .bool (index.testBit i)]
-      else [])
+      [packs.written (siblings ⟨i, ok⟩), .bool (index.testBit i)] else [])
     (fun i ok => by
       simp only [ok, ↓reduceDIte]
-      exact itemsAt_two _ (fun _ => digestType width) (fun _ => .bool) siblings
-        (fun place => index.testBit place.val) ⟨i, ok⟩)
+      rw [← packs.sequence_ofFn]
+      exact itemsAt_two _ (fun _ => .primitive (names use).type) (fun _ => .bool)
+        (fun place => packs.say (siblings place)) (fun place => index.testBit place.val) ⟨i, ok⟩)
     (climbStep install.nodeAdmitted index)
     (fun i ok carried => by
       rw [List.length_ofFn] at ok
       simp only [ok, ↓reduceDIte, List.getElem_ofFn, Binders.Round.run_item,
-        Binders.Round.run_code]
+        Binders.Round.run_code, Binders.Code.run_compute, Binders.Expression.value, orEnd,
+        List.mapM_nil, List.map_nil, exceptBind_ok, except_pure_ok, pure_bind, packs.unpacked]
       exact climbCode_run install (emptyEnv I) ns _ i _ carried _) reply).trans ?_
   rw [← roundsOver_climb install]
   simp only [Binders.Code.run_ret, Binders.Code.run_compute, Binders.Expression.value,
-    Binders.projectAt, inScope, orEnd, List.mapM_nil, List.map_nil,
-    List.map_cons, exceptBind_ok, except_pure_ok, pure_bind, bind_pure,
-    List.getElem?_cons_zero, digest_family, I.apply_dataEq]
-  simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind, equal]
+    Binders.projectAt, inScope, orEnd, List.mapM_nil, List.map_nil, List.map_cons,
+    exceptBind_ok, except_pure_ok, pure_bind, bind_pure, List.getElem?_cons_zero,
+    packs.packed, packs.compared]
+  simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
 
 /-- The check's body, evaluated at the setup, the root, the index, the answer and the siblings, is
 the theory's check of the path, at a kind that the tree serves and an index below the length. -/
 theorem checkBody (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (install : TreeInstallation I use width) (profile : Nat) (root : D I width)
-    (index : Nat) (inside : index < s.length.eval ns [])
+    (install : TreeInstallation I use width) (packs : Packs I (names use) width) (profile : Nat)
+    (root : D I width) (index : Nat) (inside : index < s.length.eval ns [])
     (answer : El I.carrier (kind.answer.eval ns [] []))
-    (siblings : El I.carrier (.sequence (s.depth.eval ns []) (fun _ => digestType width))) :
-    let e := encode I.carrier (.sequence (s.depth.eval ns []) (fun _ => digestType width)) siblings
+    (siblings : Fin (s.depth.eval ns []) → D I width) :
     evalBody I (emptyEnv I) ns
       ((checkCode use profile width kind.answer s (V := Nat) 1 2 3 4).body 5) []
-      [e, encode I.carrier _ answer, .nat index, encode I.carrier _ root, .tuple []] =
-      Val.bool <$> checkPath install profile root index answer (List.ofFn (itemAt siblings)) := by
-  intro e
+      [packs.sequence (List.ofFn siblings), encode I.carrier _ answer, .nat index,
+        packs.written root, .tuple []] =
+      Val.bool <$> checkPath install profile root index answer (List.ofFn siblings) := by
   have below : index < 2 ^ s.depth.eval ns [] := by rw [← sum shaped ns]; omega
   refine (Binders.Code.adequate_body I (emptyEnv I) ns
-    (values := [e, encode I.carrier _ answer, .nat index, encode I.carrier _ root, .tuple []])
-    ?_ []).trans (stepPath install scope kind.answer profile root index inside below answer
+    (values := [packs.sequence (List.ofFn siblings), encode I.carrier _ answer, .nat index,
+      packs.written root, .tuple []])
+    ?_ []).trans (stepPath install packs scope kind.answer profile root index inside below answer
       siblings)
   repeat (first | intro _ | exact rfl | constructor)
 
 /-- **The meaning of the tree's check is the theory's check of the path**, at a kind that the tree
-serves, sizes in scope, an index below the length and siblings as many as the depth. -/
+serves, sizes in scope, an index below the length and siblings as many as the depth, the root and
+the siblings as they are said. -/
 theorem checkMeaning (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (holds : v.holds (space use width types) = true) (counted : ns.length = kind.statics.naturals)
+    (holds : v.holds (space use width types) = true) (packs : Packs I (names use) width)
+    (counted : ns.length = kind.statics.naturals)
     (profile : Nat) (root : D I width) (index : Nat) (inside : index < s.length.eval ns [])
     (answer : El I.carrier (kind.answer.eval ns [] [])) (siblings : List (D I width))
     (long : siblings.length = s.depth.eval ns []) :
     meaning I (code use profile width types kind s).check ns
-      [.tuple [], encode I.carrier _ root, .nat index, encode I.carrier _ answer,
-        .sequence (siblings.map (encode I.carrier _)).toArray] =
+      [.tuple [], packs.written root, .nat index, encode I.carrier _ answer,
+        packs.sequence siblings] =
       Val.bool <$> checkPath (installed holds) profile root index answer siblings := by
-  let vector : El I.carrier (.sequence (s.depth.eval ns []) (fun _ => digestType width)) :=
-    fun i => siblings[i.val]'(by rw [long]; exact i.isLt)
-  have asList : List.ofFn (itemAt vector) = siblings := by
-    apply List.ext_getElem <;> simp [itemAt, vector, long]
-  have asBytes : encode I.carrier (.sequence (s.depth.eval ns []) (fun _ => digestType width))
-      vector = .sequence (siblings.map (encode I.carrier _)).toArray := by
-    simp only [encode, ← List.toArray_ofFn]
-    congr 2
-    apply List.ext_getElem <;> simp [vector, long]
-  have run := checkBody scope shaped (installed holds) profile root index inside answer vector
-  dsimp only at run
-  rw [asBytes, asList] at run
+  obtain ⟨each, rfl⟩ : ∃ each : Fin (s.depth.eval ns []) → D I width, List.ofFn each = siblings :=
+    ⟨fun place => siblings[place.val]'(by rw [long]; exact place.isLt),
+      List.ext_getElem (by rw [List.length_ofFn, long]) fun _ _ _ => List.getElem_ofFn _⟩
   dsimp only [code]
   rw [interpret holds counted _ rfl]
-  exact run
+  exact checkBody scope shaped (installed holds) packs profile root index inside answer each
 
 end QuodLibrary.HashTree
 

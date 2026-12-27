@@ -460,13 +460,16 @@ impl<'w> Machine<'w> {
                 let scope = site.environment.scope(site.indices);
                 let family = |ty: &Ty| Family::Written(Rc::new(ty.clone()), scope.clone());
                 let families: Vec<_> = statics.families.iter().map(family).collect();
-                let function = core_functions::function(&key.0.0)
+                let of_core =
+                    core_functions::function(&key.0.0).map(|function| (function, &[][..]));
+                let (function, types) = of_core
                     .or_else(|| self.units.function(key))
                     .ok_or(End::Fault("a function that is not declared"))?;
                 function(Call {
                     naturals: &site.numbers().sizes(&statics.naturals)?,
                     families: &families,
                     arguments: all(values, arguments)?,
+                    types,
                     limit: self.limit(),
                 })?
             }

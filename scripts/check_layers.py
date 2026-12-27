@@ -7,6 +7,10 @@ proved:
 
 - the data of code (`Quod.Datum`) imports no bytes, no digest, no linking and no description;
 - the meaning of code imports no probability and none of the requirements;
+- the meaning of a text (`Demonstrandum.Text`), beside which the tests put the code that the reader
+  gives, imports the data, the meaning of code that is read and, of the reader, the parser with what
+  the parser imports: it is said apart from what the reader does with the tree. No library imports
+  it;
 - what a goal states imports the data, the descriptions that its verifier and prover are
   generated from, the meaning that is read and the games, and nothing of the theory, the laws
   or the bridges;
@@ -67,8 +71,9 @@ Additional rules for imports and coverage
   of that root, since it is run where one of them is damaged;
 - the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
   `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
-  text) imports what the texts do, what is published and the schemes with their proofs. It imports
-  the published theorems of every scheme, since it finds no other, and nothing imports it;
+  text) imports what the texts do, what is published and the schemes with their proofs, and reaches
+  nothing of the meaning of a text. It imports the published theorems of every scheme, since it
+  finds no other, and nothing imports it;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -121,6 +126,7 @@ PREFIXES = (
     ("Demonstrandum.Game", "games"),
     ("Demonstrandum.Semantics.Spec", "meaning, read"),
     ("Demonstrandum.Semantics", "meaning, laws"),
+    ("Demonstrandum.Text", "meaning of a text"),
     ("Demonstrandum.Statement.Rule", "inputs of a hash"),
     ("Demonstrandum.Statement.Published", "published"),
     ("Demonstrandum.Statement", "statements"),
@@ -161,6 +167,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "meaning, read": frozenset({"datum", "bytes", "substrate", "meaning, read"}),
     "meaning, laws": frozenset({
         "datum", "description", "bytes", "substrate", "meaning, read", "meaning, laws"}),
+    "meaning of a text": frozenset({"datum", "frontend", "meaning, read", "meaning of a text"}),
     "statements": frozenset({"datum", "description", "meaning, read", "statements"}) | BASE,
     "inputs of a hash": frozenset({
         "datum", "bytes", "codec", "meaning, read", "meaning, laws", "inputs of a hash"}),
@@ -182,7 +189,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
         "codec", "frontend", "printer", "command line", "metaprogram", "gate", "inputs of a hash",
-        "published", "publication", "sources", "tests of the compiler",
+        "published", "publication", "sources", "meaning of a text", "tests of the compiler",
         "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({
@@ -212,8 +219,9 @@ ALLOWED: dict[str, frozenset[str]] = {
         "tests of the units",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
-        "datum", "description", "frontend", "command line", "unit, data", "scheme, data",
-        "scheme, read", "tests of the compiler", "texts of the schemes"}),
+        "datum", "description", "frontend", "command line", "meaning, read", "meaning of a text",
+        "unit, data", "scheme, data", "scheme, read", "tests of the compiler",
+        "texts of the schemes"}),
 }
 
 # The command from a text to its theorems imports what a text of a scheme does, and the theorems.
@@ -230,9 +238,12 @@ WRAPPER = "unit, wrapper"
 # Of a layer, the modules that a module of the layer named beside it reaches, through any
 # number of imports: the games and the theory know a key and no code; the meaning that is read,
 # the wrapper of a unit and a challenge know one writer of bytes; the laws of the meaning and the
-# bridges know it with its laws; the tests of a unit know nothing of what is published; the tests of
-# a scheme that are of no text know nothing of what reads and prints one.
+# bridges know it with its laws; the meaning of a text knows the parser and nothing that comes after
+# it; the tests of a unit know nothing of what is published; the tests of a scheme that are of no
+# text know nothing of what reads and prints one.
 NATURAL = "Quod.Bytes.Natural"
+PARSER = frozenset(f"Quod.Frontend.{name}" for name in (
+    "Token", "Tree", "Tokens", "Refusal", "Text", "Parse"))
 ONLY: dict[tuple[str, str], frozenset[str]] = {
     (WRAPPER, "bytes"): frozenset({NATURAL}),
     ("games", "datum"): frozenset({"Quod.Datum.Key"}),
@@ -244,6 +255,9 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("challenge", "bytes"): frozenset({NATURAL}),
     ("meaning, laws", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
     ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
+    ("meaning of a text", "bytes"): frozenset({NATURAL}),
+    ("meaning of a text", "frontend"): PARSER,
+    (COMMAND, "meaning of a text"): frozenset(),
     ("tests of the units", "published"): frozenset(),
     ("tests of the units", "publication"): frozenset(),
     ("tests of the schemes", "frontend"): frozenset(),
@@ -270,6 +284,7 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
 # and the module hides no body (`check_shown`).
 PROOF_IMPORTS: dict[str, frozenset[str]] = {
     "Demonstrandum.Statement.Catalogue": frozenset({"Demonstrandum.Semantics.Function"}),
+    "QuodLibrary.Digest.Spec.Supplied": frozenset({"QuodLibrary.Digest.Format"}),
     "QuodSchemes.OpenedEntry.Spec": frozenset({"Demonstrandum.Semantics.Function"}),
 }
 
@@ -304,11 +319,12 @@ APPROVED = {
     }),
     "QuodSchemes.OpenedEntry.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
-        "QuodSchemes.OpenedEntry.Spec.Units",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
         "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",
-        "QuodLibrary.Commitment.Datum", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
+        "QuodLibrary.Commitment.Datum", "QuodLibrary.Digest.Datum", "QuodLibrary.Digest.Spec",
+        "QuodLibrary.Digest.Spec.Supplied", "QuodLibrary.HashTree.Datum",
+        "QuodLibrary.HashTree.Prover.Datum", "QuodLibrary.HashTree.Spec",
     }),
 }
 STATEMENTS = {STATEMENT: frozenset(), **APPROVED}
@@ -741,6 +757,22 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("the meaning imports the probability",
      {"Demonstrandum.Semantics.Exits": [("Demonstrandum.Probability", False)]},
      "which its layer does not"),
+    ("the meaning of a text imports what the reader does with the tree",
+     {"Demonstrandum.Text.Meaning": [("Quod.Frontend.Value", False)]},
+     "Demonstrandum.Text.Meaning (meaning of a text) reaches Quod.Frontend.Value"),
+    ("the meaning of a text reaches the reader through the parser",
+     {"Demonstrandum.Text.Meaning": [("Quod.Frontend.Parse", False)],
+      "Quod.Frontend.Parse": [("Quod.Frontend.Unit", False)]},
+     "Demonstrandum.Text.Meaning (meaning of a text) reaches Quod.Frontend.Unit"),
+    ("the meaning of a text imports a law of the meaning of code",
+     {"Demonstrandum.Text.Meaning": [("Demonstrandum.Semantics.Format", False)]},
+     "which its layer does not"),
+    ("a statement imports the meaning of a text",
+     {"Demonstrandum.Statement.GoalStatement": [("Demonstrandum.Text.Meaning", False)]},
+     "which its layer does not"),
+    ("a scheme imports the meaning of a text",
+     {"QuodSchemes.Example.Sound": [("Demonstrandum.Text.Meaning", False)]},
+     "which its layer does not"),
     ("a statement imports the theory",
      {"Demonstrandum.Statement.Model": [("Demonstrandum.Theory.Route", False)]},
      "which its layer does not"),
@@ -923,6 +955,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a test of a scheme imports the command from a text to its theorems",
      {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Path", False)]},
      "which its layer does not"),
+    ("the command from a text to its theorems imports the meaning of a text",
+     {THEOREMS: [("Demonstrandum.Text.Meaning", False)]},
+     "of the layer 'meaning of a text' it reaches nothing"),
     ("the text of a scheme imports the command from a text to its theorems",
      {"QuodSchemesTests.Example.Text": [("QuodSchemesTests.Example.Path", False)]},
      "which its layer does not"),
@@ -955,6 +990,11 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Derive.Load": [("Quod.Codec.Key", False)],
     "Demonstrandum.Semantics.Spec.Format": [
         ("Quod.Bytes.Natural", False), ("Quod.Datum.Ground", False), ("Lean", False)],
+    "Demonstrandum.Text.Meaning": [
+        ("Quod.Frontend.Parse", False), ("Quod.Datum.Unit", False),
+        ("Demonstrandum.Semantics.Spec.Format", False)],
+    "DemonstrandumTests.Text.Meaning": [
+        ("Demonstrandum.Text.Meaning", False), ("QuodTests.Support.SourceText", False)],
     "Demonstrandum.Statement.Catalogue": [
         ("Demonstrandum.Statement.Assembly", False), ("Demonstrandum.Semantics.Function", False)],
     "Demonstrandum.Statement.Published": [
@@ -997,6 +1037,9 @@ ACCEPTED: dict[str, list[Import]] = {
     "QuodSchemesTests.Example.Text": [
         ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False),
         ("QuodSchemes.Example.Spec", False), ("QuodTests.Support.SourceText", False)],
+    "QuodSchemesTests.Example.Text.Meaning": [
+        ("Demonstrandum.Text.Meaning", False), ("Demonstrandum.Semantics.Spec.Format", False),
+        ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False)],
     "QuodSchemesTests.Example.Text.Printed": [
         ("QuodSchemesTests.Example.Text", False), ("QuodTests.Support.PrintedText", False)],
     THEOREMS: [

@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.HashTree.Check
+public import QuodLibrary.HashTree.Prover.Datum
 public import Demonstrandum.Semantics.Types.Instantiate
 
 /-!
@@ -326,6 +327,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D digestType digest_family noStatics)
 open Quod.Datum.Binders
 
 variable {v : Vocabulary} {I : Interpretation v} {ns : List Nat} {use : Key} {width : Nat} {s :

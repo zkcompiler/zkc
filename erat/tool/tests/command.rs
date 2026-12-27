@@ -49,7 +49,10 @@ not asked here of an instance, which may accept anything where one of these does
   the purpose, the format and the checks of the commitments that the deployment names;
 - that Lean's library has the units, each for its part, at its arguments and with its meaning, and
   that they declare what the release says;
-- that what the units declare is one vocabulary, and that Lean's library gives it a model;
+- that what the units declare is one vocabulary with the kinds of messages, where each kind gives
+  the function that reads it the static arguments that it takes and has the types that it has there,
+  all of them declared and well formed over its own numbers and types, an answer that has a value,
+  and no handle, and that Lean's library gives it a model;
 - that each run of the verifier ends with an acceptance or a rejection.";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
@@ -571,24 +574,32 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
     said
 }
 
-/// Each commitment is told under the key of the kind that it serves, after the transport and before
-/// the units, with the version of its unit, whichever that is.
+/// Each commitment is told under the key of the kind that it serves, after the transport, with the
+/// version of its unit, whichever that is. One that nothing here computes may have any.
 #[test]
 fn a_commitment_is_shown_under_the_key_of_its_kind() {
-    let mut cases = deployments().into_iter();
-    let tree = cases.find(|case| case.name == "tree");
-    let tree = tree.expect("a deployment with a commitment").bytes;
-    let said = shown(&files("commitments"), Ty::Bool, |record| {
-        record.deployment = decode(&tree).expect("a deployment");
-        record.deployment.choices.commitments[0].unit.version = 2_u8.into();
-    });
-    let uses: Vec<_> = said.lines().skip(4).take(3).collect();
-    let lines = [
-        r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#,
-        r#"commitment "entries": "tree" 2 at (32) with ("sha2-256.mgf1")"#,
-        r#"unit "entry_kind": "entries" 1 at () with ()"#,
+    let uses = |name: &str, version: u8| {
+        let mut cases = deployments().into_iter();
+        let case = cases.find(|case| case.name == name).expect("a deployment");
+        let said = shown(&files("commitments"), Ty::Bool, |record| {
+            record.deployment = decode(&case.bytes).expect("a deployment");
+            let last = record.deployment.choices.commitments.last_mut();
+            last.expect("a commitment").unit.version = version.into();
+        });
+        let told = said.lines().skip(4);
+        told.take_while(|line| !line.starts_with("coins "))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let line = r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#;
+    let two = [
+        line,
+        r#"commitment "entries": "flat" 1 at (32) with ("sha2-256.mgf1"), its kind not told"#,
+        r#"commitment "entries_second": "tree" 1 at (32) with ("sha2-256.mgf1"), its kind not told"#,
     ];
-    assert_eq!(uses, lines);
+    assert_eq!(uses("two-kinds", 1), two);
+    let clear = r#"commitment "entries": "clear" 2 at () with (), its kind not told"#;
+    assert_eq!(uses("clear", 2), [line, clear]);
 }
 
 /// The type of a claim in the text of an instance.

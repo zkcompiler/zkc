@@ -27,8 +27,8 @@ namespace QuodLibraryTests.Transport.Opening.Refused
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp QuodLibrary
   QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.Commitment.Datum (exampleUses lineVocabulary)
-open QuodLibraryTests.VectorStage (vectorOf jointAt hearerAt decisionAt speakerAt library runFixed
-  vectorHandle vectorAt transcriptAt)
+open QuodLibraryTests.VectorStage (vectorOf vectorUse jointAt hearerAt decisionAt speakerAt library
+  runFixed vectorHandle vectorAt transcriptAt)
 
 
 /-- The interpretation of the library of the stage. -/
@@ -61,6 +61,10 @@ theorem only_served {label : OracleLabel} (uses : List Use)
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := serves
   rfl
 
+/-- The digest of one byte zero, as a value of code. -/
+def zeroDigest : Val J.carrier :=
+  .primitive (HashTree.names vectorUse).type (show Digest 1 from fun _ => 0)
+
 /-- **There is a prover of the interface at the stage's own types**, whose commit is total. Over
 all the payloads of the kind, in place of those that are committed, there is none (`no_prover`),
 and then every law that quantifies over a prover is empty. -/
@@ -69,11 +73,10 @@ def someProver : Opening.Prover []ₒ (ComOf J (groundsOf Run.uses)) (SentOf J (
   Kept _ := Unit
   commit label payload := pure (by
     obtain rfl := only_served Run.uses (by decide +kernel) payload.property
-    exact ((decode J.carrier _ (.sequence #[.nat 0])).get (by decide +kernel)), ())
+    exact (decode J.carrier _ zeroDigest).get (by decide +kernel), ())
   present label payload _ _ := pure (by
     obtain rfl := only_served Run.uses (by decide +kernel) payload.property
-    exact (decode J.carrier _ (.sequence #[.sequence #[.nat 0], .sequence #[.nat 0]])).get
-      (by decide +kernel))
+    exact (decode J.carrier _ (.sequence #[zeroDigest, zeroDigest])).get (by decide +kernel))
 
 /-- **There is no prover over all the payloads of the kind**: at a label of the kind with one
 natural, which no use serves, a commitment has the empty type. -/
@@ -89,7 +92,7 @@ theorem no_prover {ι : Type} {prim : OracleSpec.{0, 0} ι} (answers : QueryImpl
   exact nomatch com
 
 /-- The two programs of the payload in the clear, at the stage. -/
-def clearPrograms : Programs J (groundsOf Run.clear) where
+def clearPrograms : Programs J (groundsOf Run.clear) (keptOf Run.clear Run.clearRuns) where
   commit label payload := pure (by
     obtain rfl := only_served Run.clear (by decide +kernel) payload.property
     exact (payload.val, ()))
@@ -99,7 +102,8 @@ def clearPrograms : Programs J (groundsOf Run.clear) where
 
 /-- **What a commitment owes on the prover's side is met by one**: the payload in the clear. -/
 theorem clear_shares : ∀ entry ∈ withSetups J (uses := Run.clear) ((), ()),
-    CommitShare J (groundsOf Run.clear) clearPrograms entry.1 entry.2 := by
+    CommitShare J (groundsOf Run.clear) clearPrograms ⟨entry.1, Run.clearRuns entry.1⟩
+      entry.2 := by
   intro entry member
   obtain rfl := List.mem_singleton.mp member
   constructor
@@ -113,13 +117,16 @@ theorem clear_shares : ∀ entry ∈ withSetups J (uses := Run.clear) ((), ()),
 /-! ## A signature shows what its package holds -/
 
 -- A signature shows what its package holds, for the rule sees no more than the signature.
-example : (checkingPackage lineVocabulary exampleUses).signature.holds =
+example : (checkingPackage lineVocabulary (checkedUses exampleUses)).signature.holds =
     exampleUses.map (·.kind.key) := by decide +kernel
 
 /-! ## A use's kind is the kind declared at its key -/
 
 /-- A use of a kind that the vocabulary declares with one natural more. -/
 def undeclaredUse : Use := ⟨vectorOf 3, Clear.code [] [] (vectorOf 3)⟩
+
+/-- What a prover runs of it. -/
+def undeclaredRuns (_ : Use) : CommittingCode := Clear.committing [] [] (vectorOf 3)
 
 /-- A vocabulary that declares the kind of `undeclaredUse` with one natural. -/
 def declaring : Vocabulary := ⟨[], [], [], [{ vectorOf 3 with statics := ⟨1, []⟩ }]⟩
@@ -136,8 +143,8 @@ example : ¬ ∀ use ∈ [undeclaredUse], declaring.kind? use.kind.key = some us
 example : (jointAt 3).holds declaring = false := by decide +kernel
 example : (checkingInHand declaring [undeclaredUse]).checked (jointAt 3) false = false := by
   decide +kernel
-example : (committingInHand declaring [undeclaredUse]).checked (jointAt 3) false = false := by
-  decide +kernel
+example : (committingInHand declaring (committingUses undeclaredRuns [undeclaredUse])).checked
+    (jointAt 3) false = false := by decide +kernel
 
 -- Each of the two laws of the packages takes the premise that the code of a use serves its kind,
 -- under this name.

@@ -3,9 +3,7 @@
 use erat_cases::file;
 use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, key, told};
 use erat_code::{Canonical, Resolved, decode};
-use erat_run::{
-    End, LIBRARY, Limit, Operation, Part, Program, Refused, Run, Unit, Units, Value, World,
-};
+use erat_run::{End, LIBRARY, Limit, Operation, Part, Program, Refused, Run, Unit, Value, World};
 use num_bigint::BigUint;
 use std::collections::BTreeSet;
 
@@ -32,10 +30,8 @@ impl World for Told<'_> {
 /// Do something with each program of a file of cases and each of its runs.
 fn each_run(file: &str, mut each: impl FnMut(&Program<'_>, &RunCase)) {
     for deployment in deployments(file) {
-        let uses = deployment.uses.iter().map(UseLine::supplied);
-        let units = uses
-            .collect::<Result<_, _>>()
-            .and_then(Units::new)
+        let units = deployment
+            .units()
             .unwrap_or_else(|why| panic!("{}: refused: {why}", deployment.name));
         for program in &deployment.programs {
             let code: Resolved = decode(&program.bytes).expect("a program of the cases");
@@ -79,6 +75,13 @@ fn programs_over_a_field_run_as_in_lean() {
 #[test]
 fn programs_over_a_group_run_as_in_lean() {
     agrees("groups.txt");
+}
+
+/// The digests of a tree and of a flat hash, their two functions and their format at strings that are
+/// none.
+#[test]
+fn programs_over_digests_run_as_in_lean() {
+    agrees("digests.txt");
 }
 
 /// A limit refuses a run and changes nothing else: what cannot be made or known within it is taken

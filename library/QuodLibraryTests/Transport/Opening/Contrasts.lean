@@ -6,10 +6,11 @@ public import QuodLibraryTests.HashTree.Datum
 public import DemonstrandumTests.Support.KernelRfl
 
 /-! Controls of the stage: each states that a premise fails where one part is changed. Formats that
-write every value as one byte are not canonical (`loose`, `aliases`); at grounds whose evidence is a
-primitive, the chunk reader does not read back every occurrence written (`foreignValue`,
-`no_roundtrip`); the line cannot say a handle (`no_handle_chunk`); and the formats of the tree and
-of the payload in the clear read nothing at two given byte strings (`cannot_read_leftovers`).
+write every value as one byte are not canonical (`loose`, `aliases`); where the formats of primitive
+types read nothing, the chunk reader does not read back every occurrence of the tree, whose digests
+are of such a type (`no_roundtrip`); the line cannot say a handle (`no_handle_chunk`); and the
+formats of the tree and of the payload in the clear read nothing at two given byte strings
+(`cannot_read_leftovers`).
 `names` has no kinds by place at the function of no kind (`missing_kind`), and at the claim
 `tagUnit` it hears more than no value (`one_handle`); the hearer does not perform only the kind's
 query, nor the speaker only the send and `getCoin` (`only_queries`, `only_sends`); and no operation
@@ -23,7 +24,7 @@ At the payload in the clear, the answer 4 at the position 0 is not valid (`wrong
 so the provider's check with it does not pass (`multiple`), and the check does not separate at the
 validity that holds of every item (`all_answers`). The test that accepts every item does not test
 validity and is not the check of the use (`yes`, `different_test`, `different_check`); the programs
-that commit the vector of zeros do not commit as the prover and are not the commitment code of the
+that commit the vector of zeros do not commit as the prover and are not what a prover runs of the
 use (`discard`, `sent`, `different_commit`, `different_code`); and at the tree's tariff the
 interaction at names is bounded neither at the count 1 and the work 6 nor at the count 2 and the
 work 5 (`count_short`, `work_short`). -/
@@ -36,7 +37,7 @@ namespace QuodLibraryTests.Commitment.Premises.Controls
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
+open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse unread)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open QuodLibraryTests.FixedRun (digestOf)
@@ -55,17 +56,14 @@ theorem aliases : ¬ loose.canonical 0 := by
   have diff : (⟨#[1]⟩ : ByteArray) ≠ loose.write 0 Tag () ++ ⟨#[]⟩ := by decide +kernel
   exact diff same
 
-/-- The grounds of the payload in the clear with the evidence a primitive of `Tag` at every
-label. -/
-def foreignValue : Grounds := { Clear.g with evidence := fun _ => .primitive Tag }
-
-/-- At `foreignValue`, the chunk reader at the profile 0 does not read back every occurrence written
-at the profile 0. -/
+/-- At the library whose formats of primitive types read nothing, the chunk reader at the profile 0
+does not read back every occurrence of the tree written at the profile 0. -/
 theorem no_roundtrip :
-    ¬ ∀ l (v : El J.carrier (foreignValue.occurrence (v := jointAt 3) l)),
-      chunkReader J 0 _ (writeValue J.formats 0 _ v) = some v := by
+    ¬ ∀ l (v : El unread.interpretation.carrier (Tree.g.occurrence (v := jointAt 3) l)),
+      chunkReader unread.interpretation 0 _ (writeValue unread.interpretation.formats 0 _ v) =
+        some v := by
   intro exact
-  have wrong := exact served ((4 : Nat), Classical.choice (J.inhabited Tag), ())
+  have wrong := exact served ((4 : Nat), fun _ => digestOf 0, ())
   cases wrong
 
 /-- A handle of `Tag` is not sayable. -/
@@ -202,7 +200,7 @@ theorem all_answers : ¬Opening.Separate Clear.provider Clear.answers (fun _ => 
 
 /-- The programs that commit the vector of zeros, and present as the programs of the payload in the
 clear. -/
-def discard : Programs J Clear.g where
+def discard : Programs J Clear.g Clear.keeps where
   commit l y := pure (by obtain rfl := sent_label y; exact ((fun _ : Fin 3 => (0 : Nat)), ()))
   present := clearPrograms.present
 
@@ -217,9 +215,9 @@ theorem different_commit :
   have eq := congrArg (fun v => v.map fun x => (show Vector from x.1) 0) bad
   cases eq
 
-/-- `discard` is not the commitment code of the use `clear` at its setup. -/
+/-- `discard` is not what a prover runs of the use `clear` at its setup. -/
 theorem different_code : ¬ ∀ entry ∈ withSetups J (uses := Run.clear) Clear.setups,
-    CommitShare J Clear.g discard entry.1 entry.2 := by
+    CommitShare J Clear.g discard ⟨entry.1, Run.clearRuns entry.1⟩ entry.2 := by
   intro ok
   have bad := (ok _ (List.mem_singleton_self _)).commit served sent rfl
   rw [(Clear.commitShares _ (List.mem_singleton_self _)).commit served sent rfl] at bad

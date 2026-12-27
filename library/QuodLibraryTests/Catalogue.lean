@@ -49,13 +49,13 @@ example : ¬ flat.Lawful Flat.record { use with arguments := [16] } 1 := fun law
 
 /-! ## Its services -/
 
-theorem together : PlacedUnit.Together [flat] := .of_found (by decide +kernel)
+theorem together : PlacedUnit.Together [] [flat] := .of_found (by decide +kernel)
 
 /-- The interpretation of the library of the unit alone, where its hash is found. -/
-abbrev I : Interpretation (PlacedUnit.vocabulary [flat]) :=
+abbrev I : Interpretation (PlacedUnit.vocabulary [] [flat]) :=
   (PlacedUnit.library together).interpretation
 
-theorem found : (PlacedUnit.vocabulary [flat]).operationInScope?
+theorem found : (PlacedUnit.vocabulary [] [flat]).operationInScope?
     (Flat.payloadHash use.key 32).key = some (Flat.payloadHash use.key 32) := by decide +kernel
 
 /-- The hash, its queries counted under another class of the use. -/
@@ -85,7 +85,7 @@ example : ¬ unserved.Lawful { Flat.record with classes := [] } use 1 := fun law
 noncomputable def constant {v : Vocabulary} (I : Interpretation v)
     (found : v.operationInScope? (Flat.payloadHash use.key 32).key =
       some (Flat.payloadHash use.key 32)) : Ideal.Recipe I :=
-  .oracle (X := List UInt8) (Y := HashTree.Digest 32) use.key (use.key.counted Flat.hashClass)
+  .oracle (X := List UInt8) (Y := Digest 32) use.key (use.key.counted Flat.hashClass)
     [Flat.payloadPort flat.declarations.name use.key 32]
     ⟨fun asked => ⟨[], ((Flat.port I found).project asked).property⟩⟩
 

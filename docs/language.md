@@ -23,8 +23,9 @@ The code of each definition and relation and the description of each protocol th
 passed the datum's checks, and where the text gives the code of all that one calls, the whole has passed the check
 of code in hand (`checked_of_elaborateWith`). A scheme holds the description and the code of the protocol and the
 relation that it names. Its deployment has a use for each line that the text gives it and no other, with each number
-and each name of an implementation under the name of its setting (`said_of_elaborateWith`). That the code, the
-description and a bound say what the text says is compared in tests and not proved.
+and each name of an implementation under the name of its setting (`said_of_elaborateWith`). That the code of the
+definitions and the relations means what the text says is [a theorem of each text](#what-a-text-says) of the repository,
+and not of every text. That a description and a bound say what the text says is compared in tests and not proved.
 
 Five schemes of the repository are written as texts, and each text is the source of its scheme: the
 [module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of the scheme speaks of that
@@ -56,10 +57,7 @@ those of a digest of the tree, which `Spec` writes of these deployments, are the
 that `Spec` writes of the opened entry is that of its text. The number of coins of a block is in `Spec` alone: one for
 the repeated round and for the equal ratio over the line, and three for the opened entry.
 
-The library has no record of the unit that declares the kind of oracle message of the opened entry. The scheme says
-[this record](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`kindRecord`). The texts are read beside it, and the
-catalogue of the tests, at which the deployment is closed, takes it too. What a text cannot say is
-[listed last](#what-has-no-form-in-a-text).
+What a text cannot say is [listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -157,7 +155,8 @@ does ([Schemes](#schemes)), and the reader does not compare its numbers with tho
 
 A second line with `use` for one unit is refused. So is a unit that is not given, or is given at other versions alone,
 and a name and version under which two units are given. A unit by itself declares whatever its declarations name, also
-what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. Two units are refused that
+what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. A unit that owns a kind of
+oracle message is refused: no deployment takes one, and a text declares its kinds itself. Two units are refused that
 declare one type, one function, one operation or one kind in two ways. One name may stand for one of each, and the
 place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and refuses
 a line with `use`.
@@ -235,9 +234,9 @@ A type of [another class](#sizes-and-types) than the reader takes is refused whe
 
 The lines stand after those with `use` and before every other declaration, so all declarations of a text have one
 vocabulary. A line does not have the types that the text names, and writes them out. A kind has its name like any other
-declaration ([Names](#names)), and no `pub`. A text that uses a unit with a kind has this kind, and declares no other
-one of the name. Nor does it declare a kind `entries` where a unit in use has an operation `entries::query`: `ask` could
-not say which is meant.
+declaration ([Names](#names)), and no `pub`. A text that uses a unit which names a kind has this kind, and declares no
+other one of the name. Nor does it declare a kind `entries` where a unit in use has an operation `entries::query`: `ask`
+could not say which is meant.
 
 A kind has no meaning of its own: what an answer is, its reader says. This is why a text can declare one, and no
 primitive type, primitive function or operation, whose meanings are given in Lean. The kinds of an accepted text are
@@ -428,13 +427,12 @@ a line has one, and the other carriers have none. A commitment is used under the
 it serves: `entries = tree 1 ( … )` says that the messages of the kind `entries` are sent as roots of this tree, and
 `entries::queries` is the class of the queries of its hash. The [description](#what-a-description-holds) of the scheme's
 protocol declares this kind, as it does where the protocol, or one that it calls, sends a message of the kind or takes
-one. Otherwise the commitment is refused, also where the text declares the kind. A text may leave out a commitment.
-Closing goes by the kinds that the units of the deployment declare: it asks for a commitment to each of them, and
-refuses any other. So a commitment to a kind of the text needs a unit there that declares the kind too. This unit is
-used under another key, since no two uses have one. The order of the lines makes no difference. A unit that a
-deployment uses need not stand in a line with `use`, which gives a text the names of a unit. Where it does, the
-deployment has it at the version of that line, or it is refused. The key of a use is a name of the deployment alone,
-and may be the name of something else that the text declares.
+one. Otherwise the commitment is refused, also where the text declares the kind. The deployment holds the kind whole, as
+the description has it, so what a kind is stands in the digest of an instance. A text may leave out the commitment to a
+kind. The deployment then has no such kind, and the scheme has no instance there. Two uses have two keys, and the order
+of the lines makes no difference. A unit that a deployment uses need not stand in a line with `use`, which gives a text
+the names of a unit. Where it does, the deployment has it at the version of that line, or it is refused. The key of a
+use is a name of the deployment alone, and may be the name of something else that the text declares.
 
 The reader asks nothing of the units of a deployment together. Closing asks whether they stand together
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)). Two uses of one unit, at one version or at two, are refused
@@ -503,11 +501,9 @@ in `1 / 0`, the bound has no value, and no model covers the goal
 ## What a description holds
 
 A description declares what it mentions, as the code of a definition does. So a scheme declares the kinds of oracle
-message of its own protocol. Those of another protocol of the text ask nothing of its deployment. With a unit that
-declares a kind which this protocol does not, the deployment does not close: closing asks for a commitment to each kind
-that its units declare, and one to such a kind is refused in the text. A description has a slot for each definition
-that it calls and for each that is made of a check, a choice or a collected name, in the order in which the first calls
-of them are computed.
+message of its own protocol, and those of another protocol of the text ask nothing of its deployment. A description has
+a slot for each definition that it calls and for each that is made of a check, a choice or a collected name, in the
+order in which the first calls of them are computed.
 Statements are computed in the order of the text. The arguments of a call and the results are computed left to right,
 whoever holds them, and what an operation or a call is given before it. The definition that collects a name stands
 after what the body of its loop calls. The protocols called are numbered in the same way. The names of what fills the
@@ -556,11 +552,14 @@ ratio over the line takes them from there in its module
 [opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean)) reads the file, and the kernel finds that under
 each of its names the text gives the values that the module declares there. The test also asks that the module is, word
 for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or a
-value under another name, the test fails. That the data says what the text means rests on the frontend.
+value under another name, the test fails. That the data says what the text means is another question. Of the code of the
+definitions and the relations [it is proved](#what-a-text-says), and of the protocols and the schemes it rests on the
+frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
 changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the
-SHA-256 of each text with the one in the module beside it, and refuses a text that no test compares. The other is of a
+SHA-256 of each text with the one in the module beside it, and refuses a text that no test compares, or of whose code
+no test says that it means what the text says. The other is of a
 comment or of a private declaration that is written into the module by hand. It changes no value. The test refuses it
 in a tree where the test was not built, and `just data` writes the module without it: where every module is the one of
 its text, `just data` leaves each file as it is.
@@ -573,6 +572,81 @@ that of the equal ratio over the line, nor the test of the instance of the opene
 can also give other programs, as the exchange of two lines does that do not read each other, or another purpose where
 the scheme has its purpose from the text. The test that pins the digests of the scheme's programs refuses that
 (`QuodSchemesTests.<scheme>.Digest`).
+
+## What a text says
+
+The data is what the frontend makes of a text. What the text means is said apart from it, in
+[`Demonstrandum.Text.Meaning`](../demonstrandum/Demonstrandum/Text/Meaning.lean), by recursion on the tree of the text.
+There a size is a natural, a type is a type of values, and a definition is a function that asks its questions in the
+order in which they stand. An operator of a unit is the function that the record of the unit gives it at the types of
+its operands, and `==` compares data. Of the frontend the module has the parser and nothing that comes after it, and
+`just check` keeps it so.
+
+**The code means what the text says.** Each text of the repository has a theorem of this, `code_as_said`: the texts
+[`linear` and `row`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean), the
+[repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text/Meaning.lean), the
+[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text/Meaning.lean), the
+[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text/Meaning.lean), the
+[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean) and the
+[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean). For the equal ratio over the line it is
+
+```lean
+theorem code_as_said : Says equal_ratio_line.vocabulary textRecords
+    (file_characters% "../../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod") [
+      ⟨key% "check", check.linked, []⟩,
+      ⟨key% "SameRatio", SameRatio.linked, []⟩] := by
+  text_says
+```
+
+It speaks of the characters of the file, of the vocabulary and the code in the module of its data, and of the records of
+the units. A line has the name of a definition or of a relation, its code, and numbers for its static naturals. The
+theorem says:
+
+- The parser makes a tree of the characters. Each definition with a body in the text has a line, and so has each
+  relation.
+- In each line the code passes its check in the vocabulary, and the types of the parameters and of the value are those
+  that the head has in the text. Each parameter has a type with a value, so there is something to compare.
+- In each line, at all arguments of these types, the text and the code ask the same questions in the same order. After
+  the same answers they give the same value or end alike. This holds at every interpretation of the vocabulary: for any
+  values of each primitive type, one at least, and for any functions that fit the declarations of the units. Code that
+  passes its check ends with no fault there, so what the text says ends with none, and no line holds because both fail.
+
+The kernel computes the two sides at arguments, answers and functions that are variables. So the theorem fails where the
+frontend makes a mistake between the tree and the code of one of these lines, as where it reads `and` for `or`,
+exchanges two operands, or has a question asked at another place. A text of the tests has
+[each form](../demonstrandum/DemonstrandumTests/Text/Forms.lean) that a relation or a definition with a body can have,
+and has the theorem too. Other tests
+[change a passage](../demonstrandum/DemonstrandumTests/Text/Changes.lean) of it, and at each change the line of the
+definition is proved not to hold.
+
+The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses another statement, one with
+a premise, and a line with other code than the data has at its name. `just check` asks for a theorem of each text in
+this one form. Before the colon stand its name and, if it has some, variables that are naturals. The statement is `Says`
+of the vocabulary in the data, of records, of the characters of the file and of lines, with nothing after them. And the
+proof is this tactic alone.
+
+**The numbers in a line are the choice of who writes the theorem.** The kernel computes the size of a type from numbers
+alone. So where a size in a type of the code speaks of a static natural, a line has a number for it, and says nothing of
+another number: where a loop has no round there, nothing of its body. The check of `row` has a line at the size at which
+its protocol calls it. The repeated round has lines at twenty top values of a challenge. These are all the values at
+which the goals of the scheme are proved (`mem_tops`), so its theorem is of each of them; and the number of rounds
+stands in no size, and is any natural. But nothing asks of another text that its numbers are those of its goals.
+
+**What the theorem does not say.** Of some of these limits the tests have
+[a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).
+
+- How the characters become a tree is the parser's: that the tree has every token in order is proved of each accepted
+  text (`tokens_of_parse`), and how an expression is cut into operands is compared in tests.
+- The theorem takes the vocabulary as the data has it, with the kinds of oracle message that the text declares. And it
+  takes for an operator the function that the record of a unit gives: that the one of `+` is a sum is a law of the unit.
+- It does not say that the frontend accepts the text. What a definition lists after `asks` is not compared, and neither
+  are the words `pub`, `mut` and `carry`: no value and no question depends on them.
+- It says nothing of what the players of a protocol do. A check that a protocol writes in its place has no line, and
+  where a protocol calls a definition its arguments are not compared. Nor does it speak of a scheme.
+- A definition that is `= given` has no line. A text in which another definition calls it has no theorem of this form,
+  since the data has no whole code of the caller. Nor does the statement hold with other code where a run comes to the
+  call: what the text says fails there, and code that passes its check does not.
+- It is of one text. What the frontend makes of another text rests on the frontend until that text has its own.
 
 ## A value beside a text
 

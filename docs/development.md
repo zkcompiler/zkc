@@ -71,6 +71,7 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
+| `Text` | [what a text says](language.md#what-a-text-says): its definitions and relations as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model and its verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
@@ -86,9 +87,12 @@ statement reads may import a law for a proof alone, privately, where the script 
 canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
 not. `Publication` is a layer above the two: it imports the bridges and what is published, and
 neither imports it. The tests of a unit reach neither of the two, not through other tests either.
-The command from a text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
+`Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
+library imports it. The tests put the code that the frontend gives beside it. The command from a
+text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
 too. It imports the frontend, which of the tests of the schemes the texts alone import besides it,
-and the published theorems of every scheme, which no text imports. Nothing imports it.
+and the published theorems of every scheme, which no text imports. It reaches nothing of `Text`, and
+nothing imports it.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -166,6 +170,7 @@ codec, the laws, the theory or the bridges.
 | `PrimeGroup` | the unit of a group of residues with its scalars, in the catalogue at a modulus, an order and the bytes of an element and of a scalar: the residues whose power by the order is one, the group that they are over the integers modulo the order, and their format and its two laws |
 | `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, what the line makes of the program that speaks (`Proving`), and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
+| `Digest` | the type of a digest that a hash of the library says: its declarations under the key of a use, its values and its format, which are the bytes of the digest, and the laws of the two functions between a digest that is said and the bytes that a hash replies |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
 | `Flat` | a hash of the whole payload as a commitment: its code, its unit at a use with the hash as a random function, what its three programs give under fixed functions, and, at the labels that a use serves, the side of the theory's flat hash with its test, its bound and its honest prover |
 | `Clear` | the payload in the clear as a commitment |
@@ -174,18 +179,19 @@ The record of a unit is in the folder's `Datum`: what a text names and a deploym
 of the folder is that record with its meaning, and with a proof of what is asked of what the unit
 supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
 records of the library and `Catalogue` (a module) the units with their meanings, and the records of
-the second list are the first list by definition. `Provers` (a module) lists, for each transport of
-the catalogue, what makes its provers. This is in no digest of a unit or of an instance: a prover
-that is made in another way has another digest itself, and a statement of completeness names it.
+the second list are the first list by definition. `Provers` (a module) lists what a prover runs of
+the units: what makes the provers of a transport, and the programs that commit and present of a
+commitment. This is in no digest of a unit or of an instance: a prover that is made in another way
+has another digest itself, and a statement of completeness names it.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
-a list of their own, each used under the key of the kind of messages that it serves, so the choices
-say which commitment serves which kind, and the class of the queries of its hash has that key. The
-units of the protocol are the other list, and a key names one use of the deployment. The texts of
-the repeated round, of the equal ratio over the line and of the opened entry make these choices
-(`Rounds.choices`, `Line.choices`, `Entry.choices`), and the instance of a scheme is made from that
-value. The equal ratio over the line has instances at other
+a list of their own. Each holds the kind of messages that it serves and is used under the key of
+that kind, so the choices say what each kind is and which commitment serves it, and the class of the
+queries of its hash has that key. The units of the protocol are the other list, and a key names one
+use of the deployment. The texts of the repeated round, of the equal ratio over the line and of the
+opened entry make these choices (`Rounds.choices`, `Line.choices`, `Entry.choices`), and the
+instance of a scheme is made from that value. The equal ratio over the line has instances at other
 numbers than those of its text, so its `Spec` has the choices as a function of the numbers
 (`choices`), and the instance that is published is proved to be deployed as the text chooses
 (`closed_p25519`). Closing the choices at a list of records and a capacity writes a pin for each
@@ -202,14 +208,17 @@ refused later:
 | units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
 | a commitment to a kind that its unit does not serve, such as a tree to vectors of `3 * m` entries | the deployment makes no verifier, so a scheme has no instance there and nothing is published of one |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to make this one |
+| commitments to other kinds than the stages of the scheme ask: to one that no stage asks, none to one that a stage asks, or to another kind under its key | the admission of a scheme |
 
 Of its units together closing asks what a valid assembly asks of the units of its library
-(`Demonstrandum.Ownership.valid_vocabulary`): what they declare is one vocabulary, no two are
-declared under one name, and each fits the others. What a unit is written over is a vocabulary, it
-has what the unit declares, in its order, and each declaration of it is made by a unit of the
-deployment in the same words. No deployment that has a meaning is refused for this
-(`Demonstrandum.Catalogue.together_of_assembly`). A unit refuses the arguments that it does not
-take: the transport takes no slots of no bytes, since every coin would be the same.
+(`Demonstrandum.Ownership.valid_vocabulary`): what they declare beside the kinds of the commitments
+is one vocabulary, none of them declares a kind, no two are declared under one name, and each fits
+the others. What a unit is written over is a vocabulary, and it has what the unit declares, in its
+order. A unit of the deployment declares each type, function and operation of it in the same words,
+and a commitment holds each kind of it. No deployment that has a meaning is refused for this
+(`Demonstrandum.Catalogue.together_of_assembly`).
+A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
+every coin would be the same.
 
 A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
 that stands at its key, the equality of its values, their format with its two laws, and their ranks
@@ -223,6 +232,14 @@ it as a premise. The primes that schemes are deployed at are proved to be ones i
 `QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
 same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
 scalars of a curve and its base field, has no deployment with this version of the unit.
+
+The tree of hashes and the flat hash supply the type of a digest that they say, under the key of
+their use (`QuodLibrary.Digest`). Its values and its format are the bytes of a digest, so a root and
+each sibling of an opening take a byte of a proof for each byte of the digest. The hash answers with
+a sequence of bytes, and is asked at such: the code packs a digest where it says one, and unpacks it
+where it hears one, by two functions that the unit declares. So a node of the tree is hashed at the
+format of two sequences, in which a byte from 128 up takes two (`QuodLibrary.HashTree.nodeHash`). No
+coin is drawn of the type, so it has no ranks.
 
 A group stands in a deployment with its scalars, as one unit that supplies both types
 (`QuodLibrary.PrimeGroup`): the functions of a unit are given at the types that it supplies itself,
@@ -449,13 +466,12 @@ true and the answer is zero. The relation is that the claim is true and every en
 zero. The error of soundness is one in `2 ^ 128` at the lines asked and four more, times the ratio
 of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
 32 bytes, and that of completeness is zero.
-The scheme is deployed over the line with the library's hash tree as the commitment of the vector.
-Closing a deployment goes by the kinds that its units declare, so the kind of this vector is in Lean, in
-`Spec/Units`, with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
-that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked
-scheme with the reader of commitments, the library of the transport unit with this reader, the unit
-of the tree at the key of the kind and the unit of the kind, the assembly of two services, the
-line's hash and the tree's hash, and the statement over the assembly's registry. `Protocol` gives
+The scheme is deployed over the line with the library's hash tree as the commitment of the vector,
+whose kind the text declares and the commitment of the deployment holds. `Spec` says that the
+deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked scheme
+with the reader of commitments, the library of the transport unit with this reader and the unit of
+the tree at the key of the kind, the assembly of two services, the line's hash and the tree's hash,
+and the statement over the assembly's registry. `Protocol` gives
 the decision of code as one query of the vector at the sum of the positions, by the core's sum of
 positions and its equality of data. `Relation` gives the relation's meaning: a true claim with a
 vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
@@ -508,10 +524,9 @@ verifier at fixed functions, the honest run from full caches an acceptance with 
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
 premise of the speaking group fails. In `QuodSchemesTests.OpenedEntry.Instance` the deployment that
-the text chooses is closed at the library's catalogue with the unit of the kind, the instance is
-made of the scheme's programs and these choices alone, and its soundness and its completeness follow
-from the two goals, as those of the schemes with no commitment do. Nothing is published of it: a
-release has no scheme with a commitment.
+the text chooses is closed at the library's catalogue, the instance is made of the scheme's programs
+and these choices alone, and its soundness and its completeness follow from the two goals, as those
+of the schemes with no commitment do. Nothing is published of it yet.
 
 ### The native side
 
@@ -592,30 +607,32 @@ code, in a build without optimisation too.
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
 
-**The units** (`run/src/unit.rs`). What a unit declares at a use is data: its types, functions,
-operations and kinds, and all that they are written over. Its record in Lean gives them
+**The units** (`run/src/unit.rs`). What a unit declares at a use is data: its types, functions and
+operations, and all that they are written over. Its record in Lean gives them
 (`Quod.Datum.UnitRecord.declares`), and a [release](#releases) has them under the digest that the
-pin of the use names. So an operation needs nothing here but the hash that the use names, and a kind
-needs nothing. A unit that declares no function and no primitive type, as each of the library's
-three commitments and the unit of a kind, is run with no line of Rust that speaks of it: what a
-commitment computes is in the code of a program. What no data gives stands in a row of
-`erat_run::LIBRARY`, which is found by the name and the version of the unit: a function for each
-that the unit declares, and the primitive types at the arguments of a use, which are to be those
-that it declares there. A unit that declares a function or a primitive type and has no such row is
-refused. The row holds the digest of the meaning that its functions are written for, as the unit's
-record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin names another is
-refused. Where that digest changes, a test fails until the row has the new one: whoever writes it
-there reads whether the functions still have the meaning.
+pin of the use names. So an operation needs nothing here but the hash that the use names. A kind of
+messages is declared by no unit: the commitment that serves it holds it in the record of the
+deployment, and a program that takes a kind is to have it in the same words. A unit that declares no
+function and no primitive type, as the commitment in the clear, is run with no line of Rust that
+speaks of it: what a commitment computes is in the code of a program. What no data gives
+stands in a row of `erat_run::LIBRARY`, which is found by the name and the version of the unit: a
+function for each that the unit declares, and the primitive types at the arguments of a use, which
+are to be those that it declares there. A unit that declares a function or a primitive type and has
+no such row is refused. The row holds the digest of the meaning that its functions are written for,
+as the unit's record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin names
+another is refused. Where that digest changes, a test fails until the row has the new one: whoever
+writes it there reads whether the functions still have the meaning.
 
 **The values of a primitive type** are known by naturals (`erat_run::Primitive`). The row of the
-unit gives a size that they are below, the number of bytes in which each is written, the low byte
-first, and which of the naturals below the size are values:
+unit gives the number of bytes in which each is written, the low byte first, and which naturals are
+values:
 
-- each one, the rank of its value, as a presented type has it in Lean
+- each below a size, the rank of its value, as a presented type has it in Lean
   (`QuodLibrary.Arithmetic.Presented`). A coin and a sample of such a type are drawn by the rank.
-- those that pass a test, for a type of Lean that has no ranks (`Demonstrandum.SuppliedType`). Bytes
-  of another natural are refused as no value of the type, in a claim, a witness and a proof alike.
-  Such a type has no coin and no sample, and is declared so.
+- those below a size that pass a test, for a type of Lean that has no ranks
+  (`Demonstrandum.SuppliedType`). Bytes of another natural are refused as no value of the type, in a
+  claim, a witness and a proof alike. Such a type has no coin and no sample, and is declared so.
+- each that the bytes hold, for such a type whose values are all the strings of so many bytes.
 
 A use is refused where no natural is below the size, or where the bytes do not hold each that is.
 
@@ -628,6 +645,12 @@ element and of a scalar. The scalars are such a field modulo the order. An eleme
 residue below the modulus whose power by the order is one, which is tested; zero is none. The sum of
 two elements is the product of the residues, and the multiple of an element by a scalar is the
 power. The time of a power tells of the scalar, which may be a witness.
+
+The units `tree` and `flat` have one, the digests of a use, each a string of as many bytes as the
+use says, one at least. A program asks the hash at digests that are sequences of bytes, and says
+a digest as a value of the type, whose format is the bytes: the format of a sequence takes two bytes
+for each byte from 128 up. The two functions of the unit go between the two. The type and the
+functions stand under the key of the use, as the operations of the unit do.
 
 Whether the modulus of a field is a prime is not looked at here, and of a group neither whether the
 two numbers are primes nor whether it has as many elements as its order. A theorem over them asks
@@ -738,11 +761,12 @@ becomes the input of a hash and for the function of each name of a hash, and the
 formats for the format of values. An instance with another number is refused.
 
 `show` says what the record of an instance has, the type of a claim, and the theorems that the
-release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
-sequences the first eight items. The purpose of the line, the number of the coins and the arguments
-of the units are what the record says. The verifier hashes the purpose that its code holds, and the
-programs are run with what the units declare. The command compares neither with the record, which
-the text says beside the purpose and beside the coins.
+release names for the instance. Of a kind of messages it tells the key alone and says so. Of a type
+it tells the first 64 types inside it, and of a type of sequences the first eight items. The purpose
+of the line, the number of the coins and the arguments of the units are what the record says. The
+verifier hashes the purpose that its code holds, and the programs are run with what the units
+declare. The command compares neither with the record, which the text says beside the purpose and
+beside the coins.
 
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run
@@ -794,19 +818,19 @@ and no theorem is about it.
 | A theorem asks (`Quod.Datum.Instance.RunsAt`) | `erat` asks | Served, and no theorem is about it |
 |---|---|---|
 | that the numbers of the language and of the format of values are those that are known, and that a line carries the proof | the same | nothing |
-| that the uses of units are in the order of their keys, each with a pin, that each kind has a commitment, and that each commitment is to a kind | the same | nothing |
+| that the uses of units are in the order of their keys, each with a pin, and that no unit declares a kind of messages | the same | nothing |
 | that the hash of a use is known and answers every operation of its unit (`Demonstrandum.HashRule.answerAll`) | the same | nothing |
-| that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not, one that is for another part, a commitment with an argument more than it takes or at digests of no bytes, and one whose pin names another meaning |
+| that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not, one that is for another part, the commitment in the clear with an argument, and one whose pin names another meaning |
 | that a pin names what the unit declares at its key, its arguments and the number of the coins | that the release has what the pin names, since the programs are run with that | pins for another number of coins, and a unit that declares what another one does |
-| that what the units declare is a vocabulary together (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares |
+| that what the units declare is a vocabulary together with the kinds of the commitments (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares, that gives this function other static arguments than it takes, or one more, that has other types than it takes and gives there, that has a type which nothing declares or one that is not well formed over its own numbers and types, whose answer has no value, or that holds a handle |
 | that the deployment carries the verifier (`Demonstrandum.Catalogue.carries`): that it is what the line makes of some programs, with the purpose, the format and the checks of the commitments that the record names | nothing; `show` says beside the purpose that it is not compared with what the verifier hashes | each other verifier, one that accepts everything among them |
-| that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use | a program with a value of a wrong type |
+| that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use, and a commitment holds each kind that they say in the same words | a program with a value of a wrong type |
 | that a program may ask nothing but what the model answers, and nothing of an interaction (`Quod.Datum.Resolved.alone`) | the same of code that the check takes, when an instance or a prover is opened | nothing |
 | that the verifier takes a tag, a claim and a proof and gives the empty tuple, and that a prover takes a tag, a claim and a witness and gives a proof | the same | nothing |
 | that each run of the verifier ends with an acceptance or a rejection (`Demonstrandum.Model.total`) | nothing; a run that ends otherwise gives no verdict | a verifier that stops at some proof |
 | what a claim says, and how often a false one is accepted at the most | nothing | each instance that no theorem of soundness names |
 
-Seven of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
+Seventeen of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
 Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks that no other is.
 `erat` also refuses what a theorem may be about:
 
@@ -872,7 +896,7 @@ module of them.
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
 | `just test-path` | runs `just path` on the texts of the three schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, and asks that a test compares the two. These are source checks. The kernel checks the proofs |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, and asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -995,7 +1019,13 @@ by `meta import`, because the code runs while the module is elaborated; a test t
 checks (an `example` closed by `rfl`) needs the plain `import` beside it. Where the two sides
 of an equation are computed but the elaborator's own comparison is slow, or does no arithmetic
 because a variable stands in the term, a test closes it by `kernel_rfl`, which leaves the
-comparison to the kernel. It is a tactic of the tests, and `just check` refuses a source of a
+comparison to the kernel. Two equal computations that speak of what is not known, as a value of a
+variable or what a variable interpretation gives a function, need not come to one term.
+`kernel_cases` proves that they are equal: where one of them stops at such a value, it has a proof
+for each constructor of the value. `text_says` proves with it that the code of a text means
+[what the text says](language.md#what-a-text-says), and says the name of the definition or the
+relation where it does not. It refuses a statement that assumes something, and one of other code
+than the data has. These are tactics of the tests, and `just check` refuses a source of a
 library that declares one. In the proofs of a library `decide +kernel` decides a proposition with
 no variable in it, and `cbv` computes a term that has one, as a program that projection gives at an
 open width. To run one module's tests: `lake build QuodTests.Bytes.Frame`.
@@ -1018,18 +1048,18 @@ of the interpreter's recursion: a proof rewrites by one step of it
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
 final goal theorems. Two of its audits ask of every published theorem which programs it is stated
-over, so whoever publishes a scheme is asked the same. The theorems share nothing with what makes the
-provers of the library (`QuodLibrary.provers`) but what the first lists (`#published_share_only`): so no
-program stands under them that this list of provers names and that a verifier does not run. The second
-lists the places at which a program can stand under them, by the fields of the types that they are
-stated over (`#published_places_of_code`): so a unit that is given a place for a prover's program is
-seen there, whatever the program is called. What a commitment runs to commit and to present is not of
-the list of provers. It stands under the published theorems, at two of these places.
+over, so whoever publishes a scheme is asked the same. The first reports, by their names, the
+programs that the theorems share with what the provers of the library are made of
+(`#published_shared_programs`, `QuodLibrary.provers`). What a prover runs of a commitment is of that,
+as what makes the prover of a transport is. A verifier runs each program of the report, and whoever
+adds a name to it answers for the same. The second lists the places at which a program can stand
+under the theorems, by the fields of the types that they are stated over
+(`#published_places_of_code`): so a unit that is given a place for a prover's program is seen there,
+whatever the program is called.
 
-The two audits do not see everything. The first does not ask what stands under a name that it lists.
-The second sees no place whose type is code under another name, by a definition, or bytes. Neither
-tells a program that a unit names inside a place that a verifier has, as a copy of a prover's
-program that is made there and dropped: the digest of the unit's meaning is another then.
+What the two audits do not see is a copy: a program of a prover that is written again under another
+name, and that a unit makes and drops. Under the meaning of the unit the digest of the meaning is
+another then. Under its record nothing tells it.
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
 which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a
@@ -1059,12 +1089,13 @@ kind of case, with bytes in hexadecimal:
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
+| `digests.txt` | at digests of 1, 2, 32 and 33 bytes: the two functions of the units `tree` and `flat` between a digest and its bytes, each alone and after the other, the equality of digests, and their format at digests, at bytes with more after them, at bytes too few and at none; and that no coin gives a digest | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
-| `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
-| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these seven alone, each for [a thing that is not asked](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) |
+| `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
+| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
+| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, and of the opened entry, whose deployment has a commitment; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 
@@ -1074,17 +1105,17 @@ for another of the same shape writes every program back as it was; its words are
 `forms.txt` and the words hold the records of a deployment and of an instance too.
 
 A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes of
-the program with its digest, the units of its deployment with what each declares, the naturals, the
-arguments and the answer to each operation. The programs are code that the check accepts, but for
-some of `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides are
-not to agree. A run that the interpreter refuses at its limits has no case either, since Lean's
-meaning has no limits. Tests of the crate ask for each refusal; that a run of some code which the
-check refuses ends in a fault where its types do not hold; that programs which make a longer value,
-by a function, by a form of the language, by a size or at a primitive type, are refused at a limit
-of one less than they need, and at no higher one; that every case of `runs.txt`, `hashes.txt` and
-`fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a mebibyte; and that
-the deepest run computes with the deepest code within three quarters of the stack that is said to
-hold it.
+the program with its digest, the units of its deployment with what each declares, the kinds that
+stand beside them, the naturals, the arguments and the answer to each operation. The programs are
+code that the check accepts, but for some of `runs.txt` that show how a handle is found. No case
+ends in a fault, where the two sides are not to agree. A run that the interpreter refuses at its
+limits has no case either, since Lean's meaning has no limits. Tests of the crate ask for each
+refusal; that a run of some code which the check refuses ends in a fault where its types do not
+hold; that programs which make a longer value, by a function, by a form of the language, by a size
+or at a primitive type, are refused at a limit of one less than they need, and at no higher one;
+that every case of `runs.txt`, `hashes.txt` and `fields.txt` ends as in Lean or is refused at each
+of 23 limits, from none to a mebibyte; and that the deepest run computes with the deepest code
+within three quarters of the stack that is said to hold it.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as

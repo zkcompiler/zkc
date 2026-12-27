@@ -14,8 +14,9 @@ The sender in hand writes a proof and the verifier in hand reads it, both at one
 services: the line's cells and the hashes of the kinds. `accepts_of_inHand` says that the verifier
 accepts every proof that the sender writes of a claim and a witness, from every two caches, under
 the premises of the two laws of the wrappers (`verifierInHand_process`, `senderInHand_process`),
-but for the test, the two programs and their equations with the code, which the code of the uses
-gives where the wrappers are checked (`checkShares_inHand`, `commitShares_inHand`), and these.
+but for the test, the two programs and their equations with the code, which the code of the uses and
+what a prover runs of them (`runs`) give where the wrappers are checked (`checkShares_inHand`,
+`commitShares_inHand`), and these.
 
 - **The table** (`assembled`, `apart`, `paid`, `projected`): a valid assembly, none of whose served
   operations is one of the interaction, and whose line's port answers the line's hash.
@@ -26,7 +27,7 @@ gives where the wrappers are checked (`checkShares_inHand`, `commitShares_inHand
 - **The prover of each kind** (`opens`, `commits`): a prover of the theory whose openings the rules
   accept at every answers of the hashes (`Demonstrandum.Opening.Opens`), and which the programs of
   the kinds are at every table (`Demonstrandum.Opening.Commits`). The programs are those that the
-  code of the uses gives (`Demonstrandum.Opening.programsOf`), and they declare no sample
+  prover runs of the uses (`Demonstrandum.Opening.programsOf`), and they declare no sample
   (`unsampled`).
 - **The check of each kind** (`decides`): the premise of the comparison of the verifier
   (`reads_of_inHand`), that the test which the code of the uses gives
@@ -81,7 +82,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (assembled : a.assembly.valid = true)
     (apart : ∀ key ∈ a.served, Core.isInteraction key = false)
     (install : LineInstallation a.model.interpretation width capacity)
-    (vocabulary : Vocabulary) (uses : List Use)
+    (vocabulary : Vocabulary) (uses : List Use) (runs : Use → CommittingCode)
     (P : Opening.Rules a.prim (ComOf a.model.interpretation (groundsOf uses))
       (SentOf a.model.interpretation (groundsOf uses))
       (QueryPosition a.model.interpretation) (AnswerOf a.model.interpretation)
@@ -90,7 +91,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
       (SentOf a.model.interpretation (groundsOf uses)) (QueryPosition a.model.interpretation)
       (EvidenceOf a.model.interpretation (groundsOf uses)))
     (keptAs : ∀ label, (groundsOf uses).serves label = true → A.Kept label →
-      KeptOf a.model.interpretation (groundsOf uses) label)
+      KeptOf a.model.interpretation (keptOf uses runs) label)
     (opens : Opening.Opens P A)
     (reads : ∀ label payload index,
       P.read label payload index = a.model.interpretation.read label payload.val index)
@@ -102,7 +103,8 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     (canonical : a.model.interpretation.formats.canonical profile)
     (said : (groundsOf uses).Said a.model.interpretation profile)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (unsampled : Core.sample.key ∉ proversAsk uses)
+    (fits : ∀ use ∈ uses, (runs use).serves use.code vocabulary use.kind = true)
+    (unsampled : Core.sample.key ∉ proversAsk (committingUses runs uses))
     (setups : SetupsOf a.model.interpretation uses)
     (root : ByteArray) (hearer decision speaker reader : Resolved) (naturals roles : List Nat)
     (verifying proving : List Ty) (claim witness : GroundTy)
@@ -141,16 +143,18 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
             (a.fixedAt table) valid ∧
           Opening.Separate P ⟨fun q => table (.inr q)⟩ valid)
     (commits : ∀ table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index,
-      Commits a.model.interpretation (groundsOf uses) (programsOf a.model.interpretation setups)
-        A keptAs (a.fixedAt table) ⟨fun q => table (.inr q)⟩)
+      Commits a.model.interpretation (groundsOf uses)
+        (programsOf a.model.interpretation setups runs) A keptAs (a.fixedAt table)
+          ⟨fun q => table (.inr q)⟩)
     (checked : (verifierInHand vocabulary uses root profile width capacity hearer decision reader
       naturals.length verifying).checked v false = true)
     (covered : (verifierInHand vocabulary uses root profile width capacity hearer decision reader
       naturals.length verifying).signature.interface.keys ⊆ a.served)
-    (proved : (senderInHand vocabulary uses own root profile width capacity speaker decision
-      reader naturals.length roles proving).checked v false = true)
-    (provided : (senderInHand vocabulary uses own root profile width capacity speaker decision
-      reader naturals.length roles proving).signature.interface.keys ⊆ Core.sample.key :: a.served)
+    (proved : (senderInHand vocabulary (committingUses runs uses) own root profile width capacity
+      speaker decision reader naturals.length roles proving).checked v false = true)
+    (provided : (senderInHand vocabulary (committingUses runs uses) own root profile width capacity
+      speaker decision reader naturals.length roles proving).signature.interface.keys ⊆
+        Core.sample.key :: a.served)
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, witness])
     (passes : ∀ (table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index)
         (choose : Path (Heard (List UInt8) OracleLabel
@@ -181,8 +185,8 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
     ∀ ended ∈ support ((a.model.honest
         (verifierInHand vocabulary uses root profile width capacity hearer decision reader
           naturals.length verifying)
-        (senderInHand vocabulary uses own root profile width capacity speaker decision reader
-          naturals.length roles proving)
+        (senderInHand vocabulary (committingUses runs uses) own root profile width capacity speaker
+          decision reader naturals.length roles proving)
         naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
           encode a.model.interpretation.carrier claim given.2.1]
         (encode a.model.interpretation.carrier witness given.2.2.1)).run
@@ -193,14 +197,14 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
   let I := a.model.interpretation
   let g := groundsOf uses
   let test := testOf I setups
-  let programs := programsOf I setups
+  let programs := programsOf I setups runs
   have checking := checking_checked vocabulary root profile width capacity hearer decision reader
     naturals.length verifying checked
   have committed := committing_checked vocabulary own root profile width capacity speaker decision
     reader naturals.length roles proving proved
   have holds := holds_of_checking vocabulary checking
   have checkShares := checkShares_inHand I vocabulary serves setups checking
-  have commitShares := commitShares_inHand I vocabulary serves setups committed
+  have commitShares := commitShares_inHand I vocabulary runs serves fits setups committed
   let lineOf := lineInput I profile naturals claim given.1 given.2.1
   let stated := encode I.carrier claim given.2.1
   let hear := meaning I hearer naturals [stated]
@@ -211,7 +215,7 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
   let speaking := meaning I speaker (naturals ++ roles)
     [stated, encode I.carrier witness given.2.2.1]
   let deciding := fun result => meaning I decision naturals [stated, givenView I result]
-  have sender := senderInHand_process I install vocabulary holds uses programs serves
+  have sender := senderInHand_process I install vocabulary holds uses runs programs serves
     setups commitShares root profile speaker decision naturals roles proving claim witness taking
     five own local_ speaks triple asks given reader (carried given.2.1)
   have verifier : ∀ proof : List UInt8, meaning I
@@ -246,7 +250,8 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
       [encode I.carrier witness given.2.2.1])).mono provided
   erw [sender] at whole
   have turned := sender_resolved (I := I) profile install.admitted root.data.toList lineOf g
-    programs (proversAsk uses) unsampled commitsOnly presentsOnly speaking deciding calm tape
+    programs (proversAsk (committingUses runs uses)) unsampled commitsOnly presentsOnly speaking
+    deciding calm tape
   have senderOnly := resolved_only whole.of_map (others := a.served)
     (fun key member => (List.mem_cons.mp member).imp id id) tape
   rw [turned] at senderOnly

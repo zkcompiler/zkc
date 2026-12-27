@@ -30,7 +30,8 @@ the test gives, so the statements by side hold no instance that decides the cond
 deployment's form takes one, as its statement does.
 
 **The prover's side** (`Side.Honest`): a prover of the payloads that are sent, what it keeps in
-the type of the code, and that its honest occurrence (`honestAt`) meets the condition of the side.
+the type of the code, which a family beside the grounds gives (`Demonstrandum.Opening.keptOf`), and
+that its honest occurrence (`honestAt`) meets the condition of the side.
 That the two programs of the code run it is said by label (`Side.Honest.Runs`): the two
 equations of `Demonstrandum.Opening.Commits` at the labels of the side, with nothing said of the
 interaction, so programs that first speak run it at functions that answer them. Both go beside
@@ -423,11 +424,12 @@ def honestAt (A : ProverAt I g lab prim) (answers : QueryImpl prim Id) (l : L)
 /-- **The prover's side of some labels**: a prover, what it keeps in the type of the code, and
 that its honest occurrence meets the side's condition at every function that answers the
 primitive, label, payload and position. -/
-structure Side.Honest (side : Side I g lab prim world classes) where
+structure Side.Honest (side : Side I g lab prim world classes) (keeps : OracleLabel → GroundTy)
+    where
   /-- The prover. -/
   prover : ProverAt I g lab prim
   /-- What the prover keeps of a payload at a served label, in the type of the code. -/
-  keptAs : ∀ l, g.serves (lab l) = true → prover.Kept l → KeptOf I g (lab l)
+  keptAs : ∀ l, g.serves (lab l) = true → prover.Kept l → KeptOf I keeps (lab l)
   /-- Its honest occurrence meets the condition of the side. -/
   honest : ∀ answers l payload place, side.valid answers (honestAt prover answers l payload place)
 
@@ -435,8 +437,8 @@ structure Side.Honest (side : Side I g lab prim world classes) where
 functions, COMMIT is the prover's commitment with what it keeps in the code's type, and PRESENT is
 its evidence. Nothing is said of the interaction: `Side.Honest.Runs.commits` asks that the fixed
 functions answer nothing of it. -/
-structure Side.Honest.Runs {side : Side I g lab prim world classes} (A : side.Honest)
-    (programs : Programs I g)
+structure Side.Honest.Runs {side : Side I g lab prim world classes}
+    {keeps : OracleLabel → GroundTy} (A : side.Honest keeps) (programs : Programs I g keeps)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
     (answers : QueryImpl prim Id) : Prop where
   /-- COMMIT under the fixed answers is the prover's commitment. -/
@@ -453,7 +455,7 @@ end Honest
 
 section HonestBeside
 
-variable {I g lab}
+variable {I g lab} {keeps : OracleLabel → GroundTy}
 variable {ι κ : Type} {prim₁ : OracleSpec.{0, 0} ι} {prim₂ : OracleSpec.{0, 0} κ}
   [DecidableEq ι] [∀ i, SampleableType (prim₁.Range i)]
   [DecidableEq κ] [∀ i, SampleableType (prim₂.Range i)]
@@ -482,9 +484,9 @@ noncomputable def proverBeside
 /-- What the prover of two sides keeps, in the code's type: what the side's prover keeps. -/
 def keptBeside {A : ProverAt I g (fun l : { l // p l } => lab l.val) prim₁}
     {B : ProverAt I g (fun l : { l // ¬ p l } => lab l.val) prim₂}
-    (first : ∀ l, g.serves (lab l.val) = true → A.Kept l → KeptOf I g (lab l.val))
-    (second : ∀ l, g.serves (lab l.val) = true → B.Kept l → KeptOf I g (lab l.val)) (l : L)
-    (served : g.serves (lab l) = true) : (proverBeside p A B).Kept l → KeptOf I g (lab l)
+    (first : ∀ l, g.serves (lab l.val) = true → A.Kept l → KeptOf I keeps (lab l.val))
+    (second : ∀ l, g.serves (lab l.val) = true → B.Kept l → KeptOf I keeps (lab l.val)) (l : L)
+    (served : g.serves (lab l) = true) : (proverBeside p A B).Kept l → KeptOf I keeps (lab l)
   | .inl ⟨side, kept⟩ => first ⟨l, side⟩ served kept
   | .inr ⟨side, kept⟩ => second ⟨l, side⟩ served kept
 
@@ -520,8 +522,8 @@ theorem honestAt_second (A : ProverAt I g (fun l : { l // p l } => lab l.val) pr
   rfl
 
 /-- **The honest provers of two sides are the honest prover of the two together.** -/
-noncomputable def Side.Honest.beside (A : one.Honest) (B : two.Honest) :
-    (Side.beside p one two).Honest where
+noncomputable def Side.Honest.beside (A : one.Honest keeps) (B : two.Honest keeps) :
+    (Side.beside p one two).Honest keeps where
   prover := proverBeside p A.prover B.prover
   keptAs := keptBeside p A.keptAs B.keptAs
   honest answers l payload place := by
@@ -533,7 +535,8 @@ noncomputable def Side.Honest.beside (A : one.Honest) (B : two.Honest) :
 
 /-- **The programs run the prover of two sides where they run the prover of each**, at its part of
 the answers. -/
-theorem Side.Honest.Runs.beside {A : one.Honest} {B : two.Honest} {programs : Programs I g}
+theorem Side.Honest.Runs.beside {A : one.Honest keeps} {B : two.Honest keeps}
+    {programs : Programs I g keeps}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (answers : QueryImpl (prim₁ + prim₂) Id)
     (first : A.Runs programs fixed ⟨fun asked => answers (.inl asked)⟩)
@@ -562,7 +565,7 @@ end HonestBeside
 
 section HonestTable
 
-variable {I g lab}
+variable {I g lab} {keeps : OracleLabel → GroundTy}
 
 /-- **The honest prover of a side with one hash before the honest prover of the rest.** -/
 noncomputable def Side.Honest.cons (p : L → Prop) [DecidablePred p] (hash : HashService I)
@@ -571,7 +574,8 @@ noncomputable def Side.Honest.cons (p : L → Prop) [DecidablePred p] (hash : Ha
       (hash.Input →ₒ hash.Digest).randomOracle (Hashed.classes hash.Input hash.counted)}
     {rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
       (HashService.spec hashes).randomOracle (HashService.classes hashes)}
-    (A : side.Honest) (B : rest.Honest) : (Side.cons p hash hashes side rest).Honest where
+    (A : side.Honest keeps) (B : rest.Honest keeps) :
+    (Side.cons p hash hashes side rest).Honest keeps where
   prover := (A.beside p B).prover
   keptAs := (A.beside p B).keptAs
   honest := (A.beside p B).honest
@@ -584,7 +588,7 @@ theorem Side.Honest.Runs.cons (p : L → Prop) [DecidablePred p] (hash : HashSer
       (hash.Input →ₒ hash.Digest).randomOracle (Hashed.classes hash.Input hash.counted)}
     {rest : Side I g (fun l : { l // ¬ p l } => lab l.val) (HashService.spec hashes)
       (HashService.spec hashes).randomOracle (HashService.classes hashes)}
-    {A : side.Honest} {B : rest.Honest} {programs : Programs I g}
+    {A : side.Honest keeps} {B : rest.Honest keeps} {programs : Programs I g keeps}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (answers : QueryImpl (HashService.spec (hash :: hashes)) Id)
     (first : A.Runs programs fixed ⟨fun asked => answers (.inl asked)⟩)
@@ -603,14 +607,14 @@ theorem noSent_of_unserved (unserved : ∀ l, g.serves (lab l) = false) (l : L)
 /-- **At labels that no commitment serves, the prover with nothing to do (`unservedProver`) is
 honest.** -/
 noncomputable def Side.Honest.none (only : g.Only I)
-    (unserved : ∀ l, g.serves (lab l) = false) : (Side.none only unserved).Honest where
+    (unserved : ∀ l, g.serves (lab l) = false) : (Side.none only unserved).Honest keeps where
   prover := unservedProver _ (noSent_of_unserved unserved)
   keptAs l served _ := absurd served (by rw [unserved l]; decide)
   honest _ l payload _ := (noSent_of_unserved unserved l payload).elim
 
 /-- At labels that no commitment serves every programs run that prover: no payload is sent. -/
 theorem Side.Honest.none_runs (only : g.Only I) (unserved : ∀ l, g.serves (lab l) = false)
-    (programs : Programs I g)
+    (programs : Programs I g keeps)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
     (answers : QueryImpl (HashService.spec (I := I) []) Id) :
     (Side.Honest.none (lab := lab) only unserved).Runs programs fixed answers where
@@ -664,7 +668,7 @@ end HonestTable
 
 section Along
 
-variable {I g lab}
+variable {I g lab} {keeps : OracleLabel → GroundTy}
 variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
   {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
   {K : Type} (into : K → L) (apart : Function.Injective into)
@@ -718,8 +722,8 @@ theorem TestsAt.along {side : Side I g lab prim world classes}
   fun k said => decided (into k) said
 
 /-- The honest prover of a side is that of the side along a map of labels. -/
-def Side.Honest.along {side : Side I g lab prim world classes} (A : side.Honest) :
-    (side.along into apart).Honest where
+def Side.Honest.along {side : Side I g lab prim world classes} (A : side.Honest keeps) :
+    (side.along into apart).Honest keeps where
   prover :=
     { Kept := fun k => A.prover.Kept (into k)
       commit := fun k payload => A.prover.commit (into k) payload
@@ -728,8 +732,8 @@ def Side.Honest.along {side : Side I g lab prim world classes} (A : side.Honest)
   honest answers k payload place := A.honest answers (into k) payload place
 
 /-- The programs run the prover of a side along a map of labels where they run the side's. -/
-theorem Side.Honest.Runs.along {side : Side I g lab prim world classes} {A : side.Honest}
-    {programs : Programs I g}
+theorem Side.Honest.Runs.along {side : Side I g lab prim world classes} {A : side.Honest keeps}
+    {programs : Programs I g keeps}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     {answers : QueryImpl prim Id} (given : A.Runs programs fixed answers) :
     (A.along into apart).Runs programs fixed answers where
@@ -740,13 +744,13 @@ end Along
 
 section Deployment
 
-variable {I g} {ι : Type} {prim : OracleSpec.{0, 0} ι}
+variable {I g} {keeps : OracleLabel → GroundTy} {ι : Type} {prim : OracleSpec.{0, 0} ι}
   {world : QueryImpl prim (StateT prim.QueryCache ProbComp)} {classes : List (Key × (ι → Bool))}
   {side : Side I g (fun l : OracleLabel => l) prim world classes}
 
 /-- **The honest prover of a side at every label of code opens the side's rules**, at the payloads
 that are sent. -/
-theorem Side.Honest.opens (A : side.Honest) (only : g.Only I) :
+theorem Side.Honest.opens (A : side.Honest keeps) (only : g.Only I) :
     Opens (sentRules I only side.rules) A.prover := by
   intro answers items issued
   refine (side.separate answers items).mpr fun a member => ?_
@@ -761,7 +765,7 @@ theorem Side.Honest.opens (A : side.Honest) (only : g.Only I) :
 /-- **At every label of code, programs that run the prover of a side are the programs of a
 deployment**, at fixed functions with nothing at the interaction
 (`Demonstrandum.Opening.Commits`). -/
-theorem Side.Honest.Runs.commits {A : side.Honest} {programs : Programs I g}
+theorem Side.Honest.Runs.commits {A : side.Honest keeps} {programs : Programs I g keeps}
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     {answers : QueryImpl prim Id}
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →

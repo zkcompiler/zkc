@@ -203,10 +203,10 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type}
 
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
   {A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g)}
-  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
-  {answers : QueryImpl prim Id} {programs : Programs I g}
+  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l}
+  {answers : QueryImpl prim Id} {programs : Programs I g keeps}
 
 variable {profile : Nat} {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
   {draw : Draw I}
@@ -325,18 +325,19 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type}
 
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
   {A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g)}
-  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
-  {answers : QueryImpl prim Id} {programs : Programs I g}
+  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l}
+  {answers : QueryImpl prim Id} {programs : Programs I g keeps}
 
 variable {profile : Nat} {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
   {draw : Draw I}
 
 /-- The result of the code that commits: the value, the table of held openings, and the
 path on the wire. -/
-abbrev CodeResult (I : Interpretation v) (g : Grounds) (α : Type) :=
-  (α × Handles OracleLabel (SavedOf I g)) × Wire I
+abbrev CodeResult (I : Interpretation v) (g : Grounds) (keeps : OracleLabel → GroundTy)
+    (α : Type) :=
+  (α × Handles OracleLabel (SavedOf I g keeps)) × Wire I
 
 /-- The result of the speaker at names: the value with a count, the prover's table, and
 the path at names. -/
@@ -346,22 +347,22 @@ abbrev NamedResult (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosit
 section
 
 variable (profile : Nat) (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I)
-    (EvidenceOf I g)) (keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l)
+    (EvidenceOf I g)) (keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l)
 
 /-- A result at names on the wire: the table held, the path written. -/
-def erase (r : NamedResult A α) : CodeResult I g α :=
+def erase (r : NamedResult A α) : CodeResult I g keeps α :=
   ((r.1.1.1, heldOf I A keptAs r.1.2), Path.mapHeard (wireOf I profile g) r.2)
 
 /-- The two results agree: the code's is the speaker's erased, and the count of the
 speaker's is the length of its table. -/
-def Agrees (l : Option (CodeResult I g α)) (r : Option (NamedResult A α)) : Prop :=
+def Agrees (l : Option (CodeResult I g keeps α)) (r : Option (NamedResult A α)) : Prop :=
   l = erase profile A keptAs <$> r ∧ ∀ z, r = some z → z.1.1.2 = z.1.2.length
 
 /-- One operation agrees: the code that commits and the speaker at names, each on its
 path and table, give results that agree. -/
-def Paired (programs : Programs I g) (fixed : (op : Operation I) → Option (El I.carrier op.reply))
-    (answers : QueryImpl prim Id) (draw : Draw I) (op : Operation I) (t : Kept A)
-    (s : Story I g) : Prop :=
+def Paired (programs : Programs I g keeps)
+    (fixed : (op : Operation I) → Option (El I.carrier op.reply)) (answers : QueryImpl prim Id)
+    (draw : Draw I) (op : Operation I) (t : Kept A) (s : Story I g) : Prop :=
   Agrees (α := El I.carrier op.reply) profile A keptAs
     (record profile fixed draw ((committing I g programs (.inl op)).run (heldOf I A keptAs t))
       (Path.mapHeard (wireOf I profile g) s))
@@ -409,10 +410,10 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type}
 
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
   {A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g)}
-  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
-  {answers : QueryImpl prim Id} {programs : Programs I g}
+  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l}
+  {answers : QueryImpl prim Id} {programs : Programs I g keeps}
 
 variable {profile : Nat} {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
   {draw : Draw I}
@@ -486,10 +487,10 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type}
 
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
   {A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g)}
-  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
-  {answers : QueryImpl prim Id} {programs : Programs I g}
+  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l}
+  {answers : QueryImpl prim Id} {programs : Programs I g keeps}
 
 variable {profile : Nat} {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
   {draw : Draw I}
@@ -563,10 +564,10 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type}
 
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
   {A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g)}
-  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
-  {answers : QueryImpl prim Id} {programs : Programs I g}
+  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l}
+  {answers : QueryImpl prim Id} {programs : Programs I g keeps}
 
 variable {profile : Nat} {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
   {draw : Draw I}
@@ -587,7 +588,7 @@ theorem step (said : g.Said I profile) (commits : Commits I g programs A keptAs 
   · exact apart op (List.all_eq_true.mp local_ _ h) t s
 
 /-- The code that commits ends where the process ends. -/
-theorem ends (e : Ending) (table : Handles OracleLabel (SavedOf I g)) :
+theorem ends (e : Ending) (table : Handles OracleLabel (SavedOf I g keeps)) :
     (simulateQ (committing I g programs) (exit e : Process I α)).run table = exit e := by
   unfold exit
   erw [simulateQ_query_bind, StateT.run_bind]
@@ -643,15 +644,16 @@ open Saying
 variable {v : Vocabulary} (I : Interpretation v)
 
 variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {g : Grounds} (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
+  {g : Grounds} {keeps : OracleLabel → GroundTy}
+  (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
     (EvidenceOf I g))
   (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I g label)
+  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
 
 /-- **The committing speaker on the wire**: a process of the speaker's operations,
 through the code that commits and said in chunks, is on the wire what the speaker at names
 is under the prover that commits, the tables held and the paths written. -/
-theorem committing_speaker (profile : Nat) (said : g.Said I profile) (programs : Programs I g)
+theorem committing_speaker (profile : Nat) (said : g.Said I profile) (programs : Programs I g keeps)
     (fixed) (answers)
     (commits : Commits I g programs A keptAs fixed answers)
     (draw : Path (List UInt8) (CoinTypeOf v) (CoinOf I) → (type : CoinTypeOf v) →

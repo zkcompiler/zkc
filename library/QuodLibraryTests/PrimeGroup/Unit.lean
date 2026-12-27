@@ -56,7 +56,7 @@ def squares : PlacedUnit := placed 23 11 1 1 (by decide) (by decide)
 example : unit.meaning (use [23, 11, 1, 1]) 1 = some squares := rfl
 
 /-- The unit alone, as a library. -/
-abbrev I : Interpretation (PlacedUnit.vocabulary [squares]) :=
+abbrev I : Interpretation (PlacedUnit.vocabulary [] [squares]) :=
   (PlacedUnit.library (alone _ _ _ _ _ _)).interpretation
 
 /-- A scalar as a value. -/
@@ -136,8 +136,8 @@ example : coinReduces I.ranks.sizes 1 (.primitive key% "field") = true ∧
 
 -- With a transport no name is there twice. The arithmetic of a field, and a second use of this
 -- unit, declare the scalars once more.
-example : UnitData.together [QuodLibrary.Transport.declarations 8 1, declarations] = true ∧
-    UnitData.together [declarations, QuodLibrary.Arithmetic.declarations] = false ∧
-    UnitData.together [declarations, declarations] = false := by decide +kernel
+example : UnitData.together [] [QuodLibrary.Transport.declarations 8 1, declarations] = true ∧
+    UnitData.together [] [declarations, QuodLibrary.Arithmetic.declarations] = false ∧
+    UnitData.together [] [declarations, declarations] = false := by decide +kernel
 
 end QuodLibraryTests.PrimeGroup.Unit

@@ -95,7 +95,7 @@ section Operators
 variable (F : Type) [Nonempty F] [DecidableEq F] [Add F] [Mul F] (presented : Presented F)
 
 /-- The unit alone gives a library. -/
-theorem alone : PlacedUnit.Together [placed F presented] where
+theorem alone : PlacedUnit.Together [] [placed F presented] where
   distinct := List.nodup_singleton _
   checked := rfl
   whole := rfl

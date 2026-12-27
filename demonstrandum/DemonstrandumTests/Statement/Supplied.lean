@@ -134,8 +134,9 @@ def reader (name key : Key) : PlacedUnit where
   functions _ _ := (.total fun _ _ => true, ())
   services _ := some []
 
-/-- Whether units give a library together. -/
-def stand (placed : List PlacedUnit) : Bool := (PlacedUnit.together? placed).isSome
+/-- Whether units give a library together, beside some kinds. -/
+def stand (placed : List PlacedUnit) (kinds : List KindDecl := []) : Bool :=
+  (PlacedUnit.together? kinds placed).isSome
 
 def bits : PlacedUnit := unit key% "bits" (bit key% "bit")
 def sides : PlacedUnit := unit key% "sides" (side key% "side")
@@ -147,7 +148,17 @@ example : stand [bits, unit key% "sides" (bit key% "bit")] = false := by decide 
 example : stand [reader key% "read" key% "side", sides] = true := by decide +kernel
 example : stand [reader key% "read" key% "side", bits] = false := by decide +kernel
 
-theorem together : PlacedUnit.Together [bits, sides] := .of_found (by decide +kernel)
+/-- A kind of messages over the type of a unit: two values, read at a position. -/
+def row : KindDecl :=
+  ⟨key% "row", ⟨0, []⟩, .sequence (.primitive key% "side") (.literal 2), .bounded (.literal 2),
+    .primitive key% "side", Core.sequenceItem.key, ⟨[.literal 2], [.primitive key% "side"]⟩⟩
+
+-- A kind stands beside the unit of its type, and not without it. Where it says another answer than
+-- its reader gives, it stands beside none.
+example : stand [bits, sides] [row] = true ∧ stand [bits] [row] = false ∧
+    stand [bits, sides] [{ row with answer := .bool }] = false := by decide +kernel
+
+theorem together : PlacedUnit.Together [] [bits, sides] := .of_found (by decide +kernel)
 
 -- The function of a unit is applied, through the two units together, to a value of its type.
 example (value : Fin 3) : (PlacedUnit.library together).interpretation.apply key% "sides" ⟨[], []⟩

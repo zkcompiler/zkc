@@ -59,12 +59,11 @@ example : valueOf (·.kinds) (after lines) = some [scaled, entries, rows] := by 
 example : valueOf (·.vocabulary) (after lines) =
     some { whole with kinds := [rows, scaled, entries] } := by kernel_rfl
 
-/-- A unit that declares a kind. -/
+/-- A unit that names a kind and owns nothing. -/
 def tables : UnitData :=
-  let declared : Vocabulary := ⟨[], [], [], [Schemes.kind key% "table"]⟩
-  ⟨⟨key% "tables", 1⟩, declared, declared⟩
+  ⟨⟨key% "tables", 1⟩, ⟨[], [], [], [Schemes.kind key% "table"]⟩, .none⟩
 
--- A kind of a unit is none of the text's.
+-- A kind that a unit names is none of the text's.
 example : valueOf (fun made => (made.kinds, made.vocabulary.kinds)) (elaborateWith [tables]
     (characters% "module m
 use tables 1

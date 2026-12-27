@@ -10,8 +10,9 @@ import QuodLibraryTests.Support.VectorStage
 
 A deployment over a line that commits to two kinds with two units of the library: to a vector of
 naturals, which the stage of the tests asks (`QuodLibraryTests.VectorStage`), with the flat hash,
-and to a column of elements of the arithmetic's field with a tree. The unit that declares the kinds
-is of this module, and the type of the column is one that another unit of the deployment supplies.
+and to a column of elements of the arithmetic's field with a tree. The kinds are of this module, and
+the library has nothing for them. The type of the column is one that another unit of the deployment
+supplies.
 
 Each commitment gives one use, in order, at the code that its own unit gives for its kind. The code
 of the column is made with the field's type, and without it the tree has no code that serves the
@@ -41,61 +42,33 @@ def column : KindDecl where
   read := Core.sequenceItem.key
   readArgs := ⟨[.literal 4], [.primitive field.key]⟩
 
-/-- The declarations of the unit of the two kinds. -/
-def declared : UnitData :=
-  ⟨⟨key% "kinds", 1⟩, ⟨[field], [], [], [vectorOf 3, column]⟩, ⟨[], [], [], [vectorOf 3, column]⟩⟩
-
-/-- The unit of the two kinds. -/
-def kinds : CatalogueUnit where
-  record := ⟨declared.name, .protocol, [], [], [], [], fun _ arguments _ =>
-    match arguments with
-    | [] => some declared
-    | _ => none, 0⟩
-  meaning use _ := match use.arguments with
-    | [] => some {
-        declarations := declared
-        functions := fun _ _ => ()
-        services := fun _ => some [] }
-    | _ => none
-  lawful use _ _ means := by
-    split at means <;> cases means
-    next given => exact .of_functions (by simp only [given]) rfl rfl (fun _ => rfl) rfl rfl
-
-/-- The units of the library with that one. -/
-def catalogue : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [kinds]
-
 /-- The hash that the deployment names for each unit that leaves one open. -/
 def hash : List Implementation := [.named key% "sha2-256.mgf1"]
 
 /-- The line with slots of two bytes, a unit of commitments at digests of a number of bytes for the
-vector and for the column, and the units of the field modulo 7 and of the kinds. -/
+vector and for the column, and the unit of the field modulo 7. -/
 def line : UnitUse := ⟨key% "line", Transport.record.name, [2], hash⟩
-def vectorBy (unit : UnitRecord) (width : Nat) : UnitUse :=
-  ⟨key% "vector", unit.name, [width], hash⟩
-def columnBy (unit : UnitRecord) (width : Nat) : UnitUse :=
-  ⟨column.key, unit.name, [width], hash⟩
-def over (commitments : List UnitUse) : DeploymentChoices :=
-  ⟨0, .line [7] line, commitments,
-    [⟨field.key, Arithmetic.record.name, [7, 1], []⟩, ⟨key% "kinds", declared.name, [], []⟩]⟩
+def vectorBy (unit : UnitRecord) (width : Nat) : CommitmentUse :=
+  ⟨vectorOf 3, unit.name, [width], hash⟩
+def columnBy (unit : UnitRecord) (width : Nat) : CommitmentUse :=
+  ⟨column, unit.name, [width], hash⟩
+def over (commitments : List CommitmentUse) : DeploymentChoices :=
+  ⟨0, .line [7] line, commitments, [⟨field.key, Arithmetic.record.name, [7, 1], []⟩]⟩
 
 /-- The deployment: the flat hash for the vector and the tree for the column. -/
 def choices : DeploymentChoices := over [vectorBy Flat.record 32, columnBy HashTree.record 32]
 
-/-- What its units declare together. -/
+/-- What its units declare together beside its kinds. -/
 def whole : Vocabulary := ((catalogue.assembly choices 1).get (by decide +kernel)).1
 
--- Its commitments are to the kinds that its units declare. They are not with one left out.
-example : [choices, over [vectorBy Flat.record 32], over [columnBy HashTree.record 32]].map
-    (·.serves whole.kinds) = [true, false, false] := by decide +kernel
+-- Its kinds are those that its commitments hold.
+example : whole.kinds = [vectorOf 3, column] := by decide +kernel
 
--- With the units of the library alone there is no kind to commit to, so no deployment that commits
--- to something serves the kinds of its units.
-example {deployed : DeploymentChoices} (commits : deployed.commitments = choices.commitments)
-    {found : List (UnitRecord × UnitData)}
-    (finds : deployed.found QuodLibrary.catalogue.records 1 = some found) :
-    deployed.serves (found.flatMap (·.2.owned.kinds)) = false :=
-  Bool.eq_false_iff.mpr fun serves =>
-    List.cons_ne_nil _ _ (commits.symm.trans (uncommitted_of_serves finds serves))
+/-- The same deployment without the field. -/
+def fieldless : DeploymentChoices := { choices with uses := [] }
+
+-- Without the unit that supplies the type of the column it means nothing.
+example : (catalogue.assembly fieldless 1).isSome = false := by decide +kernel
 
 /-! ## Its commitments -/
 
@@ -113,8 +86,8 @@ example : [[], [field]].map (fun types =>
       [some false, some true] := by decide +kernel
 
 example {uses : List Use} (found : catalogue.uses whole choices 1 = some uses) :
-    uses.map (·.kind.key) = [key% "vector", key% "columns"] :=
-  Catalogue.keys_of_uses found
+    uses.map (·.kind) = [vectorOf 3, column] :=
+  Catalogue.kinds_of_uses found
 
 /-! ## Its verifier -/
 
@@ -149,25 +122,31 @@ theorem carried_by {other : DeploymentChoices} {purpose : List UInt8}
     purpose = [7] ∧ other.format = 0 ∧ catalogue.checks other 1 = catalogue.checks choices 1 :=
   Catalogue.carries_told over rfl carries carried
 
-/-- What the checks of the deployment with some commitments take and ask. -/
-def signatures (commitments : List UnitUse) : Option (List Signature) :=
-  (catalogue.checks (over commitments) 1).map (·.map (·.signature))
+/-- What the checks of the deployment with some commitments take and ask, and what they declare. -/
+def headers (commitments : List CommitmentUse) : Option (List (Signature × Vocabulary)) :=
+  (catalogue.checks (over commitments) 1).map
+    (·.map fun check => (check.signature, check.source.vocabulary))
 
 /-- One of the two left out, the units exchanged, and a tree of other digests. -/
-def others : List (List UnitUse) :=
+def others : List (List CommitmentUse) :=
   [[vectorBy Flat.record 32], [columnBy HashTree.record 32],
     [vectorBy HashTree.record 32, columnBy Flat.record 32],
     [vectorBy Flat.record 32, columnBy HashTree.record 16]]
 
--- Each of them has checks that take or ask something else.
-theorem apart : ∀ commitments ∈ others,
-    signatures commitments ≠ signatures choices.commitments := by
+-- Each of them has checks that take, ask or declare something else. The tree of other digests is
+-- told by its declarations alone: a check takes the digests as they are said, whose type has a key
+-- and not the count of their bytes.
+theorem apart : ∀ commitments ∈ others, headers commitments ≠ headers choices.commitments := by
   decide +kernel
 
-example {commitments : List UnitUse} (among : commitments ∈ others) :
+example : (catalogue.checks (over [vectorBy Flat.record 32, columnBy HashTree.record 16]) 1).map
+      (·.map (·.signature)) =
+    (catalogue.checks choices 1).map (·.map (·.signature)) := by decide +kernel
+
+example {commitments : List CommitmentUse} (among : commitments ∈ others) :
     catalogue.carries (over commitments) 1 made = false :=
   Bool.eq_false_iff.mpr fun carries => apart commitments among <| by
-    rw [signatures, (carried_by rfl carries).2.2]
+    rw [headers, (carried_by rfl carries).2.2]
     rfl
 
 end QuodLibraryTests.Transport.Commitments

@@ -10,10 +10,10 @@ use erat_code::{
 };
 use erat_run::{
     ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, PRIME_GROUP, Part, Primitive,
-    Program, Refused, Run, Unit, Units, Use, Value, Values, write_value,
+    Program, Refused, Run, TREE, Unit, Units, Use, Value, Values, write_value,
 };
 use num_bigint::BigUint;
-use std::rc::Rc;
+use std::{rc::Rc, slice};
 
 /// The unit at a use with some arguments. It declares the same at all of them.
 fn used(arguments: Vec<BigUint>) -> Result<Use, Refused> {
@@ -23,11 +23,19 @@ fn used(arguments: Vec<BigUint>) -> Result<Use, Refused> {
 
 /// The primitive type of a unit that has one, at some arguments.
 fn type_of(unit: &Unit, arguments: &[BigUint]) -> Primitive {
-    let types = (unit.types)(arguments).expect("arguments that the unit takes");
+    let types = (unit.types)(&key(unit.name), arguments).expect("arguments that the unit takes");
     let [ty] = types.as_slice() else {
         panic!("one type");
     };
     ty.clone()
+}
+
+/// The number that the naturals of the values of a type are below.
+fn size(ty: &Primitive) -> BigUint {
+    match &ty.values {
+        Values::Ranked(size) | Values::Tested(size, ..) => size.clone(),
+        Values::Strings => panic!("a type with a size"),
+    }
 }
 
 /// The unit takes a number of elements that is not zero, and a number of bytes that hold each of
@@ -47,7 +55,7 @@ fn the_unit_takes_a_modulus_and_the_bytes_that_hold_it() {
     for arguments in some {
         used(arguments.to_vec()).expect("a use that the unit takes");
         let ty = type_of(&ARITHMETIC, &arguments);
-        assert_eq!([ty.size, ty.width.into()], arguments);
+        assert_eq!([size(&ty), ty.width.into()], arguments);
     }
     let none: [Vec<BigUint>; 9] = [
         vec![],
@@ -76,7 +84,7 @@ struct Elements(Units);
 impl Elements {
     fn new(size: BigUint, width: u32) -> Self {
         let one = used(vec![size, width.into()]).expect("a use that the unit takes");
-        Self(Units::new(vec![one]).expect("one unit"))
+        Self(Units::new(vec![], vec![one]).expect("one unit"))
     }
 
     /// The end of a run of a program over the unit on one argument, at a limit.
@@ -149,18 +157,23 @@ static LONG: Unit = Unit {
     version: 1,
     part: Part::Protocol,
     meaning: None,
-    types: |arguments| {
+    types: |_, arguments| {
         let long = |name, values| Primitive {
             key: key(name),
-            size: BigUint::from(2_u8).pow(800),
             width: 100,
             values,
         };
-        let tested = Values::Tested(|_, _| true, vec![]);
-        let types = || vec![long("ranked", Values::Ranked), long("tested", tested)];
+        let size = || BigUint::from(2_u8).pow(800);
+        let tested = Values::Tested(size(), |_, _| true, vec![]);
+        let types = || {
+            vec![
+                long("ranked", Values::Ranked(size())),
+                long("tested", tested),
+            ]
+        };
         arguments.is_empty().then(types)
     },
-    function: |_| None,
+    function: |_, _| None,
 };
 
 /// The limit is asked of the greatest natural below the size of a type, so the lowest value is
@@ -185,7 +198,7 @@ fn a_type_above_the_limit_is_refused() {
     };
     let declared = Declared::alone(vocabulary.clone());
     let one = Use::new(&[&LONG], key("long"), unit, vec![], declared);
-    let units = Units::new(vec![one.expect("a use")]).expect("one unit");
+    let units = Units::new(vec![], vec![one.expect("a use")]).expect("one unit");
     for name in ["ranked", "tested"] {
         let mut code = doing(Ty::Primitive { key: key(name) }, 0, vec![]);
         code.code.header.vocabulary = vocabulary.clone();
@@ -231,7 +244,7 @@ fn an_element_of_more_bytes_than_a_string_is_not_written() {
     let half = usize::MAX / 2;
     for width in [half + 1, usize::MAX] {
         let one = used(vec![2_u8.into(), width.into()]).expect("a use that the unit takes");
-        let elements = Elements(Units::new(vec![one]).expect("one unit"));
+        let elements = Elements(Units::new(vec![], vec![one]).expect("one unit"));
         let read = elements.run(program(field(), 0, vec![]), &[0; 8], usize::MAX);
         assert_eq!(read, Err(End::Refused(Refused::Argument(0))));
         let coin = Ty::Variant {
@@ -260,18 +273,17 @@ static POINTS: Unit = Unit {
     version: 1,
     part: Part::Protocol,
     meaning: None,
-    types: |arguments| {
+    types: |_, arguments| {
         let [size, width] = arguments else {
             return None;
         };
         Some(vec![Primitive {
             key: key("point"),
-            size: size.clone(),
             width: usize::try_from(width).ok()?,
-            values: Values::Ranked,
+            values: Values::Ranked(size.clone()),
         }])
     },
-    function: |_| None,
+    function: |_, _| None,
 };
 
 /// A use of the unit, which declares its type.
@@ -321,7 +333,7 @@ fn a_type_that_an_instance_names_is_one_of_a_unit() {
         arity: 0_u8.into(),
         bound: TypeClass::Data,
     }];
-    let units = |one| Units::new(vec![one]).expect("one unit");
+    let units = |one| Units::new(vec![], vec![one]).expect("one unit");
     let elements = used(vec![257_u16.into(), 2_u8.into()]).expect("a use that the unit takes");
     let points = points(257, 2).expect("a use that the unit takes");
     let (with, without) = (units(elements), units(points));
@@ -386,7 +398,7 @@ fn two_primitive_types_are_told_apart() {
         vec![points.clone(), elements.clone()],
         vec![elements, points],
     ] {
-        let units = Units::new(uses).expect("two units");
+        let units = Units::new(vec![], uses).expect("two units");
         let at = |bytes: &[u8]| run_with(&units, &code, &[], &[bytes], LIMIT);
         assert_eq!(at(&[2, 0, 1]), Ok(vec![2, 0, 1]));
         assert_eq!(at(&[3, 0, 1]), no_value);
@@ -438,12 +450,14 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
     assert_eq!(written(&here, handle(&here)), Ok(vec![]));
     assert!(faults(written(&here, handle(&there))));
 
-    let add = (ARITHMETIC.function)(b"field.add").expect("a function of the unit");
+    let add =
+        (ARITHMETIC.function)(&key("arithmetic"), b"field.add").expect("a function of the unit");
     let added = |left, right| {
         let sum = add(Call {
             naturals: &[],
             families: &[],
             arguments: vec![one(left), one(right)],
+            types: slice::from_ref(left),
             limit: LIMIT,
         });
         sum.and_then(|sum| write_value(&ground(left), &sum, LIMIT))
@@ -460,7 +474,7 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
         tuple: tuple.into(),
         position: position.into(),
     };
-    let units = Units::new(vec![points, elements]).expect("two units");
+    let units = Units::new(vec![], vec![points, elements]).expect("two units");
     for (compared, same) in [([0, 1], 0), ([1, 1], 1)] {
         let equal = called("data.eq", vec![], vec![field()], &compared);
         let statements = vec![
@@ -472,6 +486,51 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
         code.code.signature.result = Ty::Bool;
         let compared = run_with(&units, &code, &[], &[&[1, 0, 1, 0]], LIMIT);
         assert_eq!(compared, Ok(vec![same]));
+    }
+}
+
+/// A function of a unit takes values of the types that the unit declares in their places, and of no
+/// others. No checked code gives it others, so it is asked of the functions here.
+#[test]
+fn a_function_takes_values_of_the_types_of_its_unit() {
+    let at = key("at");
+    let of = |unit: &Unit, arguments: Vec<BigUint>| -> Vec<Rc<Primitive>> {
+        let types = (unit.types)(&at, &arguments).expect("arguments that the unit takes");
+        types.into_iter().map(Rc::new).collect()
+    };
+    let field = of(&ARITHMETIC, vec![23_u8.into(), 1_u8.into()]);
+    let group = of(&PRIME_GROUP, numbers([23, 11, 1, 1]));
+    let points = of(&POINTS, vec![23_u8.into(), 1_u8.into()]);
+    let digests = of(&TREE, vec![1_u8.into()]);
+    let all = [&group[..], &points, &digests].concat();
+
+    for (unit, types, name, taken) in [
+        (&ARITHMETIC, &field, "field.add", vec![0, 0]),
+        (&ARITHMETIC, &field, "field.mul", vec![0, 0]),
+        (&PRIME_GROUP, &group, "field.add", vec![0, 0]),
+        (&PRIME_GROUP, &group, "field.mul", vec![0, 0]),
+        (&PRIME_GROUP, &group, "group.add", vec![1, 1]),
+        (&PRIME_GROUP, &group, "group.scale", vec![0, 1]),
+        (&TREE, &digests, "at/tree.unpack", vec![3]),
+    ] {
+        let function = (unit.function)(&at, name.as_bytes()).expect("a function of the unit");
+        let places = || 0..all.len();
+        let pairs = places().flat_map(|left| places().map(move |right| vec![left, right]));
+        for places in places().map(|one| vec![one]).chain(pairs) {
+            let one = |place: &usize| Value::primitive(&all[*place], 1_u8, LIMIT);
+            let call = Call {
+                naturals: &[],
+                families: &[],
+                arguments: places.iter().map(one).collect::<Run<_>>().expect("ones"),
+                types,
+                limit: LIMIT,
+            };
+            match function(call) {
+                Ok(_) => assert_eq!(places, taken, "{name}"),
+                Err(End::Fault(_)) => assert_ne!(places, taken, "{name}"),
+                Err(other) => panic!("{name}: {other:?}"),
+            }
+        }
     }
 }
 
@@ -501,8 +560,9 @@ fn the_group_takes_a_modulus_an_order_and_the_bytes_of_both() {
     ] {
         let arguments = numbers(some);
         group(&arguments).expect("a use that the unit takes");
-        let types = (PRIME_GROUP.types)(&arguments).expect("arguments that the unit takes");
-        let said = types.iter().map(|ty| (ty.size.clone(), ty.width.into()));
+        let types = (PRIME_GROUP.types)(&key("group"), &arguments);
+        let types = types.expect("arguments that the unit takes");
+        let said = types.iter().map(|ty| (size(ty), ty.width.into()));
         let [modulus, order, width, scalar_width] = arguments.try_into().expect("four numbers");
         assert!(
             said.eq([(order, scalar_width), (modulus, width)]),
@@ -533,7 +593,8 @@ fn the_group_takes_a_modulus_an_order_and_the_bytes_of_both() {
 /// one. The power of 24 is one too, modulo 23.
 #[test]
 fn a_natural_that_does_not_pass_the_test_is_none() {
-    let types = (PRIME_GROUP.types)(&numbers([23, 11, 1, 1])).expect("numbers of a group");
+    let types = (PRIME_GROUP.types)(&key("group"), &numbers([23, 11, 1, 1]));
+    let types = types.expect("numbers of a group");
     let element = Rc::new(types[1].clone());
     let is_one = |natural: &u32| match Value::primitive(&element, *natural, LIMIT) {
         Ok(_) => true,
@@ -551,7 +612,7 @@ fn a_natural_that_does_not_pass_the_test_is_none() {
 fn the_arguments_of_a_unit_are_within_the_limit() {
     let units = |numbers: &[BigUint]| {
         let one = group(numbers).expect("a use that the unit takes");
-        Units::new(vec![one]).expect("one unit")
+        Units::new(vec![], vec![one]).expect("one unit")
     };
     // A residue and a scalar have a hundred bytes at the most, and the long number has one more.
     let long = || BigUint::from(2_u8).pow(800);

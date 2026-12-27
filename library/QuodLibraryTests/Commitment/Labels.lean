@@ -23,7 +23,7 @@ open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 /-- A payload of the stage: a vector of three naturals. -/
 abbrev Vector := Fin 3 → Nat
 /-- A digest of one byte. -/
-abbrev Word := QuodLibrary.HashTree.Digest 1
+abbrev Word := QuodLibrary.Digest 1
 /-- An input of the tree's hashes: the bytes of a leaf, or a pair of digests. -/
 abbrev Input := List UInt8 ⊕ Word × Word
 /-- The coins of the stage. -/
