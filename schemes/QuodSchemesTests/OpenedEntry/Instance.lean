@@ -186,7 +186,7 @@ example : Programs.prover.signature.interface.keys.all served.contains = true �
     speaker.signature.interface.keys.any served.contains = false := by decide +kernel
 
 -- Its digest, by compiled code.
-/-- info: 0xfcebba5b54b8fa1b00d62a52c3be8c84cb078119d1df1858170d3ca4bb47bfe2 -/
+/-- info: 0xe1910259e55387a2bf0239bdb0ce14b7ca3c03b4b965a5ce27dcbac9e236118f -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
