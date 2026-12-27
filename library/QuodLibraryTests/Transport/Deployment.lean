@@ -7,18 +7,19 @@ import QuodLibrary.Transport.Generated
 import QuodLibraryTests.Support.VectorStage
 import DemonstrandumTests.Support.Sources
 
-/-! What admission compares at the deployment over the line at a width and a capacity of the seed
+/-! What is compared at the deployment over the line at a width and a capacity of the seed
 (`lineDeployment`): the widest block of coins that the claim's hearer draws at the scheme's naturals
-against the capacity of the seed, and each coin type that it draws against the bytes of a slot.
+against the capacity of the seed, which admission asks (`CheckedScheme.blocksFit`), and each coin
+type that it draws against the bytes of a slot, which the coverage of a goal asks at the numbers of
+values of a model (`CheckedScheme.coinsDrawn`).
 
 The widest block is the most coins with nothing heard between them, not the count of coins: two
 adjacent coins overflow a seed of one slot, and three rounds of one coin each, heard between,
 do not. The coin types that the line supports at a width are those that the reader of a slot
 reduces its bytes to, paired here with the reader itself: from one byte a coin below 256 and a
 coin below 16 are read, a coin below 17, below 255 and below 257 are not, and a coin below zero
-is never read. A primitive type is read where the deployment has the number of its values, by the
-same rule at that number. A sequence and a tuple are not reduced from a slot, so the line does
-not support them.
+is never read. A primitive type is read where it has a number of values, by the same rule at that
+number. A sequence and a tuple are not reduced from a slot, so the line does not support them.
 
 Then the programs that the deployment makes of a scheme (`generated_lineVerifier`,
 `generated_lineProver`), and last that the library's catalogue makes this deployment of an author's
@@ -34,34 +35,42 @@ compared reads the stage alone. -/
 def schemeOf (description : Description) (naturals : List Nat) : CheckedScheme :=
   ⟨[alone description], .mk equal 0 [] [] [] [], naturals, []⟩
 
-/-- The deployment over the line at a width and a capacity of the seed, where no primitive type has
-a number of values. -/
-def overLine (width capacity : Nat) : Deployment := lineDeployment [] 0 width capacity fun _ => none
+/-- The deployment over the line at a width and a capacity of the seed. -/
+def overLine (width capacity : Nat) : Deployment := lineDeployment [] 0 width capacity
 
 /-! ## The widest block against the capacity -/
 
 -- Two adjacent coins are one block of two, and the third coin a block of its own.
 example : (schemeOf twoCoins []).needs.map (·.1) = some 2 := by decide +kernel
-example : (schemeOf twoCoins []).coinsPermitted (overLine 1 1) = false := by decide +kernel
-example : (schemeOf twoCoins []).coinsPermitted (overLine 1 2) = true := by decide +kernel
+example : (schemeOf twoCoins []).blocksFit (overLine 1 1) = false := by decide +kernel
+example : (schemeOf twoCoins []).blocksFit (overLine 1 2) = true := by decide +kernel
 
 -- Three rounds draw three coins, a block a round: a seed of one slot is enough.
 example : (schemeOf rounds [3]).needs.map (·.1) = some 1 := by decide +kernel
-example : (schemeOf rounds [3]).coinsPermitted (overLine 1 1) = true := by decide +kernel
+example : (schemeOf rounds [3]).blocksFit (overLine 1 1) = true := by decide +kernel
 
 -- The deployment whose proof is the transcript has no source of coins for either; the one over a
--- channel gives coins of every type, with no bound on a block.
-example : (schemeOf rounds [3]).coinsPermitted .transcript = false := by decide +kernel
-example : (schemeOf twoCoins []).coinsPermitted .channel = true := by decide +kernel
+-- channel has no bound on a block.
+example : (schemeOf rounds [3]).blocksFit .transcript = false := by decide +kernel
+example : (schemeOf twoCoins []).blocksFit .channel = true := by decide +kernel
 
 /-! ## The coin types against the bytes of a slot
 
 The deployment over the line draws a coin of a type where the bytes of a slot reduce to it
-(`coinReduces`), which is what the admission of a scheme reads. -/
+(`coinReduces`), given how many values each primitive type has. -/
 
 example (purpose : List UInt8) (profile width capacity : Nat) (sizes : Key → Option Nat)
-    (type : GroundTy) : (lineDeployment purpose profile width capacity sizes).decodes type =
+    (type : GroundTy) : (lineDeployment purpose profile width capacity).decodes sizes type =
       coinReduces sizes width type := rfl
+
+-- The Boolean coins of the stage are drawn from a slot of one byte, not from one of none, and not
+-- where the proof is the transcript. The channel gives coins of every type.
+example : [overLine 0 2, overLine 1 2, .transcript, .channel].map
+    ((schemeOf twoCoins []).coinsDrawn · fun _ => none) = [false, true, false, true] := by
+  decide +kernel
+-- Of a stage that does not stand at the naturals neither is so, at any deployment.
+example : (schemeOf rounds []).needs = none ∧ (schemeOf rounds []).blocksFit .channel = false ∧
+    (schemeOf rounds []).coinsDrawn .channel (fun _ => none) = false := by decide +kernel
 
 example : coinReduces (fun _ => none) 1 .bool = true := by decide +kernel
 example : coinReduces (fun _ => none) 0 .bool = false := by decide +kernel
@@ -111,8 +120,8 @@ def decision : Resolved := (three.decision (vocabulary 1 1)).get (by decide +ker
 /-- The program of the role that speaks in them. -/
 def speaker : Resolved := (three.speaker (vocabulary 1 1)).get (by decide +kernel)
 
-example (purpose : List UInt8) (profile width capacity : Nat) (sizes : Key → Option Nat) :
-    let deployment := lineDeployment purpose profile width capacity sizes
+example (purpose : List UInt8) (profile width capacity : Nat) :
+    let deployment := lineDeployment purpose profile width capacity
     three.verifier (vocabulary 1 1) deployment = some (lineEntry purpose profile width capacity
         hearer decision 1 [rounds.signature.claim, rounds.signature.transcript,
           rounds.signature.output] []) ∧
@@ -128,7 +137,7 @@ example : three.verifier (vocabulary 1 1) (overLine 2 1) ≠
 example : let setup := { three with stages := alone rounds :: three.stages }
     setup.verifier (vocabulary 1 1) (overLine 1 1) = none ∧
       setup.prover (vocabulary 1 1) (overLine 1 1) = none := by decide +kernel
-example : [overLine 1 1, committedDeployment (vocabulary 1 1) [] [] 0 1 1 fun _ => none].map
+example : [overLine 1 1, committedDeployment (vocabulary 1 1) [] [] 0 1 1].map
     (fun deployment => ((three.verifier (vocabulary 1 1) deployment).isSome,
       (three.prover (vocabulary 1 1) deployment).isSome)) = [(true, true), (false, false)] := by
   decide +kernel
@@ -140,13 +149,12 @@ def asking (numbers : List Nat) : DeploymentChoices :=
   ⟨3, .line [7] ⟨key% "line", record.name, numbers, [.named key% "shake128"]⟩, [], []⟩
 
 -- The purpose, the format, the bytes of a slot and the capacity, each in its place.
-example (sizes : Key → Option Nat) : catalogue.deployment provers (asking [2]) 5 sizes =
-    lineDeployment [7] 3 2 5 sizes :=
-  deployment_of_line rfl rfl rfl rfl (by decide +kernel) rfl rfl sizes
+example : catalogue.deployment provers (asking [2]) 5 = lineDeployment [7] 3 2 5 :=
+  deployment_of_line rfl rfl rfl rfl (by decide +kernel) rfl rfl
 
 /-- Whether the library's catalogue makes of choices a verifier and a prover of the three rounds. -/
 def makes (choices : DeploymentChoices) : Bool × Bool :=
-  let deployment := catalogue.deployment provers choices 5 fun _ => none
+  let deployment := catalogue.deployment provers choices 5
   ((three.verifier (vocabulary 2 5) deployment).isSome,
     (three.prover (vocabulary 2 5) deployment).isSome)
 
@@ -157,9 +165,9 @@ example : [[2], [], [2, 2], [0]].map (makes <| asking ·) =
 example : [Carrier.channel, .transcript].map (fun carrier => makes { asking [2] with carrier }) =
     [(false, false), (false, false)] := by decide +kernel
 -- With a commitment the deployment commits to its kind, which the one over the line alone does not.
-example (sizes : Key → Option Nat) : (catalogue.deployment provers { asking [2] with
-      commitments := [⟨VectorStage.vectorOf 3, Clear.record.name, [], []⟩] } 5 sizes).kinds =
-        [(VectorStage.vectorOf 3).key] ∧ (lineDeployment [7] 3 2 5 sizes).kinds = [] :=
+example : (catalogue.deployment provers { asking [2] with
+      commitments := [⟨VectorStage.vectorOf 3, Clear.record.name, [], []⟩] } 5).kinds =
+        [(VectorStage.vectorOf 3).key] ∧ (lineDeployment [7] 3 2 5).kinds = [] :=
   ⟨rfl, rfl⟩
 
 end QuodLibraryTests.Transport.Deployment

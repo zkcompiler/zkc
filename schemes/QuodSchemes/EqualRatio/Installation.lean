@@ -77,7 +77,7 @@ theorem covered_sound :
     (by simp [scheme, goal, Demonstrandum.property, Property.completeness, Property.soundness])
     (soundness_prepared (scheme _) (verifier_generated _) rfl (inputs _))]
   change ((((model F).runsCode false [] linkedVerify && true) && true && true && true) &&
-    (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome) = true
+    (ratioTerms [] (.literal 1) (.literal (Fintype.card F))).isSome && true) = true
   simp [verify_runs, ratioTerms, NatExpr.eval?, Fintype.card_ne_zero]
 
 /-- The goal of completeness is covered: the preparation gives the convention and the prover. -/
@@ -89,7 +89,8 @@ theorem covered_complete :
     (completeness_prepared (scheme (Fintype.card F)) (verifier_generated _) (prover_generated _)
       rfl rfl (proverInputs _))]
   change ((((model F).runsCode false [] linkedVerify &&
-    ((model F).runsCode false [] linkedProve && true)) && true && true && true) && true) = true
+    ((model F).runsCode false [] linkedProve && true)) && true && true && true) && true &&
+      true) = true
   simp [verify_runs, prove_runs]
 
 theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :

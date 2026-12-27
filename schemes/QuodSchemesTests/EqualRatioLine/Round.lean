@@ -191,13 +191,13 @@ description and its formats. -/
 theorem soundHolds (decided : Decided width) (fits : reduces width presented.ranked.size = true)
     [samplers : ∀ type,
       SampleableType (CoinOf (interpretation width decided.checked F presented) type)] :
-    GoalStatement (overLine width F presented) (model width decided.checked F presented)
+    GoalStatement (overLine width) (model width decided.checked F presented)
       (scheme width presented.ranked.size) ⟨0, Nat.zero_lt_two⟩ := by
   let : ∀ type, SampleableType
       (CoinOf (table decided F presented).model.interpretation type) := samplers
   refine goal_of_line (table decided F presented) (scheme width presented.ranked.size)
     ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl
-    (lineDeployed F presented _ (table_installed decided F presented) _)
+    (lineDeployed _ (table_installed decided F presented) _)
     (written decided.checked F presented) _ (record decided.checked F presented) 1
     (atMost decided.checked F presented)
     (1 / (presented.ranked.size : ENNReal))

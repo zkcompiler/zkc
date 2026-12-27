@@ -96,9 +96,8 @@ theorem related (stated : El L.carrier .bool) :
 def purpose : List UInt8 := [1]
 
 /-- The deployment over the line at the purpose, in the first format, at a width and a capacity of
-the seed. No primitive type has a number of values, as in the library of the table. -/
-abbrev overLineAt (width capacity : Nat) : Deployment :=
-  lineDeployment purpose 0 width capacity fun _ => none
+the seed. -/
+abbrev overLineAt (width capacity : Nat) : Deployment := lineDeployment purpose 0 width capacity
 
 /-- The deployment over the line of the table: one slot of one byte. -/
 abbrev overLine : Deployment := overLineAt 1 1

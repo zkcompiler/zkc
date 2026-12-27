@@ -25,7 +25,7 @@ def fixedDeployment (verify prove : Resolved) : Deployment where
   verifier _ _ := some verify
   prover _ _ _ _ := some prove
   capacity := some 0
-  decodes _ := false
+  decodes _ _ := false
 
 /-- A protocol of the public verifier alone, at `naturals` naturals and a claim: it says
 nothing, and its output, its transcript and its result are the empty tuple. -/

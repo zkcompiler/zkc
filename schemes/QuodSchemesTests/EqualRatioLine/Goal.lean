@@ -105,18 +105,16 @@ example : (deployed 64 Primes.p25519 33).deployment.choices ≠ Line.choices := 
 example : (deployed 8 small 4).deployment.choices ≠ Line.choices := by decide +kernel
 
 /-- **The scheme at the numbers of the text** has the goals of the text, and they are stated at the
-deployment that the library's catalogue makes of the choices of the text, at every presentation of a
-field. -/
-example (F : Type) [Field F] (presented : Presented F) :
-    QuodLibrary.catalogue.deployment QuodLibrary.provers Line.choices 1
-        (ranks F presented).sizes = overLine 64 F presented ∧
+deployment that the library's catalogue makes of the choices of the text. -/
+example :
+    QuodLibrary.catalogue.deployment QuodLibrary.provers Line.choices 1 = overLine 64 ∧
       (scheme 64 Primes.p25519).goals = Line.goals := by
   rw [said.1, said.2]
-  exact ⟨overLine_chosen (by decide) takes_p25519 F presented, rfl⟩
+  exact ⟨overLine_chosen (by decide) takes_p25519, rfl⟩
 
 -- At another slot the deployment makes another verifier of the scheme.
-example : ((scheme 64 Primes.p25519).verifier (vocabulary 64)
-    (overLine 65 (ZMod small) smallField)).any (decide <| · ≠ verifierCode 64) = true := by
+example : ((scheme 64 Primes.p25519).verifier (vocabulary 64) (overLine 65)).any
+    (decide <| · ≠ verifierCode 64) = true := by
   decide +kernel
 
 /-! ## Goals that are not published -/

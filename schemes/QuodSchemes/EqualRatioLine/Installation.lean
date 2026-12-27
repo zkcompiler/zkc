@@ -17,14 +17,14 @@ goal.
 **The width** enters through four facts: the vocabulary is checked, the units of the library own
 its declarations and serve the hash, and the generated verifier and prover are checked code in it.
 Each compares sizes that hold the width, so it is decided at a width by computation and is a
-premise at an open one (`Decided`). No field stands in them, so a width is decided once.
+premise at an open one (`Decided`). No field stands in them, so a width is decided once, and at a
+width that is decided the scheme is admitted (`admitted`).
 
-**The field** enters admission in one place: the coin that the hearer draws is of the field's type,
-and the deployment over the line, which has the number of elements that the field is presented with,
-draws it from a slot exactly where the bytes of the slot reduce to that number (`decodes_field`). So
-at a width that is decided the scheme is admitted exactly where `reduces width
-presented.ranked.size` is true (`admitted_iff`), and where it is false no request states a goal of
-it (`refused`).
+**The field** enters coverage in one place: the coin that the hearer draws is of the field's type,
+and the deployment over the line draws it from a slot exactly where the bytes of the slot reduce to
+the number of elements that the field is presented with (`drawn`). So the model over a field covers
+the goals exactly where `reduces width presented.ranked.size` is true (`covered`), and where it is
+false no request states a goal of the scheme (`refused`).
 
 The table of the assembly is the line's table at the library (`table`), whose assembly is the
 scheme's, and the scheme is deployed over the line there, with its prover (`lineDeployed`,
@@ -60,19 +60,19 @@ structure Decided (width : Nat) : Prop where
 
 /-! ## The deployment over the line
 
-What the deployment makes of the scheme, and what it asks of it, is of the field and how it is
-presented. No assembly has a part in it. -/
+What the deployment makes of the scheme, and what admission asks of it. No field and no assembly has
+a part in it. -/
 
 section Line
 
-variable {width : Nat} (F : Type) [Field F] (presented : Presented F)
+variable {width : Nat}
 
 /-- **Equal ratio deployed over the line**, at every table where the line's unit is installed, at
 every width and number of elements. -/
 theorem lineDeployed (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
     (installed : LineTable a) (size : Nat) :
-    LineDeployed (overLine width F presented) a (scheme width size) purpose 0 Exchange.linked hearer
-      decision (claimTy.eval [] [] []) (field.eval [] [] []) where
+    LineDeployed (overLine width) a (scheme width size) purpose 0 Exchange.linked hearer decision
+      (claimTy.eval [] [] []) (field.eval [] [] []) where
   table := installed
   bare := rfl
   last := rfl
@@ -91,9 +91,9 @@ theorem lineDeployed (a : OracleTable (vocabulary width) ByteArray (Seed width 1
 claim and the witness, says values, hears a coin and samples. -/
 theorem lineProved (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
     (installed : LineTable a) (size : Nat) :
-    LineProved (overLine width F presented) a (scheme width size) purpose 0 Exchange.linked hearer
-      decision speaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) where
-  toLineDeployed := lineDeployed F presented a installed size
+    LineProved (overLine width) a (scheme width size) purpose 0 Exchange.linked hearer decision
+      speaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) where
+  toLineDeployed := lineDeployed a installed size
   spoke := (stagePrograms width).scheme_speaker rfl
   made := generated_lineProver (scheme width size) rfl rfl
     ((stagePrograms width).scheme_decision rfl) ((stagePrograms width).scheme_speaker rfl)
@@ -106,9 +106,8 @@ theorem lineProved (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
 /-- **The generated verifier and prover** of the scheme, at every width and number of elements: the
 claim, the bytes of a proof, and a field element as the witness. -/
 theorem programs (size : Nat) :
-    (scheme width size).GeneratedProver (vocabulary width) (overLine width F presented)
-      (verifierCode width) (proverCode width)
-      ⟨claimTy.eval [] [] [], .bytes, field.eval [] [] []⟩ :=
+    (scheme width size).GeneratedProver (vocabulary width) (overLine width) (verifierCode width)
+      (proverCode width) ⟨claimTy.eval [] [] [], .bytes, field.eval [] [] []⟩ :=
   (CheckedScheme.GeneratedVerifier.of_types rfl
     (generated_lineVerifier (scheme width size) rfl rfl
       ((stagePrograms width).scheme_decision rfl) ((stagePrograms width).scheme_hearer rfl))
@@ -120,32 +119,15 @@ theorem programs (size : Nat) :
 
 /-! ## Admission -/
 
-/-- **The deployment draws a coin of the field** from a slot exactly where the slot's bytes reduce
-to the number of elements that the field is presented with. -/
-theorem decodes_field : (overLine width F presented).decodes (field.eval [] [] []) =
-    reduces width presented.ranked.size := rfl
-
 /-- What the claim's hearer needs of its coins: one coin at a time, of the field. -/
 theorem needs (size : Nat) :
     (scheme width size).needs = some (1, [field.eval [] [] []]) := by
   change (scheme 0 0).needs = _
   decide +kernel
 
-/-- The line permits the coins of the scheme exactly where the slot's bytes reduce to the number of
-elements. -/
-theorem permitted (size : Nat) :
-    (scheme width size).coinsPermitted (overLine width F presented) =
-      reduces width presented.ranked.size := by
-  rw [CheckedScheme.coinsPermitted, needs size]
-  simp only [show (overLine width F presented).capacity = some 1 from rfl, List.all_cons,
-    List.all_nil, decodes_field F presented, Bool.and_true]
-  simp
-
-/-- The scheme is admitted exactly where the bytes of a slot reduce to the number of elements that
-the field is presented with. -/
-theorem admitted_iff (decided : Decided width) (size : Nat) :
-    (scheme width size).admitted (vocabulary width) (overLine width F presented) =
-      reduces width presented.ranked.size := by
+/-- The scheme is admitted at every width that is decided and every number of elements. -/
+theorem admitted (decided : Decided width) (size : Nat) :
+    (scheme width size).admitted (vocabulary width) (overLine width) = true := by
   have staged : ((scheme width size).stages.length == 1 ||
       (scheme width size).stages.length == 2) = true := rfl
   have stages : (scheme width size).stages.all
@@ -153,24 +135,25 @@ theorem admitted_iff (decided : Decided width) (size : Nat) :
     simp only [scheme, Line.stages, List.all_cons, List.all_nil, CheckedScheme.stageAdmitted,
       stage_checked, Bool.and_true, Bool.true_and]
     decide +kernel
-  have kinds : (scheme width size).kindsProvided (overLine width F presented) = true :=
-    (by decide +kernel : (scheme 0 0).kindsProvided (lineDeployment [] 0 0 0 fun _ => none) = true)
+  have kinds : (scheme width size).kindsProvided (overLine width) = true :=
+    (by decide +kernel : (scheme 0 0).kindsProvided (overLine 0) = true)
+  have blocks : (scheme width size).blocksFit (overLine width) = true := by
+    rw [CheckedScheme.blocksFit, needs size]
+    rfl
   have claimed : (scheme width size).claimShaped = true :=
     (by decide +kernel : (scheme 0 0).claimShaped = true)
   have setup : (scheme width size).setupShaped (vocabulary width) = true := rfl
   have related : (scheme width size).relationShaped (vocabulary width) = true := rfl
-  have checked : ((scheme width size).verifier (vocabulary width)
-      (overLine width F presented)).any
-        (CheckedScheme.programAdmitted (vocabulary width)) = true := by
-    rw [(programs F presented size).generated]
+  have checked : ((scheme width size).verifier (vocabulary width) (overLine width)).any
+      (CheckedScheme.programAdmitted (vocabulary width)) = true := by
+    rw [(programs size).generated]
     exact Bool.and_eq_true_iff.mpr ⟨decided.verifier, by cbv⟩
-  have proving : ((scheme width size).prover (vocabulary width)
-      (overLine width F presented)).all
-        (CheckedScheme.programAdmitted (vocabulary width)) = true := by
-    rw [(programs F presented size).proving]
+  have proving : ((scheme width size).prover (vocabulary width) (overLine width)).all
+      (CheckedScheme.programAdmitted (vocabulary width)) = true := by
+    rw [(programs size).proving]
     exact Bool.and_eq_true_iff.mpr ⟨decided.prover, by cbv⟩
-  simp only [CheckedScheme.admitted, staged, stages, kinds, permitted F presented,
-    claimed, setup, related, proving, checked, Bool.and_true, Bool.true_and]
+  simp only [CheckedScheme.admitted, staged, stages, kinds, blocks, claimed, setup, related,
+    proving, checked, Bool.and_true]
 
 end Line
 
@@ -235,15 +218,25 @@ theorem classes_sound :
 theorem classes_complete :
     (model width decided.checked F presented).names completeness = [queries] := rfl
 
-/-- The model covers the goal of soundness over every positive number of elements. -/
+/-- **The coins of the scheme are drawn** at the model's numbers of values exactly where the bytes
+of a slot reduce to the number of elements that the field is presented with. -/
+theorem drawn (size : Nat) : (scheme width size).coinsDrawn (overLine width)
+    (model width decided.checked F presented).interpretation.ranks.sizes =
+      reduces width presented.ranked.size := by
+  rw [CheckedScheme.coinsDrawn, needs size]
+  exact Bool.and_true _
+
+/-- The model covers the goal of soundness over a positive number of elements exactly where the
+coins are drawn. -/
 theorem covered_sound {size : Nat} (positive : 0 < size) :
-    (model width decided.checked F presented).covers (overLine width F presented)
-      (scheme width size) ⟨0, Nat.zero_lt_two⟩ = true := by
+    (model width decided.checked F presented).covers (overLine width) (scheme width size)
+      ⟨0, Nat.zero_lt_two⟩ = reduces width presented.ranked.size := by
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨0, Nat.zero_lt_two⟩) (template := soundness)
     (by simp [scheme, goal, Line.goals, property, Property.completeness, Property.soundness])
-    (soundness_prepared (scheme width size) (programs F presented size).generated rfl
-      (programs F presented size).verifier.convention)]
+    (soundness_prepared (scheme width size) (programs size).generated rfl
+      (programs size).verifier.convention), drawn decided F presented]
+  refine (congrArg (· && _) ?_).trans (Bool.true_and _)
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨⟨⟨⟨?_, ?_⟩, rfl⟩, rfl⟩, ?_⟩
   · change ((model width decided.checked F presented).runsCode false [] (verifierCode width) &&
@@ -256,15 +249,17 @@ theorem covered_sound {size : Nat} (positive : 0 < size) :
     change Model.coversError [] [queries] 0 (goal width size).error = true
     simp [goal, Model.coversError, ratioTerms, NatExpr.eval?, positive.ne']
 
-/-- The model covers the goal of completeness over every number of elements. -/
+/-- The model covers the goal of completeness over every number of elements exactly where the coins
+are drawn. -/
 theorem covered_complete (size : Nat) :
-    (model width decided.checked F presented).covers (overLine width F presented)
-      (scheme width size) ⟨1, Nat.one_lt_two⟩ = true := by
+    (model width decided.checked F presented).covers (overLine width) (scheme width size)
+      ⟨1, Nat.one_lt_two⟩ = reduces width presented.ranked.size := by
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨1, Nat.one_lt_two⟩) (template := completeness)
     (by simp [scheme, complete, Line.goals, property, Property.completeness])
-    (completeness_prepared (scheme width size) (programs F presented size).generated
-      (programs F presented size).proving rfl rfl (programs F presented size).convention)]
+    (completeness_prepared (scheme width size) (programs size).generated (programs size).proving
+      rfl rfl (programs size).convention), drawn decided F presented]
+  refine (congrArg (· && _) ?_).trans (Bool.true_and _)
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨⟨⟨⟨?_, ?_⟩, rfl⟩, rfl⟩, ?_⟩
   · change ((model width decided.checked F presented).runsCode false [] (verifierCode width) &&
@@ -279,14 +274,14 @@ theorem covered_complete (size : Nat) :
   · rw [classes_complete decided F presented]
     rfl
 
-/-- The model covers both goals over a field whose number of elements a slot reduces to. -/
-theorem covered (fits : reduces width presented.ranked.size = true)
-    (position : Fin (scheme width presented.ranked.size).goals.length) :
-    (model width decided.checked F presented).covers (overLine width F presented)
-      (scheme width presented.ranked.size) position = true := by
+/-- **The model covers both goals exactly where a slot reduces to the number of elements** that its
+field is presented with. -/
+theorem covered (position : Fin (scheme width presented.ranked.size).goals.length) :
+    (model width decided.checked F presented).covers (overLine width)
+      (scheme width presented.ranked.size) position = reduces width presented.ranked.size := by
   obtain ⟨index, bound⟩ := position
   match index, bound with
-  | 0, _ => exact covered_sound decided F presented (pos_of_reduces fits)
+  | 0, _ => exact covered_sound decided F presented (presented.ranked.rank 0).pos
   | 1, _ => exact covered_complete decided F presented _
   | _ + 2, bound => exact absurd bound (by simp [scheme])
 
@@ -299,24 +294,26 @@ theorem statement_iff (fits : reduces width presented.ranked.size = true)
     (position : Fin (scheme width presented.ranked.size).goals.length) :
     statement width decided.checked F presented candidate position ↔
       candidate = request width ∧
-        GoalStatement (overLine width F presented) (model width decided.checked F presented)
+        GoalStatement (overLine width) (model width decided.checked F presented)
           (scheme width presented.ranked.size) position := by
   unfold statement
   rw [Assembly.statement_iff (distinct decided F presented), names decided F presented,
     assembly_valid decided F presented,
     show (assembly width decided.checked F presented).model =
       model width decided.checked F presented from rfl,
-    admitted_iff F presented decided, fits, covered decided F presented fits]
+    admitted decided, covered decided F presented, fits]
   simp
 
 /-- Over a field whose number of elements a slot does not reduce to, no request states a goal of
-the scheme: it is not admitted. -/
+the scheme: the model does not cover it. -/
 theorem refused (misses : reduces width presented.ranked.size = false) (candidate : ModelRequest)
     (position : Fin (scheme width presented.ranked.size).goals.length) :
     ¬ statement width decided.checked F presented candidate position := by
   unfold statement
-  rw [Assembly.statement_iff (distinct decided F presented), admitted_iff F presented decided,
-    misses]
+  rw [Assembly.statement_iff (distinct decided F presented),
+    show (assembly width decided.checked F presented).model =
+      model width decided.checked F presented from rfl,
+    covered decided F presented, misses]
   simp
 
 /-! ## The errors -/

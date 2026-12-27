@@ -38,7 +38,8 @@ The statement of a goal over a registry (`Stated`) asks four things, whose failu
 - every model in the set covers the goal (`Model.covers`): the theory has the property's
   template and its preparation gives the game's pieces at the scheme and the goal's constructed
   algorithm, the model runs the code that the game runs, the goal's reductions name parts of
-  the registry and its problems are the model's, and the goal's error has a value; else a model
+  the registry and its problems are the model's, the goal's error has a value, and every type of
+  coin that the scheme draws can be drawn at the model's own numbers of values; else a model
   **does not cover** the goal;
 - the goal's statement holds at every model in the set; else the goal is **false**.
 
@@ -187,10 +188,16 @@ algorithm are covered at the game's classes; each of the goal's reductions is co
 (`Model.coversReduction`): it names a part of the theory's registry and a problem of the model, its
 code part is code that a generic part calls (checked, at the scheme's naturals, performing no
 operation), and what it states of its algorithm and of its solver reads the budget at the game's
-classes and names classes of the problem's game, each once; and the goal's error has a value,
-counting the game's classes. A covered goal has a game at every budget, played by a player within it
+classes and names classes of the problem's game, each once; the goal's error has a value, counting
+the game's classes; and the deployment draws every type of coin that the claim's hearer draws, where
+each primitive type has as many values as the model ranks (`CheckedScheme.coinsDrawn`). A covered
+goal has a game at every budget, played by a player within it
 (`Demonstrandum.Model.game_of_covers`), and each count that it states has a value at every budget,
 which a budget changes at the game's classes only (`Demonstrandum.Model.counts_of_covers`).
+
+The coins are asked of the model and not of the scheme alone, since the number of values of a type
+is the model's: two models of one set can rank a type differently, and each is asked at its own
+numbers.
 
 Coverage does not fix that a reduction's solver exists: where a part applies between the face
 of the goal's game and the face of a problem is an equality of faces, which no check of data
@@ -210,7 +217,8 @@ noncomputable def covers (deployment : Deployment) (scheme : CheckedScheme)
         decide (m.names template).Nodup &&
         goal.construction.all (coversConstructed scheme.naturals (m.names template)) &&
         goal.reductions.all (m.coversReduction scheme.naturals (m.names template)) &&
-        coversError scheme.naturals (m.names template) goal.reductions.length goal.error
+        coversError scheme.naturals (m.names template) goal.reductions.length goal.error &&
+        scheme.coinsDrawn deployment m.interpretation.ranks.sizes
 
 end Model
 

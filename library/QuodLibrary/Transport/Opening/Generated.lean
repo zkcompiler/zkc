@@ -20,7 +20,7 @@ open Quod.Datum Demonstrandum
 public section
 
 variable {v whole : Vocabulary} (scheme : CheckedScheme) {uses : List CommittingUse}
-  {purpose : List UInt8} {profile width capacity : Nat} {sizes : Key → Option Nat}
+  {purpose : List UInt8} {profile width capacity : Nat}
   (bare : scheme.setupStage = none) {stage : ResolvedDescription}
   (last : scheme.claimStage = some stage) {decision : Resolved}
   (decided : scheme.decision v = some decision) (some_ : uses ≠ [])
@@ -31,7 +31,7 @@ include bare last decided some_ serves
 verifier in hand at its uses. -/
 theorem generated_committedVerifier {hearer : Resolved}
     (heard : scheme.hearer v = some hearer) :
-    scheme.verifier v (committedDeployment whole uses purpose profile width capacity sizes) =
+    scheme.verifier v (committedDeployment whole uses purpose profile width capacity) =
       committedVerifier whole (checkedUses uses) purpose profile width capacity
         (.ofStage stage.source.signature hearer decision) := by
   have used : uses.isEmpty = false := by simpa using some_
@@ -44,7 +44,7 @@ sender in hand at its uses as a prover has them. -/
 theorem generated_committedProver
     (goes : ∀ use ∈ uses, use.committing.serves use.code whole use.kind = true)
     {speaker : Resolved} (spoke : scheme.speaker v = some speaker) :
-    scheme.prover v (committedDeployment whole uses purpose profile width capacity sizes) =
+    scheme.prover v (committedDeployment whole uses purpose profile width capacity) =
       committedProver whole uses purpose profile width capacity stage.source.signature decision
         speaker := by
   have used : uses.isEmpty = false := by simpa using some_

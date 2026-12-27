@@ -19,7 +19,7 @@ open Quod.Datum Demonstrandum
 public section
 
 variable {v : Vocabulary} (scheme : CheckedScheme) {purpose : List UInt8}
-  {profile width capacity : Nat} {sizes : Key → Option Nat}
+  {profile width capacity : Nat}
   (bare : scheme.setupStage = none) {stage : ResolvedDescription}
   (last : scheme.claimStage = some stage) {decision : Resolved}
   (decided : scheme.decision v = some decision)
@@ -29,7 +29,7 @@ include bare last decided
 at the deployment's purpose, around the hearer and the decision, at as many naturals as the stage
 has. -/
 theorem generated_lineVerifier {hearer : Resolved} (heard : scheme.hearer v = some hearer) :
-    scheme.verifier v (lineDeployment purpose profile width capacity sizes) =
+    scheme.verifier v (lineDeployment purpose profile width capacity) =
       some (lineEntry purpose profile width capacity hearer decision
         stage.source.signature.naturals [stage.source.signature.claim,
           stage.source.signature.transcript, stage.source.signature.output] []) := by
@@ -40,7 +40,7 @@ theorem generated_lineVerifier {hearer : Resolved} (heard : scheme.hearer v = so
 the root of the verifier, around the program of the roles that speak. There is one where this
 program takes the claim and one witness (`lineProver`). -/
 theorem generated_lineProver {speaker : Resolved} (spoke : scheme.speaker v = some speaker) :
-    scheme.prover v (lineDeployment purpose profile width capacity sizes) =
+    scheme.prover v (lineDeployment purpose profile width capacity) =
       lineProver purpose profile width capacity stage.source.signature speaker := by
   simp [CheckedScheme.prover, last, decided, spoke, CheckedScheme.context, bare, lineDeployment]
 

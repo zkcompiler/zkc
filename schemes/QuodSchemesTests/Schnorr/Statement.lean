@@ -365,7 +365,7 @@ theorem registered_covered (order : Nat) (positive : order ≠ 0) :
     List.all_cons, List.all_nil, Model.coversReduction, problem, Option.any_some]
   rw [problemNames, show (scheme order).relation = KeyPair.linked from rfl,
     show (scheme order).naturals = [] from rfl]
-  refine Bool.and_eq_true_iff.mpr ⟨by decide +kernel, ?_⟩
+  refine Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨by decide +kernel, ?_⟩, rfl⟩
   simp [Model.coversError, challenges, ratioTerms, NatExpr.eval?, positive]
 
 /-- At the order zero the error's ratios have no value, and the goal is not covered. -/
@@ -381,7 +381,7 @@ theorem registered_order_zero :
   simp only [registered, goal, reduction, Fin.getElem_fin, List.getElem_cons_zero,
     List.all_cons, List.all_nil, Model.coversReduction, problem, Option.any_some]
   rw [problemNames]
-  decide +kernel
+  exact Bool.and_eq_false_iff.mpr (.inl (by decide +kernel))
 
 /-- **The goal as worded is false**: at every budget, a player that asks nothing is within it,
 and no solver is built for the reduction. -/

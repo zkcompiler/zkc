@@ -88,7 +88,8 @@ theorem Model.no_fault_of_runsCode (m : Model v) {statement : Bool} {naturals : 
 /-- **Coverage, read off**: a model covers a goal exactly where the theory has the template of
 its property, the template's preparation gives pieces at the scheme and the goal's constructed
 algorithm, the code that the game runs is code that the model runs, the reductions name parts of
-the registry and problems of the model, and the error has a value. -/
+the registry and problems of the model, the error has a value, and the deployment draws the coins of
+the claim's hearer at the model's numbers of values. -/
 theorem Model.covers_iff (m : Model v) :
     m.covers deployment scheme position = true ↔
       ∃ (template : Template v) (pieces : template.Pieces),
@@ -102,7 +103,8 @@ theorem Model.covers_iff (m : Model v) :
         scheme.goals[position].reductions.all
           (m.coversReduction scheme.naturals (m.names template)) = true ∧
         Model.coversError scheme.naturals (m.names template)
-          scheme.goals[position].reductions.length scheme.goals[position].error = true := by
+          scheme.goals[position].reductions.length scheme.goals[position].error = true ∧
+        scheme.coinsDrawn deployment m.interpretation.ranks.sizes = true := by
   unfold Model.covers
   dsimp only
   constructor
@@ -114,14 +116,16 @@ theorem Model.covers_iff (m : Model v) :
       · cases covered
       · rename_i pieces prepared
         simp only [Bool.and_eq_true, decide_eq_true_eq] at covered
-        exact ⟨template, pieces, found, prepared, covered.1.1.1.1, covered.1.1.1.2,
-          covered.1.1.2, covered.1.2, covered.2⟩
-  · rintro ⟨template, pieces, found, prepared, running, apart, constructed, reducing, valued⟩
-    simp only [found, prepared, running, apart, constructed, reducing, valued, decide_true,
+        exact ⟨template, pieces, found, prepared, covered.1.1.1.1.1, covered.1.1.1.1.2,
+          covered.1.1.1.2, covered.1.1.2, covered.1.2, covered.2⟩
+  · rintro ⟨template, pieces, found, prepared, running, apart, constructed, reducing, valued,
+      drawn⟩
+    simp only [found, prepared, running, apart, constructed, reducing, valued, drawn, decide_true,
       Bool.and_self]
 
 /-- Coverage at prepared pieces: the checks of the code that the game runs, of the names of the
-game's classes, of the counts of the goal's algorithm, of the reductions and of the error. -/
+game's classes, of the counts of the goal's algorithm, of the reductions, of the error and of the
+coins. -/
 theorem Model.covers_prepared (m : Model v) {template : Template v} {pieces : template.Pieces}
     (found : property scheme.goals[position].property = some template)
     (prepared : template.prepare deployment scheme scheme.goals[position].construction =
@@ -135,7 +139,8 @@ theorem Model.covers_prepared (m : Model v) {template : Template v} {pieces : te
         scheme.goals[position].reductions.all
           (m.coversReduction scheme.naturals (m.names template)) &&
         Model.coversError scheme.naturals (m.names template)
-          scheme.goals[position].reductions.length scheme.goals[position].error) := by
+          scheme.goals[position].reductions.length scheme.goals[position].error &&
+        scheme.coinsDrawn deployment m.interpretation.ranks.sizes) := by
   unfold Model.covers
   simp only [found, prepared]
 

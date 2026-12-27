@@ -332,12 +332,18 @@ theorem guessed_decided : guessed.decision (vocabulary 1 1) = some guessDecision
 theorem guessed_inputs :
     guessed.inputs (vocabulary 1 1) overLine = some ⟨.bool, .bytes, .bool⟩ := by decide +kernel
 
--- The controls of admission: a seed of no slot has no room for the one coin of the block, and
--- a slot of no byte none for a Boolean coin.
+-- The controls: a seed of no slot has no room for the one coin of the block, and a slot of no byte
+-- gives no Boolean coin.
 example : guessed.admitted (vocabulary 1 1) (overLineAt 1 0) = false := by decide +kernel
-example : guessed.coinsPermitted (overLineAt 1 0) = false := by decide +kernel
-example : guessed.admitted (vocabulary 1 1) (overLineAt 0 1) = false := by decide +kernel
-example : guessed.coinsPermitted (overLineAt 0 1) = false := by decide +kernel
+example : guessed.blocksFit (overLineAt 1 0) = false := by decide +kernel
+example : [overLine, overLineAt 0 1].map (guessed.coinsDrawn · fun _ => none) = [true, false] := by
+  decide +kernel
+-- **A coin that is not drawn leaves the goal uncovered**, and the scheme is admitted all the same:
+-- the deployment that makes the same two programs and says that it draws no coin.
+example : [overLine, { overLine with decodes := fun _ _ => false }].map (fun deployment =>
+    (guessed.admitted (vocabulary 1 1) deployment,
+      table.model.covers deployment guessed ⟨0, Nat.zero_lt_two⟩)) =
+    [(true, true), (true, false)] := by decide +kernel
 
 /-! ### The hearer at any reader, in closed form -/
 

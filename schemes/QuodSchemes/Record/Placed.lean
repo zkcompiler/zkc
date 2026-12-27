@@ -156,8 +156,7 @@ variable {v : Vocabulary} {scheme : CheckedScheme} {stage : ResolvedDescription}
   (carried : catalogue.find? (·.record.name = record.name) = some unit)
   (over : overLine catalogue choices = true)
   (placed : (choices.all.mapM (catalogue.place capacity)).isSome = true)
-  (sizes : Key → Option Nat) (bare : scheme.setupStage = none)
-  (last : scheme.claimStage = some stage) {decision : Resolved}
+  (bare : scheme.setupStage = none) (last : scheme.claimStage = some stage) {decision : Resolved}
   (decided : scheme.decision v = some decision)
 include carried over placed bare last decided
 
@@ -165,7 +164,7 @@ include carried over placed bare last decided
 wrapper of the line around the hearer and the decision of the claim's stage, at the purpose, the
 format and the slot of the choices. Nothing is asked of what makes provers. -/
 theorem verifier_of_overLine {hearing : Resolved} (heard : scheme.hearer v = some hearing) :
-    scheme.verifier v (catalogue.deployment provers choices capacity sizes) =
+    scheme.verifier v (catalogue.deployment provers choices capacity) =
       some (lineEntry (purposeOf choices) choices.format (slotOf choices) capacity hearing decision
         stage.source.signature.naturals [stage.source.signature.claim,
           stage.source.signature.transcript, stage.source.signature.output] []) := by
@@ -179,11 +178,11 @@ the roles that speak. -/
 theorem prover_of_overLine
     (listed : provers.find? (·.record.name = record.name) = some proving) {speaker : Resolved}
     (spoke : scheme.speaker v = some speaker) :
-    scheme.prover v (catalogue.deployment provers choices capacity sizes) =
+    scheme.prover v (catalogue.deployment provers choices capacity) =
       lineProver (purposeOf choices) choices.format (slotOf choices) capacity
         stage.source.signature speaker := by
   obtain ⟨transport, line, named, slot, -, plain, -, -⟩ := of_overLine over
-  rw [deployment_of_line carried line named slot placed plain listed sizes]
+  rw [deployment_of_line carried line named slot placed plain listed]
   exact generated_lineProver scheme bare last decided spoke
 
 end
