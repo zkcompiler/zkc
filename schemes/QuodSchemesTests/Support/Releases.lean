@@ -3,6 +3,7 @@ module
 public meta import Demonstrandum.Statement.Published.Scheme
 public meta import DemonstrandumTests.Support.Published
 public meta import QuodLibrary.Provers
+public meta import QuodSchemes.EqualLogarithm.Published
 public meta import QuodSchemes.EqualRatioLine.Published
 public meta import QuodSchemes.RepeatedRound.Published
 import QuodSchemesTests.EqualRatioLine.Published
@@ -47,7 +48,8 @@ structure Release where
 
 /-- The releases, in the order of their names. -/
 def releases : List Release :=
-  [⟨"equal-ratio-line", [(EqualRatioLine.scheme 64 Primes.p25519,
+  [⟨"equal-logarithm", [(EqualLogarithm.Line.scheme.checkedAt [], EqualLogarithm.Line.choices)]⟩,
+    ⟨"equal-ratio-line", [(EqualRatioLine.scheme 64 Primes.p25519,
       EqualRatioLine.choices 64 Primes.p25519 32)]⟩,
     ⟨"repeated-round", [(RepeatedRound.scheme 2 255, RepeatedRound.Rounds.choices)]⟩]
 
@@ -121,7 +123,9 @@ QuodSchemesTests.RepeatedRound.Unreleased.unshown has a digest that is no numera
 
 -- With one of the three axioms fewer, each theorem of the library is refused.
 /--
-error: QuodSchemes.EqualRatioLine.Published.complete_p25519 rests on the axiom Classical.choice
+error: QuodSchemes.EqualLogarithm.Published.complete rests on the axiom Classical.choice
+QuodSchemes.EqualLogarithm.Published.sound rests on the axiom Classical.choice
+QuodSchemes.EqualRatioLine.Published.complete_p25519 rests on the axiom Classical.choice
 QuodSchemes.EqualRatioLine.Published.sound_p25519 rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
@@ -145,7 +149,9 @@ example : (published_theorems% QuodSchemesTests.RepeatedRound.Unlisted at
 #published_places_of_code QuodSchemesTests.RepeatedRound.Unlisted at QuodLibrary.catalogue
 
 -- The list has the theorems of the schemes, and none of those that the tests state in the forms.
-example : published.map (·.name) = ["QuodSchemes.EqualRatioLine.Published.complete_p25519",
+example : published.map (·.name) = ["QuodSchemes.EqualLogarithm.Published.complete",
+    "QuodSchemes.EqualLogarithm.Published.sound",
+    "QuodSchemes.EqualRatioLine.Published.complete_p25519",
     "QuodSchemes.EqualRatioLine.Published.sound_p25519",
     "QuodSchemes.RepeatedRound.Published.complete_bytes",
     "QuodSchemes.RepeatedRound.Published.sound_bytes"] := by decide
@@ -163,13 +169,13 @@ meta def itemsOf (schemes : List (CheckedScheme × DeploymentChoices)) (theorems
   | .error reason => [reason]
   | .ok (_, items) => items
 
--- The items of two schemes stand in the order of their theorems, and not in that of the schemes.
+-- The items of the schemes stand in the order of their theorems, and not in that of the schemes.
 -- What a theorem of soundness alone leads to stands first in the items of its release, and is not
--- all of them.
+-- all of them: at the repeated round, the last of the schemes.
 #guard
   let schemes := releases.flatMap (·.schemes)
-  let whole := itemsOf (schemes.drop 1) rounds
-  let sound := itemsOf (schemes.drop 1) (rounds.filter (·.prover.isNone))
+  let whole := itemsOf (schemes.drop 2) rounds
+  let sound := itemsOf (schemes.drop 2) (rounds.filter (·.prover.isNone))
   itemsOf schemes.reverse published ==
       (schemes.flatMap (itemsOf [·] published)).eraseDups &&
     sound.isPrefixOf whole && sound.length < whole.length

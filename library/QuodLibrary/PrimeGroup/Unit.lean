@@ -39,6 +39,12 @@ def supplied (modulus order width : Nat) [NeZero modulus] (fits : modulus ≤ 25
   .ofLists key% "group" (Element modulus order) (Element.write width) (Element.read width)
     (by exact Element.read_write fits) (by exact fun _ _ _ => Element.write_of_read) none
 
+/-- The types of a statement over the unit, by key: the elements of the group, its scalars, and
+nothing at another key. -/
+def carrier (modulus order : Nat) : Carriers := fun key =>
+  if key = key% "group" then Element modulus order
+  else if key = key% "field" then ZMod order else Unit
+
 /-- The meanings of the unit's functions at carriers that hold scalars with a sum and a product, and
 elements with a sum and their multiples by a scalar. -/
 def functionsAt {F G : Type} [Add F] [Mul F] [Add G] [SMul F G] {carrier : Carriers}
@@ -129,6 +135,15 @@ theorem placed_of_meaning {capacity : Nat} {use : UnitUse} {supplied : PlacedUni
     split at means <;> cases means
     exact ⟨modulus, order, bytes, scalarBytes, ‹_›, _, _, given, rfl⟩
   · cases means
+
+/-- A use of four numbers that the unit takes means the group and its scalars at them. -/
+theorem meaning_of_takes {capacity : Nat} {use : UnitUse} {modulus order bytes scalarBytes : Nat}
+    [NeZero modulus] [NeZero order] (given : use.arguments = [modulus, order, bytes, scalarBytes])
+    (takes : Takes modulus order bytes scalarBytes) :
+    meaning use capacity = some (placed modulus order bytes scalarBytes takes.2.1 takes.2.2.2) := by
+  unfold meaning
+  rw [given]
+  exact dite_eq_left takes
 
 /-- The unit with its meaning. It has no service, and is no commitment and no transport. -/
 def unit : CatalogueUnit where

@@ -16,7 +16,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `equal_logarithm.quod`. -/
-def fileDigest : Nat := 0x22bd0e8c6710020d2be034b42f0b66ad2a8a1d755d7e284d0da3653e54a96aa9
+def fileDigest : Nat := 0xee4128f31bd77f5b2873ee9467f55abd433ea0a48bbfc6b36a3d099e939debae
 
 /-- What the units in use declare. -/
 def equal_logarithm.vocabulary : Vocabulary where
