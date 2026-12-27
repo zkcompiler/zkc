@@ -133,19 +133,6 @@ description, of any number of rounds, are inside the interaction of its export
 (`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one
 over its two programs, which is what the goal of a scheme over the line takes.
 
-The speaking roles of a plain round are read off their view of the description in the same way
-(`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test
-of the datum (`Round.isSpoken`): they say values that they hold, are given the challenges, compute
-and sample, and nothing else. An author says that the round completes (`Round.Completes`): at every
-value of each sample and of each challenge, each call gives a value and each told check holds, with
-the computations of the description computed where they stand. That the run of the speaking roles
-then passes the round at every tape and at the addresses that a caller gives, and returns the
-output claim and the result of each role by its value (`Round.Passes`), is one statement of the
-class (`Round.Prover.OfSpoken`). No module proves it, and a theorem on a scheme takes it as a
-premise. The bound on the generated prover that completeness over the line takes and the bound
-that the rule of a call takes both follow from the statement (`Round.Prover.accepts`,
-`Round.Prover.called`).
-
 A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
 unit at the root of its deployment, which is the deployment's purpose. The module that holds a
 unit's wrapper and reader, named `Wrapper`, has a layer of its own: it imports what a statement
