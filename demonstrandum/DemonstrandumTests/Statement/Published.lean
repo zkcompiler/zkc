@@ -12,9 +12,10 @@ every primitive type, and all else as the published forms do.
 
 - The published form and this clause are together the same as they (`soundThroughout_iff`,
   `completeThroughout_iff`). So a statement whose reading is the model's at every key gives these
-  too. Those that the repeated round and equal ratio over the line publish are such, by definition.
-  Those of the opened entry are not, since its tree says a digest in a primitive type, which neither
-  the claim nor the witness names. The tests of each scheme have its statements in both forms.
+  too. Those that the repeated round and equal ratio over the line publish are such, by definition,
+  and their tests have them in both forms. Those of the opened entry are not, since its tree says a
+  digest in a primitive type, which neither the claim nor the witness names. Its tests have both
+  statements in this form at the model's reading.
 - At any reading the published form is the same as one of these: at some reading that agrees with
   its own on the claim and on the witness, with the same relation of their values
   (`sound_iff_throughout`, `complete_iff_throughout`).

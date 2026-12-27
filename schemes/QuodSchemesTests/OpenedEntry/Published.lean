@@ -118,14 +118,20 @@ theorem complete_throughout :
     CompleteThroughout catalogue deployed proverCode carrier .bool vectorOf Zeros fun _ => 0 :=
   (completeThroughout_iff meant).mpr ⟨complete.at_types trivial fun _ => trivial, rfl⟩
 
--- At the reading of the two that are published it does not hold, at any bound: a digest has more
--- than one value.
-example (bound : Budget → ENNReal) :
-    ¬ SoundThroughout catalogue deployed plainCarriers .bool vectorOf Zeros bound := fun holds => by
-  have same : Unit = QuodLibrary.Digest 32 :=
-    (congrFun ((soundThroughout_iff meant).mp holds).2 digestNames.type).trans digests
+/-- The reading of the two that are published is not the model's: a digest has more than one
+value. -/
+theorem plain_ne_carrier : plainCarriers ≠ carrier := fun all => by
+  have same : Unit = QuodLibrary.Digest 32 := (congrFun all digestNames.type).trans digests
   have one : Subsingleton (QuodLibrary.Digest 32) := same ▸ inferInstance
   exact absurd (congrFun (one.elim (fun _ => 0) fun _ => 1) 0) (by decide)
+
+-- So at that reading neither holds, at any bound.
+example (bound : Budget → ENNReal) :
+    ¬ SoundThroughout catalogue deployed plainCarriers .bool vectorOf Zeros bound :=
+  fun holds => plain_ne_carrier ((soundThroughout_iff meant).mp holds).2
+example (bound : Budget → ENNReal) :
+    ¬ CompleteThroughout catalogue deployed proverCode plainCarriers .bool vectorOf Zeros bound :=
+  fun holds => plain_ne_carrier ((completeThroughout_iff meant).mp holds).2
 
 /-- The instance with other commitments in its deployment, closed at the library's catalogue, where
 this closes. -/
