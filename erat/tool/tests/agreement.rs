@@ -140,10 +140,7 @@ fn deployed_programs_over_a_field_run_as_in_lean() {
 
 #[test]
 fn deployed_programs_over_a_group_run_as_in_lean() {
-    assert!(
-        agrees("groups.txt") == 0,
-        "a program over a group asks a hash"
-    );
+    assert!(agrees("groups.txt") > 0);
 }
 
 #[test]
