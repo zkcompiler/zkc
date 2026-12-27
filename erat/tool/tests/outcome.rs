@@ -155,6 +155,13 @@ fn a_refusal_says_what_is_refused() {
             ),
         ),
         (
+            unit((1 << 64) - 1),
+            format!(
+                "no unit {named} is known at this version, 18446744073709551615, with these \
+                 arguments and declarations"
+            ),
+        ),
+        (
             unit(1 << 64),
             format!("no unit {named} is known at this version"),
         ),

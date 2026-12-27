@@ -18,7 +18,7 @@ namespace QuodSchemesTests.Support.RunHandles
 
 open Demonstrandum Quod.Datum
 open QuodSchemesTests.Support.RunCases
-open QuodSchemesTests.Support.RunFunctions (nat row unevenBound)
+open QuodSchemesTests.Support.RunFunctions (Value nat row unevenBound)
 open QuodSchemesTests.Support.RunForms (empty noStatics natural)
 open QuodTests.Datum.Check.Holding (cell cellKeeper cellRead under)
 
@@ -82,18 +82,29 @@ def sent : Runs cells :=
       second.ask 1 0, first.ask 3 1, .compute (.tuple [second.row, first.row]) (.tuple [1, 0])],
     [([], [row [nat 1, nat 2, nat 3], row [row [nat 3, nat 4]], nat 0])]⟩
 
-/-- A cell asked through a name, at what the cell is at or at something else. The first cell is at
-one row of `rising`; the second, which has the name one, at two of them. -/
+/-- Two cells sent, and then one asked through each of some names: the first cell has the name
+zero, the second the name one, and no cell has another. It is asked at `cell`. -/
+def through (label : String) (first second : At) (rows : List Value) (cell : At) :
+    List (Runs cells) :=
+  [0, 1, 2, 2 ^ 70].map fun name =>
+    ⟨s!"handle.{label}-{name}", asking first second cell.row [
+        first.send 2, second.send 2, natural (.literal name),
+        .compute cell.handle (.namedHandle key% "cell" cell.statics 0),
+        .compute empty (.tuple []), cell.ask 1 0], [([], rows ++ [nat 0])]⟩
+
+/-- A cell asked at what it is at or at something else: at one row of `rising` or at two of them,
+at such a row written otherwise and at another; and at a tuple of one natural or of two. -/
 def named : List (Runs cells) :=
-  let first : At := ⟨1, rising⟩
-  let second : At := ⟨2, rising⟩
-  let rows := [row [row [nat 0, nat 1]], row [row [nat 0, nat 0], row [nat 0, nat 1]], nat 0]
-  [("made", first), ("alike", ⟨1, alike⟩), ("falling", ⟨1, falling⟩), ("longer", second)].flatMap
-    fun (label, cell) => [0, 1, 2, 2 ^ 70].map fun name =>
-      ⟨s!"handle.{label}-{name}", asking first second cell.row [
-          first.send 2, second.send 2, natural (.literal name),
-          .compute cell.handle (.namedHandle key% "cell" cell.statics 0),
-          .compute empty (.tuple []), cell.ask 1 0], [([], rows)]⟩
+  let short : At := ⟨1, rising⟩
+  let long : At := ⟨2, rising⟩
+  let rows := [row [row [nat 0, nat 1]], row [row [nat 0, nat 0], row [nat 0, nat 1]]]
+  let single : At := ⟨1, .tuple [.nat]⟩
+  let pair : At := ⟨1, .tuple [.nat, .nat]⟩
+  let tuples := [row [.tuple [nat 5]], row [.tuple [nat 5, nat 6]]]
+  [("made", short), ("alike", ⟨1, alike⟩), ("falling", ⟨1, falling⟩), ("longer", long)].flatMap
+      (fun (label, cell) => through label short long rows cell) ++
+    [("single", single), ("pair", pair)].flatMap
+      fun (label, cell) => through label single pair tuples cell
 
 /-- A handle asked at a type that is written otherwise than that of its making. -/
 def rewritten : Runs cells :=

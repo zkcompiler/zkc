@@ -5,7 +5,7 @@ use erat::digest_of;
 use erat_cases::build::{compute, empty, literal, program, rows, size, tuple};
 use erat_cases::command::{Files, Of, ran};
 use erat_cases::release::{Items, instance};
-use erat_cases::{Instance, deployments, file, instances, interfaces, place};
+use erat_cases::{Instance, deployments, file, instances, interfaces, place, unhex};
 use erat_code::{Atom, Bytes, Carrier, InstanceRecord, Key, Resolved, Ty, decode};
 use num_bigint::BigUint;
 use std::fs;
@@ -552,7 +552,8 @@ fn an_instance_is_shown() {
 }
 
 /// What `show` says of an instance of a verifier that takes some claim, in a release that names no
-/// theorem, where the record of the instance is changed.
+/// theorem, where the record of the instance is changed. The release has what the units of the
+/// deployments in the cases declare.
 fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> String {
     let mut code = program(Ty::Bytes, 1, vec![compute(empty(), tuple(&[]))]);
     code.code.signature.parameters = vec![Ty::Bytes, claim, Ty::Bytes];
@@ -561,10 +562,33 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
     let mut record = instance(&[0], items.program(&code, vec![]));
     change(&mut record);
     let digest = items.instance(&record).to_string();
+    for item in file("declarations.txt").lines() {
+        items.bytes(unhex(item));
+    }
     let release = files.release("release", &items.text(), "");
     let (code, said) = erat(&["show", "--release", &release, "--instance", &digest]);
     assert!(code == 0 && !said.contains(NAMED), "{said}");
     said
+}
+
+/// Each commitment is told under the key of the kind that it serves, after the transport and before
+/// the units, with the version of its unit, whichever that is.
+#[test]
+fn a_commitment_is_shown_under_the_key_of_its_kind() {
+    let mut cases = deployments().into_iter();
+    let tree = cases.find(|case| case.name == "tree");
+    let tree = tree.expect("a deployment with a commitment").bytes;
+    let said = shown(&files("commitments"), Ty::Bool, |record| {
+        record.deployment = decode(&tree).expect("a deployment");
+        record.deployment.choices.commitments[0].unit.version = 2_u8.into();
+    });
+    let uses: Vec<_> = said.lines().skip(4).take(3).collect();
+    let lines = [
+        r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#,
+        r#"commitment "entries": "tree" 2 at (32) with ("sha2-256.mgf1")"#,
+        r#"unit "entry_kind": "entries" 1 at () with ()"#,
+    ];
+    assert_eq!(uses, lines);
 }
 
 /// The type of a claim in the text of an instance.
@@ -657,6 +681,10 @@ fn a_key_and_a_purpose_are_told() {
 #[test]
 fn a_natural_is_told() {
     let files = files("natural");
+    let none = shown(&files, Ty::Bool, |record| {
+        record.naturals = vec![BigUint::default()];
+    });
+    assert!(none.lines().any(|line| line == "naturals 0"), "{none}");
     let said = shown(&files, Ty::Bool, |record| {
         record.naturals = vec![(BigUint::from(1_u8) << 4096) - 1_u8];
     });
