@@ -194,7 +194,8 @@ each primitive type has as many values as the model ranks (`CheckedScheme.coinsD
 goal has a game at every budget, played by a player within it
 (`Demonstrandum.Template.game_of_prepared`), and each count that it states has a value at every
 budget, which a budget changes at the game's classes only
-(`Demonstrandum.Model.counts_of_coversConstructed`, `Demonstrandum.Model.counts_of_coversReduction`).
+(`Demonstrandum.Model.counts_of_coversConstructed`,
+`Demonstrandum.Model.counts_of_coversReduction`).
 
 The coins are asked of the model and not of the scheme alone, since the number of values of a type
 is the model's: two models of one set can rank a type differently, and each is asked at its own
