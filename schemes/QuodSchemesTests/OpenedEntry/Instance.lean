@@ -84,7 +84,7 @@ def deployment : ClosedDeployment where
   pins := [
     ⟨0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85,
       QuodLibrary.Transport.record.meaning⟩,
-    ⟨0x779ab6f9de9373ccd10722cba8dead4cb71291332a0905c4ba32d985d98aa386,
+    ⟨0x6db4b251913918bd228e1fb9b4460a44613171bc123884b672c2f9222a1e70a6,
       QuodLibrary.HashTree.record.meaning⟩]
 
 /-- **The deployment is made from the choices of the text.** -/
@@ -156,7 +156,7 @@ theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
 
 -- Its digest, by compiled code.
-/-- info: 0xfcebba5b54b8fa1b00d62a52c3be8c84cb078119d1df1858170d3ca4bb47bfe2 -/
+/-- info: 0x632b1d8e4514a0afc4625457fdcc771f2de5f8b9a42ae06e902dc2b4aabcb9c2 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
