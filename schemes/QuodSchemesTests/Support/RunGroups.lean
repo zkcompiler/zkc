@@ -11,13 +11,17 @@ the type of the group, of whose bytes a reader tests whether they are an element
 model that the library's catalogue means by a deployment with the unit beside a line, and a value is
 given by its bytes in the formats of that model.
 
-The unit is used at six moduli, each with an order:
+The unit is used at eight pairs of a modulus and an order:
 
 * 23 and 11, of which each string of one byte is read, and each sum and each multiple is taken;
 * 15 and 2, which has four elements, more than its order, in more bytes than they need;
-* 7 and 12, an order above the modulus, with scalars above every residue;
+* 15 and 16, an order above the modulus, with a scalar above every residue and one that is the
+  modulus less one;
 * 256 and 2, where one byte holds the residues and no greater number;
 * 2 and 1, with one element and one scalar;
+* a power of two of 129 bits, an even modulus of more than one word, and an order at which some odd
+  residues are elements and others are none;
+* a prime of 127 bits and an order of 327, longer than the modulus and than 256 bits;
 * a modulus of 4,096 bits and an order of 256, the group in which an election system encrypts votes:
   the standard baseline parameters of the ElectionGuard Design Specification, version 2.1.0, section
   3.1.1.
@@ -169,9 +173,24 @@ def members (numbers : Numbers) : List Nat :=
 /-- What is tried of a small group: all of it, and all naturals of its bytes up to so many. -/
 def small (numbers : Numbers) (most : Nat) : Tried where
   elements := members numbers
-  scalars := (List.range numbers.order).take 12
+  scalars := (List.range numbers.order).take 16
   strings := ((List.range (min most (256 ^ numbers.bytes))).map (naturalBytes numbers.bytes)) ++
     [List.replicate (numbers.bytes - 1) 1, [], naturalBytes numbers.bytes 1 ++ [7, 7]]
+
+/-- What is tried of a group by hand: some of its elements, the scalars at both ends and one
+between, and as strings the elements, numbers beside the group, and an element with a byte less. -/
+def chosen (numbers : Numbers) (elements others : List Nat) : Tried where
+  elements := elements
+  scalars := [0, 1, 2, numbers.order / 2, numbers.order - 2, numbers.order - 1]
+  strings := (elements ++ others).map (naturalBytes numbers.bytes) ++
+    [naturalBytes (numbers.bytes - 1) 1]
+
+/-- The odd residues modulo a power of two whose powers by the order are one: those beside a
+multiple of `2 ^ 28`. -/
+def even : Numbers := ⟨2 ^ 128, 2 ^ 100, 17, 13⟩
+
+/-- The residues modulo a prime that zero is not, at a multiple of their number. -/
+def long : Numbers := ⟨2 ^ 127 - 1, (2 ^ 127 - 2) * 2 ^ 200, 16, 41⟩
 
 /-- A long number by its parts of 88 hexadecimal digits, the highest first. -/
 def fromParts (parts : List Nat) : Nat :=
@@ -216,7 +235,12 @@ def lines : Except String (List String) := do
   let small := fun (name : String) (numbers : Numbers) (most : Nat) =>
     functionLines name numbers (small numbers most)
   let made ← [small "23-11" ⟨23, 11, 1, 1⟩ 256, small "15-2" ⟨15, 2, 2, 3⟩ 32,
-    small "7-12" ⟨7, 12, 1, 1⟩ 256, small "256-2" ⟨256, 2, 1, 1⟩ 256, small "2-1" ⟨2, 1, 1, 1⟩ 4,
+    small "15-16" ⟨15, 16, 1, 1⟩ 32, small "256-2" ⟨256, 2, 1, 1⟩ 256,
+    small "2-1" ⟨2, 1, 1, 1⟩ 4,
+    functionLines "even" even (chosen even [1, 2 ^ 28 + 1, 2 ^ 64 - 1, 2 ^ 128 - 1]
+      [0, 2, 3, 2 ^ 27 + 1, 2 ^ 64, 2 ^ 127, 2 ^ 128, 2 ^ 128 + 1]),
+    functionLines "long" long (chosen long [1, 2, 2 ^ 100 + 9, 2 ^ 127 - 2]
+      [0, 2 ^ 127 - 1, 2 ^ 127, 2 ^ 128 - 1]),
     functionLines "election" ⟨modulus, order, 512, 32⟩ large].mapM id
   return made.flatten
 

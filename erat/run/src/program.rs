@@ -65,7 +65,7 @@ impl<'a> Program<'a> {
     /// The types of the parameters and of the result at naturals.
     pub fn signature(&self, naturals: &[BigUint], limit: Limit) -> Run<(Vec<Ground>, Ground)> {
         let naturals = naturals_within(naturals, limit)?;
-        let scope = self.scope(&naturals, &self.units.basis(limit))?;
+        let scope = self.scope(&naturals, &self.units.basis(limit)?)?;
         let signature = &self.code.code.signature;
         let parameters = Ground::all(&signature.parameters, &scope)?;
         Ok((parameters, Ground::of(&signature.result, &scope)?))
@@ -102,7 +102,7 @@ impl<'a> Program<'a> {
     ) -> Run<Vec<u8>> {
         let signature = &self.code.code.signature;
         let naturals = naturals_within(naturals, limit)?;
-        let basis = self.units.basis(limit);
+        let basis = self.units.basis(limit)?;
         let scope = self.scope(&naturals, &basis)?;
         if signature.parameters.len() != arguments.len() {
             return Err(Refused::Arguments.into());
