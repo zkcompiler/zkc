@@ -313,13 +313,17 @@ that instance.
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
-| `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, and no theorem of a goal |
+| `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
 `Record.Placed` says what the choices of a scheme over the line alone make at a catalogue, and
 `Record.OverLine` gives what is published of such a record from one check and the argument of its
-author. These modules import no scheme.
+author. Where the one protocol of the record is a plain round, `Record.Round` gives that argument
+from the author's part of the round (`Argues.of_round`, `Honest.of_round`): the hearer, the decision
+and the program that speaks are those that the instance is made of
+(`Quod.Datum.Scheme.programs_of_made`), so the author says nothing of a program. These modules
+import no scheme.
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
 the protocol, its two checks and the relation, and `Datum` is [the module of its
@@ -469,6 +473,24 @@ run with another answer leaves, the verifier has no run on the same claim and pr
 answer is that of the named function. On another claim it may have one: a player of the game can run
 the verifier by itself on the false claim and leave a state with other answers from which the
 verifier has a run on the true claim that ends with the verdict.
+
+In `EqualLogarithm`, the text `equal_logarithm.quod` says the scheme, and `Datum` is the module of
+its data. No program and no deployment is written in Lean. `Instance` names the instance and the
+prover that the record of the text makes at the library's catalogue (`deployed`). `Argument` is the
+author's part, at every group that the unit takes: the relation that the code of the text's relation
+computes (`Multiple`, `computes`), the conditions of the round along the wire with the error of one
+coin (`argument`), and that the run at a witness passes (`completes`). `Published` has what is so of
+the numbers of the text: the unit of the group takes them (`takes`), the order is a prime
+(`QuodLibrary.Arithmetic.Primes.below256_prime`), and an element of the group is not its zero
+(`other_ne`). The kernel decides the checks of the record there (`ready`, `proves`), and the module
+states the soundness and the completeness of the instance at its digest, with no premise (`sound`,
+`complete`), each by the theorems of a record over the line, and says that these are the goals of
+the text as they are written (`sound_goal`, `complete_goal`). The bound of soundness is the one of
+the text: the lines that a player hashes and one more, times the share of a scalar in a slot of 64
+bytes, `(2 ^ 256 + 1) / 2 ^ 256` over the order. No theorem asks that the modulus is a prime, nor
+how many elements the group has. The tests pin the digests of the two programs, decide what the
+record fails at other naturals and at a catalogue without its units, and compare the text with its
+data.
 
 In `OpenedEntry`, the text `opened_entry.quod` says the scheme, and `Datum` is the module of its
 data. The claim of its protocol is a Boolean. Its hearer hears one oracle message, a vector of four
@@ -1011,19 +1033,20 @@ What ties a release to the theorems, in this order:
    fails;
 3. `just check-digests` compares the releases with that report, and computes each digest again from
    the items;
-4. `just test-native` reads each release with the command: it is whole, and at its instance a proof
-   is made and accepted. It is rejected for a claim that has no witness, and without its last byte.
+4. `just test-native` reads each release with the command: it is whole, and with its items the
+   proofs that the [native cases](#tests-of-the-native-side) have at its instance are made and
+   verified as in Lean.
 
 `just releases` fails where the instance of a released scheme is named by no published theorem,
 where a theorem names another prover than the generated one, and where a published theorem of the
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
-The native test names the releases, with claims to try at the instance of each
-(`erat/tool/tests/releases.rs`). It fails where `releases/` has another list, and where a theorem
-names an instance or a prover that the [native cases](#tests-of-the-native-side) do not have of its
-scheme. Lean writes those cases from the code of the schemes, and `just check` refuses a digest that
-a scheme publishes and that no case has.
+The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
+tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
+do not have of its scheme, and where the cases of an instance lack a claim that is accepted or one
+that is rejected. Lean writes the cases from the code of the schemes, and `just check`
+refuses a digest that a scheme publishes and that no case has.
 
 ## Tests
 

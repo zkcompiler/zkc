@@ -32,7 +32,8 @@ public meta import QuodSchemesTests.Support.RunGroups
   of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
   opened entry, where a commitment serves a kind of messages, and of the equality of two logarithms
   in the group that its text deploys. The instances that the library publishes are among them
-  (`QuodSchemes.RepeatedRound.Published`, `QuodSchemes.EqualRatioLine.Published`), and `just check`
+  (`QuodSchemes.RepeatedRound.Published`, `QuodSchemes.EqualRatioLine.Published`,
+  `QuodSchemes.EqualLogarithm.Published`), and `just check`
   refuses a digest that a scheme publishes and that no case has. The items are those of the
   instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of their provers, each
   once. The command shows the names of theorems and looks for none of them, so the two at each
@@ -674,7 +675,7 @@ proof of the first is refused or that of another is accepted, where a proof has 
 `logarithmPairs` says, or where the first of `logarithmForms` is not the one that is accepted. -/
 def equalLogarithm : Except String Tested := do
   let numbers : RunGroups.Numbers := ⟨RunGroups.modulus, RunGroups.order, 512, 32⟩
-  let (whole, prover) := EqualLogarithm.Programs.deployed
+  let (whole, prover) := QuodSchemes.EqualLogarithm.deployed
   let released : Released := ⟨"EqualLogarithm", whole, prover⟩
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly whole.deployment.choices 1
     | throw "a deployment with no meaning"

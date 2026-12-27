@@ -1,5 +1,6 @@
 //! A command run as a program of its own on the files of a test.
 
+use crate::Instance;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -49,6 +50,53 @@ impl<'a> Of<'a> {
     pub fn prove(self, prover: &'a str, witness: &'a str) -> Vec<&'a str> {
         let more = ["--prover", prover, "--witness", witness];
         [&self.words("prove")[..], &more].concat()
+    }
+}
+
+/// Make the proof of a case from files with the command `erat` on a release, and verify it. The
+/// verdict is that of Lean, and the proof is the one that Lean has, but where the prover samples.
+/// One with a byte more or a byte less is rejected. A proof that the verifier rejects is not given
+/// out.
+pub fn as_in_lean(
+    erat: impl Fn(&[&str]) -> (i32, String),
+    release: &str,
+    files: &Files,
+    case: &Instance,
+) {
+    let Instance { digest, prover, .. } = case;
+    let (claim, proof) = (files.with("claim", &case.claim), files.at("proof"));
+    let of = Of {
+        release,
+        instance: digest,
+        claim: &claim,
+        proof: &proof,
+    };
+    let verdict = |bytes: &[u8]| {
+        let given = files.with("given", bytes);
+        erat(
+            &Of {
+                proof: &given,
+                ..of
+            }
+            .verify(),
+        )
+    };
+    let made = erat(&of.prove(prover, &files.with("witness", &case.witness)));
+    let rejected = (1, "rejected\n".into());
+    if case.accepted {
+        let proved = format!("proved\ninstance {digest}\nprover {prover}\n");
+        assert_eq!(made, (0, proved), "{release}");
+        let accepted = (0, format!("accepted\ninstance {digest}\n"));
+        assert_eq!(erat(&of.verify()), accepted, "{release}");
+        assert_eq!(verdict(&case.proof), accepted, "{release}");
+        let made = fs::read(&proof).expect("a proof");
+        assert_eq!(made == case.proof, !case.samples, "{release}: {digest}");
+        assert_eq!(verdict(&[&made[..], &[0]].concat()), rejected, "{release}");
+        assert_eq!(verdict(&made[..made.len() - 1]), rejected, "{release}");
+    } else {
+        assert_eq!(made, rejected, "{release}");
+        assert_eq!(verdict(&case.proof), rejected, "{release}");
+        assert!(!fs::exists(&proof).expect("a folder"), "{release}");
     }
 }
 
