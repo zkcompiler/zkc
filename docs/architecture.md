@@ -147,9 +147,8 @@ has the same two statements at every slot of at most `2 ^ 37` bytes where the ch
 sizes are decided, over every field of prime order that the slot reduces to, and at one digest over
 the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that
 the primitive type is the integers modulo it.
-[`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) is published at
-one digest: the deployment gives the modulus and the order of a group of residues, and the statement
-says that the primitive types are the elements of this group and the integers modulo its order.
+[`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) has the two
+statements at one digest, in the group of 4,096 bits that its text deploys.
 [`QuodSchemes.OpenedEntry`](../schemes/QuodSchemes/OpenedEntry/Published.lean) is published at one
 digest, and its deployment has a commitment: a tree of hashes. Which unit commits to its message
 stands in the instance, and of the two statements only the bound speaks of it, by the queries of
