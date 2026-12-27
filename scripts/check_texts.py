@@ -11,25 +11,32 @@ comment or a private declaration that is written into the module by hand is not 
 data` writes the module without it.
 
 What the text gives is what the reader makes of it. That the code means what the text says is
-another test, a theorem `Says` of the characters of the file (`file_characters% "NAME.quod"`) with
-the proof `text_says`. The statement asks for a line of each definition and each relation, and the
-tactic refuses a statement with a premise, or with other code than the data has whose vocabulary it
-names. So this check asks for the theorem, for the vocabulary of the text's data (`NAME.vocabulary`
-where the text begins with `module NAME`) and for the proof.
+another test, a theorem of this form, where the text begins with `module NAME`:
 
-Refused are a text with no module beside it, a text that no test compares, a text of whose code no
-test says that it means what the text says, a module with the digest of another text or that names
-another file, and a module with such a digest and no text beside it.
+    theorem name (count : Nat) : Says NAME.vocabulary records (file_characters% "NAME.quod") lines
+      := by text_says
+
+It has these parts and no other. Its variables, if it has some, are naturals. The records and the
+lines are a name or stand in brackets, and nothing follows the lines, so nothing weakens the
+statement. No error is expected of it. The rest is of the build: the statement asks for a line of
+each definition and each relation, and the tactic refuses other code than the data has. Which
+numbers a line has for static naturals is judged by neither.
+
+Refused are a text with no module beside it, a text that no test compares, a text with no theorem of
+this form, a module with the digest of another text or that names another file, and a module with
+such a digest and no text beside it.
 
 Each run also checks that damage is refused, at each text: a byte added to the text, another digit
 of the digest, a module with no digest, a module that names another file, no module, no test of the
-module, no theorem of what the text says, that theorem with another proof or of other data, and no
-text.
+module, no text, and in the place of the theorem another statement, one of other data or of another
+file, one with a premise, one with something after the lines, one with another proof and one of
+which an error is expected.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from functools import cache
 from hashlib import sha256
@@ -53,6 +60,10 @@ STRING = re.compile(r'"([^"\\]*)"')
 STATEMENT = "Says"
 CHARACTERS = "file_characters"
 PROOF = "text_says"
+# What closes a bracket.
+CLOSING = {"(": ")", "[": "]", "{": "}", "⟨": "⟩"}
+# The command that may expect an error of what stands under it.
+GUARD = "#guard_msgs"
 
 # The name of a text, which its data has in the name of the vocabulary.
 NAME = re.compile(rb"^module (\w+)", re.MULTILINE)
@@ -110,35 +121,92 @@ def compared_in(path: Path, source: str) -> Iterator[Path]:
             yield from named(path, lines, argument)
 
 
-def places(words: list[str], *piece: str) -> list[int]:
-    """Where these words stand one after the other."""
-    return [at for at in range(len(words)) if tuple(words[at:at + len(piece)]) == piece]
+class OtherForm(Exception):
+    """A theorem has another form than the one above."""
+
+
+@dataclass
+class Place:
+    """A place among the words of a source, for reading on from it."""
+
+    words: list[str]
+    at: int
+
+    def sees(self, *piece: str) -> bool:
+        """Whether these words stand here."""
+        return tuple(self.words[self.at:self.at + len(piece)]) == piece
+
+    def skip(self, *piece: str) -> None:
+        """Reads these words, which are to stand here."""
+        if not self.sees(*piece):
+            raise OtherForm
+        self.at += len(piece)
+
+    def name(self) -> str:
+        """Reads a name, with the names after its full stops."""
+        begin = self.at
+        while self.at < len(self.words) and re.match(r"\w", self.words[self.at]):
+            self.at += 1
+            if not self.sees("."):
+                return "".join(self.words[begin:self.at])
+            self.skip(".")
+        raise OtherForm
+
+    def term(self) -> None:
+        """Reads a name, or what stands in brackets."""
+        if not any(self.sees(bracket) for bracket in CLOSING):
+            self.name()
+            return
+        open_ = 0
+        for word in self.words[self.at:]:
+            open_ += (word in CLOSING) - (word in CLOSING.values())
+            self.at += 1
+            if open_ == 0:
+                return
+        raise OtherForm
+
+
+def said_by(words: list[str], start: int) -> tuple[str, int]:
+    """The vocabulary in the theorem that begins here, and where its file is named."""
+    place = Place(words, start)
+    place.skip("theorem")
+    place.name()
+    while place.sees("("):
+        place.skip("(")
+        while not place.sees(":"):
+            place.name()
+        place.skip(":", "Nat", ")")
+    place.skip(":", STATEMENT)
+    vocabulary = place.name()
+    place.term()
+    place.skip("(", CHARACTERS, "%")
+    file = place.at
+    place.at += 1
+    place.skip(")")
+    place.term()
+    place.skip(":", "=", "by", PROOF)
+    return vocabulary, file
 
 
 @cache
 def said_in(path: Path, source: str) -> frozenset[tuple[Path, str]]:
-    """The texts of whose code a theorem of a module says that it means what the text says, each
-    with the name in the vocabulary of the data: the statement is `Says name.vocabulary`, the
-    characters in it are those of the file, and the proof is the tactic."""
+    """The texts of which a module has a theorem of the form above, each with its vocabulary."""
     tokens = tokenize(source)
     lines = source.split("\n")
     words = [token.text for token in tokens]
     starts = [at for at, word in enumerate(words) if word in ("theorem", "example", "def")]
     found: set[tuple[Path, str]] = set()
-    for start, end in zip(starts, [*starts[1:], len(words)]):
-        here = words[start:end]
-        if here[0] != "theorem" or not places(here, ":", "=", "by", PROOF):
-            continue
-        for statement in places(here, ":", STATEMENT):
-            if here[statement + 3:statement + 5] == [".", "vocabulary"]:
-                found.update((file, here[statement + 2]) for at in places(here, CHARACTERS, "%")
-                             for file in named(path, lines, tokens[start + at + 2]))
+    for before, start in zip([0, *starts], starts):
+        if GUARD not in words[before:start]:
+            with suppress(OtherForm):
+                vocabulary, file = said_by(words, start)
+                found.update((text, vocabulary) for text in named(path, lines, tokens[file]))
     return frozenset(found)
 
 
-def name_of(text: bytes) -> str:
-    """The name of a text; a text without one is refused by the reader."""
-    return found[1].decode() if (found := NAME.search(text)) else ""
+def vocabulary_of(text: bytes) -> str:
+    """The vocabulary in the data of a text; a text without a name is refused by the reader."""
+    return f"{found[1].decode()}.vocabulary" if (found := NAME.search(text)) else ""
 
 
 def problems(tree: Tree) -> dict[Path, str]:
@@ -158,10 +226,10 @@ def problems(tree: Tree) -> dict[Path, str]:
             found[path] = f"the {MODULE} beside it was written from another text"
         elif path not in tree.compared:
             found[path] = f"no test compares the {MODULE} beside it: `{COMMAND} \"{path.name}\"`"
-        elif (path, name_of(text)) not in said:
-            found[path] = (f"no test says that its code means what it says: a theorem "
-                           f"`{STATEMENT} {name_of(text)}.vocabulary` of "
-                           f"`{CHARACTERS}% \"{path.name}\"` by `{PROOF}`")
+        elif (path, vocabulary_of(text)) not in said:
+            found[path] = (f"no test says that its code means what it says: `theorem name : "
+                           f"{STATEMENT} {vocabulary_of(text)} records "
+                           f"({CHARACTERS}% \"{path.name}\") lines := by {PROOF}`")
     for path, module in tree.modules.items():
         if (written := DIGEST.search(module)) and path.with_name(written["file"]) not in tree.texts:
             found[path] = f"there is no text {written['file']} beside it"
@@ -187,11 +255,16 @@ def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
         tree, modules={name: source for name, source in tree.modules.items() if name != beside})
     yield "no test of the module", replace(tree, compared=tree.compared - {path})
     for kind, old, new in (
-            ("no theorem of what the text says", STATEMENT, "Holds"),
-            ("another proof of what the text says", PROOF, "exact proof"),
-            ("what the text says of other data", f"{name_of(text)}.vocabulary", "x.vocabulary")):
+            ("another statement", rf": {STATEMENT}\b", ": Holds"),
+            ("a statement of other data", re.escape(vocabulary_of(text)), "x.vocabulary"),
+            ("a statement of another file", re.escape(path.name), "x.quod"),
+            ("a statement with a premise", rf": {STATEMENT}\b", f"(never : False) : {STATEMENT}"),
+            ("a statement or another", rf":=\s+by\s+{PROOF}", f"∨ True := by {PROOF}"),
+            ("what follows from a statement", rf":=\s+by\s+{PROOF}", f"→ True := by {PROOF}"),
+            ("another proof", rf"\b{PROOF}\b", "exact proof"),
+            ("a statement of which an error is expected", r"\btheorem\b", f"{GUARD} in theorem")):
         yield kind, replace(tree, speaking=tree.speaking | {
-            name: source.replace(old, new) for name, source in tree.speaking.items()})
+            name: re.sub(old, new, source) for name, source in tree.speaking.items()})
     yield "no text", replace(
         tree, texts={name: bytes_ for name, bytes_ in tree.texts.items() if name != path})
 

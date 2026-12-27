@@ -6,6 +6,7 @@ public import QuodTests.Support.KernelRfl
 public meta import Quod.Frontend.Parse
 public meta import QuodTests.Support.KernelCases
 public meta import Lean.Elab.Tactic.ElabTerm
+public meta import Lean.Meta.Closure
 public meta import Lean.ToExpr
 
 /-!
@@ -17,8 +18,9 @@ one for each definition and each relation.
 tree that the parser makes of the characters: the compiled parser finds it, and the kernel compares
 it with what the parser gives. The tree then stands in the goal as it is, and the kernel does not
 read the characters again at each step. `each_member` proves a statement of all members of a list at
-one member after the other, and says the name of the one at which the proof fails. `text_says` does
-all of this and has the kernel compute each line (`kernel_cases`).
+one member after the other, and says the name of the one at which the proof fails. `lines_hold` goes
+from the characters to the lines and has the kernel compute each of them (`kernel_cases`), and
+`text_says` asks before that whether the statement is of the data.
 -/
 
 namespace QuodTests.Frontend
@@ -95,29 +97,33 @@ def nameOf (member : Expr) : MetaM MessageData := do
   let some name ← nameIn? member | return m!"{member}"
   return m!"`{name}`"
 
-/-- Refuses a statement that is of less than the data of a text. Its variables are naturals, so
-nothing is assumed. And in the data that has the vocabulary (`data.text.vocabulary`) each line has
-the code of the definition or the relation that it names: `data.f.linked` where the name is `f`. -/
+/-- Refuses a statement that is of less than the data of a text. The goal is
+`Demonstrandum.Text.Says`. Its variables are naturals, so nothing is assumed. And in the data that
+has the vocabulary (`data.text.vocabulary`) each line has the code of the definition or the relation
+that it names: `data.f.linked` where the name is `f`. -/
 elab "of_the_data" : tactic => do
   let goal ← getMainGoal
   goal.withContext do
     for given in ← getLCtx do
       unless given.isImplementationDetail || given.type.isConstOf ``Nat do
         throwError "`{given.userName}` is no natural, and the statement is to assume nothing"
-    let #[vocabulary, _, _, lines] := (← instantiateMVars (← goal.getType)).getAppArgs
-      | throwError "of_the_data: the goal is not of the lines of a text"
+    let statement := (← instantiateMVars (← goal.getType)).cleanupAnnotations
+    unless statement.isAppOfArity `Demonstrandum.Text.Says 4 do
+      throwError "the goal is not that the code of a text means what the text says"
+    let #[vocabulary, _, _, lines] := statement.getAppArgs | unreachable!
     let .const (.str (.str data _) "vocabulary") _ := vocabulary
       | throwError "this is not the vocabulary in the data of a text: {vocabulary}"
     for (line, _) in ← membersOf lines do
       let some code := (← KernelCases.computed line).getAppArgs[1]?
-        | throwError "of_the_data: the goal is not of the lines of a text"
+        | throwError "this is no line: {line}"
       let some name ← nameIn? line | throwError "a line has no name: {line}"
       let there := data ++ .mkSimple name ++ `linked
       unless code.isConstOf there do
         throwError "at `{name}`: the code is {code}, and in the data it is {there}"
 
 /-- Proves a statement of all members of a list, which the kernel computes, by this tactic at each
-of them. -/
+of them. The proof at each member is a theorem of its own, which the kernel checks before the next
+one, so what it computes for one it does not hold at the others. -/
 elab "each_member " proof:tactic : tactic => do
   let goal ← getMainGoal
   goal.withContext do
@@ -129,11 +135,11 @@ elab "each_member " proof:tactic : tactic => do
     let members ← membersOf member.getAppArgs[3]!
     let proofs ← members.mapM fun (first, _) => do
       let here ← mkFreshExprSyntheticOpaqueMVar (property.beta #[first])
-      let left ←
-        try Term.withoutErrToSorry <| withoutRecover <| evalTacticAt proof here.mvarId!
-        catch problem => throwError "at {← nameOf first}: {problem.toMessageData}"
-      unless left.isEmpty do throwError "at {← nameOf first}: the proof leaves a goal"
-      return here
+      try
+        let left ← Term.withoutErrToSorry <| withoutRecover <| evalTacticAt proof here.mvarId!
+        unless left.isEmpty do throwError "the proof leaves a goal"
+        mkAuxTheorem (property.beta #[first]) (← instantiateMVars here)
+      catch problem => throwError "at {← nameOf first}: {problem.toMessageData}"
     let all ← (members.zip proofs).foldrM (init := ← mkAppM ``List.forall_mem_nil #[property])
       fun ((first, others), here) there => do
         let both ← mkAppOptM ``List.forall_mem_cons #[type, property, first, others]
@@ -141,23 +147,35 @@ elab "each_member " proof:tactic : tactic => do
     goal.assign all
   replaceMainGoal []
 
+/-- Decides the goal (`kernel_decides`). Where that fails the message is this one alone, since the
+goal may have the tree of a whole definition in it. -/
+elab "kernel_decides_or " message:str : tactic => do
+  let decides ← `(tactic| kernel_decides)
+  let goal ← getMainGoal
+  try replaceMainGoal (← Term.withoutErrToSorry <| withoutRecover <| evalTacticAt decides goal)
+  catch _ => throwError message.getString
+
 end
 
-/-- Proves that the code of a text means what the text says (`Demonstrandum.Text.Says`), where the
-statement assumes nothing and the code is that of the data. The kernel finds the tree of the text
-and a line for each definition and each relation, and checks the vocabulary. In each line it finds
-that the types are the same: it computes them to one term, or decides it where the type of an item
-of a sequence is written over its place. It finds that each parameter has a value, and it computes
-what the text says and what the code means. Where there is no line or a line fails, the message
-begins with the name of the definition or the relation. -/
-macro "text_says" : tactic => `(tactic| (
-  of_the_data
+/-- Proves that code means what a text says (`Demonstrandum.Text.Says`). The kernel finds the tree
+of the text and a line for each definition and each relation, and checks the vocabulary. In each
+line it checks the code and finds that the types are the same: it computes them to one term, or
+decides it where the type of an item of a sequence is written over its place. It finds that each
+parameter has a value, and it computes what the text says and what the code means. Where there is no
+line or a line fails, the message begins with the name of the definition or the relation. -/
+macro "lines_hold" : tactic => `(tactic| (
   text_tree
   refine ⟨?_, by kernel_rfl, fun _ => ?_⟩
-  · each_member first | kernel_decides | fail "no line has this name"
+  · each_member kernel_decides_or "no line has this name"
   -- What decides the types comes second, and its message would have the whole tree.
-  · each_member exact ⟨by first | kernel_cases | kernel_decides | kernel_cases,
-      by first | kernel_decides | fail "a parameter has a type with no value",
+  · each_member exact ⟨by kernel_decides_or "the code fails its check in the vocabulary",
+      by kernel_decides_or "the line has not one number for each static natural",
+      by first | kernel_cases | kernel_decides | kernel_cases,
+      by kernel_decides_or "a parameter has a type with no value",
       fun _ => by kernel_cases⟩))
+
+/-- Proves that the code of a text means what the text says (`lines_hold`), where the statement
+assumes nothing and the code is that of the data (`of_the_data`). -/
+macro "text_says" : tactic => `(tactic| (of_the_data; lines_hold))
 
 end QuodTests.Frontend

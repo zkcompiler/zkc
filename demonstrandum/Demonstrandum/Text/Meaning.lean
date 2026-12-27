@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Check.Code
 public import Quod.Datum.Unit
 public import Quod.Frontend.Parse
 public import Demonstrandum.Semantics.Spec.Eval
@@ -20,10 +21,11 @@ each text of the repository, and the kernel computes both sides. So it finds a m
 reader makes between the tree of one of these texts and the code in a line.
 
 For this the meaning is said apart from the reader. This module imports the parser
-(`Quod.Frontend.Parse`), the records of units, which say the operators (`Quod.Datum.Unit`), and the
-meaning of code (`Semantics.Spec`), from which it has what a function of a unit gives, what a
-question is and what the rounds of a loop are. It imports nothing of what the reader does with the
-tree, and `scripts/check_layers.py` refuses it.
+(`Quod.Frontend.Parse`), the records of units, which say the operators (`Quod.Datum.Unit`), the
+check of code (`Quod.Datum.Check.Code`), which a line asks of its code, and the meaning of code
+(`Semantics.Spec`), from which it has what a function of a unit gives, what a question is and what
+the rounds of a loop are. It imports nothing of what the reader does with the tree, and
+`scripts/check_layers.py` refuses it.
 
 What is not compared here: how the characters become a tree; the vocabulary, which is the one that
 the reader gives, with the kinds of oracle message that the text declares; what the players of a
@@ -267,12 +269,10 @@ def Names.outside (before after : Names I) : Names I :=
       (after.values.lookup key).map (key, ·) }
 
 /-- The operation that a name is of: one that a unit declares, or the query of a kind, whose name is
-that of the kind and `::query`. The key of a path has a dot in the place of `::`, so the name ends
-with the six digits of `.query`. -/
+that of the kind and `::query`. In the key of a path a dot stands in the place of `::`. -/
 def operationOf (vocabulary : Vocabulary) (name : Key) : Option OperationDecl :=
   vocabulary.operations.find? (·.key = .declared name) <|>
-    (vocabulary.kinds.find? fun kind =>
-      kind.key.code * 256 ^ 6 + (key% ".query").code = name.code).map (·.operation .query)
+    (vocabulary.kinds.find? (·.key.counted key% "query" = name)).map (·.operation .query)
 
 /-- The answer to a question at values. -/
 def Names.ask (names : Names I) (name : Key) (statics : List Exp) (arguments : List (Value I)) :
@@ -432,17 +432,20 @@ structure Line where
   sizes : List Nat := []
 
 /-- **The code in a line means what the text says**, where the names stand for what the text
-declares. The head in the text has the types of the signature, and each type of a parameter has a
-value, so there is something to compare. And at all values of the types of the parameters the text
-and the code ask the same questions in the same order, and at the same answers they give the same
-value or end alike.
+declares. The code passes its check in the vocabulary, and the line has a size for each static
+natural of its signature. The head in the text has the types of the signature there, and each type
+of a parameter has a value, so there is something to compare. And at all values of these types the
+text and the code ask the same questions in the same order, and at the same answers they give the
+same value or end alike.
 
-Code that passes its check ends with no fault at such values (`Demonstrandum.meaning_safe`). So
-where the line of such code holds, nothing that the text needs there is missing. -/
+Code that passes its check ends with no fault at such values (`Demonstrandum.meaning_safe`), and so
+what the text says ends with none either: no line holds because both sides fail. -/
 def Names.Says (names : Names I) (line : Line) : Prop :=
-  let parameters := line.code.source.signature.parameters.map (·.eval line.sizes [] [])
-  let result := line.code.source.signature.result.eval line.sizes [] []
-  names.head line.name line.sizes = some (parameters, result) ∧
+  let signature := line.code.signature
+  let parameters := signature.parameters.map (·.eval line.sizes [] [])
+  let result := signature.result.eval line.sizes [] []
+  line.code.checked vocabulary = true ∧ line.sizes.length = signature.naturals ∧
+    names.head line.name line.sizes = some (parameters, result) ∧
     GroundTy.hasValueAll parameters = true ∧ ∀ arguments : ElAll I.carrier parameters,
       names.gives line.name line.sizes (encodeAll I.carrier parameters arguments) =
         meaning I line.code line.sizes (encodeAll I.carrier parameters arguments)
@@ -467,7 +470,12 @@ one gives a value at all arguments, unless the declaration is guarded or the typ
 has there is one without a value (`GroundTy.hasValue`). Nothing else is assumed of what an
 interpretation gives, and no law of a unit. What it asks of the vocabulary follows from the check of
 the vocabulary. That the vocabulary passes the check is part of the statement, so there is an
-interpretation. -/
+interpretation.
+
+It does not say that the reader accepts the text: what a definition lists after `asks` and the words
+`pub`, `mut` and `carry` are not compared. A line says nothing of other sizes than its own, and
+where a loop has no round at them, nothing of its body. And no line is of a protocol, neither of a
+check that is written there nor of the arguments with which it calls a definition. -/
 def Says (vocabulary : Vocabulary) (records : List UnitRecord) (characters : List Nat)
     (lines : List Line) : Prop :=
   ∃ file, parse characters = .ok file ∧ (∀ name ∈ defined file, name ∈ lines.map (·.name)) ∧

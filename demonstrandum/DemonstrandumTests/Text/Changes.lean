@@ -1,7 +1,6 @@
 module
 
 import Demonstrandum.Semantics.Function
-import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Spec.Exits
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Text.Meaning
@@ -95,18 +94,16 @@ def seen (process : Process (counting checked functions) Numbered) :
   | none => none
 
 /-- Whether the code in a line and the text differ at these arguments: in the types of the head, or
-in what is seen of the two runs. Where a parameter has a type with no value there is nothing to
-compare, and a line is not to be so. -/
+in what is seen of the two runs. -/
 def differs (records : List UnitRecord) (text : List Nat) (line : Line)
     (arguments : List Numbered) : Bool :=
   match parse text with
   | .error _ => false
   | .ok file =>
     let names : Names (counting checked functions) := Names.ofFile records file
-    let parameters := line.code.source.signature.parameters.map (·.eval line.sizes [] [])
-    let result := line.code.source.signature.result.eval line.sizes [] []
-    if names.head line.name line.sizes = some (parameters, result) ∧
-        GroundTy.hasValueAll parameters = true then
+    let parameters := line.code.signature.parameters.map (·.eval line.sizes [] [])
+    let result := line.code.signature.result.eval line.sizes [] []
+    if names.head line.name line.sizes = some (parameters, result) then
       match decodeAll (fun _ => Nat) parameters arguments with
       | none => false
       | some typed =>
@@ -125,8 +122,8 @@ theorem not_as_said {records : List UnitRecord} {text : List Nat} {line : Line}
   split at found
   · exact absurd found Bool.false_ne_true
   · next file parsed =>
-    refine ⟨file, parsed, fun ⟨head, has, values⟩ => ?_⟩
-    simp only [head, has, true_and, ↓reduceIte] at found
+    refine ⟨file, parsed, fun ⟨_, _, head, _, values⟩ => ?_⟩
+    simp only [head, ↓reduceIte] at found
     split at found
     · exact Bool.false_ne_true found
     · next typed _ =>
@@ -142,59 +139,19 @@ theorem not_says {records : List UnitRecord} {text : List Nat} {lines : List Lin
 
 end Run
 
-/-! ## What the statement asks beside the lines -/
-
-/-- Where the statement holds there is an interpretation, so what it says of every one is not
-empty. -/
-theorem interpreted {vocabulary : Vocabulary} {records : List UnitRecord} {text : List Nat}
-    {lines : List Line} (held : Says vocabulary records text lines) :
-    Nonempty (Interpretation vocabulary) :=
-  have ⟨_, _, _, checked, _⟩ := held
-  have ⟨I, _⟩ := interpretation_exists checked (fun _ => Nat) (fun _ => ⟨0⟩) (unwritten _)
-  ⟨I⟩
-
-/-- **Where the vocabulary fails its check the statement does not hold.** Here a type is declared
-twice. -/
-example (records : List UnitRecord) (text : List Nat) (lines : List Line) :
-    ¬ Says ⟨[⟨key% "field", true⟩, ⟨key% "field", true⟩], [], [], []⟩ records text lines :=
-  fun ⟨_, _, _, checked, _⟩ => absurd checked (by decide +kernel)
-
-/-- What needs a line: a definition with a body in the text, and a relation. -/
-example : valueOf defined (parse (characters% "module partly
-
-use arithmetic 1
-
-type Pair = (field, field)
-
-def elsewhere(pair: Pair) -> field = given
-
-def here(pair: Pair) -> field: pair.0
-
-protocol Bare roles(P, public V)(b: bool @(P, V)):
-    guard @V b
-
-relation Shown of Bare: b
-")) = some [key% "here", key% "Shown"] := by kernel_rfl
-
-/-- **Where one of them has no line the statement does not hold.** -/
-theorem not_says_without {vocabulary : Vocabulary} {records : List UnitRecord} {text : List Nat}
-    {lines : List Line} (name : Key)
-    (missing : valueOf (fun file => decide (name ∈ defined file ∧ name ∉ lines.map (·.name)))
-      (parse text) = some true) :
-    ¬ Says vocabulary records text lines := fun ⟨_, parsed, named, _⟩ =>
-  have ⟨needs, lacks⟩ := of_decide_eq_true
-    (Option.some.inj ((congrArg (valueOf _) parsed).symm.trans missing))
-  lacks (named name needs)
-
 namespace Forms
 
 /-! ## The text with each form -/
 
+/-- The function in the place of the inverse. It has no value at zero. -/
+def inverse (x : Nat) : Option Nat := if x = 0 then none else some (weighted 37 41 x 1)
+
 /-- The functions of the units, no two of them the same, in the order of the vocabulary: the sum,
-the product, the power and the difference of the field, and the product of the group with a number
-of the field on the right and on the left. -/
+the inverse, the product, the power and the difference of the field, and the product of the group
+with a number of the field on the right and on the left. -/
 def functions : FunctionMeanings (fun _ => Nat) Printed.forms.vocabulary.functions :=
   (.total fun _ values => weighted 1 2 values.1 values.2.1,
+    .guarded rfl fun _ values => inverse values.1,
     .total fun _ values => weighted 3 5 values.1 values.2.1,
     .total fun _ values => weighted 7 11 values.1 values.2.1,
     .total fun _ values => weighted 13 17 values.1 values.2.1,
@@ -265,6 +222,13 @@ def passages : List Passage := [
       change% "(x, r, n) = p" "(n, r, x) = p",
       change% "(_, y) = r" "(y, _) = r",
       change% "p.1.0" "p.1.1"] },
+  { name := key% "single"
+    text := single
+    trials := [[.tuple [field 2], field 3]]
+    changes := [
+      change% "x * p.0" "p.0 * x",
+      change% "p.0,), p.0" "p.0,), x",
+      change% "p: (field,)" "p: (field, field)"] },
   { name := key% "items"
     text := items
     trials := [[fields [2, 3, 4], .sequence #[fields [5], fields [6, 7], fields [8, 9, 10]]]]
@@ -318,6 +282,16 @@ def passages : List Passage := [
       change% "asked(x) == y and asked(y) == x" "asked(x) == y or asked(y) == x",
       change% "asked(y) == x or asked(x) == y" "asked(x) == y or asked(y) == x",
       change% "asked(y) == x or asked(x) == y" "asked(y) == x and asked(x) == y"] },
+  { name := key% "declines"
+    text := orders ++ declines
+    trials := [[field 2, field 3], [field 0, field 3]]
+    changes := [
+      -- At zero the run stops, and then nothing is asked.
+      change% "z = field::inv(x)
+    w = asked(z)"
+        "w = asked(x)
+    z = field::inv(x)",
+      change% "w * y" "y * w"] },
   { name := key% "updates"
     text := updates
     trials := [[field 2, field 3]]
@@ -359,6 +333,28 @@ def passages : List Passage := [
     changes := [
       change% "for i in 0..2 carry" "for i in 0..1 carry",
       change% "append<i + 1, 1, field>(xs, [y])" "append<i + 1, 1, field>(xs, [x])"] },
+  { name := key% "widens"
+    text := widens
+    trials := [[field 2, field 3]]
+    changes := [
+      change% "(xs, [y])" "(xs, [x])",
+      change% "[5, 6]" "[6, 5]",
+      change% "append<i + 2, 1, nat>(ns, [i])" "append<1, i + 2, nat>([i], ns)"] },
+  { name := key% "table"
+    text := table
+    trials := [[.sequence #[fields [2, 3, 4], fields [5, 6, 7]], field 1]]
+    changes := [
+      change% "i in 0..n" "i in 0..1",
+      change% "j in 0..m" "j in 0..n",
+      change% "rows[i]" "rows[0]",
+      change% "b := a
+        ys = rows[i]
+        for j in 0..m:
+"
+        "ys = rows[i]
+        for j in 0..m:
+            b := a
+"] },
   { name := key% "collects"
     text := collects
     trials := [[fields [2, 3]]]
@@ -392,6 +388,13 @@ def passages : List Passage := [
     trials := [[.tuple [group 2, scaledBy 10 2], field 2]]
     changes := [
       change% "(g, h) = claim" "(h, g) = claim"] },
+  { name := key% "Summed"
+    text := summed
+    trials := [[.tuple [group 2, scaledBy 5 (weighted 29 31 3 2)], fields [3, 5]]]
+    changes := [
+      change% "mut a = g" "mut a = h",
+      change% "xs[i] * a" "xs[0] * a",
+      change% "i in 0..n" "i in 0..1"] },
   { name := key% "Shown"
     text := shown
     trials := [[.bool true, .tuple []]]
@@ -416,7 +419,7 @@ def Passage.isHeld (passage : Passage) : Bool :=
     passage.changes.all fun (old, new) => passage.fails (changed old new text) line
 
 /-- The line of each passage holds in its trials, and at each change it does not in one of them. -/
-theorem isHeld : passages.all (·.isHeld) = true := by kernel_rfl
+theorem isHeld : ∀ passage ∈ passages, passage.isHeld = true := by each_member kernel_rfl
 
 /-- **Each change is found.** Where one form stands in the place of another the line of the
 definition does not hold. So the code is wrong for the changed text. And if the meaning took the one
@@ -426,70 +429,23 @@ theorem changes_are_found {passage : Passage} (one : passage ∈ passages) {old 
     ∃ line ∈ lines, line.name = passage.name ∧
       ∃ file, parse (changed old new (shared ++ passage.text)) = .ok file ∧
         ¬ (Names.ofFile (I := counting checked functions) records file).Says line := by
-  have held := List.all_eq_true.mp isHeld passage one
-  obtain ⟨line, found, held⟩ := (Option.any_eq_true _ _).mp held
+  obtain ⟨line, found, held⟩ := (Option.any_eq_true _ _).mp (isHeld passage one)
   obtain ⟨_, _, differ⟩ := List.any_eq_true.mp
     (List.all_eq_true.mp (Bool.and_eq_true_iff.mp held).2 (old, new) change)
   exact ⟨line, List.mem_of_find?_eq_some found, by simpa using List.find?_some found,
     not_as_said checked functions differ⟩
+
+/-- A line of what the text does not have does not hold. -/
+example : ∃ file, parse shared = .ok file ∧
+    ¬ (Names.ofFile (I := counting checked functions) records file).Says
+      ⟨key% "signs", Printed.signs.linked, []⟩ :=
+  not_as_said checked functions (arguments := []) (by kernel_rfl)
 
 /-- A line with a number for each static natural and one more does not hold. -/
 example : ∃ file, parse (shared ++ calls) = .ok file ∧
     ¬ (Names.ofFile (I := counting checked functions) records file).Says
       ⟨key% "longer", Printed.longer.linked, [2, 5, 7]⟩ :=
   not_as_said checked functions (arguments := []) (by kernel_rfl)
-
-/-- A line at a size at which a parameter has a type with no value does not hold, since any code
-with this head would fit it. -/
-example : ∃ file, parse (shared ++ sizes) = .ok file ∧
-    ¬ (Names.ofFile (I := counting checked functions) records file).Says
-      ⟨key% "sizes", Printed.sizes.linked, [0, 5]⟩ :=
-  not_as_said checked functions (arguments := []) (by kernel_rfl)
-
-/-! ## What `text_says` refuses
-
-A statement with a premise, or with other code than the data has at the name, says less than that
-the code of the text means what the text says. Where a line fails, the first line of the message
-names the definition or the relation. -/
-
-/-- error: `never` is no natural -/
-#guard_msgs (substring := true) in
-example (never : False) : Says Printed.forms.vocabulary records shared
-    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩] := by
-  text_says
-
-/-- error: at `second`: the code is Printed.asked.linked -/
-#guard_msgs (substring := true) in
-example : Says Printed.forms.vocabulary records shared
-    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.asked.linked, []⟩] := by
-  text_says
-
-/-- error: this is not the vocabulary in the data of a text -/
-#guard_msgs (substring := true) in
-example : Says asking records shared
-    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩] := by
-  text_says
-
-/-- error: at `choices`: the two sides are -/
-#guard_msgs (substring := true) in
-example : Says Printed.forms.vocabulary records
-    (changed (characters% "a and x") (characters% "a or x") (shared ++ choices))
-    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩,
-      ⟨key% "choices", Printed.choices.linked, []⟩] := by
-  text_says
-
-/-- error: at `sizes`: a parameter has a type with no value -/
-#guard_msgs (substring := true) in
-example : Says Printed.forms.vocabulary records (shared ++ sizes)
-    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩,
-      ⟨key% "sizes", Printed.sizes.linked, [0, 5]⟩] := by
-  text_says
-
-/-- error: at `second`: no line has this name -/
-#guard_msgs (substring := true) in
-example : Says Printed.forms.vocabulary records shared
-    [⟨key% "asked", Printed.asked.linked, []⟩] := by
-  text_says
 
 /-! ## A mistake of the reader -/
 
@@ -531,15 +487,6 @@ example : ¬ Says linear.vocabulary (Units.records ++ Schemes.records)
     (arguments := [.tuple [.primitive key% "field" 1, .primitive key% "field" 1],
       .primitive key% "field" 1, .primitive key% "field" 0, .primitive key% "field" 2])
     (.head _) (by kernel_rfl)
-
-/-- The definition `check` needs its line, and so does the relation `Known`. -/
-example : ¬ Says linear.vocabulary (Units.records ++ Schemes.records)
-    (file_characters% "../../../quod/QuodTests/Cli/Linear/linear.quod") (lines.drop 1) :=
-  not_says_without key% "check" (by kernel_rfl)
-
-example : ¬ Says linear.vocabulary (Units.records ++ Schemes.records)
-    (file_characters% "../../../quod/QuodTests/Cli/Linear/linear.quod") (lines.take 2) :=
-  not_says_without key% "Known" (by kernel_rfl)
 
 end Linear
 

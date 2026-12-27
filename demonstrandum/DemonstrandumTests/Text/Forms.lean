@@ -48,6 +48,7 @@ def entries : List (UnitData × List (UnitOperator × Key)) := [
   (single key% "raised" (function key% "field.pow" [field, field] field),
     [(.power, key% "field.pow")]),
   (⟨⟨key% "turned", 1⟩, turning, turning⟩, [(.times, key% "group.turn")]),
+  (single key% "inverse" { function key% "field.inv" [field] field with guarded := true }, []),
   (⟨⟨key% "asking", 1⟩, asking, asking⟩, [])]
 
 def units : List UnitData := Units.units ++ entries.map (·.1)
@@ -64,6 +65,7 @@ use arithmetic 1
 use asking 1
 use difference 1
 use group 2
+use inverse 1
 use raised 1
 use turned 1
 
@@ -95,6 +97,11 @@ def parts(p: (field, (bool, field), nat)) -> (field, nat, bool):
     (_, y) = r
     z = x * y
     return (z, n, p.1.0)
+"
+
+/-- A tuple of one part. -/
+def single : List Nat := characters% "
+def single(p: (field,), x: field) -> ((field,), field): ((x * p.0,), p.0)
 "
 
 def items : List Nat := characters% "
@@ -154,6 +161,14 @@ def skips(x: field, y: field) -> (bool, bool):
     return (asked(x) == y and asked(y) == x, asked(y) == x or asked(x) == y)
 "
 
+/-- A function with a domain: outside it the run stops, and what comes after it is not asked. -/
+def declines : List Nat := characters% "
+def declines(x: field, y: field) -> (field, field):
+    z = field::inv(x)
+    w = asked(z)
+    return (z, field::inv(w * y))
+"
+
 def rounds : List Nat := characters% "
 def rounds(xs: [field; 2], y: field) -> (field, nat):
     mut a = y
@@ -171,6 +186,31 @@ def grows(x: field, y: field) -> [field; 3]:
     for i in 0..2 carry (xs: [field; i + 1]):
         xs := sequence::append<i + 1, 1, field>(xs, [y])
     return xs
+"
+
+/-- Two names, each of a type that is another before each round. -/
+def widens : List Nat := characters% "
+def widens(x: field, y: field) -> ([field; 3], [nat; 4]):
+    mut xs = [x]
+    mut ns = [5, 6]
+    for i in 0..2 carry (xs: [field; i + 1], ns: [nat; i + 2]):
+        xs := sequence::append<i + 1, 1, field>(xs, [y])
+        ns := sequence::append<i + 2, 1, nat>(ns, [i])
+    return (xs, ns)
+"
+
+/-- Rounds in a round, as many as the static naturals say. Those within update a name that stands
+outside of both, and the next round without reads it. -/
+def table : List Nat := characters% "
+def table<n: nat, m: nat>(rows: [[field; m]; n], x: field) -> (field, field):
+    mut a = x
+    mut b = x
+    for i in 0..n:
+        b := a
+        ys = rows[i]
+        for j in 0..m:
+            a := ys[j]
+    return (a, b)
 "
 
 def collects : List Nat := characters% "
@@ -207,6 +247,18 @@ relation Tripled of Single:
     return h == (x + x + x) * g
 "
 
+def summed : List Nat := characters% "
+protocol Weighted<n: nat> roles(P, public V)(
+        g: group @(P, V), h: group @(P, V), xs: [field; n] @P):
+    guard @V g == h
+
+relation Summed of Weighted:
+    mut a = g
+    for i in 0..n:
+        a := xs[i] * a
+    return h == a
+"
+
 def shown : List Nat := characters% "
 protocol Bare roles(P, public V)(b: bool @(P, V)):
     guard @V b
@@ -216,9 +268,9 @@ relation Shown of Bare: not b
 
 /-- The text. -/
 def characters : List Nat :=
-  shared ++ constants ++ sizes ++ parts ++ items ++ choices ++ signs ++ calls ++ updates ++
-    questions ++ orders ++ skips ++ rounds ++ grows ++ collects ++ keeps ++ scaled ++ tripled ++
-    shown
+  shared ++ constants ++ sizes ++ parts ++ single ++ items ++ choices ++ signs ++ calls ++
+    updates ++ questions ++ orders ++ skips ++ declines ++ rounds ++ grows ++ widens ++ table ++
+    collects ++ keeps ++ scaled ++ tripled ++ summed ++ shown
 
 end
 

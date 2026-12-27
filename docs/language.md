@@ -609,11 +609,12 @@ theorem says:
 
 - The parser makes a tree of the characters. Each definition with a body in the text has a line, and so has each
   relation.
-- In each line the types of the parameters and of the value are those that the head has in the text. Each parameter has
-  a type with a value, so there is something to compare.
+- In each line the code passes its check in the vocabulary, and the types of the parameters and of the value are those
+  that the head has in the text. Each parameter has a type with a value, so there is something to compare.
 - In each line, at all arguments of these types, the text and the code ask the same questions in the same order. After
   the same answers they give the same value or end alike. This holds at every interpretation of the vocabulary: for any
-  values of each primitive type, one at least, and for any functions that fit the declarations of the units.
+  values of each primitive type, one at least, and for any functions that fit the declarations of the units. Code that
+  passes its check ends with no fault there, so what the text says ends with none, and no line holds because both fail.
 
 The kernel computes the two sides at arguments, answers and functions that are variables. So the theorem fails where the
 frontend makes a mistake between the tree and the code of one of these lines, as where it reads `and` for `or`,
@@ -623,21 +624,32 @@ and has the theorem too. Other tests
 [change a passage](../demonstrandum/DemonstrandumTests/Text/Changes.lean) of it, and at each change the line of the
 definition is proved not to hold.
 
-The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses a statement with a premise,
-and a line with other code than the data has at its name. `just check` asks for a theorem with this proof, of the
-characters of the file and of the vocabulary of its data.
+The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses another statement, one with
+a premise, and a line with other code than the data has at its name. `just check` asks for a theorem of each text in
+this one form. Before the colon stand its name and, if it has some, variables that are naturals. The statement is `Says`
+of the vocabulary in the data, of records, of the characters of the file and of lines, with nothing after them. And the
+proof is this tactic.
 
-**A static natural in a size is a number.** The kernel computes the size of a type from numbers alone. So where a size
-in a type of the code speaks of a static natural, there is a line at each number that is asked: the check of `row` at
-the size at which its protocol calls it, and the check and the relation of the repeated round at each top value of a
-challenge at which the goals of the scheme are proved. The number of rounds stands in no size, and is any natural.
+**The numbers in a line are the choice of who writes the theorem.** The kernel computes the size of a type from numbers
+alone. So where a size in a type of the code speaks of a static natural, a line has a number for it, and says nothing of
+another number: where a loop has no round there, nothing of its body. The check of `row` has a line at the size at which
+its protocol calls it. The repeated round has lines at twenty top values of a challenge. These are all the values at
+which the goals of the scheme are proved (`mem_tops`), so its theorem is of each of them; and the number of rounds
+stands in no size, and is any natural. But nothing asks of another text that its numbers are those of its goals.
 
-**What the theorem does not say.** How the characters become a tree is the parser's: that the tree has every token in
-order is proved of each accepted text (`tokens_of_parse`), and how an expression is cut into operands is compared in
-tests. The theorem takes the vocabulary as the data has it, with the kinds of oracle message that the text declares. It
-says nothing of what the players of a protocol do, of a scheme, or of a definition that is `= given`. A text in which a
-definition calls such a one has no theorem of this form, since there is no whole code of the caller. And the theorem is
-of one text. What the frontend makes of another text rests on the frontend until that text has its own.
+**What the theorem does not say.** Of some of these limits the tests have
+[a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).
+
+- How the characters become a tree is the parser's: that the tree has every token in order is proved of each accepted
+  text (`tokens_of_parse`), and how an expression is cut into operands is compared in tests.
+- The theorem takes the vocabulary as the data has it, with the kinds of oracle message that the text declares.
+- It does not say that the frontend accepts the text. What a definition lists after `asks` is not compared, and neither
+  are the words `pub`, `mut` and `carry`: no value and no question depends on them.
+- It says nothing of what the players of a protocol do. A check that a protocol writes in its place has no line, and
+  where a protocol calls a definition its arguments are not compared. Nor does it speak of a scheme.
+- A definition that is `= given` has no line. A text in which another definition calls it has no theorem of this form:
+  what the text says of the caller fails, and code that passes its check does not.
+- It is of one text. What the frontend makes of another text rests on the frontend until that text has its own.
 
 ## A value beside a text
 

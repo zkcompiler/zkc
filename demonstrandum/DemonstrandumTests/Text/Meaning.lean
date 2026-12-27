@@ -29,6 +29,7 @@ namespace Forms
   ⟨key% "constants", Printed.constants.linked, []⟩,
   ⟨key% "sizes", Printed.sizes.linked, [3, 5]⟩,
   ⟨key% "parts", Printed.parts.linked, []⟩,
+  ⟨key% "single", Printed.single.linked, []⟩,
   ⟨key% "items", Printed.items.linked, []⟩,
   ⟨key% "choices", Printed.choices.linked, []⟩,
   ⟨key% "signs", Printed.signs.linked, []⟩,
@@ -38,12 +39,16 @@ namespace Forms
   ⟨key% "questions", Printed.questions.linked, []⟩,
   ⟨key% "orders", Printed.orders.linked, []⟩,
   ⟨key% "skips", Printed.skips.linked, []⟩,
+  ⟨key% "declines", Printed.declines.linked, []⟩,
   ⟨key% "rounds", Printed.rounds.linked, []⟩,
   ⟨key% "grows", Printed.grows.linked, []⟩,
+  ⟨key% "widens", Printed.widens.linked, []⟩,
+  ⟨key% "table", Printed.table.linked, [2, 3]⟩,
   ⟨key% "collects", Printed.collects.linked, []⟩,
   ⟨key% "keeps", Printed.keeps.linked, []⟩,
   ⟨key% "Scaled", Printed.Scaled.linked, [3]⟩,
   ⟨key% "Tripled", Printed.Tripled.linked, []⟩,
+  ⟨key% "Summed", Printed.Summed.linked, [2]⟩,
   ⟨key% "Shown", Printed.Shown.linked, []⟩]
 
 set_option maxHeartbeats 800000 in

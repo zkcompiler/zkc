@@ -10,9 +10,9 @@ import QuodTests.Support.TextLines
 /-!
 # What the text of the repeated round says
 
-The theorem has lines for the two definitions and for the relation. In a line the code that the
-reader gave means what the text says: at every interpretation of the vocabulary and at all arguments
-it gives the same value.
+The theorem has a line for each of the two definitions and for the relation. In a line the code that
+the reader gave means what the text says: at every interpretation of the vocabulary and at all
+arguments it gives the same value.
 
 The number of rounds is any natural. The top value of a challenge is any at which the goals of the
 scheme are proved: there are twenty of them, and the kernel computes the lines at each. At a top
@@ -37,13 +37,30 @@ theorem mem_tops {top : Nat} (fits : reduces 1 (top + 1) = true) : top ∈ tops 
   exact (by decide +kernel :
     ∀ top : Fin 256, reduces 1 (top.val + 1) = true → top.val ∈ tops) ⟨top, below⟩ fits
 
-/-- **The code means what the text says**, in the definitions and in the relation of
-`repeated_round.quod`, for every number of rounds and each of these top values. -/
-theorem code_as_said (count : Nat) : Says repeated_round.vocabulary textRecords
+/-- The code means what the text says at each of these top values. -/
+theorem code_as_said_at_tops (count : Nat) : Says repeated_round.vocabulary textRecords
     (file_characters% "../../../QuodSchemes/RepeatedRound/repeated_round.quod")
       (⟨key% "holds", holds.linked, []⟩ :: tops.flatMap fun top => [
         ⟨key% "passes", passes.linked, [top]⟩,
         ⟨key% "Valid", Valid.linked, [count, top]⟩]) := by
   text_says
+
+/-- **The code means what the text says**, in the definitions and in the relation of
+`repeated_round.quod`, for every number of rounds and every top value of a challenge at which the
+goals of the scheme are proved. -/
+theorem code_as_said (count top : Nat) (fits : reduces 1 (top + 1) = true) :
+    Says repeated_round.vocabulary textRecords
+      (file_characters% "../../../QuodSchemes/RepeatedRound/repeated_round.quod") [
+        ⟨key% "holds", holds.linked, []⟩,
+        ⟨key% "passes", passes.linked, [top]⟩,
+        ⟨key% "Valid", Valid.linked, [count, top]⟩] := by
+  obtain ⟨file, parsed, named, checked, held⟩ := code_as_said_at_tops count
+  refine ⟨file, parsed, fun name defines => ?_, checked, fun I line member => held I line ?_⟩
+  · have := named name defines
+    simp only [List.map_cons, List.map_flatMap, List.map_nil, List.mem_cons, List.mem_flatMap,
+      List.not_mem_nil, or_false] at this ⊢
+    exact this.imp_right fun ⟨_, _, there⟩ => there
+  · simp only [List.mem_cons, List.mem_flatMap, List.not_mem_nil, or_false] at member ⊢
+    exact member.imp_right fun there => ⟨top, mem_tops fits, there⟩
 
 end QuodSchemesTests.RepeatedRound.Text

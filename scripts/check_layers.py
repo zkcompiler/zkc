@@ -71,8 +71,9 @@ Additional rules for imports and coverage
   of that root, since it is run where one of them is damaged;
 - the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
   `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
-  text) imports what the texts do, what is published and the schemes with their proofs. It imports
-  the published theorems of every scheme, since it finds no other, and nothing imports it;
+  text) imports what the texts do, what is published and the schemes with their proofs, and reaches
+  nothing of the meaning of a text. It imports the published theorems of every scheme, since it
+  finds no other, and nothing imports it;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -256,6 +257,7 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
     ("meaning of a text", "bytes"): frozenset({NATURAL}),
     ("meaning of a text", "frontend"): PARSER,
+    (COMMAND, "meaning of a text"): frozenset(),
     ("tests of the units", "published"): frozenset(),
     ("tests of the units", "publication"): frozenset(),
     ("tests of the schemes", "frontend"): frozenset(),
@@ -951,6 +953,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a test of a scheme imports the command from a text to its theorems",
      {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Path", False)]},
      "which its layer does not"),
+    ("the command from a text to its theorems imports the meaning of a text",
+     {THEOREMS: [("Demonstrandum.Text.Meaning", False)]},
+     "of the layer 'meaning of a text' it reaches nothing"),
     ("the text of a scheme imports the command from a text to its theorems",
      {"QuodSchemesTests.Example.Text": [("QuodSchemesTests.Example.Path", False)]},
      "which its layer does not"),
