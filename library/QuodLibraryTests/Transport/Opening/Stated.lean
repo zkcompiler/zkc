@@ -136,7 +136,7 @@ theorem none_declared (b : Budget) : Tree.services.counts b declarations = 0 := 
 
 /-- There are 256 words. -/
 theorem byte : Fintype.card Word = 256 := by
-  simp [Word, QuodLibrary.HashTree.Digest]
+  simp [Word, QuodLibrary.Digest]
 
 /-- The error of the tree at a budget: with `asked` the charge of the tree plus 6 and `noted` three
 times the charge of the line plus 2, the product of `asked` and `3 * asked + noted`, over 256. -/

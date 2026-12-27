@@ -89,7 +89,7 @@ def prover (deployment : Deployment) (context : List Ty := []) : Option Resolved
 /-! ## The deployment names the commitment -/
 
 /-- The bytes of the vector 5, 9, 4 at the offset 2, at the tree and at the payload in the clear. -/
-def treeBytes : List UInt8 := [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35]
+def treeBytes : List UInt8 := [1, 135, 3, 9, 6, 23, 3, 9, 6, 23]
 /-- The bytes at the payload in the clear. -/
 def clearBytes : List UInt8 := [3, 5, 9, 4, 1, 5, 1, 5]
 

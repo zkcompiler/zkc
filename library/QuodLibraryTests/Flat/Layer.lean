@@ -35,8 +35,8 @@ namespace QuodLibraryTests.Flat.Layer
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType digestIs)
-open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary)
+open QuodLibrary.Digest (digestType digestIs)
+open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary library valid)
 open QuodLibraryTests.HashTree.Matrix (two keys sent sentReply)
 
 @[expose] public section
@@ -53,7 +53,8 @@ theorem flatServes : Flat.Serves J flat layer.key 0 1 [] [] where
   plain := rfl
   inhabited := by decide +kernel
   coded := rfl
-  readsBack := SuppliedType.formats_readsBack [] 0
+  packs := Flat.packs_of_valid library valid rfl (List.mem_cons_of_mem _ List.mem_cons_self)
+  readsBack := SuppliedType.formats_readsBack _ 0
 
 theorem flatHolds :
     vocabulary.holds (Flat.code layer.key 0 1 [] [] flat.kind).vocabulary = true := by
@@ -118,7 +119,8 @@ example (bytes : ByteArray) :
 
 /-! ## The types of the grounds at a served label -/
 
-example (exponent : Nat) : (groundsOf uses).com (layerAt exponent).val = digestType 1 :=
+example (exponent : Nat) : (groundsOf uses).com (layerAt exponent).val =
+    .primitive (Flat.names layer.key).type :=
   flatServes.com_type (layerAt exponent)
 
 example (exponent : Nat) :
@@ -296,11 +298,11 @@ example (answers : QueryImpl Hashes Id) (exponent : Nat)
     (payload : PayloadOf J ⟨layer.key, [exponent], []⟩) :
     simulateQ (fixedAll J (fixed answers))
         (meaning J flat.code.commit [exponent] [.tuple [], encode J.carrier _ payload]) =
-      some (.tuple [encode J.carrier (digestType 1)
+      some (.tuple [flatServes.packs.written
         (cast (digestIs J 1).symm (answers (writeValue J.formats 0 _ payload))), .tuple []]) :=
   Flat.flatCommit_law J layer.key 0 1 [] [] layer (by decide +kernel) (fixed answers)
-    (digestType 1) (fun bytes => cast (digestIs J 1).symm (answers bytes)) (same answers)
-    flatHolds [exponent] rfl payload
+    (fun bytes => cast (digestIs J 1).symm (answers bytes)) (same answers) flatHolds
+    flatServes.packs [exponent] rfl payload
 
 -- The present of the code is the payload.
 example (exponent : Nat) (setup payload kept index : Val J.carrier) :
@@ -370,7 +372,7 @@ example (code : CommitmentCode) (key : Key) (profile width : Nat) (types : List 
 -- At the interpretation of a test whose formats read nothing, no use is served.
 example (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
     (functions : List FunctionDecl) :
-    ¬ Flat.Serves QuodLibraryTests.VectorStage.library.interpretation use key profile width types
+    ¬ Flat.Serves QuodLibraryTests.VectorStage.unread.interpretation use key profile width types
       functions := fun served =>
   nomatch (served.readsBack key% "word" () .empty :
     (none : Option (Unit × ByteArray)) = some ((), .empty))

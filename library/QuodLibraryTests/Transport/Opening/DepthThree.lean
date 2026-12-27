@@ -2,16 +2,15 @@ module
 
 public import QuodLibraryTests.Transport.Opening.Run
 public import QuodLibrary.Transport.Opening.InHand
-public import DemonstrandumTests.Support.Unwritten
 
 /-! A tree of depth three, in the two wrappers in hand.
 
 The stage of `QuodLibraryTests.Support.VectorStage` at vectors of five naturals, whose tree has
 three empty leaves, and at vectors of eight, whose tree has none.
 
-**Run.** The honest bytes are the root, the item and its three siblings from the leaf up. At every
-position of both lengths the verifier accepts them, and it asks the hash of one leaf and of three
-nodes.
+**Run.** The honest bytes are the root, the item and its three siblings from the leaf up, a byte for
+each digest, whatever the byte is. At every position of both lengths the verifier accepts them, and
+it asks the hash of one leaf and of three nodes.
 
 **Controls.** Of one opening whose siblings are three different digests, on a path with children on
 both sides, the verifier refuses the siblings from the root down, each exchange of two neighbours,
@@ -22,32 +21,18 @@ namespace QuodLibraryTests.Transport.Opening.DepthThree
 open Quod.Datum Demonstrandum
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (vectorOf vectorUse jointAt hearerAt decisionAt speakerAt
-  transcriptAt vectorAt runNoted runFixed)
+  transcriptAt vectorAt libraryAt runNoted runFixed)
 open QuodLibraryTests.FixedRun (namesOf)
 
 @[expose] public section
 
 /-! ## The stage at five and at eight -/
 
-/-- The library of the line's unit, at the kind of five. -/
-def five : Library (jointAt 5) where
-  checked := by decide +kernel
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := [QuodLibrary.Transport.entry _ 1 1]
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  supplied := by decide +kernel
+/-- The library of the stage at the kind of five. -/
+def five : Library (jointAt 5) := libraryAt 5 (by decide +kernel)
 
-/-- The library of the line's unit, at the kind of eight. -/
-def eight : Library (jointAt 8) where
-  checked := by decide +kernel
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := [QuodLibrary.Transport.entry _ 1 1]
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  supplied := by decide +kernel
+/-- The library of the stage at the kind of eight. -/
+def eight : Library (jointAt 8) := libraryAt 8 (by decide +kernel)
 
 /-- The use of the kind of a length by the tree, at the layout of the length. -/
 def uses (length : Nat) : List Use := (HashTree.shape? (vectorOf length)).toList.map fun layout =>
@@ -107,13 +92,13 @@ def accepted : Option (Bool × List String) := some (true, ["leaf", "node", "nod
 -- eight of a vector of eight.
 example : (List.range 5).map (proof five · [5, 9, 4, 2, 7]) =
     [some [1, 20, 4, 9, 6, 25, 114], some [1, 20, 4, 4, 3, 35, 114],
-      some [1, 20, 4, 2, 5, 35, 114], some [1, 20, 5, 7, 1, 11, 137, 1],
+      some [1, 20, 4, 2, 5, 35, 114], some [1, 20, 4, 7, 1, 11, 137],
       some [1, 20, 4, 5, 10, 25, 114]] := by decide +kernel
 example : (List.range 8).map (proof eight · [5, 9, 4, 2, 7, 20, 3, 6]) =
-    [some [1, 95, 5, 2, 5, 35, 189, 1], some [1, 95, 5, 7, 21, 26, 137, 1],
-      some [1, 95, 5, 20, 8, 26, 137, 1], some [1, 95, 5, 3, 7, 52, 137, 1],
-      some [1, 95, 5, 6, 4, 52, 137, 1], some [1, 95, 5, 5, 10, 25, 189, 1],
-      some [1, 95, 5, 9, 6, 25, 189, 1], some [1, 95, 5, 4, 3, 35, 189, 1]] := by decide +kernel
+    [some [1, 95, 4, 2, 5, 35, 189], some [1, 95, 4, 7, 21, 26, 137],
+      some [1, 95, 4, 20, 8, 26, 137], some [1, 95, 4, 3, 7, 52, 137],
+      some [1, 95, 4, 6, 4, 52, 137], some [1, 95, 4, 5, 10, 25, 189],
+      some [1, 95, 4, 9, 6, 25, 189], some [1, 95, 4, 4, 3, 35, 189]] := by decide +kernel
 -- The verifier accepts each of them, after the hashes of one path.
 example : (List.range 5).map (fun offset =>
     (proof five offset [5, 9, 4, 2, 7]).bind (verdict five offset)) =
@@ -132,9 +117,9 @@ example : [[1, 20, 4, 9, 6, 25, 114], [1, 20, 4, 9, 114, 25, 6], [1, 20, 4, 9, 2
     [1, 20, 3, 9, 6, 25]].map (fun proof => (verdict five 0 proof).map (·.1)) =
       some true :: List.replicate 6 (some false) := by decide +kernel
 -- The same at eight.
-example : [[1, 95, 5, 9, 6, 25, 189, 1], [1, 95, 5, 9, 189, 1, 25, 6],
-    [1, 95, 5, 9, 25, 6, 189, 1], [1, 95, 5, 9, 6, 189, 1, 25], [1, 95, 5, 8, 6, 25, 189, 1],
-    [1, 95, 5, 4, 3, 35, 189, 1], [1, 95, 3, 9, 6, 25]].map
+example : [[1, 95, 4, 9, 6, 25, 189], [1, 95, 4, 9, 189, 25, 6], [1, 95, 4, 9, 25, 6, 189],
+    [1, 95, 4, 9, 6, 189, 25], [1, 95, 4, 8, 6, 25, 189], [1, 95, 4, 4, 3, 35, 189],
+    [1, 95, 3, 9, 6, 25]].map
       (fun proof => (verdict eight 6 proof).map (·.1)) =
         some true :: List.replicate 6 (some false) := by decide +kernel
 

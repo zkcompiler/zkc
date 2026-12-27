@@ -7,9 +7,10 @@ public import Demonstrandum.Statement.Catalogue
 # The tree of hashes in the catalogue
 
 The meaning of the tree's unit at a use of its record (`QuodLibrary.HashTree.record`). There the
-unit supplies the hashes of the leaves and of the nodes as one random function, installed under the
-key of the use, the queries of both counted together under that key (`Quod.Datum.Key.counted`). To
-each kind of vectors whose length has a layout it is the commitment that the tree is
+unit supplies the type of a digest that is said with its two functions (`QuodLibrary.Digest`), and
+the hashes of the leaves and of the nodes as one random function, installed under the key of the
+use, the queries of both counted together under that key (`Quod.Datum.Key.counted`). To each kind of
+vectors whose length has a layout it is the commitment that the tree is
 (`QuodLibrary.HashTree.commitmentUnit`), whose check asks these two hashes and nothing else
 (`asks_of_commits`).
 -/
@@ -17,13 +18,15 @@ each kind of vectors whose length has a layout it is the commitment that the tre
 namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum
+open QuodLibrary.Digest (digest digest_values functionsAt)
 
 @[expose] public section
 
 /-- What the tree supplies at the key of a use, for digests of a number of bytes. -/
 def placed (width : Nat) (key : Key) : PlacedUnit where
   declarations := declarations key width
-  functions _ _ := ()
+  types := [Digest.supplied (names key) width]
+  functions _ held := functionsAt (held _ List.mem_cons_self)
   services {v} I :=
     if found : v.operationInScope? (leafHash key width).key = some (leafHash key width) ∧
         v.operationInScope? (nodeHash key width).key = some (nodeHash key width) then

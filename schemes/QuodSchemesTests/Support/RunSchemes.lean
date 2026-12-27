@@ -126,6 +126,10 @@ The prover gives no proof of the last two, which have no entry zero. -/
 def vectors : List (List Nat) :=
   [[0, 0, 0, 0], [5, 0, 0, 0], [5, 9, 4, 300], [1, 2 ^ 130, 3, 4]]
 
+/-- The input of the run at a place of this list. Its first byte is one at which the second vector
+is opened at an entry zero, and at another entry at the other input of the run. -/
+def inputAt (place : Nat) : List UInt8 := [11, place.toUInt8]
+
 /-- The runs of the scheme's programs, at the deployment that its text chooses. -/
 def lines : Except String (List String) := do
   let deployment ← closed QuodLibrary.records 3 choices
@@ -137,11 +141,11 @@ def lines : Except String (List String) := do
       (.sequence (vector.map Val.nat).toArray) [.bool false] each
   let honest ← schemeLines "opened-entry" deployment prover verifier <|
     vectors.zipIdx.map fun (vector, place) =>
-      run prover s!"opened-entry.{place}" [7, place.toUInt8] vector (if place == 0 then 1 else 9)
+      run prover s!"opened-entry.{place}" (inputAt place) vector (if place == 0 then 1 else 9)
   let swapped : Program := ⟨"opened-entry.prover-swapped", around speakerSwapped⟩
   -- At the input and the vector of the second honest run. The verifier refuses this proof, where it
   -- accepts the honest one.
-  let changed ← run swapped "opened-entry.swapped" [7, 1] [5, 0, 0, 0] 9
+  let changed ← run swapped "opened-entry.swapped" (inputAt 1) [5, 0, 0, 0] 9
   unless changed.ends.contains ("", false) do
     throw "no run shows a proof of the swapped speaking group that is refused"
   -- No program is run at these, but the declarations of the units are compared, among them those of

@@ -7,6 +7,7 @@ public import Demonstrandum.Theory.Opening.Acceptance
 public import Demonstrandum.Theory.Opening.Prover
 public import Demonstrandum.Theory.Interaction.Through
 public import Demonstrandum.Statement.Ideal.RandomOracle
+public import QuodLibrary.Digest.Spec
 public import QuodLibrary.HashTree.Datum
 
 /-!
@@ -98,8 +99,8 @@ theorem portAnswers_quiet {keys : List OperationKey} {X Y : Type} (port : Ideal.
 structure TreeAnswers (use : Key) (width : Nat) (digest : GroundTy)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
     (answers : QueryImpl (TreeHash (List UInt8) (El I.carrier digest)) Id) : Prop where
-  /-- The digest's type is the ground type of the tree's digest. -/
-  type : digest = (QuodLibrary.HashTree.digest width).eval [] [] []
+  /-- The type is that of what the hashes reply. -/
+  type : digest = QuodLibrary.Digest.digestType width
   /-- The hash of a leaf, asked at bytes, gives the answer at the bytes, written. -/
   leaf : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
     (askAt I (QuodLibrary.HashTree.leafHash use width).key [.bytes bytes]) =
