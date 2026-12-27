@@ -117,8 +117,20 @@ fn a_digest_is_its_bytes() {
     assert_eq!(digest.to_string(), format!("0x{digits}"));
 }
 
-/// A digest is named by the one text that it is printed as. A text that differs in its beginning,
-/// in the number of its digits, or in a digit that is none, names nothing.
+/// A refusal tells the tag that was read in full, or how long it is where it has more than 128
+/// bits.
+#[test]
+fn a_tag_is_told() {
+    let told = |tag: BigUint| ReadError::UnknownTag { kind: "type", tag }.to_string();
+    for (tag, said) in [
+        (0_u8.into(), "0".into()),
+        (u128::MAX.into(), u128::MAX.to_string()),
+        (BigUint::from(1_u8) << 128, "(a natural of 129 bits)".into()),
+    ] {
+        assert_eq!(told(tag), format!("no type has the tag {said}"));
+    }
+}
+
 /// A key is said in quotes, with what is not a seen character of ASCII written out, and a quote and
 /// the mark of what is written out too. So no two keys are said alike, and none ends before its
 /// last quote.
@@ -137,6 +149,8 @@ fn a_key_is_said_in_quotes() {
     }
 }
 
+/// A digest is named by the one text that it is printed as. A text that differs in its beginning,
+/// in the number of its digits, or in a digit that is none, names nothing.
 #[test]
 fn a_digest_has_one_name() {
     let digits = "0123456789abcdef".repeat(4);
