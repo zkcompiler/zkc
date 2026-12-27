@@ -100,11 +100,14 @@ instance. Nor is it asked that they hash the tag of a run, which no statement sa
 Of a catalogue nothing matters to a deployment but the units that it names. What is said of an
 instance at one catalogue holds at every other that has the same units under these names
 ([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
-so whoever reads a statement of an instance may read it at these units alone. And of the primitive
-types of a deployment a statement says what those stand for that its claim or its witness names. Of
-any other it says nothing: for one relation of the values of the two it holds whatever it gives this
-type (`Instance.Sound.at_types`, `Instance.Complete.at_types`), and a relation that speaks of the
-type by itself speaks of what the statement gives it.
+so whoever reads a statement of an instance may read it at these units alone. The instance has one
+verdict there too, and a scheme one instance and one prover, where what makes provers beside the two
+has the same for these units (`Instance.verdict_at_units`, `CheckedScheme.deployed_at_units`).
+
+Of the primitive types of a deployment a statement says what those stand for that its claim or its
+witness names. Of any other it says nothing: for one relation of the values of the two it holds
+whatever it gives this type (`Instance.Sound.at_types`, `Instance.Complete.at_types`), and a
+relation that speaks of the type by itself speaks of what the statement gives it.
 
 What makes a prover stands beside a catalogue, in a list of its own
 ([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version
