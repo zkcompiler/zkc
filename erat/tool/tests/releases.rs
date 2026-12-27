@@ -47,7 +47,7 @@ fn element(low: u8) -> Vec<u8> {
 }
 
 /// Every release, in the order of the names.
-fn tried() -> [Tried; 2] {
+fn tried() -> [Tried; 3] {
     [
         // Two bases and their products with the witness, 5. In the wrong claim the ratios differ.
         Tried {
@@ -55,6 +55,14 @@ fn tried() -> [Tried; 2] {
             claim: [2, 3, 10, 15].map(element).concat(),
             witnesses: vec![element(5)],
             wrong: [2, 3, 10, 16].map(element).concat(),
+        },
+        // A Boolean, and four naturals, each of them zero. The verifier accepts the false claim
+        // where the natural that it draws below 2 ^ 128 is zero.
+        Tried {
+            release: "opened-entry",
+            claim: vec![1],
+            witnesses: vec![vec![0; 4]],
+            wrong: vec![0],
         },
         // A Boolean, and the value that the prover says in each round. The verifier accepts the
         // false claim where a challenge is that value, which it is with none of these.

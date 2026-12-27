@@ -613,8 +613,8 @@ are read from Lean, with their proofs. One publishes a goal of the scheme where 
 with the bound are equal as data to those of the text, and for completeness its prover too (`published_of_proved`, in
 `QuodSchemesTests.Support.Path`). Soundness holds whatever the prover is. A text with a smaller bound, with another
 relation or with another prover can have the same instance: where a goal has no theorem, the command names the one that
-is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the
-repeated round and of the equal ratio over the line the kernel makes it, in the module `Path` of their tests.
+is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the three
+schemes over a line the kernel makes it, in the module `Path` of their tests.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
 that says it through a definition. So where a goal is incomplete, this list has no theorem for it, and no more is said.
@@ -640,8 +640,8 @@ function, and a player is bounded by its queries and not by its time. The digest
 SHA-256 has no collision. The verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`).
 That the native tool gives the same at every claim and proof is not proved.
 
-The command runs a scheme over a line that uses the transport of the library at slots of some bytes, with no commitment.
-It refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
+The command runs a scheme over a line, at the transport and the commitments of the library that its deployment names. It
+refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
 
 ## What has no form in a text
 

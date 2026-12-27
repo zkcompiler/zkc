@@ -589,7 +589,7 @@ def openedEntry : Except String Tested := do
 /-! ### The files -/
 
 /-- The instances of the release: of the repeated round the longest proof with the widest challenge,
-a short one and the published one, the published equal ratio, and the opened entry. -/
+a short one and the published one, the published equal ratio, and the published opened entry. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry].mapM id
 

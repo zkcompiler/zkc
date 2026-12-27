@@ -121,8 +121,7 @@ where the catalogue gives its check, and does neither anywhere else (`QuodLibrar
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So
 [the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
-two deployments that say another thing of a kind have two digests. No instance of a scheme with a
-commitment is published yet.
+two deployments that say another thing of a kind have two digests.
 
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
@@ -130,6 +129,10 @@ has the same two statements at every slot of at most `2 ^ 37` bytes where the ch
 sizes are decided, over every field of prime order that the slot reduces to, and at one digest over
 the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that
 the primitive type is the integers modulo it.
+[`QuodSchemes.OpenedEntry`](../schemes/QuodSchemes/OpenedEntry/Published.lean) is published at one
+digest, and its deployment has a commitment: a tree of hashes. Which unit commits to its message
+stands in the instance, and of the two statements only the bound speaks of it, by the queries of
+the tree's hash.
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
@@ -152,8 +155,8 @@ That what is published is a goal as it is written is a statement of its own,
 prover, the code of a relation, and a goal with the expression of its error. It says that the
 instance has the goal's property for the relation that the code computes, with the value of that
 error as the bound. With a smaller error, or the code of another relation, it is another statement,
-which the proof does not give. Each published theorem of the two schemes has its goal beside it
-(`sound_bytes_goal`, `complete_bytes_goal`, `sound_p25519_goal`, `complete_p25519_goal`).
+which the proof does not give. Each published theorem of the three schemes has its goal beside it,
+under its own name with `_goal`, as `sound_bytes_goal`.
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem

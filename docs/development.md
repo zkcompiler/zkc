@@ -474,10 +474,17 @@ loss of the tree's hash, the honest proof of the generated prover accepted by th
 verifier at fixed functions, the honest run from full caches an acceptance with certainty, and two
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
-premise of the speaking group fails. In `QuodSchemesTests.OpenedEntry.Instance` the deployment that
-the text chooses is closed at the library's catalogue, the instance is made of the scheme's programs
-and these choices alone, and its soundness and its completeness follow from the two goals, as those
-of the schemes with no commitment do. Nothing is published of it yet.
+premise of the speaking group fails.
+
+`Instance` closes the deployment that the text chooses at the library's catalogue, with the tree as
+the commitment to the kind of the entries, and shows that its model is that of the scheme's
+assembly. `Published` states the soundness and the completeness of the instance, each from the goal,
+and both at its digest with no premise (`sound_opening`, `complete_opening`), and says that these
+are the goals of the text as they are written. The tests show the deployments that close and give
+the scheme another verifier or none, as with a flat hash in the place of the tree; that the verifier
+in such a deployment has no published statement at any bound; and that the published soundness is
+stated over nothing that only a prover runs. The kernel decides that the verifier of the digest
+accepts the bytes of a proof, and that it rejects them with one bit turned.
 
 ### The native side
 
