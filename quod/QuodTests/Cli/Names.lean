@@ -9,9 +9,9 @@ import QuodTests.Frontend.Units
 # The names of the data of a text
 
 The kernel compares the values of a module under the names that the text has. So a module with every
-value of a text, two of them under the name of each other, is refused: two definitions, and the
-numbers that the goals of two schemes read. Of a definition whose body is left out the kernel finds
-that the text gives no code, and of one that calls it that it is not whole.
+value of a text, two of them under the name of each other, is refused: two definitions, the numbers
+that the goals of two schemes read, and the two schemes. Of a definition whose body is left out the
+kernel finds that the text gives no code, and of one that calls it that it is not whole.
 -/
 
 namespace QuodTests.Cli.Names
@@ -69,6 +69,21 @@ refuses_data (Units.reading characters) Renumbered
 /-- The two schemes have the same goals, so their numbers alone tell them apart. -/
 example : Printed.Narrow.goals = Printed.Wide.goals := by kernel_rfl
 
+/-- Each scheme is right in this module, so what is refused is the name of a part of it. -/
+example : (Renumbered.Narrow.scheme, Renumbered.Wide.scheme) =
+    (Printed.Narrow.scheme, Printed.Wide.scheme) := by kernel_rfl
+
 end Goals
+
+namespace Schemes
+
+printed_module (exchanged `Exchanged [(`Narrow.scheme, `Wide.scheme)] (Units.reading characters))
+refuses_data (Units.reading characters) Exchanged
+
+/-- Each part has its value in this module, so what is refused is the name of a scheme. -/
+example : (Exchanged.Narrow.numbers, Exchanged.Wide.numbers) =
+    (Printed.Narrow.numbers, Printed.Wide.numbers) := by kernel_rfl
+
+end Schemes
 
 end QuodTests.Cli.Names

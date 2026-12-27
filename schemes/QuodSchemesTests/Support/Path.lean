@@ -332,14 +332,14 @@ def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed
       "at these static naturals, and this command runs none so large")
   let some (widest, _) := scheme.needs
     | throw s!"{name} has no verifier at these static naturals"
-  let some deployment := QuodLibrary.Transport.lineDeployment? made.deployment widest
+  let some deployment := QuodLibrary.Transport.lineDeployment? made.choices widest
     | throw s!"{name} is not over a line alone, and this command runs no other deployment"
   let scheme := { scheme with deployment }
-  unless (made.deployment.close QuodLibrary.records widest).isSome do
+  unless (made.choices.close QuodLibrary.records widest).isSome do
     throw (s!"the library does not close the deployment of {name}, with {widest} as the most " ++
       "coins of a block")
-  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue made.deployment
-    | throw s!"{name} has no instance: {whyNone scheme made.deployment widest}"
+  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue made.choices
+    | throw s!"{name} has no instance: {whyNone scheme made.choices widest}"
   return ⟨scheme, whole, prover⟩
 
 /-- The schemes of a text at static naturals, where each has an instance. -/

@@ -32,6 +32,7 @@ inductive Datum where
   | choices (value : DeploymentChoices)
   | numbers (value : List Number)
   | goals (value : List (Goal Resolved))
+  | scheme (value : Scheme)
   /-- A digest of 32 bytes as one natural, written in hexadecimal. -/
   | digest (value : Nat)
 
@@ -51,6 +52,7 @@ def Datum.written : Datum → String × Written
   | .choices value => ("DeploymentChoices", Prints.written value)
   | .numbers value => ("List Number", Prints.written value)
   | .goals value => ("List (Goal Resolved)", Prints.written value)
+  | .scheme value => ("Scheme", Prints.written value)
   | .digest value => ("Nat", .word (hexadecimal value))
 
 /-- The fields of a value that the name of its declaration gives a name to: the signature of a

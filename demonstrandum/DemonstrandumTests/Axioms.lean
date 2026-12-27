@@ -347,6 +347,7 @@ import Quod.Description.Packing
 import Quod.Description.Project
 import Quod.Description.Role
 import Quod.Description.RoleMap
+import Quod.Description.Scheme
 import Quod.Description.Description
 import Quod.Frontend.Beside
 import Quod.Frontend.Code
@@ -378,7 +379,7 @@ import Quod.Datum.Resolved
 import Quod.Datum.Selection
 import Quod.Datum.Binders
 import Quod.Datum.Commitment
-import Quod.Datum.Scheme
+import Quod.Datum.Goal
 import Quod.Datum.Size
 import Quod.Datum.Ty
 import Quod.Datum.Ty.Facts

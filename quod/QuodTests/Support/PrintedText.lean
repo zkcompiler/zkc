@@ -31,18 +31,17 @@ def defined (one : Definition) : Key × Option Def × Option Resolved :=
   (one.name, one.code, one.linked)
 
 /-- What a text gives, each value beside the name that the text has for it: the vocabulary beside
-the name of the text, the definitions, the protocols, the relations and the schemes. -/
+the name of the text, the definitions, the protocols, the relations and the schemes. A scheme stands
+twice, since a module declares its parts under their names, and the scheme. -/
 def named (made : Module) :
     (Key × Vocabulary) × List (Key × Option Def × Option Resolved) ×
       List (Key × Description × Option ResolvedDescription) ×
       List (Key × Option Def × Option Resolved) ×
-      List (Key × List ResolvedDescription × Resolved × DeploymentChoices × List Number ×
-        List (Goal Resolved)) :=
+      List (Key × Scheme × Scheme) :=
   ((made.name, made.vocabulary), made.definitions.map defined,
     made.protocols.map fun one => (one.name, one.code, one.linked),
     made.relations.map fun one => defined one.definition,
-    made.schemes.map fun one =>
-      (one.name, one.stages, one.relation, one.deployment, one.numbers, one.goals))
+    made.schemes.map fun one => (one.name, one.toScheme, one.toScheme))
 
 end
 
@@ -74,8 +73,10 @@ def sides (constant space : Lean.Name) (read : Read) : CommandElabM (Term × Ter
     -- The module says no numbers where a scheme has none (`SchemeDefinition.data`).
     let numbers ← if one.data.any (·.name = leanName one.name "numbers") then
       `($(at_ one.name "numbers")) else `([])
-    `(($(← key one.name), $(at_ one.name "stages"), $(at_ one.name "relation"),
-      $(at_ one.name "choices"), $numbers, $(at_ one.name "goals")))
+    `(($(← key one.name),
+      ⟨$(at_ one.name "stages"), $(at_ one.name "relation"), $(at_ one.name "choices"), $numbers,
+        $(at_ one.name "goals")⟩,
+      $(at_ one.name "scheme")))
   return (← `(QuodTests.Frontend.valueOf QuodTests.Printer.named $(mkCIdent constant)),
     ← `(some (($(← key made.name), $(at_ made.name "vocabulary")), [$definitions,*],
       [$protocols,*], [$relations,*], [$schemes,*])))

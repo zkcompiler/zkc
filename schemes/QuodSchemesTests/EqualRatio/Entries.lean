@@ -68,13 +68,6 @@ example : property (vocabulary := vocabulary) Property.zeroKnowledge = none := b
   simp [property, Property.soundness, Property.completeness, Property.knowledge,
     Property.zeroKnowledge, Property.unforgeability]
 
--- The entries of the scheme are the generated programs. No statement reads them.
-example (size : Nat) : (scheme size).entries vocabulary Deployments.transcriptAndChannel =
-    some ⟨linkedVerify, linkedProve, none, [], [goal size, complete]⟩ := by
-  unfold CheckedScheme.entries
-  rw [verifier_generated, prover_generated]
-  rfl
-
 -- The relation takes what the games ask for, as the generated programs do (`verify_takes`,
 -- `prove_takes`).
 example : parametersAt SameRatio.linked [] = [claimG, fieldG] := rfl

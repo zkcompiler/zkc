@@ -85,24 +85,24 @@ structure SchemeDefinition.Checked (vocabulary : Vocabulary) (units : List UnitN
   stages : ∀ stage ∈ scheme.stages, ProtocolInHand vocabulary stage
   relation : InHand vocabulary scheme.relation
   /-- The uses stand in the order of their keys, and no two have one key. -/
-  ordered : scheme.deployment.ordered = true
+  ordered : scheme.choices.ordered = true
   /-- A use stands where its unit has its part, with the arguments that the unit takes, a commitment
   under the key of a kind of the vocabulary, and a unit that the file uses at the version of the
   file. -/
-  uses : ∀ part use, (part, use) ∈ scheme.deployment.parts →
+  uses : ∀ part use, (part, use) ∈ scheme.choices.parts →
     ∃ record, Fitting (vocabulary.kinds.map (·.key)) units records part use record
   /-- No two goals are of one property. -/
   properties : (scheme.goals.map (·.property)).Nodup
   /-- Each number is one that a scheme over this deployment can have. -/
   numbers : ∀ number ∈ scheme.numbers,
-    Given vocabulary scheme.naturals.length scheme.deployment number
+    Given vocabulary scheme.naturals.length scheme.choices number
   /-- No number is listed twice. -/
   once : scheme.numbers.Nodup
   /-- A goal names no algorithm, and its error is over the static naturals of the scheme, its
   numbers and the classes that its deployment counts. -/
   goals : ∀ goal ∈ scheme.goals, goal.construction = none ∧ goal.reductions = [] ∧
     Bound (scheme.naturals.length + scheme.numbers.length)
-      (scheme.deployment.counts records ·) goal.error
+      (scheme.choices.counts records ·) goal.error
 
 /-- **A scheme holds the one protocol and the relation that it names**, each with everything that it
 calls, where these are the protocols and the relations of its file. Its static naturals are those of
@@ -175,10 +175,10 @@ structure SchemeItem.Says (records : List UnitRecord) (item : SchemeItem)
   exported : item.exported = scheme.exported
   protocol : item.protocol.key = scheme.protocol
   relation : item.relation.key = scheme.related
-  carrier : item.deployment.carrier.key = scheme.deployment.carrier.name
-  settings : item.deployment.settings.map Setting.held = scheme.deployment.settings
-  uses : ∀ use ∈ scheme.deployment.all, ∃ line ∈ item.deployment.uses, line.Says records use
-  lines : ∀ line ∈ item.deployment.uses, ∃ use ∈ scheme.deployment.all, line.Says records use
+  carrier : item.deployment.carrier.key = scheme.choices.carrier.name
+  settings : item.deployment.settings.map Setting.held = scheme.choices.settings
+  uses : ∀ use ∈ scheme.choices.all, ∃ line ∈ item.deployment.uses, line.Says records use
+  lines : ∀ line ∈ item.deployment.uses, ∃ use ∈ scheme.choices.all, line.Says records use
   goals : item.goals.map (·.property.key) = scheme.goals.map (·.property)
 
 /-- **A line says one use.** -/
@@ -760,7 +760,7 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
           case h_2 => nomatch accepted
           next related linked =>
             obtain ⟨scope, named, accepted⟩ := of_bind accepted
-            obtain ⟨⟨deployment, uses⟩, read, accepted⟩ := of_bind accepted
+            obtain ⟨⟨choices, uses⟩, read, accepted⟩ := of_bind accepted
             dsimp only at accepted
             split at accepted
             · nomatch accepted
@@ -778,8 +778,8 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
               obtain ⟨fits, lines⟩ := fitting_of_readUses each
               obtain ⟨many, valued⟩ := valued_of_scope named
               rw [List.length_map] at many valued
-              obtain ⟨names, lists, -, goals⟩ := goals_of_readGoals (choices := deployment)
-                (counted := (deployment.counts environment.records ·))
+              obtain ⟨names, lists, -, goals⟩ := goals_of_readGoals (choices := choices)
+                (counted := (choices.counts environment.records ·))
                 ⟨many.symm ▸ valued, counts, arguments _ _⟩
                 ⟨fun _ none => (List.not_mem_nil none).elim, List.nodup_nil⟩ bounds
               have here := List.find?_some found

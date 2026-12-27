@@ -1,15 +1,14 @@
 module
 
-public import Quod.Datum.Deployment
-public import Quod.Datum.Scheme
-public import Quod.Description.Linked
+public import Quod.Description.Scheme
 public import Quod.Printer.Datum
 
 /-!
 # The data of protocols and of schemes as terms of Lean
 
 The terms that say a description, alone and with everything that it calls, a goal with its
-algorithms, the numbers that goals read, and what is chosen of a deployment.
+algorithms, the numbers that goals read, what is chosen of a deployment, and a scheme of these. Each
+part of a scheme says its type, so a module that has a name for the part can write the name there.
 -/
 
 namespace Quod.Printer
@@ -197,6 +196,17 @@ instance : Prints DeploymentChoices where
     | ⟨format, carrier, commitments, uses⟩ => .fields [
       ("format", written format), ("carrier", written carrier),
       ("commitments", written commitments), ("uses", written uses)]
+
+/-! ## Schemes -/
+
+instance : Prints Scheme where
+  written
+    | ⟨stages, relation, choices, numbers, goals⟩ => .fields [
+      ("stages", .known "List ResolvedDescription" (written stages)),
+      ("relation", written relation),
+      ("choices", .known "DeploymentChoices" (written choices)),
+      ("numbers", .known "List Number" (written numbers)),
+      ("goals", .known "List (Goal Resolved)" (written goals))]
 
 end
 

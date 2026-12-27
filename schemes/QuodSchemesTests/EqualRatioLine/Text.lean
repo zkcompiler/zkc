@@ -60,12 +60,12 @@ scheme Narrow of Exchange:
 
 /-- **At other numbers a text says the scheme that is stated there**: its stages, its relation, what
 it chooses of the deployment, and its goals. -/
-example : seen textRecords (·.schemes.map fun made =>
-      (made.stages, made.relation, made.deployment, made.goals)) longer =
-    some [
-      (Line.stages, Line.relation, Line.choices, Line.goals),
-      ((scheme 8 (2 ^ 31 - 1)).stages, (scheme 8 (2 ^ 31 - 1)).relation,
-        choices 8 (2 ^ 31 - 1) 4, (scheme 8 (2 ^ 31 - 1)).goals)] := by
+example : seen textRecords (·.schemes.map (·.toScheme)) longer =
+    some [Line.scheme, {
+      stages := (scheme 8 (2 ^ 31 - 1)).stages
+      relation := (scheme 8 (2 ^ 31 - 1)).relation
+      choices := choices 8 (2 ^ 31 - 1) 4
+      goals := (scheme 8 (2 ^ 31 - 1)).goals }] := by
   kernel_rfl
 
 /-! ## Texts of other schemes -/
@@ -77,7 +77,7 @@ def agrees (text : List Nat) (records : List UnitRecord := textRecords) :
   seen records (fun made => (made.definitions.map (·.code) == [some check.code],
     made.protocols.map (·.code) == [Exchange.description],
     made.schemes.map (·.relation) == [Line.relation],
-    made.schemes.map (·.deployment) == [Line.choices],
+    made.schemes.map (·.choices) == [Line.choices],
     made.schemes.map (·.goals.map (·.error)) == [Line.goals.map (·.error)])) text
 
 /-- The text with one passage changed. -/

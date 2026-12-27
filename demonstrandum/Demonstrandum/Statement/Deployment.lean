@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Scheme
+public import Quod.Datum.Goal
 public import Quod.Datum.Check.Code
 public import Quod.Description.Role
 public import Quod.Datum.Ground

@@ -3,8 +3,7 @@ module
 public import Quod.Datum.Core
 public import Quod.Datum.Deployment
 public import Quod.Datum.Resolved
-public import Quod.Datum.Scheme
-public import Quod.Description.Linked
+public import Quod.Description.Scheme
 public import Quod.Frontend.Size
 
 /-!
@@ -101,9 +100,10 @@ structure Relation where
   protocol : Key
   definition : Definition
 
-/-- A scheme of the file: what it claims of a protocol, and how it is deployed. Its static naturals
-are those of the protocol, and what it holds of code is in hand with everything that is called. -/
-structure SchemeDefinition where
+/-- A scheme of the file: the scheme, whose one stage is the description of the protocol, and the
+names that the text has. Its static naturals are those of the protocol, and its numbers stand in the
+order in which its goals read them, each once. -/
+structure SchemeDefinition extends Scheme where
   name : Key
   /-- Whether the declaration is marked with `pub`. -/
   exported : Bool
@@ -113,14 +113,6 @@ structure SchemeDefinition where
   related : Key
   /-- The names of its static naturals. -/
   naturals : List Key
-  /-- The description of the protocol. -/
-  stages : List ResolvedDescription
-  relation : Resolved
-  deployment : DeploymentChoices
-  /-- The numbers that the bounds of its goals read after the static naturals, in the order in which
-  they read them, each once. -/
-  numbers : List Number
-  goals : List (Goal Resolved)
 
 /-- What an operator between two values stands for: a function on two types. -/
 structure Meaning where

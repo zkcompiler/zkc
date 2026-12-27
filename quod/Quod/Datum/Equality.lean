@@ -1,7 +1,7 @@
 module
 
+public import Quod.Datum.Goal
 public import Quod.Datum.Instance
-public import Quod.Datum.Scheme
 
 /-!
 # Decidable equality of code, of goals and of instances
