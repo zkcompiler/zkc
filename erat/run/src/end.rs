@@ -43,6 +43,8 @@ pub enum Refused {
     Operation(OperationKey),
     /// Something that two uses of a deployment declare.
     Twice(Key),
+    /// Something that a use of a deployment declares under a name of the core.
+    Core(Key),
     /// Something that a unit in use is written over and that none declares alike.
     Over(Key),
     /// A hash asked at a type that may hold a handle, or for a reply that is not bytes.
@@ -93,6 +95,7 @@ impl fmt::Display for Refused {
             }
             Self::Operation(key) => write!(f, "nothing answers {}", OperationName(key)),
             Self::Twice(key) => write!(f, "two uses declare {key}"),
+            Self::Core(key) => write!(f, "a use declares {key}, which is a name of the core"),
             Self::Over(key) => {
                 write!(
                     f,

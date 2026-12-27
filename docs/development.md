@@ -639,7 +639,7 @@ each other one, whatever was drawn before it, as a sample is in Lean
 (`Demonstrandum.Sampling.draw`). That rests on the source: each string that it gives is to be as
 likely as each other one of its length, whatever it gave before. A verifier has no source: its world
 answers hashes alone. Nothing hides a sample or a witness from one who measures the time of a run or
-reads its memory, and `erat help` says so.
+reads its memory: the arithmetic of `num-bigint` does not take the same time for each value.
 
 **The command `erat`** proves and verifies with files. In `erat/`,
 `cargo build --release --locked --package erat` makes it, as `target/release/erat`:
@@ -674,24 +674,16 @@ for it. The digest to ask for is the one that stands in the statement of the the
 `check` is given no digest and begins at those that `theorems.txt` names. It asks that each theorem
 leads to an instance that is served, that each of completeness leads to a prover of it, and that no
 item is left. It runs no program, but it reads the types that the programs take at the naturals of
-the instance, so how long it takes rests on the release. What it does not see it says: whether the
-programs are well typed, whether a verifier hashes the purpose of its line, whether Lean's library
-has the units, with what they declare, and whether Lean has the theorems. It tells each instance
-that no theorem of soundness is named for, as `show` does.
+the instance, so how long it takes rests on the release. It says what [no command
+asks](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) of an instance, and that the theorems
+are not looked up in Lean. It tells each instance that no theorem of soundness is named for, as
+`show` does.
 
 An **instance** (`tool/src/instance.rs`) is served where the release has all that its digest leads
-to, its language, its format of values, its hashes and the rows of its units are known here, and its
-proofs are carried by a line. Of what Lean asks of a closed deployment
-(`Quod.Datum.ClosedDeployment.closed`) `erat` asks again that the uses are in order, that each has a
-pin, that each kind has its commitment, that no two units declare one name, and that a unit declares
-in the same words what another is written over. It has no list of the units of Lean's library. Of a
-unit that needs no row it does not ask whether the library has it, whether it is for the part in
-which it stands, whether it takes its arguments, nor whether it has the meaning that its pin names.
-Of no unit does it ask whether it declares at its arguments what its pin names. So it may serve an
-instance that Lean refuses. No published theorem is about such an instance, since each says that the
-deployment of its instance is closed (`Quod.Datum.Instance.wellFormed`), and `just path` has Lean
-close a deployment before it runs `erat`. The text of `Deployment::closed`
-(`tool/src/deployment.rs`) has all that the two ask differently.
+to, its language, its format of values, its hashes and the rows of its units are known here, its
+proofs are carried by a line, and its programs may ask nothing but a hash and a sample. All that
+`erat` asks stands [in a table](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) beside what
+a theorem asks.
 
 The digest of an instance fixes its record. What a record names by a number is known here and is not
 in it. The number of the language stands for the meaning of code, for the rule by which an operation
@@ -700,12 +692,10 @@ formats for the format of values. An instance with another number is refused.
 
 `show` says what the record of an instance has, the type of a claim, and the theorems that the
 release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
-sequences the first eight items. The purpose of the line is what the record says. The verifier
-hashes the one that its code holds, and the command does not compare the two, which the text says
-beside the purpose. The number of the coins and the arguments of the units are what the record says
-too, and the programs are run with what the units declare. The command does not compare these
-either, which the text says beside the coins. A published theorem compares both: it asks that the
-deployment of the instance is closed and carries its verifier (`Quod.Datum.Instance.wellFormed`).
+sequences the first eight items. The purpose of the line, the number of the coins and the arguments
+of the units are what the record says. The verifier hashes the purpose that its code holds, and the
+programs are run with what the units declare. The command compares neither with the record, which
+the text says beside the purpose and beside the coins.
 
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run
@@ -714,10 +704,9 @@ instance where the verdict rests on a coin. Where it rests on none, as at a true
 repeated round, the verifier of another instance may accept the same proof.
 
 Within its limit, `verify` gives the verdict that the instance has in Lean
-(`Quod.Datum.Instance.verdict`). That is compared on cases and not proved. Lean has none where a
-published theorem asks more of the instance than the command does: that its deployment is closed,
-that this carries the verifier, that the verifier is code which Lean's check takes, and that it may
-ask nothing of an interaction. There the command may give one.
+(`Quod.Datum.Instance.verdict`). That is compared on cases and not proved. Lean has none where it
+does not close the deployment, where this does not carry the verifier, and where its check does not
+take the verifier. There the command may give one.
 
 `prove` asks for the digest of the prover, since a prover is given the witness. It draws samples
 from the operating system, and gives out a proof only where the verifier has accepted it. The proof
@@ -731,13 +720,67 @@ is. Only a regular file, or a link to one, is read, since another may have no en
 The limit of a run is 1 MiB where `--limit` gives none, and a file of a claim, a witness or a proof
 has no more bytes. `verify` and `prove` run no code but what a digest of their words leads to, and
 do not know whether one was published. So how long a run takes, and how much memory, rests on the
-digest that is given, as what an accepted proof says does. No command checks the types of a program
-as Lean does (`Quod.Datum.Resolved.checked`): code that Lean refuses is run, and may accept
-anything. Lean asks it of the programs of a scheme before a goal is stated for them.
+digest that is given, as what an accepted proof says does.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
 with it (`just cases`).
+
+### What a theorem asks of an instance, and what `erat` asks
+
+Whoever makes the record of an instance makes the release too. So nothing that `erat` asks of the
+two shows that an accepted proof says something: a verifier may accept everything. A theorem at the
+digest shows it, and it asks more of the instance than `erat` does. `erat` refuses what it would run
+otherwise than Lean means it, what it cannot run, and what the release answers with no second copy
+of a definition of Lean. What is left is the theorem's: an instance of which it is not so is served,
+and no theorem is about it.
+
+| A theorem asks (`Quod.Datum.Instance.RunsAt`) | `erat` asks | Served, and no theorem is about it |
+|---|---|---|
+| that the numbers of the language and of the format of values are those that are known, and that a line carries the proof | the same | nothing |
+| that the uses of units are in the order of their keys, each with a pin, that each kind has a commitment, and that each commitment is to a kind | the same | nothing |
+| that the hash of a use is known and answers every operation of its unit (`Demonstrandum.HashRule.answerAll`) | the same | nothing |
+| that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not, one that is for another part, a commitment with an argument more than it takes or at digests of no bytes, and one whose pin names another meaning |
+| that a pin names what the unit declares at its key, its arguments and the number of the coins | that the release has what the pin names, since the programs are run with that | pins for another number of coins, and a unit that declares what another one does |
+| that what the units declare is a vocabulary together (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares |
+| that the deployment carries the verifier (`Demonstrandum.Catalogue.carries`): that it is what the line makes of some programs, with the purpose, the format and the checks of the commitments that the record names | nothing; `show` says beside the purpose that it is not compared with what the verifier hashes | each other verifier, one that accepts everything among them |
+| that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use | a program with a value of a wrong type |
+| that a program may ask nothing but what the model answers, and nothing of an interaction (`Quod.Datum.Resolved.alone`) | the same of code that the check takes, when an instance or a prover is opened | nothing |
+| that the verifier takes a tag, a claim and a proof and gives the empty tuple, and that a prover takes a tag, a claim and a witness and gives a proof | the same | nothing |
+| that each run of the verifier ends with an acceptance or a rejection (`Demonstrandum.Model.total`) | nothing; a run that ends otherwise gives no verdict | a verifier that stops at some proof |
+| what a claim says, and how often a false one is accepted at the most | nothing | each instance that no theorem of soundness names |
+
+Seven of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
+Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks that no other is.
+`erat` also refuses what a theorem may be about:
+
+| Refused | When |
+|---|---|
+| a release that has not all the items, or that is above its size | the instance is opened |
+| a unit that declares a function or a primitive type and has no row here, and one that takes a hash and declares no operation; none of the library's is such a unit | the instance is opened |
+| a primitive type that has no value, one that its bytes do not hold, or more bytes than a `usize` counts | the instance is opened |
+| a program that may ask a query of a kind which no package in it answers | the instance or the prover is opened |
+| a verifier that draws a sample | it draws one |
+| what is above the limit of a run, and what stands in each other deeper than 128 levels | it is read or run |
+
+**What to ask of Lean.** Whether a theorem is about an instance, and what it says of an accepted
+proof, is read in its statement, with the digest that `verify` is given:
+
+```lean
+import QuodSchemes.EqualRatioLine.Published
+
+#check (QuodSchemes.EqualRatioLine.Published.sound_p25519 :
+  Demonstrandum.Sound QuodLibrary.catalogue 0x… _ _ _ _ _)
+#print axioms QuodSchemes.EqualRatioLine.Published.sound_p25519
+```
+
+The first is an error where the theorem is at another digest, and the second is to name `propext`,
+`Classical.choice` and `Quot.sound` alone. Of an instance that no theorem names, Lean says whether
+one may: `Quod.Datum.InstanceRecord.read` gives the record from the item of the instance, after its
+first two bytes, and `record.deployment.closed QuodLibrary.catalogue.records` is true where the
+library closes the deployment. `Quod.Datum.Instance.wellFormed QuodLibrary.catalogue` asks this, the
+hashes and the purpose of an instance with its verifier in hand. Neither says what an accepted proof
+is worth. `just path` has Lean close a deployment before it runs `erat`.
 
 ### Open declarations
 
@@ -950,7 +993,8 @@ kind of case, with bytes in hexadecimal:
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
-| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these seven alone: one whose pins are those of another capacity, and six for what is not asked of a unit without a row: whether it has a record, its part, how many arguments it takes and which, its meaning, and whether it declares what its pin names |
+| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these seven alone, each for [a thing that is not asked](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) |
+| `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
 | `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
@@ -1000,21 +1044,33 @@ those alone. A copy holds the workspace and not the [releases](#releases) beside
 are run on no copy, and nothing checks that they find a mistake of the command.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest of
-the definitions of each module that an answer rests on, without its theorems and comments, and one
-of `lean-toolchain`, since Lean derives the words: the reader and the writer of code, the digest,
-the meaning of code, the units and the fields of the cases, the libraries that the schemes of the
-cases are run in, and the modules that write the files. It also holds the digest that
-`QuodSchemesTests.Axioms` pins beside the number of the language, which is of every declaration that
-the verdict of an instance goes through. `just check` and `just test-native` refuse a change of one
-until `just cases` has written the cases again (`scripts/check_native_cases.py`). They also refuse a
-file of cases that is changed, left out or added by hand: the index has a digest of each file, and
-nothing writes it but `just cases`, which puts Lean's files in the place of those that are there.
+the definitions of some modules, without their theorems and comments: the reader and the writer of
+code, the digest, the meaning of code, the units and the fields of the cases, the libraries that the
+schemes of the cases are run in, [the data](language.md#the-data-of-a-text) of the text of each
+scheme, and each module of the tests that the command which writes the files reaches through modules
+of the tests. It holds a digest of `lean-toolchain`, since Lean derives the words, and one of
+`lake-manifest.json`, which has the versions of the libraries from elsewhere. It also holds the
+digest that `QuodSchemesTests.Axioms` pins beside the number of the language, which is of every
+declaration that the verdict of an instance goes through. `just check` and `just test-native` refuse
+a change of one until `just cases` has written the cases again (`scripts/check_native_cases.py`).
+They also refuse a file of cases that is changed, left out or added by hand: the index has a digest
+of each file, and nothing writes it but `just cases`, which puts Lean's files in the place of those
+that are there.
 
-The bytes of a scheme's program are input here, so no module that writes the code of a scheme is in
-the index. The same check compares the digests of the programs in `tree.txt` with those that the
-tests of each scheme pin, and refuses a scheme whose verifier or prover is not there or has another
-digest. The native side computes each digest in `tree.txt` from the bytes, so it computes each
-pinned one.
+The units and the libraries stand in lists of the script, and it computes the other modules. It
+refuses a module of this repository that is in no list and that a catalogue of units imports, that
+of the library or that of the tests of the opened entry, or that a module in the folder of the
+command imports (`schemes/QuodSchemesTests/Support`). So no unit of these catalogues is left out in
+silence, nor a module from which one of that folder takes a function at first hand. The script looks
+no farther: where an answer rests on a definition through a module that is in no list, the index
+does not have it, and a change of it is not told. Whoever moves a definition to such a module puts
+the module in the list.
+
+The programs that are generated of a scheme are input here, as bytes, so no module that generates
+them is in the index. The same check compares the digests of the programs in `tree.txt` with those
+that the tests of each scheme pin, and refuses a scheme whose verifier or prover is not there or has
+another digest. The native side computes each digest in `tree.txt` from the bytes, so it computes
+each pinned one.
 
 ## CI
 
