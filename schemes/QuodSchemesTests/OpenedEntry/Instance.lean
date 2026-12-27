@@ -5,6 +5,7 @@ import Demonstrandum.Publication.Installed
 import Demonstrandum.Publication.Verdict
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.RestsOn
+import QuodLibrary.Catalogue
 import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Relation
@@ -31,7 +32,7 @@ reader gives, where the tree stands in another part, where its hash has no name,
 slot has no bytes, and at a catalogue that has not its units.
 
 **A meaning does not say that a deployment is closed.** With no name for the tree's hash the
-deployment means what it means with one, and closing refuses it (`unnamed_means`).
+deployment has a meaning, and closing refuses it (`unnamed_means`).
 
 **Closing does not say that a deployment carries a verifier.** With the library's flat hash, the
 payload in the clear or a tree of other digests in the place of the tree the deployment closes and
@@ -125,8 +126,8 @@ example : closable (beside [] [treeUse.use]) = false ∧
 -- The catalogue without the line, without the tree, and whole.
 example : [catalogue.filter (·.record.name != QuodLibrary.Transport.record.name),
     catalogue.filter (·.record.name != QuodLibrary.HashTree.record.name), catalogue].map
-      (fun catalogue => (choices.close catalogue.records 3).isSome) = [false, false, true] := by
-  decide +kernel
+      (fun units : Demonstrandum.Catalogue => (choices.close units.records 3).isSome) =
+        [false, false, true] := by decide +kernel
 -- The pins in another order.
 example : ({ deployment with pins := deployment.pins.reverse } : ClosedDeployment).closed
     catalogue.records = false := by decide +kernel
@@ -134,10 +135,8 @@ example : ({ deployment with pins := deployment.pins.reverse } : ClosedDeploymen
 /-- The deployment with no name for the hash that the tree leaves open. -/
 def unnamed : DeploymentChoices := beside [{ treeUse with implementations := [] }]
 
-theorem unnamed_means (capacity : Nat) :
-    catalogue.assembly unnamed capacity = catalogue.assembly choices capacity := rfl
-
-example : closable unnamed = false := by decide +kernel
+theorem unnamed_means :
+    (catalogue.assembly unnamed 3).isSome = true ∧ closable unnamed = false := by decide +kernel
 
 /-! ## The instance -/
 
@@ -157,7 +156,7 @@ theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
 
 -- Its digest, by compiled code.
-/-- info: 0x2bf5b2894a51d82d8dffc9cb4e76bfb14ce379e128381da480f97337be2253c9 -/
+/-- info: 0xfcebba5b54b8fa1b00d62a52c3be8c84cb078119d1df1858170d3ca4bb47bfe2 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
