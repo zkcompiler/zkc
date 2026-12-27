@@ -212,38 +212,42 @@ fn whole() -> Made {
     beside(line(), commitments, vec![reading("both"), loose("other")])
 }
 
-/// The records that are served here and that Lean does not close. One is at another capacity than
-/// that of its pins. Six say of a kind what its reader does not give: the reader is declared by
-/// nothing, or is at other static arguments, or takes another payload or index, or gives another
-/// answer, or a type is declared by nothing. In a seventh the messages of a kind hold handles. Six
-/// are for something of a unit that declares neither a function nor a type. It has no record in
-/// Lean, stands in a part that is not its own, takes no such number of arguments or not this one,
-/// has another meaning, or declares what another unit does. Of a theorem's instance Lean says that
-/// its deployment is closed.
+/// The records that are served here and that Lean does not close, each with what is not asked. The
+/// guide has a table of all that a theorem asks of an instance beside what is asked here
+/// (`docs/development.md`).
 const SERVED_AND_NOT_CLOSED: [&str; 14] = [
+    // The pins are those of another number of coins.
     "capacity",
+    // No unit declares the function that reads a kind, or the kind has other types than this
+    // function takes and gives: its static arguments, what is sent, what is asked, and the answer.
     "kind-reader",
     "kind-arguments",
     "kind-payload",
     "kind-index",
     "kind-answer",
+    // A kind has a type that nothing declares, and one holds a handle.
     "kind-type",
     "kind-handle",
+    // The library has not the unit.
     "unit-unknown",
+    // The unit is for another part of a deployment.
     "reader-commits",
+    // The unit takes no such argument: one more than there are, and digests of no bytes.
     "digest-and-more",
     "no-digest",
+    // The unit has another meaning than the pin names.
     "tree-meaning",
+    // The unit declares what another one does.
     "commitments-exchanged",
 ];
 
 /// The records whose pins are the digests of nothing.
 const UNNAMED: [&str; 2] = ["declarations", "pin-exchanged"];
 
-/// A deployment is served at the units of the library where Lean closes it and the functions that it
-/// names answer there, but where the format or the carrier is not known here. Beside these fourteen
-/// records are served and no other. The release has what each pin names, so no record is refused for
-/// an item that is not there, but where a pin names nothing.
+/// A deployment is served at the units of the library where Lean closes it and the functions that
+/// it names answer there, but where the format or the carrier is not known here. Beside these
+/// fourteen records are served and no other. The release has what each pin names, so no record is refused
+/// for an item that is not there, but where a pin names nothing.
 #[test]
 fn a_deployment_is_served_where_lean_closes_it() {
     let release = Release::read(&file("declarations.txt")).expect("a release");

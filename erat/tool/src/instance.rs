@@ -38,7 +38,8 @@ fn string(bytes: &[u8]) -> Vec<u8> {
 impl Instance {
     /// The instance with a digest, from what a release holds. It is refused where the release does
     /// not hold all of it, where its language or its deployment is not known here
-    /// ([`Deployment::closed`]), and where its verifier does not take a tag, a claim and a proof.
+    /// ([`Deployment::closed`]), and where its verifier does not take a tag, a claim and a proof or
+    /// may ask what nothing answers ([`Deployment::answers`]).
     pub fn open(release: &Release, digest: Digest) -> Result<Self, Refusal> {
         let record = release.instance(&digest)?;
         if record.language != LANGUAGE.into() {
@@ -58,9 +59,11 @@ impl Instance {
     }
 
     /// What a program of the instance takes beside the tag, and the type of what it gives. It is
-    /// refused where the first of three arguments is no string of bytes.
+    /// refused where the first of three arguments is no string of bytes, and where it may ask what
+    /// nothing answers.
     fn shape(&self, code: &Resolved) -> Result<([Ground; 2], Ground), Refusal> {
         let program = self.deployment.program(code)?;
+        self.deployment.answers(code)?;
         let (parameters, result) = program.signature(&self.record.naturals, TYPES)?;
         match <[Ground; 3]>::try_from(parameters) {
             Ok([Ground::Bytes, claim, beside]) => Ok(([claim, beside], result)),
@@ -69,7 +72,8 @@ impl Instance {
     }
 
     /// The prover with a digest, from what a release holds. It is refused where it does not take a
-    /// tag, a claim of the instance and a witness, or does not give bytes.
+    /// tag, a claim of the instance and a witness, where it does not give bytes, and where it may
+    /// ask what nothing answers.
     pub fn prover(&self, release: &Release, digest: &Digest) -> Result<Resolved, Refusal> {
         let prover = release.program(digest)?;
         let ([claim, _], result) = self.shape(&prover)?;

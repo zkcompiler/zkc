@@ -32,17 +32,14 @@ pub trait World {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value>;
 }
 
-/// The arguments and the reply of an operation of the core, which no vocabulary declares, over
-/// its one type.
-fn core_operation(key: &OperationKey) -> Option<(Vec<Ty>, Ty)> {
-    let OperationKey::Declared { key } = key else {
-        return None;
-    };
+/// The arguments and the reply of the operation of the core with a name, which no vocabulary
+/// declares, over its one type; nothing where the core has none.
+pub(crate) fn core_operation(name: &[u8]) -> Option<(Vec<Ty>, Ty)> {
     let one = || Ty::Parameter {
         position: 0_u8.into(),
         arguments: vec![],
     };
-    match key.0.0.as_slice() {
+    match name {
         b"send" | b"sendTo" => Some((vec![one()], Ty::Tuple { items: vec![] })),
         b"receive" | b"coin" | b"getCoin" | b"receiveFrom" | b"sample" => Some((vec![], one())),
         _ => None,
@@ -67,11 +64,11 @@ impl Operation<'_> {
     /// The types of the arguments and of the reply. A message of a kind is refused: what a kind's
     /// operations take and give is known to the packages that provide them.
     fn types(&self) -> Run<(Vec<Ground>, Ground)> {
-        if let OperationKey::OfKind { .. } = self.key {
+        let OperationKey::Declared { key } = self.key else {
             return Err(Refused::Operation(self.key.clone()).into());
-        }
+        };
         let scope = self.scope();
-        if let Some((parameters, reply)) = core_operation(self.key) {
+        if let Some((parameters, reply)) = core_operation(&key.0.0) {
             return Ok((
                 Ground::all(&parameters, &scope)?,
                 Ground::of(&reply, &scope)?,

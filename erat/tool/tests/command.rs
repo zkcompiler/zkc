@@ -1,11 +1,12 @@
 //! The command `erat`, run as a program of its own on the release that Lean writes: proofs made
 //! and verified, an instance shown, a release checked, and what each command refuses.
 
+use erat::digest_of;
 use erat_cases::build::{compute, empty, literal, program, rows, size, tuple};
 use erat_cases::command::{Files, Of, ran};
 use erat_cases::release::{Items, instance};
-use erat_cases::{Instance, deployments, file, instances, place, unhex};
-use erat_code::{Atom, Bytes, Carrier, InstanceRecord, Key, Ty, decode};
+use erat_cases::{Instance, deployments, file, instances, interfaces, place, unhex};
+use erat_code::{Atom, Bytes, Carrier, InstanceRecord, Key, Resolved, Ty, decode};
 use num_bigint::BigUint;
 use std::fs;
 use std::process::Command;
@@ -39,11 +40,18 @@ fn over_a_field() -> Instance {
 /// The line under which the theorems of a release are told.
 const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 
-/// What is said of a release that is whole.
-const WHOLE: &str = "whole\nnot checked: that the programs are well typed, that a verifier hashes \
-                     the purpose of its line, that Lean's library has the units, with what they \
-                     declare, and that a kind of messages has the types of the function that reads \
-                     it, and holds no handle";
+/// What is said of a release that is whole: what a theorem asks of an instance beside.
+const WHOLE: &str = "\
+whole
+not asked here of an instance, which may accept anything where one of these does not hold:
+- that the programs are code which Lean's check takes;
+- that the deployment carries the verifier: that it is what the line makes of some programs, with
+  the purpose, the format and the checks of the commitments that the deployment names;
+- that Lean's library has the units, each for its part, at its arguments and with its meaning, and
+  that they declare what the release says;
+- that what the units declare is one vocabulary with the kinds of messages, where each kind has the
+  types of the function that reads it and holds no handle, and that Lean's library gives it a model;
+- that each run of the verifier ends with an acceptance or a rejection.";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
 /// is the one that Lean has, but where the prover samples. A proof that the verifier rejects is not
@@ -203,11 +211,13 @@ fn a_refusal_is_no_verdict() {
     }
 }
 
-/// The commands are told, with their codes and with what a digest is trusted for.
+/// The commands are told, with their codes, with what a digest is trusted for, and with what no
+/// theorem says. What no command asks is told in the words of `check`.
 #[test]
 fn the_commands_are_told() {
     let (code, said) = erat(&["help"]);
     assert_eq!(code, 0);
+    let (_, unasked) = WHOLE.split_once(":\n").expect("a list");
     for told in [
         "erat verify ",
         "erat prove ",
@@ -219,16 +229,16 @@ fn the_commands_are_told() {
         "2 where nothing is decided",
         "3 where a file is not read",
         "the system gives no random bytes",
-        "Not all that a theorem asks of a verifier is asked here",
-        "its program is well typed",
-        "that the deployment carries it",
-        "that Lean's library has the units of the deployment",
-        "with what the release says that they\ndeclare",
-        "that a kind of messages has a function that reads it, at the types that the kind says,\nand \
-         holds no handle",
-        "One that Lean refuses is run, and may accept anything",
-        "How long `prove` runs and what stands in\nits memory tell of the witness",
-        "nothing is done here against that",
+        "A theorem asks more of an instance than any command does",
+        &format!("Not\nasked here is\n\n{unasked}\n\n"),
+        "is run all the same, and may accept anything",
+        "as Lean means it is compared on cases and not proved",
+        "SHA-256 is as\ngood as the random function of a theorem is assumed",
+        "does not say\nwhat a proof tells of it",
+        "A prover is given the witness, which may be a secret key",
+        "How long `prove` runs and what stands in its memory tell of the witness",
+        "nor for a power by a secret scalar",
+        "Run it where nobody else can measure the one or read\nthe other",
     ] {
         assert!(said.contains(told), "{said}");
     }
@@ -403,19 +413,44 @@ fn an_instance_without_a_theorem_of_soundness_is_told() {
     }
 }
 
-/// It is not checked that the program of a verifier is well typed, nor that the deployment carries
-/// it. One that Lean refuses for this is run, and may accept what it is given. What `check` says of
-/// its release holds no more.
+/// A verifier from the cases that hashes the purpose of its line and accepts whatever it is given.
+/// Lean says that its check takes the program, which may ask nothing but what is answered, at a
+/// deployment that is closed and whose hash answers. And it says that the deployment does not carry
+/// the program.
+fn accepting() -> Resolved {
+    let mut cases = interfaces().into_iter();
+    let case = cases.find(|case| case.name == "verifier.purpose");
+    let case = case.expect("a verifier");
+    let leans = [case.checked, case.covered, case.alone, case.carried];
+    assert_eq!(leans, [true, true, true, false]);
+    let code = decode(&case.bytes).expect("a program");
+    // The deployment is that of the instances that are made here.
+    let mut deployments = deployments().into_iter();
+    let at = deployments.find(|at| at.name == case.deployment);
+    let at = at.expect("a deployment");
+    assert!(at.closed && at.answered);
+    let made = instance(&[], digest_of(&code)).deployment;
+    assert_eq!(decode(&at.bytes), Ok(made));
+    code
+}
+
+/// It is not asked that the program of a verifier is well typed, nor that the deployment carries
+/// it. One of which this is not so is run, and may accept whatever it is given: that everything
+/// else that a theorem asks is so of it changes nothing. What `check` says of its release holds no
+/// more.
 #[test]
-fn a_verifier_that_lean_refuses_is_run() {
+fn a_verifier_that_no_theorem_is_about_is_run() {
     let files = files("carried");
     let accept = || compute(empty(), tuple(&[]));
-    // The empty tuple is no Boolean, and a line carries no verifier that hashes nothing.
-    let wrong = compute(Ty::Bool, tuple(&[]));
-    for statements in [vec![wrong, accept()], vec![accept()]] {
+    let made = |statements| {
         let mut code = program(Ty::Bytes, 0, statements);
-        code.code.signature.parameters = vec![Ty::Bytes; 3];
+        code.code.signature.parameters = vec![Ty::Bytes, Ty::Bool, Ty::Bytes];
         code.code.signature.result = empty();
+        code
+    };
+    // The empty tuple is no Boolean, and a line carries no verifier that hashes nothing.
+    let wrong = made(vec![compute(Ty::Bool, tuple(&[])), accept()]);
+    for code in [wrong, made(vec![accept()]), accepting()] {
         let mut items = Items::default();
         let record = instance(&[], items.program(&code, vec![]));
         let digest = items.instance(&record).to_string();
@@ -423,14 +458,14 @@ fn a_verifier_that_lean_refuses_is_run() {
         let release = files.release("release", &items.text(), &theorem);
         let whole = format!("{WHOLE}\n{NAMED}\n{theorem}");
         assert_eq!(erat(&["check", "--release", &release]), (0, whole));
-        let claim = files.with("claim", &[0]);
         let of = Of {
             release: &release,
             instance: &digest,
-            claim: &claim,
-            proof: &claim,
+            claim: &files.with("claim", &[1]),
+            proof: &files.with("proof", b"anything"),
         };
-        assert_eq!(erat(&of.verify()).0, 0);
+        let accepted = format!("accepted\ninstance {digest}\n");
+        assert_eq!(erat(&of.verify()), (0, accepted));
     }
 }
 

@@ -224,6 +224,53 @@ pub fn deployments() -> Vec<Deployment> {
         .collect()
 }
 
+/// A program of the parameters of a verifier or of a prover, as `interfaces.txt` has it, with what
+/// Lean says of it. It asks nothing, or a hash alone.
+pub struct Asking {
+    /// Its name in the file: what it is, a point, and the name of its interface.
+    pub name: String,
+    /// The deployment at which it is asked, by the name of its record in `deployments.txt`.
+    pub deployment: String,
+    /// Its canonical bytes.
+    pub bytes: Vec<u8>,
+    /// Whether the check of code takes it.
+    pub checked: bool,
+    /// Whether the model of the deployment answers every operation that it may ask.
+    pub covered: bool,
+    /// Whether none of them is of an interaction.
+    pub alone: bool,
+    /// Whether the deployment carries it as its verifier.
+    pub carried: bool,
+}
+
+/// The programs that may ask one thing or another.
+pub fn interfaces() -> Vec<Asking> {
+    let names = [
+        "program",
+        "deployment",
+        "bytes",
+        "checked",
+        "covered",
+        "alone",
+        "carried",
+    ];
+    let truth = |text: String| text.parse().expect("a Boolean");
+    let asking = |of: [String; 7]| {
+        let [name, deployment, bytes, checked, covered, alone, carried] = of;
+        Asking {
+            name,
+            deployment,
+            bytes: unhex(&bytes),
+            checked: truth(checked),
+            covered: truth(covered),
+            alone: truth(alone),
+            carried: truth(carried),
+        }
+    };
+    let cases = cases("interfaces.txt", names);
+    cases.into_iter().map(asking).collect()
+}
+
 /// The declaration of an operation, as `answers.txt` has it.
 pub struct Declared {
     /// Its name in the file.
