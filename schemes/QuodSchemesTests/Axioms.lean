@@ -26,6 +26,7 @@ import QuodSchemes.Schnorr.Spec
 import QuodSchemes.RepeatedRound.Datum
 import QuodSchemes.RepeatedRound.Spec
 import QuodSchemes.RepeatedRound.Protocol
+import QuodSchemes.RepeatedRound.Round
 import QuodSchemes.RepeatedRound.Loop
 import QuodSchemes.RepeatedRound.Speaks
 import QuodSchemes.RepeatedRound.Generated

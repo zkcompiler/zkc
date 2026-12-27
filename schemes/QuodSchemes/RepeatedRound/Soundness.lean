@@ -3,6 +3,7 @@ module
 public import QuodSchemes.RepeatedRound.Code
 public import QuodSchemes.RepeatedRound.Installation
 public import Demonstrandum.Bridge.World.Coins
+public import Demonstrandum.Source.Round.Programs
 
 /-!
 # A round repeated: soundness over the line
@@ -10,15 +11,14 @@ public import Demonstrandum.Bridge.World.Coins
 The scheme's goal of soundness follows from `QuodLibrary.Transport.goal_of_line` at every table
 of the line, every count of rounds and every top value of a challenge, at the registry of
 deployments of the table's assembly where it reads the deployment with the line's reader, with
-the export of the protocol computed from the record of one round through the protocol's blocks
-(`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The facts of data of
-the scheme at the table are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`).
-The record of soundness carries to the interaction of the two programs because the hearer is
-the fold of the protocol's hearer (`QuodSchemes.RepeatedRound.hearing_same`), and the
-decision accepts no more than the decision fold of the protocol: the interaction accepts where
-the decision returns a value, and read as deciding the decision then gives that value, which is
-the fold's output (`QuodSchemes.RepeatedRound.decision_answered`), so the protocol's exported
-interaction accepts.
+the export of the protocol computed from the author's part of one round through the protocol's
+blocks (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence`), read at acceptance. The facts of data
+of the scheme at the table are one record, filled once (`QuodSchemes.RepeatedRound.lineDeployed`).
+The record of soundness carries to the interaction of the two programs by the theorem for the
+generated programs of a description (`Demonstrandum.Source.Exported.programsSound`): the hearer
+and the decision that projection gives are inside the interaction of the description's export, at
+every count of rounds, so nothing is proved here of the scheme's own programs. Every output claim
+of the export has a witness, and a Boolean claim of which its relation holds is valid.
 
 The error is one in the size at every position
 (`QuodSchemes.RepeatedRound.Loop.repeatedEvidence_error_le`): a round hears before it draws, so
@@ -41,40 +41,20 @@ open QuodSchemes.RepeatedRound.Protocol
 
 variable {I : Interpretation vocabulary}
 
-/-- **The decision accepts no more than the protocol**, at every transcript: where the decision
-returns a value, read as deciding it gives that value, which is what the decision fold of the
-protocol gives. The premise that the hearing reaches the transcript is the form that the record's
-transfer takes (`Interaction.inside_of_fewer`) and is not read. -/
-theorem accepts_fewer (count top : Nat) (stated : El I.carrier .bool)
-    (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) (transcript : Val I.carrier)
-    (result : Unit)
-    (_reached : (((repeatedExport.interaction I (decode I.carrier) noAnswers
-      [count, top]).acceptance.comap (encode I.carrier .bool)).hearing stated).advance path =
-        some (.done transcript))
-    (accepted : (valueInteraction I hearer decision [count, top] .bool).accepts stated transcript
-      result) :
-    ((repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).acceptance.comap
-      (encode I.carrier .bool)).accepts stated transcript result := by
-  obtain ⟨output, returned⟩ := accepted
-  have gives : answeredBy I noAnswers
-      (meaning I decision [count, top] [encode I.carrier .bool stated, transcript]) =
-        some output := by
-    rw [returned]
-    exact answeredBy_pure output
-  rw [decision_answered] at gives
-  exact ⟨output, gives⟩
-
 /-- **The record of soundness of the scheme's two programs**, carried from the export of the
-protocol, which is computed from the record of one round. -/
+protocol, which is computed from the author's part of one round: the generated programs of a
+description are inside the interaction of its export (`Exported.programsSound`), and a Boolean
+claim of which the export's relation holds is true. -/
 noncomputable def sound [∀ type, SampleableType (CoinOf I type)] (count top : Nat) :
     RoundByRound (valueInteraction I hearer decision [count, top] .bool)
       (fun stated (_ : Unit) => valid stated) (fun _ (_ : Unit) => True)
       (Backward.unit _ _ _ _)
       (fun stated => (Loop.repeatedEvidence noAnswers count top).error
         (encode I.carrier .bool stated)) :=
-  (((Loop.repeatedEvidence noAnswers count top).atAcceptance
-      fun _ _ _ _ => ⟨(), trivial⟩).record.comap (encode I.carrier .bool)).ofInside
-    (Interaction.inside_of_fewer (hearing_same count top) (accepts_fewer count top))
+  Exported.programsSound (exported := repeatedExport) (sizes := [count, top]) stagePrograms.heard
+    stagePrograms.decided rfl
+    (Loop.repeatedEvidence noAnswers count top) (fun _ => ⟨(), trivial⟩) .bool
+    fun stated _ owed => Exists.intro () (congrArg Val.bool (owed stated (decode_encode _ _ _)))
 
 /-- The value of the goal's error at a budget: the queries of the hash and the rounds, each at
 one in the size times the bias of a slot. -/
