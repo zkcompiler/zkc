@@ -384,6 +384,25 @@ info: [Demonstrandum.DeploymentReader.prover,
 #guard_msgs (whitespace := lax) in
 #published_places_of_code QuodSchemes at QuodLibrary.catalogue
 
+-- The control: the theorem of completeness that has the prover has the two places of what a prover
+-- runs of a commitment. The others that no published theorem has are of a description.
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.CommittingCode.commit,
+ Quod.Datum.CommittingCode.present,
+ Quod.Datum.Instance.verifier,
+ Quod.Datum.Projection.code,
+ Quod.Datum.ResolvedDescription.packages,
+ Quod.Datum.ResolvedDescription.slots]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code QuodSchemes.OpenedEntry.Published.complete
+
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in
 hand and what fills them). A proof that unfolds one of them (`unfold`, `rw` or `simp` with its
