@@ -48,27 +48,23 @@ noncomputable def ofPlaced {catalogue : Catalogue} {choices : DeploymentChoices}
     obtain rfl := Option.some.inj (here.symm.trans placed)
     exact ⟨over together services⟩)
 
-/-- **What is decided of the one protocol of a record**: at the vocabulary that the catalogue
-means, projection gives the hearer and the decision of the record, and the protocol takes as many
-static naturals as are given. -/
+/-- **The one protocol of a record that passes the check**: at the vocabulary that the catalogue
+means, projection gives the hearer, the decision and the speaker of the record, and the protocol
+takes as many static naturals as are given. The programs are those that the instance is made of,
+and the number of naturals is a part of the check of the form. -/
 theorem round_of_lineReady (ok : lineReady catalogue provers text naturals = true)
     (made : text.made naturals catalogue provers = some (whole, prover))
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     {stage : ResolvedDescription} (last : text.stages = [stage]) :
     stage.hearer? v = some text.hearer ∧ stage.roleProgram? v .decide = some text.decision ∧
+      stage.roleProgram? v (.live (Round.speakers stage)) = some text.speaker ∧
       naturals.length = naturalsOf stage := by
-  unfold lineReady at ok
-  rw [made, means] at ok
-  simp only [Bool.and_eq_true] at ok
-  obtain ⟨-, ⟨-, shape⟩, -⟩ := ok
-  unfold stageShape at shape
-  split at shape
-  case h_2 => cases shape
-  next first claimTy witnessTy stages parameters =>
+  obtain ⟨first, -, -, stages, -, -, sized, -⟩ := of_stageShape (stageShape_of_lineReady ok)
   obtain rfl : first = stage := List.head_eq_of_cons_eq (stages.symm.trans last)
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at shape
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, sized⟩, heard⟩, decided⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := shape
-  exact ⟨heard, decided, sized.symm⟩
+  obtain ⟨final, ending, heard, decided, spoke⟩ := Scheme.programs_of_made made means
+  rw [last, List.getLast?_singleton] at ending
+  obtain rfl := Option.some.inj ending
+  exact ⟨heard, decided, spoke, sized.symm⟩
 
 /-- **The argument for soundness of a record whose protocol is one round**, from the author's part
 of the round: the conditions along the wire, with errors none of which is above the largest. -/
@@ -97,13 +93,12 @@ noncomputable def Argues.of_round (ok : lineReady catalogue provers text natural
     record := Round.Argument.programsSound answers
       (exported := ⟨stage, Scheme.supported_of_made made means
         (by rw [last]; exact List.mem_singleton_self _)⟩)
-      shape.1 shape.2.1 shape.2.2 argument (.of_plain _ shape.2.2 plain) }
+      shape.1 shape.2.1 shape.2.2.2 argument (.of_plain _ shape.2.2.2 plain) }
 
 /-- **The argument for completeness of a record whose protocol is one round**, from the author's
 part: at a claim and a witness that are related, the round completes at the witness of the speaking
 roles. -/
 theorem Honest.of_round (ok : lineReady catalogue provers text naturals = true)
-    (proves : lineProves catalogue provers text naturals = true)
     (made : text.made naturals catalogue provers = some (whole, prover))
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
@@ -123,17 +118,9 @@ theorem Honest.of_round (ok : lineReady catalogue provers text naturals = true)
             Round.Completes a.model.interpretation ⟨stage, supported⟩ naturals stated witnesses
               fun _ _ => True) :
     Honest text naturals a.model relation := by
-  obtain ⟨heard, decides, sized⟩ := round_of_lineReady ok made means last
+  obtain ⟨heard, decides, spoke, sized⟩ := round_of_lineReady ok made means last
   have supported : Supported v stage :=
     Scheme.supported_of_made made means (by rw [last]; exact List.mem_singleton_self _)
-  have spoke : stage.roleProgram? v (.live (Round.speakers stage)) = some text.speaker := by
-    unfold lineProves at proves
-    rw [made, means] at proves
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at proves
-    have given := proves.1.2
-    rw [CheckedScheme.speaker, show (text.checkedAt naturals).claimStage = some stage by
-      simp [CheckedScheme.claimStage, Scheme.checkedAt, last]] at given
-    exact given
   refine ⟨computes, fun stated known related tape => ?_⟩
   obtain ⟨witnesses, same, round⟩ := completes supported stated known related
   have passes := (Round.Prover.of_spoken (I := a.model.interpretation) ⟨stage, supported⟩ sized

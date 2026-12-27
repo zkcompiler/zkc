@@ -247,7 +247,7 @@ theorem one_coin
       one ⟨c, event.resolve_left unrelated⟩) zero_le
 
 /-- **The author's part of the round**, with the error one over the order. -/
-noncomputable def argument {At : OracleLabel → Type}
+@[expose] noncomputable def argument {At : OracleLabel → Type}
     (behind : Round.Behind (interpretation together) At) :
     Round.Argument behind Exchange.linked [] (Valid together) fun _ => True where
   points := points together

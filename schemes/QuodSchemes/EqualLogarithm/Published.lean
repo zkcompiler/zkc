@@ -4,13 +4,14 @@ public import QuodLibrary.Arithmetic.Primes
 public import QuodLibrary.Catalogue.Line
 public import QuodLibrary.Provers
 public import QuodSchemes.EqualLogarithm.Argument
+public import QuodSchemes.EqualLogarithm.Instance
 public import QuodSchemes.Record.Round
 
 /-!
 # The equality of two logarithms, as it is published
 
 The text says the scheme as one record (`Line.scheme`), and the two statements are of the instance
-that the record makes at the library's catalogue, by the theorems of a record over the line
+that the record makes at the library's catalogue (`deployed`), by the theorems of a record over the line
 (`QuodSchemes.OverLine.sound_of_record`, `complete_of_record`). What is written here beside the
 author's part (`QuodSchemes.EqualLogarithm.argument`, `completes`) is about the numbers of the
 text: that the unit of the group takes them, that the order is a prime, an element of the group
@@ -33,20 +34,16 @@ set_option exponentiation.threshold 4096
 @[expose] public section
 
 /-- The use of the transport, as the text writes it. -/
-def lineUse : UnitUse := Line.scheme.choices.carrier.transport?.get (by decide +kernel)
+def lineUse : UnitUse := Line.choices.carrier.transport?.get (by decide +kernel)
 
 /-- The use of the group, as the text writes it. -/
-def groupUse : UnitUse := Line.scheme.choices.uses.head (by decide +kernel)
+def groupUse : UnitUse := Line.choices.uses.head (by decide +kernel)
 
 /-- **The modulus of the group**, as the text writes it: a number of 4,096 bits. -/
 def modulus : Nat := groupUse.arguments.headD 0
 
 /-- The order of the group. -/
 abbrev order : Nat := QuodLibrary.Arithmetic.Primes.below256
-
-/-- **The instance and the prover that the record makes**, at the library's catalogue. -/
-def deployed : Instance × Resolved :=
-  (Line.scheme.made [] QuodLibrary.catalogue QuodLibrary.provers).get (by decide +kernel)
 
 end
 
@@ -148,7 +145,7 @@ theorem honest : Honest Line.scheme [] a.model
       intro together services means samplers
       let : ∀ type, SampleableType (CoinOf (interpretation together) type) := samplers
       have checked := Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp proves).1
-      refine Honest.of_round (stage := Exchange.linked) checked.1 checked.2 made means
+      refine Honest.of_round (stage := Exchange.linked) checked.1 made means
         (show Line.scheme.stages = [Exchange.linked] from rfl) exchange_isPlain exchange_isSpoken
         (computes together) ?_
       rintro supported ⟨g, h, u, w, ⟨⟩⟩ (x : ZMod order) related
@@ -162,7 +159,7 @@ end
 
 /-- **An element of the group that is not its zero**: the power of two by the modulus less one over
 the order. That its power by the order is one is computed. -/
-def other : Element modulus order where
+@[expose] def other : Element modulus order where
   residue := power modulus 2 ((modulus - 1) / order)
   below := by decide +kernel
   member := by
@@ -185,7 +182,7 @@ theorem related : ∃ (stated : Element modulus order × Element modulus order �
 
 /-- **The bound of soundness**, as the text writes it: one more than the queries of the hash, times
 the ratio of a slot of 64 bytes, over the order. -/
-noncomputable def bound (budget : Budget) : ENNReal :=
+@[expose] noncomputable def bound (budget : Budget) : ENNReal :=
   (budget key% "line.queries" + 1) *
     ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * (1 / (2 ^ 256 - 189 : Nat)))
 
@@ -267,14 +264,14 @@ theorem complete : Complete QuodLibrary.catalogue
       proves made rfl honest error_complete related zero_lt_one⟩
 
 /-- `sound` is the goal of soundness that the text states, whatever the prover is. -/
-theorem sound_goal (prover : Resolved) : GoalPublished QuodLibrary.catalogue deployed.1 prover
-    Line.scheme.relation Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)] :=
+theorem sound_goal : GoalPublished QuodLibrary.catalogue deployed.1 deployed.2 Line.relation
+    Line.goals[0] :=
   published_sound (text := Line.scheme) QuodLibrary.catalogue_line ⟨0, Nat.zero_lt_two⟩ ready made
-    rfl argued error_sound enough unrelated guess prover
+    rfl argued error_sound enough unrelated guess deployed.2
 
 /-- `complete` is the goal of completeness that the text states. -/
-theorem complete_goal : GoalPublished QuodLibrary.catalogue deployed.1 deployed.2
-    Line.scheme.relation Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)] :=
+theorem complete_goal : GoalPublished QuodLibrary.catalogue deployed.1 deployed.2 Line.relation
+    Line.goals[1] :=
   published_complete (text := Line.scheme) QuodLibrary.catalogue_line rfl ⟨1, Nat.one_lt_two⟩
     proves made rfl honest error_complete related zero_lt_one
 

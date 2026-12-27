@@ -35,10 +35,11 @@ relation SameLogarithm of Exchange:
     v = claim.3
     return bool::and(u == x * g, v == x * h)
 
-// The group is written with a sum, and is the residues modulo a prime of 4,096 bits whose power by
+// The group is written with a sum, and is the residues modulo a number of 4,096 bits whose power by
 // the prime 2 ^ 256 - 189 is one: the sum of two elements is the product of their residues. The two
 // numbers are the standard baseline parameters of the ElectionGuard Design Specification, version
-// 2.1.0, section 3.1.1. Soundness: each line that a player hashes, and the one that the verifier
+// 2.1.0, section 3.1.1, which gives both as primes. The goals are proved with the order a prime, and
+// ask of the modulus what the unit asks. Soundness: each line that a player hashes, and the one that the verifier
 // hashes, is a guess of the coin. The coin is the residue of a slot of 64 bytes, so a scalar has at
 // most 1 + 2 ^ -256 of its share.
 scheme Line of Exchange:
