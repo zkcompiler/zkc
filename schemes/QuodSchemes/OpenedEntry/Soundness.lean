@@ -12,8 +12,8 @@ import Demonstrandum.Semantics.Value
 
 The scheme's goal of soundness follows from `Demonstrandum.Opening.goal_of_deployed` at the table of
 the assembly's two services, the line's hash and the tree's hash
-(`QuodSchemes.OpenedEntry.table`). The scheme's verifier there is the verifier in hand
-that the reader of commitments gives (`QuodSchemes.OpenedEntry.programs`).
+(`QuodSchemes.OpenedEntry.table`). The scheme's verifier there is the verifier in hand that the
+deployment makes (`QuodSchemes.OpenedEntry.programs`).
 
 Four routes meet. The entry (`entry`) goes from the game of soundness to the game over wire
 messages, whose hearing is that of the interaction at names compiled by the commitment's rules, read
@@ -30,8 +30,8 @@ evidence at the ideal game is the record of `QuodSchemes.OpenedEntry.Evidence`
 The error of the deployed route (`deployed_error`) is at most the goal's at every budget (`stated`):
 the route counts four more lines than are asked, as the goal does, three hashes more where the goal
 counts six, and two roots for each line asked and one more where the goal counts two more. So the
-goal holds at the registry of the assembly's deployments (`goalHolds`), and with it its statement at
-the scheme's assembly (`sound_holds`).
+goal holds at the scheme's deployment (`goalHolds`), and with it its statement at the scheme's
+assembly (`sound_holds`).
 
 **Where the bound says something** (`error_real`). At a budget of at most 2 ^ 64 lines and at most
 2 ^ 64 queries of the tree's hash the goal's error is at most 2 ^ -60. The bound is written as a
@@ -309,12 +309,12 @@ theorem errorOf_ends : 1 < errorOf (2 ^ 129) 0 := by
 
 /-! ## The goal -/
 
-/-- **The goal of soundness of the opened entry** at the registry of the assembly's deployments: a
+/-- **The goal of soundness of the opened entry** at the deployment over the line with the tree: a
 player that makes a false claim accepted asks the lines and the tree's hash, and wins with at most
 the guess of a uniform natural below the size at the lines asked and four more, and the bound of the
 tree's loss. -/
-theorem goalHolds : GoalStatement assembly.deployments model scheme ⟨0, by decide⟩ :=
-  goal_of_deployed policy table.model scheme ⟨0, by decide⟩ rfl rfl rfl (programs found).verifier
+theorem goalHolds : GoalStatement overLine model scheme ⟨0, by decide⟩ :=
+  goal_of_deployed policy table.model scheme ⟨0, by decide⟩ rfl rfl rfl programs.verifier
     names wire line drawing world ∅ classes valid Tree.tariff 1 3 entry transfer
     idealEvidence (Route.ofBounded commitment_bounded) stated
 

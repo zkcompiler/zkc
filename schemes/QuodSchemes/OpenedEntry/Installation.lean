@@ -18,9 +18,8 @@ The table of the assembly is the view of its two services, the line's hash and t
 (`treeHash`, `table`), whose assembly is the scheme's: the proof of the goal is stated at it. The
 cells of the line and the class that the tree's queries are counted under are apart (`apart`).
 
-Every registry whose readers read the scheme's deployment with the reader of commitments gives the
-generated verifier and prover, with the types that the games write by (`programs`). The library's
-readers do (`found`), so the registry of the assembly is one.
+The deployment over the line with the tree makes the generated verifier and prover of the scheme,
+with the types that the games write by (`programs`).
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -41,15 +40,6 @@ theorem assembly_valid : assembly.valid = true := by decide +kernel
 theorem distinct : assembly.names.units.Nodup := by
   rw [names]
   decide
-
-/-- The library's readers read the scheme's deployment with the reader of commitments at one slot of
-32 bytes and three coins that serves the tree. -/
-theorem found : library.deploymentReaders.find? (·.reads scheme.deployment) =
-    some (commitmentReader slot 3 served) := by
-  have line : (lineReader slot 3).reads scheme.deployment = false := rfl
-  have tree : (commitmentReader slot 3 served).reads scheme.deployment = true := by decide +kernel
-  rw [show library.deploymentReaders = [lineReader slot 3, commitmentReader slot 3 served] from rfl,
-    List.find?_cons, line, List.find?_cons, tree]
 
 /-- The class under which the game of the commitment counts the queries of the tree's hash. -/
 @[expose] def treeCounted : Key := key% "nodes"
@@ -89,41 +79,41 @@ theorem apart : (cells :: table.hashes.map (·.counted)).Nodup := by
 /-- The table's assembly is the scheme's. -/
 theorem table_assembly : table.assembly = assembly := rfl
 
-/-- **The generated verifier and prover** of the scheme, at every registry whose readers read its
-deployment with the reader of commitments at one slot of 32 bytes and three coins that serves the
-tree: a Boolean claim, the bytes of a proof, and the vector as the witness. -/
-theorem programs {readers : List DeploymentReader} {sizes : Key → Option Nat}
-    (found : readers.find? (·.reads scheme.deployment) = some (commitmentReader slot 3 served)) :
-    scheme.GeneratedProver vocabulary (.ofReaders readers sizes) verifierCode proverCode
-      ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
+/-- **The generated verifier and prover** of the scheme: a Boolean claim, the bytes of a proof, and
+the vector as the witness. -/
+theorem programs : scheme.GeneratedProver vocabulary overLine verifierCode proverCode
+    ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
   (CheckedScheme.GeneratedVerifier.of_types rfl
-    ((generated_committedVerifier scheme _ rfl found rfl rfl (stagePrograms.scheme_decision rfl)
-      used (stagePrograms.scheme_hearer rfl) (by decide +kernel)).trans verifierCode_inHand)
+    ((generated_committedVerifier scheme (uses := committingUses runs uses) rfl rfl
+      (stagePrograms.scheme_decision rfl) (List.forall_mem_map.mpr serves)
+      (stagePrograms.scheme_hearer rfl)).trans
+        (by rw [checkedUses_committingUses]; exact verifierCode_inHand))
     rfl rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl).prover
-    ((generated_committedProver scheme _ rfl found rfl rfl (stagePrograms.scheme_decision rfl)
-      ran (stagePrograms.scheme_speaker rfl)).trans proverCode_inHand)
-    nofun rfl rfl rfl
+    ((generated_committedProver scheme (uses := committingUses runs uses) rfl rfl
+      (stagePrograms.scheme_decision rfl) (List.forall_mem_map.mpr serves)
+      (List.forall_mem_map.mpr fits) (stagePrograms.scheme_speaker rfl)).trans proverCode_inHand)
+    rfl rfl rfl rfl
 
 /-! ## Admission and coverage -/
 
-/-- The scheme is admitted at the registry of the assembly's deployments. -/
-theorem admitted : scheme.admitted vocabulary assembly.deployments = true := by
+/-- The scheme is admitted at the deployment. -/
+theorem admitted : scheme.admitted vocabulary overLine = true := by
   decide +kernel
 
 /-- The model covers the goal of soundness. -/
-theorem covered : model.covers assembly.deployments scheme ⟨0, by decide⟩ = true := by
+theorem covered : model.covers overLine scheme ⟨0, by decide⟩ = true := by
   decide +kernel
 
 /-- The model covers the goal of completeness. -/
-theorem coveredComplete : model.covers assembly.deployments scheme ⟨1, by decide⟩ = true := by
+theorem coveredComplete : model.covers overLine scheme ⟨1, by decide⟩ = true := by
   decide +kernel
 
 /-! ## The statement -/
 
 theorem statement_iff (candidate : ModelRequest) (position : Fin scheme.goals.length) :
     statement candidate position ↔
-      candidate = request ∧ model.covers assembly.deployments scheme position = true ∧
-        GoalStatement assembly.deployments model scheme position := by
+      candidate = request ∧ model.covers overLine scheme position = true ∧
+        GoalStatement overLine model scheme position := by
   unfold statement
   rw [Assembly.statement_iff distinct, names, assembly_valid,
     show assembly.model = model from rfl, admitted]

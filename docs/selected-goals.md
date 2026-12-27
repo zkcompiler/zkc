@@ -15,8 +15,9 @@ checks that it calls and the relation, and the
 [data](../schemes/QuodSchemes/EqualRatio/Datum.lean) is
 [written from it](language.md#the-data-of-a-text). The
 [statement](../schemes/QuodSchemes/EqualRatio/Spec.lean) has both goals, makes
-a checked scheme of all this, deployed directly, and instantiates the denominator with the
-cardinality of that field. Its verifier and prover are not entries: they are
+a checked scheme of all this, states its goals at the deployment whose proof is the
+transcript, and instantiates the denominator with the cardinality of that field. Its
+verifier and prover are not entries: they are
 [generated](../schemes/QuodSchemes/EqualRatio/Generated.lean) from the
 description by projection. It fixes the assembly of
 units, sampling and services. Neither theorem takes an interpretation or
@@ -42,41 +43,44 @@ an oracle handler as a parameter.
    arguments that a reader would read alike are two requests, and one of them
    is refused. Only then does the registry denote a set of models. The
    registry of an assembly knows only the request of the assembly's names,
-   with no argument, and only when the assembly is valid. A registry also holds
-   a registry of [deployments](../demonstrandum/Demonstrandum/Statement/Deployment.lean),
-   readers that read the data of a scheme's deployment (the source of the
-   coins of a block, and a provider for each kind of oracle message) into its
-   generated verifier and prover. The registry of an assembly's deployments is
-   the assembly's own, read off the records of its units: the statement
-   layer's readers, of the transcript and of the channel, first, and then the
-   readers that its units supply, unit by unit (the line's unit supplies the
-   reader of the line). A request of names fixes the units within one assembly.
-   The readers belong to the assembly and not to the request: of the readers
-   that apply to a deployment the first is taken, so two assemblies that resolve
-   the same names can read a deployment differently, where their units hold
-   other readers or the same readers in another order, and a statement is about
-   the assembly at which it is made. A statement at an assembly names no
-   registry of deployments, and a unit cannot change what the statement layer's
-   readers read.
-4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
-   is admitted at a registry of deployments by a Boolean check: every stage
+   with no argument, and only when the assembly is valid. A request of names
+   fixes the units within one assembly.
+4. A [deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean)
+   makes the verifier and the prover of a scheme out of the programs that
+   projection gives. The statement of a goal takes the deployment that it is
+   made at as a value: the two functions on programs, and what the admission
+   of a scheme asks beside them, which are the most coins of a block, the
+   types whose coins can be drawn, the kinds of oracle message that are
+   committed to and whether the verifier hears the prover as it speaks. Two
+   deployments are the statement layer's, that of the transcript and that of a
+   channel. A unit gives others: the one over the line is written out at a
+   purpose, a format and a slot, with a commitment for each kind of oracle
+   message. So two statements at one assembly may speak of two verifiers, each
+   says of which one, and no unit of the assembly changes that. An author
+   chooses a deployment by the names of units, and a
+   [catalogue](../demonstrandum/Demonstrandum/Statement/Catalogue.lean) that
+   has the units gives what the choices make. Beside a scheme over the line
+   it is proved that the library makes of the choices of its text the
+   deployment that its goals are stated at.
+5. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
+   is admitted at a deployment by a Boolean check: every stage
    typed with public verifiers that only hear, and taking no natural, family or
    key of an interface from its instance (a statement reads a stage by the
    signature of its source, which is the stage's own only then; a description
    that takes such arguments is a stage as the child of one that takes none),
-   a provider for exactly the kinds of oracle message that
+   a commitment of the deployment to exactly the kinds of oracle message that
    the stages declare (each declared kind once, and no other),
    what the claim's hearer needs of its coins, read off its demand at the
    scheme's naturals, within the deployment (its widest block within the
-   capacity of the source of coins, and every coin type that it draws decoded
-   by the registry's reader of the deployment; over the line, within the bytes
-   of a slot), the relation of the claim's type, the claim's protocol in the
+   capacity, and every coin type that it draws among those that the deployment
+   draws; over the line, within the bytes of a slot), the relation of the
+   claim's type, the claim's protocol in the
    shape that the games take, the setup's generated keys taking what the games
    give them (the empty tuple as the claim and as every role's witness, at the
    scheme's naturals and the addresses of the roles; the setup of the games
    reads the same shape, so a scheme whose keys are of another has no game and
    is not admitted), and a verifier generated, which is checked code that
-   cannot stop, as the prover is where the registry gives one. A
+   cannot stop, as the prover is where the deployment makes one. A
    model covers a goal position when the
    [template](../demonstrandum/Demonstrandum/Statement/Template.lean) of its
    property prepares what its
@@ -113,11 +117,10 @@ an oracle handler as a parameter.
    Boolean has no game, whatever it returns. A missing parameter, arithmetic
    underflow, division by zero or an unknown counter fails coverage even
    inside a product by zero.
-5. `Assembly.statement` is the statement with admission (`Stated`) at the
-   registry of the assembly's one model, with the assembly's registry of
-   deployments. The equal-ratio assembly's units supply no reader, so its
-   registry of deployments is the statement layer's. The one
-   model must cover the goal, as in step 4, and the
+6. `Assembly.statement` is the statement with admission (`Stated`) at the
+   registry of the assembly's one model and at a deployment. The goals of
+   equal ratio are stated at the deployment whose proof is the transcript.
+   The one model must cover the goal, as in step 5, and the
    [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) must
    hold in it. A scheme has one relation, which every template reads, so two
    goals cannot claim two relations. A game with no setup tests the relation
@@ -160,8 +163,8 @@ on any value of its parameters in any starting state, where the verifier
 reads the world's table rightly (`Execution.readsRightly`, decided on the
 code): it makes no handle, or its operations hold no query of a kind, so the
 queries of a kind that it runs are answered by its own packages. Coverage does
-not fix it: a reader of a deployment may put the verifier under a package that
-makes handles, and coverage routes the verifier's queries of a kind to the
+not fix it: a deployment may put the verifier under a package that makes
+handles, and coverage routes the verifier's queries of a kind to the
 table. For completeness,
 `Model.honest_safe_of_covered` also excludes a fault in the generated prover
 that reads the table rightly: when it returns, its value reads at its result type,
@@ -295,9 +298,9 @@ No goal of a scheme with a kind of oracle message is selected. A deployment over
 kind a commitment: a unit whose code commits to a payload, presents the answer at a position with
 its evidence, and checks an answer and its evidence against the commitment. The library has three
 such units, a binary hash tree, a hash of the whole payload and the payload in the clear, and the
-hashes of a use and the type of its digests are declared under the key of the kind. The reader of
-these deployments (`QuodLibrary.Transport.commitmentReader`) gives the verifier and the prover as
-two wrappers of the line in hand around the generated programs. The prover says a commitment where
+hashes of a use and the type of its digests are declared under the key of the kind. Such a
+deployment (`QuodLibrary.Transport.committedDeployment`) makes the verifier and the prover two
+wrappers of the line in hand around the generated programs. The prover says a commitment where
 the speaking group sends an oracle message, and the answer with its evidence where the decision asks
 it; the verifier hears both, so no number of commitments or of queries is part of a deployment.
 

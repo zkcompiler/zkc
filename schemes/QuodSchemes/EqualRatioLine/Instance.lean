@@ -3,9 +3,11 @@ module
 public import Demonstrandum.Statement.Published
 public import Mathlib.Algebra.Field.ZMod
 public import QuodLibrary.Catalogue
+public import QuodLibrary.Provers
 public import QuodSchemes.EqualRatioLine.Code
 public import QuodSchemes.EqualRatioLine.Installation
 import Demonstrandum.Bridge.World.Units
+import QuodLibrary.Transport.Chosen
 
 /-!
 # Equal ratio over the line as an instance
@@ -18,7 +20,8 @@ in the deployment.
 The catalogue places the transport and the arithmetic of the integers modulo the number
 (`units`), and means by the deployment their assembly (`meant`). Its model is the scheme's over the
 field of the integers modulo the prime, where a coin of the field is the element at a uniform
-residue (`model_eq`).
+residue (`model_eq`). With the library's provers beside it, the catalogue makes of the choices the
+deployment that the goals of the scheme are stated at (`overLine_chosen`).
 
 At every slot of some bytes whose premises are decided, every prime and every number of bytes that
 holds its residues, the instance is well formed (`formed`) where the function that hashes the line
@@ -157,6 +160,16 @@ theorem carried (wide : 0 < width) (takes : Takes modulus bytes) :
   haveI : NeZero modulus := ⟨Nat.pos_iff_ne_zero.mp takes.1⟩
   Catalogue.carries_iff.mpr ⟨⟨0, claimTy, transcriptTy, unit, hearer, decision⟩,
     Catalogue.verifier_of_placed rfl (placed takes wide) rfl (line_placed wide) rfl _⟩
+
+/-- **The deployment that the goals are stated at is the one that these choices ask for**: what the
+library's catalogue makes of them at blocks of one coin, at every presentation of a field. -/
+theorem overLine_chosen (wide : 0 < width) (takes : Takes modulus bytes) (F : Type) [Field F]
+    (presented : Presented F) :
+    QuodLibrary.catalogue.deployment QuodLibrary.provers (choices width modulus bytes) 1
+      (QuodLibrary.Arithmetic.ranks F presented).sizes = overLine width F presented :=
+  haveI : NeZero modulus := ⟨Nat.pos_iff_ne_zero.mp takes.1⟩
+  QuodLibrary.Transport.deployment_of_line rfl rfl rfl rfl
+    (Option.isSome_iff_exists.mpr ⟨_, placed takes wide⟩) rfl rfl _
 
 theorem formed (decided : Decided width) (wide : 0 < width) (room : width ≤ 2 ^ 37)
     (takes : Takes modulus bytes) :

@@ -1,6 +1,6 @@
 module
 
-public import QuodLibrary.Transport.Wrapper
+public import QuodLibrary.Transport.Datum
 public import Demonstrandum.Statement.Ownership
 public import Demonstrandum.Statement.Ideal.RandomOracle
 
@@ -17,10 +17,7 @@ a function from the slots and the bytes of a slot to naturals below 256, which a
 function over it draws uniformly. There is no domain tag or concrete hash function in this
 model.
 
-The record of the unit (`entry`) holds the meanings of its functions (`functions`) and the reader of
-the line at its width and capacity (`QuodLibrary.Transport.lineReader`), which the unit supplies:
-the registry of an assembly whose library has the unit reads a deployment over the line at those
-sizes with it.
+The record of the unit (`entry`) holds the meanings of its functions (`functions`).
 -/
 
 namespace QuodLibrary.Transport
@@ -72,11 +69,9 @@ def functions (carrier : Carriers) (width capacity : Nat) :
    (.total fun _ (bytes, ()) => isChunked bytes.data.toList :
       FunctionMeaning carrier chunked), ())
 
-/-- The record of the unit over any carriers: the meanings of its functions, and the reader of
-the line at its width and capacity, which it supplies. -/
+/-- The record of the unit over any carriers: the meanings of its functions. -/
 def entry (carrier : Carriers) (width capacity : Nat) : UnitSpec carrier where
   declarations := declarations width capacity
-  deploymentReaders := [lineReader width capacity]
   functions := functions carrier width capacity
 
 /-! ## The hash of a line -/

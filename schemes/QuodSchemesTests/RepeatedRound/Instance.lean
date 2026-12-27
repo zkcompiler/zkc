@@ -78,6 +78,15 @@ example : closable { Rounds.choices with uses := [{ lineUse with key := key% "se
 
 /-! ## The instance of the scheme -/
 
+-- The goals of the scheme are stated at what the library's catalogue makes of the choices of the
+-- text, at blocks of one coin. At another purpose it makes another verifier of the scheme.
+example : QuodLibrary.catalogue.deployment QuodLibrary.provers Rounds.choices 1
+    library.interpretation.ranks.sizes = overLine := overLine_chosen
+example : ((scheme 2 255).verifier vocabulary (QuodLibrary.catalogue.deployment QuodLibrary.provers
+    { Rounds.choices with carrier := .line [3] lineUse } 1
+      library.interpretation.ranks.sizes)).any (decide <| · ≠ verifierCode) = true := by
+  decide +kernel
+
 /-- What the scheme's code and its choices give is the instance and the prover that the published
 statements are about: the capacity is the one coin of a round. -/
 theorem deployed_two : (scheme 2 255).deployed QuodLibrary.catalogue QuodLibrary.provers
@@ -94,8 +103,8 @@ def made (choices : DeploymentChoices) : Bool :=
   ((scheme 1 3).deployed QuodLibrary.catalogue QuodLibrary.provers choices).isSome
 
 example : made Rounds.choices = true := by decide +kernel
--- At another purpose and at slots of two bytes the scheme has another instance: the deployment
--- makes its verifier there, and nothing of the deployment that the scheme itself names is read.
+-- At another purpose and at slots of two bytes the scheme has another instance: the deployment that
+-- the catalogue makes of the choices makes its verifier.
 example : [Rounds.choices, { Rounds.choices with carrier := .line [3] lineUse },
       over { lineUse with arguments := [2] }].map (fun choices =>
         ((scheme 1 3).deployed QuodLibrary.catalogue QuodLibrary.provers choices).map
@@ -139,8 +148,8 @@ example : (scheme 2 255).deployed
 def unrelated : CheckedScheme := { scheme 1 3 with relation := decision }
 
 -- Both programs are generated from it, and it is not admitted: its relation gives no Boolean.
-example : unrelated.verifier vocabulary assembly.deployments = some verifierCode ∧
-    unrelated.prover vocabulary assembly.deployments = some proverCode ∧
+example : unrelated.verifier vocabulary overLine = some verifierCode ∧
+    unrelated.prover vocabulary overLine = some proverCode ∧
     unrelated.deployed QuodLibrary.catalogue QuodLibrary.provers Rounds.choices = none :=
   ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 

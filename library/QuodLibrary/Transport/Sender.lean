@@ -13,8 +13,8 @@ import Demonstrandum.Semantics.Format
 /-!
 # The law of the sender of the line
 
-The sender (`QuodLibrary.Transport.lineSender`) is the prover that the line's reader gives: of a
-tag, a claim and a witness, it starts the line as the verifier's wrapper does (the statements
+The sender (`QuodLibrary.Transport.lineSender`) is the prover that a deployment over the line makes:
+of a tag, a claim and a witness, it starts the line as the verifier's wrapper does (the statements
 `lineStart` are the wrapper's), runs the speaking group's program under the package of the
 sender, and gives the bytes said. The package's `getCoin` is the line package's `coin`
 (`coinBody`): a block opens with one hash of the line of what was said, and the coin is read

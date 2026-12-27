@@ -18,9 +18,9 @@ open Quod.Datum Demonstrandum QuodSchemes.Schnorr
 
 /-- The generated verifier and prover, which are the same at every order of the group. -/
 def verifier : Resolved :=
-  ((scheme 0).verifier vocabulary .transcriptAndChannel).get (by decide +kernel)
+  ((scheme 0).verifier vocabulary .transcript).get (by decide +kernel)
 def prover : Resolved :=
-  ((scheme 0).prover vocabulary .transcriptAndChannel).get (by decide +kernel)
+  ((scheme 0).prover vocabulary .transcript).get (by decide +kernel)
 
 end
 

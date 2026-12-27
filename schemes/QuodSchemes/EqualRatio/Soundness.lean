@@ -39,7 +39,7 @@ omit [Fintype F] in
 /-- The theory's template of soundness at the scheme, at a goal with no constructed algorithm,
 gives that game. -/
 theorem plays (size : Nat) (budget : Budget) :
-    soundness.play .transcriptAndChannel (model F) (scheme size) none budget = some (game F) :=
+    soundness.play .transcript (model F) (scheme size) none budget = some (game F) :=
   soundness_of_generated (model F) (scheme size) (verifier_generated size) rfl (inputs size)
     budget
 

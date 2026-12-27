@@ -10,7 +10,7 @@ namespace QuodSchemesTests.Schnorr.PrivateCode
 
 open QuodSchemesTests.Schnorr.Programs QuodSchemes.Schnorr
 
-theorem unmoved : Unmoved (scheme 0) vocabulary .transcriptAndChannel verifier prover := by
+theorem unmoved : Unmoved (scheme 0) vocabulary .transcript verifier prover := by
   decide +kernel
 
 end QuodSchemesTests.Schnorr.PrivateCode

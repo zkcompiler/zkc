@@ -55,7 +55,7 @@ open Quod.Datum OracleSpec OracleComp
 public section
 
 variable {v : Vocabulary} {scheme : CheckedScheme} {position : Fin scheme.goals.length}
-  {deployments : Deployments}
+  {deployment : Deployment}
 
 /-- A run of code that the model runs at the naturals and that reads the world's table rightly,
 at values that read at its parameters and hold no handle, ends with a value of its result type
@@ -90,10 +90,10 @@ its property, the template's preparation gives pieces at the scheme and the goal
 algorithm, the code that the game runs is code that the model runs, the reductions name parts of
 the registry and problems of the model, and the error has a value. -/
 theorem Model.covers_iff (m : Model v) :
-    m.covers deployments scheme position = true ↔
+    m.covers deployment scheme position = true ↔
       ∃ (template : Template v) (pieces : template.Pieces),
         property scheme.goals[position].property = some template ∧
-        template.prepare deployments scheme scheme.goals[position].construction = some pieces ∧
+        template.prepare deployment scheme scheme.goals[position].construction = some pieces ∧
         (template.code pieces).all
           (fun code => m.runsCode code.statement code.naturals code.code) = true ∧
         (m.names template).Nodup ∧
@@ -124,9 +124,9 @@ theorem Model.covers_iff (m : Model v) :
 game's classes, of the counts of the goal's algorithm, of the reductions and of the error. -/
 theorem Model.covers_prepared (m : Model v) {template : Template v} {pieces : template.Pieces}
     (found : property scheme.goals[position].property = some template)
-    (prepared : template.prepare deployments scheme scheme.goals[position].construction =
+    (prepared : template.prepare deployment scheme scheme.goals[position].construction =
       some pieces) :
-    m.covers deployments scheme position =
+    m.covers deployment scheme position =
       ((template.code pieces).all
           (fun code => m.runsCode code.statement code.naturals code.code) &&
         decide (m.names template).Nodup &&
@@ -143,15 +143,15 @@ theorem Model.covers_prepared (m : Model v) {template : Template v} {pieces : te
 preparation gives the pieces, the game is played at them, and a player that gives a value of the
 game's output at once is within every budget. -/
 theorem Model.game_of_covers (m : Model v)
-    (covered : m.covers deployments scheme position = true) :
+    (covered : m.covers deployment scheme position = true) :
     ∃ template, property scheme.goals[position].property = some template ∧ ∀ budget, ∃ game,
-      template.play deployments m scheme scheme.goals[position].construction budget =
+      template.play deployment m scheme scheme.goals[position].construction budget =
         some game ∧ ∃ player : game.Player, game.within budget player := by
   obtain ⟨template, pieces, found, prepared, -, -, -, -, -⟩ := m.covers_iff.mp covered
   refine ⟨template, found, fun budget => ⟨template.game pieces m budget, ?_, ?_⟩⟩
   · rw [Template.play, prepared]
     rfl
-  · obtain ⟨given⟩ := template.inhabited deployments scheme _ pieces prepared m budget
+  · obtain ⟨given⟩ := template.inhabited deployment scheme _ pieces prepared m budget
     exact ⟨fun _ => pure given, fun _ _ _ => isQueryBoundP_pure _ _ _⟩
 
 /-- The code of every template's prepared game holds the generated verifier, at the scheme's
@@ -159,8 +159,8 @@ naturals. -/
 theorem Template.verifier_of_prepared {template : Template v} {key : Key}
     {construction : Option (Constructed Resolved)} {pieces : template.Pieces}
     (found : property key = some template)
-    (prepared : template.prepare deployments scheme construction = some pieces) :
-    ∃ verify, scheme.verifier v deployments = some verify ∧
+    (prepared : template.prepare deployment scheme construction = some pieces) :
+    ∃ verify, scheme.verifier v deployment = some verify ∧
       (⟨false, scheme.naturals, verify⟩ : CodeAt) ∈ template.code pieces := by
   unfold property at found
   split_ifs at found <;> cases found
@@ -218,8 +218,8 @@ theorem Template.verifier_of_prepared {template : Template v} {key : Key}
 naturals. -/
 theorem completeness_prover_of_prepared {construction : Option (Constructed Resolved)}
     {pieces : (completeness (vocabulary := v)).Pieces}
-    (prepared : completeness.prepare deployments scheme construction = some pieces) :
-    ∃ prove, scheme.prover v deployments = some prove ∧
+    (prepared : completeness.prepare deployment scheme construction = some pieces) :
+    ∃ prove, scheme.prover v deployment = some prove ∧
       (⟨false, scheme.naturals, prove⟩ : CodeAt) ∈ completeness.code pieces := by
   simp only [completeness] at prepared ⊢
   split at prepared
@@ -240,8 +240,8 @@ theorem completeness_prover_of_prepared {construction : Option (Constructed Reso
 model runs, so where it reads the world's table rightly, no run of it at values that read at
 its parameters and hold no handle ends with a fault, in any state of the world. -/
 theorem Model.verifier_safe_of_covered (m : Model v)
-    (covered : m.covers deployments scheme position = true) :
-    ∃ verify, scheme.verifier v deployments = some verify ∧
+    (covered : m.covers deployment scheme position = true) :
+    ∃ verify, scheme.verifier v deployment = some verify ∧
       (Execution.readsRightly verify = true → ∀ (args : List (Val m.interpretation.carrier)),
         ReadsAll m.interpretation (parametersAt verify scheme.naturals) args →
         Val.anyHoldsHandle args = false → ∀ initial final : m.world.State,
@@ -257,9 +257,9 @@ code that the model runs, so where it reads the world's table rightly, a run of 
 that read at its parameters and hold no handle ends with a value of its result type or a
 verdict. -/
 theorem Model.honest_safe_of_covered (m : Model v)
-    (covered : m.covers deployments scheme position = true)
+    (covered : m.covers deployment scheme position = true)
     (complete : scheme.goals[position].property = Property.completeness) :
-    ∃ prove, scheme.prover v deployments = some prove ∧
+    ∃ prove, scheme.prover v deployment = some prove ∧
       (Execution.readsRightly prove = true → ∀ (args : List (Val m.interpretation.carrier)),
         ReadsAll m.interpretation (parametersAt prove scheme.naturals) args →
         Val.anyHoldsHandle args = false → ∀ (initial next : m.world.State)
@@ -281,9 +281,9 @@ theorem Model.honest_safe_of_covered (m : Model v)
 code that the model runs, which is checked against the vocabulary. A law of the prover that the
 generated prover takes may ask the check, and a goal that a model covers owes no proof of it. -/
 theorem Model.prover_checked_of_covered (m : Model v)
-    (covered : m.covers deployments scheme position = true)
+    (covered : m.covers deployment scheme position = true)
     (complete : scheme.goals[position].property = Property.completeness) {prove : Resolved}
-    (generated : scheme.prover v deployments = some prove) : prove.checked v = true := by
+    (generated : scheme.prover v deployment = some prove) : prove.checked v = true := by
   obtain ⟨template, pieces, found, prepared, running, -, -, -, -⟩ := m.covers_iff.mp covered
   rw [complete] at found
   have same : template = completeness := by
@@ -482,7 +482,7 @@ is the model's, no two classes of its game have one name, the counts of the redu
 algorithm have values, and the counts of its solver are a budget that is nothing at every name
 that is not a class of the problem's game. -/
 theorem Model.counts_of_covers (m : Model v)
-    (covered : m.covers deployments scheme position = true) :
+    (covered : m.covers deployment scheme position = true) :
     ∃ template, property scheme.goals[position].property = some template ∧
       (∀ pieces budget, (template.game pieces m budget).names = m.names template) ∧
       (m.names template).Nodup ∧

@@ -10,7 +10,7 @@ namespace QuodSchemesTests.EqualRatio.PrivateCode
 
 open QuodSchemesTests.EqualRatio.Programs QuodSchemes.EqualRatio
 
-theorem unmoved : Unmoved (scheme 0) vocabulary .transcriptAndChannel verifier prover := by
+theorem unmoved : Unmoved (scheme 0) vocabulary .transcript verifier prover := by
   decide +kernel
 
 end QuodSchemesTests.EqualRatio.PrivateCode

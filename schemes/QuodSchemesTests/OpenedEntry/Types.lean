@@ -23,6 +23,7 @@ namespace QuodSchemesTests.OpenedEntry.Types
 
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
 open QuodLibrary.Transport (committedVerifierIn plainSetups wrapperVocabulary)
+open Programs (over)
 
 /-- The vocabulary of the opened entry with the type. -/
 def wider : Vocabulary := noted vocabulary
@@ -69,14 +70,13 @@ def witnessing : CheckedScheme :=
 
 /-- Whether a scheme is admitted with a verifier and a prover that are checked code. -/
 def accepted (mine : CheckedScheme) : Bool :=
-  mine.admitted wider assembly.deployments &&
-    [mine.verifier wider assembly.deployments, mine.prover wider assembly.deployments].all
-      (·.any (·.checked wider))
+  mine.admitted wider (over wider) &&
+    [mine.verifier wider (over wider), mine.prover wider (over wider)].all (·.any (·.checked wider))
 
 theorem claimed : accepted claiming = true := by decide +kernel
 
 theorem witnessed : accepted witnessing = true ∧
-    OfProver witnessing wider assembly.deployments Programs.verifier Programs.prover := by
+    OfProver witnessing wider (over wider) Programs.verifier Programs.prover := by
   decide +kernel
 
 /-! ## The header -/

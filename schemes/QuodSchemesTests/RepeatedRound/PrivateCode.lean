@@ -16,7 +16,7 @@ namespace QuodSchemesTests.RepeatedRound.PrivateCode
 open Quod.Datum Demonstrandum QuodSchemesTests.RepeatedRound.Programs QuodSchemes.RepeatedRound
 open QuodSchemes.RepeatedRound.Protocol (challenge unit)
 
-theorem unmoved : Unmoved (scheme 2 3) vocabulary assembly.deployments verifier prover := by
+theorem unmoved : Unmoved (scheme 2 3) vocabulary overLine verifier prover := by
   decide +kernel
 
 /-! ## In the round, and in the loop -/
@@ -72,7 +72,7 @@ def inLoop : CheckedScheme :=
       0 [] [] [(holds.linked, [])] [] [(Round.linked, [])]] }
 
 theorem unmoved_below : ∀ mine ∈ [inStep, inBranch, inSlot, inLoop],
-    OfProver mine (noted vocabulary) assembly.deployments verifier prover := by
+    OfProver mine (noted vocabulary) overLine verifier prover := by
   decide +kernel
 
 end QuodSchemesTests.RepeatedRound.PrivateCode
