@@ -37,7 +37,8 @@ deployment has a meaning, and closing refuses it (`unnamed_means`).
 **Closing does not say that a deployment carries a verifier.** With the library's flat hash, the
 payload in the clear or a tree of other digests in the place of the tree the deployment closes and
 means something. The scheme has another verifier there, and this one is not carried. With no
-commitment, or with one to another kind under the key, it closes, and the scheme has no instance. At
+commitment, or with one to another kind under the key, it closes, and the scheme has no instance:
+the stage that asks the kind is not admitted there, though the keys are the same (`asked_of_kinds`). At
 blocks of fewer coins than the scheme draws in one it closes, and the scheme is not admitted.
 
 **One rule for the kinds of messages** (`closed_and_admitted`): those of a deployment are the ones
@@ -217,6 +218,25 @@ def longer : CommitmentUse := toKind fun kind => { kind with
 
 -- No commitment, and one to another kind under the key: the scheme has no instance.
 example : [[], [longer]].map seen = List.replicate 2 (true, none, false) := by decide +kernel
+
+/-- The tree at the kind of the entries with one natural of its own more, which nothing uses. -/
+def counted : CommitmentUse := toKind fun kind => { kind with statics := ⟨1, []⟩ }
+
+/-- Whether the deployment with some commitments closes, and what it means asks of the scheme:
+whether the keys of its kinds are those that the stages ask, and whether the stages are admitted
+in its vocabulary. -/
+def asked (commitments : List CommitmentUse) : Bool × Option (Bool × Bool) :=
+  let choices := beside commitments
+  (closable choices, (catalogue.assembly choices 3).map fun meant =>
+    ((scheme.over choices 3).kindsProvided,
+      (scheme.over choices 3).stages.all (CheckedScheme.stageAdmitted meant.1)))
+
+/-- **Another kind under the key of a stage's is refused with the stage**, where the keys are the
+same: one of a longer vector, and one that differs in its own numbers alone. A kind that no stage
+asks is refused by the keys alone, and where nothing commits to the kind of a stage both refuse. -/
+theorem asked_of_kinds : [[treeUse], [longer], [counted], [treeUse, secondUse], []].map asked =
+    [(true, some (true, true)), (true, some (true, false)), (true, some (true, false)),
+      (true, some (false, true)), (true, some (false, false))] := by decide +kernel
 
 /-- Whether choices close at a capacity, and whether the scheme is admitted at what they mean there;
 none where they mean nothing. -/
