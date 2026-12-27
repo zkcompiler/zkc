@@ -135,10 +135,11 @@ this round is one statement (`Round.Code`), and it is proved of every descriptio
 every size, by induction over the steps (`Round.Code.of_round`, in `Source/Round/Steps`). Over the
 round an author says what each computation and each told check gives where it stands, and gives a
 condition before each message, before each block of challenges and at the end, with an error for
-each block (`Round.Argument`). A condition of each round of a row has at most the product of the
-errors of the rounds (`Round.prEvent_drawRow_le`). The library gives the record of the round, the
-export of the code and what the code of a caller asks of it. The hearer and the decision that are
-generated from a description, of any number of rounds, are inside the interaction of its export
+each block (`Round.Argument`). The rounds of a row draw their challenges apart, so a condition that
+asks something of each of them holds with at most the product of their errors
+(`Round.prEvent_drawRow_le`). The library gives the record of the round, the export of the code and
+what the code of a caller asks of it. The hearer and the decision that are generated from a
+description, of any number of rounds, are inside the interaction of its export
 (`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one over
 its two programs, which is what the goal of a scheme over the line takes.
 
@@ -550,10 +551,10 @@ and at the scheme's table at that error times the ratio of the bias of a block o
 Knowledge at the game over wire messages is not stated, and the template of straight-line
 knowledge of the model is not instantiated: its extractor is code that performs no operation,
 called on the proof, which holds the root and one opening and not the leaves. `Completeness` states
-completeness at the ideal interaction alone, by itself, and the goal does not read it: at a related
-claim, a witness that is the vector of zeros with a true claim, the ideal decision accepts at every
-two positions and natural drawn, where the payload committed answers each entry of the witness, and
-it gives the empty tuple; the payload of a witness is the witness itself. `Speaker` has the author's
+completeness of the ideal interaction by itself, and the goal does not read it: at a related claim,
+a witness that is the vector of zeros with a true claim, the ideal decision accepts at every two
+positions and natural drawn, where the payload committed answers each entry of the witness, and it
+gives the empty tuple; the payload of a witness is the witness itself. `Speaker` has the author's
 part of the prover: what the check means behind its handle, and that the round completes at a
 related claim, with the witness as the payload that the group commits. The speaking group is the
 prover of the round by the library's theorem on its class (`Round.Prover.of_round`), so the program
