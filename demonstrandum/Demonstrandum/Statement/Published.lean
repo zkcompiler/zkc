@@ -10,9 +10,9 @@ public import Demonstrandum.Statement.Rule.Answer
 
 What is published is an ordinary theorem: `Sound` or `Complete` at literals. It names a verifier by
 the digest of its instance (`Quod.Datum.Instance.digest`), which is what a user of the verifier
-holds, and it says in terms of Lean what the primitive types stand for, the type of a claim, the
-type of a witness, the relation between the two and the bound. No scheme, description or generator
-is in it.
+holds, and it says in terms of Lean the type of a claim, the type of a witness, what the primitive
+types that these name stand for, the relation between the two and the bound. No scheme, description
+or generator is in it.
 
 **What is asked of the instance** (`Instance.RunsAt`), so that the game is about what runs:
 
@@ -45,10 +45,9 @@ code, so the statement asks that some code computes the relation (`Computes`), a
 primitive types that the claim and the witness name are to the model what the statement says that
 they are. It does not matter which code: any two that compute one relation give one game
 (`Computes.sound_eq`, in `Demonstrandum.Statement.Published.Laws`). Of a primitive type that
-neither names, such as the one in which a commitment says its root, a statement says nothing: for
-one relation of the values of the two it holds whatever it gives such a type
-(`Instance.Sound.at_types`). A relation that speaks of such a type by itself speaks of what the
-statement gives it, and not of the model's.
+neither names a statement says nothing: for one relation of the values of the two it holds whatever
+it gives such a type (`Instance.Sound.at_types`). A relation that speaks of such a type by itself
+speaks of what the statement gives it, and not of the model's.
 
 **What makes a statement empty** is refused. Soundness asks for a claim with no witness, and
 completeness for a claim with one. Each asks that the bound is below one for a player that asks
@@ -149,7 +148,9 @@ mutual
 
 /-- Two readings of the primitive types agree on a ground type: each one that it names stands for
 the same type of Lean in both. A handle names the types that it is of, though its values have none
-of them, as a written type does (`Quod.Datum.Ty.mentions`). A sequence with no item names none. -/
+of them, as a written type does (`Quod.Datum.Ty.mentions`). Of the messages of its kind nothing is
+asked, since a value of it is a name, which no relation opens. A sequence with no item names no
+type. -/
 def AgreeOn (types others : Carriers) : GroundTy → Prop
   | .primitive key => types key = others key
   | .sequence length item => ∀ position : Fin length, AgreeOn types others (item position)
@@ -247,8 +248,8 @@ structure _root_.Quod.Datum.Instance.Complete (catalogue : Catalogue) (deployed 
 
 /-! ## The statements at a digest -/
 
-/-- **Soundness, as it is published**: some instance with this digest is sound, where the primitive
-types are those of `types`. -/
+/-- **Soundness, as it is published**: some instance with this digest is sound, where each primitive
+type that the claim or the witness names is the one of `types`. -/
 def Sound (catalogue : Catalogue) (digest : DigestNumber) (types : Carriers)
     (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) : Prop :=
@@ -256,7 +257,8 @@ def Sound (catalogue : Catalogue) (digest : DigestNumber) (types : Carriers)
     deployed.Sound catalogue types claim witness relation bound
 
 /-- **Completeness, as it is published**: some instance with the first digest is complete with some
-prover with the second, where the primitive types are those of `types`. -/
+prover with the second, where each primitive type that the claim or the witness names is the one of
+`types`. -/
 def Complete (catalogue : Catalogue) (digest prover : DigestNumber) (types : Carriers)
     (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) : Prop :=
