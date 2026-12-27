@@ -10,7 +10,7 @@ The author's part of a round (`Demonstrandum.Source.Round.Argument`) has one err
 challenges. An author who follows a condition from challenge to challenge has one for each, and
 says after each of them what holds: this is the round-by-round form of a protocol on paper. It is a
 special case. The conditions inside a block are left out, and the error of a block is the sum of the
-errors of its challenges (`Each.sound_byBlock`), by the union bound.
+errors of its challenges (`Each.Points.sound_byBlock`), by the union bound.
 
 A row of challenges is one entry here, with one error for all its challenges.
 -/

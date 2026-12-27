@@ -29,15 +29,16 @@ code; no bound is proved of it here. What is tested is the form.
   has two blocks.
 - **The author's part, stated with two errors**: the conditions by their places
   (`matrixPoints`), one error for the weights and one for the positions (`matrixErrors`), and what
-  the author owes of them (`MatrixOwes`), which the kernel spells out (`matrix_owes_iff`): a
-  message keeps a condition that held before it, and each row carries one bound, over the whole
-  row.
+  the author owes of them (`Demonstrandum.Source.Round.Points.Sound`), which the kernel spells out
+  (`matrix_owes_iff`): a message keeps a condition that held before it, and each row carries one
+  bound, over the whole row.
 - **It reaches the library** (`matrixRoute`): from what the author owes, the route from the
   ideal game, whose error charges the two blocks at the larger of the two errors. The code of
   the description is its round by the theorem for the class
   (`Demonstrandum.Source.Round.Code.of_cases`), whose two cases are premises: what a committed
-  message owes and what a row of challenges owes. No module proves either of a description that
-  has one.
+  message owes and what a row of challenges owes. The first is proved of the opened entry, in its
+  test (`QuodSchemesTests.OpenedEntry.Round`). No module proves the second of a description with a
+  row.
 -/
 
 namespace DemonstrandumTests.Source.Round.Matrix
