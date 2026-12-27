@@ -33,6 +33,12 @@ namespace Quod.Datum
 def Description.least (description : Description) : Description :=
   { description with vocabulary := description.vocabulary.mentioned description.mentions }
 
+/-- A description with its least vocabulary has no smaller one. -/
+theorem Description.least_least (description : Description) :
+    description.least.least = description.least :=
+  congrArg (fun vocabulary => { description with vocabulary })
+    (Vocabulary.mentioned_mentioned _ _)
+
 /-! ## A linked description -/
 
 mutual

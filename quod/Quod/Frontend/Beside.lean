@@ -133,12 +133,13 @@ theorem of_link {environment : Environment} {position : Position} {code : Def}
 theorem of_checkedDefinition {environment : Environment} {head : Head} {code : Def}
     {calls : List Key} {made : Definition}
     (accepted : checkedDefinition environment head code calls = .ok made) :
-    made.signature = code.signature ∧
-      ∀ whole, made.linked = some whole → ∃ slots, whole = .mk code 0 [] [] slots [] := by
+    made.signature = code.least.signature ∧
+      ∀ whole, made.linked = some whole → ∃ slots, whole = .mk code.least 0 [] [] slots [] := by
   unfold checkedDefinition at accepted
+  dsimp only at accepted
   split at accepted
   · nomatch accepted
-  · cases linking : environment.link head.name.position code calls with
+  · cases linking : environment.link head.name.position code.least calls with
     | error => rw [linking] at accepted; nomatch accepted
     | ok linked =>
       rw [linking] at accepted

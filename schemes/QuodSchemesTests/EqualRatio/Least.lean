@@ -4,15 +4,16 @@ import Demonstrandum.Semantics.Least
 import Quod.Description.Least
 import QuodSchemesTests.EqualRatio.Programs
 import QuodSchemesTests.Support.Headers
+import QuodTests.Support.DescriptionEquality
 
 /-!
 # The headers of the equal ratio
 
-What the scheme writes may declare more than it mentions, and passes its check with its least
-vocabulary. The programs of the roles declare what they mention and nothing else. The wrapper of a
-proof that is the transcript has the header of the program that it wraps. The verifier is its own
-least form, and the prover is not: its wrapper declares functions that the program within alone
-mentions. With its least vocabulary each means the same.
+Each definition, relation and protocol that the text gives declares what it mentions and nothing
+else, and so do the programs of the roles. The wrapper of a proof that is the transcript has the
+header of the program that it wraps. The verifier is its own least form, and the prover is not: its
+wrapper declares functions that the program within alone mentions. With its least vocabulary each
+means the same.
 -/
 
 namespace QuodSchemesTests.EqualRatio.Least
@@ -20,9 +21,9 @@ namespace QuodSchemesTests.EqualRatio.Least
 open Quod.Datum Demonstrandum QuodSchemesTests.EqualRatio.Programs
 open QuodSchemes.EqualRatio
 
-/-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example : [check.code, check_proof.code, SameRatio.code].all (passed ·.least.check) ∧
-    [Proving.description].all (passed ·.least.check) := by decide +kernel
+/-- Every definition and every protocol of the scheme is its own least form. -/
+example : ([check.code, check_proof.code, SameRatio.code].all fun code => code.least == code) ∧
+    Proving.description.least == Proving.description := by decide +kernel
 
 /-- The programs of the roles are their own least forms, and so is the verifier. -/
 example : narrow (QuodSchemes.EqualRatio.scheme 0) vocabulary = true ∧
