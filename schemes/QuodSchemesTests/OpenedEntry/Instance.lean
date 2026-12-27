@@ -290,6 +290,43 @@ over the programs of the tree. -/
     Quod.Datum.DescriptionSignature
   with QuodLibrary.provers in complete
 
+/-! So say the places at which a program can stand under the two. Completeness has two more than
+soundness: what a prover runs of a commitment, to commit and to present. The places that no
+published theorem has are of a program that is read off a description, since the verifier in hand is
+one. -/
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.Instance.verifier,
+ Quod.Datum.Projection.code,
+ Quod.Datum.ResolvedDescription.packages,
+ Quod.Datum.ResolvedDescription.slots]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code sound
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.CommittingCode.commit,
+ Quod.Datum.CommittingCode.present,
+ Quod.Datum.Instance.verifier,
+ Quod.Datum.Projection.code,
+ Quod.Datum.ResolvedDescription.packages,
+ Quod.Datum.ResolvedDescription.slots]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code complete
+
 /-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/
 theorem verdict_iff (bytes proof : List UInt8) :
     (placed.verdict catalogue bytes proof).isSome ↔ placed.IsClaim catalogue .bool bytes :=
