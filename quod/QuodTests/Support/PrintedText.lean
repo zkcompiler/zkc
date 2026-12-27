@@ -36,12 +36,13 @@ def named (made : Module) :
     (Key × Vocabulary) × List (Key × Option Def × Option Resolved) ×
       List (Key × Description × Option ResolvedDescription) ×
       List (Key × Option Def × Option Resolved) ×
-      List (Key × List ResolvedDescription × Resolved × DeploymentChoices ×
+      List (Key × List ResolvedDescription × Resolved × DeploymentChoices × List Number ×
         List (Goal Resolved)) :=
   ((made.name, made.vocabulary), made.definitions.map defined,
     made.protocols.map fun one => (one.name, one.code, one.linked),
     made.relations.map fun one => defined one.definition,
-    made.schemes.map fun one => (one.name, one.stages, one.relation, one.deployment, one.goals))
+    made.schemes.map fun one =>
+      (one.name, one.stages, one.relation, one.deployment, one.numbers, one.goals))
 
 end
 
@@ -70,8 +71,11 @@ def sides (constant space : Lean.Name) (read : Read) : CommandElabM (Term × Ter
       $(← whole one.linked.isSome (at_ one.name "linked"))))
   let relations ← made.relations.toArray.mapM (coded ·.definition)
   let schemes ← made.schemes.toArray.mapM fun one => do
+    -- The module says no numbers where a scheme has none (`SchemeDefinition.data`).
+    let numbers ← if one.data.any (·.name = leanName one.name "numbers") then
+      `($(at_ one.name "numbers")) else `([])
     `(($(← key one.name), $(at_ one.name "stages"), $(at_ one.name "relation"),
-      $(at_ one.name "choices"), $(at_ one.name "goals")))
+      $(at_ one.name "choices"), $numbers, $(at_ one.name "goals")))
   return (← `(QuodTests.Frontend.valueOf QuodTests.Printer.named $(mkCIdent constant)),
     ← `(some (($(← key made.name), $(at_ made.name "vocabulary")), [$definitions,*],
       [$protocols,*], [$relations,*], [$schemes,*])))

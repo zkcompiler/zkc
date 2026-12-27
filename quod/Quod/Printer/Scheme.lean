@@ -9,7 +9,7 @@ public import Quod.Printer.Datum
 # The data of protocols and of schemes as terms of Lean
 
 The terms that say a description, alone and with everything that it calls, a goal with its
-algorithms, and what is chosen of a deployment.
+algorithms, the numbers that goals read, and what is chosen of a deployment.
 -/
 
 namespace Quod.Printer
@@ -128,6 +128,11 @@ instance : Prints ResolvedDescription where
   written := descriptionWritten
 
 /-! ## Goals -/
+
+instance : Prints Number where
+  written
+    | .values type => dot "values" [written type]
+    | .setting use position => dot "setting" [written use, written position]
 
 /-- The bound of a goal. -/
 def errorWritten : Error → Written

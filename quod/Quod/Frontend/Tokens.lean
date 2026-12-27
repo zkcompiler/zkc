@@ -264,11 +264,16 @@ def GoalItem.tokens (item : GoalItem) (rest : List Tok) : List Tok :=
   .name key% "goal" :: item.property.tokens
     (.symbol key% "<=" :: item.bound.tokens (.newline :: rest))
 
+/-- A part of a bound under its name, and the end of the line. -/
+def PartItem.tokens (item : PartItem) (rest : List Tok) : List Tok :=
+  item.name.tokens (.symbol key% "=" :: item.bound.tokens (.newline :: rest))
+
 /-- What stands in the suite of a scheme. -/
 def SchemeItem.suiteTokens (item : SchemeItem) (rest : List Tok) : List Tok :=
   .name key% "relation" :: .symbol key% "=" :: item.relation.tokens (.newline ::
     .name key% "deployment" :: .symbol key% "=" ::
-      item.deployment.tokens (linesTokens GoalItem.tokens item.goals rest))
+      item.deployment.tokens (linesTokens PartItem.tokens item.parts
+        (linesTokens GoalItem.tokens item.goals rest)))
 
 /-- A declaration. -/
 def Item.tokens : Item → List Tok → List Tok

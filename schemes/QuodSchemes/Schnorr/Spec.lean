@@ -16,8 +16,7 @@ of a message, deployed directly, where the signature is the transcript, with the
 goal of unforgeability. Its keys, its verifier and its prover are generated.
 
 The goal is stated here and not in the text. A text does not say that one protocol is the setup of
-another, no goal of a text takes a reduction, and the number of elements of the field, which is the
-order of the group, has no name there.
+another, and no goal of a text takes a reduction.
 
 The goal is existential unforgeability under chosen messages, with one reduction to the discrete
 logarithm in the group by forking the adversary at the query of the challenge that its forgery

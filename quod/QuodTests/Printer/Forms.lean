@@ -23,7 +23,7 @@ deriving instance Repr for Step, Protocol
 deriving instance Repr for DescriptionSignature
 deriving instance Repr for Description
 deriving instance Repr for ResolvedDescription
-deriving instance Repr for Error, Count
+deriving instance Repr for Number, Error, Count
 deriving instance Repr for Constructed
 deriving instance Repr for Reduction
 deriving instance Repr for Goal
@@ -99,6 +99,11 @@ def goals : List (Goal Resolved) := [
 
 #guard words (printed% goals) == words goals
 
+def numbers : List Number := [
+  .values (.sequence (.primitive leaf) (.parameter 0)), .setting node 3]
+
+#guard words (printed% numbers) == words numbers
+
 def use : UnitUse := ⟨leaf, ⟨node, 3⟩, [1, 2], [.named leaf, .named node]⟩
 
 def other : UnitUse := ⟨node, ⟨leaf, 4⟩, [], []⟩
@@ -121,8 +126,10 @@ def choices : List DeploymentChoices := [
 
 /-- The constructors of these types that no value above holds. -/
 def unheldHere : List String :=
-  let held := wordsOf protocol ++ wordsOf goals ++ wordsOf choices ++ programs.flatMap (wordsOf ·.2)
-  let forms := forms_of% ResolvedDescription ++ forms_of% Goal ++ forms_of% DeploymentChoices
+  let held := wordsOf protocol ++ wordsOf goals ++ wordsOf numbers ++ wordsOf choices ++
+    programs.flatMap (wordsOf ·.2)
+  let forms := forms_of% ResolvedDescription ++ forms_of% Goal ++ forms_of% Number ++
+    forms_of% DeploymentChoices
   (forms.map fun form => (form.splitOn " ").head!).filter fun form =>
     form.contains '.' && !held.contains form
 

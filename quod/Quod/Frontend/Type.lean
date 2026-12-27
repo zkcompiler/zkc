@@ -117,6 +117,9 @@ structure SchemeDefinition where
   stages : List ResolvedDescription
   relation : Resolved
   deployment : DeploymentChoices
+  /-- The numbers that the bounds of its goals read after the static naturals, in the order in which
+  they read them, each once. -/
+  numbers : List Number
   goals : List (Goal Resolved)
 
 /-- What an operator between two values stands for: a function on two types. -/
