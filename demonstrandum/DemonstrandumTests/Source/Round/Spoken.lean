@@ -3,6 +3,7 @@ module
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Source.Round.Spoken
 import DemonstrandumTests.Support.KernelRfl
+import DemonstrandumTests.Support.Taken
 import DemonstrandumTests.Support.Trits
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Ring
@@ -255,37 +256,8 @@ theorem right_completes (sizes : List Nat) (g x : Z) :
 def coin : CoinTypeOf vocabulary := ⟨.primitive key% "number", by decide +kernel⟩
 
 /-- A choice of a value of each type that gives one number at the type of the numbers. -/
-noncomputable def always (value : Z) (type : CoinTypeOf vocabulary) : CoinOf I type :=
-  if same : type = coin then same ▸ (show CoinOf I coin from value)
-  else Classical.choice (SampleableType.nonempty (CoinOf I type))
-
-/-- Whether a speaker at a chosen challenge, no operation of its own answered, says and awaits what
-a hearing hears, up to a transcript that a test takes. -/
-noncomputable def takes {Transcript α : Type}
-    (hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) Transcript)
-    (test : Transcript → Bool) (challenge : Z) (speaker : LineSpeaking I α) : Bool :=
-  match Speaking.said (⟨fun _ => none⟩ : QueryImpl (signature I) Option)
-      (fun _ type => some (always challenge type)) speaker [] with
-  | some (_, path) =>
-    match hearing.advance path with
-    | some (.done transcript) => test transcript
-    | _ => false
-  | none => false
-
-/-- **What passes with no error is taken at every challenge**, by every test that takes what the
-bound says of a transcript. So one challenge at which it is not taken refutes the bound. -/
-theorem takes_of_passes {Transcript α : Type}
-    {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) Transcript}
-    {speaker : LineSpeaking I α} {good : Transcript → α → Prop}
-    (passes : FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly hearing speaker good 0)
-    {test : Transcript → Bool}
-    (takesGood : ∀ transcript mine, good transcript mine → test transcript = true)
-    (challenge : Z) : takes hearing test challenge speaker = true := by
-  obtain ⟨mine, path, transcript, ended, reached, holds⟩ :=
-    FailsAtMost.chosen passes fun _ => always challenge
-  unfold takes
-  rw [ended]
-  simp only [reached, takesGood _ _ holds]
+noncomputable def always (value : Z) : (type : CoinTypeOf vocabulary) → CoinOf I type :=
+  choosing (coin := coin) value
 
 /-- Whether the run of the prover of either round is taken by the hearing and the decision of its
 round, at the claim that two is the factor of one and two, the nonce two and the challenge one. -/
@@ -294,7 +266,7 @@ noncomputable def ran (added : Nat) : Bool :=
       (benchOf I (answered added) []) (Round.scaleOf (answered added) [])
       (Round.publicView (answered added)).body.steps [] [.tuple [value 1, value 2]])
     (fun values => (Round.gives (.names (Round.nothingKnown I)) (answered added) []
-      ((1, 2, ()) : Z × Z × Unit) values).isSome) 1
+      ((1, 2, ()) : Z × Z × Unit) values).isSome) (always 1)
     (simulateQ (classify I) (resolved I (fun _ => always 2)
       ((answered added).run I (Round.speakers (answered added)) [0, 1]
         [.tuple [value 1, value 2], value 2])))
@@ -306,10 +278,10 @@ theorem ran_wrong : ran 1 = false := by kernel_rfl
 /-- **The prover of the wrong round does not pass it**, whatever is asked of what it returns. -/
 theorem wrong_fails (holds : El I.carrier (Round.outputType wrong.description []) →
       ElAll I.carrier (Round.resultTypes wrong.description []) → Prop) :
-    ¬ Round.Passes I wrong [] [0, 1] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
+    ¬ Round.Passes (.values I) wrong [] [0, 1] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
       ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) holds := fun passes =>
-  Bool.false_ne_true (ran_wrong.symm.trans (takes_of_passes passes
-    (fun _ _ ⟨_, _, _, gave, _⟩ => congrArg Option.isSome gave) 1))
+  Bool.false_ne_true (ran_wrong.symm.trans (takes_of_passes passes.values
+    (fun _ _ ⟨_, _, _, gave, _⟩ => congrArg Option.isSome gave) (always 1)))
 
 /-- **The author's part of the wrong round cannot be given**, whatever is asked of what the prover
 returns: by the library it would pass. -/
@@ -317,8 +289,8 @@ theorem wrong_incomplete (holds : El I.carrier (Round.outputType wrong.descripti
       ElAll I.carrier (Round.resultTypes wrong.description []) → Prop) :
     ¬ Round.Completes I wrong [] ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) holds :=
   fun completes => wrong_fails holds ((Round.Prover.of_spoken wrong rfl
-    (answered_isPlain 1 (by decide)) (answered_isSpoken 1 (by decide))).passes completes [0, 1]
-      rfl _ _)
+    (answered_isPlain 1 (by decide)) (answered_isSpoken 1 (by decide))).passes completes (.values I)
+      (Round.Writing.values_writes (answered_isPlain 1 (by decide))) [0, 1] rfl _ _)
 
 /-! ## Another speaker, over the line -/
 
@@ -357,7 +329,7 @@ noncomputable def ranLine (speaker : Resolved) : Bool :=
   takes ((valueInteraction I hearing decision [] (Round.claimType right.description [])).hearing
       ((1, 2, ()) : Z × Z × Unit))
     (fun transcript => (Round.valueOf I (Round.nothingKnown I)
-      (meaning I decision [] [.tuple [value 1, value 2], transcript])).isSome) 1
+      (meaning I decision [] [.tuple [value 1, value 2], transcript])).isSome) (always 1)
     (simulateQ (classify I) (resolved I (fun _ => always 2)
       (meaning I speaker [0, 1] [.tuple [value 1, value 2], value 2])))
 
@@ -370,7 +342,8 @@ the speaker is the program which projection gives of the round. -/
 theorem other_fails :
     ¬ PassesLine wrongSpeaker (fixedly ⟨fun _ => none⟩) (fun _ => always 2) 1 2 2 := fun passes =>
   Bool.false_ne_true (ranLine_wrong.symm.trans (takes_of_passes passes
-    (fun _ _ ⟨_, returned⟩ => congrArg Option.isSome (Round.valueOf_of_pure returned)) 1))
+    (fun _ _ ⟨_, returned⟩ => congrArg Option.isSome (Round.valueOf_of_pure returned))
+      (always 1)))
 
 /-! ## What the theorem needs beside the author's part -/
 
@@ -378,16 +351,18 @@ theorem other_fails :
 the right round is given still (`right_completes`), and its run is a fault. -/
 theorem size_needed : ¬ Round.Prover I right [0] := fun prover =>
   Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes
-    (prover.passes (right_completes [0] 1 2) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
-      fun _ => always 2) (test := fun _ => true) (fun _ _ _ => rfl) 1))
+    (prover.passes (right_completes [0] 1 2) (.values I)
+      (Round.Writing.values_writes (answered_isPlain 0 (by decide))) [0, 1] rfl
+      (fixedly ⟨fun _ => none⟩) fun _ => always 2).values (test := fun _ => true)
+        (fun _ _ _ => rfl) (always 1)))
 
 /-- **The number of addresses is needed**: with one address for the two roles the run of the right
 round is a fault. -/
 theorem addresses_needed :
-    ¬ Round.Passes I right [] [0] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
+    ¬ Round.Passes (.values I) right [] [0] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
       ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) fun _ _ => True := fun passes =>
-  Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes passes
-    (test := fun _ => true) (fun _ _ _ => rfl) 1))
+  Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes passes.values
+    (test := fun _ => true) (fun _ _ _ => rfl) (always 1)))
 
 /-- **In a loop the prover has to ask no sample**: with no tape nothing answers the nonce of the
 right round, and its run does not pass, though nothing is asked of what it returns. -/
@@ -397,7 +372,7 @@ theorem unsampled_needed (answers : QueryImpl (Asks I) Id) :
       (simulateQ (classify I) (right.description.run I (Round.speakers right.description) [0, 1]
         [.tuple [value 1, value 2], value 2])) (fun _ _ => True) 0 := fun passes =>
   Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes passes
-    (test := fun _ => true) (fun _ _ _ => rfl) 1))
+    (test := fun _ => true) (fun _ _ _ => rfl) (always 1)))
 
 /-- The right round with its nonce from the operation that is no sample. -/
 def advised : Exported vocabulary :=
@@ -419,7 +394,8 @@ theorem advised_completes (g x : Z) :
 /-- **The class is needed**: where nothing answers the operation, the run does not pass. -/
 theorem class_needed : ¬ Round.Prover I advised [] := fun prover =>
   Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes
-    (prover.passes (advised_completes 1 2) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
-      fun _ => always 2) (test := fun _ => true) (fun _ _ _ => rfl) 1))
+    (prover.passes (advised_completes 1 2) (.values I)
+      (Round.Writing.values_writes advised_outside.1) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
+      fun _ => always 2).values (test := fun _ => true) (fun _ _ _ => rfl) (always 1)))
 
 end DemonstrandumTests.Source.Round.Spoken

@@ -22,8 +22,8 @@ in hand (`QuodSchemes.OpenedEntry.programs`). The premises are had at the scheme
 - **The speaking group.** At a related claim and witness its program at names ends the hearing at a
   transcript that the ideal decision accepts
   (`QuodSchemes.OpenedEntry.Speaker.speaker_ends`). The relation is used here and nowhere
-  else. The program performs the kind's send and the coin and nothing else (`speaks`), so it is
-  itself at every tape of samples (`speaker_resolved`), and it gives three values (`triple`).
+  else. The program performs the kind's send and the coin and nothing else (`speaks`), and it is
+  checked code of a type of three values (`triple`).
 - **The slots.** The hearing draws one block of two positions below four and a natural below the
   size, and a slot of 32 bytes gives each of them (`permits`).
 - **The sender in hand** is checked code, and it performs the hash of the line and the hashes of the
@@ -68,20 +68,22 @@ theorem speaks (stated known : Val L.carrier) :
   (ResolvedDescription.roleProgram_only L stagePrograms.spoke [0, 1] [stated, known]).mono
     (by rw [speaker_signature]; decide +kernel)
 
-/-- The speaking group's program asks no sample, so at every tape it is itself. -/
-theorem speaker_resolved (stated known : Val L.carrier) (tape : Tape L) :
-    resolved L tape (meaning L speaker [0, 1] [stated, known]) =
-      meaning L speaker [0, 1] [stated, known] :=
-  resolved_of_only (by decide +kernel) (speaks stated known) tape
-
-/-- The speaking group's program gives a tuple of three values. -/
+/-- **The speaking group's program gives a tuple of three values**: it is checked code of such a
+type. -/
 theorem triple (stated : El L.carrier .bool) (known : El L.carrier witnessType) :
     Safe L (fun _ => True) (fun value => ∃ items, value = Val.tuple items ∧ items.length = 3)
       (meaning L speaker [0, 1]
         [encode L.carrier .bool stated, encode L.carrier witnessType known]) := by
-  refine speaker_meaning (I := L) stated known ▸ ?_
-  exact ⟨trivial, fun _ => ⟨trivial, fun _ => ⟨trivial, fun _ => ⟨trivial, fun _ =>
-    ⟨_, rfl, rfl⟩⟩⟩⟩⟩
+  have typed : ReadsAll L (groundAll [0, 1] [] [] speaker.signature.parameters)
+      [encode L.carrier .bool stated, encode L.carrier witnessType known] := by
+    rw [speaker_signature]
+    exact (congrArg Option.isSome (decodeAll_encodeAll L.carrier [.bool, witnessType]
+      (stated, known, ()))).trans rfl
+  refine safe_mono L (meaning_safe L false speaker (by decide +kernel) [0, 1] _
+    (by rw [speaker_signature]; rfl) typed) (fun _ _ => trivial) fun value reads => ?_
+  rw [speaker_signature] at reads
+  obtain ⟨items, rfl, all⟩ := (reads_tuple L).mp reads
+  exact ⟨items, rfl, ReadsAll.length_eq L all⟩
 
 /-! ## The coins and the commitment -/
 
@@ -139,8 +141,9 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
     decides
     commits
     checked covered proved provided
-    given (fun answers choose tape => ⟨.tuple [], (speaker_resolved _ _ tape).symm ▸
-      speaker_ends 0 (table.fixedAt answers) (fun path type => choose (Path.mapHeard
+    given (fun answers choose tape => ⟨.tuple [], @speaker_ends _ coins 0
+      (fixedAll table.model.interpretation (table.fixedAt answers)) tape
+      (fun path type => choose (Path.mapHeard
         (Heard.mapHandle (Tree.prover.root (side answers))) path) type)
           given.2.1 given.2.2.1 related⟩)
     (permits given.2.1) lineCache hashCache

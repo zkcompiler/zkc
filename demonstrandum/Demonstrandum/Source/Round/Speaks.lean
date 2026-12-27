@@ -8,8 +8,9 @@ public import Demonstrandum.Theory.Speaking.Bound
 
 The chance that a speaker does not pass the hearing of a round (`Demonstrandum.FailsAtMost`) is
 bounded step by step, along the steps of the round as its description gives them
-(`Round.hears`): a value said where the round hears one (`Round.speaks_hear`), a coin awaited where
-the round gives a challenge (`Round.speaks_given`), nothing where everyone computes
+(`Round.hears`): a value said where the round hears one (`Round.speaks_hear`), a message committed
+where the round hears a handle (`Round.speaks_hearHandle`), a coin awaited where the round gives a
+challenge (`Round.speaks_given`), nothing where everyone computes
 (`Round.speaks_shared`) or a check is told (`Round.speaks_check`), and a result returned at the end
 (`Round.speaks_done`). They are the rules of the leaves (`FailsAtMost.say`, `FailsAtMost.coin`,
 `FailsAtMost.pure`) at the hearing that the description determines, so an author applies them to
@@ -51,6 +52,28 @@ theorem speaks_hear {source : (type : CoinTypeOf v) → OptionT ProbComp (CoinOf
   refine FailsAtMost.say ?_
   rw [read]
   exact (bound.map fun values => (value, values)).mono
+    (fun _ _ _ _ ⟨_, same, holds⟩ => same ▸ holds) le_rfl
+
+/-- **A message committed where the round hears a handle**: the speaker says a message behind which
+something stands at the label, and then passes the rest of the round with the handle held, after the
+messages committed before it and this one. -/
+theorem speaks_hearHandle {source : (type : CoinTypeOf v) → OptionT ProbComp (CoinOf I type)}
+    {kind : Key} {statics : StaticArgs} {message : Message} {stood : At (scale.label kind statics)}
+    {after : Unit → Speaking own Message (CoinOf I) α}
+    {good : Values I At (wireOf scale (.hearHandle kind statics :: rest)) → α → Prop}
+    (read : reading.committed before (scale.label kind statics) message = some stood)
+    (bound : FailsAtMost answer source
+      (hears reading name bench scale rest (before ++ [⟨scale.label kind statics, stood⟩])
+        (handleAt (scale.label kind statics) (name before _ stood) :: held)) (after ())
+      (fun values mine => good (stood, values) mine) error) :
+    FailsAtMost answer source
+      (hears reading name bench scale (.hearHandle kind statics :: rest) before held)
+      (liftM ((wireSpec Message (CoinOf I) + own).query (.inl (.say message))) >>= after) good
+      error := by
+  rw [hears_hearHandle]
+  refine FailsAtMost.say ?_
+  rw [read]
+  exact (bound.map fun values => (stood, values)).mono
     (fun _ _ _ _ ⟨_, same, holds⟩ => same ▸ holds) le_rfl
 
 /-- **A coin awaited where the round gives a challenge**, at the uniform source: the speaker

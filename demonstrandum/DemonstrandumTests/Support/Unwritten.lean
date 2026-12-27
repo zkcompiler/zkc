@@ -3,10 +3,11 @@ module
 public import Demonstrandum.Semantics.Spec.Signature
 
 /-!
-The formats of an interpretation of the tests, where no test reads a format: a value is no
+The formats of an interpretation of the tests, for tests that read no format: a value is no
 bytes, and a read and a coin give nothing. It is no format of a deployment, since two values
 are written alike: a statement about a transcript line at such an interpretation says
-nothing.
+nothing. One test reads them, as formats that read back no value
+(`DemonstrandumTests.Source.Round.Handles.unread_fails`).
 -/
 
 open Demonstrandum
