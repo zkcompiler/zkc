@@ -39,7 +39,9 @@ theorem heardTally_refusesNothing : RefusesNothing heardTally :=
 /-! ## A stage at its sizes -/
 
 /-- **A stage as projection reads it**: checked, with this hearer, at as many sizes as it has
-naturals. Each is a fact of data that does not read the sizes. -/
+naturals. Each is a fact of data that does not read the sizes. Of the statements below only
+`StageHears.tally_isSome` reads the last, for a bound starts from a tally that is some, and at
+another number of sizes a tally is none. -/
 structure StageHears (v : Vocabulary) (stage : ResolvedDescription) (hearer : Resolved)
     (sizes : List Nat) : Prop where
   checked : stage.checked v = true

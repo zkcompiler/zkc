@@ -26,9 +26,9 @@ class of rounds draws the line.
   another challenge.
 - **The class refuses more than it must** (`copyingRow`, `copyingSaid`): the verifier carries a copy
   of an earlier row, or of a sequence that the prover said, and a later row reads the copy. The
-  class refuses both for that reading, as it refuses the copy of the claim. But such a value is a
-  sequence of its type in every run, and **the code of each is its round** (`copyingRow_code`,
-  `copyingSaid_code`).
+  class refuses both for that reading, as it refuses the copy of the claim. But **the code of each
+  is its round** (`copyingRow_code`, `copyingSaid_code`): whatever is drawn or said, what these two
+  copy is a sequence of as many items as the later row has rounds, here one.
 
 What a caller asks of a round is here of the first description, whose round starts with a row: how
 the round starts (`Demonstrandum.Source.Round.opens_of_round`), and the four things together

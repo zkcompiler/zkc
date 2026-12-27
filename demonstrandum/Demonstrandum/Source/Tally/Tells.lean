@@ -769,7 +769,8 @@ theorem publicHearing_tells
   rw [publicHearing_eq, ← hearingOfBy_map, map_eq_bind_pure_comp]
   exact ResolvedDescription.tells tells root checked sizes _ _ s later folded good _ fun _ => ends _
 
-/-- The same of the hearer that the compiler gives. -/
+/-- The same of the hearer that the compiler gives. No premise speaks of the number of sizes, for
+`folded` settles it: a tally is none at another number than the description has naturals. -/
 theorem hearer_tells {P : S → Hearing Message (CoinTypeOf v) (CoinOf I) (Val I.carrier) → Prop}
     (tells : Tells t read P) {root : ResolvedDescription} (checked : root.checked v = true)
     {hearer : Resolved} (found : root.hearer? v = some hearer) {sizes : List Nat}

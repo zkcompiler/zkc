@@ -43,7 +43,9 @@ variable {v : Vocabulary} {I : Interpretation v}
 messages, the hearer that the compiler gives is in step with the round that is read off the
 description at names, and its transcript is the entries of the round. With `roleDecision_code` it
 is what a scheme proves of its two generated programs, at an opening as over the line, for every
-export whose code is its round (`Round.Code`). -/
+export whose code is its round (`Round.Code`). At another number of sizes than the description has
+naturals this says little: the hearer rejects every claim there, and so does a round that is the
+code. -/
 theorem Round.Code.hearer_inStep {exported : Exported v} {sizes : List Nat}
     (code : Round.Code I exported sizes) {hearer : Resolved}
     (found : exported.description.hearer? v = some hearer) {Message : Type}
@@ -109,7 +111,9 @@ noncomputable def Exported.programsSound {answers : QueryImpl (Asks I) Id} {expo
       ⟨witness, first, owed stated known related⟩ }
 
 /-- **The same from the author's part of one round**, where nothing is owed of the output claim
-and the code of the description is its round: the errors are the author's. -/
+and the code of the description is its round: the errors are the author's. The number of sizes is
+asked because the way goes through the export of the author's part (`Round.Argument.interaction`),
+which is at the sizes of the description. -/
 @[expose]
 noncomputable def Round.Argument.programsSound (answers : QueryImpl (Asks I) Id)
     {exported : Exported v} {sizes : List Nat} {hearer decision : Resolved}
