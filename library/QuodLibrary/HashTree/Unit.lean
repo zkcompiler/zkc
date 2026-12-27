@@ -11,7 +11,7 @@ unit supplies the type of a digest that is said with its two functions (`QuodLib
 the hashes of the leaves and of the nodes as one random function, installed under the key of the
 use, the queries of both counted together under that key (`Quod.Datum.Key.counted`). To each kind of
 vectors whose length has a layout it is the commitment that the tree is
-(`QuodLibrary.HashTree.commitmentUnit`), whose check asks these two hashes and nothing else
+(`QuodLibrary.HashTree.code?`), whose check asks these two hashes and nothing else
 (`asks_of_commits`).
 -/
 
@@ -32,7 +32,7 @@ def placed (width : Nat) (key : Key) : PlacedUnit where
         v.operationInScope? (nodeHash key width).key = some (nodeHash key width) then
       some [oracle I found.1 found.2 key (key.counted hashClass)]
     else none
-  commits format := commitmentUnit.code? key format [width]
+  commits format := code? key format [width]
 
 /-- **The meaning of the unit** at a use: none for digests of no bytes, which are all the same. -/
 def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
@@ -59,7 +59,7 @@ theorem asks_of_commits {width format : Nat} {key : Key} {types : List TypeDecl}
   have declared : (placed width key).operations = [(leafHash key width).key,
     (nodeHash key width).key] := rfl
   rw [declared]
-  simp only [placed, commitmentUnit] at gives
+  simp only [placed, code?] at gives
   cases shaped : shape? kind with
   | none => simp [shaped] at gives
   | some layout =>

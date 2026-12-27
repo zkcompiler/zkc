@@ -10,7 +10,7 @@ The meaning of the flat hash's unit at a use of its record (`QuodLibrary.Flat.re
 unit supplies the type of a digest that is said with its two functions (`QuodLibrary.Digest`), and
 the hash of a whole payload as one random function, installed under the key of the use, its queries
 counted under that key (`Quod.Datum.Key.counted`). To each kind with no type parameter it is the
-commitment that the flat hash is (`QuodLibrary.Flat.commitmentUnit`), whose check asks this hash and
+commitment that the flat hash is (`QuodLibrary.Flat.code?`), whose check asks this hash and
 nothing else (`asks_of_commits`).
 -/
 
@@ -30,7 +30,7 @@ def placed (width : Nat) (key : Key) : PlacedUnit where
     if found : v.operationInScope? (payloadHash key width).key = some (payloadHash key width) then
       some [oracle I found key (key.counted hashClass)]
     else none
-  commits format := commitmentUnit.code? key format [width]
+  commits format := code? key format [width]
 
 /-- **The meaning of the unit** at a use: none for digests of no bytes, which are all the same. -/
 def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
@@ -56,11 +56,11 @@ theorem asks_of_commits {width format : Nat} {key : Key} {types : List TypeDecl}
     ∀ asked ∈ code.check.signature.interface.keys, asked ∈ (placed width key).operations := by
   have declared : (placed width key).operations = [(payloadHash key width).key] := rfl
   rw [declared]
-  simp only [placed, commitmentUnit] at gives
+  simp only [placed, code?] at gives
   split at gives <;> cases gives
   intro asked among
-  simpa [Flat.code, Resolved.closed, Resolved.signature, Signature.atInstance, Interface.at]
-    using among
+  simpa [Flat.code, Resolved.closed, Resolved.signature, Signature.atInstance, Interface.at,
+    Flat.asks] using among
 
 section Hash
 

@@ -11,8 +11,9 @@ public import Demonstrandum.Semantics.Types.Instantiate
 A commitment owes the wrappers a test of an occurrence and the two programs of the prover, on
 typed values, with the equations that say that its code is them (`CheckShare`, `CommitShare`).
 The code gives all of it. The test of an occurrence is the check of the use of its kind, at the
-use's setup and at the occurrence written, read as a Boolean (`testOf`); the two programs are the
-use's commit and present, read at the types of the grounds (`programsOf`). Checked code gives
+use's setup and at the occurrence written, read as a Boolean (`testOf`). What a prover runs of each
+use is a function of the use here, and the two programs are the commit and the present that it runs
+of the use, read at the types of the grounds and of what is kept (`programsOf`). Checked code gives
 values that read at its result, and a value that reads is its typed form written, so each
 equation holds for every checked code that serves its kind, where the vocabulary declares the
 kinds and their keys are apart (`checkShare_of_code`, `commitShare_of_code`): a commitment need
@@ -55,22 +56,24 @@ def testOf {uses : List Use} (setups : SetupsOf I uses)
       fun value => orEnd (inScope (decode I.carrier .bool value))
   | none => exit .fault
 
-/-- The two programs that the code gives: the commit and the present of the use of the label's
-kind, at the setup and the values written, read at the types of the grounds. -/
-def programsOf {uses : List Use} (setups : SetupsOf I uses) : Programs I (groundsOf uses) where
+/-- The two programs that the code gives a prover: the commit and the present that it runs of the
+use of the label's kind, at the setup and the values written, read at the types of the grounds and
+of what is kept. -/
+def programsOf {uses : List Use} (setups : SetupsOf I uses) (runs : Use → CommittingCode) :
+    Programs I (groundsOf uses) (keptOf uses runs) where
   commit label payload :=
     match entryAt? I setups label with
     | some entry =>
-      meaning I entry.1.code.commit label.naturals
+      meaning I (runs entry.1).commit label.naturals
           [entry.2, encode I.carrier (label.payload v) payload.val] >>= fun value =>
         orEnd (inScope ((decode I.carrier
-          (.tuple [(groundsOf uses).com label, (groundsOf uses).kept label]) value).map
+          (.tuple [(groundsOf uses).com label, keptOf uses runs label]) value).map
             fun made => (made.1, made.2.1)))
     | none => exit .fault
   present label payload kept index :=
     match entryAt? I setups label with
     | some entry =>
-      meaning I entry.1.code.present label.naturals
+      meaning I (runs entry.1).present label.naturals
           [entry.2, encode I.carrier (label.payload v) payload.val, encode I.carrier _ kept,
             encode I.carrier _ index.val] >>= fun value =>
         orEnd (inScope (decode I.carrier ((groundsOf uses).evidence label) value))
@@ -117,15 +120,16 @@ theorem entryAt?_eq {uses : List Use} (setups : SetupsOf I uses)
     simp only [decide_eq_true_eq] at holds
     exact congrArg some (entry_unique setups apart inside member (holds.trans kind))
 
-/-- The types at a label that the use of its kind serves: those of the grounds are the code's,
-and those of the label are the kind's, each at the label's naturals. -/
+/-- The types at a label that the use of its kind serves: those of the grounds are the code's, that
+of what a prover keeps is the one that it runs the use with, and those of the label are the kind's,
+each at the label's naturals. -/
 theorem types_served {uses : List Use} (apart : (uses.map (·.kind.key)).Nodup) {use : Use}
     (member : use ∈ uses) (declared : v.kind? use.kind.key = some use.kind)
     {label : OracleLabel} (kind : label.kind = use.kind.key)
     (served : (groundsOf uses).serves label = true) :
     (groundsOf uses).com label = use.code.com.eval label.naturals [] [] ∧
     (groundsOf uses).evidence label = use.code.evidence.eval label.naturals [] [] ∧
-    (groundsOf uses).kept label = use.code.kept.eval label.naturals [] [] ∧
+    (∀ runs, keptOf uses runs label = (runs use).kept.eval label.naturals [] []) ∧
     label.payload v = use.kind.payload.eval label.naturals [] [] ∧
     label.index v = use.kind.index.eval label.naturals [] [] ∧
     label.answer v = use.kind.answer.eval label.naturals [] [] ∧
@@ -143,7 +147,8 @@ theorem types_served {uses : List Use} (apart : (uses.map (·.kind.key)).Nodup) 
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, holds.2⟩
   · simp only [groundsOf, at_]
   · simp only [groundsOf, at_]
-  · simp only [groundsOf, at_]
+  · intro runs
+    simp only [keptOf, at_]
   · simp only [OracleLabel.payload, declared]; rfl
   · simp only [OracleLabel.index, declared]; rfl
   · simp only [OracleLabel.answer, declared]; rfl
@@ -174,37 +179,44 @@ theorem setup_unit {uses : List Use} (setups : SetupsOf I uses) {use : Use} {set
       change ¬ (decodeAll I.carrier [] (first :: rest)).isSome = true
       simp [decodeAll])
 
-/-- What serving a kind gives of the three programs and the types. -/
-theorem signatures_of_serves {vocabulary : Vocabulary} {use : Use}
+/-- What serving a kind gives of the check and the type of the setup. -/
+theorem signature_of_serves {vocabulary : Vocabulary} {use : Use}
     (serves : use.code.serves vocabulary use.kind = true) (naturals : List Nat) :
     use.code.setup.eval naturals [] [] = use.code.setup.eval [] [] [] ∧
-    (use.code.check.signature.naturals = use.kind.statics.naturals ∧
-      use.code.check.signature.parameters =
-        [use.code.setup, use.code.com, use.kind.index, use.kind.answer, use.code.evidence] ∧
-      use.code.check.signature.result = .bool) ∧
-    (use.code.commit.signature.naturals = use.kind.statics.naturals ∧
-      use.code.commit.signature.parameters = [use.code.setup, use.kind.payload] ∧
-      use.code.commit.signature.result = .tuple [use.code.com, use.code.kept]) ∧
-    (use.code.present.signature.naturals = use.kind.statics.naturals ∧
-      use.code.present.signature.parameters =
-        [use.code.setup, use.kind.payload, use.code.kept, use.kind.index] ∧
-      use.code.present.signature.result = use.code.evidence) := by
+    use.code.check.signature.naturals = use.kind.statics.naturals ∧
+    use.code.check.signature.parameters =
+      [use.code.setup, use.code.com, use.kind.index, use.kind.answer, use.code.evidence] ∧
+    use.code.check.signature.result = .bool := by
   unfold CommitmentCode.serves at serves
   simp only [Bool.and_eq_true] at serves
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨_, setupFormed⟩, _⟩, _⟩, _⟩, _⟩, _⟩, checkFills⟩, commitFills⟩, presentFills⟩ :=
-    serves
-  simp only [Signature.fills, CommitmentCode.checkSlot, Bool.and_eq_true, beq_iff_eq]
-    at checkFills
-  simp only [Signature.fills, CommitmentCode.commitSlot, Bool.and_eq_true, beq_iff_eq]
-    at commitFills
-  simp only [Signature.fills, CommitmentCode.presentSlot, Bool.and_eq_true, beq_iff_eq]
-    at presentFills
+  obtain ⟨⟨⟨⟨⟨_, setupFormed⟩, _⟩, _⟩, _⟩, fills⟩ := serves
+  simp only [Signature.fills, CommitmentCode.checkSlot, Bool.and_eq_true, beq_iff_eq] at fills
   exact ⟨Ty.eval_congr 0 [] naturals [] [] [] (fun _ below => absurd below (Nat.not_lt_zero _))
       (fun _ _ found => by simp at found) _ 0 [] []
       (fun _ below => absurd below (Nat.not_lt_zero _))
       (Vocabulary.wellScoped_of_forms setupFormed),
-    ⟨checkFills.1.1.1, of_decide_eq_true checkFills.1.1.2, of_decide_eq_true checkFills.1.2⟩,
-    ⟨commitFills.1.1.1, of_decide_eq_true commitFills.1.1.2, of_decide_eq_true commitFills.1.2⟩,
+    fills.1.1.1, of_decide_eq_true fills.1.1.2, of_decide_eq_true fills.1.2⟩
+
+/-- What serving a kind beside the code of a commitment gives of the two programs of a prover. -/
+theorem signatures_of_committing {vocabulary : Vocabulary} {use : Use}
+    {committing : CommittingCode}
+    (serves : committing.serves use.code vocabulary use.kind = true) :
+    (committing.commit.signature.naturals = use.kind.statics.naturals ∧
+      committing.commit.signature.parameters = [use.code.setup, use.kind.payload] ∧
+      committing.commit.signature.result = .tuple [use.code.com, committing.kept]) ∧
+    (committing.present.signature.naturals = use.kind.statics.naturals ∧
+      committing.present.signature.parameters =
+        [use.code.setup, use.kind.payload, committing.kept, use.kind.index] ∧
+      committing.present.signature.result = use.code.evidence) := by
+  unfold CommittingCode.serves at serves
+  simp only [Bool.and_eq_true] at serves
+  obtain ⟨⟨_, commitFills⟩, presentFills⟩ := serves
+  simp only [Signature.fills, CommittingCode.commitSlot, Bool.and_eq_true, beq_iff_eq]
+    at commitFills
+  simp only [Signature.fills, CommittingCode.presentSlot, Bool.and_eq_true, beq_iff_eq]
+    at presentFills
+  exact ⟨⟨commitFills.1.1.1, of_decide_eq_true commitFills.1.1.2,
+      of_decide_eq_true commitFills.1.2⟩,
     ⟨presentFills.1.1.1, of_decide_eq_true presentFills.1.1.2,
       of_decide_eq_true presentFills.1.2⟩⟩
 
@@ -223,8 +235,8 @@ theorem checkShare_of_code {vocabulary : Vocabulary} {uses : List Use} (setups :
   have served : (groundsOf uses).serves label = true := groundsOf_only I uses label com
   obtain ⟨comAt, evidenceAt, _, _, indexAt, answerAt, count⟩ :=
     types_served apart member (declared _ member) kind served
-  obtain ⟨setupAt, ⟨naturalsAt, parametersAt, resultAt⟩, _, _⟩ :=
-    signatures_of_serves (serves _ member) label.naturals
+  obtain ⟨setupAt, naturalsAt, parametersAt, resultAt⟩ :=
+    signature_of_serves (serves _ member) label.naturals
   have safe := meaning_safe I false entry.1.code.check (checked _ member) label.naturals
     [entry.2, encode I.carrier _ com, encode I.carrier _ index.val, encode I.carrier _ answer,
       encode I.carrier _ evidence] (count.trans naturalsAt.symm) (by
@@ -244,32 +256,35 @@ theorem checkShare_of_code {vocabulary : Vocabulary} {uses : List Use} (setups :
       exact ⟨bit, rfl, rfl⟩) safe).symm
 
 /-- **The prover's share, for every code**: the two programs that the code gives are the commit
-and the present of each use that serves its kind, at its setup. -/
+and the present that the prover runs of each use that serves its kind, at its setup. -/
 theorem commitShare_of_code {vocabulary : Vocabulary} {uses : List Use} (setups : SetupsOf I uses)
-    (apart : (uses.map (·.kind.key)).Nodup)
+    (runs : Use → CommittingCode) (apart : (uses.map (·.kind.key)).Nodup)
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
+    (commits : ∀ use ∈ uses, (runs use).serves use.code vocabulary use.kind = true)
     (declared : ∀ use ∈ uses, v.kind? use.kind.key = some use.kind)
-    (checked : ∀ use ∈ uses, use.code.commit.checked v false = true ∧
-      use.code.present.checked v false = true) :
+    (checked : ∀ use ∈ uses, (runs use).commit.checked v false = true ∧
+      (runs use).present.checked v false = true) :
     ∀ entry ∈ withSetups I setups,
-      CommitShare I (groundsOf uses) (programsOf I setups) entry.1 entry.2 := by
+      CommitShare I (groundsOf uses) (programsOf I setups runs) ⟨entry.1, runs entry.1⟩
+        entry.2 := by
   intro entry inside
   have member : entry.1 ∈ uses := (List.of_mem_zip inside).1
   constructor
   · intro label payload kind
     obtain ⟨comAt, _, keptAt, payloadAt, _, _, count⟩ :=
       types_served apart member (declared _ member) kind payload.property
-    obtain ⟨setupAt, _, ⟨naturalsAt, parametersAt, resultAt⟩, _⟩ :=
-      signatures_of_serves (serves _ member) label.naturals
-    have safe := meaning_safe I false entry.1.code.commit (checked _ member).1 label.naturals
+    have setupAt := (signature_of_serves (serves _ member) label.naturals).1
+    obtain ⟨⟨naturalsAt, parametersAt, resultAt⟩, _⟩ :=
+      signatures_of_committing (commits _ member)
+    have safe := meaning_safe I false (runs entry.1).commit (checked _ member).1 label.naturals
       [entry.2, encode I.carrier (label.payload v) payload.val] (count.trans naturalsAt.symm) (by
         rw [parametersAt]
         simp only [groundAll, List.map_cons, List.map_nil, readsAll_cons]
         refine ⟨?_, ?_, readsAll_nil I⟩
         · rw [setupAt]; exact setup_reads setups inside
         · rw [← payloadAt]; exact reads_encode I _ payload.val)
-    have result : entry.1.code.commit.signature.result.eval label.naturals [] [] =
-        .tuple [(groundsOf uses).com label, (groundsOf uses).kept label] := by
+    have result : (runs entry.1).commit.signature.result.eval label.naturals [] [] =
+        .tuple [(groundsOf uses).com label, keptOf uses runs label] := by
       rw [resultAt, comAt, keptAt]
       rfl
     rw [result] at safe
@@ -280,9 +295,9 @@ theorem commitShare_of_code {vocabulary : Vocabulary} {uses : List Use} (setups 
   · intro label payload kept index kind
     obtain ⟨_, evidenceAt, keptAt, payloadAt, indexAt, _, count⟩ :=
       types_served apart member (declared _ member) kind payload.property
-    obtain ⟨setupAt, _, _, ⟨naturalsAt, parametersAt, resultAt⟩⟩ :=
-      signatures_of_serves (serves _ member) label.naturals
-    have safe := meaning_safe I false entry.1.code.present (checked _ member).2 label.naturals
+    have setupAt := (signature_of_serves (serves _ member) label.naturals).1
+    obtain ⟨_, naturalsAt, parametersAt, resultAt⟩ := signatures_of_committing (commits _ member)
+    have safe := meaning_safe I false (runs entry.1).present (checked _ member).2 label.naturals
       [entry.2, encode I.carrier (label.payload v) payload.val, encode I.carrier _ kept,
         encode I.carrier _ index.val] (count.trans naturalsAt.symm) (by
         rw [parametersAt]
@@ -341,15 +356,15 @@ theorem testOf_of_shares {uses : List Use} (setups : SetupsOf I uses)
 /-- **The commit that the code gives at a label is the program that the COMMIT of the use of its
 kind is**, at the use's setup and the payload written. -/
 theorem programsOf_commit {uses : List Use} (setups : SetupsOf I uses)
-    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
-    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (runs : Use → CommittingCode) (apart : (uses.map (·.kind.key)).Nodup)
+    {entry : Use × Val I.carrier} (inside : entry ∈ withSetups I setups) {label : OracleLabel}
     (payload : SentOf I (groundsOf uses) label) (kind : label.kind = entry.1.kind.key)
-    {program : Process I (ComOf I (groundsOf uses) label × KeptOf I (groundsOf uses) label)}
-    (share : meaning I entry.1.code.commit label.naturals
+    {program : Process I (ComOf I (groundsOf uses) label × KeptOf I (keptOf uses runs) label)}
+    (share : meaning I (runs entry.1).commit label.naturals
         [entry.2, encode I.carrier (label.payload v) payload.val] =
       (fun made => Val.tuple [encode I.carrier _ made.1, encode I.carrier _ made.2]) <$>
         program) :
-    (programsOf I setups).commit label payload = program := by
+    (programsOf I setups runs).commit label payload = program := by
   unfold programsOf
   dsimp only
   rw [entryAt?_eq setups apart inside kind]
@@ -357,26 +372,26 @@ theorem programsOf_commit {uses : List Use} (setups : SetupsOf I uses)
   rw [share, map_eq_bind_pure_comp, bind_assoc]
   refine Eq.trans (bind_congr fun made => ?_) (bind_pure _)
   have read := decode_encode I.carrier
-    (.tuple [(groundsOf uses).com label, (groundsOf uses).kept label]) (made.1, made.2, ())
+    (.tuple [(groundsOf uses).com label, keptOf uses runs label]) (made.1, made.2, ())
   change orEnd (inScope ((decode I.carrier (.tuple [_, _])
     (encode I.carrier (.tuple [_, _]) (made.1, made.2, ()))).map _)) = _
   exact congrArg (fun found => orEnd (I := I) (inScope (found.map fun made =>
-    ((made.1, made.2.1) : ComOf I (groundsOf uses) label × KeptOf I (groundsOf uses) label))))
+    ((made.1, made.2.1) : ComOf I (groundsOf uses) label × KeptOf I (keptOf uses runs) label))))
     read
 
 /-- **The present that the code gives at a label is the program that the PRESENT of the use of its
 kind is**, at the use's setup and the values written. -/
 theorem programsOf_present {uses : List Use} (setups : SetupsOf I uses)
-    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
-    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
-    (payload : SentOf I (groundsOf uses) label) (kept : KeptOf I (groundsOf uses) label)
+    (runs : Use → CommittingCode) (apart : (uses.map (·.kind.key)).Nodup)
+    {entry : Use × Val I.carrier} (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (payload : SentOf I (groundsOf uses) label) (kept : KeptOf I (keptOf uses runs) label)
     (index : QueryPosition I label) (kind : label.kind = entry.1.kind.key)
     {program : Process I (EvidenceOf I (groundsOf uses) label)}
-    (share : meaning I entry.1.code.present label.naturals
+    (share : meaning I (runs entry.1).present label.naturals
         [entry.2, encode I.carrier (label.payload v) payload.val,
           encode I.carrier _ kept, encode I.carrier _ index.val] =
       encode I.carrier _ <$> program) :
-    (programsOf I setups).present label payload kept index = program := by
+    (programsOf I setups runs).present label payload kept index = program := by
   unfold programsOf
   dsimp only
   rw [entryAt?_eq setups apart inside kind]
@@ -390,22 +405,22 @@ theorem programsOf_present {uses : List Use} (setups : SetupsOf I uses)
 /-- **Under fixed functions, the commit that the code gives at a label gives what the COMMIT of
 the use of its kind gives**, read at the types of the grounds. -/
 theorem programsOf_commit_fixed {uses : List Use} (setups : SetupsOf I uses)
-    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
-    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (runs : Use → CommittingCode) (apart : (uses.map (·.kind.key)).Nodup)
+    {entry : Use × Val I.carrier} (inside : entry ∈ withSetups I setups) {label : OracleLabel}
     (payload : SentOf I (groundsOf uses) label) (kind : label.kind = entry.1.kind.key)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
-    (made : ComOf I (groundsOf uses) label × KeptOf I (groundsOf uses) label)
-    (share : simulateQ (fixedAll I fixed) (meaning I entry.1.code.commit label.naturals
+    (made : ComOf I (groundsOf uses) label × KeptOf I (keptOf uses runs) label)
+    (share : simulateQ (fixedAll I fixed) (meaning I (runs entry.1).commit label.naturals
         [entry.2, encode I.carrier (label.payload v) payload.val]) =
       some (Val.tuple [encode I.carrier _ made.1, encode I.carrier _ made.2])) :
-    simulateQ (fixedAll I fixed) ((programsOf I setups).commit label payload) = some made := by
+    simulateQ (fixedAll I fixed) ((programsOf I setups runs).commit label payload) = some made := by
   unfold programsOf
   dsimp only
   rw [entryAt?_eq setups apart inside kind]
   dsimp only
   rw [simulateQ_bind, share]
   have read := decode_encode I.carrier
-    (.tuple [(groundsOf uses).com label, (groundsOf uses).kept label]) (made.1, made.2, ())
+    (.tuple [(groundsOf uses).com label, keptOf uses runs label]) (made.1, made.2, ())
   change simulateQ _ (orEnd (inScope ((decode I.carrier (.tuple [_, _])
     (encode I.carrier (.tuple [_, _]) (made.1, made.2, ()))).map _))) = _
   rw [read]
@@ -414,17 +429,17 @@ theorem programsOf_commit_fixed {uses : List Use} (setups : SetupsOf I uses)
 /-- **Under fixed functions, the present that the code gives at a label gives what the PRESENT of
 the use of its kind gives**, read at the type of the evidence. -/
 theorem programsOf_present_fixed {uses : List Use} (setups : SetupsOf I uses)
-    (apart : (uses.map (·.kind.key)).Nodup) {entry : Use × Val I.carrier}
-    (inside : entry ∈ withSetups I setups) {label : OracleLabel}
-    (payload : SentOf I (groundsOf uses) label) (kept : KeptOf I (groundsOf uses) label)
+    (runs : Use → CommittingCode) (apart : (uses.map (·.kind.key)).Nodup)
+    {entry : Use × Val I.carrier} (inside : entry ∈ withSetups I setups) {label : OracleLabel}
+    (payload : SentOf I (groundsOf uses) label) (kept : KeptOf I (keptOf uses runs) label)
     (index : QueryPosition I label) (kind : label.kind = entry.1.kind.key)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (evidence : EvidenceOf I (groundsOf uses) label)
-    (share : simulateQ (fixedAll I fixed) (meaning I entry.1.code.present label.naturals
+    (share : simulateQ (fixedAll I fixed) (meaning I (runs entry.1).present label.naturals
         [entry.2, encode I.carrier (label.payload v) payload.val,
           encode I.carrier _ kept, encode I.carrier _ index.val]) =
       some (encode I.carrier _ evidence)) :
-    simulateQ (fixedAll I fixed) ((programsOf I setups).present label payload kept index) =
+    simulateQ (fixedAll I fixed) ((programsOf I setups runs).present label payload kept index) =
       some evidence := by
   unfold programsOf
   dsimp only
@@ -438,22 +453,23 @@ theorem programsOf_present_fixed {uses : List Use} (setups : SetupsOf I uses)
 /-- **Programs that are the commit and the present of each use are those that the code
 gives.** -/
 theorem programsOf_of_shares {uses : List Use} (setups : SetupsOf I uses)
-    (apart : (uses.map (·.kind.key)).Nodup) {programs : Programs I (groundsOf uses)}
+    (runs : Use → CommittingCode) (apart : (uses.map (·.kind.key)).Nodup)
+    {programs : Programs I (groundsOf uses) (keptOf uses runs)}
     (shares : ∀ entry ∈ withSetups I setups,
-      CommitShare I (groundsOf uses) programs entry.1 entry.2) :
-    programsOf I setups = programs := by
+      CommitShare I (groundsOf uses) programs ⟨entry.1, runs entry.1⟩ entry.2) :
+    programsOf I setups runs = programs := by
   obtain ⟨commit, present⟩ := programs
-  have commits : (programsOf I setups).commit = commit := by
+  have commits : (programsOf I setups runs).commit = commit := by
     funext label payload
     obtain ⟨entry, inside, kind⟩ := entry_of_served setups payload.property
-    exact programsOf_commit setups apart inside payload kind
+    exact programsOf_commit setups runs apart inside payload kind
       ((shares entry inside).commit label payload kind)
-  have presents : (programsOf I setups).present = present := by
+  have presents : (programsOf I setups runs).present = present := by
     funext label payload kept index
     obtain ⟨entry, inside, kind⟩ := entry_of_served setups payload.property
-    exact programsOf_present setups apart inside payload kept index kind
+    exact programsOf_present setups runs apart inside payload kept index kind
       ((shares entry inside).present label payload kept index kind)
-  change Programs.mk (programsOf I setups).commit (programsOf I setups).present = _
+  change Programs.mk (programsOf I setups runs).commit (programsOf I setups runs).present = _
   rw [commits, presents]
 
 end Demonstrandum.Opening

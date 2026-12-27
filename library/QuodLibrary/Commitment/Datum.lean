@@ -5,17 +5,18 @@ public import Quod.Datum.Commitment
 /-!
 # The two packages that keep the commitments of a deployment
 
-One package serves every kind of a deployment on each side, at a list of uses (`Use`). Each holds,
-for every handle, the value of its use's kind: the verifier's package (`checkingPackage`) holds the
-commitment heard, and the prover's (`committingPackage`) the payload and what its commitment keeps.
-At a query the verifier's package hears one occurrence, the answer and its evidence, calls the
+One package serves every kind of a deployment on each side: the verifier's (`checkingPackage`) at
+the list of its uses (`Use`), and the prover's (`committingPackage`) at these uses with what a
+prover runs of each (`CommittingUse`). Each holds, for every handle, the value of its use's kind:
+the verifier's package holds the commitment heard, and the prover's the payload and what is kept of
+it. At a query the verifier's package hears one occurrence, the answer and its evidence, calls the
 check of the use's commitment on it and on the commitment held, and answers only where it holds
 (`Use.queryCode`); the prover's commits to a payload, says the commitment
-(`Use.sendCode`), and at a query says the answer and its evidence (`Use.answerCode`). Slot `i` of
-the verifier's package is the check of use `i`; slots `2 i` and `2 i + 1` of the prover's are the
-commit and the present of use `i`. The one parameter of each is the setups of the uses
-(`setupsType`). No body has a statement for a handle or an opening, and no number of handles or
-openings is written anywhere.
+(`CommittingUse.sendCode`), and at a query says the answer and its evidence
+(`CommittingUse.answerCode`). Slot `i` of the verifier's package is the check of use `i`; slots
+`2 i` and `2 i + 1` of the prover's are the commit and the present of use `i`. The one parameter of
+each is the setups of the uses (`setupsType`). No body has a statement for a handle or an opening,
+and no number of handles or openings is written anywhere.
 
 SKELETON: real.
 -/
@@ -78,24 +79,24 @@ def checkingPackage (vocabulary : Vocabulary) (uses : List Use) : Package where
 /-! ## The prover's package -/
 
 /-- A payload committed, its commitment said. In scope: the setups, the state, the payload. -/
-def _root_.Quod.Datum.Use.sendCode (use : Use) (place : Nat) {V : Type}
+def _root_.Quod.Datum.CommittingUse.sendCode (use : CommittingUse) (place : Nat) {V : Type}
     (setups state payload : V) : Binders.Code V :=
   .compute use.code.setup (.project setups place) fun setup =>
-  .call (.tuple [use.code.com, use.code.kept]) (2 * place) (KindDecl.sizes use.kind)
+  .call (.tuple [use.code.com, use.committing.kept]) (2 * place) (KindDecl.sizes use.kind)
     [setup, payload] fun made =>
   .compute use.code.com (.project made 0) fun com =>
-  .compute use.code.kept (.project made 1) fun kept =>
+  .compute use.committing.kept (.project made 1) fun kept =>
   .op Core.unit Core.send.key ⟨[], [use.code.com]⟩ [com] fun _ =>
   .compute use.kept (.tuple [payload, kept]) fun held =>
   .compute (.tuple [Core.unit, use.kept]) (.tuple [state, held]) .ret
 
 /-- **A query answered by the kind's own read, the answer and its evidence said.** In scope: the
 setups, the state, what is held, the index. -/
-def _root_.Quod.Datum.Use.answerCode (use : Use) (place : Nat) {V : Type}
+def _root_.Quod.Datum.CommittingUse.answerCode (use : CommittingUse) (place : Nat) {V : Type}
     (setups state held index : V) :
     Binders.Code V :=
   .compute use.kind.payload (.project held 0) fun payload =>
-  .compute use.code.kept (.project held 1) fun kept =>
+  .compute use.committing.kept (.project held 1) fun kept =>
   .compute use.kind.answer (.function use.kind.read use.kind.readArgs [payload, index])
     fun answer =>
   .compute use.code.setup (.project setups place) fun setup =>
@@ -106,20 +107,21 @@ def _root_.Quod.Datum.Use.answerCode (use : Use) (place : Nat) {V : Type}
   .compute (.tuple [Core.unit, use.kind.answer]) (.tuple [state, answer]) .ret
 
 /-- What the commits and the presents ask. -/
-def proversAsk (uses : List Use) : List OperationKey :=
-  uses.flatMap fun use =>
-    use.code.commit.signature.interface.keys ++ use.code.present.signature.interface.keys
+def proversAsk (uses : List CommittingUse) : List OperationKey :=
+  uses.flatMap fun use => use.committing.commit.signature.interface.keys ++
+    use.committing.present.signature.interface.keys
 
 /-- **The package that commits and presents.** Slots `2 i` and `2 i + 1` are the commit and the
 present of use `i`. -/
-def committingPackage (vocabulary : Vocabulary) (uses : List Use) : Package where
+def committingPackage (vocabulary : Vocabulary) (uses : List CommittingUse) : Package where
   vocabulary
   families := []
   interfaces := []
-  slots := uses.flatMap fun use => [use.code.commitSlot use.kind, use.code.presentSlot use.kind]
+  slots := uses.flatMap fun use =>
+    [use.committing.commitSlot use.code use.kind, use.committing.presentSlot use.code use.kind]
   packages := []
   naturals := 0
-  parameters := [setupsType uses]
+  parameters := [setupsType (checkedUses uses)]
   state := Core.unit
   uses := ⟨Core.send.key :: proversAsk uses, []⟩
   operations := uses.zipIdx.flatMap fun (use, place) =>

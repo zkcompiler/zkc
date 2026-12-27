@@ -71,12 +71,12 @@ theorem sendAt_only (type : GroundTy) (value : El I.carrier type) :
 
 /-- **The handler that commits, over a program read at a tape**, where the programs of the
 commitments ask no sample. -/
-theorem committing_resolved {α : Type} (g : Grounds) (programs : Programs I g)
-    {keys : List OperationKey} (apart : Core.sample.key ∉ keys)
+theorem committing_resolved {α : Type} (g : Grounds) {keeps : OracleLabel → GroundTy}
+    (programs : Programs I g keeps) {keys : List OperationKey} (apart : Core.sample.key ∉ keys)
     (commits : ∀ label payload, Effects.Only keys (programs.commit label payload))
     (presents : ∀ label payload kept index,
       Effects.Only keys (programs.present label payload kept index))
-    (program : Process I α) (table : Handles OracleLabel (SavedOf I g)) (tape : Tape I) :
+    (program : Process I α) (table : Handles OracleLabel (SavedOf I g keeps)) (tape : Tape I) :
     resolved I tape ((simulateQ (committing I g programs) program).run table) =
       (simulateQ (committing I g programs) (resolved I tape program)).run table := by
   refine handled_resolved _ (fun operation samples state => ?_)

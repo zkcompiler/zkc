@@ -17,9 +17,9 @@ each unit (`PlacedUnit.Lawful`) gives, at every catalogue and every deployment:
 - **A verifier that a deployment carries asks the services alone** (`Catalogue.asks_services`): its
   transport's operations and what the checks of its commitments ask, each an operation that some
   unit of the deployment declares and answers.
-- **A prover that a deployment makes asks** these services too, and beside them what the programs of
-  the commitments ask to commit and to present, and what the program that speaks asks
-  (`Catalogue.asks_of_prover`). This is of what makes provers beside the catalogue
+- **A prover that a deployment makes asks** these services too, and beside them what the program that
+  speaks asks, and nothing else (`Catalogue.asks_of_prover`): what the programs of a commitment ask
+  is what its unit declares. This is of what makes provers beside the catalogue
   (`Demonstrandum.Provers`), and no statement reads it.
 - **An operation of a service is declared by the unit of some use** (`Catalogue.exists_declares`),
   and it is the operation that this unit declares (`Catalogue.declaration_eq`): the assembly is
@@ -176,42 +176,56 @@ theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, 
   · cases makes
   · cases makes
 
-/-- **A prover that a deployment makes asks** the services, what the programs of the commitments ask
-to commit and to present, and what the program that speaks asks, where the units that make provers
-are those of the catalogue. -/
+/-- An operation that a unit declares by its record, at a use of a deployment, is one of a service,
+where the record is the one that the catalogue has under the name of the unit. -/
+private theorem provided_of_declaredBy
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) {use : UnitUse}
+    (listed : use ∈ choices.all) {record : UnitRecord}
+    (named : UnitRecord.find? catalogue.records use.unit = some record) {key : OperationKey}
+    (declared : DeclaredBy record use capacity key) :
+    key ∈ a.model.ideals.flatMap (·.provides) := by
+  obtain ⟨placed, found, -, -⟩ := exists_together means
+  obtain ⟨unit, -, places⟩ := exists_placed found listed
+  obtain ⟨other, here, lawful⟩ := lawful_of_place places
+  have again : UnitRecord.find? catalogue.records use.unit = some other.record := by
+    rw [UnitRecord.find?, records, List.find?_map]
+    exact congrArg (Option.map _) here
+  cases Option.some.inj (named.symm.trans again)
+  obtain ⟨_, declares, own⟩ := declared
+  rw [lawful.declared] at declares
+  cases declares
+  exact provided_of_assembly means listed places own
+
+/-- **A prover that a deployment makes asks** the services and what the program that speaks asks,
+and nothing else, where the units that make provers are those of the catalogue. -/
 theorem asks_of_prover {provers : Provers} (beside : provers.Beside catalogue)
     (means : catalogue.assembly choices capacity = some ⟨v, a⟩) {signature : DescriptionSignature}
     {decision speaker made : Resolved}
     (makes : catalogue.prover provers choices capacity signature decision speaker = some made) :
     ∀ key ∈ made.signature.interface.keys, key ∈ a.model.ideals.flatMap (·.provides) ∨
-      (∃ uses, catalogue.uses v choices capacity = some uses ∧ ∃ use ∈ uses,
-        key ∈ use.code.commit.signature.interface.keys ∨
-          key ∈ use.code.present.signature.interface.keys) ∨
       key ∈ speaker.signature.interface.keys := by
   intro key asked
   unfold Catalogue.prover at makes
   split at makes
   · next purpose transport over =>
-    obtain ⟨placed, found, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
     obtain ⟨uses, commitments, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨proves, proving, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨entry, inside, named, lawful⟩ := Provers.lawful_of_place proving
-    rcases lawful.asks _ _ _ _ _ _ _ _ makes key asked with ⟨data, declares, own⟩ | either
-    · have listed : transport ∈ choices.all := by
-        simp [DeploymentChoices.all, DeploymentChoices.parts, over, Carrier.transport?]
-      obtain ⟨unit, -, places⟩ := exists_placed found listed
-      obtain ⟨other, here, supplies⟩ := lawful_of_place places
-      have record : UnitRecord.find? catalogue.records transport.unit = some other.record := by
-        rw [UnitRecord.find?, records, List.find?_map]
-        exact congrArg (Option.map _) here
-      have same : entry.record = other.record :=
-        Option.some.inj ((beside entry inside).symm.trans (named ▸ record))
-      rw [same, supplies.declared] at declares
-      cases declares
-      exact .inl (provided_of_assembly means listed places own)
-    · obtain ⟨_, again, -, rfl, -⟩ := exists_together means
-      cases Option.some.inj (found.symm.trans again)
-      exact .inr (either.imp_left fun ⟨use, among, asks⟩ => ⟨uses, commitments, use, among, asks⟩)
+    obtain ⟨proves, transports, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨unit, places, transports⟩ := Option.bind_eq_some_iff.mp transports
+    obtain ⟨entry, inside, named, lawful⟩ := Provers.lawful_of_place places
+    rcases lawful.asks _ transports _ _ _ _ _ _ _ _ makes key asked with
+      own | ⟨use, among, committed⟩ | spoken
+    · refine .inl (provided_of_declaredBy means ?_ (named ▸ beside entry inside) own)
+      simp [DeploymentChoices.all, DeploymentChoices.parts, over, Carrier.transport?]
+    · obtain ⟨chosen, listed, gives⟩ := (mem_mapM_iff commitments).mp among
+      obtain ⟨-, -, unit, places, commits⟩ := of_committingUseOf gives
+      obtain ⟨entry, inside, named, lawful⟩ := Provers.lawful_of_place places
+      refine .inl (provided_of_declaredBy means (use := chosen.use) ?_
+        (named ▸ beside entry inside) (lawful.commits _ _ _ _ _ commits key committed))
+      simp only [DeploymentChoices.all, DeploymentChoices.parts, List.map_append, List.mem_append,
+        List.map_map]
+      exact .inl (.inr (List.mem_map.mpr ⟨chosen, listed, rfl⟩))
+    · exact .inr spoken
   · cases makes
   · cases makes
 

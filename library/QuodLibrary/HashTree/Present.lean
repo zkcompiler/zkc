@@ -331,11 +331,11 @@ theorem presentMeaning (packs : Packs I (names use) width) (scope : Scoped s ns)
     (counted : ns.length = kind.statics.naturals) (profile : Nat) (payload : Value I)
     (tree : DigestTree (D I width) (s.depth.eval ns []))
     (index : Nat) (inside : index < s.length.eval ns []) :
-    meaning I (code use profile width types kind s).present ns
+    meaning I (committing use profile width types kind s).present ns
       [.tuple [], payload, writtenRows I (rowsOf tree), .nat index] =
       pure (packs.sequence (tree.siblings index).reverse) := by
   have below : index < 2 ^ s.depth.eval ns [] := by rw [← sum shaped ns]; omega
-  dsimp only [code]
+  dsimp only [committing]
   rw [interpret holds counted _ rfl, ← selects tree.digest tree index below]
   exact presentBody packs scope shaped tree.digest payload _ (complete tree) index inside
 

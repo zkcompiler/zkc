@@ -7,11 +7,11 @@ public import QuodLibrary.Digest.Datum
 # The flat hash as a commitment
 
 The flat hash commits to a payload of any kind with no type parameter by one hash of the bytes
-of the whole payload (`payloadHash`). Nothing is kept, and the evidence of an occurrence is the
-payload itself: the check asks the hash of the payload in the evidence, compares it with the
-commitment, and compares the answer with the kind's own read of the payload at the index
-(`checkCode`). `code` is the flat hash as the code of a commitment, and `commitmentUnit` the flat
-hash as a unit that a deployment chooses, its argument the bytes of a digest.
+of the whole payload (`payloadHash`). The evidence of an occurrence is the payload itself: the check
+asks the hash of the payload in the evidence, compares it with the commitment, and compares the
+answer with the kind's own read of the payload at the index (`checkCode`). `code` is what a verifier
+has of the flat hash, and `code?` the code at a kind, given the bytes of a digest. What a prover
+runs of it is apart (`QuodLibrary.Flat.Prover.Datum`).
 
 The unit declares the hash, and the type of a digest that is said with its two functions (`names`,
 `declarations`), all under the key of the use (`Key.within`), as `mask/flat.hash`. The commitment is
@@ -72,50 +72,36 @@ def checkCode (use : Key) (profile width : Nat) (kind : KindDecl) {V : Type}
   .compute .bool (.function Core.dataEq.key ⟨[], [kind.answer]⟩ [held, answer]) fun read =>
   .compute .bool (.function Core.boolAnd.key noStatics [rooted, read]) .ret
 
-/-- The commitment of a payload: its hash packed, and nothing kept. -/
-def commitCode (use : Key) (profile width : Nat) (kind : KindDecl) {V : Type} (payload : V) :
-    Binders.Code V :=
-  hashCode use profile width kind.payload payload fun bytes =>
-  .compute (names use).said (.function (names use).pack noStatics [bytes]) fun root =>
-  .compute Core.unit (.tuple []) fun nothing =>
-  .compute (.tuple [(names use).said, Core.unit]) (.tuple [root, nothing]) .ret
+/-- What the check asks, and the commitment: the hash of the whole payload. -/
+def asks (use : Key) (width : Nat) : Interface := ⟨[(payloadHash use width).key], []⟩
 
-/-- **The flat hash as a commitment to any kind with no type parameter.** -/
+/-- **What a verifier has of the flat hash as a commitment to a kind** with no type parameter. -/
 def code (use : Key) (profile width : Nat) (types : List TypeDecl) (functions : List FunctionDecl)
     (kind : KindDecl) : CommitmentCode :=
   let vocabulary := space use width types functions
-  let naturals := kind.statics.naturals
-  let asks : Interface := ⟨[(payloadHash use width).key], []⟩
   { vocabulary
     setup := Core.unit
     com := (names use).said
     evidence := kind.payload
-    kept := Core.unit
-    check := Resolved.closed vocabulary naturals
-      [Core.unit, (names use).said, kind.index, kind.answer, kind.payload] .bool asks
-      ((checkCode use profile width kind (V := Nat) 1 2 3 4).body 5)
-    commit := Resolved.closed vocabulary naturals [Core.unit, kind.payload]
-      (.tuple [(names use).said, Core.unit]) asks
-      ((commitCode use profile width kind (V := Nat) 1).body 2)
-    present := Resolved.closed vocabulary naturals
-      [Core.unit, kind.payload, Core.unit, kind.index] kind.payload
-      ⟨[], []⟩ ((Binders.Code.ret (V := Nat) 1).body 4) }
+    check := Resolved.closed vocabulary kind.statics.naturals
+      [Core.unit, (names use).said, kind.index, kind.answer, kind.payload] .bool (asks use width)
+      ((checkCode use profile width kind (V := Nat) 1 2 3 4).body 5) }
 
-/-- The flat hash as a unit of the deployment, its argument the bytes of a digest. -/
-def commitmentUnit : CommitmentUnit where
-  name := key% "flat"
-  code? use profile arguments types functions kind :=
-    match arguments with
-    | [width] => if kind.statics.types.isEmpty then
-        some (code use profile width types functions kind) else none
-    | _ => none
+/-- **What a verifier has of the flat hash at a kind**, given the bytes of a digest; none where the
+kind has a type parameter. -/
+def code? (use : Key) (profile : Nat) (arguments : List Nat) (types : List TypeDecl)
+    (functions : List FunctionDecl) (kind : KindDecl) : Option CommitmentCode :=
+  match arguments with
+  | [width] => if kind.statics.types.isEmpty then
+      some (code use profile width types functions kind) else none
+  | _ => none
 
 /-- The class of the queries of the hash. -/
 def hashClass : Key := key% "queries"
 
 /-- **The record of the unit.** It does not take digests of no bytes, which are all the same. -/
 def record : UnitRecord where
-  name := ⟨commitmentUnit.name, 1⟩
+  name := ⟨key% "flat", 1⟩
   part := .commitment
   opens := [.bytes]
   settings := [key% "digest"]

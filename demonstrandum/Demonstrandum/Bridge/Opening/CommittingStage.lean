@@ -30,10 +30,10 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type}
 
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
   {A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g)}
-  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
-  {answers : QueryImpl prim Id} {programs : Programs I g}
+  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l}
+  {answers : QueryImpl prim Id} {programs : Programs I g keeps}
 
 variable {profile : Nat} {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
   {draw : Draw I}
@@ -118,23 +118,23 @@ open Quod.Datum Demonstrandum OracleSpec OracleComp
 
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type}
 
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+variable {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
   {A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g)}
-  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I g l}
-  {answers : QueryImpl prim Id} {programs : Programs I g}
+  {keptAs : ∀ l, g.serves l = true → A.Kept l → KeptOf I keeps l}
+  {answers : QueryImpl prim Id} {programs : Programs I g keeps}
 
 variable {profile : Nat} {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
   {draw : Draw I}
 
 /-- A process recorded on a path through the code that commits, from a table. -/
-def emitted (profile : Nat) (programs : Programs I g)
+def emitted (profile : Nat) (programs : Programs I g keeps)
     (fixed : (op : Operation I) → Option (El I.carrier op.reply)) (draw : Draw I)
-    (p : Process I α) (table : Handles OracleLabel (SavedOf I g)) (w : Wire I) :=
+    (p : Process I α) (table : Handles OracleLabel (SavedOf I g keeps)) (w : Wire I) :=
   record profile fixed draw ((simulateQ (committing I g programs) p).run table) w
 
 /-- Emitting an operation and the rest records the operation, then the rest. -/
 theorem emitted_step (op : Operation I) (k : El I.carrier op.reply → Process I α)
-    (table : Handles OracleLabel (SavedOf I g)) (w : Wire I) :
+    (table : Handles OracleLabel (SavedOf I g keeps)) (w : Wire I) :
     emitted profile programs fixed draw (perform op >>= k) table w =
       (record profile fixed draw ((committing I g programs (.inl op)).run table) w >>= fun r =>
         emitted profile programs fixed draw (k r.1.1) r.1.2 r.2) := by
@@ -197,17 +197,18 @@ open Saying
 variable {v : Vocabulary} (I : Interpretation v)
 
 variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {g : Grounds} (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
+  {g : Grounds} {keeps : OracleLabel → GroundTy}
+  (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
     (EvidenceOf I g))
   (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I g label)
+  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
 
 /-- The decision of the code that commits, with its table: a process of
 queries reaches a value, a table and a path on the wire exactly where the table is the one
 held and the answer program of the prover reaches the value on a path at names written as
 that path. -/
 theorem committing_decision_table (profile : Nat) (exact) (said : g.Said I profile)
-    (programs : Programs I g) (fixed) (answers)
+    (programs : Programs I g keeps) (fixed) (answers)
     (reads : ∀ label payload index, P.read label payload index = I.read label payload.val index)
     (commits : Commits I g programs A keptAs fixed answers)
     (draw : Path (List UInt8) (CoinTypeOf v) (CoinOf I) → (type : CoinTypeOf v) →
@@ -216,7 +217,7 @@ theorem committing_decision_table (profile : Nat) (exact) (said : g.Said I profi
     (only : Effects.Only (keys.map (.ofKind · .query)) program)
     (table : Handles OracleLabel A.Saved)
     (start : Path (Heard (List UInt8) OracleLabel (ComOf I g)) (CoinTypeOf v) (CoinOf I))
-    (after : Handles OracleLabel (SavedOf I g)) (out : α)
+    (after : Handles OracleLabel (SavedOf I g keeps)) (out : α)
     (wire : Path (List UInt8) (CoinTypeOf v) (CoinOf I)) :
     Speaking.said (fixedAll I fixed) draw
         (simulateQ (speakingChunks I profile)
@@ -271,7 +272,7 @@ queries, through the code that commits and said in chunks, reaches a value on th
 the table unchanged exactly where the prover's answer program reaches it on a path at names
 written as that path. -/
 theorem committing_decision (profile : Nat) (exact) (said : g.Said I profile)
-    (programs : Programs I g) (fixed) (answers)
+    (programs : Programs I g keeps) (fixed) (answers)
     (reads : ∀ label payload index, P.read label payload index = I.read label payload.val index)
     (commits : Commits I g programs A keptAs fixed answers)
     (draw : Path (List UInt8) (CoinTypeOf v) (CoinOf I) → (type : CoinTypeOf v) →
@@ -308,16 +309,17 @@ open Saying
 variable {v : Vocabulary} (I : Interpretation v)
 
 variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {g : Grounds} (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
+  {g : Grounds} {keeps : OracleLabel → GroundTy}
+  (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
     (EvidenceOf I g))
   (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I g label)
+  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
 
 /-- **The committed speaker followed by its decision**: where the speaker and then the
 decision of a stage, through the code that commits, reach a result on the wire, the
 prover's speaking at names reaches a path written as that wire. -/
 theorem committing_stage (profile : Nat) (exact) (said : g.Said I profile)
-    (programs : Programs I g) (fixed) (answers)
+    (programs : Programs I g keeps) (fixed) (answers)
     (reads : ∀ label payload index, P.read label payload index = I.read label payload.val index)
     (commits : Commits I g programs A keptAs fixed answers)
     (draw : Path (List UInt8) (CoinTypeOf v) (CoinOf I) → (type : CoinTypeOf v) →
@@ -329,7 +331,7 @@ theorem committing_stage (profile : Nat) (exact) (said : g.Said I profile)
       speaker)
     (asks : ∀ view, Effects.Only (keys.map (.ofKind · .query))
       (meaning I decision naturals [encode I.carrier claim stated, view]))
-    (result : Val I.carrier) (table : Handles OracleLabel (SavedOf I g))
+    (result : Val I.carrier) (table : Handles OracleLabel (SavedOf I g keeps))
     (wire : Path (List UInt8) (CoinTypeOf v) (CoinOf I))
     (runs : Speaking.said (fixedAll I fixed) draw (simulateQ (speakingChunks I profile)
       ((simulateQ (committing I g programs) (speaker >>= fun view =>

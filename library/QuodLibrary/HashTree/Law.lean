@@ -200,7 +200,7 @@ theorem treePresent_law (shaped : HashTree.shape? kind = some layout)
     (counted : naturals.length = kind.statics.naturals) (scope : HashTree.Scoped layout naturals)
     (payload : Val I.carrier) (tree : DigestTree (D I width) (layout.depth.eval naturals []))
     (index : Nat) (inside : index < layout.length.eval naturals []) :
-    meaning I (HashTree.code use profile width types kind layout).present naturals
+    meaning I (HashTree.committing use profile width types kind layout).present naturals
         [.tuple [], payload, .sequence ((rowsOf tree).map fun row =>
           .sequence (row.map (encode I.carrier (digestType width))).toArray).toArray,
           .nat index] =
@@ -349,7 +349,7 @@ theorem treeCommit_law (shaped : HashTree.shape? kind = some layout) (fixed)
     let built := (simulateQ answers (buildTree (layout.depth.eval naturals [])
       (leavesOf I profile items _))).run
     simulateQ (fixedAll I fixed)
-        (meaning I (HashTree.code use profile width types kind layout).commit naturals
+        (meaning I (HashTree.committing use profile width types kind layout).commit naturals
           [.tuple [], .sequence (items.map (encode I.carrier _)).toArray]) =
       some (.tuple [packs.written built.digest, .sequence ((rowsOf built).map fun row =>
         .sequence (row.map (encode I.carrier (digestType width))).toArray).toArray]) := by
