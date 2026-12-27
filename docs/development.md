@@ -1024,10 +1024,12 @@ but `just cases`, which puts Lean's files in the place of those that are there.
 
 Lean says which modules these are, and no list is kept by hand. The command that writes the cases
 goes through the terms that it is made of, and writes the module of each definition that it finds
-there (`QuodSchemesTests.Support.Sources`). A macro and a coercion leave no name in a term, so it
-also takes the modules that Lean recorded as used where it made these terms. So no definition that a
-case is computed with is left out. A module comes to the list by a change of one that is there, and
-that change asks for the cases, which bring the new list.
+there (`QuodSchemesTests.Support.Sources`). Where Lean compiles a function as another one, it goes
+through that one as well, and it refuses a function of this package with no term that says what it
+computes. A macro and a coercion leave no name in a term, so it also takes the modules that Lean
+recorded as used where it made these terms. So no definition that a case is computed with is left
+out. A module comes to the list by a change of one that is there, and that change asks for the cases,
+which bring the new list.
 
 The index is of the texts of the definitions and not of the terms. Lean may make another term of a
 text that is as it was: where a module that it imports has an instance, a notation or a name more,
