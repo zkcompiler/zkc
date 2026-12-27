@@ -33,9 +33,9 @@ open Quod.Datum
 
 @[expose] public section
 
-/-- What a commitment gives: its kind, with the code that its unit gives for the kind; none where the
-unit does not serve it. A unit is given the types and the functions that the kind mentions, and no
-other of the vocabulary. -/
+/-- What a commitment gives: its kind, with the code that its unit gives for the kind; none where
+the unit does not serve it. A unit is given the types and the functions that the kind mentions, and
+no other of the vocabulary. -/
 def useOf (catalogue : Catalogue) (whole : Vocabulary) (format capacity : Nat)
     (chosen : CommitmentUse) : Option Use :=
   let needed := whole.mentioned [.kind chosen.kind.key]

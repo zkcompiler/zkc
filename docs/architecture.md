@@ -95,9 +95,11 @@ verifier have the same purpose, the same format and the same checks of their com
 (`Catalogue.carries_told`), and the classes under which the queries of a player are counted are the
 names that closing keeps apart (`Catalogue.charges_of_assembly`).
 
-No unit of [the library's catalogue](../library/QuodLibrary/Catalogue.lean) declares a kind of
-oracle message. A deployment commits to the kinds that its units declare and to no other, so an
-instance of that catalogue commits to nothing, and none is published of a scheme with a commitment.
+No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
+and its deployment holds each kind whole, beside the unit that commits to it. So
+[the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
+two deployments that say another thing of a kind have two digests. No instance of a scheme with a
+commitment is published yet.
 
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)

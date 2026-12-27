@@ -232,9 +232,9 @@ theorem declarations_specs {carrier : Carriers} : (placed : List PlacedUnit) →
     rfl
 
 /-- **What is asked of units placed together beside some kinds**: that no two supply one type, that
-what all declare is a vocabulary, and that every function of it is supplied. This gives a library: that each kind is
-read by the function that it names is a part of the check of a vocabulary. What closing asks of
-units beside, that each has a name of its own and fits what they declare
+what all declare is a vocabulary, and that every function of it is supplied. This gives a library:
+that each kind is read by the function that it names is a part of the check of a vocabulary. What
+closing asks of units beside, that each has a name of its own and fits what they declare
 (`Quod.Datum.UnitData.together`), is asked of an assembly over it (`Assembly.valid`). -/
 structure Together (kinds : List KindDecl) (placed : List PlacedUnit) : Prop where
   distinct : ((supplied placed).map (·.key)).Nodup

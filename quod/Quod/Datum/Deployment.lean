@@ -13,8 +13,8 @@ its unit has its part (`UnitPart`):
 
 - a line holds the use of its transport, so there is no line without a transport and no transport
   without a line;
-- a commitment holds the kind of messages that it serves (`CommitmentUse`), and its key is the key of
-  the kind. A kind is names and types and has no meaning of its own, so no unit declares one: the
+- a commitment holds the kind of messages that it serves (`CommitmentUse`), and its key is the key
+  of the kind. A kind is names and types and has no meaning of its own, so no unit declares one: the
   function that reads it has a meaning, and that is of the core or of a unit;
 - a unit of the protocol itself is used under any other key.
 

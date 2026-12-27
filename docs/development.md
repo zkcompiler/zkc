@@ -146,12 +146,12 @@ the second list are the first list by definition.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
-a list of their own, each used under the key of the kind of messages that it serves, so the choices
-say which commitment serves which kind, and the class of the queries of its hash has that key. The
-units of the protocol are the other list, and a key names one use of the deployment. The texts of
-the repeated round, of the equal ratio over the line and of the opened entry make these choices
-(`Rounds.choices`, `Line.choices`, `Entry.choices`), and the instance of a scheme is made from that
-value. The equal ratio over the line has instances at other
+a list of their own. Each holds the kind of messages that it serves and is used under the key of
+that kind, so the choices say what each kind is and which commitment serves it, and the class of the
+queries of its hash has that key. The units of the protocol are the other list, and a key names one
+use of the deployment. The texts of the repeated round, of the equal ratio over the line and of the
+opened entry make these choices (`Rounds.choices`, `Line.choices`, `Entry.choices`), and the
+instance of a scheme is made from that value. The equal ratio over the line has instances at other
 numbers than those of its text, so its `Spec` has the choices as a function of the numbers
 (`choices`), and the instance that is published is proved to be deployed as the text chooses
 (`closed_p25519`). Closing the choices at a list of records and a capacity writes a pin for each
@@ -170,12 +170,13 @@ refused later:
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to make this one |
 
 Of its units together closing asks what a valid assembly asks of the units of its library
-(`Demonstrandum.Ownership.valid_vocabulary`): what they declare is one vocabulary, no two are
-declared under one name, and each fits the others. What a unit is written over is a vocabulary, it
-has what the unit declares, in its order, and each declaration of it is made by a unit of the
-deployment in the same words. No deployment that has a meaning is refused for this
-(`Demonstrandum.Catalogue.together_of_assembly`). A unit refuses the arguments that it does not
-take: the transport takes no slots of no bytes, since every coin would be the same.
+(`Demonstrandum.Ownership.valid_vocabulary`): what they declare beside the kinds of the commitments
+is one vocabulary, none of them declares a kind, no two are declared under one name, and each fits
+the others. What a unit is written over is a vocabulary, it has what the unit declares, in its
+order, and each declaration of it is made by a unit of the deployment in the same words. No
+deployment that has a meaning is refused for this (`Demonstrandum.Catalogue.together_of_assembly`).
+A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
+every coin would be the same.
 
 A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
 that stands at its key, the equality of its values, their format with its two laws, and their ranks

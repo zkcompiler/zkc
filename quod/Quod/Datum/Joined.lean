@@ -58,8 +58,8 @@ def UnitData.fits (whole : Vocabulary) (unit : UnitData) : Bool :=
     inOrder unit.owned.operations unit.fragment.operations &&
     unit.owned.kinds.isEmpty
 
-/-- **Whether units stand together beside some kinds**: what they declare together passes the check of
-a vocabulary, no two have one name, and each fits what they declare together. -/
+/-- **Whether units stand together beside some kinds**: what they declare together passes the check
+of a vocabulary, no two have one name, and each fits what they declare together. -/
 def UnitData.together (kinds : List KindDecl) (units : List UnitData) : Bool :=
   passed (UnitData.vocabulary kinds units).check && decide (units.map (·.name.key)).Nodup &&
     units.all (UnitData.fits (UnitData.vocabulary kinds units))

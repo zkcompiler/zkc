@@ -16,10 +16,9 @@ the transport of the line, the arithmetic of a field, a group of residues with i
 three commitments, which are the tree of hashes, the flat hash and the payload in the clear. Its
 records are the list that is data (`QuodLibrary.records`), and no two have one name.
 
-No unit here declares a kind of oracle message. A deployment closes where its commitments are to the
-kinds that its units declare and to no other (`Quod.Datum.DeploymentChoices.serves`). So what closes
-at this catalogue commits to nothing, and a deployment with a commitment closes at a catalogue that
-has a unit with its kind beside these.
+No unit here declares a kind of oracle message, and none may where a deployment uses it: each
+commitment of a deployment holds the kind that it serves (`Quod.Datum.CommitmentUse`). So a scheme
+with a kind of its own is deployed at this catalogue with nothing beside it.
 -/
 
 namespace QuodLibrary
