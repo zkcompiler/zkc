@@ -249,15 +249,11 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "code.interfaces.iter().flatten());"),
         ("a program that may draw a sample is refused", "!is_sample(key) && ", ""),
         ("a program that may ask a hash is refused", " && self.serving(key).is_none()", ""),
-        ("a query of a kind that a unit declares is let through", "self.serving(key).is_none()",
-         "self.serving(key).is_none()\n                && !self.uses.iter().any(|one| {\n"
-         "                    let kinds = &one.unit.declared.vocabulary.kinds;\n"
-         "                    kinds.iter().any(|own| {\n"
-         "                        let operation = erat_code::KindOperation::Query;\n"
-         "                        let kind = own.key.clone();\n"
-         "                        **key == OperationKey::OfKind { kind, operation }\n"
-         "                    })\n"
-         "                })"),
+        ("a query of a kind that a commitment serves is let through", "self.serving(key).is_none()",
+         "self.serving(key).is_none()\n                && !matches!(\n"
+         "                    **key,\n                    OperationKey::OfKind {\n"
+         "                        operation: erat_code::KindOperation::Query,\n"
+         "                        ..\n                    }\n                )"),
         ("a reply has a limit of one less", "let mut left = operation.limit().0;",
          "let mut left = operation.limit().0.saturating_sub(1);"),
         ("the first use answers", "declared.any(|own| own.key == *key).then_some((self, hash))",
