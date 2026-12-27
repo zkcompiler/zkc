@@ -70,8 +70,8 @@ LOGARITHM = ROOT / "schemes" / "QuodSchemes" / "EqualLogarithm" / "equal_logarit
 
 
 def logarithms(other: int = 0) -> tuple[str, str, str]:
-    """The words of a claim of the equality of two logarithms and of its witness, at the group of the
-    text: two elements of the order, and their multiples by seven, or the second by seven and
+    """The words of a claim of the equality of two logarithms and of its witness, at the group of
+    the text: two elements of the order, and their multiples by seven, or the second by seven and
     another number."""
     text = LOGARITHM.read_text(encoding="utf-8")
     modulus, order = (int(re.search(rf"{name} = (\d+)", text)[1]) for name in ("modulus", "order"))
