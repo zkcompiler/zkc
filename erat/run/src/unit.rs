@@ -4,7 +4,8 @@
 //! the declarations of what it takes from a unit, and the two are compared whole before anything is
 //! run. What no data gives is here: the functions of a unit and the values of its primitive types,
 //! in a row for each unit that declares one ([`Unit`]). Any other unit needs no row: a hash answers
-//! its operations, and nothing computes a kind of oracle message.
+//! its operations. A kind of oracle message is no unit's: the commitment that serves it holds it,
+//! as data, and nothing computes it.
 
 use crate::core_functions;
 use crate::end::{End, Refused, Run};
@@ -15,7 +16,8 @@ use crate::primitive::{Basis, Primitive, Values};
 use crate::value::{Text, Value};
 use alloc::{collections::BTreeSet, rc::Rc, vec, vec::Vec};
 use erat_code::{
-    Bytes, Digest, FunctionDecl, Key, OperationKey, Ty, UnitName, Vocabulary, natural_prefix,
+    Bytes, Digest, FunctionDecl, Key, KindDecl, OperationKey, Ty, UnitName, Vocabulary,
+    natural_prefix,
 };
 use num_bigint::BigUint;
 
@@ -38,7 +40,7 @@ pub type Function = fn(Call<'_>) -> Run<Value>;
 /// What a unit declares at a use, as its record in Lean says it (`Quod.Datum.UnitData`).
 #[derive(Debug, Clone)]
 pub struct Declared {
-    /// The types, the functions, the operations and the kinds that it declares.
+    /// The types, the functions and the operations that it declares. It declares no kind.
     pub vocabulary: Vocabulary,
     /// All that these are written over: these, in this order, and what other uses are to declare.
     pub fragment: Vocabulary,
@@ -53,7 +55,8 @@ impl Declared {
         }
     }
 
-    /// Whether what is declared stands in what it is written over, in the order there.
+    /// Whether what is declared stands in what it is written over, in the order there, and is no
+    /// kind.
     fn stands(&self) -> bool {
         fn in_order<T: PartialEq>(own: &[T], all: &[T]) -> bool {
             all.iter().filter(|one| own.contains(one)).eq(own)
@@ -62,12 +65,12 @@ impl Declared {
         in_order(&own.types, &all.types)
             && in_order(&own.functions, &all.functions)
             && in_order(&own.operations, &all.operations)
-            && in_order(&own.kinds, &all.kinds)
+            && own.kinds.is_empty()
     }
 }
 
-/// What a unit is for in a deployment.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What a unit is for in a deployment, whose uses stand in this order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
     /// It carries the proof and draws the coins of the verifier.
     Transport,
@@ -98,7 +101,7 @@ pub struct Unit {
 }
 
 /// A use of a unit in a deployment. All that the unit declares there is computed here, or is an
-/// operation or a kind.
+/// operation.
 #[derive(Debug, Clone)]
 pub struct Use {
     /// The key of the use.
@@ -121,7 +124,7 @@ impl Use {
     /// - where it has none, and a function or a primitive type is declared;
     /// - where no natural is below the size of a primitive type, or its bytes do not hold each that
     ///   is, whether or not it is a value;
-    /// - where what is declared does not stand in what it is written over.
+    /// - where what is declared does not stand in what it is written over, or is a kind.
     pub fn new(
         units: &[&'static Unit],
         key: Key,
@@ -164,17 +167,18 @@ impl Use {
     }
 }
 
-/// The units that programs are run with. They stand together: what one is written over another
-/// declares. A program takes what a unit declares by its name alone, so no two units here declare
-/// one name, and none declares a name of the core.
+/// The units that programs are run with, and the kinds of messages that commitments serve. They
+/// stand together: what a unit is written over is declared by another, or is one of the kinds. A
+/// program takes what a unit declares by its name alone, so no two units here declare one name, and
+/// none declares a name of the core.
 #[derive(Debug)]
 pub struct Units {
+    kinds: Vec<KindDecl>,
     uses: Vec<Use>,
     primitives: Rc<Vec<Rc<Primitive>>>,
 }
 
-/// The sorts of things that a unit declares by a name. A kind of oracle message is not among them:
-/// no unit computes one.
+/// The sorts of things that a unit declares by a name.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Sort {
     Type,
@@ -204,10 +208,10 @@ fn in_core((sort, Key(Bytes(name))): (Sort, &Key)) -> bool {
 }
 
 impl Units {
-    /// Some units that stand together. They are refused at a name of the core that one of them
-    /// declares, at a name that two of them declare, and at something that one of them is written
-    /// over and none declares alike.
-    pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
+    /// Some units that stand together beside some kinds. They are refused at a name of the core
+    /// that one of them declares, at a name that two of them declare, and at something that one of
+    /// them is written over and that neither a unit declares alike nor is one of the kinds.
+    pub fn new(kinds: Vec<KindDecl>, uses: Vec<Use>) -> Result<Self, Refused> {
         let mut seen = BTreeSet::new();
         for name in uses.iter().flat_map(|one| names(&one.declared.vocabulary)) {
             if in_core(name) {
@@ -219,23 +223,15 @@ impl Units {
         }
         let primitives = uses.iter().flat_map(|one| &one.primitives);
         let primitives = Rc::new(primitives.cloned().map(Rc::new).collect());
-        let units = Self { uses, primitives };
-        match units.missing() {
-            Some(key) => Err(Refused::Over(key.clone())),
-            None => Ok(units),
+        let units = Self {
+            kinds,
+            uses,
+            primitives,
+        };
+        for one in &units.uses {
+            units.declare(&one.declared.fragment, Refused::Over)?;
         }
-    }
-
-    /// The first thing that a unit here is written over and that none declares alike.
-    fn missing(&self) -> Option<&Key> {
-        let declared = self.uses.iter().map(|one| &one.declared.vocabulary);
-        let kinds: Vec<_> = declared.flat_map(|unit| &unit.kinds).collect();
-        self.uses.iter().find_map(|one| {
-            let fragment = &one.declared.fragment;
-            let kind = fragment.kinds.iter().find(|kind| !kinds.contains(kind));
-            let other = self.undeclared(fragment);
-            other.or_else(|| kind.map(|kind| &kind.key))
-        })
+        Ok(units)
     }
 
     /// What the types and the values of a run with a limit are made with. The limit is asked of the
@@ -273,10 +269,18 @@ impl Units {
     }
 
     /// Whether each primitive type, function and operation of a vocabulary is declared by a unit
-    /// here, and declared alike; the first that is not.
-    pub(crate) fn declare(&self, own: &Vocabulary) -> Result<(), Refused> {
-        match self.undeclared(own) {
-            Some(key) => Err(Refused::Declaration(key.clone())),
+    /// here, and declared alike, and each of its kinds is one of those here. The first that is not
+    /// is refused: a kind as one that no commitment serves, and another thing as is given.
+    pub(crate) fn declare(
+        &self,
+        own: &Vocabulary,
+        undeclared: fn(Key) -> Refused,
+    ) -> Result<(), Refused> {
+        if let Some(key) = self.undeclared(own) {
+            return Err(undeclared(key.clone()));
+        }
+        match own.kinds.iter().find(|kind| !self.kinds.contains(kind)) {
+            Some(kind) => Err(Refused::Kind(kind.key.clone())),
             None => Ok(()),
         }
     }

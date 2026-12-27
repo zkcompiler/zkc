@@ -18,9 +18,8 @@ beside the text: the settings, which are numbers, and what the unit leaves open,
 an implementation answers. A text says each by its name, in the order of the record, and it says all
 implementations of a use or none. What a use is in the deployment is the part of its unit, which the
 record has: the transport of a line, a commitment, or a unit of the protocol. A commitment is used
-under the key of the kind of oracle message that it serves, and the description of the scheme's
-protocol declares that kind. Which kinds have a commitment is asked where the deployment is closed,
-by what its units declare, and not of a text. A unit that a line with `use` names stands in the
+under the key of the kind of oracle message that it serves, and holds that kind whole, as the
+description of the scheme's protocol declares it. A unit that a line with `use` names stands in the
 deployment at the version of that line. This compares names and versions alone, and says nothing of
 a unit that no such line names. A text has no form for the capacity of a block of coins, which
 closing a deployment is given, nor for a pin and a digest, which are computed.
@@ -153,6 +152,12 @@ def inOrder : List ReadUse → List UnitUse
   | [] => []
   | first :: rest => orderedWith first.use (inOrder rest)
 
+/-- Uses as commitments, each to the kind that has its key; a use under the key of none of these
+kinds is left out. -/
+def committed (kinds : List KindDecl) (uses : List UnitUse) : List CommitmentUse :=
+  uses.filterMap fun use => (kinds.find? (·.key = use.key)).map fun kind =>
+    ⟨kind, use.unit, use.arguments, use.implementations⟩
+
 /-- How the proof is carried, and the profile of the formats: the carrier with its settings, and the
 transport of a line among the uses. -/
 def readCarrier (item : DeploymentItem) (transports : List ReadUse) :
@@ -178,15 +183,16 @@ def readCarrier (item : DeploymentItem) (transports : List ReadUse) :
     | [] => return (carrier, format)
     | transport :: _ => refuse transport.position .transport
 
-/-- **What a text chooses of a deployment**, with its uses as they are read. The commitments and the
-units of the protocol stand in the order of their keys, whatever the order of the text, and no two
-uses have one key. -/
-def readDeployment (kinds : List Key) (units : List UnitName) (records : List UnitRecord)
+/-- **What a text chooses of a deployment**, where these are the kinds of oracle message of the
+protocol, with its uses as they are read. The commitments and the units of the protocol stand in
+the order of their keys, whatever the order of the text, and no two uses have one key. -/
+def readDeployment (kinds : List KindDecl) (units : List UnitName) (records : List UnitRecord)
     (item : DeploymentItem) : Except Refusal (DeploymentChoices × List ReadUse) := do
-  let uses ← readUses kinds units records item.uses
+  let uses ← readUses (kinds.map (·.key)) units records item.uses
   let (carrier, format) ← readCarrier item (ofPart .transport uses)
   let choices : DeploymentChoices :=
-    ⟨format, carrier, inOrder (ofPart .commitment uses), inOrder (ofPart .protocol uses)⟩
+    ⟨format, carrier, committed kinds (inOrder (ofPart .commitment uses)),
+      inOrder (ofPart .protocol uses)⟩
   if choices.ordered then return (choices, uses)
   else refuse ((repeated [] (item.uses.map (·.key))).getD item.carrier.position) .twice
 
@@ -357,8 +363,8 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
   let some related := relation.definition.linked | refuse item.relation.position .elsewhere
   let scope ←
     environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩) .inScope
-  let (choices, uses) ← readDeployment (stage.source.vocabulary.kinds.map (·.key))
-    environment.units environment.records item.deployment
+  let (choices, uses) ← readDeployment stage.source.vocabulary.kinds environment.units
+    environment.records item.deployment
   let taken := item.deployment.uses.map (·.key.key) ++ scope.taken
   let named := item.parts.map (·.name)
   if let some place := repeated (protocol.naturals ++ taken) named then refuse place .used

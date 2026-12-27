@@ -251,39 +251,43 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "code.interfaces.iter().flatten());"),
         ("a program that may draw a sample is refused", "!is_sample(key) && ", ""),
         ("a program that may ask a hash is refused", " && self.serving(key).is_none()", ""),
-        ("a query of a kind that a unit declares is let through", "self.serving(key).is_none()",
-         "self.serving(key).is_none()\n                && !self.uses.iter().any(|one| {\n"
-         "                    let kinds = &one.unit.declared.vocabulary.kinds;\n"
-         "                    kinds.iter().any(|own| {\n"
-         "                        let operation = erat_code::KindOperation::Query;\n"
-         "                        let kind = own.key.clone();\n"
-         "                        **key == OperationKey::OfKind { kind, operation }\n"
-         "                    })\n"
-         "                })"),
+        ("a query of a kind that a commitment serves is let through", "self.serving(key).is_none()",
+         "self.serving(key).is_none()\n                && !matches!(\n"
+         "                    **key,\n                    OperationKey::OfKind {\n"
+         "                        operation: erat_code::KindOperation::Query,\n"
+         "                        ..\n                    }\n                )"),
         ("a reply has a limit of one less", "let mut left = operation.limit().0;",
          "let mut left = operation.limit().0.saturating_sub(1);"),
         ("the first use answers", "declared.any(|own| own.key == *key).then_some((self, hash))",
          "(declared.any(|own| own.key == *key) || true).then_some((self, hash))"),
-        ("the order of the keys is not asked", "ordered(&parts)?;", ""),
+        ("the order of the keys is not asked", "ordered(&all)?;", ""),
         ("keys out of order are taken", "here < before || !seen.insert(key)", "!seen.insert(key)"),
         ("a use under the empty key is taken", "key.0.0.is_empty() || ", ""),
         ("two uses under one key are taken", "here < before || !seen.insert(key)",
          "here < before || seen.insert(key) && false"),
-        ("the keys are in the order of their bytes alone", "Some((key.0.0.len(), key))",
-         "Some((0, key))"),
-        ("the keys of all parts are in one order",
-         "for (_, uses) in parts {\n        let mut before = None;",
-         "let mut before = None;\n    for (_, uses) in parts {"),
-        ("the kinds are not matched with the commitments",
-         "served(&choices.commitments, &uses)?;", ""),
-        ("a kind that the transport declares is not looked at", "let declared = uses\n",
-         "let declared = uses[1..]\n"),
-        ("a kind that two uses declare is taken", "if !kinds.insert(&kind.key) {",
-         "if !kinds.insert(&kind.key) && false {"),
-        ("a kind without a commitment is taken", "kinds.symmetric_difference(&served).next()",
-         "kinds.symmetric_difference(&served).find(|key| served.contains(*key))"),
-        ("a commitment to no kind is taken", "kinds.symmetric_difference(&served)",
-         "kinds.difference(&served)"),
+        ("the keys are in the order of their bytes alone", "Some((part, key.0.0.len(), key))",
+         "Some((part, 0, key))"),
+        ("the keys of all parts are in one order", "Some((part, key.0.0.len(), key))",
+         "Some((&Part::Transport, key.0.0.len(), key))"),
+        ("no kind stands in a deployment", "Self::new(kinds.collect(), uses)",
+         "Self::new(kinds.take(0).collect(), uses)"),
+        ("the first kind alone stands in a deployment", "Self::new(kinds.collect(), uses)",
+         "Self::new(kinds.take(1).collect(), uses)"),
+        ("the first kind does not stand in a deployment", "Self::new(kinds.collect(), uses)",
+         "Self::new(kinds.skip(1).collect(), uses)"),
+        ("a commitment that asks no hash serves no kind",
+         "let kinds = choices.commitments.iter().map(",
+         "let kinds = choices.commitments.iter().filter(|one| !one.implementations.is_empty()).map("
+         ),
+        *((f"a use that needs no row is asked {what}",
+           "let unit = erat_run::Use::new(units, key(), name, arguments, declared)?;",
+           "let mut unit = erat_run::Use::new(units, key(), name, arguments, declared)?;\n"
+           f"        if unit.computed().is_none() {{\n            {change}\n        }}")
+          for what, change in (
+              ("under the name of its unit", "unit.key = unit.unit.key.clone();"),
+              ("with its key for the name of its unit", "unit.unit.key = unit.key.clone();"),
+              ("at another version of its unit", "unit.unit.version += 1_u8;"),
+              ("at no argument", "unit.arguments.clear();"))),
         ("a unit stands for another part", "if computed.part != part {",
          "if computed.part != part && false {"),
         ("a use names a hash that its unit does not ask",
@@ -322,9 +326,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "if all.len() > record.pins.len() {"),
         ("a use without a pin is left out", "if all.len() != record.pins.len() {",
          "if all.len() < record.pins.len() {"),
-        ("the pins of the commitments come last",
-         "(Part::Commitment, &choices.commitments),\n            (Part::Protocol, &choices.uses),",
-         "(Part::Protocol, &choices.uses),\n            (Part::Commitment, &choices.commitments),"),
+        ("the commitments come last", "transport.chain(commitments).chain(protocol)",
+         "transport.chain(protocol).chain(commitments)"),
     ),
     "tool/src/instance.rs": (
         ("a program may ask what nothing answers", "self.deployment.answers(code)?;", ""),
@@ -448,6 +451,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "the program at {digest} is too large"),
     ),
     "tool/src/show.rs": (
+        ("a commitment is not told", "lines.extend(commitments.map(",
+         "lines.extend(commitments.take(0).map("),
+        ("what a kind is seems to be told", ", its kind not told", ""),
+        ("each unit is told at its first version", "number(&one.unit.version),", "1,"),
         ("a type of eight items is shown in part", "const ITEMS: usize = 8;",
          "const ITEMS: usize = 7;"),
         ("sixty-four types are shown in part", "const TYPES: usize = 64;",
@@ -631,8 +638,22 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "- that Lean's library has the units, each for its part, at its arguments and with its "
          "meaning, and\n  that they declare what the release says;\n", ""),
         ("it is not said that the units may have no model",
-         "- that what the units declare is one vocabulary, and that Lean's library gives it a "
-         "model;\n", ""),
+         "- that what the units declare is one vocabulary with the kinds of messages, where each "
+         "kind gives\n  the function that reads it the static arguments that it takes and has the "
+         "types that it has there,\n  all of them declared and well formed over its own numbers "
+         "and types, an answer that has a value,\n  and no handle, and that Lean's library gives "
+         "it a model;\n", ""),
+        ("it is not said that a kind is not compared with its reader",
+         ", where each kind gives\n  the function that reads it the static arguments that it "
+         "takes and has the types that it has there,\n  all of them declared and well formed over "
+         "its own numbers and types, an answer that has a value,\n  and no handle", ""),
+        ("it is not said that a kind may give its reader other static arguments",
+         " gives\n  the function that reads it the static arguments that it takes and has", " has"),
+        ("it is not said that a kind may name what nothing declares",
+         ",\n  all of them declared and well formed over its own numbers and types", ""),
+        ("it is not said that an answer of a kind may have no value",
+         " an answer that has a value,", ""),
+        ("it is not said that a kind may hold a handle", ",\n  and no handle", ""),
         ("it is not said that a run may have no verdict",
          ";\n- that each run of the verifier ends with an acceptance or a rejection.", "."),
         ("the help does not say that a run is compared with Lean on cases alone",

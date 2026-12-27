@@ -5,9 +5,9 @@ use crate::build::positions;
 use crate::runs::key;
 use crate::{deployments, file, hex, unhex};
 use erat_code::{
-    Bytes, Canonical, Carrier, ClosedDeployment, DeploymentChoices, Digest, Implementation,
-    InstanceRecord, Node, Pin, Resolved, ResolvedPackage, Size, UnitName, UnitUse, decode,
-    decode_part, encode_part,
+    Bytes, Canonical, Carrier, ClosedDeployment, CommitmentUse, DeploymentChoices, Digest,
+    Implementation, InstanceRecord, KindDecl, Node, Pin, Resolved, ResolvedPackage, Size, UnitName,
+    UnitUse, decode, decode_part, encode_part,
 };
 use erat_run::Declared;
 use sha2::{Digest as _, Sha256};
@@ -32,15 +32,32 @@ pub fn used(name: &str, unit: &str, arguments: &[u8], hashes: &[&str]) -> UnitUs
     }
 }
 
-/// A use of a unit in a deployment that is made here.
+/// A use of a unit in a deployment that is made here, which may be the commitment to a kind.
 #[derive(Clone)]
-pub struct Placed {
+pub struct Placed<R = UnitUse> {
     /// The use.
-    pub record: UnitUse,
+    pub record: R,
     /// What the unit declares there.
     pub declared: Declared,
     /// The digest of the meaning of the unit.
     pub meaning: Digest,
+}
+
+impl Placed {
+    /// The use as the commitment to a kind, under the key of the kind.
+    pub fn serving(self, kind: KindDecl) -> Placed<CommitmentUse> {
+        let record = CommitmentUse {
+            kind,
+            unit: self.record.unit,
+            arguments: self.record.arguments,
+            implementations: self.record.implementations,
+        };
+        Placed {
+            record,
+            declared: self.declared,
+            meaning: self.meaning,
+        }
+    }
 }
 
 /// The use of the transport at slots of one byte and blocks of one coin: that of the first record
@@ -154,26 +171,30 @@ impl Items {
         digest
     }
 
-    /// The record of a deployment over a line, at blocks of one coin. What each of its units
-    /// declares becomes an item, which the pin of the use names.
+    /// The record of a use, with a pin more. What its unit declares becomes an item, which the pin
+    /// names.
+    fn pinned<R>(&mut self, one: Placed<R>, pins: &mut Vec<Pin>) -> R {
+        let declared = (one.declared.vocabulary, one.declared.fragment);
+        pins.push(Pin {
+            declarations: self.add(5, &declared),
+            meaning: one.meaning,
+        });
+        one.record
+    }
+
+    /// The record of a deployment over a line, at blocks of one coin.
     pub fn deployment(
         &mut self,
         transport: Placed,
-        commitments: Vec<Placed>,
+        commitments: Vec<Placed<CommitmentUse>>,
         uses: Vec<Placed>,
     ) -> ClosedDeployment {
         let mut pins = vec![];
-        let mut pinned = |one: Placed| {
-            let declared = (one.declared.vocabulary, one.declared.fragment);
-            pins.push(Pin {
-                declarations: self.add(5, &declared),
-                meaning: one.meaning,
-            });
-            one.record
-        };
-        let transport = pinned(transport);
-        let commitments = commitments.into_iter().map(&mut pinned).collect();
-        let uses = uses.into_iter().map(&mut pinned).collect();
+        let transport = self.pinned(transport, &mut pins);
+        let commitment = |one| self.pinned(one, &mut pins);
+        let commitments = commitments.into_iter().map(commitment).collect();
+        let uses = uses.into_iter().map(|one| self.pinned(one, &mut pins));
+        let uses = uses.collect();
         ClosedDeployment {
             choices: DeploymentChoices {
                 format: 0_u8.into(),

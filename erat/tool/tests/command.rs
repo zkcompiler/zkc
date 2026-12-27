@@ -49,7 +49,10 @@ not asked here of an instance, which may accept anything where one of these does
   the purpose, the format and the checks of the commitments that the deployment names;
 - that Lean's library has the units, each for its part, at its arguments and with its meaning, and
   that they declare what the release says;
-- that what the units declare is one vocabulary, and that Lean's library gives it a model;
+- that what the units declare is one vocabulary with the kinds of messages, where each kind gives
+  the function that reads it the static arguments that it takes and has the types that it has there,
+  all of them declared and well formed over its own numbers and types, an answer that has a value,
+  and no handle, and that Lean's library gives it a model;
 - that each run of the verifier ends with an acceptance or a rejection.";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
@@ -571,22 +574,22 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
     said
 }
 
-/// Each commitment is told under the key of the kind that it serves, after the transport and before
-/// the units, with the version of its unit, whichever that is.
+/// Each commitment is told under the key of the kind that it serves, after the transport, with the
+/// version of its unit, whichever that is.
 #[test]
 fn a_commitment_is_shown_under_the_key_of_its_kind() {
     let mut cases = deployments().into_iter();
-    let tree = cases.find(|case| case.name == "tree");
-    let tree = tree.expect("a deployment with a commitment").bytes;
+    let two = cases.find(|case| case.name == "two-kinds");
+    let two = two.expect("a deployment with two commitments").bytes;
     let said = shown(&files("commitments"), Ty::Bool, |record| {
-        record.deployment = decode(&tree).expect("a deployment");
-        record.deployment.choices.commitments[0].unit.version = 2_u8.into();
+        record.deployment = decode(&two).expect("a deployment");
+        record.deployment.choices.commitments[1].unit.version = 2_u8.into();
     });
     let uses: Vec<_> = said.lines().skip(4).take(3).collect();
     let lines = [
         r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#,
-        r#"commitment "entries": "tree" 2 at (32) with ("sha2-256.mgf1")"#,
-        r#"unit "entry_kind": "entries" 1 at () with ()"#,
+        r#"commitment "entries": "flat" 1 at (32) with ("sha2-256.mgf1"), its kind not told"#,
+        r#"commitment "entries_second": "tree" 2 at (32) with ("sha2-256.mgf1"), its kind not told"#,
     ];
     assert_eq!(uses, lines);
 }

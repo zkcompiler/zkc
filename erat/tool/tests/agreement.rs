@@ -56,7 +56,7 @@ fn agrees(file: &str) -> usize {
     let mut hashes = 0;
     for case in deployments(file) {
         let uses = case.uses.iter().map(use_of);
-        let deployment = Deployment::new(uses.collect())
+        let deployment = Deployment::new(case.kinds.clone(), uses.collect())
             .unwrap_or_else(|why| panic!("{}: refused: {why}", case.name));
         for program in &case.programs {
             let code: Resolved = decode(&program.bytes).expect("a program of the cases");

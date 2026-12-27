@@ -106,7 +106,7 @@ def prover (catalogue : Catalogue) (provers : Provers) (choices : DeploymentChoi
   match choices.carrier with
   | .line purpose transport =>
     (choices.all.mapM (catalogue.place capacity)).bind fun placed =>
-      let whole := PlacedUnit.vocabulary placed
+      let whole := PlacedUnit.vocabulary choices.kinds placed
       (catalogue.uses whole choices capacity).bind fun uses =>
         (provers.place capacity transport).bind fun proves =>
           proves.prover whole uses purpose choices.format signature decision speaker

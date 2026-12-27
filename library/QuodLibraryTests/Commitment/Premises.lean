@@ -178,15 +178,14 @@ end Clear
 
 /-! ## The library and the line -/
 
-/-- The declarations at the use of the stage: its kind, and the tree's two hashes at the kind's
-key. -/
+/-- The declarations at the use of the stage: the tree's two hashes at the key of its kind. -/
 def useDeclarations : Vocabulary :=
-  ⟨[], [], [HashTree.leafHash vectorUse 1, HashTree.nodeHash vectorUse 1], [Run.kind]⟩
+  ⟨[], [], [HashTree.leafHash vectorUse 1, HashTree.nodeHash vectorUse 1], []⟩
 
 /-- The unit that owns the declarations at the use of the stage. The library of the tests owns
-none of them, and then its assembly is not valid: every declaration of a vocabulary is owned by
-one unit. -/
-def kindUnit : UnitSpec library.carrier where
+none of them, and then its assembly is not valid: every declaration of a vocabulary but a kind is
+owned by one unit. -/
+def hashUnit : UnitSpec library.carrier where
   declarations := ⟨⟨key% "vector", 1⟩, useDeclarations, useDeclarations⟩
   functions := ()
 
@@ -195,7 +194,7 @@ def stage : Library (jointAt 3) where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := library.units ++ [kindUnit]
+  units := library.units ++ [hashUnit]
   formats := DemonstrandumTests.unwritten _
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
@@ -203,7 +202,7 @@ def stage : Library (jointAt 3) where
 /-- The interpretation of `stage` is `J`. -/
 theorem stage_interpretation : stage.interpretation = J := rfl
 
-/-- Every declaration of the vocabulary is owned by one unit of `stage`. -/
+/-- Every declaration of the vocabulary but the kind is owned by one unit of `stage`. -/
 theorem stage_valid : Ownership.valid (jointAt 3) stage.declarations = true := by decide +kernel
 /-- The library of the tests does not own every declaration of the vocabulary. -/
 theorem library_invalid : Ownership.valid (jointAt 3) library.declarations = false := by

@@ -81,7 +81,7 @@ theorem assembly : first.assembly choices capacity = second.assembly choices cap
 theorem uses (whole : Vocabulary) :
     first.uses whole choices capacity = second.uses whole choices capacity :=
   mapM_eq fun use inside => by
-    have there : use ∈ choices.all := by
+    have there : use.use ∈ choices.all := by
       simp only [DeploymentChoices.all, DeploymentChoices.parts, List.map_append, List.map_map]
       exact List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨use, inside, rfl⟩))
     simp only [useOf, agree.place capacity there]
