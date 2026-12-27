@@ -246,7 +246,9 @@ what an operation or a call is given before it.
   computed: `g(h(x))` has `h` before `g`. The names of what fills the slots stand beside the code.
 - `Def.least` gives any definition with these declarations alone, and `Description.least` and `Resolved.least` do the
   same. Two headers under which the check passes one body have the same least one where one vocabulary holds both
-  (`Def.least_eq`). Checked code in hand means the same with its least headers (`meaning_least`).
+  (`Def.least_eq`). Checked code in hand means the same with its least headers (`meaning_least`), and it means the same
+  at every deployment that has its declarations and gives its functions the same meanings,
+  [whatever other units stand there](composing-code.md#the-units-that-stand-beside-code).
 - The vocabulary of a definition declares each operation that its own interface, a slot or a package lists,
   performed or not ([the rule](composing-code.md#listing-an-operation)). A text lists only what its units and the
   language declare. Data that is written by hand is refused for an operation without a declaration.

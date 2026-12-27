@@ -246,6 +246,8 @@ import Demonstrandum.Semantics.Sequences
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Least
+import Demonstrandum.Semantics.Over
+import Demonstrandum.Semantics.Over.Meaning
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Instantiate
@@ -454,14 +456,22 @@ info: 'Demonstrandum.Source.hearing_code' depends on axioms: [propext,
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Source.hearing_code
 
-/-! That checked code means the same with its least headers, and that the program of a role means
-what projection gives, rest on no hole. -/
+/-! That checked code means the same with its least headers and at every larger vocabulary, and that
+the program of a role means what projection gives, rest on no hole. -/
 
 /--
 info: 'Demonstrandum.meaning_least' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.meaning_least
+
+/--
+info: 'Demonstrandum.meaning_over' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Demonstrandum.meaning_over
 
 /--
 info: 'Demonstrandum.meaning_restrict' depends on axioms: [propext,
