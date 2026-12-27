@@ -226,11 +226,12 @@ theorem charged : deployedAssembly.model.ideals.map (·.service.charge) = [lineC
 /-- **What the deployment means is a table of the line's hash and the tree's**, which is counted
 under the class at which it is charged. -/
 theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
-      deployedAssembly.library.interpretation), hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
+      deployedAssembly.library.interpretation),
+    hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
     (Opening.ServiceTable.mk (X := ByteArray) (Seed := QuodLibrary.Transport.Seed slot 3)
-      deployedAssembly.library deployedAssembly.sampling key% "line" lineCharge [QuodLibrary.Transport.port slot 3]
-      (QuodLibrary.Transport.linePort _ lineFound) [hash]).assembly =
-        deployedAssembly := by
+      deployedAssembly.library deployedAssembly.sampling key% "line" lineCharge
+      [QuodLibrary.Transport.port slot 3] (QuodLibrary.Transport.linePort _ lineFound)
+      [hash]).assembly = deployedAssembly := by
   obtain ⟨lineFound, hashes, counted, is, -⟩ :=
     QuodLibrary.Transport.table_of_means (catalogue := catalogue) rfl (choices := choices) rfl meant
   have one : hashes.length = 1 := by

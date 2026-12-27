@@ -314,8 +314,8 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
         (lacking? v) with
     | some key =>
       s!"its deployment does not have {shown key} as the text has it, and each unit that its " ++
-        "protocol, its relation or what they call mentions needs a line there, as does each kind " ++
-        "of messages"
+        "protocol, its relation or what they call mentions needs a line there, as does each " ++
+        "kind of messages"
     | none =>
       let scheme := scheme.over choices widest
       let readers := QuodLibrary.catalogue.registry QuodLibrary.provers choices widest

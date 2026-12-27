@@ -14,10 +14,13 @@ The units of the library of which a prover runs something, each with what it run
 three commitments with the programs that commit and present. A published statement goes through the
 library's catalogue and names no declaration of this module.
 
-**The two cannot drift apart.** The unit of each version here is the one that the catalogue has
-under its name (`provers_beside`). At every use and every capacity the catalogue makes verifiers
-exactly where this list makes provers (`proves_iff`), and it gives a verifier the code of a
-commitment to a kind exactly where this list gives a prover what it runs of it (`commits_iff`).
+**What ties the two.** The unit of each version here is the one that the catalogue has under its
+name (`provers_beside`). At every use and every capacity the catalogue makes verifiers exactly where
+this list makes provers (`proves_iff`), and it gives a verifier the code of a commitment to a kind
+exactly where this list gives a prover what it runs of it (`commits_iff`). So no version has one and
+not the other. That a prover is one of its verifier, at the same slot, purpose and format, or that
+it commits and presents as the check asks, none of them says: a statement of completeness says it of
+an instance and of the prover that it names.
 -/
 
 namespace QuodLibrary

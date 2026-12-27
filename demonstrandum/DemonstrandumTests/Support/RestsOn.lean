@@ -229,7 +229,8 @@ declarations that are given first (`DemonstrandumTests.Support.sharesOnly`): so 
 the two have in common. -/
 elab "#shares_only " shared:ident* " with " maker:ident " in " stated:ident+ : command =>
   liftTermElabM do
-    let names (given : Array (TSyntax `ident)) := given.mapM (realizeGlobalConstNoOverloadWithInfo ·)
+    let names (given : Array (TSyntax `ident)) :=
+      given.mapM (realizeGlobalConstNoOverloadWithInfo ·)
     DemonstrandumTests.Support.sharesOnly (← names shared)
       (← realizeGlobalConstNoOverloadWithInfo maker) (← names stated)
 

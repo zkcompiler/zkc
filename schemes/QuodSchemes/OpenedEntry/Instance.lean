@@ -10,8 +10,9 @@ public import QuodSchemes.OpenedEntry.Relation
 
 The deployment that the text chooses (`QuodSchemes.OpenedEntry.choices`), closed at the library's
 catalogue at blocks of three coins, is `deployment`: the line at the scheme's purpose, and the tree
-over a hash of its own as the commitment to the kind of the entries, which the deployment holds. With
-the generated verifier it is the instance `deployed`. The scheme has no naturals, so there is one.
+over a hash of its own as the commitment to the kind of the entries, which the deployment holds.
+With the generated verifier it is the instance `deployed`. The scheme has no naturals, so there is
+one.
 
 The catalogue places the transport and the tree (`units`), and what it means by the deployment
 (`meant`) is the scheme's assembly without the readers of the line's deployment, which the scheme's

@@ -24,9 +24,10 @@ that says a message and draws a sample it asks the hash of the line and the samp
 else.
 
 **What a prover has of a commitment** is the use that a verifier has, with the two programs that the
-list gives (`Catalogue.uses_of_committingUses`). Where the list has not the unit, and where the
-programs that it gives are of a digest of another width (`narrow`), the deployment gives a verifier
-its use and a prover none.
+list gives (`Catalogue.uses_of_committingUses`), and these are a function of the use, as what is
+proved of a prover takes them (`Catalogue.runs_of_committingUses`). Where the list has not the unit,
+and where the programs that it gives are of a digest of another width (`narrow`), the deployment
+gives a verifier its use and a prover none.
 
 **The list and the catalogue agree at the same uses**: about who makes provers and verifiers
 (`proves_iff`), and about the commitments to a kind (`commits_iff`). With no list, and with one that
@@ -170,6 +171,13 @@ example : [provers, [Transport.proving], [Transport.proving, narrow]].map
 example {uses : List CommittingUse} (found : committed provers = some uses) :
     catalogue.uses whole masked 1 = some (checkedUses uses) :=
   Catalogue.uses_of_committingUses found
+
+/-- What it runs is a function of that use, and serves the kind beside the code. -/
+example {uses : List CommittingUse} (found : committed provers = some uses) :
+    ∃ checked runs, catalogue.uses whole masked 1 = some checked ∧
+      uses = committingUses runs checked ∧
+        ∀ use ∈ checked, (runs use).serves use.code whole use.kind = true :=
+  Catalogue.runs_of_committingUses (by decide +kernel) found
 
 /-! ## The list beside the catalogue -/
 

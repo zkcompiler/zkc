@@ -229,6 +229,35 @@ theorem uses_of_committingUses {whole : Vocabulary} {uses : List CommittingUse}
   rw [checkedUses, List.forall₂_map_right_iff]
   exact (List.mapM_eq_some_iff_forall₂.mp found).imp fun _ _ gives => (of_committingUseOf gives).1
 
+/-- **What a prover is given of the commitments of a deployment is of the form that the laws of a
+prover take** (`Quod.Datum.committingUses`): the uses that the verifier of the same deployment has,
+with a function of what the prover runs of each, which serves the kind beside the code. The keys of
+the deployment are in order, as closing asks. -/
+theorem runs_of_committingUses {whole : Vocabulary} {uses : List CommittingUse}
+    (ordered : choices.ordered = true)
+    (found : catalogue.committingUses provers whole choices capacity = some uses) :
+    ∃ (checked : List Use) (runs : Use → CommittingCode),
+      catalogue.uses whole choices capacity = some checked ∧
+        uses = Quod.Datum.committingUses runs checked ∧
+          ∀ use ∈ checked, (runs use).serves use.code whole use.kind = true := by
+  have checked := uses_of_committingUses found
+  have apart : (uses.map (·.kind.key)).Nodup := by
+    simp only [DeploymentChoices.ordered, Bool.and_eq_true, decide_eq_true_eq] at ordered
+    have below := ordered.1.1.1
+    rw [← kinds_of_uses checked, checkedUses, List.map_map, List.map_map, List.pairwise_map]
+      at below
+    exact List.pairwise_map.mpr (below.imp fun less same =>
+      Nat.ne_of_lt less (congrArg Key.code same))
+  obtain ⟨runs, same⟩ := exists_committingUses apart
+  refine ⟨_, runs, checked, same.symm, fun use member => ?_⟩
+  have here : (⟨use, runs use⟩ : CommittingUse) ∈ uses :=
+    same ▸ List.mem_map_of_mem (f := fun use => (⟨use, runs use⟩ : CommittingUse)) member
+  obtain ⟨place, below, there⟩ := List.mem_iff_getElem.mp here
+  obtain ⟨long, each⟩ := List.forall₂_iff_get.mp (List.mapM_eq_some_iff_forall₂.mp found)
+  have gives := each place (long ▸ below) below
+  rw [List.get_eq_getElem, List.get_eq_getElem, there] at gives
+  exact (of_committingUseOf gives).2.1
+
 /-- **A prover that a deployment makes speaks to nobody**: nothing that it may ask is an
 interaction. -/
 theorem alone_of_prover {signature : DescriptionSignature} {decision speaker made : Resolved}

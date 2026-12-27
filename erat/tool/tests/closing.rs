@@ -214,7 +214,7 @@ fn whole() -> Made {
 /// The records that are served here and that Lean does not close, each with what is not asked. The
 /// guide has a table of all that a theorem asks of an instance beside what is asked here
 /// (`docs/development.md`).
-const SERVED_AND_NOT_CLOSED: [&str; 13] = [
+const SERVED_AND_NOT_CLOSED: [&str; 15] = [
     // The pins are those of another number of coins.
     "capacity",
     // No unit declares the function that reads a kind, or the kind has other types than this
@@ -224,8 +224,11 @@ const SERVED_AND_NOT_CLOSED: [&str; 13] = [
     "kind-payload",
     "kind-index",
     "kind-answer",
-    // A kind has a type that nothing declares, and one holds a handle.
+    // A kind has a type that nothing declares, one at a number that the kind has not, an answer
+    // that has no value, and messages that hold a handle.
     "kind-type",
+    "kind-scope",
+    "kind-no-answer",
     "kind-handle",
     // The library has not the unit.
     "unit-unknown",
@@ -244,7 +247,7 @@ const UNNAMED: [&str; 2] = ["declarations", "pin-exchanged"];
 
 /// A deployment is served at the units of the library where Lean closes it and the functions that
 /// it names answer there, but where the format or the carrier is not known here. Beside these
-/// thirteen records are served and no other. The release has what each pin names, so no record is
+/// fifteen records are served and no other. The release has what each pin names, so no record is
 /// refused for an item that is not there, but where a pin names nothing.
 #[test]
 fn a_deployment_is_served_where_lean_closes_it() {

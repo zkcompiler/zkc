@@ -126,7 +126,8 @@ theorem refused {commitments : List CommitmentUse} (other : commitments ∈ trie
 /-! ## The two units alone -/
 
 /-- The transport of the line, and the tree of hashes. -/
-def lineWithTree : Demonstrandum.Catalogue := [QuodLibrary.Transport.unit, QuodLibrary.HashTree.unit]
+def lineWithTree : Demonstrandum.Catalogue :=
+  [QuodLibrary.Transport.unit, QuodLibrary.HashTree.unit]
 
 /-- The library has these two units under the names that the deployment has. -/
 theorem agree : Catalogue.Agree catalogue lineWithTree deployed.deployment.choices.all := by
