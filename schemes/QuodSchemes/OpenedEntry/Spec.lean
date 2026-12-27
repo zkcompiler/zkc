@@ -16,12 +16,13 @@ import Demonstrandum.Semantics.Function
 the protocol, the check, the relation, the goals and what is chosen of the deployment. The scheme is
 the opening of an entry deployed over the line with a tree of hashes as the commitment of its kind:
 the prover's oracle message, a vector of four naturals, is committed as the root of the tree, and
-the entry that the decision asks is opened against it when it is asked. The relation is that the claim is true and
-every entry of the vector is zero, and the goals are soundness and completeness. Its verifier is
-generated: the registry of deployments of the assembly reads the deployment with the reader of the
-line with commitments that the line's unit supplies (`QuodLibrary.Transport.commitmentReader`), into
-the verifier in hand around the programs that projection gives. Its prover is generated alike, the
-sender in hand around the program of the speaking group that projection gives.
+the entry that the decision asks is opened against it when it is asked. The relation is that the
+claim is true and every entry of the vector is zero, and the goals are soundness and completeness.
+Its verifier is generated: the registry of deployments of the assembly reads the deployment with the
+reader of the line with commitments that the line's unit supplies
+(`QuodLibrary.Transport.commitmentReader`), into the verifier in hand around the programs that
+projection gives. Its prover is generated alike, the sender in hand around the program of the
+speaking group that projection gives.
 
 The error of soundness is written with the counts of the model's two classes, the queries of the
 line's hash (`lineCharge`) and of the tree's hash (`hashCharge`). Its first term is the author's
