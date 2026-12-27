@@ -10,10 +10,8 @@ import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Relation
 import QuodSchemes.OpenedEntry.Soundness
-import QuodSchemesTests.OpenedEntry.Catalogue
 import QuodSchemesTests.OpenedEntry.Programs
 import Quod.Codec.Instance
-meta import QuodSchemesTests.OpenedEntry.Catalogue
 meta import QuodSchemesTests.OpenedEntry.Programs
 meta import Quod.Codec.Instance
 
@@ -21,29 +19,33 @@ meta import Quod.Codec.Instance
 # The opened entry as an instance
 
 The deployment that the scheme names as data (`QuodSchemes.OpenedEntry.choices`): the library's line
-at the scheme's purpose with blocks of three coins, the library's tree over a hash of its own as the
-commitment to the kind of the entries, and the unit that declares the kind. The catalogue of the
-library with that one unit (`QuodSchemesTests.OpenedEntry.Catalogue`) gives the scheme's vocabulary
-and its model there, by computation in the kernel (`meant`, `model_eq`), closing writes out a pin
-for each use (`closes`), and **the scheme's code and these choices are all that the instance is made
-of** (`made`): the deployment makes the scheme's verifier and prover, with the check of the
-commitment that it names, and what the scheme itself says of a deployment is not read
-(`made_other`).
+at the scheme's purpose with blocks of three coins, and the library's tree, over a hash of its own,
+as the commitment to the kind of the entries, which it holds. **The library's catalogue, which has
+nothing for this kind, gives the scheme's vocabulary and its model there**, by computation in the
+kernel (`meant`, `model_eq`), closing writes out a pin for each use (`closes`), and **the scheme's
+code and these choices are all that the instance is made of** (`made`): the deployment makes the
+scheme's verifier and prover, with the check of the commitment that it names, and what the scheme
+itself says of a deployment is not read (`made_other`).
 
-A deployment is refused where the tree has the key of no kind, where the kind has no commitment or
-another commitment stands beside its own, where two uses declare the kind, where a use of the kind
-has the key of its commitment, where the tree or the unit of the kind stands in another part, where
-the tree's hash has no name, where a digest or a slot has no bytes, and at a catalogue that has not
-its units.
+A deployment is refused where a kind is served twice, where the kind says another answer than its
+reader gives, where the tree stands in another part, where its hash has no name, where a digest or a
+slot has no bytes, and at a catalogue that has not its units.
 
-**A meaning does not say that a deployment is closed.** The tree among the units of the protocol
-gives the same uses in the same order, and so the same meaning, and closing refuses it
-(`misplaced_means`).
+**A meaning does not say that a deployment is closed.** With no name for the tree's hash the
+deployment has a meaning, and closing refuses it (`unnamed_means`).
 
 **Closing does not say that a deployment carries a verifier.** With the library's flat hash, the
 payload in the clear or a tree of other digests in the place of the tree the deployment closes and
-means something. The scheme has another verifier there, and this one is not carried. At blocks of
-fewer coins than the scheme draws in one it closes, and the scheme is not admitted.
+means something. The scheme has another verifier there, and this one is not carried. With no
+commitment, or with one to another kind under the key, it closes, and the scheme has no instance:
+the stage that asks the kind is not admitted there, though the keys are the same
+(`asked_of_kinds`). At blocks of fewer coins than the scheme draws in one it closes, and the scheme
+is not admitted.
+
+**One rule for the kinds of messages** (`closed_and_admitted`): those of a deployment are the ones
+that its commitments hold, and a scheme is admitted where they are the ones that its stages ask. So
+closing asks no commitment for a kind that a text has and its deployment does not use, and admission
+refuses a commitment that the scheme does not use.
 
 **The two goals are published of the instance** by the theorems that publish those of the schemes
 over the line alone (`publishes`, `sound`, `complete`), and so is the law of the verdict
@@ -60,17 +62,12 @@ soundness is proved at a table of its own, which counts the queries of the tree 
 namespace QuodSchemesTests.OpenedEntry.Instance
 
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
-open Catalogue (catalogue kindEntry)
-open QuodLibrary (provers)
+open QuodLibrary (catalogue provers)
 
-/-! The digest that each record has is that of the unit's meaning. -/
-
-#meanings_recorded catalogue
-
-/-- What the deployment places: the transport, the tree and the kind. -/
+/-- What the deployment places: the transport and the tree. -/
 def units : List PlacedUnit := (choices.all.mapM (catalogue.place 3)).get (by decide +kernel)
 
-theorem together : PlacedUnit.Together units := .of_found (by decide +kernel)
+theorem together : PlacedUnit.Together choices.kinds units := .of_found (by decide +kernel)
 
 /-- What the catalogue means by the deployment: the library of its units, with the draws and the
 services of the scheme's assembly. -/
@@ -87,7 +84,7 @@ theorem model_eq : meaning.model = assembly.model := rfl
 
 /-! ## Closing -/
 
-/-- The closed deployment, with the pin of the line, of the tree and of the kind. -/
+/-- The closed deployment, with the pin of the line and of the tree. -/
 def deployment : ClosedDeployment where
   choices := choices
   capacity := 3
@@ -95,9 +92,7 @@ def deployment : ClosedDeployment where
     ⟨0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85,
       QuodLibrary.Transport.record.meaning⟩,
     ⟨0x779ab6f9de9373ccd10722cba8dead4cb71291332a0905c4ba32d985d98aa386,
-      QuodLibrary.HashTree.record.meaning⟩,
-    ⟨0xd5c927a57fb36b822df646634cd3dff0c722b4fecadbf9396d661dfce11bebba,
-      kindEntry.record.meaning⟩]
+      QuodLibrary.HashTree.record.meaning⟩]
 
 /-- **The deployment is made from the choices of the text.** -/
 theorem deployment_choices : deployment.choices = choices := rfl
@@ -112,53 +107,46 @@ theorem closed : deployment.closed catalogue.records = true :=
 def closable (choices : DeploymentChoices) : Bool := (choices.close catalogue.records 3).isSome
 
 /-- The deployment with the given commitments and units of the protocol beside the line. -/
-def beside (commitments uses : List UnitUse) : DeploymentChoices :=
-  { choices with commitments := commitments, uses := uses }
+def beside (commitments : List CommitmentUse) (uses : List UnitUse := []) : DeploymentChoices :=
+  { choices with commitments, uses }
 
--- The tree under a key of no kind, the kind without a commitment, a second tree under a key of no
--- kind, and the tree with no kind.
-example : closable (beside [{ treeUse with key := key% "vectors" }] [kindUse]) = false := by
-  decide +kernel
-example : closable (beside [] [kindUse]) = false := by decide +kernel
-example : closable (beside [treeUse, { treeUse with key := key% "entries_second" }] [kindUse]) =
-    false := by decide +kernel
-example : closable (beside [treeUse] []) = false := by decide +kernel
--- The kind declared by two uses, and by a use under the key of its commitment.
-example : closable (beside [treeUse] [kindUse, { kindUse with key := key% "entry_kind_second" }]) =
-    false := by decide +kernel
-example : closable (beside [treeUse] [{ kindUse with key := treeUse.key }]) = false := by
+/-- The tree at a kind that differs from that of the entries. -/
+def toKind (change : KindDecl → KindDecl) : CommitmentUse :=
+  { treeUse with kind := change treeUse.kind }
+
+/-- The tree at a second kind, which the scheme does not ask. -/
+def secondUse : CommitmentUse := toKind ({ · with key := key% "entries_second" })
+
+-- Two kinds, each with a tree, and one kind with two.
+example : closable (beside [treeUse, secondUse]) = true ∧
+    closable (beside [treeUse, treeUse]) = false := by decide +kernel
+-- A kind that says another answer than its reader gives. It has no meaning.
+example : [beside [toKind ({ · with answer := .bytes })]].map (fun choices =>
+    (closable choices, (catalogue.assembly choices 3).isSome)) = [(false, false)] := by
   decide +kernel
 -- Digests of no bytes, and slots of no bytes. Neither has a meaning.
-example : [beside [{ treeUse with arguments := [0] }] [kindUse],
+example : [beside [{ treeUse with arguments := [0] }],
     { choices with carrier := .line purpose { lineUse with arguments := [0] } }].map (fun choices =>
       (closable choices, (catalogue.assembly choices 3).isSome)) =
         [(false, false), (false, false)] := by decide +kernel
--- The two in each other's part, and the tree as the transport of a line.
-example : closable (beside [kindUse] [treeUse]) = false := by decide +kernel
-example : closable { choices with carrier := .line purpose { treeUse with key := lineUse.key } } =
-    false := by decide +kernel
--- No answer to what the tree leaves open.
-example : closable (beside [{ treeUse with implementations := [] }] [kindUse]) = false := by
-  decide +kernel
--- The catalogue of the library alone, which has not the kind, and the catalogue without the line,
--- without the tree, and whole.
-example : [QuodLibrary.catalogue,
-    catalogue.filter (·.record.name != QuodLibrary.Transport.record.name),
+-- The tree among the units of the protocol, and as the transport of a line.
+example : closable (beside [] [treeUse.use]) = false ∧
+    closable { choices with carrier := .line purpose { treeUse.use with key := lineUse.key } } =
+      false := by decide +kernel
+-- The catalogue without the line, without the tree, and whole.
+example : [catalogue.filter (·.record.name != QuodLibrary.Transport.record.name),
     catalogue.filter (·.record.name != QuodLibrary.HashTree.record.name), catalogue].map
-      (fun catalogue => (choices.close catalogue.records 3).isSome) =
-        [false, false, false, true] := by decide +kernel
+      (fun units : Demonstrandum.Catalogue => (choices.close units.records 3).isSome) =
+        [false, false, true] := by decide +kernel
 -- The pins in another order.
 example : ({ deployment with pins := deployment.pins.reverse } : ClosedDeployment).closed
     catalogue.records = false := by decide +kernel
 
-/-- The deployment with the tree among the units of the protocol. -/
-def misplaced : DeploymentChoices := beside [] [treeUse, kindUse]
+/-- The deployment with no name for the hash that the tree leaves open. -/
+def unnamed : DeploymentChoices := beside [{ treeUse with implementations := [] }]
 
-theorem misplaced_means (capacity : Nat) :
-    catalogue.assembly misplaced capacity = catalogue.assembly choices capacity :=
-  Catalogue.assembly_of_all rfl capacity
-
-example : closable misplaced = false := by decide +kernel
+theorem unnamed_means :
+    (catalogue.assembly unnamed 3).isSome = true ∧ closable unnamed = false := by decide +kernel
 
 /-! ## The instance -/
 
@@ -177,12 +165,6 @@ theorem made_other : { scheme with deployment := .direct }.deployed catalogue pr
 theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
 
-/-- The list of what makes provers has a unit of the catalogue. -/
-theorem provers_beside : provers.Beside catalogue := by
-  intro entry inside
-  obtain rfl := List.mem_singleton.mp inside
-  rfl
-
 /-- The prover is what the deployment makes of the scheme's decision and of its program that
 speaks. -/
 theorem prover_made : catalogue.prover provers choices 3 Opening.description.signature decision
@@ -198,7 +180,7 @@ theorem prover_asks : ∀ key ∈ Programs.prover.signature.interface.keys, key 
       key ∈ use.code.commit.signature.interface.keys ∨
         key ∈ use.code.present.signature.interface.keys) ∨
     key ∈ speaker.signature.interface.keys :=
-  Catalogue.asks_of_prover provers_beside meant prover_made
+  Catalogue.asks_of_prover QuodLibrary.provers_beside meant prover_made
 
 -- Here the services answer all of it, the hash of the line and the two of the tree. They do not
 -- answer what the program that speaks says and hears, which the prover asks nobody.
@@ -206,7 +188,7 @@ example : Programs.prover.signature.interface.keys.all served.contains = true �
     speaker.signature.interface.keys.any served.contains = false := by decide +kernel
 
 -- Its digest, by compiled code.
-/-- info: 0xf0b8b35879f05fd1c5cf3ece07d3df4d030c885645e56c21f3c697a7ab782f8b -/
+/-- info: 0xe1910259e55387a2bf0239bdb0ce14b7ca3c03b4b965a5ce27dcbac9e236118f -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -218,31 +200,68 @@ example : [choices, { choices with carrier := .line [4] lineUse }, { choices wit
 
 /-- Another commitment to the kind: the library's flat hash of 32 bytes, the payload in the clear,
 and the tree with digests of 16 bytes. -/
-def flatUse : UnitUse := { treeUse with unit := QuodLibrary.Flat.record.name }
-def clearUse : UnitUse := ⟨treeUse.key, QuodLibrary.Clear.record.name, [], []⟩
-def shortUse : UnitUse := { treeUse with arguments := [16] }
+def flatUse : CommitmentUse := { treeUse with unit := QuodLibrary.Flat.record.name }
+def clearUse : CommitmentUse := ⟨treeUse.kind, QuodLibrary.Clear.record.name, [], []⟩
+def shortUse : CommitmentUse := { treeUse with arguments := [16] }
 
-/-- Whether the deployment with a commitment closes, whether the scheme has an instance there and
-that has the verifier of the tree, and whether the deployment carries the verifier of the tree. -/
-def seen (commitment : UnitUse) : Bool × Option Bool × Bool :=
-  let choices := beside [commitment] [kindUse]
+/-- Whether the deployment with some commitments closes, whether the scheme has an instance there
+and that has the verifier of the tree, and whether the deployment carries the verifier of the
+tree. -/
+def seen (commitments : List CommitmentUse) : Bool × Option Bool × Bool :=
+  let choices := beside commitments
   (closable choices,
     (scheme.deployed catalogue provers choices).map (·.1.verifier == Programs.verifier),
     catalogue.carries choices 3 Programs.verifier)
 
-example : [treeUse, flatUse, clearUse, shortUse].map seen =
+example : [[treeUse], [flatUse], [clearUse], [shortUse]].map seen =
     (true, some true, true) :: List.replicate 3 (true, some false, false) := by decide +kernel
 
-/-- Whether the scheme is admitted at what the choices of its text mean at a capacity; none where
-they mean nothing. -/
-def admits (capacity : Nat) : Option Bool :=
-  (catalogue.assembly choices capacity).map fun meant => (scheme.over choices capacity).admitted
-    meant.1 (catalogue.registry provers choices capacity meant.2.library.interpretation.ranks.sizes)
+/-- The tree at a vector of five naturals under the key of the entries. -/
+def longer : CommitmentUse := toKind fun kind => { kind with
+  payload := .sequence .nat (.literal 5), index := .bounded (.literal 5)
+  readArgs := ⟨[.literal 5], [.nat]⟩ }
+
+-- No commitment, and one to another kind under the key: the scheme has no instance.
+example : [[], [longer]].map seen = List.replicate 2 (true, none, false) := by decide +kernel
+
+/-- The tree at the kind of the entries with one natural of its own more, which nothing uses. -/
+def counted : CommitmentUse := toKind fun kind => { kind with statics := ⟨1, []⟩ }
+
+/-- Whether the deployment with some commitments closes, and what it means asks of the scheme:
+whether the keys of its kinds are those that the stages ask, and whether the stages are admitted
+in its vocabulary. -/
+def asked (commitments : List CommitmentUse) : Bool × Option (Bool × Bool) :=
+  let choices := beside commitments
+  (closable choices, (catalogue.assembly choices 3).map fun meant =>
+    ((scheme.over choices 3).kindsProvided,
+      (scheme.over choices 3).stages.all (CheckedScheme.stageAdmitted meant.1)))
+
+/-- **Another kind under the key of a stage's is refused with the stage**, where the keys are the
+same: one of a longer vector, and one that differs in its own numbers alone. A kind that no stage
+asks is refused by the keys alone, and where nothing commits to the kind of a stage both refuse. -/
+theorem asked_of_kinds : [[treeUse], [longer], [counted], [treeUse, secondUse], []].map asked =
+    [(true, some (true, true)), (true, some (true, false)), (true, some (true, false)),
+      (true, some (false, true)), (true, some (false, false))] := by decide +kernel
+
+/-- Whether choices close at a capacity, and whether the scheme is admitted at what they mean there;
+none where they mean nothing. -/
+def closedAdmits (choices : DeploymentChoices) (capacity : Nat) : Bool × Option Bool :=
+  ((choices.close catalogue.records capacity).isSome,
+    (catalogue.assembly choices capacity).map fun meant =>
+      (scheme.over choices capacity).admitted meant.1
+        (catalogue.registry provers choices capacity meant.2.library.interpretation.ranks.sizes))
 
 -- A capacity below the widest block.
-example : [0, 1, 2, 3].map (fun capacity =>
-    ((choices.close catalogue.records capacity).isSome, admits capacity)) =
-      [(true, some false), (true, some false), (true, some false), (true, some true)] := by
+example : [0, 1, 2, 3].map (closedAdmits choices) =
+    [(true, some false), (true, some false), (true, some false), (true, some true)] := by
+  decide +kernel
+
+/-- **The kinds of a deployment are those that its commitments hold, and the scheme is admitted
+where they are the ones that it asks**: with a commitment to its kind alone, and not with one more,
+with another in its place or with none. Each of these deployments closes. -/
+theorem closed_and_admitted : [[treeUse], [treeUse, secondUse], [secondUse], []].map
+    (fun commitments => closedAdmits (beside commitments) 3) =
+      [(true, some true), (true, some false), (true, some false), (true, some false)] := by
   decide +kernel
 
 /-! ## What is published of it -/
@@ -290,9 +309,9 @@ theorem installed : ∀ use ∈ choices.all, ∃ unit, catalogue.place 3 use = s
 
 /-- The flat hash, which the deployment does not use, is not installed there: its hash is declared
 nowhere. -/
-theorem flat_absent : ¬ ((QuodLibrary.Flat.placed 32 treeUse.key).Installed meaning) :=
+theorem flat_absent : ¬ ((QuodLibrary.Flat.placed 32 entries.key).Installed meaning) :=
   fun stands => Bool.false_ne_true ((by decide +kernel :
-    vocabulary.holds (QuodLibrary.Flat.placed 32 treeUse.key).declarations.fragment =
+    vocabulary.holds (QuodLibrary.Flat.placed 32 entries.key).declarations.fragment =
       false).symm.trans stands.holds)
 
 /-- **The classes that the services charge are the names that closing keeps apart**: the queries of

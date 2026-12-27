@@ -151,13 +151,12 @@ def stageClosed : ResolvedDescription → Bool
 
 /-- A stage is checked, its public verifiers only hear, and it takes no argument of an
 instance: the description, its programs and what it links are checked, and the public verifiers
-of every description of its tree only hear. -/
+of every description of its tree only hear. The check compares what each description declares with
+the vocabulary, the kinds of oracle message too. That of a program does so again, for the
+descriptions that the program is emitted from: of one that a stage lists and no program calls, the
+check of the stage alone does (`DemonstrandumTests.Statement.Setup`). -/
 def stageAdmitted (stage : ResolvedDescription) : Bool :=
   stage.checked v && stage.passive && stageClosed stage
-
-/-- The kinds of oracle message that the stages declare, each once. -/
-def declaredKinds : List Key :=
-  (scheme.stages.flatMap fun stage => stage.source.vocabulary.kinds.map (·.key)).eraseDups
 
 /-- **The kinds given a provider are served** at a registry: its reader of the deployment serves
 each kind that the deployment gives a provider, as the vocabulary declares it, so every label of
@@ -183,11 +182,13 @@ theorem kindsServed_of_verifier {deployments : Deployments} {verify : Resolved}
   · cases chosen
 
 /-- The providers of the deployment are chosen for exactly the kinds of oracle message that the
-stages declare: each declared kind once, and no other. -/
+stages declare (`Quod.Datum.declaredKinds`), by their keys: each declared kind once, and no other.
+That the kind under a key is the one that a stage has there, with its types and its reader, is asked
+with the stage (`stageAdmitted`), which is checked in the vocabulary that has the chosen kinds. -/
 def kindsProvided : Bool :=
-  let chosen := scheme.deployment.providers.map (·.kind)
-  decide chosen.Nodup && scheme.declaredKinds.all chosen.contains &&
-    chosen.all scheme.declaredKinds.contains
+  let declared : List Key := (declaredKinds scheme.stages).map (·.key)
+  let chosen : List Key := scheme.deployment.providers.map (·.kind)
+  decide chosen.Nodup && declared.all chosen.contains && chosen.all declared.contains
 
 /-- **What the claim's hearer needs of the source of its coins**, read off its demand at the
 scheme's naturals: the most coins of one block on any path, and the coin types it draws. None

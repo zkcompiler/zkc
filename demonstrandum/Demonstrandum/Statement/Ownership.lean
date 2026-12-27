@@ -13,7 +13,8 @@ public import Demonstrandum.Statement.Deployment
 
 A unit may mention another unit's declarations. Only the owner supplies the
 meaning of a function. Check each fragment against the whole vocabulary and
-require a unique owner of every declaration in the opposite direction.
+require a unique owner of every declaration in the opposite direction. A kind
+has no meaning, and no unit owns one (`Quod.Datum.UnitData.fits`).
 The order in the vocabulary is authoritative.
 
 A unit also supplies the readers of deployments that it knows (`UnitSpec.deploymentReaders`):
@@ -54,14 +55,13 @@ def exactly {α : Type} [DecidableEq α] (expected supplied : List α) : Bool :=
   decide supplied.Nodup && expected.all supplied.contains && supplied.all expected.contains
 
 /-- Whether units own a vocabulary: it passes its check, no two units have one name, each fits it
-(`Quod.Datum.UnitData.fits`), and each of its declarations is of one unit. -/
+(`Quod.Datum.UnitData.fits`), and each of its declarations but a kind is of one unit. -/
 def valid (whole : Vocabulary) (units : List UnitData) : Bool :=
   passed whole.check && decide (units.map (·.name.key)).Nodup &&
   units.all (UnitData.fits whole) &&
   exactly (whole.types.map (·.key)) (units.flatMap fun u => u.owned.types.map (·.key)) &&
   exactly (whole.functions.map (·.key)) (units.flatMap fun u => u.owned.functions.map (·.key)) &&
-  exactly (whole.operations.map (·.key)) (units.flatMap fun u => u.owned.operations.map (·.key)) &&
-  exactly (whole.kinds.map (·.key)) (units.flatMap fun u => u.owned.kinds.map (·.key))
+  exactly (whole.operations.map (·.key)) (units.flatMap fun u => u.owned.operations.map (·.key))
 
 /-- Require the actual owner at this version. A dependency is insufficient. -/
 def owns (units : List UnitData) (port : PortName) : Bool :=

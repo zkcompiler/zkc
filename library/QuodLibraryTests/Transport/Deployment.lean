@@ -1,6 +1,7 @@
 module
 
 import QuodLibrary.Transport.Line
+import QuodLibraryTests.Support.VectorStage
 import QuodLibraryTests.Transport.Programs
 import DemonstrandumTests.Support.Sources
 
@@ -144,7 +145,7 @@ example : lineDeployment? (asking [2, 2]) 5 = none := rfl
 -- Another carrier, and a commitment, which this data has no place for.
 example : lineDeployment? { asking [2] with carrier := .channel } 5 = none := rfl
 example : lineDeployment? { asking [2] with carrier := .transcript } 5 = none := rfl
-example : lineDeployment?
-    { asking [2] with commitments := [⟨key% "tree", record.name, [2], []⟩] } 5 = none := rfl
+example : lineDeployment? { asking [2] with
+    commitments := [⟨VectorStage.vectorOf 3, record.name, [2], []⟩] } 5 = none := rfl
 
 end QuodLibraryTests.Transport.Deployment

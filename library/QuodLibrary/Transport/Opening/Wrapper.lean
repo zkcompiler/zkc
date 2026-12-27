@@ -180,7 +180,7 @@ def commitmentDeployment? (served : List ServedUnit) (choices : DeploymentChoice
     (capacity : Nat) : Option Deployment :=
   match choices.carrier, choices.commitments with
   | .line purpose ⟨_, _, [width], _⟩, use :: rest =>
-    ((use :: rest).mapM (providerOf? served)).map
+    (((use :: rest).map (·.use)).mapM (providerOf? served)).map
       (commitmentDeployment purpose choices.format width capacity)
   | _, _ => none
 

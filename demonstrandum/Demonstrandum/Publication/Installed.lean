@@ -58,7 +58,7 @@ theorem installed_of_assembly (means : catalogue.assembly choices capacity = som
   have declares : (PlacedUnit.library together).declarations = placed.map (·.declarations) :=
     PlacedUnit.declarations_specs placed _
   simp only [Ownership.valid, Bool.and_eq_true] at valid
-  have fits := List.all_eq_true.mp valid.1.1.1.1.2 unit.declarations
+  have fits := List.all_eq_true.mp valid.1.1.1.2 unit.declarations
     (declares ▸ List.mem_map_of_mem inside)
   simp only [UnitData.fits, Bool.and_eq_true] at fits
   exact fits.1.1.1.1.2

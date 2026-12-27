@@ -105,7 +105,8 @@ theorem commitmentDeployment?_reads {served : List ServedUnit} {choices : Deploy
     ∃ width, choices.carrier.transport?.map (·.arguments) = some [width] ∧
       (commitmentReader width capacity served).reads deployment = true ∧
       choicesOf served deployment.providers =
-        some (choices.commitments.map fun use => ⟨use.key, use.unit.key, use.arguments⟩) := by
+        some (choices.commitments.map fun use =>
+          ⟨use.kind.key, use.unit.key, use.arguments⟩) := by
   have each : ∀ (uses : List UnitUse) (providers : List ProviderChoice),
       uses.mapM (providerOf? served) = some providers →
         (providers.all fun choice => (servedBy served choice).isSome) = true ∧
@@ -135,7 +136,7 @@ theorem commitmentDeployment?_reads {served : List ServedUnit} {choices : Deploy
   · rename_i carried committed
     obtain ⟨providers, found, rfl⟩ := Option.map_eq_some_iff.mp asked
     obtain ⟨reads, taken⟩ := each _ _ found
-    refine ⟨_, by rw [carried]; rfl, ?_, committed ▸ taken⟩
+    refine ⟨_, by rw [carried]; rfl, ?_, committed ▸ taken.trans (congrArg some List.map_map)⟩
     cases providers with
     | nil => simp [choicesOf] at taken
     | cons choice rest =>

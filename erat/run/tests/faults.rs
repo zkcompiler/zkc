@@ -21,7 +21,7 @@ impl World for Writing {
 
 /// The end of a run on a Boolean.
 fn ended(code: &Resolved) -> Run<Vec<u8>> {
-    let units = Units::new(vec![]).expect("no unit");
+    let units = Units::new(vec![], vec![]).expect("no unit");
     let program = Program::new(code, &units).expect("a program of the core");
     program.run(&mut Writing, &[], &[&[1]], LIMIT)
 }

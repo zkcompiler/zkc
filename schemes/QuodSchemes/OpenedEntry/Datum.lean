@@ -16,9 +16,13 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `opened_entry.quod`. -/
-def fileDigest : Nat := 0xcc397feced72c15f04e4efb15de33893cf43e0c3586ebda3b4aea27a1316a6c1
+def fileDigest : Nat := 0xf9a8222a7aa1c7a72df659cb0f3901e11e390a7f1642208e9e465d3346e0d9f0
 
-/-- What the units in use declare. -/
+/-- The kind of oracle message `entries`, which `sequence::item` reads. -/
+def entries.kind : KindDecl := ⟨key% "entries", ⟨0, []⟩, .sequence .nat (.literal 4),
+  .bounded (.literal 4), .nat, key% "sequence.item", ⟨[.literal 4], [.nat]⟩⟩
+
+/-- What the units in use declare, and the kinds of the text. -/
 def opened_entry.vocabulary : Vocabulary where
   types := []
   functions := []
@@ -132,8 +136,10 @@ def Entry.relation : Resolved := Zero.linked
 def Entry.choices : DeploymentChoices where
   format := 0
   carrier := .line [3] ⟨key% "line", ⟨key% "transport", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩
-  commitments := [⟨key% "entries", ⟨key% "tree", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩]
-  uses := [⟨key% "entry_kind", ⟨key% "entries", 1⟩, [], []⟩]
+  commitments := [⟨⟨key% "entries", ⟨0, []⟩, .sequence .nat (.literal 4), .bounded (.literal 4),
+    .nat, key% "sequence.item", ⟨[.literal 4], [.nat]⟩⟩, ⟨key% "tree", 1⟩, [32],
+    [.named key% "sha2-256.mgf1"]⟩]
+  uses := []
 
 /-- The goals of the scheme `Entry`. -/
 def Entry.goals : List (Goal Resolved) := [

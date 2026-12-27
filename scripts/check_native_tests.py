@@ -57,6 +57,8 @@ Test = tuple[str, ...]
 TESTS = {
     "code/": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
               ("erat", "digest"), ("erat", "instance")),
+    "code/src/record.rs": (("erat-code", "agreement"), ("erat-code", "limits"),
+                           ("erat-code", "damage"), ("erat", "closing"), ("erat", "command")),
     "run/": (("erat-run", "sequences"), ("erat-run", "agreement"), ("erat-run", "limits"),
              ("erat-run", "elements"), ("erat-run", "units"), ("erat-run", "faults"),
              ("erat-run", "depth"), ("erat", "agreement"), ("erat", "refusals"),

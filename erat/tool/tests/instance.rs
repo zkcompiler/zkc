@@ -10,7 +10,7 @@ use erat_cases::runs::{LIMIT, key};
 use erat_cases::{Asking, deployments, file, hex, instances, interfaces, programs, verdicts};
 use erat_code::{
     ClosedDeployment, Digest, Exit, FunctionDecl, InstanceRecord, OperationKey, ReadError,
-    Resolved, Statement, StaticArgs, StaticSignature, Ty, decode,
+    Resolved, Statement, StaticArgs, StaticSignature, Ty, decode, encode,
 };
 use erat_run::{End, Limit, Refused, Run};
 use num_bigint::BigUint;
@@ -202,10 +202,12 @@ fn a_verdict_is_that_of_lean() {
 /// What nothing answers of what a program may ask, by the name of its interface, with what Lean
 /// says of the program: whether the check of code takes it, whether the model of the deployment
 /// answers all that it may ask, and whether none of this is of an interaction. Of two programs of
-/// one shape the one that may ask a sample in the place of a coin is not here.
+/// one shape the one that may ask a sample in the place of a coin is not here. A program that may
+/// ask something of a kind declares the kind, and is refused for the kind alone where no commitment
+/// serves it: such a row has the kind.
 ///
 /// The last two are so of two that are refused here. The model answers a query of a kind that a
-/// unit in use declares out of the messages that were sent, and a program that runs alone sends
+/// commitment in use serves out of the messages that were sent, and a program that runs alone sends
 /// none (`query-entries`). What a program is to hear and is no send is not among what it may ask as
 /// Lean reads it, and the check does not take the program (`hears-a-receive`).
 const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
@@ -215,14 +217,10 @@ const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
     ("get-coin", "getCoin", [true, false, false]),
     ("send-to", "sendTo", [true, false, false]),
     ("receive-from", "receiveFrom", [true, false, false]),
-    ("send-kind", "Send of the kind flag", [false; 3]),
-    ("receive-kind", "Receive of the kind flag", [false; 3]),
-    ("query-kind", "Query of the kind flag", [false, false, true]),
-    (
-        "query-sample",
-        "Query of the kind sample",
-        [false, false, true],
-    ),
+    ("send-kind", "kind flag", [false; 3]),
+    ("receive-kind", "kind flag", [false; 3]),
+    ("query-kind", "kind flag", [false, false, true]),
+    ("query-sample", "kind sample", [false, false, true]),
     ("unknown", "unknown", [false, false, true]),
     ("samples", "samples", [false, false, true]),
     ("coin-first", "coin", [true, true, false]),
@@ -232,7 +230,7 @@ const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
     ("second-filled", "coin", [true, true, false]),
     ("other-of-two", "coin", [true, true, false]),
     ("hears-a-send", "send", [true, false, false]),
-    ("hears-a-kind", "Send of the kind flag", [false; 3]),
+    ("hears-a-kind", "kind flag", [false; 3]),
     ("hears-a-receive", "receive", [false, true, true]),
     (
         "send-entries",
@@ -299,8 +297,14 @@ fn a_program_that_may_ask_what_nothing_answers_is_refused() {
                 let (_, interface) = case.name.split_once('.').expect("a name of two parts");
                 let known = UNANSWERED.iter().find(|(name, ..)| *name == interface);
                 let (_, asked, says) = known.unwrap_or_else(|| panic!("{}: {why}", case.name));
+                let refusal = if asked.starts_with("kind ") {
+                    let whose = "that the program or a unit is written over";
+                    format!("no commitment in use serves the {asked} {whose}")
+                } else {
+                    format!("nothing answers {asked}")
+                };
                 let said = why.to_string().replace('"', "");
-                assert_eq!(said, format!("nothing answers {asked}"), "{}", case.name);
+                assert_eq!(said, refusal, "{}", case.name);
                 assert_eq!(leans, *says, "{}", case.name);
                 refused += 1;
             }
@@ -311,6 +315,38 @@ fn a_program_that_may_ask_what_nothing_answers_is_refused() {
         unchecked,
         ["verifier.filled-by-none", "prover.filled-by-none"]
     );
+}
+
+/// A kind may have the name of the operation that draws a sample. A query of it is no sample, and
+/// nothing answers it.
+#[test]
+fn a_query_of_a_kind_with_the_name_of_a_sample_is_refused() {
+    let mut deployments = deployments().into_iter();
+    let clear = deployments.find(|one| one.name == "clear");
+    let mut at: ClosedDeployment =
+        decode(&clear.expect("a deployment").bytes).expect("a record with a commitment");
+    at.choices.commitments[0].kind.key = key("sample");
+    let mut refused = 0;
+    let queries = interfaces().into_iter();
+    for case in queries.filter(|case| case.name.ends_with(".query-entries")) {
+        refused += 1;
+        let mut code: Resolved = decode(&case.bytes).expect("a program of the cases");
+        code.code.header.vocabulary.kinds[0].key = key("sample");
+        let query = &mut code.code.signature.interface.keys[0];
+        let OperationKey::OfKind { kind, .. } = query else {
+            panic!("a query of a kind");
+        };
+        *kind = key("sample");
+        let bytes = encode(&code);
+        let ended = asked(
+            &Asking { bytes, ..case },
+            at.clone(),
+            &file("declarations.txt"),
+        );
+        let refusal = ended.expect_err("a query that nothing answers").to_string();
+        assert_eq!(refusal, r#"nothing answers Query of the kind "sample""#);
+    }
+    assert_eq!(refused, 2, "a verifier and a prover");
 }
 
 /// A prover has random bytes and a verifier has none.
