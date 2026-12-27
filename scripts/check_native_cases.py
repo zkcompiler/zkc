@@ -80,8 +80,7 @@ UNITS = (
     "QuodLibrary.HashTree.Spec", "QuodLibrary.HashTree.Unit", "QuodLibrary.PrimeGroup.Datum",
     "QuodLibrary.PrimeGroup.Spec", "QuodLibrary.PrimeGroup.Unit", "QuodLibrary.Transport.Datum",
     "QuodLibrary.Transport.Opening.Spec", "QuodLibrary.Transport.Spec",
-    "QuodLibrary.Transport.Unit", "QuodSchemesTests.OpenedEntry.Catalogue",
-    "DemonstrandumTests.Support.Kinds")
+    "QuodLibrary.Transport.Unit", "DemonstrandumTests.Support.Kinds")
 # What a library of units is, with the meaning that it gives code, and the libraries that the
 # schemes of the cases are run in, alone. That of equal ratio is with its instance.
 LIBRARIES = (

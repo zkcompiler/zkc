@@ -27,7 +27,7 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend
 def textUnits : List UnitData :=
   [QuodLibrary.Arithmetic.declarations, QuodLibrary.Group.declarations,
     QuodLibrary.Hash.declarations, QuodLibrary.MessageHash.declarations,
-    QuodSchemes.OpenedEntry.kindUnit.declarations]
+    QuodSchemes.OpenedEntry.declared]
 
 /-- A record of the group, with the operators that the library says. The library has no record of
 it. A text reads neither what a unit declares at a use nor the digest of its meaning, and this
@@ -42,11 +42,9 @@ def group : UnitRecord where
   declares := fun _ _ _ => none
   meaning := 0
 
-/-- **The records beside which the text of a scheme is read**: those of the library, that of the
-group, without which a text that uses the group would have none of its operators, and that of the
-kind which the opened entry declares. -/
-def textRecords : List UnitRecord :=
-  QuodLibrary.records ++ [group, QuodSchemes.OpenedEntry.kindRecord]
+/-- **The records beside which the text of a scheme is read**: those of the library, and that of the
+group, without which a text that uses the group would have none of its operators. -/
+def textRecords : List UnitRecord := QuodLibrary.records ++ [group]
 
 /-- Whether each operator that a record says stands for a function that the unit of its name owns,
 of two values and with no static argument. The reader asks this of a unit that a text uses. -/

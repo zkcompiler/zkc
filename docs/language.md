@@ -55,10 +55,10 @@ those of a digest of the tree, which `Spec` writes of these deployments, are the
 that `Spec` writes of the opened entry is that of its text. The number of coins of a block is in `Spec` alone: one for
 the repeated round and for the equal ratio over the line, and three for the opened entry.
 
-The library has no record of the unit that declares the kind of oracle message of the opened entry. The scheme says
-[this record](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`kindRecord`). The texts are read beside it, and the
-catalogue of the tests, at which the deployment is closed, takes it too. What a text cannot say is
-[listed last](#what-has-no-form-in-a-text).
+A text declares no kind of oracle message. That of the opened entry is
+[said in Lean](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean), as declarations under a name (`declared`), which the
+text has by the line `use entries 1`. They are no unit of the library, and no deployment uses them. What a text cannot
+say is [listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -367,13 +367,13 @@ functions of a use, all of it, and the deployment is closed only when it is ther
 What a use is in the deployment is the part of its unit. The transport of a line is the use whose unit is a transport:
 a line has one, and the other carriers have none. A commitment is used under the key of the kind of oracle message that
 it serves: `entries = tree 1 ( … )` says that the messages of the kind `entries` are sent as roots of this tree, and
-`entries::queries` is the class of the queries of its hash. A commitment under a key that is no kind of the text's units
-is refused. A text may leave out the commitment to a kind, and the deployment is closed only when each kind has one.
-Closing goes by the kinds that the records of the units in the deployment declare. Two uses have two keys, so the unit
-that declares a kind stands under another one, and the order of the lines makes no difference. A unit that a deployment
-uses need not stand in a line with `use`, which gives a text the names of a unit. Where it does, the deployment has it
-at the version of that line, or it is refused. The key of a use is a name of the deployment alone, and may be the name
-of something else that the text declares.
+`entries::queries` is the class of the queries of its hash. The deployment holds the kind whole, as the text has it, so
+what a kind is stands in the digest of an instance. A commitment under a key that is no kind of the text's units is
+refused. A text may leave out the commitment to a kind. The deployment then has no such kind, and a scheme whose
+programs send a message of it has no instance there. Two uses have two keys, and the order of the lines makes no
+difference. A unit that a deployment uses need not stand in a line with `use`, which gives a text the names of a unit.
+Where it does, the deployment has it at the version of that line, or it is refused. The key of a use is a name of the
+deployment alone, and may be the name of something else that the text declares.
 
 The reader asks nothing of the units of a deployment together. Closing asks whether they stand together
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)). Two uses of one unit, at one version or at two, are refused

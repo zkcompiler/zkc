@@ -408,12 +408,12 @@ zero. The error of soundness is one in `2 ^ 128` at the lines asked and four mor
 of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
 32 bytes, and that of completeness is zero.
 The scheme is deployed over the line with the library's hash tree as the commitment of the vector. A
-text declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`,
-with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
-that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked
-scheme with the reader of commitments, the library of the transport unit with this reader, the unit
-of the tree at the key of the kind and the unit of the kind, the assembly of two services, the
-line's hash and the tree's hash, and the statement over the assembly's registry. `Protocol` gives
+text declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`, as
+declarations under a name that the text uses, and the commitment of the deployment holds the kind.
+`Spec` says that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes
+the checked scheme with the reader of commitments, the library of the transport unit with this
+reader and the unit of the tree at the key of the kind, the assembly of two services, the line's
+hash and the tree's hash, and the statement over the assembly's registry. `Protocol` gives
 the decision of code as one query of the vector at the sum of the positions, by the core's sum of
 positions and its equality of data. `Relation` gives the relation's meaning: a true claim with a
 vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
@@ -466,10 +466,9 @@ verifier at fixed functions, the honest run from full caches an acceptance with 
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
 premise of the speaking group fails. In `QuodSchemesTests.OpenedEntry.Instance` the deployment that
-the text chooses is closed at the library's catalogue with the unit of the kind, the instance is
-made of the scheme's programs and these choices alone, and its soundness and its completeness follow
-from the two goals, as those of the schemes with no commitment do. Nothing is published of it: a
-release has no scheme with a commitment.
+the text chooses is closed at the library's catalogue, the instance is made of the scheme's programs
+and these choices alone, and its soundness and its completeness follow from the two goals, as those
+of the schemes with no commitment do. Nothing is published of it yet.
 
 ### The native side
 
