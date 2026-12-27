@@ -2,7 +2,7 @@
 
 use erat_cases::runs::{UseLine, key};
 use erat_code::{Key, OperationKey, UnitName, Vocabulary};
-use erat_run::{Declared, LIBRARY, Refused, Units, Use};
+use erat_run::{Declared, End, LIBRARY, Part, Refused, Unit, Units, Use};
 use num_bigint::BigUint;
 
 /// A use of a unit in the cases.
@@ -179,6 +179,53 @@ fn what_is_declared_stands_in_what_it_is_written_over() {
     for (place, change) in refused.into_iter().enumerate() {
         let refused = Err(refusal(key("arithmetic"), 1_u8));
         assert_eq!(over(change), refused, "the change at {place}");
+    }
+}
+
+/// A unit that computes a function of any name.
+static ANY: Unit = Unit {
+    name: "any",
+    version: 1,
+    part: Part::Protocol,
+    meaning: None,
+    types: |_| Some(vec![]),
+    function: |_| Some(|_| Err(End::Reject)),
+};
+
+/// No unit declares a function or an operation under the name of one of the core, which a program
+/// that names it would take. An operation may have the name of a function of the core, and a
+/// function that of an operation.
+#[test]
+fn a_name_of_the_core_is_declared_by_no_unit() {
+    let declaring = |function: &str, operation: &str| {
+        let mut own = case("transport").declared;
+        own.functions.truncate(1);
+        own.functions[0].key = key(function);
+        let operation = key(operation);
+        own.operations[0].key = OperationKey::Declared { key: operation };
+        let name = UnitName {
+            key: key("any"),
+            version: 1_u8.into(),
+        };
+        let one = Use::new(&[&ANY], key("any"), name, vec![], Declared::alone(own));
+        Units::new(vec![one.expect("a use")]).map(drop)
+    };
+    let refused = |name: &str| Err(Refused::Core(key(name)));
+    for name in ["nat.lt", "data.eq", "bounded.of", "sequence.update"] {
+        assert_eq!(declaring(name, "ask"), refused(name));
+        assert_eq!(declaring("compute", name), Ok(()));
+    }
+    for name in [
+        "coin",
+        "send",
+        "sample",
+        "sendTo",
+        "getCoin",
+        "receive",
+        "receiveFrom",
+    ] {
+        assert_eq!(declaring("compute", name), refused(name));
+        assert_eq!(declaring(name, "ask"), Ok(()));
     }
 }
 

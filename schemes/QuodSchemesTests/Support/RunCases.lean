@@ -1,12 +1,11 @@
 module
 
-public meta import Demonstrandum.Semantics.Function
-public meta import Demonstrandum.Statement.Registry
+public meta import Demonstrandum.Semantics.Spec.Eval
 public meta import Demonstrandum.Statement.Rule.Answer
 public meta import Quod.Codec.Deployment
 public meta import Quod.Codec.Digest
 public meta import Quod.Codec.Resolved
-public meta import Quod.Datum.Check.Total
+public meta import Quod.Datum.Check.Code
 
 /-!
 # A run as a case of the native interpreter
