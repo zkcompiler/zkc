@@ -39,12 +39,13 @@ answered by the prover gives a value from there, the speaker and then the decisi
 deployed handler that commits says, in chunks, the whole path written as the wire, and returns
 that value with a table. -/
 theorem committing_reaches {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+    {keeps : OracleLabel → GroundTy}
     (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
       (EvidenceOf I g))
     (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I g label)
+    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
     (profile : Nat) (exact) (said : g.Said I profile)
-    (programs : Programs I g) (fixed) (answers)
+    (programs : Programs I g keeps) (fixed) (answers)
     (reads : ∀ label payload index, P.read label payload index = I.read label payload.val index)
     (commits : Commits I g programs A keptAs fixed answers)
     (draw : Path (List UInt8) (CoinTypeOf v) (CoinOf I) → (type : CoinTypeOf v) →

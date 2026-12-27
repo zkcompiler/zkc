@@ -70,7 +70,7 @@ def verifierOf (hearer decision : Resolved) : Resolved :=
 
 /-- The sender in hand at the tree, around the stage's speaking group and a decision. -/
 def senderOf (decision : Resolved) : Resolved :=
-  senderInHand (jointAt 3) Run.uses [] Run.root 0 1 1 (speakerAt 3) decision reader 0 []
+  senderInHand (jointAt 3) Run.committed [] Run.root 0 1 1 (speakerAt 3) decision reader 0 []
     senderTypes
 
 /-- The wrappers in hand around the code that stops: the verifier around the hearer, and the

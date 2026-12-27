@@ -127,7 +127,7 @@ def verifierOf (hearer decision : Resolved) : Resolved :=
 
 /-- The sender in hand at the tree, around a speaking group. -/
 def senderOf (speaker : Resolved) : Resolved :=
-  senderInHand (jointAt 3) Run.uses [] Run.root 0 1 1 speaker (decisionAt 3 2) Tree.reader 0 []
+  senderInHand (jointAt 3) Run.committed [] Run.root 0 1 1 speaker (decisionAt 3 2) Tree.reader 0 []
     senderTypes
 
 /-- Whether no filler of code in hand reaches a package that serves a kind that a package of the

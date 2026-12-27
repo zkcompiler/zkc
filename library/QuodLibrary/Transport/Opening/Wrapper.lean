@@ -15,8 +15,9 @@ the kinds with a provider, as the scheme's vocabulary declares them, each checke
 (`Quod.Datum.uses?`). That each kind of the protocol has a provider is asked of the scheme
 (`Demonstrandum.CheckedScheme.kindsProvided`).
 
-Its verifier is the verifier in hand at these uses (`committedVerifier`), and its prover the
-sender in hand (`committedProver`), both from the root of the deployment's purpose. Each use takes
+Its verifier is the verifier in hand at these uses (`committedVerifier`). Its prover is the sender
+in hand (`committedProver`) at the same uses with what the units give a prover (`committingUsesOf`,
+`Quod.Datum.committingUses?`). Both start from the root of the deployment's purpose. Each use takes
 the unit as its setup: a deployment names no part of the claim, so a use whose setup is another type
 is refused (`plainSetups`), and so is a stage with a context. Its decoder is that of the reader of
 the line.
@@ -63,16 +64,28 @@ def choicesOf (served : List ServedUnit) (providers : List ProviderChoice) :
   providers.mapM fun choice => (servedBy served choice).map fun entry =>
     ⟨choice.kind, choice.provider, entry.arguments⟩
 
+/-- A vocabulary with those of its kinds that have a provider. -/
+def providedOf (vocabulary : Vocabulary) (providers : List ProviderChoice) : Vocabulary :=
+  { vocabulary with
+    kinds := vocabulary.kinds.filter fun kind => providers.any (·.kind = kind.key) }
+
 /-- The uses of a deployment at a vocabulary and a profile: for each kind that has a provider, in
 the order of the vocabulary, the code of its commitment, checked against the kind. None where the
 vocabulary does not declare the kind of a provider; a kind without a provider has no use. -/
 def usesOf (served : List ServedUnit) (vocabulary : Vocabulary) (profile : Nat)
     (providers : List ProviderChoice) : Option (List Use) :=
   if providers.all fun choice => (vocabulary.kind? choice.kind).isSome then
-    let provided := { vocabulary with
-      kinds := vocabulary.kinds.filter fun kind => providers.any (·.kind = kind.key) }
-    (choicesOf served providers).bind (uses? (served.map (·.unit)) provided profile)
+    (choicesOf served providers).bind
+      (uses? (served.map (·.unit)) (providedOf vocabulary providers) profile)
   else none
+
+/-- The uses of a deployment as a prover has them: those that a verifier has, each with what the
+unit that its provider names gives a prover, checked against the kind and the code. -/
+def committingUsesOf (served : List ServedUnit) (vocabulary : Vocabulary) (profile : Nat)
+    (providers : List ProviderChoice) : Option (List CommittingUse) :=
+  (usesOf served vocabulary profile providers).bind fun uses =>
+    (choicesOf served providers).bind fun choices =>
+      committingUses? (served.map (·.unit)) (providedOf vocabulary providers) profile choices uses
 
 /-- The reader of the setups at uses that each take the unit, with no vocabulary in its header; none
 where a use takes another setup. -/
@@ -92,11 +105,11 @@ def verifierMentions (uses : List Use) (root : ByteArray) (profile width capacit
 
 /-- What the items under the header of the sender in hand mention: the wrapper, which leaves some
 operations to its caller, the package that commits and the reader of the setups. -/
-def senderMentions (uses : List Use) (left : List OperationKey) (root : ByteArray)
+def senderMentions (uses : List CommittingUse) (left : List OperationKey) (root : ByteArray)
     (profile width capacity : Nat) (reader : Def) : List Mention :=
   let keeper := committingPackage .none uses
-  (senderDef .none (uses.map (·.kind)) (setupsType uses) left keeper.signature root profile width
-    capacity).mentions ++ keeper.mentions ++ reader.mentions
+  (senderDef .none ((checkedUses uses).map (·.kind)) (setupsType (checkedUses uses)) left
+    keeper.signature root profile width capacity).mentions ++ keeper.mentions ++ reader.mentions
 
 /-- **The header of a wrapper**: the declarations of a vocabulary that the items under the header
 mention, those that the line has at its sizes, the kinds of the uses, those that the code of the
@@ -134,7 +147,7 @@ def leftOf (speaker : Resolved) : List OperationKey :=
 with a vocabulary in the header of its wrapper and the code of the reader of the setups; none where
 the program does not take a claim and one witness, or does not give a transcript, an output and
 results. -/
-def committedProverIn (vocabulary : Vocabulary) (uses : List Use) (purpose : List UInt8)
+def committedProverIn (vocabulary : Vocabulary) (uses : List CommittingUse) (purpose : List UInt8)
     (profile width capacity : Nat) (signature : DescriptionSignature)
     (decision speaker : Resolved) (reader : Def) : Option Resolved :=
   match speaker.signature.parameters, speaker.signature.result with
@@ -147,11 +160,11 @@ def committedProverIn (vocabulary : Vocabulary) (uses : List Use) (purpose : Lis
 
 /-- The sender in hand at uses, around the speaking group's program and the decision of a stage,
 with the header that is chosen out of a vocabulary. -/
-def committedProver (whole : Vocabulary) (uses : List Use) (purpose : List UInt8)
+def committedProver (whole : Vocabulary) (uses : List CommittingUse) (purpose : List UInt8)
     (profile width capacity : Nat) (signature : DescriptionSignature)
     (decision speaker : Resolved) : Option Resolved :=
-  (plainSetups signature.naturals signature.claim uses).bind fun reader =>
-    committedProverIn (wrapperVocabulary whole width capacity uses
+  (plainSetups signature.naturals signature.claim (checkedUses uses)).bind fun reader =>
+    committedProverIn (wrapperVocabulary whole width capacity (checkedUses uses)
         (senderMentions uses (leftOf speaker) (lineRoot purpose) profile width capacity reader))
       uses purpose profile width capacity signature decision speaker reader
 
@@ -211,7 +224,7 @@ def commitmentReader (width capacity : Nat) (served : List ServedUnit) : Deploym
     match deployment with
     | ⟨.line purpose ⟨profile, _, _⟩, providers⟩ =>
       if context.isEmpty then
-        (usesOf served vocabulary profile providers).bind fun uses =>
+        (committingUsesOf served vocabulary profile providers).bind fun uses =>
           committedProver vocabulary uses purpose profile width capacity signature decision speaker
       else none
     | _ => none

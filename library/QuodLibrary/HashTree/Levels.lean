@@ -247,9 +247,9 @@ theorem commitMeaning (scope : Scoped s ns) (shaped : shape? kind = some s)
     (counted : ns.length = kind.statics.naturals)
     (profile : Nat) (xs : List (El I.carrier (kind.answer.eval ns [] [])))
     (long : xs.length = s.length.eval ns []) :
-    meaning I (code use profile width types kind s).commit ns [.tuple [], sequence I xs] =
+    meaning I (committing use profile width types kind s).commit ns [.tuple [], sequence I xs] =
       commitOutput packs <$> commitPath (installed holds) profile s ns xs := by
-  dsimp only [code]
+  dsimp only [committing]
   rw [interpret holds counted _ rfl]
   exact commitBody scope shaped (installed holds) packs profile xs long
 

@@ -238,10 +238,13 @@ theorem bounded (count work : Nat) :
 /-- The rules read at the payloads that the use commits. -/
 noncomputable abbrev sent := sentRules L (groundsOf_only L uses) rules
 
+/-- The types of what a prover keeps of the scheme's commitments. -/
+abbrev keeps : OracleLabel → GroundTy := keptOf uses runs
+
 /-- The honest prover of the deployment's commitments: the tree's at the labels that the use
 serves. -/
-noncomputable def honest : whole.Honest :=
-  Side.Honest.cons Mine treeHash [] (served.honest uses treeCounted)
+noncomputable def honest : whole.Honest keeps :=
+  Side.Honest.cons Mine treeHash [] (served.honest uses rfl treeCounted)
     (Side.Honest.none (groundsOf_only L uses) unserved)
 
 /-- The theory's prover of the tree, at the types of the code. -/
@@ -251,7 +254,7 @@ noncomputable abbrev prover : Opening.Prover Family (ComOf L grounds) (SentOf L 
 
 /-- What the prover keeps, in the type of the code. -/
 noncomputable abbrev keptAs (label : OracleLabel) (served : grounds.serves label = true) :
-    prover.Kept label → KeptOf L grounds label :=
+    prover.Kept label → KeptOf L keeps label :=
   honest.keptAs label served
 
 /-- **The prover opens the rules of the scheme's commitment.** -/
@@ -265,9 +268,9 @@ theorem commits (setups : SetupsOf L uses) (answers : QueryImpl Family Id)
       (answersAlong (digestIs L digest) (treeAnswers answers)))
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = none) :
-    Commits L grounds (programsOf L setups) prover keptAs fixed answers :=
+    Commits L grounds (programsOf L setups runs) prover keptAs fixed answers :=
   Side.Honest.Runs.commits quiet (Side.Honest.Runs.cons Mine treeHash [] answers
-    (Tree.served.runs holds treeCounted setups (List.nodup_singleton _)
+    (Tree.served.runs_honest holds rfl treeCounted setups (List.nodup_singleton _)
       (List.mem_singleton.mpr rfl) (treeAnswers answers) same)
     (Side.Honest.none_runs (groundsOf_only L uses) unserved _ _ _))
 

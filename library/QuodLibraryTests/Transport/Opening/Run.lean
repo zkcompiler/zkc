@@ -1,8 +1,8 @@
 module
 
 public import QuodLibrary.Transport.Opening.Datum
-public import QuodLibrary.HashTree.Datum
-public import QuodLibrary.Clear.Datum
+public import QuodLibrary.HashTree.Prover.Datum
+public import QuodLibrary.Clear.Prover.Datum
 public import Demonstrandum.Semantics.Spec.Eval
 public import QuodLibraryTests.Support.VectorStage
 
@@ -41,6 +41,15 @@ def kind : KindDecl := vectorOf 3
 /-- The use of the kind by the tree, at the layout of its length. -/
 def uses : List Use := (HashTree.shape? kind).toList.map fun layout =>
   ⟨kind, HashTree.code kind.key 0 1 [] kind layout⟩
+
+/-- The layout of that length. -/
+def layout : HashTree.Layout := (HashTree.shape? kind).get (by decide +kernel)
+
+/-- What a prover runs of the tree. -/
+def runs (_ : Use) : CommittingCode := HashTree.committing kind.key 0 1 [] kind layout
+
+/-- The use of the kind by the tree, with what a prover runs of it. -/
+abbrev committed : List CommittingUse := committingUses runs uses
 
 /-- The interpretation of the run. -/
 abbrev J := library.interpretation
@@ -87,21 +96,22 @@ def verifier (uses : List Use := uses) (stated : Stated := {}) : Meaning J :=
     (verifierDef (jointAt 3) [kind] (setupsType uses) keeper.signature root 0 1 1)
 
 /-- The prover's wrapper with the package that commits to the uses, run by `eval`. -/
-def prover (uses : List Use := uses) (stated : Stated := {}) : Meaning J :=
+def prover (uses : List CommittingUse := committed) (stated : Stated := {}) : Meaning J :=
   let keeper := committingPackage (jointAt 3) uses
   eval J
     ⟨[stated.family, fun _ => .tuple [], fun _ => .tuple [], fun _ => .tuple [],
         fun _ => .tuple []],
-      [meaning J (speakerAt 3), meaning J (decisionAt 3 2), naturalsMeaning, stated.setups uses],
+      [meaning J (speakerAt 3), meaning J (decisionAt 3 2), naturalsMeaning,
+        stated.setups (checkedUses uses)],
       [packageMeaning J (.mk (QuodLibrary.Transport.senderPackage 1 1) 0 [] [] [] []),
         evalPackage J ⟨[], uses.flatMap fun use =>
-          [meaning J use.code.commit, meaning J use.code.present], []⟩ keeper]⟩
-    (senderDef (jointAt 3) [kind] (setupsType uses) [] keeper.signature root 0 1 1)
+          [meaning J use.committing.commit, meaning J use.committing.present], []⟩ keeper]⟩
+    (senderDef (jointAt 3) [kind] (setupsType (checkedUses uses)) [] keeper.signature root 0 1 1)
 
 /-- The bytes of the proof that the prover gives on a vector, at an offset of the line's hash;
 none where it gives no bytes. -/
-def proof (offset : Nat) (vector : List Nat) (uses : List Use := uses) (stated : Stated := {}) :
-    Option (List UInt8) :=
+def proof (offset : Nat) (vector : List Nat) (uses : List CommittingUse := committed)
+    (stated : Stated := {}) : Option (List UInt8) :=
   match runFixed J offset (prover uses stated [] [.bytes ⟨#[]⟩, stated.value,
       .sequence (vector.map Val.nat).toArray]) with
   | .ok (.bytes proof) => some proof.data.toList
@@ -120,6 +130,12 @@ def verdict (offset : Nat) (proof : List UInt8) (uses : List Use := uses)
 /-- The payload as its own commitment, for the same kind. -/
 def clear : List Use := [⟨kind, Clear.code [] [] kind⟩]
 
+/-- What a prover runs of it. -/
+def clearRuns (_ : Use) : CommittingCode := Clear.committing [] [] kind
+
+/-- The use of the kind by the payload in the clear, with what a prover runs of it. -/
+abbrev clearCommitted : List CommittingUse := committingUses clearRuns clear
+
 /-! ## The tree: bytes, verdicts, controls -/
 
 example : [0, 1, 2].map (proof · [5, 9, 4]) =
@@ -136,7 +152,7 @@ example : [[1, 135, 3, 5, 10, 23, 3, 5, 10, 23], [1, 135, 3, 4, 1, 35, 3, 4, 2, 
 
 /-! ## The payload in the clear: bytes, verdicts, controls -/
 
-example : proof 2 [5, 9, 4] clear = some [3, 5, 9, 4, 1, 5, 1, 5] := by decide +kernel
+example : proof 2 [5, 9, 4] clearCommitted = some [3, 5, 9, 4, 1, 5, 1, 5] := by decide +kernel
 -- Rejected: a second answer that is not the payload's; an occurrence missing; one too many.
 example : [[3, 5, 9, 4, 1, 5, 1, 5], [3, 5, 9, 4, 1, 5, 1, 4], [3, 5, 9, 4, 1, 5],
     [3, 5, 9, 4, 1, 5, 1, 5, 1, 5]].map (verdict 2 · clear) =

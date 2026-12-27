@@ -1,6 +1,7 @@
 module
 
 public import QuodLibrary.HashTree.Check
+public import QuodLibrary.HashTree.Prover.Datum
 public import Demonstrandum.Semantics.Types.Instantiate
 
 /-!

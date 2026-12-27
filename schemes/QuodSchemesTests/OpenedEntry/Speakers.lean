@@ -56,8 +56,8 @@ attribute [local instance] Stage.coins
 
 /-- The sender in hand at the scheme's sizes, around a program of a speaking group. -/
 def around (speaker : Resolved) : Resolved :=
-  senderInHand vocabulary uses [] (lineRoot purpose) 0 slot 3 speaker decision setupsReader 0 [0, 1]
-    [.bool, vector, transcript, unit, .tuple [unit]]
+  senderInHand vocabulary (committingUses runs uses) [] (lineRoot purpose) 0 slot 3 speaker decision
+    setupsReader 0 [0, 1] [.bool, vector, transcript, unit, .tuple [unit]]
 
 /-- What a speaking group gives: the transcript, the output and the results of the roles. -/
 def spokenType : Ty := .tuple [transcript, unit, .tuple [unit]]

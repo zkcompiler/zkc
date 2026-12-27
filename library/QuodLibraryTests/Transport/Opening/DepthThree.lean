@@ -38,6 +38,12 @@ def eight : Library (jointAt 8) := libraryAt 8 (by decide +kernel)
 def uses (length : Nat) : List Use := (HashTree.shape? (vectorOf length)).toList.map fun layout =>
   ⟨vectorOf length, HashTree.code vectorUse 0 1 [] (vectorOf length) layout⟩
 
+/-- The use of the kind of a length by the tree, with what a prover runs of it. -/
+def committed (length : Nat) : List CommittingUse :=
+  (HashTree.shape? (vectorOf length)).toList.map fun layout =>
+    ⟨⟨vectorOf length, HashTree.code vectorUse 0 1 [] (vectorOf length) layout⟩,
+      HashTree.committing vectorUse 0 1 [] (vectorOf length) layout⟩
+
 -- The depth and the number of empty leaves at five and at eight.
 example : [5, 8].map (fun length => (HashTree.shape? (vectorOf length)).map fun layout =>
     (layout.depth.eval [] [], layout.pad.eval [] [])) = [some (3, 3), some (3, 0)] := by
@@ -55,7 +61,7 @@ def verifier (length : Nat) : Option Resolved := filled length fun reader =>
 
 /-- The sender in hand at a length, around the speaking group and the decision that asks once. -/
 def sender (length : Nat) : Option Resolved := filled length fun reader =>
-  senderInHand (jointAt length) (uses length) [] Run.root 0 1 1 (speakerAt length)
+  senderInHand (jointAt length) (committed length) [] Run.root 0 1 1 (speakerAt length)
     (decisionAt length 1) reader 0 []
     [Core.unit, vectorAt length, transcriptAt length, Core.unit, .tuple []]
 
