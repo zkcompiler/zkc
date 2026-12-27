@@ -296,7 +296,7 @@ theorem Passes.accepts (sized : sizes.length = naturalsOf exported.description)
       (fun transcript _ => (valueInteraction I hearing decision sizes
         (claimType exported.description sizes)).accepts claim transcript ()) 0 := by
   rw [ResolvedDescription.roleProgram_run spoke]
-  refine (FailsAtMost.inStep ((Code.of_plain exported sized plain).hearer_inStep heard sized
+  refine (FailsAtMost.inStep ((Code.of_plain exported sized plain).hearer_inStep heard
     (decode I.carrier) (encode I.carrier _ claim)).swap core).mono ?_ le_rfl
   rintro path transcript mine reached ⟨values, rfl, output, results, rfl, gave, -⟩
   refine ⟨encode I.carrier _ output, returns_of_decidingOf (decision_only plain decides _ _) ?_⟩

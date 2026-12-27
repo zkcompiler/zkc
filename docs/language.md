@@ -27,16 +27,15 @@ and each name of an implementation under the name of its setting (`said_of_elabo
 definitions and the relations means what the text says is [a theorem of each text](#what-a-text-says) of the repository,
 and not of every text. That a description and a bound say what the text says is compared in tests and not proved.
 
-Five schemes of the repository are written as texts, and each text is the source of its scheme: the
+Six schemes of the repository are written as texts, and each text is the source of its scheme: the
 [module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of the scheme speaks of that
 module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod), of the
-[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod) and of the
+[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod), of the
+[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod) and of the
 [opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. Those of the
 [equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
 [signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the
-relation, and their goals are stated in Lean. A sixth text says the whole scheme of the
-[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod), whose goals no theorem says:
-`just path` runs the scheme and names both goals as not published.
+relation, and their goals are stated in Lean.
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in

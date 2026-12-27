@@ -149,7 +149,7 @@ theorem sound_p25519 : Sound QuodLibrary.catalogue
         exact le_refl _)
       ⟨claimAt 1 1 0 1, fun (x : ZMod Primes.p25519) (related : 0 = x * 1 ∧ 1 = x * 1) =>
         zero_ne_one (related.1.trans related.2.symm)⟩
-      (guess_below (by decide +kernel) (by decide))⟩
+      (guess_below (by decide) (by decide))⟩
 
 /-- **Completeness as it is published**, from the record. -/
 theorem complete_p25519 : Complete QuodLibrary.catalogue
@@ -181,7 +181,7 @@ theorem sound_goal (other : Resolved) : GoalPublished QuodLibrary.catalogue
       exact le_refl _)
     ⟨claimAt 1 1 0 1, fun (x : ZMod Primes.p25519) (related : 0 = x * 1 ∧ 1 = x * 1) =>
       zero_ne_one (related.1.trans related.2.symm)⟩
-    (guess_below (by decide +kernel) (by decide)) other
+    (guess_below (by decide) (by decide)) other
 
 /-- **The goal of completeness of the text is published**, from the record. -/
 theorem complete_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.p25519 32)

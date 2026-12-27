@@ -14,7 +14,8 @@ groups hold the same value wherever both hold one.
 `Round.Aligned` says this of two groups with the values that they hold, of every value that the
 second group holds. It is kept by a value that both come to hold (`Aligned.push`), by one that
 the first alone comes to hold (`Aligned.keep`) and by one that neither does (`Aligned.skip`),
-which are the three ways a step of a description of a round binds a value. A position that both
+which are the three ways a step of a description of a round binds a value. A loop brings the values
+that it carries into scope in their order (`Aligned.keepInOrder`). A position that both
 have is then of the same value (`Aligned.position`).
 
 The joint environment is the case of a group that holds every value (`Round.wholeLevels`), with
@@ -265,6 +266,35 @@ theorem Aligned.keepEach (aligned : Aligned names held everyone shown) (has : Na
       | nil => cases counted
       | cons value values =>
         exact (Aligned.keepEach aligned has rest values (Nat.succ.inj counted) unseen).keep value
+
+/-- **Values that come into scope one after another, of which the second group comes to hold
+none**: the first comes to hold those that it has, each its own. So a round of a loop starts, with
+the values that the loop carries. -/
+theorem Aligned.keepInOrder {β : Type} (first second : β → Bool) : (items : List β) →
+    ∀ {names everyone : GroupLevels} {held : List α}, Aligned names held everyone shown →
+    ∀ values : List α, values.length = (items.filter first).length →
+    (∀ item ∈ items, second item = false) →
+    Aligned (items.foldl (fun inner item => inner.bind (first item)) names)
+      (values.reverse ++ held)
+      (items.foldl (fun inner item => inner.bind (second item)) everyone) shown
+  | [], _, _, _, aligned, values, counted, _ => by
+    obtain rfl := List.eq_nil_of_length_eq_zero counted
+    exact aligned
+  | item :: rest, _, _, _, aligned, values, counted, unseen => by
+    have later := fun other member => unseen other (List.mem_cons_of_mem _ member)
+    rw [List.foldl_cons, List.foldl_cons, unseen item (.head _)]
+    cases own : first item with
+    | false =>
+      rw [List.filter_cons_of_neg (by simp [own])] at counted
+      exact Aligned.keepInOrder first second rest aligned.skip values counted later
+    | true =>
+      rw [List.filter_cons_of_pos (by simp [own]), List.length_cons] at counted
+      cases values with
+      | nil => cases counted
+      | cons value values =>
+        rw [List.reverse_cons, List.append_assoc]
+        exact Aligned.keepInOrder first second rest (aligned.keep value) values
+          (Nat.succ.inj counted) later
 
 /-! ## A position that both groups have -/
 

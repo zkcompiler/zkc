@@ -51,7 +51,7 @@ noncomputable def sound [∀ type, SampleableType (CoinOf I type)] (count top : 
       (fun stated => (Loop.repeatedEvidence noAnswers count top).error
         (encode I.carrier .bool stated)) :=
   Exported.programsSound (exported := repeatedExport) (sizes := [count, top]) stagePrograms.heard
-    stagePrograms.decided rfl
+    stagePrograms.decided
     (Loop.repeatedEvidence noAnswers count top) (fun _ => ⟨(), trivial⟩) .bool
     fun stated _ owed => Exists.intro () (congrArg Val.bool (owed stated (decode_encode _ _ _)))
 

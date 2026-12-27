@@ -1,6 +1,7 @@
 module
 
 public import QuodSchemes.EqualLogarithm.Datum
+import QuodSchemes.EqualLogarithm.Published
 public import QuodSchemes.Record.OverLine
 public import QuodLibrary.Catalogue.Line
 public import QuodLibrary.Provers
@@ -29,20 +30,12 @@ set_option maxRecDepth 100000
 
 public section
 
-/-- The record makes an instance and a prover, at the library's catalogue. -/
-theorem made : (Line.scheme.made [] QuodLibrary.catalogue QuodLibrary.provers).isSome = true := by
-  decide +kernel
-
-/-- The record passes the check for soundness. -/
-theorem ready : (lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
-    plainGoal Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)]
-      Property.soundness) = true := by decide +kernel
-
-/-- The record passes the checks for completeness. -/
-theorem proves : (lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
-    lineProves QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
-    plainGoal Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)]
-      Property.completeness) = true := by decide +kernel
+/-- The record makes its instance and passes the checks for soundness and for completeness: the
+published module has the three, and its statements rest on them. -/
+example : (Line.scheme.made [] QuodLibrary.catalogue QuodLibrary.provers).isSome = true :=
+  Published.made ▸ rfl
+example := Published.ready
+example := Published.proves
 
 /-! ## The vocabulary of the protocol is not the one of its programs -/
 

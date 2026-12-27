@@ -169,7 +169,7 @@ theorem says_paired {d : Description} {speaking : Nat → Bool} {place : LocalPl
     (answer : QueryImpl (signature I) (OptionT ProbComp))
     {ends : List (Val I.carrier) → Prop} {context last : List Bound}
     {names everyone after later : GroupLevels} {mine theirs : List Local}
-    (paired : Paired d speaking context names everyone mine theirs last after later) :
+    (paired : Paired d speaking 0 context names everyone mine theirs last after later) :
     mine.all (isSpokenStep d.slots) = true → theirs.all isPlainStep = true →
     ∀ (types : List Ty) (held shown : List (Val I.carrier))
       (before : Handles OracleLabel (Name OracleLabel)) (tape : Tape I),

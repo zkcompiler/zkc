@@ -1,9 +1,13 @@
 module
 
 import Demonstrandum.Source.Round
+import Demonstrandum.Source.Round.Steps
 import Demonstrandum.Source.Round.Winning
+import DemonstrandumTests.Support.ValueReader
+import Mathlib.Tactic.FinCases
 import Quod.Description.Linked
 import Quod.Description.Check
+import QuodTests.Support.KernelRfl
 
 /-!
 # Controls of the class of rounds
@@ -29,7 +33,10 @@ commits to a message of a kind, its claim is a handle of that kind, and its chec
 claim's handle. So its decision asks a kind of its wire, as the class says, and at a claim whose
 handle is not among the messages that stand behind the run it asks what has no answer. That a
 decision asks nothing without an answer is therefore said at a claim, and it is a premise of what
-a caller asks of a round of the class (`Demonstrandum.Source.Round.callableAt_of_cases`).
+a caller asks of a round of the class (`Demonstrandum.Source.Round.callableAt_of_round`). Without
+it the theorem fails: at such a claim this description has not what a caller asks
+(`asksClaim_not_callable`). At a claim that is the handle of the message that the run commits to,
+with the rest the same, it has (`asksClaim_callable`).
 
 Last are the controls of the count of blocks along a path (`Demonstrandum.Hearing.blocks_along`),
 whose instances are the controls of the repeated round's bound of blocks
@@ -39,6 +46,7 @@ whose instances are the controls of the repeated round's bound of blocks
 namespace DemonstrandumTests.Source.Round.Controls
 
 open Demonstrandum Demonstrandum.Source Quod.Datum
+open DemonstrandumTests.ValueReader
 
 /-! ## The descriptions -/
 
@@ -201,6 +209,74 @@ position. The handle of the commitment is not among what the check reads. -/
 example : (Round.publicView asksClaimLinked).body.steps =
     [.hearHandle entries.key ⟨[], []⟩, .given position, .check 0 [] [2, 0],
       .shared (.compute unit (.tuple []))] := rfl
+
+/-! ## A claim whose handle is not kept -/
+
+section
+
+variable {I : Interpretation vocabulary}
+
+/-- It is typed, and its public verifier only hears and draws. -/
+def asksClaimExport : Exported vocabulary := ⟨asksClaimLinked, by decide +kernel⟩
+
+/-- The label of the kind. -/
+def entriesLabel : OracleLabel := ⟨entries.key, [], []⟩
+
+/-- A position, as a coin. -/
+def positionCoin : CoinTypeOf vocabulary := ⟨.bounded 4, by decide +kernel⟩
+
+variable {Salt Payload : OracleLabel → Type}
+  (read : (label : OracleLabel) → Payload label → QueryPosition I label → AnswerOf I label)
+
+/-- **Control of `Round.callableAt_of_round`, that the decision asks nothing without an answer**:
+at the payloads heard, before any message is committed, and at a claim that is the handle named
+one, the description whose check asks the claim's handle has not what a caller asks. It is in the
+class, and the payloads heard are a keeping of the run that a reader of the round has, so every
+other premise holds. The run commits to one message, named zero, and ends, and there the decision
+asks the handle named one, which has no answer. -/
+theorem asksClaim_not_callable (committed : Salted Salt Payload entriesLabel) :
+    ¬ asksClaimExport.CallableAt I (valueReader I)
+      (payloadsHeard (Val I.carrier) Salt read) [] (.handle entries.key [] [] 1, []) := by
+  intro callable
+  have code : Round.Code I asksClaimExport [] := .of_round asksClaimExport rfl (by decide +kernel)
+  have inStep := code.inStep rfl (Round.keeps_payloads (Salt := Salt) (valueReader_handles I)
+    (valueReader_plain I) read) (claim := (.handle entries.key [] [] 1, [])) (before := []) rfl
+  obtain ⟨packet, reached, _, _, _, _, judged, _⟩ := inStep.endAt
+    [.heard (.oracle entriesLabel committed), .coin positionCoin (0 : Fin 4)]
+    (later := (committed.2, (0 : Fin 4), ())) (by kernel_rfl)
+  exact callable.settled _ _ reached ((congrArg OptionT.run judged).trans (by kernel_rfl))
+
+/-- There is such a message: here a payload is what it answers at each position. -/
+example : ¬ asksClaimExport.CallableAt I (valueReader I)
+    (payloadsHeard (Val I.carrier) (fun _ => Unit)
+      (fun label (payload : QueryPosition I label → AnswerOf I label) => payload))
+    [] (.handle entries.key [] [] 1, []) :=
+  asksClaim_not_callable _ ((), fun _ => (0 : Nat))
+
+/-- At the handle of the message that the run commits to, named zero, the decision has an answer at
+each position, and the output claim is the empty tuple. -/
+theorem asksClaim_gives (values : Round.Values I Payload (Round.wire asksClaimLinked [])) :
+    Round.outputAt I ((Round.Behind.payloads read).answers
+        (Round.committed (Round.wire asksClaimLinked []) [] values))
+      asksClaimLinked [] (.handle entries.key [] [] 0)
+      (Round.fields (Round.Behind.payloads read).name (Round.wire asksClaimLinked []) [] values) =
+        pure (.tuple []) := by
+  obtain ⟨payload, place, ⟨⟩⟩ := values
+  change Fin 4 at place
+  fin_cases place <;> kernel_rfl
+
+/-- **The same description, at the handle of the message that the run commits to**, before any
+message is committed and with the payloads heard: it has what a caller asks. So the control above
+fails for the answer that is missing and for nothing else. -/
+theorem asksClaim_callable :
+    asksClaimExport.CallableAt I (valueReader I)
+      (payloadsHeard (Val I.carrier) Salt read) [] (.handle entries.key [] [] 0, []) :=
+  Round.callableAt_of_round asksClaimExport rfl (by decide +kernel)
+    (Round.keeps_payloads (Salt := Salt) (valueReader_handles I) (valueReader_plain I) read)
+    (before := []) rfl fun values stops => Option.some_ne_none _
+      ((congrArg OptionT.run (asksClaim_gives read values)).symm.trans stops)
+
+end
 
 /-! ## The blocks along a path -/
 

@@ -7,6 +7,7 @@ public import Quod.Datum.Equality
 public import Quod.Frontend.Beside
 public import QuodLibrary.Provers
 public import QuodLibrary.Transport.Wrapper
+public import QuodSchemes.EqualLogarithm.Published
 public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemes.RepeatedRound.Published
 public import QuodSchemesTests.Support.Units

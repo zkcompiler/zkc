@@ -12,9 +12,10 @@ such a description does in public is a round, and this module reads the round of
 An author writes none of it.
 
 - **The class** (`isRound`): every step that the view of no role has is a value heard, a committed
-  message, a challenge given, a row of challenges, a computation of everyone or a told check, and
-  the decision asks nothing but queries of the kinds that the round commits to. It is a test of the
-  datum. A round that commits to nothing and has no row (`isPlain`) is a case of it.
+  message, a challenge given, a row of challenges, a computation of everyone or a told check, the
+  decision asks nothing but queries of the kinds that the round commits to, and no loop of the
+  public verifiers reads a sequence. It is a test of the datum. A round that commits to nothing and
+  has no row (`isPlain`) is a case of it.
 - **The wire** (`wire`): what the round puts on the transcript, in order. An entry is a value said,
   a message committed, with its label, a challenge drawn, or a row of challenges, with its count,
   each at the sizes of the run.
@@ -30,7 +31,15 @@ An author writes none of it.
 
 The round is one fold over the view of no role, and not over the view of the verifiers. The two
 have the same public steps, and what a claim, a computation and a check read are values that
-everyone holds, so the view of no role holds all that a round speaks of.
+everyone holds, so the view of no role holds all that a round speaks of. One thing it does not
+show is what a loop of the verifiers reads. A verifier may carry a copy of its own of a public value
+through a row and read the copy in a later one, and the run stops there where the value is no
+sequence or has fewer items than the loop has rounds. A value of its type is such a sequence, but
+the claim that a run is given may be any value, and nothing public says that the run stops. So the
+class asks that no loop of the verifiers reads a sequence, whatever is copied. That refuses more
+than it must: a copy of an earlier row, or of a sequence that the prover said, is refused with the
+others, and `DemonstrandumTests.Source.Round.Rows` has a description of each whose code is its
+round.
 
 What the decision gives is computed through the description, so at a description in hand it
 reduces to the meaning of its checks and of its computations, which is what an author reasons
@@ -79,13 +88,27 @@ def isAsked (steps : List Local) : OperationKey → Bool
   | .ofKind kind .query => commits steps kind
   | _ => false
 
-/-- **The class**: the public steps of the description are those of a round, and its decision
-performs nothing but queries of the kinds that the round commits to. -/
+/-- A step that reads no sequence round by round: every step but a loop that does. -/
+def readsNothing : Local → Bool
+  | .loop _ _ over _ => over.isEmpty
+  | _ => true
+
+/-- What the public verifiers of a description see: the view of their group, and the empty one of a
+description that has none. A supported description has one. -/
+def verifiersView (root : ResolvedDescription) : View :=
+  match root.source.view root.source.signature.verifiers with
+  | .ok view => view
+  | .error _ => ⟨[], .mk [] []⟩
+
+/-- **The class**: the public steps of the description are those of a round, its decision performs
+nothing but queries of the kinds that the round commits to, and no loop of its public verifiers
+reads a sequence. -/
 def isRound (root : ResolvedDescription) : Bool :=
   match root.source.view [] with
   | .ok view => view.body.steps.all isStep &&
       root.source.signature.decisionInterface.keys.all (isAsked view.body.steps) &&
-      root.source.signature.decisionInterface.parameters.isEmpty
+      root.source.signature.decisionInterface.parameters.isEmpty &&
+      (verifiersView root).body.steps.all readsNothing
   | .error _ => false
 
 /-- **A round that commits to nothing and has no row of challenges.** Its decision performs
@@ -424,12 +447,62 @@ theorem eq_row {step : Local} (row : isRow step = true) : ∃ count type others,
     | _ => cases given
   · cases row
 
+/-- The rounds of a row give challenges alone. -/
+theorem challenges_of_row {count : Size} {body : List Local}
+    (row : isRow (.loop count [] [] (.mk body [])) = true) : body.all isChallenge = true := by
+  obtain ⟨_, _, _, same, others⟩ := eq_row row
+  cases same
+  exact others
+
+/-- A challenge is a step of a round. -/
+theorem isStep_of_isChallenge {step : Local} (challenge : isChallenge step = true) :
+    isStep step = true := by
+  cases step with
+  | given => rfl
+  | _ => cases challenge
+
 /-- **A step of a round** is a plain one, a committed message or a row of challenges. -/
 theorem step_cases {step : Local} (inClass : isStep step = true) :
     (∃ type, step = .hear type) ∨ (∃ type, step = .given type) ∨ (∃ action, step = .shared action) ∨
       (∃ slot naturals arguments, step = .check slot naturals arguments) ∨
       (∃ kind statics, step = .hearHandle kind statics) ∨ isRow step = true := by
   cases step <;> simp_all [isStep, isPlainStep, isRow]
+
+/-! ## A row of challenges as it is written -/
+
+/-- The types of the challenges of steps that give nothing else are as many as the steps. -/
+theorem challengeTypes_length {scale : Scale} {indices : List Nat} : {steps : List Local} →
+    steps.all isChallenge = true → (challengeTypes scale indices steps).length = steps.length
+  | [], _ => rfl
+  | step :: rest, given => by
+    rw [List.all_cons, Bool.and_eq_true] at given
+    cases step with
+    | given type => exact congrArg (· + 1) (challengeTypes_length given.2)
+    | _ => exact nomatch given.1
+
+/-- A type of a challenge is of a step that gives one. -/
+theorem mem_challengeTypes {scale : Scale} {indices : List Nat} {type : GroundTy} :
+    {steps : List Local} → type ∈ challengeTypes scale indices steps →
+    ∃ written, .given written ∈ steps ∧ type = scale.type indices written
+  | step :: rest, member => by
+    have later (inside : type ∈ challengeTypes scale indices rest) :
+        ∃ written, .given written ∈ step :: rest ∧ type = scale.type indices written := by
+      obtain ⟨written, among, same⟩ := mem_challengeTypes inside
+      exact ⟨written, .tail _ among, same⟩
+    cases step with
+    | given written =>
+      rcases List.mem_cons.mp member with rfl | inside
+      · exact ⟨written, .head _, rfl⟩
+      · exact later inside
+    | _ => exact later member
+
+/-- A row of challenges as it is written: the sequence of the tuples of its rounds. -/
+theorem encode_row {count : Nat} (types : Fin count → List GroundTy)
+    (row : (round : Fin count) → ElAll I.carrier (types round)) :
+    encode I.carrier (rowType count types) row = .sequence (List.ofFn fun round =>
+      .tuple (encodeAll I.carrier (types round) (row round))).toArray := by
+  rw [← Array.toList_ofFn]
+  rfl
 
 /-! ## The value of a process -/
 
