@@ -259,6 +259,12 @@ noncomputable def argument {At : OracleLabel → Type}
   finish := fun (g, h, u, w, ()) ((a, b, ()), c, z, ()) _ accepted _ =>
     .inr (passes_of_gives together behind g h u w a b c z accepted)
 
+/-- The error of each block of the author's part is one over the order. -/
+theorem argument_within {At : OracleLabel → Type}
+    (behind : Round.Behind (interpretation together) At) :
+    (argument together behind).errors.Within (1 / (order : ENNReal)) :=
+  ⟨le_rfl, trivial⟩
+
 end
 
 end QuodSchemes.EqualLogarithm
