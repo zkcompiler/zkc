@@ -558,6 +558,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "let width = width.iter_u64_digits().next()? as usize;\n    let values"),
         ("a digest has a byte less than its use says", "vec![Primitive { key, width, values }]",
          "vec![Primitive { key, width: width.saturating_sub(1), values }]"),
+        ("a string of any length is packed as a digest", "if bytes.len() != ty.width {",
+         "if false {"),
         ("the bytes of a digest are packed from the last",
          "Value::primitive(ty, BigUint::from_bytes_le(bytes), call.limit)",
          "Value::primitive(ty, BigUint::from_bytes_be(bytes), call.limit)"),

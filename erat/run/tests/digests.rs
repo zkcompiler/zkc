@@ -134,6 +134,26 @@ fn a_digest_is_its_bytes() {
     }
 }
 
+/// A string of another length is not packed, though a zero more or one less at its end is the same
+/// natural. Lean's check refuses code that packs one, and a run of it ends in a fault.
+#[test]
+fn a_string_of_another_length_is_not_packed() {
+    for unit in [&TREE, &FLAT] {
+        let (units, name) = (units(&[(unit, "at", 2)]), format!("at/{}.pack", unit.name));
+        let packed = |bytes: &[u8]| {
+            let mut code = applied(declared(unit, "at", 2), &name);
+            let length = literal(bytes.len().try_into().expect("a short string"));
+            code.code.signature.parameters = vec![byte_string(length)];
+            run_with(&units, &code, &[], &[&naturals(bytes)], LIMIT)
+        };
+        assert_eq!(packed(&[7, 0]), Ok(vec![7, 0]));
+        for bytes in [&[7][..], &[7, 0, 0]] {
+            let end = packed(bytes);
+            assert!(matches!(end, Err(End::Fault(_))), "{bytes:?}: {end:?}");
+        }
+    }
+}
+
 /// Each string of the bytes of a digest is one, and no shorter or longer string is.
 #[test]
 fn a_digest_has_so_many_bytes() {
