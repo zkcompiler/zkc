@@ -77,6 +77,8 @@ structure SchemeDefinition.Checked (vocabulary : Vocabulary) (units : List UnitN
   file. -/
   uses : ∀ part use, (part, use) ∈ scheme.deployment.parts →
     ∃ record, Fitting (vocabulary.kinds.map (·.key)) units records part use record
+  /-- A commitment holds a kind of the vocabulary. -/
+  kinds : ∀ kind ∈ scheme.deployment.kinds, kind ∈ vocabulary.kinds
   /-- No two goals are of one property. -/
   properties : (scheme.goals.map (·.property)).Nodup
   /-- A goal names no algorithm, and its error is over the static naturals of the scheme and the
@@ -360,6 +362,32 @@ theorem mem_inOrder {use : UnitUse} : ∀ {uses : List ReadUse},
   | [] => Iff.rfl
   | first :: rest => by rw [inOrder, mem_orderedWith, mem_inOrder, List.map_cons, List.mem_cons]
 
+/-- Commitments hold kinds that are given. -/
+theorem kind_of_committed {kinds : List KindDecl} {uses : List UnitUse} {commitment : CommitmentUse}
+    (member : commitment ∈ committed kinds uses) : commitment.kind ∈ kinds := by
+  obtain ⟨use, -, is⟩ := List.mem_filterMap.mp member
+  obtain ⟨kind, found, rfl⟩ := Option.map_eq_some_iff.mp is
+  exact List.mem_of_find?_eq_some found
+
+/-- Uses under keys of the kinds are the uses of the commitments that they are. -/
+theorem uses_committed {kinds : List KindDecl} : ∀ {uses : List UnitUse},
+    (∀ use ∈ uses, use.key ∈ kinds.map (·.key)) → (committed kinds uses).map (·.use) = uses
+  | [], _ => rfl
+  | use :: rest, served => by
+    obtain ⟨here, others⟩ := List.forall_mem_cons.mp served
+    obtain ⟨kind, inside, same⟩ := List.mem_map.mp here
+    obtain ⟨other, found⟩ := Option.isSome_iff_exists.mp
+      (List.find?_isSome (p := fun kind : KindDecl => decide (kind.key = use.key)).mpr
+        ⟨kind, inside, decide_eq_true same⟩)
+    have key : other.key = use.key := of_decide_eq_true
+      (List.find?_some (p := fun kind : KindDecl => decide (kind.key = use.key)) found)
+    have rest := uses_committed others
+    unfold committed at rest ⊢
+    rw [List.filterMap_cons, found, Option.map_some, List.map_cons, rest]
+    refine congrArg (· :: _) ?_
+    unfold CommitmentUse.use
+    rw [key]
+
 /-- The carrier that is read is said with its settings, and its transport is the one among the
 uses. -/
 theorem of_readCarrier {item : DeploymentItem} {transports : List ReadUse} {carrier : Carrier}
@@ -406,15 +434,18 @@ theorem mem_ofPart {part : UnitPart} {use : UnitUse} {uses : List ReadUse} :
   simp [ofPart, and_assoc]
 
 /-- **A deployment that is read**: each use that it has in a part is one that is read, of a unit
-with this part, and each use that is read is in the deployment. -/
-theorem of_readDeployment {kinds : List Key} {units : List UnitName} {records : List UnitRecord}
-    {item : DeploymentItem} {choices : DeploymentChoices} {classes : List Key}
+with this part, each use that is read is in the deployment, and each kind of the deployment is one
+of the text. -/
+theorem of_readDeployment {kinds : List KindDecl} {units : List UnitName}
+    {records : List UnitRecord} {item : DeploymentItem} {choices : DeploymentChoices}
+    {classes : List Key}
     (accepted : readDeployment kinds units records item = .ok (choices, classes)) :
-    ∃ uses, readUses kinds units records item.uses = .ok uses ∧ choices.ordered = true ∧
-      item.carrier.key = choices.carrier.name ∧
+    ∃ uses, readUses (kinds.map (·.key)) units records item.uses = .ok uses ∧
+      choices.ordered = true ∧ item.carrier.key = choices.carrier.name ∧
       item.settings.map Setting.held = choices.settings ∧
       (∀ part use, (part, use) ∈ choices.parts ↔
         ∃ read ∈ uses, read.record.part = part ∧ read.use = use) ∧
+      (∀ kind ∈ choices.kinds, kind ∈ kinds) ∧
       classes = uses.flatMap fun read => read.record.classes.map read.use.key.counted := by
   obtain ⟨uses, read, accepted⟩ := of_bind accepted
   obtain ⟨⟨carrier, format⟩, carried, accepted⟩ := of_bind accepted
@@ -424,11 +455,22 @@ theorem of_readDeployment {kinds : List Key} {units : List UnitName} {records : 
   case isFalse => nomatch accepted
   next ordered =>
     cases accepted
-    refine ⟨uses, read, ordered, name, settings _ _, fun part use => ?_, rfl⟩
-    rw [← mem_ofPart]
-    simp only [DeploymentChoices.parts, transport, List.mem_append, List.mem_map, Prod.mk.injEq,
-      mem_inOrder]
-    cases part <;> simp
+    have served : (committed kinds (inOrder (ofPart .commitment uses))).map (·.use) =
+        inOrder (ofPart .commitment uses) := by
+      refine uses_committed fun use member => ?_
+      obtain ⟨one, there, part, rfl⟩ := mem_ofPart.mp (mem_inOrder.mp member)
+      exact ((fitting_of_readUses read).1 one there).1.serves part
+    refine ⟨uses, read, ordered, name, settings _ _, fun part use => ?_, fun kind member => ?_, rfl⟩
+    · rw [← mem_ofPart]
+      have held : (committed kinds (inOrder (ofPart .commitment uses))).map
+          (fun commitment => (UnitPart.commitment, commitment.use)) =
+          (inOrder (ofPart .commitment uses)).map (UnitPart.commitment, ·) :=
+        List.map_map.symm.trans (congrArg (List.map (UnitPart.commitment, ·)) served)
+      simp only [DeploymentChoices.parts, held, transport, List.mem_append, List.mem_map,
+        Prod.mk.injEq, mem_inOrder]
+      cases part <;> simp
+    · obtain ⟨commitment, inside, rfl⟩ := List.mem_map.mp member
+      exact kind_of_committed inside
 
 /-! ## The goals that are read -/
 
@@ -576,7 +618,8 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
             case isFalse => nomatch accepted
             next properties =>
               cases accepted
-              obtain ⟨uses, each, ordered, carrier, settings, parts, rfl⟩ := of_readDeployment read
+              obtain ⟨uses, each, ordered, carrier, settings, parts, kinds, rfl⟩ :=
+                of_readDeployment read
               obtain ⟨fits, lines⟩ := fitting_of_readUses each
               have named := valued_of_scope named
               rw [List.length_map] at named
@@ -613,7 +656,8 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
               · exact ⟨relation, List.mem_of_find?_eq_some there, rfl,
                   Decidable.not_not.mp of, linked⟩
               · intro stages relation
-                refine ⟨stages, relation, ordered, fun part use member => ?_, properties, goals⟩
+                refine ⟨stages, relation, ordered, fun part use member => ?_, kinds, properties,
+                  goals⟩
                 obtain ⟨read, there, same, rfl⟩ := (parts part use).mp member
                 exact ⟨read.record, same ▸ (fits read there).1⟩
 

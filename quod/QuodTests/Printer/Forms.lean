@@ -30,6 +30,7 @@ deriving instance Repr for Goal
 deriving instance Repr for UnitName
 deriving instance Repr for Implementation
 deriving instance Repr for UnitUse
+deriving instance Repr for CommitmentUse
 deriving instance Repr for Carrier
 deriving instance Repr for DeploymentChoices
 
@@ -102,9 +103,17 @@ def use : UnitUse := ⟨leaf, ⟨node, 3⟩, [1, 2], [.named leaf, .named node]�
 
 def other : UnitUse := ⟨node, ⟨leaf, 4⟩, [], []⟩
 
+/-- A kind that takes a type, and one at another key that takes nothing. -/
+def kind : KindDecl :=
+  ⟨node, ⟨1, [.data]⟩, .bytes, .nat, .bool, key% "tree.entry", statics⟩
+
+def plainKind : KindDecl := ⟨leaf, ⟨0, []⟩, .nat, .bool, .bytes, node, ⟨[], []⟩⟩
+
+def commitment : CommitmentUse := ⟨kind, ⟨leaf, 5⟩, [3, 4], [.named node, .named leaf]⟩
+
 def choices : List DeploymentChoices := [
-  ⟨0, .line [0, 128, 255] use, [use, other], [other, use]⟩, ⟨1, .transcript, [], []⟩,
-  ⟨2, .channel, [other], []⟩]
+  ⟨0, .line [0, 128, 255] use, [commitment, ⟨plainKind, ⟨node, 6⟩, [], []⟩], [other, use]⟩,
+  ⟨1, .transcript, [], []⟩, ⟨2, .channel, [⟨plainKind, ⟨leaf, 7⟩, [8], []⟩], []⟩]
 
 #guard words (printed% choices) == words choices
 

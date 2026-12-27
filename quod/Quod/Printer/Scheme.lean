@@ -181,6 +181,11 @@ instance : Prints UnitUse where
     | ⟨key, unit, arguments, implementations⟩ => .parts [
       written key, written unit, written arguments, written implementations]
 
+instance : Prints CommitmentUse where
+  written
+    | ⟨kind, unit, arguments, implementations⟩ => .parts [
+      written kind, written unit, written arguments, written implementations]
+
 instance : Prints Carrier where
   written
     | .transcript => dot "transcript" []
