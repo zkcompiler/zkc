@@ -95,7 +95,8 @@ def seen (process : Process (counting checked functions) Numbered) :
   | none => none
 
 /-- Whether the code in a line and the text differ at these arguments: in the types of the head, or
-in what is seen of the two runs. -/
+in what is seen of the two runs. Where a parameter has a type with no value there is nothing to
+compare, and a line is not to be so. -/
 def differs (records : List UnitRecord) (text : List Nat) (line : Line)
     (arguments : List Numbered) : Bool :=
   match parse text with
@@ -104,7 +105,8 @@ def differs (records : List UnitRecord) (text : List Nat) (line : Line)
     let names : Names (counting checked functions) := Names.ofFile records file
     let parameters := line.code.source.signature.parameters.map (·.eval line.sizes [] [])
     let result := line.code.source.signature.result.eval line.sizes [] []
-    if names.head line.name line.sizes = some (parameters, result) then
+    if names.head line.name line.sizes = some (parameters, result) ∧
+        GroundTy.hasValueAll parameters = true then
       match decodeAll (fun _ => Nat) parameters arguments with
       | none => false
       | some typed =>
@@ -123,8 +125,8 @@ theorem not_as_said {records : List UnitRecord} {text : List Nat} {line : Line}
   split at found
   · exact absurd found Bool.false_ne_true
   · next file parsed =>
-    refine ⟨file, parsed, fun ⟨head, values⟩ => ?_⟩
-    simp only [head, ↓reduceIte] at found
+    refine ⟨file, parsed, fun ⟨head, has, values⟩ => ?_⟩
+    simp only [head, has, true_and, ↓reduceIte] at found
     split at found
     · exact Bool.false_ne_true found
     · next typed _ =>
@@ -437,9 +439,36 @@ example : ∃ file, parse (shared ++ calls) = .ok file ∧
       ⟨key% "longer", Printed.longer.linked, [2, 5, 7]⟩ :=
   not_as_said checked functions (arguments := []) (by kernel_rfl)
 
-/-! ## What is said where a line fails
+/-- A line at a size at which a parameter has a type with no value does not hold, since any code
+with this head would fit it. -/
+example : ∃ file, parse (shared ++ sizes) = .ok file ∧
+    ¬ (Names.ofFile (I := counting checked functions) records file).Says
+      ⟨key% "sizes", Printed.sizes.linked, [0, 5]⟩ :=
+  not_as_said checked functions (arguments := []) (by kernel_rfl)
 
-The first line of the message names the definition or the relation. -/
+/-! ## What `text_says` refuses
+
+A statement with a premise, or with other code than the data has at the name, says less than that
+the code of the text means what the text says. Where a line fails, the first line of the message
+names the definition or the relation. -/
+
+/-- error: `never` is no natural -/
+#guard_msgs (substring := true) in
+example (never : False) : Says Printed.forms.vocabulary records shared
+    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩] := by
+  text_says
+
+/-- error: at `second`: the code is Printed.asked.linked -/
+#guard_msgs (substring := true) in
+example : Says Printed.forms.vocabulary records shared
+    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.asked.linked, []⟩] := by
+  text_says
+
+/-- error: this is not the vocabulary in the data of a text -/
+#guard_msgs (substring := true) in
+example : Says asking records shared
+    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩] := by
+  text_says
 
 /-- error: at `choices`: the two sides are -/
 #guard_msgs (substring := true) in
@@ -447,6 +476,13 @@ example : Says Printed.forms.vocabulary records
     (changed (characters% "a and x") (characters% "a or x") (shared ++ choices))
     [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩,
       ⟨key% "choices", Printed.choices.linked, []⟩] := by
+  text_says
+
+/-- error: at `sizes`: a parameter has a type with no value -/
+#guard_msgs (substring := true) in
+example : Says Printed.forms.vocabulary records (shared ++ sizes)
+    [⟨key% "asked", Printed.asked.linked, []⟩, ⟨key% "second", Printed.second.linked, []⟩,
+      ⟨key% "sizes", Printed.sizes.linked, [0, 5]⟩] := by
   text_says
 
 /-- error: at `second`: no line has this name -/

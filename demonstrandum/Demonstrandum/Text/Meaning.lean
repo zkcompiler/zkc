@@ -432,14 +432,18 @@ structure Line where
   sizes : List Nat := []
 
 /-- **The code in a line means what the text says**, where the names stand for what the text
-declares. The head in the text has the types of the signature. And at all values of the types of the
-parameters the text and the code ask the same questions in the same order, and at the same answers
-they give the same value or end alike. -/
+declares. The head in the text has the types of the signature, and each type of a parameter has a
+value, so there is something to compare. And at all values of the types of the parameters the text
+and the code ask the same questions in the same order, and at the same answers they give the same
+value or end alike.
+
+Code that passes its check ends with no fault at such values (`Demonstrandum.meaning_safe`). So
+where the line of such code holds, nothing that the text needs there is missing. -/
 def Names.Says (names : Names I) (line : Line) : Prop :=
   let parameters := line.code.source.signature.parameters.map (·.eval line.sizes [] [])
   let result := line.code.source.signature.result.eval line.sizes [] []
   names.head line.name line.sizes = some (parameters, result) ∧
-    ∀ arguments : ElAll I.carrier parameters,
+    GroundTy.hasValueAll parameters = true ∧ ∀ arguments : ElAll I.carrier parameters,
       names.gives line.name line.sizes (encodeAll I.carrier parameters arguments) =
         meaning I line.code line.sizes (encodeAll I.carrier parameters arguments)
 

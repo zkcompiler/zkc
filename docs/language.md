@@ -609,7 +609,8 @@ theorem says:
 
 - The parser makes a tree of the characters. Each definition with a body in the text has a line, and so has each
   relation.
-- In each line the types of the parameters and of the value are those that the head has in the text.
+- In each line the types of the parameters and of the value are those that the head has in the text. Each parameter has
+  a type with a value, so there is something to compare.
 - In each line, at all arguments of these types, the text and the code ask the same questions in the same order. After
   the same answers they give the same value or end alike. This holds at every interpretation of the vocabulary: for any
   values of each primitive type, one at least, and for any functions that fit the declarations of the units.
@@ -621,6 +622,10 @@ exchanges two operands, or has a question asked at another place. A text of the 
 and has the theorem too. Other tests
 [change a passage](../demonstrandum/DemonstrandumTests/Text/Changes.lean) of it, and at each change the line of the
 definition is proved not to hold.
+
+The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses a statement with a premise,
+and a line with other code than the data has at its name. `just check` asks for a theorem with this proof, of the
+characters of the file and of the vocabulary of its data.
 
 **A static natural in a size is a number.** The kernel computes the size of a type from numbers alone. So where a size
 in a type of the code speaks of a static natural, there is a line at each number that is asked: the check of `row` at
