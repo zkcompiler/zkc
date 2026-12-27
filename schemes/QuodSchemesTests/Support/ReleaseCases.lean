@@ -23,7 +23,7 @@ public meta import QuodSchemesTests.Support.RunFields
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
   records of the units (`records`), whether the functions that it names answer all that its units
   declare, and its words. Beside the units of the library stand the unit of the kind of the opened
-  entry, so that a commitment has a kind to serve, and one of these cases (`overLine`);
+  entry, so that a commitment has a kind to serve, and two of these cases (`overLine`, `ofCore`);
 * `declarations.txt`: what is hashed of the declarations that the pins of these deployments name
   (`Quod.Datum.ClosedDeployment.items`), as a release has it. A record that is not closed is so for
   more than something that is not there: each pin has its item, but where a pin is changed to be the
@@ -80,9 +80,23 @@ def overLine : UnitRecord where
     some ⟨⟨use, 1⟩, QuodLibrary.Transport.vocabulary 1 capacity, ⟨[], [], [], []⟩⟩
   meaning := 0
 
+/-- The record of a unit that declares the hash of the line under the name of an operation of the
+core. No unit may declare such a name, so no deployment with this one is closed. -/
+def ofCore : UnitRecord where
+  name := ⟨key% "of-core", 1⟩
+  part := .protocol
+  opens := [.bytes]
+  settings := []
+  classes := [key% "queries"]
+  declares := fun use _ capacity =>
+    let coin := { QuodLibrary.Transport.hash 1 capacity with key := Core.coin.key }
+    some ⟨⟨use, 1⟩, ⟨[], [], [coin], []⟩, ⟨[], [], [coin], []⟩⟩
+  meaning := 0
+
 /-- **The records at which the deployments are closed**: those of the library, that of the kind of
-the opened entry, and `overLine`. -/
-def records : List UnitRecord := overLine :: OpenedEntry.Catalogue.catalogue.records
+the opened entry, `overLine` and `ofCore`. -/
+def records : List UnitRecord :=
+  overLine :: ofCore :: OpenedEntry.Catalogue.catalogue.records
 
 /-- The choices of the repeated round with another use of the transport. -/
 def over (line : UnitUse) : DeploymentChoices :=
@@ -178,7 +192,8 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
 
 /-- Choices of the opened entry that are not closed, though each use fits its unit: the tree under
 the key of no kind, the kind with no commitment, a commitment to no kind beside the tree, the tree
-with no kind, the kind declared by two uses, and declared under the key of its commitment. -/
+with no kind, the kind declared by two uses, and declared under the key of its commitment, and a
+unit beside that declares a name of the core (`ofCore`). -/
 def unserved : List (String × DeploymentChoices) :=
   [("other-kind", committing [{ treeUse with key := key% "vectors" }] [kindUse]),
     ("no-commitment", committing [] [kindUse]),
@@ -186,7 +201,9 @@ def unserved : List (String × DeploymentChoices) :=
       committing [treeUse, { treeUse with key := key% "entries_second" }] [kindUse]),
     ("no-kind", committing [treeUse] []),
     ("two-kinds", committing [treeUse] [kindUse, { kindUse with key := key% "entry_kind_second" }]),
-    ("key-of-both", committing [treeUse] [{ kindUse with key := treeUse.key }])]
+    ("key-of-both", committing [treeUse] [{ kindUse with key := treeUse.key }]),
+    ("name-of-core",
+      committing [treeUse] [kindUse, ⟨key% "coins_again", ofCore.name, [], [sha]⟩])]
 
 /-- What the tree declares at digests of no bytes, which it does not take. -/
 def noDigest : UnitData := QuodLibrary.HashTree.declarations treeUse.key 0
