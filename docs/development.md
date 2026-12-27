@@ -1013,33 +1013,37 @@ those alone. A copy holds the workspace and not the [releases](#releases) beside
 are run on no copy, and nothing checks that they find a mistake of the command.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest of
-the definitions of some modules, without their theorems and comments: the reader and the writer of
-code, the digest, the meaning of code, the units and the fields of the cases, the libraries that the
-schemes of the cases are run in, [the data](language.md#the-data-of-a-text) of the text of each
-scheme, and each module of the tests that the command which writes the files reaches through modules
-of the tests. It holds a digest of `lean-toolchain`, since Lean derives the words, and one of
-`lake-manifest.json`, which has the versions of the libraries from elsewhere. It also holds the
-digest that `QuodSchemesTests.Axioms` pins beside the number of the language, which is of every
-declaration that the verdict of an instance goes through. `just check` and `just test-native` refuse
-a change of one until `just cases` has written the cases again (`scripts/check_native_cases.py`).
-They also refuse a file of cases that is changed, left out or added by hand: the index has a digest
-of each file, and nothing writes it but `just cases`, which puts Lean's files in the place of those
-that are there.
+the definitions of each module that they rest on, without its theorems and comments, and one of each
+file of the package: the version of Lean, from which it derives the words, its options, and the
+versions of the libraries from elsewhere. It also holds the digest that `QuodSchemesTests.Axioms`
+pins beside the number of the language, which is of every declaration that the verdict of an
+instance goes through. `just check` and `just test-native` refuse a change of one until `just cases`
+has written the cases again (`scripts/check_native_cases.py`). They also refuse a file of cases that
+is changed, left out or added by hand: the index has a digest of each file, and nothing writes it
+but `just cases`, which puts Lean's files in the place of those that are there.
 
-The units and the libraries stand in lists of the script, and it computes the other modules. It
-refuses a module of this repository that is in no list and that a catalogue of units imports, that
-of the library or that of the tests of the opened entry, or that a module in the folder of the
-command imports (`schemes/QuodSchemesTests/Support`). So no unit of these catalogues is left out in
-silence, nor a module from which one of that folder takes a function at first hand. The script looks
-no farther: where an answer rests on a definition through a module that is in no list, the index
-does not have it, and a change of it is not told. Whoever moves a definition to such a module puts
-the module in the list.
+Lean says which modules these are, and no list is kept by hand. The command that writes the cases
+goes through the terms that it is made of, and writes the module of each definition that it finds
+there (`QuodSchemesTests.Support.Sources`). A macro and a coercion leave no name in a term, so it
+also takes the modules that Lean recorded as used where it made these terms. So no definition that a
+case is computed with is left out. A module comes to the list by a change of one that is there, and
+that change asks for the cases, which bring the new list.
 
-The programs that are generated of a scheme are input here, as bytes, so no module that generates
-them is in the index. The same check compares the digests of the programs in `tree.txt` with those
-that the tests of each scheme pin, and refuses a scheme whose verifier or prover is not there or has
-another digest. The native side computes each digest in `tree.txt` from the bytes, so it computes
-each pinned one.
+The index is of the texts of the definitions and not of the terms. Lean may make another term of a
+text that is as it was: where a module that it imports has an instance, a notation or a name more,
+where it imports one more, or where a type has changed that Lean unfolds as it reads the text and
+that no term names. The index does not tell that, and `just cases` writes what Lean makes then. Of
+the declarations that a verdict goes through, the build of `QuodSchemesTests.Axioms` tells it, since
+the digest that it pins is of their terms.
+
+The last line of the index is the digest of the others. So two branches that each wrote the cases do
+not merge without a conflict there, since no tree had the definitions of both when the cases were
+written. `just cases` on the merged tree resolves it, and writes over what a conflict leaves in the
+files of cases.
+
+The same check compares the digests of the programs in `tree.txt` with those that the tests of each
+scheme pin, and refuses a scheme whose verifier or prover is not there or has another digest. The
+native side computes each digest in `tree.txt` from the bytes, so it computes each pinned one.
 
 ## CI
 
