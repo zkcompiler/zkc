@@ -1034,19 +1034,19 @@ What ties a release to the theorems, in this order:
    fails;
 3. `just check-digests` compares the releases with that report, and computes each digest again from
    the items;
-4. `just test-native` reads each release with the command: it is whole, and at its instance a proof
-   is made and accepted. It is rejected for a claim that has no witness, and without its last byte.
+4. `just test-native` reads each release with the command: it is whole, and with its items the
+   proofs that the [native cases](#tests-of-the-native-side) have at its instance are made and
+   verified as in Lean.
 
 `just releases` fails where the instance of a released scheme is named by no published theorem,
 where a theorem names another prover than the generated one, and where a published theorem of the
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
-The native test names the releases, with claims to try at the instance of each
-(`erat/tool/tests/releases.rs`). It fails where `releases/` has another list, and where a theorem
-names an instance or a prover that the [native cases](#tests-of-the-native-side) do not have of its
-scheme. Lean writes those cases from the code of the schemes, and `just check` refuses a digest that
-a scheme publishes and that no case has.
+The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
+tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
+do not have of its scheme. Lean writes the cases from the code of the schemes, and `just check`
+refuses a digest that a scheme publishes and that no case has.
 
 ## Tests
 

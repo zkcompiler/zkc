@@ -3,7 +3,7 @@
 
 use erat::digest_of;
 use erat_cases::build::{compute, empty, literal, program, rows, size, tuple};
-use erat_cases::command::{Files, Of, ran};
+use erat_cases::command::{Files, Of, as_in_lean, ran};
 use erat_cases::release::{Items, instance};
 use erat_cases::{Instance, deployments, file, instances, interfaces, place, unhex};
 use erat_code::{Atom, Bytes, Carrier, InstanceRecord, Key, Resolved, Ty, decode};
@@ -55,61 +55,16 @@ not asked here of an instance, which may accept anything where one of these does
   and no handle, and that Lean's library gives it a model;
 - that each run of the verifier ends with an acceptance or a rejection.";
 
-/// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
-/// is the one that Lean has, but where the prover samples. A proof that the verifier rejects is not
-/// given out.
+/// One call makes a proof from files and one verifies it, with the verdict that Lean has.
 #[test]
 fn a_proof_is_made_and_verified_from_files() {
-    let (files, release) = (files("made"), release());
-    let mut verdicts = [0, 0];
-    for (place, case) in instances().iter().enumerate() {
-        let Instance { digest, prover, .. } = case;
-        let claim = files.with("claim", &case.claim);
-        let witness = files.with("witness", &case.witness);
-        let proof = files.at(&format!("proof {place}"));
-        let of = Of {
-            release: &release,
-            instance: digest,
-            claim: &claim,
-            proof: &proof,
-        };
-        let leans = files.with("lean", &case.proof);
-        let longer = files.with("longer", &[&case.proof[..], &[0]].concat());
-        let made = erat(&of.prove(prover, &witness));
-        let lean = erat(
-            &Of {
-                proof: &leans,
-                ..of
-            }
-            .verify(),
-        );
-        let rejected = (1, "rejected\n".into());
-        if case.accepted {
-            let proved = format!("proved\ninstance {digest}\nprover {prover}\n");
-            assert_eq!(made, (0, proved));
-            let same = fs::read(&proof).expect("a proof") == case.proof;
-            assert_eq!(same, !case.samples);
-            let accepted = (0, format!("accepted\ninstance {digest}\n"));
-            assert_eq!(erat(&of.verify()), accepted);
-            assert_eq!(lean, accepted);
-            assert_eq!(
-                erat(
-                    &Of {
-                        proof: &longer,
-                        ..of
-                    }
-                    .verify()
-                ),
-                rejected
-            );
-        } else {
-            assert_eq!((made, lean), (rejected.clone(), rejected));
-            assert!(!fs::exists(&proof).expect("a folder"));
-        }
-        verdicts[usize::from(case.accepted)] += 1;
+    let (release, cases) = (release(), instances());
+    for case in &cases {
+        as_in_lean(erat, &release, &files("made"), case);
     }
-    let [rejected, accepted] = verdicts;
-    assert!(rejected > 2 && accepted > 4, "{verdicts:?}");
+    let accepted = cases.iter().filter(|case| case.accepted).count();
+    let rejected = cases.len() - accepted;
+    assert!(rejected > 2 && accepted > 4, "{rejected}, {accepted}");
 }
 
 /// An element of a claim and of a witness is below the modulus that the instance names, the prime
