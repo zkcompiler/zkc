@@ -31,12 +31,12 @@ def kind : KindDecl where
 /-- The vocabulary of the kind. -/
 def vocabulary : Vocabulary := ⟨[], [], [], [kind]⟩
 
-/-- A library of one unit that declares the kind. -/
+/-- A library of no unit. -/
 def library : Library vocabulary where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [{ declarations := ⟨⟨key% "u", 1⟩, vocabulary, vocabulary⟩, functions := () }]
+  units := []
   formats := ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel

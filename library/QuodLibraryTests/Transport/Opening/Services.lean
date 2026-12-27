@@ -53,15 +53,15 @@ abbrev counted := key% "nodes"
 
 /-- The tree's two hashes as one hash service: inputs of `Input`, one-byte digests, the name
 `tree.random`, the charge `chargeTree` and the class `counted`, at the hash of a leaf and the hash
-of a node of the unit `kindUnit`. -/
+of a node of the unit `hashUnit`. -/
 def treeHash : HashService J where
   Input := Input
   Digest := Word
   name := key% "tree.random"
   charge := chargeTree
   counted := counted
-  ports := [HashTree.leafPort kindUnit.declarations.name vectorUse 1,
-    HashTree.nodePort kindUnit.declarations.name vectorUse 1]
+  ports := [HashTree.leafPort hashUnit.declarations.name vectorUse 1,
+    HashTree.nodePort hashUnit.declarations.name vectorUse 1]
   port := Tree.port
 
 /-- The table of services of `stage` at a list of hashes: the line's service at the name
@@ -126,7 +126,7 @@ def leaves : HashService J where
   name := key% "vector.entries"
   counted := key% "entries"
   charge := key% "leafQueries"
-  ports := [HashTree.leafPort kindUnit.declarations.name vectorUse 1]
+  ports := [HashTree.leafPort hashUnit.declarations.name vectorUse 1]
   port := ⟨fun op =>
     let input := Tree.port.project ⟨op.val, by
       have h := List.contains_iff_mem.mp op.property
@@ -142,7 +142,7 @@ def pairs : HashService J where
   name := key% "vector.pairs"
   counted := key% "pairs"
   charge := key% "pairQueries"
-  ports := [HashTree.nodePort kindUnit.declarations.name vectorUse 1]
+  ports := [HashTree.nodePort hashUnit.declarations.name vectorUse 1]
   port := ⟨fun op =>
     let input := Tree.port.project ⟨op.val, by
       exact List.contains_iff_mem.mpr (List.mem_cons.mpr

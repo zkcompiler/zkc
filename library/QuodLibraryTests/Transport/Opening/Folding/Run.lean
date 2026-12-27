@@ -28,20 +28,13 @@ open QuodLibraryTests.FixedRun (Handler lineHash bytesHash treeHashes digestOf)
 
 @[expose] public section
 
-/-- The unit that declares a kind. -/
-def kindUnit (kind : KindDecl) : UnitSpec (fun _ => Unit) where
-  declarations := ⟨⟨kind.key, 1⟩, ⟨[], [], [], [kind]⟩, ⟨[], [], [], [kind]⟩⟩
-  functions := ()
-
-/-- The library of the deployment's vocabulary: the line, the flat hash, the tree and the two
-kinds. -/
+/-- The library of the deployment's vocabulary: the line, the flat hash and the tree. The two kinds
+are of no unit. -/
 def library : Library vocabulary where
   checked := by decide +kernel
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
-  units := [Transport.entry _ 1 4, Flat.entry _ layer.key 1, HashTree.entry _ matrix.key 1,
-    kindUnit layer,
-    kindUnit matrix]
+  units := [Transport.entry _ 1 4, Flat.entry _ layer.key 1, HashTree.entry _ matrix.key 1]
   formats := SuppliedType.formats []
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
