@@ -10,13 +10,15 @@ instance of it. Bytes that end early, that hold an unknown carrier, or that go o
 whole deployment. Changing a pin, a purpose, a natural or the number of the language changes the
 digest of the record.
 
-Closing is tried at records of a transport, of two commitments, of a unit that would declare the
-same at any arguments, so that only the names of its arguments say how many a use gives, and of a
-unit that declares two kinds. A deployment closes where each of the two kinds has a commitment under
-its key. The two commitments at each other's kinds are another deployment, with another digest, and
-a commitment under a key of no kind is refused. Units that do not stand together are refused: two
-that declare one function, two under one name, one that says of another's declaration what that one
-does not, and one that is not written over what it declares. The items of a deployment are what its
+Closing is tried at records of a transport, of two commitments, and of a unit that would declare the
+same at any arguments, so that only the names of its arguments say how many a use gives. A
+commitment holds the kind that it serves. The commitments of two kinds at each other's kind are
+another deployment, with another digest, and so is one commitment at another kind of the same key. A
+kind is refused twice, out of order, under the key of another use, over a type that no unit
+declares, and where its reader is not declared or takes or gives other types. Units that do not
+stand together are refused: two that declare one function, two under one name, one that says of
+another's declaration what that one does not, one that is not written over what it declares, and one
+that declares a kind. The items of a deployment are what its
 units declare, in the order of its pins, and those of an instance have them between its record and
 its verifier. The laws hold at every list of records; the two schemes over a line try them at the
 units of the library.
@@ -137,41 +139,32 @@ def kind (key : Key) : KindDecl :=
   ⟨key, ⟨0, []⟩, .sequence .nat (.literal 4), .bounded (.literal 4), .nat, Core.sequenceItem.key,
     ⟨[.literal 4], [.nat]⟩⟩
 
-/-- A record of a unit that declares two kinds. -/
-def kinds : UnitRecord where
-  name := ⟨key% "kinds", 1⟩
-  part := .protocol
-  opens := []
-  settings := []
-  classes := []
-  declares := fun _ _ _ =>
-    let declared : Vocabulary := ⟨[], [], [], [kind key% "left", kind key% "right"]⟩
-    some ⟨⟨key% "kinds", 1⟩, declared, declared⟩
-  meaning := 9
-
 def records : List UnitRecord :=
   [{ unit key% "b" .transport with classes := [key% "lines"] }, unit key% "hash" .commitment,
-    unit key% "tree" .commitment, loose, kinds,
+    unit key% "tree" .commitment, loose,
     fixed key% "fixed" (function .nat) (function .nat),
     fixed key% "again" (function .nat) (function .nat),
     fixed key% "dead" (function (.bounded (.literal 0))) (function (.bounded (.literal 0))),
     fixed key% "empty" ⟨[], [], [], []⟩ ⟨[], [], [], []⟩,
     fixed key% "over" ⟨[], [], [], []⟩ (function .nat),
     fixed key% "other" ⟨[], [], [], []⟩ (function .bytes),
-    fixed key% "bare" (function .nat) ⟨[], [], [], []⟩]
+    fixed key% "bare" (function .nat) ⟨[], [], [], []⟩,
+    fixed key% "kinds" ⟨[], [], [], [kind key% "left"]⟩ ⟨[], [], [], [kind key% "left"]⟩,
+    fixed key% "sides" ⟨[⟨key% "side", false⟩], [], [], []⟩ ⟨[⟨key% "side", false⟩], [], [], []⟩]
 
 /-- A use at the argument 5, with a name for the function. -/
 def named (key unit : Key) : UnitUse := ⟨key, ⟨unit, 1⟩, [5], [.named key% "c"]⟩
 
-/-- The use of the unit of the two kinds under a key. -/
-def both (key : Key) : UnitUse := ⟨key, ⟨key% "kinds", 1⟩, [], []⟩
+/-- A commitment of a unit to a kind, at the argument 5, with a name for the function. -/
+def committed (kind : KindDecl) (unit : Key) : CommitmentUse :=
+  ⟨kind, ⟨unit, 1⟩, [5], [.named key% "c"]⟩
 
 /-- The choices with the given commitments and units of the protocol. -/
-def beside (commitments uses : List UnitUse) : DeploymentChoices :=
+def beside (commitments : List CommitmentUse) (uses : List UnitUse) : DeploymentChoices :=
   { choices with commitments := commitments, uses := uses }
 
 /-- Whether choices with the given commitments and units of the protocol close. -/
-def closes (commitments uses : List UnitUse) : Bool :=
+def closes (commitments : List CommitmentUse) (uses : List UnitUse) : Bool :=
   ((beside commitments uses).close records 3).isSome
 
 example : closes [] [] = true := by decide +kernel
@@ -298,23 +291,27 @@ example : standing [key% "over"] = false := by decide +kernel
 -- What a unit declares stands in what it is written over.
 example : standing [key% "bare"] = false := by decide +kernel
 
-/-! ## A commitment for each kind -/
+/-! ## A commitment holds its kind -/
 
-/-- The two kinds, the left one with the tree and the right one with the hash. -/
+/-- Two kinds, the left one with the tree and the right one with the hash. -/
 def paired : DeploymentChoices :=
-  beside [named key% "left" key% "tree", named key% "right" key% "hash"] [both key% "both"]
+  beside [committed (kind key% "left") key% "tree", committed (kind key% "right") key% "hash"] []
 
 /-- The two commitments at each other's kinds. -/
 def swapped : DeploymentChoices :=
-  beside [named key% "left" key% "hash", named key% "right" key% "tree"] [both key% "both"]
+  beside [committed (kind key% "left") key% "hash", committed (kind key% "right") key% "tree"] []
 
-example : (paired.close records 3).map (·.pins.length) = some 4 := by decide +kernel
+example : (paired.close records 3).map (·.pins.length) = some 3 := by decide +kernel
+example : paired.kinds = [kind key% "left", kind key% "right"] ∧
+    paired.all.map (·.key) = [key% "a", key% "left", key% "right"] := by decide +kernel
 
--- The commitment is written before the unit of the protocol, each with its key, its unit, its
--- arguments and its implementations.
-example : (beside [⟨key% "k", ⟨key% "t", 1⟩, [5], []⟩] [⟨key% "u", ⟨key% "v", 2⟩, [], []⟩]).write =
-    [0] ++ choices.carrier.write ++ [1] ++ [1, 107, 1, 116, 1, 1, 5, 0] ++
+-- A commitment is written before the units of the protocol: its kind, whose bytes begin with the
+-- key, its unit, its arguments and its implementations.
+example : (beside [⟨kind key% "k", ⟨key% "t", 1⟩, [5], []⟩]
+      [⟨key% "u", ⟨key% "v", 2⟩, [], []⟩]).write =
+    [0] ++ choices.carrier.write ++ [1] ++ (kind key% "k").write ++ [1, 116, 1, 1, 5, 0] ++
       [1] ++ [1, 117, 1, 118, 2, 0, 0] := by decide +kernel
+example : (kind key% "k").write.take 2 = [1, 107] := by decide +kernel
 
 /-- The digest of an instance of closed choices. -/
 def digest (choices : DeploymentChoices) : Option DigestNumber :=
@@ -324,37 +321,62 @@ def digest (choices : DeploymentChoices) : Option DigestNumber :=
 example : (digest paired).isSome = true ∧ (digest swapped).isSome = true ∧
     digest paired ≠ digest swapped := by decide +kernel
 
--- One commitment can serve the two kinds, each at a use of its own.
-example : closes [named key% "left" key% "tree", named key% "right" key% "tree"]
-    [both key% "both"] = true := by decide +kernel
--- The unit of the kinds used twice declares each kind twice.
-example : closes [named key% "left" key% "tree", named key% "right" key% "hash"]
-    [both key% "both", both key% "more"] = false := by decide +kernel
+/-- Five naturals under the key of the left kind. -/
+def longer : KindDecl := { kind key% "left" with
+  payload := .sequence .nat (.literal 5), index := .bounded (.literal 5)
+  readArgs := ⟨[.literal 5], [.nat]⟩ }
 
--- A commitment under the key of its unit or of another use, and so to no kind.
-example : closes [named key% "hash" key% "hash", named key% "left" key% "tree",
-    named key% "right" key% "hash"] [both key% "both"] = false := by decide +kernel
-example : closes [named key% "both" key% "tree", named key% "right" key% "hash"]
-    [both key% "both"] = false := by decide +kernel
--- The commitments out of order, and one under the key of the line.
-example : closes [named key% "right" key% "hash", named key% "left" key% "tree"]
-    [both key% "both"] = false := by decide +kernel
-example : ({ paired with carrier := .line [2] (named key% "left" key% "b") }.close records
-    3).isSome = false := by decide +kernel
--- A kind without a commitment, and a commitment where no unit declares a kind.
-example : closes [named key% "left" key% "tree"] [both key% "both"] = false := by decide +kernel
-example : closes [named key% "left" key% "tree"] [] = false := by decide +kernel
+-- **What a kind is, is in the digest**: another kind under the key, at the same commitment.
+example : (digest (beside [committed (kind key% "left") key% "tree"] [])).isSome = true ∧
+    (digest (beside [committed longer key% "tree"] [])).isSome = true ∧
+    digest (beside [committed (kind key% "left") key% "tree"] []) ≠
+      digest (beside [committed longer key% "tree"] []) := by decide +kernel
+
+-- One commitment can serve two kinds, each at a use of its own.
+example : closes [committed (kind key% "left") key% "tree",
+    committed (kind key% "right") key% "tree"] [] = true := by decide +kernel
+-- One kind twice, two kinds out of order, and a kind under the key of the line.
+example : closes [committed (kind key% "left") key% "tree",
+    committed (kind key% "left") key% "hash"] [] = false := by decide +kernel
+example : closes [committed (kind key% "right") key% "hash",
+    committed (kind key% "left") key% "tree"] [] = false := by decide +kernel
+example : closes [committed (kind key% "a") key% "tree"] [] = false := by decide +kernel
 -- A unit where another part stands: a transport as a commitment, and a commitment as a unit of the
 -- protocol.
-example : closes [named key% "left" key% "b", named key% "right" key% "hash"]
-    [both key% "both"] = false := by decide +kernel
+example : closes [committed (kind key% "left") key% "b"] [] = false := by decide +kernel
 example : closes [] [named key% "tree" key% "tree"] = false := by decide +kernel
+
+/-- Whether a kind closes at the tree, beside a unit of a type or without it. -/
+def served (kind : KindDecl) : Bool × Bool :=
+  (closes [committed kind key% "tree"] [], closes [committed kind key% "tree"]
+    [named key% "e" key% "sides"])
+
+-- **A kind is one of what the deployment declares.** Its type is a unit's, and without that unit no
+-- type.
+example : served (kind key% "left") = (true, true) := by decide +kernel
+example : served { kind key% "left" with
+    payload := .sequence (.primitive key% "side") (.literal 4), answer := .primitive key% "side"
+    readArgs := ⟨[.literal 4], [.primitive key% "side"]⟩ } = (false, true) := by decide +kernel
+-- Its reader is declared, at these static arguments, and takes the payload and the index and gives
+-- the answer.
+example : [{ kind key% "left" with read := key% "no reader" },
+    { kind key% "left" with readArgs := ⟨[.literal 5], [.nat]⟩ },
+    { kind key% "left" with payload := .sequence .nat (.literal 5) },
+    { kind key% "left" with index := .nat },
+    { kind key% "left" with answer := .bytes }].map served =
+    List.replicate 5 (false, false) := by decide +kernel
+-- No unit declares a kind, whether a commitment holds it too or not.
+example : closes [] [named key% "e" key% "kinds"] = false ∧
+    closes [committed (kind key% "left") key% "tree"] [named key% "e" key% "kinds"] = false := by
+  decide +kernel
 
 /-! A key names one use, whatever the part of its unit, and a class of queries has one name. -/
 
--- The unit of the kinds under the key of one of them, and so under that of its commitment.
-example : closes [named key% "left" key% "tree", named key% "right" key% "hash"]
-    [both key% "left"] = false := by decide +kernel
+-- A unit of the protocol under the key of a kind, and so under that of its commitment.
+example : closes [committed (kind key% "left") key% "tree"] [named key% "right" key% "loose"] =
+    true := by decide +kernel
+example : closes [committed (kind key% "left") key% "tree"] [named key% "left" key% "loose"] =
+    false := by decide +kernel
 
 /-- A unit that counts one class, whose name has a full stop. -/
 def dotted : UnitRecord := { loose with
