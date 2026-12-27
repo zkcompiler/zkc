@@ -25,6 +25,7 @@ public section
 
 /-- What a module of data declares. -/
 inductive Datum where
+  | kind (value : KindDecl)
   | vocabulary (value : Vocabulary)
   | definition (value : Def)
   | code (value : Resolved)
@@ -45,6 +46,7 @@ def hexadecimal (value : Nat) : String :=
 
 /-- The type and the value, as they are written. -/
 def Datum.written : Datum → String × Written
+  | .kind value => ("KindDecl", Prints.written value)
   | .vocabulary value => ("Vocabulary", Prints.written value)
   | .definition value => ("Def", Prints.written value)
   | .code value => ("Resolved", Prints.written value)
