@@ -28,8 +28,14 @@ class does not tell the two apart (`answered_isSpoken`). What does:
   kernel at one nonce and one challenge (`wrong_fails`).
 - **The speaker has to be the one that projection gives.** Beside the verifier of the right round
   its own speaker passes (`right_passes`) and that of the wrong round does not (`other_fails`).
-- **The number of sizes has to be that of the description.** With one more the author's part is
-  given still, and the run is a fault (`size_needed`).
+
+**What the theorem needs beside the author's part**, which is given in each of these:
+
+- the number of sizes and of addresses that the description has, since the run is a fault at
+  another (`size_needed`, `addresses_needed`);
+- in a loop, a prover that asks no sample, since nothing there answers one (`unsampled_needed`);
+- a prover of the class. Where the nonce of the right round comes from an operation of the prover's
+  own that is no sample (`advised`), what answers it may give nothing (`class_needed`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Spoken
@@ -44,13 +50,16 @@ abbrev Z : Type := ZMod 3
 abbrev unit : Ty := Core.unit
 abbrev number : Ty := .primitive key% "number"
 
-/-- The vocabulary: the numbers, their sum and their product. -/
+/-- An operation of a role's own that is no sample: it gives a number. -/
+def advice : OperationDecl := ⟨.declared key% "advice", ⟨0, []⟩, [], number⟩
+
+/-- The vocabulary: the numbers, their sum and their product, and the operation. -/
 def vocabulary : Vocabulary where
   types := [⟨key% "number", true⟩]
   functions := [
     ⟨key% "sum", ⟨0, []⟩, [number, number], number, false, false⟩,
     ⟨key% "product", ⟨0, []⟩, [number, number], number, false, false⟩]
-  operations := []
+  operations := [advice]
   kinds := []
 
 /-- Each number is written in one byte. -/
@@ -78,8 +87,8 @@ def verifier : Role := ⟨true, unit, unit, ⟨[], []⟩, [Core.coin.key], []⟩
 /-! ## A prover that returns a value -/
 
 /-- The claim is `(g₀, g₁, p)` and the witness `(x₀, x₁)`. The prover says `(x₀ * g₁, x₁ * g₀)`,
-is given `c` and returns `x₀ + c * x₁`. The claim that is left has the product `c * g₀ + g₁` and the
-number `x₀ * g₁ + c * (p + c * (x₁ * g₀))`. -/
+is given `c` and returns `x₀ + c * x₁`. The claim that is left is `c * g₀ + g₁` with the number
+`x₀ * g₁ + c * (p + c * (x₁ * g₀))`, which is to be a product of it. -/
 def halves : Description where
   vocabulary := vocabulary
   families := []
@@ -178,10 +187,10 @@ def checks : Def where
     .compute number (plus 6 0),
     .compute .bool (.function key% "data.eq" ⟨[], [number]⟩ [2, 0])] 0
 
-/-- A proof that the prover knows the factor `x` of a claim `(g, x * g)`. Its response is the nonce
-and the value that stands at `added`: the product of the challenge and the factor at 0, and the
-challenge at 1. -/
-def answers (added : Nat) : Description where
+/-- A proof that the prover knows the factor `x` of a claim `(g, x * g)`. It has its nonce from the
+operation `asked` of its own. Its response is the nonce and the value that stands at `added`: the
+product of the challenge and the factor at 0, and the challenge at 1. -/
+def answers (asked : OperationKey) (statics : StaticArgs) (added : Nat) : Description where
   vocabulary := vocabulary
   families := []
   interfaces := []
@@ -191,13 +200,13 @@ def answers (added : Nat) : Description where
   signature := {
     naturals := 0
     roles := [
-      ⟨false, number, unit, ⟨[Core.sample.key], []⟩, [.fixed Core.send.key], []⟩, verifier]
+      ⟨false, number, unit, ⟨[asked], []⟩, [.fixed Core.send.key], []⟩, verifier]
     claim := .tuple [number, number]
     output := unit
     transcript := .tuple [number, number, number]
     decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .perform 0 number Core.sample.key ⟨[], [number]⟩ [],
+    .perform 0 number asked statics [],
     .own 0 (.compute number (.project 3 0)),
     .own 0 (.compute number (times 1 0)),
     .send 0 number 0,
@@ -208,9 +217,13 @@ def answers (added : Nat) : Description where
     .tell 0 [] [10, 4, 3, 0],
     .shared (.compute unit (.tuple []))] [0, 0, 0]
 
-/-- It with the check that it calls. -/
+/-- A description with the check that it calls. -/
+def checking (description : Description) : ResolvedDescription :=
+  .mk description 0 [] [] [(.mk checks 0 [] [] [] [], [])] [] []
+
+/-- It with a sample as the nonce. -/
 def answered (added : Nat) : ResolvedDescription :=
-  .mk (answers added) 0 [] [] [(.mk checks 0 [] [] [] [], [])] [] []
+  checking (answers Core.sample.key ⟨[], [number]⟩ added)
 
 def right : Exported vocabulary := ⟨answered 0, by decide +kernel, by decide +kernel⟩
 def wrong : Exported vocabulary := ⟨answered 1, by decide +kernel, by decide +kernel⟩
@@ -359,13 +372,54 @@ theorem other_fails :
   Bool.false_ne_true (ranLine_wrong.symm.trans (takes_of_passes passes
     (fun _ _ ⟨_, returned⟩ => congrArg Option.isSome (Round.valueOf_of_pure returned)) 1))
 
-/-! ## A size too many -/
+/-! ## What the theorem needs beside the author's part -/
 
 /-- **The number of sizes is needed**: with one more than the description has, the author's part of
 the right round is given still (`right_completes`), and its run is a fault. -/
 theorem size_needed : ¬ Round.Prover I right [0] := fun prover =>
   Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes
     (prover.passes (right_completes [0] 1 2) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
+      fun _ => always 2) (test := fun _ => true) (fun _ _ _ => rfl) 1))
+
+/-- **The number of addresses is needed**: with one address for the two roles the run of the right
+round is a fault. -/
+theorem addresses_needed :
+    ¬ Round.Passes I right [] [0] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
+      ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) fun _ _ => True := fun passes =>
+  Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes passes
+    (test := fun _ => true) (fun _ _ _ => rfl) 1))
+
+/-- **In a loop the prover has to ask no sample**: with no tape nothing answers the nonce of the
+right round, and its run does not pass, though nothing is asked of what it returns. -/
+theorem unsampled_needed (answers : QueryImpl (Asks I) Id) :
+    ¬ FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+      ((right.detailed I (decode I.carrier) answers []).hearing (.tuple [value 1, value 2]))
+      (simulateQ (classify I) (right.description.run I (Round.speakers right.description) [0, 1]
+        [.tuple [value 1, value 2], value 2])) (fun _ _ => True) 0 := fun passes =>
+  Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes passes
+    (test := fun _ => true) (fun _ _ _ => rfl) 1))
+
+/-- The right round with its nonce from the operation that is no sample. -/
+def advised : Exported vocabulary :=
+  ⟨checking (answers advice.key ⟨[], []⟩ 0), by decide +kernel, by decide +kernel⟩
+
+/-- It is a plain round, and outside the class of the prover. -/
+theorem advised_outside : Round.isPlain advised.description = true ∧
+    Round.isSpoken advised.description = false := by decide +kernel
+
+/-- Its author's part is given as that of the right round is. -/
+theorem advised_completes (g x : Z) :
+    Round.Completes I advised [] ((g, x * g, ()) : Z × Z × Unit) ((x, ()) : Z × Unit)
+      fun _ _ => True := by
+  refine .of_steps (by cbv) ?_
+  intro (r : Z) (c : Z)
+  exact ⟨Round.valueOf_of_holds (check_meaning g (x * g) (r * g) c (r + c * x))
+    (decide_eq_true (by ring)), (), ((), ()), rfl, rfl, trivial⟩
+
+/-- **The class is needed**: where nothing answers the operation, the run does not pass. -/
+theorem class_needed : ¬ Round.Prover I advised [] := fun prover =>
+  Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes
+    (prover.passes (advised_completes 1 2) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
       fun _ => always 2) (test := fun _ => true) (fun _ _ _ => rfl) 1))
 
 end DemonstrandumTests.Source.Round.Spoken

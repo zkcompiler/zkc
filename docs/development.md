@@ -134,18 +134,19 @@ description, of any number of rounds, are inside the interaction of its export
 over its two programs, which is what the goal of a scheme over the line takes.
 
 The speaking roles of a plain round are read off their view of the description in the same way
-(`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test
-of the datum (`Round.isSpoken`): they say values that they hold, are given the challenges, compute
-and sample, and nothing else. An author says that the round completes (`Round.Completes`): at every
-value of each sample and of each challenge, each call gives a value and each told check holds, with
-the computations of the description computed where they stand. One induction over the steps proves
-of every such round, at every size, that the run of the speaking roles then passes the round at
-every tape and at the addresses that a caller gives, and returns the output claim and the result of
-each role by its value (`Round.Prover.of_spoken`, in `Source/Round/Spoken`). The bound on the
-generated prover that completeness over the line takes and the bound that the rule of a call takes
-both follow from it (`Round.Prover.accepts`, `Round.Prover.called`). The second is of roles that ask
-no sample: the rules of a call and of a loop (`Source/Speaks`) are of a run with no tape, so a
-round that samples has its prover over the line and not in a loop.
+(`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test of
+the datum (`Round.isSpoken`): they say values that they hold, are given the challenges, compute and
+sample, and nothing else. An author says that the round completes (`Round.Completes`), with the
+computations of the description computed where they stand: at every value of each sample and of each
+challenge, each call gives a value, each told check holds, and a relation that the author chooses
+holds of the output claim and the results. One induction over the steps proves of every such round,
+at every size, that the run of the speaking roles then passes the round at every tape and at the
+addresses that a caller gives, and returns the output claim and the result of each role by its value
+(`Round.Prover.of_spoken`, in `Source/Round/Spoken`). The bound on the generated prover that
+completeness over the line takes and the bound that the rule of a call takes both follow from it
+(`Round.Prover.accepts`, `Round.Prover.called`). The second is of roles that ask no sample: the
+rules of a call and of a loop (`Source/Speaks`) are of a run with no tape, so a round that samples
+has its prover over the line and not in a loop.
 
 A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
 unit at the root of its deployment, which is the deployment's purpose. The module that holds a
