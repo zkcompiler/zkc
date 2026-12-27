@@ -528,8 +528,8 @@ example : (strays ⟨[], [function key% "a" [.nat] .nat], [], []⟩
 example : (strays ⟨[], [], [draw .nat], []⟩ ⟨[], [], [draw .bool], []⟩ &&
     strays .none ⟨[], [], [draw .nat], []⟩) = true := by kernel_rfl
 
--- A unit owns no kind, even where it declares it alike, and that is said of it where it declares the
--- kind otherwise or not at all. The texts above have a kind that a unit names and does not own.
+-- No unit owns a kind. One that does is refused for it, whether it declares the kind alike,
+-- otherwise or not at all. The texts above have a kind that a unit names and does not own.
 example : [⟨[], [], [], [bits (.literal 2)]⟩, ⟨[], [], [], [bits (.literal 3)]⟩, .none].all
     (fun declared => refusedIn
       (elaborateWith [⟨⟨key% "one", 1⟩, declared, ⟨[], [], [], [bits (.literal 2)]⟩⟩]) .name
