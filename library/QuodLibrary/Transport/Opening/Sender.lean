@@ -11,7 +11,8 @@ import Demonstrandum.Semantics.Plain
 **The sender's wrapper runs as the speaking group under the handler that commits**
 (`senderDef_process`). The sender's wrapper of the line with the package that commits to the uses
 (`senderDef`), run by the language's `eval` with the line's sender package and the committing
-package installed at the commitments and presentations of the uses and at their setups, is the
+package installed at the commitments and presentations that a prover runs of the uses and at their
+setups, is the
 line's sender (`QuodLibrary.Transport.senderProcess`) at the speaking group and the decision at its
 view under the handler that commits (`Demonstrandum.Opening.committing`).
 
@@ -67,13 +68,13 @@ theorem first_view (p : Process I (Val I.carrier))
 /-- **The speaking group and the decision under the committing package** are the group
 and the decision under the handler that commits. -/
 theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
-    (programs : Programs I (groundsOf uses))
+    (runs : Use → CommittingCode) (programs : Programs I (groundsOf uses) (keptOf uses runs))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
     (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
-      CommitShare I (groundsOf uses) programs entry.1 entry.2)
+      CommitShare I (groundsOf uses) programs ⟨entry.1, runs entry.1⟩ entry.2)
     (env : Environment I) (found : env.packages[1]? =
-      some (evalPackage I (commitEnv I uses) (committingPackage vocabulary uses)))
+      some (evalPackage I (commitEnv I runs uses) (committingAt vocabulary runs uses)))
     (speaking : Process I (Val I.carrier)) (decide : Val I.carrier → Process I (Val I.carrier))
     (own : List OperationKey) (local_ : own.all Apart = true)
     (speaks : Effects.Only ([Core.send.key, Core.getCoin.key] ++
@@ -84,7 +85,7 @@ theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true
         ((fun _ => Val.tuple []) <$> group) >>= fun r => orEnd (projectAt r 0)) =
       (fun _ => Val.tuple []) <$>
         (Prod.fst <$> (simulateQ (committing I (groundsOf uses) programs) group).run []) := by
-  have installed : ∃ h, evalPackage I (commitEnv I uses) (committingPackage vocabulary uses)
+  have installed : ∃ h, evalPackage I (commitEnv I runs uses) (committingAt vocabulary runs uses)
       [] [setupsValue I setups] = .ok h := by
     exact evalPackage_installed _ holds rfl rfl
   obtain ⟨h,law⟩ := installed
@@ -104,7 +105,7 @@ theorem commit_both (vocabulary : Vocabulary) (holds : v.holds vocabulary = true
       | cases h; exact ⟨List.mem_map_of_mem mem,by decide⟩
       | have off := List.all_eq_true.mp local_ _ localKey
         simp [Apart] at off
-  have step := committingPackage_simulates I vocabulary uses programs serves setups
+  have step := committingPackage_simulates I vocabulary uses runs programs serves setups
     shares law _ rfl
   rw [enclosed env _ _ h found law (committing I (groundsOf uses) programs)
     (fun t => (.tuple [],heldTable I t)) ks (fun op t m => step op t (allowed op m))
@@ -135,11 +136,11 @@ group and the decision at its view under the handler that commits. -/
 theorem senderDef_process {width capacity : Nat}
     (install : QuodLibrary.Transport.LineInstallation I width capacity)
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
-    (programs : Programs I (groundsOf uses))
+    (runs : Use → CommittingCode) (programs : Programs I (groundsOf uses) (keptOf uses runs))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
     (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
-      CommitShare I (groundsOf uses) programs entry.1 entry.2)
+      CommitShare I (groundsOf uses) programs ⟨entry.1, runs entry.1⟩ entry.2)
     (root : ByteArray) (profile : Nat) (speaker decision : Resolved) (naturals roles : List Nat)
     (families : List (List Nat → GroundTy)) (claim witness : GroundTy)
     (typed : families.take 2 = [fun _ => claim, fun _ => witness]) (five : families.length = 5)
@@ -156,7 +157,7 @@ theorem senderDef_process {width capacity : Nat}
     (given : ElAll I.carrier [.bytes, claim, witness]) (reader : Resolved)
     (carried : meaning I reader naturals [encode I.carrier claim given.2.1] =
       pure (setupsValue I setups)) :
-    let keeper := committingPackage vocabulary uses
+    let keeper := committingAt vocabulary runs uses
     let lineOf := QuodLibrary.Transport.lineInput I profile naturals claim given.1 given.2.1
     let stated := encode I.carrier claim given.2.1
     eval I
@@ -169,7 +170,7 @@ theorem senderDef_process {width capacity : Nat}
           [packageMeaning I (.mk (QuodLibrary.Transport.senderPackage width capacity) 0 [] [] []
             []),
             evalPackage I ⟨[], uses.flatMap fun use =>
-              [meaning I use.code.commit, meaning I use.code.present], []⟩ keeper]⟩
+              [meaning I (runs use).commit, meaning I (runs use).present], []⟩ keeper]⟩
         (senderDef vocabulary (uses.map (·.kind)) (setupsType uses) own keeper.signature root
           profile width capacity)
         [] (encodeAll I.carrier _ given) =
@@ -183,13 +184,13 @@ theorem senderDef_process {width capacity : Nat}
   let stated := encode I.carrier claim x
   let known := encode I.carrier witness y
   let lineOf := lineInput I profile naturals claim tag x
-  let keeper := committingPackage vocabulary uses
+  let keeper := committingAt vocabulary runs uses
   let line := packageMeaning I (.mk (senderPackage width capacity) 0 [] [] [] [])
   let env : Environment I := ⟨families,
     [fun _ args => meaning I speaker (naturals ++ roles) args,
      fun _ args => meaning I decision naturals args,
      numbers I profile width capacity naturals, fun _ args => meaning I reader naturals args],
-    [line, evalPackage I (commitEnv I uses) keeper]⟩
+    [line, evalPackage I (commitEnv I runs uses) keeper]⟩
   have same : eval I env (senderDef vocabulary (uses.map (·.kind)) (setupsType uses) own
       keeper.signature root profile width capacity) [] [.bytes tag, stated, known] =
       (senderCode root (setupsType uses) profile width capacity
@@ -214,7 +215,7 @@ theorem senderDef_process {width capacity : Nat}
   simp only [closedState, Code.run_compute, Expression.value, orEnd, pure_bind, Code.run_call,
     carry, Code.run_under, speak, decide, Code.run_ret, bind_pure]
   have get := first_view _ (fun view => meaning I decision naturals [stated,view]) (triple x y)
-  have inside := commit_both vocabulary holds uses programs serves setups shares
+  have inside := commit_both vocabulary holds uses runs programs serves setups shares
     env
     rfl _ _ own local_ (speaks stated known) (asks stated)
   erw [get,inside]

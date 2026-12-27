@@ -16,11 +16,10 @@ type, and a position and a reply are themselves.
 
 What is asked of the use is `Serves`: its kind is declared, has no parameter of types, and has a
 payload with a value; its code is the flat code; the two functions of a digest pack and unpack it;
-and the formats read back. So at a served label the commitment is a digest as it is said, the
-evidence is the payload and nothing is kept (`com_type`, `evidence_type`, `kept_type`), and there is
-a payload (`payload_nonempty`). The theory's hash is
-sound (`sound`): the format reads back what it writes, so two payloads with the same bytes are
-one. The setup of the use is the empty tuple (`setup_unit`).
+and the formats read back. So at a served label the commitment is a digest as it is said and the
+evidence is the payload (`com_type`, `evidence_type`), and there is a payload (`payload_nonempty`).
+The theory's hash is sound (`sound`): the format reads back what it writes, so two payloads with the
+same bytes are one. The setup of the use is the empty tuple (`setup_unit`).
 
 SKELETON: real.
 -/
@@ -78,11 +77,6 @@ theorem payload_type : label.val.payload v = use.kind.payload.eval label.val.nat
 /-- The evidence at a served label is the payload. -/
 theorem evidence_type : (groundsOf uses).evidence label.val = label.val.payload v := by
   rw [serves.payload_type label]
-  simp only [groundsOf, label.property, serves.coded]
-  rfl
-
-/-- What is kept at a served label is nothing. -/
-theorem kept_type : (groundsOf uses).kept label.val = .tuple [] := by
   simp only [groundsOf, label.property, serves.coded]
   rfl
 

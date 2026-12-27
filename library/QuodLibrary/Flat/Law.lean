@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Digest.Law
-public import QuodLibrary.Flat.Datum
+public import QuodLibrary.Flat.Prover.Datum
 public import QuodLibrary.HashTree.Check
 public import QuodLibrary.Commitment.Interfaces
 public import QuodLibrary.Commitment.Prover.Law
@@ -185,13 +185,14 @@ theorem flatCommit_law (use : Key) (profile width : Nat) (types : List TypeDecl)
     (naturals : List Nat) (counted : naturals.length = kind.statics.naturals)
     (payload : PayloadOf I ⟨kind.key, naturals, []⟩) :
     simulateQ (fixedAll I fixed)
-        (meaning I (Flat.code use profile width types functions kind).commit naturals
+        (meaning I (Flat.committing use profile width types functions kind).commit naturals
           [.tuple [], encode I.carrier _ payload]) =
       some (.tuple [packs.written (answers (writeValue I.formats profile _ payload)),
         .tuple []]) := by
   have ty := Flat.typesOf (ns := naturals) declared
   have pre := Flat.write I profile kind.payload naturals ty.1 payload
-  dsimp only [Flat.code] at holds ⊢
+  dsimp only [Flat.code] at holds
+  dsimp only [Flat.committing]
   rw [HashTree.interpret holds counted _ rfl]
   have related := Flat.commit_related use profile width kind (Val.tuple [] : Val I.carrier)
     (encode I.carrier _ payload)
@@ -212,9 +213,10 @@ theorem flatPresent (use : Key) (profile width : Nat) (types : List TypeDecl)
     (holds : v.holds (Flat.code use profile width types functions kind).vocabulary = true)
     (naturals : List Nat) (counted : naturals.length = kind.statics.naturals)
     (setup payload kept index : Val I.carrier) :
-    meaning I (Flat.code use profile width types functions kind).present naturals
+    meaning I (Flat.committing use profile width types functions kind).present naturals
         [setup, payload, kept, index] = pure payload := by
-  dsimp only [Flat.code] at holds ⊢
+  dsimp only [Flat.code] at holds
+  dsimp only [Flat.committing]
   rw [HashTree.interpret holds counted _ rfl]
   have related : Code.Related [index, kept, payload, setup] (Code.ret 1) (Code.ret payload) := by
     repeat (first | exact rfl | constructor)

@@ -21,7 +21,7 @@ same text at every root.
 own, which its families are written over and which each filler of a slot is given (`ownNaturals`;
 the speaking group's program then the addresses of the roles), with the line's package or the
 line's sender first and the package that checks or commits second, in hand over the code of the
-uses (`checkingInHand`, `committingInHand`).
+uses (`checkingInHand`) or over what a prover runs of them (`committingInHand`).
 
 SKELETON: real.
 -/
@@ -193,11 +193,11 @@ def ownNaturals (count : Nat) : List Size := (List.range count).map Size.paramet
 def checkingInHand (vocabulary : Vocabulary) (uses : List Use) : ResolvedPackage :=
   .mk (checkingPackage vocabulary uses) 0 [] [] (uses.map fun use => (use.code.check, [])) []
 
-/-- The package that commits, in hand: the commitment and the presentation of each use fill its
-slots. -/
-def committingInHand (vocabulary : Vocabulary) (uses : List Use) : ResolvedPackage :=
+/-- The package that commits, in hand: the commitment and the presentation that a prover runs of
+each use fill its slots. -/
+def committingInHand (vocabulary : Vocabulary) (uses : List CommittingUse) : ResolvedPackage :=
   .mk (committingPackage vocabulary uses) 0 [] []
-    (uses.flatMap fun use => [(use.code.commit, []), (use.code.present, [])]) []
+    (uses.flatMap fun use => [(use.committing.commit, []), (use.committing.present, [])]) []
 
 /-- **The verifier in hand**: the verifier's wrapper at the uses, with `naturals` of its own and
 the claim's, the transcript's and the output's types over them, the hearer, the decision, the
@@ -220,11 +220,12 @@ speaking group's program given those naturals and then the addresses `roles` of 
 decision, the code of the naturals and the reader of the setups given those naturals; and the
 line's sender and the package that commits in hand. `local_` is what the speaking group performs
 that is no interaction. -/
-def senderInHand (vocabulary : Vocabulary) (uses : List Use) (local_ : List OperationKey)
-    (root : ByteArray) (profile width capacity : Nat) (speaker decision reader : Resolved)
-    (naturals : Nat) (roles : List Nat) (families : List Ty) : Resolved :=
-  .mk (senderDef vocabulary (uses.map (·.kind)) (setupsType uses) local_
-      (committingPackage vocabulary uses).signature root profile width capacity)
+def senderInHand (vocabulary : Vocabulary) (uses : List CommittingUse)
+    (local_ : List OperationKey) (root : ByteArray) (profile width capacity : Nat)
+    (speaker decision reader : Resolved) (naturals : Nat) (roles : List Nat)
+    (families : List Ty) : Resolved :=
+  .mk (senderDef vocabulary ((checkedUses uses).map (·.kind)) (setupsType (checkedUses uses))
+      local_ (committingPackage vocabulary uses).signature root profile width capacity)
     naturals families []
     [(speaker, ownNaturals naturals ++ roles.map Size.literal), (decision, ownNaturals naturals),
       (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [], ownNaturals naturals),

@@ -261,7 +261,8 @@ include holds in
 the tree kept as its rows: at any values of the setups, keys of the kinds apart, and fixed
 functions whose answers are the theory's. -/
 theorem runs_honest (counted : Key) (setups : SetupsOf I uses)
-    (apart : (uses.map (·.kind.key)).Nodup) {setup : Val I.carrier} (inside : (use, setup) ∈ withSetups I setups)
+    (apart : (uses.map (·.kind.key)).Nodup) {setup : Val I.carrier}
+    (inside : (use, setup) ∈ withSetups I setups)
     (answers : QueryImpl (TreeHash (List UInt8) (Digest width)) Id)
     {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
     (same : TreeAnswers I key width (digestType width) fixed

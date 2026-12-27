@@ -12,7 +12,8 @@ the wrappers (`verifierDef_process`, `senderDef_process`) are laws of the code i
 
 **The packages in hand** (`checkingInHand_meaning`, `committingInHand_meaning`): the package that
 checks, in hand, means the package of code over the checks of the uses, and the package that
-commits the package of code over their commitments and presentations, as the laws install them.
+commits the package of code over the commitments and presentations that a prover runs of them, as
+the laws install them.
 
 **The equations** (`verifierInHand_meaning`, `senderInHand_meaning`): at its own naturals, the
 meaning of a wrapper in hand is the language's `eval` of the wrapper in exactly the environment
@@ -53,13 +54,14 @@ theorem checkingInHand_meaning (vocabulary : Vocabulary) (uses : List Use) :
 
 /-- **The package that commits, in hand, is the package of code over the commitments and the
 presentations.** -/
-theorem committingInHand_meaning (vocabulary : Vocabulary) (uses : List Use) :
+theorem committingInHand_meaning (vocabulary : Vocabulary) (uses : List CommittingUse) :
     packageMeaning I (committingInHand vocabulary uses) =
       evalPackage I ⟨[], uses.flatMap fun use =>
-        [meaning I use.code.commit, meaning I use.code.present], []⟩
+        [meaning I use.committing.commit, meaning I use.committing.present], []⟩
         (committingPackage vocabulary uses) := by
   funext given values
-  have unled := meanings_unled I [] (uses.flatMap fun use => [use.code.commit, use.code.present])
+  have unled := meanings_unled I []
+    (uses.flatMap fun use => [use.committing.commit, use.committing.present])
   simp only [List.map_flatMap, List.map_cons, List.map_nil] at unled
   rw [committingInHand, packageMeaning_mk]
   simp only [Nat.zero_le, ↓reduceIte, List.take_zero, List.drop_zero, List.map_nil,
@@ -155,7 +157,7 @@ the speaking group's program at those naturals and the roles, the decision, the 
 naturals and the reader at those naturals in its slots, and the line's sender and the package of
 code over the commitments and presentations of the uses installed: the left side of
 `senderDef_process`. -/
-theorem senderInHand_meaning (vocabulary : Vocabulary) (uses : List Use)
+theorem senderInHand_meaning (vocabulary : Vocabulary) (uses : List CommittingUse)
     (local_ : List OperationKey) (root : ByteArray) (profile width capacity : Nat)
     (speaker decision reader : Resolved) (naturals roles : List Nat) (families : List Ty)
     (values : List (Val I.carrier)) :
@@ -170,10 +172,10 @@ theorem senderInHand_meaning (vocabulary : Vocabulary) (uses : List Use)
             fun _ values => meaning I reader naturals values],
           [packageMeaning I (.mk (senderPackage width capacity) 0 [] [] [] []),
             evalPackage I ⟨[], uses.flatMap fun use =>
-              [meaning I use.code.commit, meaning I use.code.present], []⟩
+              [meaning I use.committing.commit, meaning I use.committing.present], []⟩
               (committingPackage vocabulary uses)]⟩
-        (senderDef vocabulary (uses.map (·.kind)) (setupsType uses) local_
-          (committingPackage vocabulary uses).signature root profile width capacity)
+        (senderDef vocabulary ((checkedUses uses).map (·.kind)) (setupsType (checkedUses uses))
+          local_ (committingPackage vocabulary uses).signature root profile width capacity)
         [] values := by
   rw [senderInHand, meaning_mk]
   simp only [Nat.le_refl, ↓reduceIte, List.take_length, List.drop_length]
@@ -252,16 +254,17 @@ theorem verifierInHand_process {width capacity : Nat}
 
 /-- **The sender in hand is the line's sender at the speaking group under the handler that
 commits.** Under the premises of `senderDef_process`, its families read at the naturals, the
-meaning of the sender in hand at the naturals is the line's sender (`senderProcess`) at the
-speaking group's program and the decision at its view under the handler that commits. -/
+meaning of the sender in hand at the uses, each with what the prover runs of it (`runs`), at the
+naturals is the line's sender (`senderProcess`) at the speaking group's program and the decision at
+its view under the handler that commits. -/
 theorem senderInHand_process {width capacity : Nat}
     (install : LineInstallation I width capacity)
     (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
-    (programs : Programs I (groundsOf uses))
+    (runs : Use → CommittingCode) (programs : Programs I (groundsOf uses) (keptOf uses runs))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
     (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
-      CommitShare I (groundsOf uses) programs entry.1 entry.2)
+      CommitShare I (groundsOf uses) programs ⟨entry.1, runs entry.1⟩ entry.2)
     (root : ByteArray) (profile : Nat) (speaker decision : Resolved) (naturals roles : List Nat)
     (families : List Ty) (claim witness : GroundTy)
     (typed : (families.map (Ty.family naturals [] [])).take 2 =
@@ -282,15 +285,17 @@ theorem senderInHand_process {width capacity : Nat}
       pure (setupsValue I setups)) :
     let lineOf := lineInput I profile naturals claim given.1 given.2.1
     let stated := encode I.carrier claim given.2.1
-    meaning I (senderInHand vocabulary uses own root profile width capacity speaker decision
-        reader naturals.length roles families) naturals (encodeAll I.carrier _ given) =
+    meaning I (senderInHand vocabulary (committingUses runs uses) own root profile width capacity
+        speaker decision reader naturals.length roles families) naturals
+        (encodeAll I.carrier _ given) =
       senderProcess I profile install.admitted root.data.toList lineOf
         ((·.1) <$> (simulateQ (committing I (groundsOf uses) programs)
           (meaning I speaker (naturals ++ roles) [stated, encode I.carrier witness given.2.2.1] >>=
             fun result => meaning I decision naturals
               [stated, givenView I result])).run []) := by
-  rw [senderInHand_meaning]
-  exact senderDef_process I install vocabulary holds uses programs serves setups shares
+  rw [senderInHand_meaning, checkedUses_committingUses]
+  simp only [committingUses, List.flatMap_map]
+  exact senderDef_process I install vocabulary holds uses runs programs serves setups shares
     root profile speaker decision naturals roles _ claim witness typed
     five own local_ speaks triple asks given reader carried
 
