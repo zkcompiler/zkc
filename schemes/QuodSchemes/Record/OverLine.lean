@@ -95,16 +95,17 @@ noncomputable def lineReady (catalogue : Catalogue) (provers : Provers) (text : 
       (text.capacity naturals)
   | _, _ => false
 
-/-- **What is decided beside it for a goal of completeness**: the prover asks nothing of an
-interaction and runs the code of the model, and the program of the roles that speak takes the claim
-and a witness of the relation's type, which has a value, and says, hears a coin and samples, and
-nothing else. -/
+/-- **What is decided beside it for a goal of completeness**: the prover runs the code of the model,
+and the program of the roles that speak takes the claim and a witness of the relation's type, which
+has a value, and says, hears a coin and samples, and nothing else. That the prover asks nothing of
+an interaction and that the program is the one that the instance is made of follow from making the
+instance (`Demonstrandum.CheckedScheme.deployed_alone`, `speaker_of_made`). -/
 noncomputable def lineProves (catalogue : Catalogue) (provers : Provers) (text : Scheme)
     (naturals : List Nat) : Bool :=
   match text.made naturals catalogue provers,
       catalogue.assembly text.choices (text.capacity naturals) with
   | some (_, prover), some ⟨_, a⟩ =>
-    prover.alone && a.model.runsCode false naturals prover &&
+    a.model.runsCode false naturals prover &&
     match text.relation.signature.parameters, text.speaker.signature.parameters with
     | [_, witness], [_, known] =>
       decide (witness = known) && valuedAt naturals witness &&
@@ -410,7 +411,8 @@ theorem complete_of_record
   unfold lineProves at proving
   rw [made, means] at proving
   simp only [Bool.and_eq_true] at proving
-  obtain ⟨⟨apart, running⟩, shape⟩ := proving
+  obtain ⟨running, shape⟩ := proving
+  have apart : prover.alone = true := CheckedScheme.deployed_alone made
   have spoke := speaker_of_made made means
   obtain ⟨table, stage, rfl, charge, stages, line, data, runs, generated, sender, -, permitted⟩ :=
     facts_of_lineReady carried shut made means typed
