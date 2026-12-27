@@ -50,9 +50,9 @@ Lean's on cases that Lean writes.
 | `Publication` | what do the statement of a goal and the run of its game say of an instance that a digest names? |
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
-definitions of meaning under `Semantics/Spec`. A reader who wants to know whether the code of the
-definitions and of the relation of a scheme means what its text says reads the text and `Text`: a
-theorem of each text says so, and says nothing of a protocol
+definitions of meaning under `Semantics/Spec`. A reader who wants to know whether the code of a
+scheme means what its text says reads the text and `Text`: a theorem of each text says so of its
+definitions, of its relations and of the programs of its protocols
 ([what a text says](language.md#what-a-text-says)). Nothing under `Statement` imports the theory or a
 bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a proof that a
 definition holds. Such an import is private and the module hides no body, so Lean refuses whatever

@@ -71,7 +71,7 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
-| `Text` | [what a text says](language.md#what-a-text-says): its definitions and relations as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
+| `Text` | [what a text says](language.md#what-a-text-says): its definitions, its relations and what each side of its protocols does as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, what a deployment makes of the programs of a scheme, the statement of a goal at a deployment, and a catalogue of units with their meanings and the primitive types that they supply, which gives the choices of an author their vocabulary, their model and their verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
@@ -1065,10 +1065,13 @@ because a variable stands in the term, a test closes it by `kernel_rfl`, which l
 comparison to the kernel. Two equal computations that speak of what is not known, as a value of a
 variable or what a variable interpretation gives a function, need not come to one term.
 `kernel_cases` proves that they are equal: where one of them stops at such a value, it has a proof
-for each constructor of the value. `text_says` proves with it that the code of a text means
-[what the text says](language.md#what-a-text-says), and says the name of the definition or the
-relation where it does not. It refuses a statement that assumes something, and one of other code
-than the data has. These are tactics of the tests, and `just check` refuses a source of a
+for each constructor of the value. Two loops of a number of rounds that is not known it compares
+round by round, and two numbers in which a variable stands as sums of products. It names the laws of
+these, and a test that needs them imports `Demonstrandum.Semantics.Loops` and
+`Demonstrandum.Semantics.Types.Size`. `text_says` proves with it that the code of a text means
+[what the text says](language.md#what-a-text-says), and says of which definition, relation or
+program of a protocol it does not. It refuses a statement that assumes something, and one of other
+code than the data has. These are tactics of the tests, and `just check` refuses a source of a
 library that declares one. In the proofs of a library `decide +kernel` decides a proposition with
 no variable in it, and `cbv` computes a term that has one, as a program that projection gives at an
 open width. To run one module's tests: `lake build QuodTests.Bytes.Frame`.

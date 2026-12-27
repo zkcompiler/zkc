@@ -24,8 +24,9 @@ passed the datum's checks, and where the text gives the code of all that one cal
 of code in hand (`checked_of_elaborateWith`). A scheme holds the description and the code of the protocol and the
 relation that it names. Its deployment has a use for each line that the text gives it and no other, with each number
 and each name of an implementation under the name of its setting (`said_of_elaborateWith`). That the code of the
-definitions and the relations means what the text says is [a theorem of each text](#what-a-text-says) of the repository,
-and not of every text. That a description and a bound say what the text says is compared in tests and not proved.
+definitions and the relations and the programs of the protocols mean what the text says is
+[a theorem of each text](#what-a-text-says) of the repository, and not of every text. That a bound says what the text
+says is compared in tests and not proved.
 
 Six schemes of the repository are written as texts, and each text is the source of its scheme: the
 [module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of the scheme speaks of that
@@ -559,8 +560,8 @@ ratio over the line takes them from there in its module
 each of its names the text gives the values that the module declares there. The test also asks that the module is, word
 for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or a
 value under another name, the test fails. That the data says what the text means is another question. Of the code of the
-definitions and the relations [it is proved](#what-a-text-says), and of the protocols and the schemes it rests on the
-frontend.
+definitions and the relations and of the programs of the protocols [it is proved](#what-a-text-says), and of the schemes
+it rests on the frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
 changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the
@@ -585,58 +586,94 @@ The data is what the frontend makes of a text. What the text means is said apart
 [`Demonstrandum.Text.Meaning`](../demonstrandum/Demonstrandum/Text/Meaning.lean), by recursion on the tree of the text.
 There a size is a natural, a type is a type of values, and a definition is a function that asks its questions in the
 order in which they stand. An operator of a unit is the function that the record of the unit gives it at the types of
-its operands, and `==` compares data. Of the frontend the module has the parser and nothing that comes after it, and
-`just check` keeps it so.
+its operands, and `==` compares data.
+
+A protocol is said once for all who take part. What a statement says is what everyone knows after it, the names with
+their types and with who holds each, what it puts on the wire, and what a side does. A side is some of the roles
+together, which run the protocol, or the decision, which comes afterwards and reads what was said in public. The side
+that has the sender says a message, and the others hear it. A step of one role is taken by the side that has the role.
+A loop is one entry of the wire, with an item for each round, and so is a call. So the programs of a protocol are one
+function at different sides.
+
+Of the frontend the module has the parser and nothing that comes after it. It has nothing of a description and nothing
+of projection, and `just check` keeps it so.
 
 **The code means what the text says.** Each text of the repository has a theorem of this, `code_as_said`: the texts
-[`linear` and `row`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean), the
+[`linear`, `row` and `shapes`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean), the
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text/Meaning.lean), the
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text/Meaning.lean), the
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text/Meaning.lean), the
-[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean) and the
-[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean). For the equal ratio over the line it is
+[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean), the
+[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean) and the
+[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean). For the equal ratio over the
+line it is the first of these two:
 
 ```lean
 theorem code_as_said : Says equal_ratio_line.vocabulary textRecords
     (file_characters% "../../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod") [
-      ⟨key% "check", check.linked, []⟩,
-      ⟨key% "SameRatio", SameRatio.linked, []⟩] := by
+      ⟨.definition key% "check", check.linked⟩,
+      ⟨.live key% "Exchange" [key% "P"],
+        Exchange.linked.roleProgram? equal_ratio_line.vocabulary (.live [0])⟩,
+      ⟨.live key% "Exchange" [key% "P", key% "V"],
+        Exchange.linked.roleProgram? equal_ratio_line.vocabulary (.live [0, 1])⟩,
+      ⟨.heard key% "Exchange", Exchange.linked.hearer? equal_ratio_line.vocabulary⟩,
+      ⟨.decision key% "Exchange", Exchange.linked.roleProgram? equal_ratio_line.vocabulary .decide⟩,
+      ⟨.definition key% "SameRatio", SameRatio.linked⟩] := by
   text_says
+
+theorem each_has_arguments : code_as_said.withoutArguments 1 = [] := by kernel_rfl
 ```
 
-It speaks of the characters of the file, of the vocabulary and the code in the module of its data, and of the records of
-the units. A line has the name of a definition or of a relation, its code, and numbers for its static naturals. The
-theorem says:
+The first theorem speaks of the characters of the file, of the vocabulary and the code in the module of its data, and of
+the records of the units. A line has a subject and its code:
+
+| Subject | Code |
+|---|---|
+| `.definition` | of the definition or the relation with this name |
+| `.live` | the program of these roles together, from the claim and what each of them starts with, to what was said, what everyone has of the results and what each of them has. Its naturals are the static ones of the protocol, and then an address for each role |
+| `.heard` | what the public verifiers do, who hear and draw coins and nothing else: from the claim to what was said |
+| `.decision` | the decision, from the claim and what was said to what everyone has of the results |
+
+The code of the last three is what projection gives at the vocabulary of the text. The goals of a scheme name four such
+programs ([`CheckedScheme`](../demonstrandum/Demonstrandum/Statement/Scheme.lean)). Its verifier is made of what the
+public verifiers hear and of the decision. Its prover is made of the decision and of what the other roles do together.
+And its keys, where it has a setup, are what all roles of the setup do together. The first theorem says:
 
 - The parser makes a tree of the characters. Each definition with a body in the text has a line, and so has each
-  relation.
+  relation. Each protocol has a line of what the roles beside its public verifiers do together, one of what all its
+  roles do together, one of the decision, and one of what its public verifiers hear, or of what they do where they do
+  more than hear, as a verifier does that holds a value.
 - In each line the code passes its check in the vocabulary, and the types of the parameters and of the value are those
-  that the head has in the text. Each parameter has a type with a value, so there is something to compare.
-- In each line, at all arguments of these types, the text and the code ask the same questions in the same order. After
-  the same answers they give the same value or end alike. This holds at every interpretation of the vocabulary: for any
-  values of each primitive type, one at least, and for any functions that fit the declarations of the units. Code that
-  passes its check ends with no fault there, so what the text says ends with none, and no line holds because both fail.
+  that the text gives, at all static naturals.
+- In each line, at all static naturals and at all arguments of these types, the text and the code ask the same questions
+  in the same order. After the same answers they give the same value or end alike. This holds at every interpretation of
+  the vocabulary: for any values of each primitive type, one at least, and for any functions that fit the declarations
+  of the units. Code that passes its check ends with no fault there, so what the text says ends with none, and no line
+  holds because both fail.
 
-The kernel computes the two sides at arguments, answers and functions that are variables. So the theorem fails where the
-frontend makes a mistake between the tree and the code of one of these lines, as where it reads `and` for `or`,
-exchanges two operands, or has a question asked at another place. A text of the tests has
+The second theorem says that each line has arguments: where its naturals are ones, each parameter has a type with a
+value.
+
+The kernel computes the two sides at static naturals, arguments, answers and functions that are variables. Where the
+number of rounds is one of these, it compares a round of the two loops, by a law of such loops
+([`Loops`](../demonstrandum/Demonstrandum/Semantics/Loops.lean)). So the theorem fails where the frontend makes a
+mistake between the tree and the code of one of these lines, as where it reads `and` for `or`, exchanges two operands,
+or has a question asked at another place. And it fails where projection makes one between a protocol and a program, as
+where a message in private goes to another role, or the decision leaves out a check.
+
+Two texts of the tests have the theorem too. One has
 [each form](../demonstrandum/DemonstrandumTests/Text/Forms.lean) that a relation or a definition with a body can have,
-and has the theorem too. Other tests
-[change a passage](../demonstrandum/DemonstrandumTests/Text/Changes.lean) of it, and at each change the line of the
-definition is proved not to hold.
+and the other [each form](../demonstrandum/DemonstrandumTests/Text/Protocols.lean) of a protocol. Other tests change a
+passage [of the first](../demonstrandum/DemonstrandumTests/Text/Changes.lean) and
+[of the second](../demonstrandum/DemonstrandumTests/Text/Protocols/Changes.lean), and at each change a line is proved
+not to hold.
 
 The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses another statement, one with
-a premise, and a line with other code than the data has at its name. `just check` asks for a theorem of each text in
-this one form. Before the colon stand its name and, if it has some, variables that are naturals. The statement is `Says`
-of the vocabulary in the data, of records, of the characters of the file and of lines, with nothing after them. And the
-proof is this tactic alone.
-
-**The numbers in a line are the choice of who writes the theorem.** The kernel computes the size of a type from numbers
-alone. So where a size in a type of the code speaks of a static natural, a line has a number for it, and says nothing of
-another number: where a loop has no round there, nothing of its body. The check of `row` has a line at the size at which
-its protocol calls it. The repeated round has lines at twenty top values of a challenge. These are all the values at
-which the goals of the scheme are proved (`mem_tops`), so its theorem is of each of them; and the number of rounds
-stands in no size, and is any natural. But nothing asks of another text that its numbers are those of its goals.
+a premise, and a line with other code than the data has for its subject. It can fail where a line holds: it compares two
+loops round by round, and two sizes as sums of products. `just check` asks for a theorem of each text in this one form:
+its name, and then `Says` of the vocabulary in the data, of records, of the characters of the file and of lines, with
+nothing before the statement and nothing after it. And the proof is this tactic alone. Beside the theorem of a scheme's
+text it asks for the second one.
 
 **What the theorem does not say.** Of some of these limits the tests have
 [a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).
@@ -645,13 +682,21 @@ stands in no size, and is any natural. But nothing asks of another text that its
   text (`tokens_of_parse`), and how an expression is cut into operands is compared in tests.
 - The theorem takes the vocabulary as the data has it, with the kinds of oracle message that the text declares. And it
   takes for an operator the function that the record of a unit gives: that the one of `+` is a sum is a law of the unit.
-- It does not say that the frontend accepts the text. What a definition lists after `asks` is not compared, and neither
-  are the words `pub`, `mut` and `carry`: no value and no question depends on them.
-- It says nothing of what the players of a protocol do. A check that a protocol writes in its place has no line, and
-  where a protocol calls a definition its arguments are not compared. Nor does it speak of a scheme.
-- A definition that is `= given` has no line. A text in which another definition calls it has no theorem of this form,
-  since the data has no whole code of the caller. Nor does the statement hold with other code where a run comes to the
-  call: what the text says fails there, and code that passes its check does not.
+- It does not say that the frontend accepts the text. The frontend alone judges whether an expression has the type that
+  its place asks for. And some of what stands in a text is not compared, since no value and no question depends on it:
+  what a definition lists after `asks`, the words `pub` and `mut`, to whom a message or a coin goes that everyone hears,
+  and the role of a check.
+- It says nothing of a scheme. Nor does it say what holds of the programs of a protocol: that a decision accepts what an
+  honest prover said, or that it seldom accepts what another one said, is what the goals of a scheme say.
+- Of a protocol with several roles beside its public verifiers it asks no line of what one of them does by itself, with
+  its messages in private to the others. A theorem may have such a line.
+- Where a parameter has a type with no value, as `index<0>`, there are no arguments, and the line says no more than the
+  types. Whether that is so is a matter of the text, since the types of the code are those of the text. `text_says`
+  proves such a line as any other, and it is the second theorem that finds it.
+- A definition that is `= given` has no line. A text in which another definition, a relation or a protocol uses it has
+  no theorem of this form, since the text does not say what the definition gives and the data has no whole code of what
+  uses it. The first text of the repository that has to publish such a protocol needs a statement that takes the
+  definition as something that is given.
 - It is of one text. What the frontend makes of another text rests on the frontend until that text has its own.
 
 ## A value beside a text

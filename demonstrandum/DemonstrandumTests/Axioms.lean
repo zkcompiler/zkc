@@ -274,6 +274,7 @@ import Demonstrandum.Semantics.Sequences
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Least
+import Demonstrandum.Semantics.Loops
 import Demonstrandum.Semantics.Over
 import Demonstrandum.Semantics.Over.Meaning
 import Demonstrandum.Semantics.Signature

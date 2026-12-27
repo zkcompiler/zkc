@@ -1,0 +1,173 @@
+module
+
+import Demonstrandum.Semantics.Loops
+import Demonstrandum.Semantics.Types.Size
+import QuodTests.Support.KernelCases
+
+/-!
+# Two loops of any number of rounds
+
+The laws of two loops and of a sequence that is read by its items, each with a use and with a case
+in which what it asks for does not hold. Then what `kernel_cases` proves by them of computations in
+which a number is not known, and what it refuses.
+-/
+
+namespace DemonstrandumTests.Semantics.Loops
+
+open Demonstrandum Quod.Datum
+
+/-! ## The laws -/
+
+/-- The sum of the numbers of the rounds, with the sum before each round as its item. -/
+def sum (count : Nat) : Id (Nat × (Fin count → Nat)) :=
+  rounds count (fun round state => pure (state + round.val, state)) 0
+
+/-- The same sum beside the number of rounds so far. -/
+def counted (count : Nat) : Id ((Nat × Nat) × (Fin count → Unit × Nat)) :=
+  rounds count (fun round state => pure ((state.1 + 1, round.val + state.2), ((), state.2))) (0, 0)
+
+/-- Two loops do the same whatever their number of rounds is. -/
+example (count : Nat) : (sum count).1 = (counted count).1.2 :=
+  rounds_alike (m := Id) (fun state state' => state = state'.2) (fun _ item item' => item = item'.2)
+    _ _ (fun round state state' same β next next' held =>
+      held _ _ _ _ (by rw [same, Nat.add_comm]) same)
+    0 (0, 0) rfl (fun out => out.1) (fun out => out.1.2) fun _ _ _ _ same _ => same
+
+/-- A round is asked at every state, not at the first alone: the first rounds of these two do the
+same, and the two loops do not. -/
+example :
+    let one : Fin 2 → Nat → Id (Nat × Unit) := fun _ state => (state + 1, ())
+    let other : Fin 2 → Nat → Id (Nat × Unit) := fun _ _ => (1, ())
+    one 0 0 = other 0 0 ∧ (rounds 2 one 0).1 ≠ (rounds 2 other 0).1 :=
+  ⟨rfl, by decide⟩
+
+abbrev vocabulary : Vocabulary := ⟨[], [⟨key% "last", ⟨1, []⟩, [.sequence .bool (.parameter 0)],
+  .bool, false, false⟩], [], []⟩
+
+variable (I : Interpretation vocabulary)
+
+/-- A loop of which each round only gives a value gives the values. -/
+example (count : Nat) (value : Fin count → Nat) :
+    rounds count (fun round state => (pure (state, value round) : Process I _)) true =
+      pure (true, value) :=
+  rounds_values _ true value fun _ => rfl
+
+/-- A round that changes the state gives other values after it than at the first state. -/
+example : (rounds 2 (fun _ state => (pure (state + 1, state) : Process I _)) 0) =
+    pure (2, fun round => round.val) := by
+  kernel_cases
+
+/-- A sequence that is given by its items is read, whatever its length is. -/
+example (carrier : Carriers) (count : Nat) (item : Fin count → Nat) :
+    decode carrier (.sequence count fun _ => .nat) (.sequence (Array.ofFn fun position =>
+      .nat (item position))) = some item :=
+  decode_ofFn rfl (fun _ => .nat) (fun position => .nat (item position)) item fun _ => rfl
+
+/-- One item more than the type says is not read. -/
+example (carrier : Carriers) : decode carrier (.sequence 2 fun _ => .nat)
+    (.sequence (Array.ofFn fun position : Fin 3 => .nat position.val)) = none := rfl
+
+/-- What a loop reads at a round: the item there, and nothing at a round after the last item. -/
+example (carrier : Carriers) (count : Nat) (item : Fin count → Val carrier) (round : Fin count) :
+    itemsAt [.sequence (Array.ofFn item)] round.val = some [item round] :=
+  itemsAt_ofFn item [] rfl round.isLt
+
+example (carrier : Carriers) :
+    itemsAt [.sequence (Array.ofFn fun position : Fin 2 => (.nat position.val : Val carrier))] 2 =
+      none := rfl
+
+/-! ## What the tactic proves -/
+
+def say (value : Bool) : Operation I := ⟨Core.send, [], [.bool], rfl, (value, ())⟩
+def hear : Operation I := ⟨Core.receive, [], [.bool], rfl, ()⟩
+
+/-- In each round it hears a bit and says whether it differs from the last that it said. -/
+def answers (count : Nat) : Process I Bool := do
+  let (said, _) ← rounds count (ι := fun _ => Unit) (fun _ said => do
+    let heard : Bool ← perform (hear I)
+    let _ : Unit ← perform (say I (xor said heard))
+    pure (xor said heard, ())) false
+  pure said
+
+/-- The same with a state in a tuple, and with a test where the other has a function. -/
+def answers' (count : Nat) : Process I Bool := do
+  let (said, _) ← rounds count (ι := fun _ => Val I.carrier) (fun _ said => do
+    let heard : Bool ← perform (hear I)
+    let next := if said.1 then !heard else heard
+    let _ : Unit ← perform (say I next)
+    pure ((next, ()), .tuple [])) (false, ())
+  pure said.1
+
+/-- In each round it says a bit before it hears one. -/
+def speaksFirst (count : Nat) : Process I Bool := do
+  let (said, _) ← rounds count (ι := fun _ => Unit) (fun _ said => do
+    let _ : Unit ← perform (say I said)
+    let heard : Bool ← perform (hear I)
+    pure (xor said heard, ())) false
+  pure said
+
+example (count : Nat) : answers I count = answers' I count := by kernel_cases
+
+/-- Two numbers of rounds are compared as sums. -/
+example (count more : Nat) :
+    answers I (1 + (more + 2 * count)) = answers' I (count + (1 + more + count)) := by
+  kernel_cases
+
+/-- Two loops are refused where a round does another thing, where one has a round more, and where
+one goes on with another value. -/
+example : True := by
+  fail_if_success
+    have (count : Nat) : answers I count = speaksFirst I count := by kernel_cases
+  fail_if_success
+    have (count : Nat) : answers I (1 + count) = answers' I count := by kernel_cases
+  fail_if_success
+    have (count : Nat) : answers I count = Bool.not <$> answers' I count := by kernel_cases
+  trivial
+
+/-- A loop whose rounds only give values does nothing else. -/
+example (count : Nat) :
+    (do
+      let (_, items) ← rounds count (fun round _ => pure ((), 2 * round.val)) ()
+      let _ : Unit ← perform (say I true)
+      pure items : Process I (Fin count → Nat)) =
+      (do
+        let _ : Unit ← perform (say I true)
+        pure fun round => round.val + round.val) := by
+  kernel_cases
+
+/-- The static arguments of a function are numbers too. -/
+example (count : Nat) (values : List (Val I.carrier)) :
+    I.apply key% "last" ⟨[2 * count + 1], []⟩ values =
+      I.apply key% "last" ⟨[count + 1 + count], []⟩ values := by
+  kernel_cases
+
+example (count more : Nat) (values : List (Val I.carrier)) :
+    I.apply key% "last" ⟨[1 + 2 ^ count + more ^ 2], []⟩ values =
+      I.apply key% "last" ⟨[more ^ 2 + 2 ^ count + 1], []⟩ values := by
+  kernel_cases
+
+example : True := by
+  fail_if_success
+    have (count : Nat) (values : List (Val I.carrier)) :
+        I.apply key% "last" ⟨[count + 1], []⟩ values =
+          I.apply key% "last" ⟨[count], []⟩ values := by
+      kernel_cases
+  trivial
+
+/-- A sequence of an unknown length is read by its items, also inside of a tuple. -/
+example (carrier : Carriers) (count : Nat) (item : Fin (count + 1) → Nat) :
+    decodeAll carrier [.sequence (1 + count) fun _ => .nat, .tuple [.bool]]
+      [.sequence (Array.ofFn fun position => .nat (item position)), .tuple [.bool true]] =
+      some (fun position => item (position.cast (Nat.add_comm 1 count)), (true, ()), ()) := by
+  kernel_cases
+
+example : True := by
+  fail_if_success
+    have (carrier : Carriers) (count : Nat) (item : Fin (count + 1) → Nat) :
+        decodeAll carrier [.sequence (count + 1) fun _ => .nat]
+          [.sequence (Array.ofFn fun position => .nat (item position))] =
+            some (fun _ => item 0, ()) := by
+      kernel_cases
+  trivial
+
+end DemonstrandumTests.Semantics.Loops

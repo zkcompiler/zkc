@@ -1,0 +1,453 @@
+module
+
+public import Quod.Datum.Def
+public import Quod.Datum.Ground
+public import QuodTests.Support.KernelCases.Numbers
+public meta import Lean.Meta.Match.MatcherApp.Basic
+public meta import Lean.Util.ForEachExpr
+public meta import QuodTests.Support.KernelCases.Numbers
+
+/-!
+How far the kernel computes a term in which variables stand, and what it waits for there
+(`reached`).
+
+A computation stops at a value whose constructor is not known, in the innermost of what goes on with
+it (`Layer`). So it goes on from there with another value in that place, and nothing before it is
+computed again. Some of what is met has a law, which says what it is.
+-/
+
+namespace QuodTests.KernelCases
+
+open Lean Meta
+
+public section
+
+/-- What holds at the first position and at each one after it holds at every position. -/
+theorem at_first_and_after {count : Nat} {holds : Fin (count + 1) → Prop}
+    (first : holds ⟨0, Nat.zero_lt_succ count⟩) (after : ∀ position, holds (Fin.succ position)) :
+    ∀ position, holds position :=
+  Fin.cases first after
+
+/-- Where there is no position, anything holds at each. -/
+theorem at_none {holds : Fin 0 → Prop} (position : Fin 0) : holds position :=
+  position.elim0
+
+end
+
+public meta section
+
+/-! ## A value that is not known -/
+
+/-- A value that is not known, where it stands in a term. -/
+structure Hole where
+  value : Expr
+  type : Expr
+  level : Level
+
+/-- This term as a hole. Its type is computed, since its constructors are asked for. -/
+def holeOf (value : Expr) : MetaM Hole := do
+  let ⟨type, level⟩ ← sorted (← inferType value)
+  return ⟨value, type, level⟩
+
+/-- That a value is the one in the hole. -/
+def Hole.is (hole : Hole) (other : Expr) : Expr :=
+  mkApp3 (.const ``Eq [hole.level]) hole.type hole.value other
+
+/-- A proof about the value in the hole, for another value with a proof that it is the same. The
+property is a function of the value and of that proof. -/
+def Hole.carry (hole : Hole) (property fact other proof : Expr) : Expr :=
+  mkAppN (.const ``Eq.rec [.zero, hole.level])
+    #[hole.type, hole.value, property, fact, other, proof]
+
+/-- A proof about the value in the hole, from one about another value. -/
+def Hole.back (hole : Hole) (property fact other proof : Expr) : Expr :=
+  let joined := mkAppN (.const ``Eq.trans [hole.level])
+    #[hole.type, hole.value, other, .bvar 1, proof, .bvar 0]
+  let there : Hole := { hole with value := other }
+  there.carry (.lam `value hole.type
+      (.lam `proof (there.is (.bvar 0)) (mkApp2 property (.bvar 1) joined).headBeta .default)
+      .default)
+    fact hole.value (mkAppN (.const ``Eq.symm [hole.level]) #[hole.type, hole.value, other, proof])
+
+/-- A term whose type speaks of the value in the hole, for the variable `value` with the variable
+`proof` that this is the value. The type is given over the two. A proof is carried over, and a
+function is one of what is carried back. -/
+def Hole.carried (hole : Hole) (value proof : Expr) :
+    (fuel : Nat) → (type term : Expr) → MetaM Expr
+  | 0, type, _ => throwError "a function of too many arguments: {type}"
+  | fuel + 1, type, term => do
+    let speaks (type : Expr) := value.occurs type || proof.occurs type
+    unless speaks type do return term
+    if (← leveled type).isZero then
+      return hole.carry (← mkLambdaFVars #[value, proof] type) term value proof
+    let type ← computed type
+    unless speaks type do return term
+    let .forallE name first rest _ := type | throwError "neither a proof nor a function: {type}"
+    withVariable name first fun given => do
+      let argument ← if speaks first then
+          pure (hole.back (← mkLambdaFVars #[value, proof] first) given value proof)
+        else pure given
+      mkLambdaFVars #[given]
+        (← hole.carried value proof fuel (rest.instantiate1 given) (mkApp term argument))
+
+/-! ## What waits for a value -/
+
+/-- What goes on with a value as soon as its constructor is known. -/
+inductive Layer where
+  /-- A recursor with its arguments. In the place of the one that it goes by stands anything. -/
+  | recursor (head : Expr) (info : RecursorVal) (arguments : Array Expr)
+  /-- A projection, with what it is applied to. -/
+  | projection (type : Name) (index : Nat) (arguments : Array Expr)
+
+/-- The term that a layer is with this value in it. -/
+def Layer.fill : Layer → (value : Expr) → Expr
+  | .recursor head info arguments, value => mkAppN head (arguments.set! info.getMajorIdx value)
+  | .projection type index arguments, value => mkAppN (.proj type index value) arguments
+
+/-- The layer with other terms in the place of variables. -/
+def Layer.replace (layer : Layer) (variables terms : Array Expr) : Layer :=
+  match layer with
+  | .recursor head info arguments =>
+    .recursor head info (arguments.map (·.replaceFVars variables terms))
+  | .projection type index arguments =>
+    .projection type index (arguments.map (·.replaceFVars variables terms))
+
+/-- The layer for the variable `value` in the hole, with the variable `proof` that this is the
+value. `inner` is what stands in the layer then. What a recursor is given after `inner` can have a
+type that speaks of it. -/
+def Layer.carried (hole : Hole) (value proof inner : Expr) (layer : Layer) : MetaM Layer := do
+  let .recursor head info arguments := layer | return layer
+  let place := info.getMajorIdx
+  if arguments.size ≤ place + 1 then return layer
+  let motive := mkAppN arguments[info.numParams]!
+    (arguments.extract (place - info.numIndices) place)
+  let mut type := (mkApp motive inner).headBeta
+  let mut arguments := arguments
+  for index in [place + 1:arguments.size] do
+    let .forallE _ first rest _ ← computed type | throwError "no function: {type}"
+    let argument := arguments[index]!
+    arguments := arguments.set! index (← hole.carried value proof deepest first argument)
+    type := rest.instantiate1 argument
+  return .recursor head info arguments
+
+/-- Whether a layer goes on by a type whose values have constructors without end, as a natural and a
+list have. -/
+def Layer.isEndless : Layer → MetaM Bool
+  | .recursor _ info _ => do
+    let some (.inductInfo cases) := (← getEnv).find? info.getMajorInduct | return true
+    return cases.isRec
+  | .projection .. => return true
+
+/-! ## Sizes in code and in a text
+
+The kernel does not stop at a call of code, nor at an operation, but where a value in it is not
+known. Its static arguments are then values of sizes, and the kernel would compare them. So while
+the proof is made a variable stands for the static arguments of each call in the code. The kernel
+stops there, and the call goes on with its static arguments written in one way.
+
+A loop in the tree of a text has an expression for its number of rounds. The kernel goes through the
+first of `n + 1` rounds, and it stops at `1 + n` rounds, as code has them. So a variable stands for
+that expression too, and the loop goes on with a number at which the kernel stops. -/
+
+/-- Variables for what has sizes in written code and in the tree of a text, each with what it stands
+for. -/
+structure Statics where
+  variables : Array Expr := #[]
+  values : Array Expr := #[]
+
+/-- A term with the static arguments in it again. -/
+def Statics.back (statics : Statics) (term : Expr) : Expr :=
+  term.replaceFVars statics.variables statics.values
+
+/-- What has sizes in a constructor of written code, or of the tree of a text, that is applied up to
+it, and its type: the static arguments of a call or of an operation, and the number of rounds of a
+loop, where that is not one number. -/
+def staticsOf? (part : Expr) : Option (Expr × Name) := do
+  let .app constructor statics := part | none
+  let (type, sized) ← match constructor.getAppFnArgs with
+    | (``Quod.Datum.Expression.function, #[_]) | (``Quod.Datum.Statement.op, #[_, _]) =>
+      some (``Quod.Datum.StaticArgs, ``Quod.Datum.Size.mk)
+    | (`Quod.Frontend.Stmt.loop, #[_, _]) => some (`Quod.Frontend.Exp, `Quod.Frontend.Exp.use)
+    | _ => none
+  guard (statics.find? (·.isAppOf sized)).isSome
+  return (statics, type)
+
+/-- Goes on with a term in which a variable stands for each part that has sizes. What is made has
+these variables, and `Statics.back` puts the parts in their place again. -/
+def withStatics {α : Type} (term : Expr) (next : Expr → Statics → MetaM α) : MetaM α := do
+  let found ← IO.mkRef (#[] : Array (Expr × Name))
+  term.forEach fun part => do
+    if let some statics := staticsOf? part then
+      unless (← found.get).contains statics do found.modify (·.push statics)
+  let found ← found.get
+  let values := found.map (·.1)
+  let rec named : List (Expr × Name) → Array Expr → MetaM α
+    | [], variables => do
+      let term := term.replace fun part => do
+        let (statics, _) ← staticsOf? part
+        return .app part.appFn! variables[← values.idxOf? statics]!
+      next term { variables, values }
+    | (_, type) :: rest, variables => withVariable `statics (.const type []) fun one =>
+      named rest (variables.push one)
+  named found.toList #[]
+
+/-! ## Laws of what is met -/
+
+/-- What a law can ask for. -/
+structure Prover where
+  /-- A proof that two terms of a type are equal. -/
+  equal : (type one other : Expr) → MetaM Expr
+  /-- What values are read as at types, with the proof, where the values say it. -/
+  read : (carrier types values : Expr) → MetaM (Option (Expr × Expr))
+
+/-- What a term is by a law, and the proof, where the law finds it. -/
+abbrev Law := Prover → MetaM (Option (Expr × Expr))
+
+/-- A term unfolded until this function stands at its head. What a match goes by the kernel
+computes, since a natural in it takes the elaborator long. -/
+def unfoldedTo (head : Name) : (fuel : Nat) → (term : Expr) → MetaM (Option Expr)
+  | 0, _ => return none
+  | fuel + 1, term => do
+    let term ← match ← matchMatcherApp? term with
+      | some found => pure { found with discrs := ← found.discrs.mapM computed }.toExpr
+      | none => pure term
+    let term ← whnfCore term
+    if term.isAppOf head then return some term
+    match ← unfoldDefinition? term with
+    | some next => unfoldedTo head fuel next
+    | none => return none
+
+/-- The function or the operation of an interpretation that a term of the interpreter is, applied to
+its static arguments. -/
+def called? (statics : Statics) (term : Expr) : MetaM (Option Expr) := do
+  if term.isAppOfArity `Demonstrandum.evalExpression 7 then
+    let expression ← computed term.appArg!
+    unless expression.isAppOf ``Quod.Datum.Expression.function do return none
+    return ← unfoldedTo `Demonstrandum.Interpretation.apply 40
+      (.app term.appFn! (statics.back expression))
+  if term.isAppOfArity ``Bind.bind 6 && (term.getArg! 3).isAppOf `Demonstrandum.Operation then
+    return ← unfoldedTo `Demonstrandum.Operation.ofValues 40 (statics.back term)
+  return none
+
+/-- The law of a call whose static arguments have a number that is not known: it is the call at the
+same arguments, with each such number written in one way. -/
+def callLaw? (term : Expr) : MetaM (Option Law) := do
+  let places :=
+    if term.isAppOfArity `Demonstrandum.Interpretation.apply 5 then [3]
+    else if term.isAppOfArity `Demonstrandum.Operation.ofValues 6 then [3, 4]
+    else []
+  for place in places do
+    let given := term.getArg! place
+    let (other, isOpen) ← (plainly deepest given).run false
+    if isOpen && given != other then
+      return some fun prover => do
+        let type ← inferType given
+        let around := Expr.lam `given type
+          (mkAppN term.getAppFn (term.getAppArgs.set! place (.bvar 0))) .default
+        let hole ← holeOf term
+        return some ((mkApp around other).headBeta, ← Sorted.congr ⟨hole.type, hole.level⟩ type
+          given other around (← prover.equal type given other))
+  return none
+
+/-- The number of items of an array that is given by them, their type and the items. -/
+def itemsOf? : (fuel : Nat) → (array : Expr) → MetaM (Option (Expr × Expr × Expr))
+  | 0, _ => return none
+  | fuel + 1, array => do
+    if array.isAppOfArity ``Array.ofFn 3 then
+      let #[type, count, items] := array.getAppArgs | return none
+      return some (count, type, items)
+    match ← unfoldDefinition? array with
+    | some next => itemsOf? fuel next.headBeta
+    | none =>
+      let next ← whnfCore array
+      if next == array then return none else itemsOf? fuel next
+
+/-- The law of what a loop reads at a round of sequences, of which the first is given by its items
+and their number is not known. -/
+def itemsLaw? (term : Expr) : MetaM (Option Law) := do
+  unless term.isAppOfArity `Demonstrandum.itemsAt 3 do return none
+  let #[carrier, sequences, position] := term.getAppArgs | return none
+  let sequences ← computed sequences
+  unless sequences.isAppOfArity ``List.cons 3 do return none
+  let first ← computed sequences.appFn!.appArg!
+  unless first.isAppOfArity `Demonstrandum.Val.sequence 2 do return none
+  let some (count, _, items) ← itemsOf? 40 first.appArg! | return none
+  unless ← isOpen count do return none
+  let isRound := (← roundOf? (← computed position)).isSome
+  let (place, same) ← if isRound then pure (position, natural.refl position) else plain position
+  let some below ← below? place count | return none
+  let proof := mkAppN (.const `Demonstrandum.itemsAt_ofFn [])
+    #[carrier, count, items, sequences.appArg!, position, place, same, below]
+  let some (_, _, is) := (← inferType proof).eq? | return none
+  return some fun _ => return some (is, proof)
+
+/-- The law of whether a position is below a number, where a variable stands in them: it is. -/
+def belowLaw? (term : Expr) : MetaM (Option Law) := do
+  unless term.hasFVar do return none
+  let below? (decidable : Expr) : MetaM (Option Expr) := do
+    let (``Nat.decLt, #[position, count]) := decidable.getAppFnArgs | return none
+    KernelCases.below? position count
+  if let (``Decidable.decide, #[statement, decidable]) := term.getAppFnArgs then
+    let some below ← below? decidable | return none
+    return some fun _ => return some (.const ``true [],
+      mkApp3 (.const ``decide_eq_true []) statement decidable below)
+  let some below ← below? term | return none
+  let statement := (← inferType term).appArg!
+  let is := mkApp2 (.const ``Decidable.isTrue []) statement below
+  let type := mkApp (.const ``Decidable []) statement
+  return some fun _ => return some (is, mkAppN (.const ``Subsingleton.elim [1])
+    #[type, mkApp (.const ``instSubsingletonDecidable []) statement, term, is])
+
+/-- Whether a type, or one in a list of types, has a sequence in it whose length is not known. -/
+def hasOpen : (fuel : Nat) → (type : Expr) → MetaM Bool
+  | 0, _ => return false
+  | fuel + 1, type => do
+    unless type.hasFVar do return false
+    match (← computed type).getAppFnArgs with
+    | (``List.cons, #[_, first, rest]) => hasOpen fuel first <||> hasOpen fuel rest
+    | (``Quod.Datum.GroundTy.tuple, #[types]) => hasOpen fuel types
+    | (``Quod.Datum.GroundTy.sequence, #[count, item]) =>
+      isOpen count <||> withVariable `position (.app (.const ``Fin []) count) fun position =>
+        hasOpen fuel (.app item position)
+    | _ => return false
+
+/-- The law of values that are read at types, where one is a sequence whose length is not known. -/
+def readLaw? (term : Expr) : MetaM (Option Law) := do
+  unless term.isAppOfArity `Demonstrandum.decodeAll 3 do return none
+  let #[carrier, types, values] := term.getAppArgs | return none
+  unless ← hasOpen deepest types do return none
+  return some fun prover => do
+    let some (found, proof) ← prover.read carrier types values | return none
+    return some (mkApp2 (.const ``some [.zero]) (← inferType found) found, proof)
+
+/-- The law of a term, where there is one. -/
+def law? (term : Expr) : MetaM (Option Law) :=
+  callLaw? term <||> itemsLaw? term <||> belowLaw? term <||> readLaw? term
+
+/-- The natural that there may be, for which a computation waits: what stands at this place in these
+layers up to the one that goes on by the natural, and the layers from there. -/
+def optional? : (layers : List Layer) → (value : Expr) → Option (Expr × List Layer)
+  | [], _ => none
+  | layer :: rest, value =>
+    match layer with
+    | .recursor _ info arguments =>
+      if info.name = ``Option.rec && arguments[0]!.isConstOf ``Nat then some (value, layer :: rest)
+      else optional? rest (layer.fill value)
+    | .projection .. => optional? rest (layer.fill value)
+
+/-- The law of a number of rounds that is there, where the kernel would go through the first rounds:
+it is the same number, at which the kernel stops. -/
+def roundsLaw? (count? : Expr) : MetaM (Option Law) := do
+  let (``some, #[type, count]) := (← computed count?).getAppFnArgs | return none
+  let some (other, proof) ← knownFirst? count | return none
+  let there := mkApp (.const ``some [.zero]) type
+  return some fun _ => return some (mkApp there other,
+    mkAppN (.const ``congrArg [.succ .zero, .succ .zero])
+      #[type, mkApp (.const ``Option [.zero]) type, count, other, there, proof])
+
+/-! ## Positions in a sequence of a known length -/
+
+/-- How many positions there are, where a type is that of the positions below a known number. -/
+def positions? (type : Expr) : MetaM (Option Nat) := do
+  let .app (.const ``Fin _) count ← computed type | return none
+  return (← plain count).1.rawNatLit?
+
+/-- How many items of two sequences are compared one by one, at most. -/
+def mostItems : Nat := 64
+
+/-- A proof of a statement at each of so many positions, one by one. -/
+def atEach (count : Nat) (statement : Expr → Expr) (prove : (position : Expr) → MetaM Expr) :
+    MetaM Expr :=
+  after count
+where
+  /-- The position that is so many after the one that a bound variable stands for. -/
+  later (among : Nat) : (offset : Nat) → Expr
+    | 0 => .bvar 0
+    | offset + 1 =>
+      mkApp2 (.const ``Fin.succ []) (mkRawNatLit (among + offset)) (later among offset)
+  /-- The proof for the last positions, so many. -/
+  after : (left : Nat) → MetaM Expr
+    | 0 => return .app (.const ``at_none []) (holds 0)
+    | left + 1 => do
+      let place := mkRawNatLit (count - left - 1)
+      let below := mkApp4 (.const ``LT.lt [.zero]) (.const ``Nat []) (.const ``instLTNat []) place
+        (mkRawNatLit count)
+      let some below ← decided? below
+          (mkApp2 (.const ``Nat.decLt []) place (mkRawNatLit count))
+        | throwError "no position: {below}"
+      return mkApp4 (.const ``at_first_and_after []) (mkRawNatLit left) (holds (left + 1))
+        (← prove (mkApp3 (.const ``Fin.mk []) (mkRawNatLit count) place below)) (← after left)
+  /-- The statement at the last positions, so many. -/
+  holds (left : Nat) : Expr :=
+    .lam `position (.app (.const ``Fin []) (mkRawNatLit left))
+      (statement (later left (count - left))) .default
+
+/-! ## How far a computation comes -/
+
+/-- How far a computation came. -/
+inductive Reached where
+  /-- To a whole value, whose head is a constructor, or to a function. -/
+  | done (value : Expr)
+  /-- To a value whose constructor is not known, in the innermost of these layers. It may have a
+  law. -/
+  | stop (hole : Hole) (law : Option Law) (layers : List Layer)
+  /-- To a loop whose number of rounds is not known, in the innermost of these layers. -/
+  | loop (loop : Expr) (layers : List Layer)
+  /-- To a variable for a position in a sequence of a known length. -/
+  | position (place : FVarId)
+  /-- To a value that is not known, and nothing waits for its constructor but by a natural or a
+  list. -/
+  | unknown (value : Expr)
+
+/-- How far a computation comes that stands at this term, in the innermost of these layers. -/
+def reached (statics : Statics) :
+    (fuel : Nat) → (layers : List Layer) → (term : Expr) → MetaM Reached
+  | 0, _, term => throwError "a computation that waits for too many values: {term}"
+  | fuel + 1, layers, term => do
+    if term.isAppOfArity `Demonstrandum.rounds 7 then
+      if ← isOpen (term.getArg! 3) then return .loop term layers
+    if let some call ← called? statics term then return ← reached statics fuel layers call
+    if let some law ← law? term then return .stop (← holeOf term) law layers
+    let term ← computed term
+    let done : MetaM Reached := do
+      match layers with
+      | [] => return .done term
+      | layer :: rest => reached statics fuel rest (layer.fill term)
+    match term.getAppFn with
+    | .const name _ =>
+      let some (.recInfo info) := (← getEnv).find? name | done
+      let arguments := term.getAppArgs
+      let some value := arguments[info.getMajorIdx]? | done
+      if info.k then return ← apart layers term (← inferType value)
+      reached statics fuel (.recursor term.getAppFn info arguments :: layers) value
+    | .proj type index inner =>
+      reached statics fuel (.projection type index term.getAppArgs :: layers) inner
+    | .fvar id =>
+      if statics.variables.contains term.getAppFn then
+        let term := statics.back term
+        let some (count?, rest) := optional? layers term | reached statics fuel layers term
+        if (← inferType term).isConstOf ``Quod.Datum.StaticArgs then
+          return ← reached statics fuel layers term
+        let some law ← roundsLaw? count? | reached statics fuel layers term
+        return .stop (← holeOf count?) law rest
+      else if (← positions? (← id.getType)).isSome then return .position id
+      else stopped layers term
+    | _ => done
+where
+  /-- At a value that is carried over an equation: as soon as the two sides of the equation compute
+  to one it is there. -/
+  apart (layers : List Layer) (term equation : Expr) : MetaM Reached := do
+    let found? ← (collectFVars {} equation).fvarIds.findM? fun id => do
+      return (← positions? (← id.getType)).isSome
+    let some position := found? | stopped layers term
+    return .position position
+  /-- At a value that is not known, the first layer that goes on by its constructor. -/
+  stopped : List Layer → Expr → MetaM Reached
+    | [], value => return .unknown value
+    | layer :: rest, value => do
+      if ← layer.isEndless then stopped rest (layer.fill value)
+      else return .stop (← holeOf value) none (layer :: rest)
+
+end
+
+end QuodTests.KernelCases

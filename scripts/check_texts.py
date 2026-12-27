@@ -13,24 +13,32 @@ data` writes the module without it.
 What the text gives is what the reader makes of it. That the code means what the text says is
 another test, a theorem of this form, where the text begins with `module NAME`:
 
-    theorem name (count : Nat) : Says NAME.vocabulary records (file_characters% "NAME.quod") lines
-      := by text_says
+    theorem name : Says NAME.vocabulary records (file_characters% "NAME.quod") lines := by
+      text_says
 
-It has these parts and no other. Its variables, if it has some, are naturals. The records and the
-lines are a name or stand in brackets, and nothing follows the lines, so nothing weakens the
-statement. The proof is the tactic alone. No error is expected of it. The rest is of the build: the
-statement asks for a line of each definition and each relation, and the tactic refuses other code
-than the data has. Which numbers a line has for static naturals is judged by neither.
+It has these parts and no other. The records and the lines are a name or stand in brackets. Nothing
+stands between the name and the statement, and nothing follows the lines, so nothing weakens it. The
+proof is the tactic alone. No error is expected of it. The rest is of the build: the statement asks
+for a line of each definition and each relation and for the lines of each protocol, and the tactic
+refuses other code than the data has.
+
+The tactic proves a line that has no arguments, where a parameter has a type with no value. So the
+module with the theorem of a scheme's text has another one, that no line of it is such. Its number
+is the one that each natural of a line is there:
+
+    theorem name : name_of_the_first.withoutArguments NUMBER = [] := by kernel_rfl
 
 Refused are a text with no module beside it, a text that no test compares, a text with no theorem of
-this form, a module with the digest of another text or that names another file, and a module with
-such a digest and no text beside it.
+the first form, a text of a scheme with none of the second, a module with the digest of another text
+or that names another file, and a module with such a digest and no text beside it.
 
 Each run also checks that damage is refused, at each text: a byte added to the text, another digit
 of the digest, a module with no digest, a module that names another file, no module, no test of the
 module, no text, and in the place of the theorem another statement, one of other data or of another
-file, one with a premise, one with something after the lines, one with another proof, alone or
-beside the tactic, and one of which an error is expected.
+file, one with a premise or a variable, one with something after the lines, one with another proof,
+alone or beside the tactic, and one of which an error is expected. At a text of a scheme it is also
+checked that in the place of the second theorem none is taken, nor one of another theorem, nor one
+that names a line without arguments, nor one with a premise.
 """
 
 from __future__ import annotations
@@ -60,6 +68,11 @@ STRING = re.compile(r'"([^"\\]*)"')
 STATEMENT = "Says"
 CHARACTERS = "file_characters"
 PROOF = "text_says"
+# The lines of such a theorem that have no arguments, and the proof that there are none.
+WITHOUT = "withoutArguments"
+COMPUTED = "kernel_rfl"
+# The folder of the schemes. The text of each has the second theorem beside the first.
+SCHEMES = "schemes"
 # What closes a bracket.
 CLOSING = {"(": ")", "[": "]", "{": "}", "⟨": "⟩"}
 # The command that may expect an error of what stands under it.
@@ -172,16 +185,11 @@ class Place:
                 raise OtherForm
 
 
-def said_by(tokens: list[Token], start: int) -> tuple[str, Token]:
-    """The vocabulary in the theorem that begins here, and the name of its file."""
+def said_by(tokens: list[Token], start: int) -> tuple[str, str, Token]:
+    """The name of the theorem that begins here, the vocabulary in it, and the name of its file."""
     place = Place(tokens, start)
     place.skip("theorem")
-    place.name()
-    while place.sees("("):
-        place.skip("(")
-        while not place.sees(":"):
-            place.name()
-        place.skip(":", "Nat", ")")
+    theorem = place.name()
     place.skip(":", STATEMENT)
     vocabulary = place.name()
     place.term()
@@ -190,22 +198,44 @@ def said_by(tokens: list[Token], start: int) -> tuple[str, Token]:
     place.term()
     place.skip(":", "=", "by", PROOF)
     place.end()
-    return vocabulary, file
+    return theorem, vocabulary, file
+
+
+def applied_by(tokens: list[Token], start: int) -> str:
+    """The theorem of which the one that begins here says that no line is without arguments."""
+    place = Place(tokens, start)
+    place.skip("theorem")
+    place.name()
+    place.skip(":")
+    theorem, _, function = place.name().rpartition(".")
+    if function != WITHOUT:
+        raise OtherForm
+    place.name()
+    place.skip("=", "[", "]", ":", "=", "by", COMPUTED)
+    place.end()
+    return theorem
 
 
 @cache
-def said_in(path: Path, source: str) -> frozenset[tuple[Path, str]]:
-    """The texts of which a module has a theorem of the form above, each with its vocabulary."""
+def said_in(path: Path, source: str) -> frozenset[tuple[Path, str, bool]]:
+    """The texts of which a module has a theorem of the first form above, each with its vocabulary
+    and with whether the module has the second of this theorem."""
     tokens = tokenize(source)
     lines = source.split("\n")
     words = [token.text for token in tokens]
     starts = [at for at, word in enumerate(words) if word in ("theorem", "example", "def")]
-    found: set[tuple[Path, str]] = set()
-    for before, start in zip([0, *starts], starts):
-        if GUARD not in words[before:start]:
-            with suppress(OtherForm):
-                vocabulary, file = said_by(tokens, start)
-                found.update((text, vocabulary) for text in named(path, lines, file))
+    starts = [start for before, start in zip([0, *starts], starts)
+              if GUARD not in words[before:start]]
+    applied = set()
+    for start in starts:
+        with suppress(OtherForm):
+            applied.add(applied_by(tokens, start))
+    found: set[tuple[Path, str, bool]] = set()
+    for start in starts:
+        with suppress(OtherForm):
+            theorem, vocabulary, file = said_by(tokens, start)
+            found.update((text, vocabulary, theorem in applied)
+                         for text in named(path, lines, file))
     return frozenset(found)
 
 
@@ -217,7 +247,9 @@ def vocabulary_of(text: bytes) -> str:
 def problems(tree: Tree) -> dict[Path, str]:
     """Why a text has no module of its data or no test, or why a module of data has no text."""
     found = {}
-    said = {pair for path, source in tree.speaking.items() for pair in said_in(path, source)}
+    theorems = [one for path, source in tree.speaking.items() for one in said_in(path, source)]
+    said = {(text, vocabulary) for text, vocabulary, _ in theorems}
+    applied = {(text, vocabulary) for text, vocabulary, is_applied in theorems if is_applied}
     for path, text in tree.texts.items():
         module = tree.modules.get(path.with_name(MODULE))
         written = DIGEST.findall(module or "")
@@ -235,6 +267,10 @@ def problems(tree: Tree) -> dict[Path, str]:
             found[path] = (f"no test says that its code means what it says: `theorem name : "
                            f"{STATEMENT} {vocabulary_of(text)} records "
                            f"({CHARACTERS}% \"{path.name}\") lines := by {PROOF}`")
+        elif path.parts[0] == SCHEMES and (path, vocabulary_of(text)) not in applied:
+            found[path] = ("no test beside the theorem of what it says is that each line has "
+                           f"arguments: `theorem name : name_of_the_first.{WITHOUT} 1 = [] := by "
+                           f"{COMPUTED}`")
     for path, module in tree.modules.items():
         if (written := DIGEST.search(module)) and path.with_name(written["file"]) not in tree.texts:
             found[path] = f"there is no text {written['file']} beside it"
@@ -259,11 +295,19 @@ def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
     yield "no module", replace(
         tree, modules={name: source for name, source in tree.modules.items() if name != beside})
     yield "no test of the module", replace(tree, compared=tree.compared - {path})
+    applied = [
+        ("no test of the arguments", rf"\b{WITHOUT}\b", "others"),
+        ("a test of the arguments of another theorem", rf"\w+\.{WITHOUT}\b", f"other.{WITHOUT}"),
+        ("a test that names a line without arguments", rf"({WITHOUT} \w+ =) \[\]", r"\1 [line]"),
+        ("a test of the arguments with a premise", rf": (\w+\.{WITHOUT})\b",
+         r"(never : False) : \1")] if path.parts[0] == SCHEMES else []
     for kind, old, new in (
+            *applied,
             ("another statement", rf": {STATEMENT}\b", ": Holds"),
             ("a statement of other data", re.escape(vocabulary_of(text)), "x.vocabulary"),
             ("a statement of another file", re.escape(path.name), "x.quod"),
             ("a statement with a premise", rf": {STATEMENT}\b", f"(never : False) : {STATEMENT}"),
+            ("a statement with a variable", rf": {STATEMENT}\b", f"(count : Nat) : {STATEMENT}"),
             ("a statement or another", rf":=\s+by\s+{PROOF}", f"∨ True := by {PROOF}"),
             ("what follows from a statement", rf":=\s+by\s+{PROOF}", f"→ True := by {PROOF}"),
             ("another proof", rf"\b{PROOF}\b", "exact proof"),

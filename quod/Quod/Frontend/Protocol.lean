@@ -626,12 +626,6 @@ def State.protocol (state : State) (vocabulary : Vocabulary) (signature : Descri
   protocols := state.protocols.map (·.code.signature)
   body := .mk state.steps.reverse results
 
-/-- The ports of the results, in order. -/
-def Results.ports : Results → List Port
-  | .none => []
-  | .one port => [port]
-  | .several ports => ports
-
 /-- What the head and the body of a protocol give. -/
 structure Performed where
   ports : List HeldPort

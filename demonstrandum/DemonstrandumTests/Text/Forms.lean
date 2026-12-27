@@ -279,10 +279,10 @@ printed_text (elaborateWith units characters records)
 
 /-! ## The forms that stand in no definition and no relation
 
-They are `/`, which stands in a bound alone, the statements that a protocol alone has, and a body
-that is elsewhere. Another form that no definition and no relation of the text has is an error here,
-and so is a way of holding a port that no protocol of the text has. So a new form of the language
-comes with a passage. -/
+They are `/`, which stands in a bound alone, the statements that a protocol alone has, which have a
+text of their own (`DemonstrandumTests.Text.Protocols`), and a body that is elsewhere. Another form
+that no definition and no relation of the text has is an error here, and so is a way of holding a
+port that no protocol of the text has. So a new form of the language comes with a passage. -/
 
 run_meta do
   let .ok file := parse characters | throwError "the text is refused"
