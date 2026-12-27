@@ -10,7 +10,8 @@ public meta import QuodSchemesTests.Support.RunCases
 A small program for each function of the core at some static values, run on values at the edges
 of its domain: naturals beside the width of a machine's word and above it, bounds at and beside
 the value, and for `format.read` the bytes of a value at each type with each byte turned, cut at
-each place, and with a count or a tag that a machine's word would cut to a small one.
+each place, and with a count or a tag that a machine's word would cut to a small one. A value is
+compared with itself, and with each value that its bytes give where a byte is turned.
 -/
 
 namespace QuodSchemesTests.Support.RunFunctions
@@ -76,6 +77,7 @@ def shapes : List (String × Ty × Value) := [
   ("tuple", .tuple [.nat, .bool, .bytes], .tuple [nat 129, bool false, bytes [7]]),
   ("units", .sequence (.tuple []) (.literal 3), row [.tuple [], .tuple [], .tuple []]),
   ("variant", .variant [.tuple [], .nat, .bool, .bytes], .inject 1 (nat 5)),
+  ("either", .variant [.nat, .nat], .inject 1 (nat 5)),
   ("select", .bounded (.select [2, 9, 40] (.literal 2)), nat 39)]
 
 /-! ## The formats -/
@@ -88,6 +90,11 @@ def short : List (List UInt8) := [[], [0], [1, 0], [2, 1], [3, 0], [4, 0], [0x80
 def wide : List (List UInt8) :=
   [2 ^ 32, 2 ^ 32 + 1, 2 ^ 64, 2 ^ 64 + 1].map fun number => writeNatural number ++ [7]
 
+/-- Bytes with some bits of one byte turned, at each place. -/
+def turned (written : List UInt8) : List (List UInt8) :=
+  (List.range written.length).flatMap fun place =>
+    [1, 2, 0x80, 0xff].map fun mask => written.modify place (· ^^^ mask)
+
 /-- What the reader of a format is given for a value: its bytes, whole, with more after them, cut
 at each place and with bits of each byte turned; and the bytes above. -/
 def readings (type : Ty) (value : Value) : List (List UInt8) :=
@@ -95,14 +102,21 @@ def readings (type : Ty) (value : Value) : List (List UInt8) :=
   | none => []
   | some typed =>
     let written := writeValue counting.formats 0 _ typed
-    let places := List.range written.length
-    [written, written ++ [9, 8]] ++ places.map written.take ++
-      places.flatMap (fun place => [1, 2, 0x80, 0xff].map fun mask =>
-        written.modify place (· ^^^ mask)) ++ short ++ wide
+    [written, written ++ [9, 8]] ++ (List.range written.length).map written.take ++
+      turned written ++ short ++ wide
+
+/-- A value, and each other of its type that its bytes give where some bits of one are turned. -/
+def near (type : Ty) (value : Value) : List Value :=
+  let ground := type.eval [] [] []
+  match decode counting.carrier ground value with
+  | none => []
+  | some typed =>
+    value :: (turned (writeValue counting.formats 0 ground typed)).filterMap fun bytes =>
+      (readValue counting.formats 0 ground bytes).map (encode counting.carrier ground ·.1)
 
 def formats : List (Runs counting) :=
   shapes.flatMap fun (name, type, value) => [
-    called Core.dataEq [] [type] [[value, value]] s!".{name}",
+    called Core.dataEq [] [type] ((near type value).map ([value, ·])) s!".{name}",
     called Core.formatWrite [0] [type] [[value]] s!".{name}",
     called Core.formatRead [0] [type] ((readings type value).map ([bytes ·])) s!".{name}"]
 
@@ -153,9 +167,10 @@ def sequences : List (Runs counting) :=
     called Core.sequenceChunks [3, 0] [.nat] [[row []]] ".empty"]
 
 /-- Coins: a size that divides the number of strings, one that is at most its root, and one that
-is neither, at no byte and at some. -/
+is neither, at no byte and at some. Of those that do not divide the number of the strings of one
+byte, the greatest that is at most its root is 15. -/
 def coins : List (Runs counting) :=
-  let sizes := [1, 3, 16, 17, 256, 257, 512, 65536].map fun size =>
+  let sizes := [1, 3, 15, 16, 17, 256, 257, 512, 65536].map fun size =>
     (toString size, Ty.bounded (.literal size))
   (("bool", .bool) :: sizes).map fun (name, type) =>
     called Core.coinDecode [] [type] ([[], [7], [255], [1, 2], [254, 1],

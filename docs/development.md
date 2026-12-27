@@ -1036,10 +1036,11 @@ stand beside them, the naturals, the arguments and the answer to each operation.
 code that the check accepts, but for some of `runs.txt` that show how a handle is found. No case
 ends in a fault, where the two sides are not to agree. A run that the interpreter refuses at its
 limits has no case either, since Lean's meaning has no limits. Tests of the crate ask for each
-refusal; that programs which make a longer value, by a function, by a form of the language, by a
-size or at a primitive type, are refused at a limit of one less than they need, and at no higher
-one; that every case of `runs.txt`, `hashes.txt` and `fields.txt` ends as in Lean or is refused at
-each of 23 limits, from none to a mebibyte; and that the deepest run computes with the deepest code
+refusal; that a run of some code which the check refuses ends in a fault where its types do not
+hold; that programs which make a longer value, by a function, by a form of the language, by a size
+or at a primitive type, are refused at a limit of one less than they need, and at no higher one;
+that every case of `runs.txt`, `hashes.txt` and `fields.txt` ends as in Lean or is refused at each
+of 23 limits, from none to a mebibyte; and that the deepest run computes with the deepest code
 within three quarters of the stack that is said to hold it.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
