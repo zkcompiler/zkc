@@ -15,7 +15,7 @@ the vocabulary of the text. Projection gives the same three in the scheme's voca
 width of the slot (`stagePrograms`), since they mention nothing but the field and its operations. No
 program is written out: `Code` proves what each of them does.
 
-The scheme's verifier and prover are what the line's reader reads the deployment into
+The scheme's verifier and prover are what the deployment over the line makes of these programs
 (`QuodSchemes.EqualRatioLine.programs`): the wrapper of the line around the hearer and the decision
 (`verifierCode`), and the line's sender around the prover's program (`proverCode`), which leaves the
 sample of the nonce to its caller. The two hold the width.
@@ -101,7 +101,7 @@ def proverCode : Resolved :=
   senderInstance (lineRoot purpose) 0 width 1 speaker 0 2 [claimTy, field, endTy]
     [Core.sample.key]
 
-/-- The line's reader makes this prover of the prover's program. -/
+/-- The line makes this prover of the prover's program. -/
 theorem proverCode_inHand :
     lineProver purpose 0 width 1 Exchange.description.signature speaker =
       some (proverCode width) := by

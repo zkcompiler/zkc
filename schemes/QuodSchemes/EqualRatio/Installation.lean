@@ -40,15 +40,14 @@ theorem denotes :
 /-- The calling convention of the games at the scheme: a tag, the claim, the transcript, and
 a field element as the witness. -/
 theorem inputs (size : Nat) :
-    (scheme size).inputs vocabulary .transcriptAndChannel = some ⟨claimG, transcriptG, fieldG⟩ := by
+    (scheme size).inputs vocabulary .transcript = some ⟨claimG, transcriptG, fieldG⟩ := by
   unfold CheckedScheme.inputs
   rw [verifier_generated]
   cbv
 
 /-- The calling convention of the prover at the scheme. -/
 theorem proverInputs (size : Nat) :
-    (scheme size).proverInputs vocabulary Deployments.transcriptAndChannel =
-      some ⟨claimG, transcriptG, fieldG⟩ := by
+    (scheme size).proverInputs vocabulary .transcript = some ⟨claimG, transcriptG, fieldG⟩ := by
   unfold CheckedScheme.proverInputs
   rw [inputs, prover_generated]
   cbv
@@ -72,7 +71,7 @@ variable [Fintype F]
 /-- The goal of soundness is covered: the preparation gives the convention, and the error has a
 value. -/
 theorem covered_sound :
-    (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_two⟩ = true := by
+    (model F).covers .transcript (scheme (Fintype.card F)) ⟨0, Nat.zero_lt_two⟩ = true := by
   rw [(model F).covers_prepared (scheme := scheme (Fintype.card F))
     (position := ⟨0, Nat.zero_lt_two⟩) (template := soundness)
     (by simp [scheme, goal, Demonstrandum.property, Property.completeness, Property.soundness])
@@ -83,19 +82,18 @@ theorem covered_sound :
 
 /-- The goal of completeness is covered: the preparation gives the convention and the prover. -/
 theorem covered_complete :
-    (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) ⟨1, Nat.one_lt_two⟩ = true := by
-  have offline : (scheme (Fintype.card F)).deployment.coins ≠ .channel := nofun
+    (model F).covers .transcript (scheme (Fintype.card F)) ⟨1, Nat.one_lt_two⟩ = true := by
   rw [(model F).covers_prepared (scheme := scheme (Fintype.card F))
     (position := ⟨1, Nat.one_lt_two⟩) (template := completeness)
     (by simp [scheme, complete, Demonstrandum.property, Property.completeness])
     (completeness_prepared (scheme (Fintype.card F)) (verifier_generated _) (prover_generated _)
-      rfl offline (proverInputs _))]
+      rfl rfl (proverInputs _))]
   change ((((model F).runsCode false [] linkedVerify &&
     ((model F).runsCode false [] linkedProve && true)) && true && true && true) && true) = true
   simp [verify_runs, prove_runs]
 
 theorem covered (position : Fin (scheme (Fintype.card F)).goals.length) :
-    (model F).covers .transcriptAndChannel (scheme (Fintype.card F)) position = true := by
+    (model F).covers .transcript (scheme (Fintype.card F)) position = true := by
   obtain ⟨index, bound⟩ := position
   match index, bound with
   | 0, _ => exact covered_sound F
@@ -106,11 +104,10 @@ theorem statement_iff (candidate : ModelRequest)
     (position : Fin (scheme (Fintype.card F)).goals.length) :
     statement F candidate position ↔
       candidate = request ∧
-        GoalStatement .transcriptAndChannel (model F) (scheme (Fintype.card F)) position := by
+        GoalStatement .transcript (model F) (scheme (Fintype.card F)) position := by
   unfold statement
   rw [Assembly.statement_iff (distinct F), names, valid,
-    show (assembly F).model = model F from rfl,
-    show (assembly F).deployments = .transcriptAndChannel from rfl, admitted, covered]
+    show (assembly F).model = model F from rfl, admitted, covered]
   simp
 
 end

@@ -30,13 +30,13 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
 
 /-- **The goal of soundness of a deployed scheme**, from the entry of its generated
 verifier, the interface's transfer, the author's evidence and the bound of the commitment's game. -/
-theorem goal_of_deployed {v : Vocabulary} {deployments : Deployments} (model : Model v)
+theorem goal_of_deployed {v : Vocabulary} {deployment : Deployment} (model : Model v)
     (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
     {verify : Resolved} {claim proof witness : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
+    (programs : scheme.GeneratedVerifier v deployment verify ⟨claim, proof, witness⟩)
     {Wire Bytes : Type} [DecidableEq Bytes]
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (wire : Claim → Hearing Wire CoinType Coin
@@ -55,7 +55,7 @@ theorem goal_of_deployed {v : Vocabulary} {deployments : Deployments} (model : M
       errorAt scheme.naturals budget [] scheme.goals[position].error = some value ∧
         (deployedFrom P names wire line drawing world start classes valid tariff count work
           entry transfer evidence bound).error budget [] ≤ value) :
-    GoalStatement deployments model scheme position := by
+    GoalStatement deployment model scheme position := by
   exact goal_of_closed model scheme position property alone unconstructed programs entry
     (deploy transfer evidence ⟨[], bound⟩) stated
 

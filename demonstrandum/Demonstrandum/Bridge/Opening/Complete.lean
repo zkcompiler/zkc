@@ -29,13 +29,13 @@ variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
 outcome of the honest run of the generated prover and verifier accepts, at every tag, claim and
 witness that the scheme's relation relates and from every two caches. The goal's error has a value
 at every budget, and the advantage of every player is zero. -/
-theorem complete_of_accepts (valid : a.assembly.valid = true)
+theorem complete_of_accepts {deployment : Deployment} (valid : a.assembly.valid = true)
     (scheme : CheckedScheme) (position : Fin scheme.goals.length)
     (property : scheme.goals[position].property = Property.completeness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
     {verify prove : Resolved} {claim witness : GroundTy}
-    (programs : scheme.GeneratedProver v a.assembly.deployments verify prove
+    (programs : scheme.GeneratedProver v deployment verify prove
       ⟨claim, .bytes, witness⟩)
     (accepts : ∀ (given : ElAll a.model.interpretation.carrier [.bytes, claim, witness]),
       relates a.model.interpretation scheme.relation scheme.naturals
@@ -50,7 +50,7 @@ theorem complete_of_accepts (valid : a.assembly.valid = true)
           ended.1 = true)
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound) :
-    GoalStatement a.assembly.deployments a.model scheme position := by
+    GoalStatement deployment a.model scheme position := by
   classical
   refine ⟨completeness, by rw [property]; simp [Demonstrandum.property], fun budget =>
     ⟨_, by

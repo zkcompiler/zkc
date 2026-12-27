@@ -30,11 +30,11 @@ proved:
 - the tests of a unit reach neither of the two, through the tests of the formal library either: a
   unit is tried with no word of what is published;
 - the theory imports the games and, of the data, a key alone: it knows no code;
-- the wrapper of a unit and the reader of its deployments lie in a module of their own, named
-  `Wrapper` (the layer "unit, wrapper"): the record of the unit holds the reader, so the unit's
-  read layer and a scheme's read layer import it, and a statement over the unit's deployment
-  reads it. It imports what a statement does: of the bytes it reaches the writer of a natural
-  alone, and it imports nothing of the codec, the laws, the theory or the bridges;
+- the wrapper of a unit and the deployments that it makes lie in a module of their own, named
+  `Wrapper` (the layer "unit, wrapper"): the goals of a scheme are stated at such a deployment, so
+  a scheme's read layer imports it, and the unit's read layer does not. It imports what a statement
+  does: of the bytes it reaches the writer of a natural alone, and it imports nothing of the codec,
+  the laws, the theory or the bridges;
 - the rest of a unit of the library imports the canonical bytes of code (`Quod.Codec`) besides
   what the formal library imports;
 - the hearing and the acceptance of a description on its source (`Demonstrandum.Source`)
@@ -196,7 +196,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "meaning, read", "statements", "unit, data", "unit, wrapper",
         "requirement"}) | BASE,
     "unit, read": frozenset({
-        "datum", "meaning, read", "statements", "unit, data", "unit, wrapper", "unit, read",
+        "datum", "meaning, read", "statements", "unit, data", "unit, read",
         "requirement"}) | BASE,
     "unit": FORMAL | {"metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit"},
     "scheme, data": frozenset({"datum", "description", "unit, data", "scheme, data"}),
@@ -236,7 +236,7 @@ ALLOWED[COMMAND] = (
     ALLOWED["texts of the schemes"] | ALLOWED["published"] | ALLOWED["scheme"]
     | {"tests of the formal library", COMMAND})
 
-# The layer of the wrapper of a unit and the reader of its deployments.
+# The layer of the wrapper of a unit and the deployments that it makes.
 WRAPPER = "unit, wrapper"
 
 # Of a layer, the modules that a module of the layer named beside it reaches, through any
@@ -325,7 +325,7 @@ APPROVED = {
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
-        "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",
+        "QuodLibrary.Transport.Opening.Wrapper",
         "QuodLibrary.Commitment.Datum", "QuodLibrary.Digest.Datum", "QuodLibrary.Digest.Spec",
         "QuodLibrary.Digest.Spec.Supplied", "QuodLibrary.HashTree.Datum",
         "QuodLibrary.HashTree.Prover.Datum", "QuodLibrary.HashTree.Spec",
@@ -934,6 +934,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a wrapper imports the rest of its unit",
      {"QuodLibrary.Example.Wrapper": [("QuodLibrary.Example.Law", False)]},
      "which its layer does not"),
+    ("a unit specification imports a wrapper",
+     {"QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)]},
+     "which its layer does not"),
     ("a wrapper imports the codec",
      {"QuodLibrary.Example.Wrapper": [("Quod.Codec.Resolved", False)]},
      "which its layer does not"),
@@ -1063,8 +1066,9 @@ ACCEPTED: dict[str, list[Import]] = {
         (THEOREMS, False), ("QuodTests.Support.SourceText", False)],
     "QuodLibrary.Example.Wrapper": [
         ("Demonstrandum.Statement.Deployment", False), ("QuodLibrary.Example.Datum", False)],
-    "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Wrapper", False)],
-    "QuodSchemes.Other.Spec": [("QuodLibrary.Example.Spec", False)],
+    "QuodLibrary.Example.Spec": [("QuodLibrary.Example.Datum", False)],
+    "QuodSchemes.Other.Spec": [
+        ("QuodLibrary.Example.Spec", False), ("QuodLibrary.Example.Wrapper", False)],
 }
 
 

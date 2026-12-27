@@ -258,15 +258,15 @@ noncomputable def Model.knowledgeRoute
 calling convention are given, at a constructed algorithm whose generic part the registry has and
 marks as applying at every extractor's face and whose code part takes the port of an extractor:
 the convention, the code part and the generic part. -/
-theorem knowledge_prepared {v : Vocabulary} {deployments : Deployments} (scheme : CheckedScheme)
-    {verify : Resolved} (generated : scheme.verifier v deployments = some verify)
+theorem knowledge_prepared {v : Vocabulary} {deployment : Deployment} (scheme : CheckedScheme)
+    {verify : Resolved} (generated : scheme.verifier v deployment = some verify)
     (bare : scheme.setupStage = none) {inputs : GameInputs}
-    (convention : scheme.inputs v deployments = some inputs) {algorithm : Constructed Resolved}
+    (convention : scheme.inputs v deployment = some inputs) {algorithm : Constructed Resolved}
     {part : GenericPart} (found : genericParts algorithm.generic = some part)
     (marked : part.extracts = true)
     (ported : (extractorPort inputs.claim inputs.proof inputs.witness).takes v scheme.naturals
       algorithm.code = true) :
-    (knowledge (vocabulary := v)).prepare deployments scheme (some algorithm) =
+    (knowledge (vocabulary := v)).prepare deployment scheme (some algorithm) =
       some ⟨⟨verify, scheme.relation, scheme.naturals, inputs⟩, algorithm.code, part, marked⟩ := by
   simp [knowledge, CheckedScheme.convention, convention, generated, found, bare, marked, ported]
 
@@ -274,15 +274,15 @@ theorem knowledge_prepared {v : Vocabulary} {deployments : Deployments} (scheme 
 calling convention are given, at a constructed algorithm whose generic part the registry has and
 marks and whose code part takes the port of an extractor, is the game of knowledge of that
 verifier and the scheme's relation at the extractor that the part builds around the code part. -/
-theorem knowledge_of_generated {v : Vocabulary} {deployments : Deployments} (model : Model v)
+theorem knowledge_of_generated {v : Vocabulary} {deployment : Deployment} (model : Model v)
     (scheme : CheckedScheme) {verify : Resolved}
-    (generated : scheme.verifier v deployments = some verify) (bare : scheme.setupStage = none)
-    {inputs : GameInputs} (convention : scheme.inputs v deployments = some inputs)
+    (generated : scheme.verifier v deployment = some verify) (bare : scheme.setupStage = none)
+    {inputs : GameInputs} (convention : scheme.inputs v deployment = some inputs)
     {algorithm : Constructed Resolved} {part : GenericPart}
     (found : genericParts algorithm.generic = some part) (marked : part.extracts = true)
     (ported : (extractorPort inputs.claim inputs.proof inputs.witness).takes v scheme.naturals
       algorithm.code = true) (budget : Budget) :
-    knowledge.play deployments model scheme (some algorithm) budget =
+    knowledge.play deployment model scheme (some algorithm) budget =
       some (model.knows verify scheme.relation scheme.naturals inputs.claim inputs.proof
         inputs.witness (model.extractor scheme.naturals inputs.claim inputs.proof inputs.witness
           algorithm.code part marked budget)) := by
@@ -293,12 +293,12 @@ theorem knowledge_of_generated {v : Vocabulary} {deployments : Deployments} (mod
 its generated verifier and its calling convention, the goal has a constructed algorithm whose
 generic part the registry has and marks, and the game is the game of knowledge of that verifier
 and the scheme's relation at the extractor that the part builds around the code part. -/
-theorem knowledge_eq_some {v : Vocabulary} {deployments : Deployments} (model : Model v)
+theorem knowledge_eq_some {v : Vocabulary} {deployment : Deployment} (model : Model v)
     (scheme : CheckedScheme) {constructed : Option (Constructed Resolved)} {budget : Budget}
-    {game : Game} (plays : knowledge.play deployments model scheme constructed budget = some game) :
+    {game : Game} (plays : knowledge.play deployment model scheme constructed budget = some game) :
     ∃ (verify : Resolved) (inputs : GameInputs) (algorithm : Constructed Resolved)
       (part : GenericPart) (marked : part.extracts = true),
-      scheme.verifier v deployments = some verify ∧ scheme.inputs v deployments = some inputs ∧
+      scheme.verifier v deployment = some verify ∧ scheme.inputs v deployment = some inputs ∧
         scheme.setupStage = none ∧ constructed = some algorithm ∧
         genericParts algorithm.generic = some part ∧
         game = model.knows verify scheme.relation scheme.naturals inputs.claim inputs.proof
@@ -331,15 +331,15 @@ gives the game of knowledge of the generated verifier and the template of soundn
 with no constructed algorithm, the game of soundness of the same verifier, which every player
 wins at most as often; the two games have the same players within a budget and one face, so the
 reductions build the same solvers from a player, and the error has the same value. -/
-theorem goalStatement_soundness_of_knowledge {v : Vocabulary} {deployments : Deployments}
+theorem goalStatement_soundness_of_knowledge {v : Vocabulary} {deployment : Deployment}
     (model : Model v) (scheme : CheckedScheme) (knowing sounding : Fin scheme.goals.length)
     (knowledgeKey : scheme.goals[knowing].property = Property.knowledge)
     (soundnessKey : scheme.goals[sounding].property = Property.soundness)
     (unconstructed : scheme.goals[sounding].construction = none)
     (reductions : scheme.goals[sounding].reductions = scheme.goals[knowing].reductions)
     (error : scheme.goals[sounding].error = scheme.goals[knowing].error)
-    (known : GoalStatement deployments model scheme knowing) :
-    GoalStatement deployments model scheme sounding := by
+    (known : GoalStatement deployment model scheme knowing) :
+    GoalStatement deployment model scheme sounding := by
   obtain ⟨template, found, claimed⟩ := known
   rw [knowledgeKey, property_knowledge, Option.some.injEq] at found
   subst found

@@ -18,8 +18,9 @@ verifier takes each of them (`natural`).
 namespace QuodSchemesTests.OpenedEntry.PrivateCode
 
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
+open Programs (over)
 
-theorem unmoved : Unmoved scheme vocabulary assembly.deployments
+theorem unmoved : Unmoved scheme vocabulary (over (noted vocabulary))
     Programs.verifier Programs.prover := by
   decide +kernel
 
@@ -41,8 +42,7 @@ def asking : CheckedScheme :=
         .shared (.compute unit (.tuple []))] [0, 0, 0] }
       0 [] [] [(accepts.linked, [])] [] []] }
 
-theorem leaf : OfProver asking vocabulary assembly.deployments
-    Programs.verifier Programs.prover := by
+theorem leaf : OfProver asking vocabulary overLine Programs.verifier Programs.prover := by
   decide +kernel
 
 /-! ## A natural more -/
@@ -65,8 +65,8 @@ def counting : CheckedScheme :=
           naturals families interfaces slots packages
     naturals := [5] }
 
-theorem natural : counting.admitted vocabulary assembly.deployments = true ∧
-    another Programs.verifier (counting.verifier vocabulary assembly.deployments) = true := by
+theorem natural : counting.admitted vocabulary overLine = true ∧
+    another Programs.verifier (counting.verifier vocabulary overLine) = true := by
   decide +kernel
 
 /-! ## A kind more -/
@@ -84,34 +84,30 @@ def withOther : Vocabulary :=
     operations := vocabulary.operations ++ tree.operations
     kinds := vocabulary.kinds ++ [otherKind] }
 
-/-- The opened entry whose protocol declares the kind, deployed with other providers too. -/
-def providing (others : List ProviderChoice) : CheckedScheme :=
+/-- The opened entry whose protocol declares the kind. -/
+def declaring : CheckedScheme :=
   let scheme := scheme
   { scheme with
     stages := scheme.stages.map fun
       | .mk code naturals sizes types slots packages protocols =>
         .mk { code with vocabulary := { code.vocabulary with
           kinds := code.vocabulary.kinds ++ [otherKind] } }
-          naturals sizes types slots packages protocols
-    deployment := { scheme.deployment with providers := scheme.deployment.providers ++ others } }
-
-/-- A tree as the provider of the kind. -/
-def otherTree : ProviderChoice :=
-  ⟨otherKind.key, QuodLibrary.HashTree.commitmentUnit.name, QuodLibrary.HashTree.hashKey⟩
+          naturals sizes types slots packages protocols }
 
 /-- **A kind more in the vocabulary changes nothing, and in the protocol it is served.** Where the
-vocabulary alone declares it, the scheme is admitted with the published programs. Where the protocol
-does, the scheme is refused without a provider for it, and with one it is admitted, and its
-verifier, which opens both kinds, is another program. -/
+vocabulary alone declares it, the scheme is admitted with the published programs, at a deployment
+with a tree for the kind of the entries. Where the protocol does, the scheme is refused there. It is
+admitted at a deployment with a tree for each of the two kinds, and its verifier, which opens both,
+is another program. -/
 theorem kind :
-    let deployments := assembly.deployments
-    (scheme.admitted withOther deployments = true ∧
-        scheme.verifier withOther deployments = some Programs.verifier ∧
-        scheme.prover withOther deployments = some Programs.prover) ∧
-      (providing []).admitted withOther deployments = false ∧
-      (providing [otherTree]).admitted withOther deployments = true ∧
-      another Programs.verifier
-        ((providing [otherTree]).verifier withOther deployments) = true := by
+    let one := over withOther
+    let two := over withOther [entries, otherKind]
+    (scheme.admitted withOther one = true ∧
+        scheme.verifier withOther one = some Programs.verifier ∧
+        scheme.prover withOther one = some Programs.prover) ∧
+      declaring.admitted withOther one = false ∧
+      declaring.admitted withOther two = true ∧
+      another Programs.verifier (declaring.verifier withOther two) = true := by
   decide +kernel
 
 end QuodSchemesTests.OpenedEntry.PrivateCode

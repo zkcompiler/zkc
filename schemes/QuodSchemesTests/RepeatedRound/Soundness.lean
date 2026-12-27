@@ -58,15 +58,16 @@ instance coins (type : CoinTypeOf vocabulary) : SampleableType (CoinOf L type) :
 example (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     statement request count top ⟨0, Nat.zero_lt_two⟩ :=
   Soundness.sound_holds count fits
-example : (scheme 2 3).admitted vocabulary assembly.deployments = true ∧
-    model.covers assembly.deployments (scheme 2 3) ⟨0, Nat.zero_lt_two⟩ = true := by
+example : (scheme 2 3).admitted vocabulary overLine = true ∧
+    model.covers overLine (scheme 2 3) ⟨0, Nat.zero_lt_two⟩ = true := by
   decide +kernel
-example : (scheme 2 2).admitted vocabulary assembly.deployments = true ∧
-    model.covers assembly.deployments (scheme 2 2) ⟨0, Nat.zero_lt_two⟩ = true := by
+example : (scheme 2 2).admitted vocabulary overLine = true ∧
+    model.covers overLine (scheme 2 2) ⟨0, Nat.zero_lt_two⟩ = true := by
   decide +kernel
--- The registry is read off the library: the statement layer's readers and the line's.
-example : assembly.deployments =
-    .ofReaders [QuodLibrary.Transport.lineReader 1 1] := rfl
+-- What the deployment says of itself: a block has at most one coin, it commits to no kind, and a
+-- proof is given at once.
+example : overLine.capacity = some 1 ∧ overLine.kinds = [] ∧ overLine.overChannel = false :=
+  ⟨rfl, rfl, rfl⟩
 
 /-! ## The scheme deployed over the line -/
 
@@ -74,23 +75,22 @@ example : assembly.deployments =
 -- gives the generated verifier as the games read it: no setup, the wrapper of the line around
 -- the hearer and the decision, and the convention of a Boolean claim, a proof of bytes and a
 -- witness below the size.
-example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary assembly.deployments
+example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary overLine
     (lineEntry purpose 0 1 1 hearer decision 2
       [Repeated.description.signature.claim, Repeated.description.signature.transcript,
         Repeated.description.signature.output] [])
     ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
-  (lineDeployed table table_installed read count top).verifier
--- A registry gives the two programs with no table: one with the line's reader alone and one value
--- of every primitive type. The control: the statement layer's readers alone give no verifier.
-example (count top : Nat) : (scheme count top).GeneratedProver vocabulary
-    (.ofReaders [QuodLibrary.Transport.lineReader 1 1] fun _ => some 1) verifierCode proverCode
-    ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
-  programs count top rfl
-example : (scheme 2 3).verifier vocabulary .transcriptAndChannel = none := by decide +kernel
+  (lineDeployed table table_installed count top).verifier
+-- The deployment makes the two programs with no table. The control: the deployment whose proof is
+-- the transcript makes no verifier, since the hearer draws a coin.
+example (count top : Nat) : (scheme count top).GeneratedProver vocabulary overLine verifierCode
+    proverCode ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
+  programs count top
+example : (scheme 2 3).verifier vocabulary .transcript = none := by decide +kernel
 
 -- The control: the record with the hearer in the decision's place is refused, since the hearer
 -- asks and a decision of the line asks nothing.
-example (deployments : Deployments) (count top : Nat) : ¬ LineDeployed deployments table
+example (deployment : Deployment) (count top : Nat) : ¬ LineDeployed deployment table
     (scheme count top) purpose 0 Repeated.linked hearer hearer .bool
     (.bounded (challengeSize top)) :=
   fun line => absurd line.quiet (by decide +kernel)
@@ -99,22 +99,22 @@ example (deployments : Deployments) (count top : Nat) : ¬ LineDeployed deployme
 
 -- The size 256 divides the number of values of a byte, and is admitted.
 example : reduces 1 (challengeSize 255) = true := by decide +kernel
-example : (scheme 2 255).admitted vocabulary assembly.deployments = true := by decide +kernel
+example : (scheme 2 255).admitted vocabulary overLine = true := by decide +kernel
 
 -- The sizes 16, the largest that need not divide, and 32, a divisor, are admitted.
 example : reduces 1 (challengeSize 15) = true ∧ reduces 1 (challengeSize 31) = true := by
   decide +kernel
-example : (scheme 2 15).admitted vocabulary assembly.deployments = true ∧
-    (scheme 2 31).admitted vocabulary assembly.deployments = true := by decide +kernel
+example : (scheme 2 15).admitted vocabulary overLine = true ∧
+    (scheme 2 31).admitted vocabulary overLine = true := by decide +kernel
 
 -- The controls: the sizes 17 and 255 neither divide 256 nor are at most sixteen, and the size
 -- 257 is more than a byte holds; none reduces from one byte, and the scheme is not admitted
 -- there.
 example : reduces 1 (challengeSize 16) = false ∧ reduces 1 (challengeSize 254) = false ∧
     reduces 1 (challengeSize 256) = false := by decide +kernel
-example : (scheme 2 16).admitted vocabulary assembly.deployments = false ∧
-    (scheme 2 254).admitted vocabulary assembly.deployments = false ∧
-    (scheme 2 256).admitted vocabulary assembly.deployments = false := by decide +kernel
+example : (scheme 2 16).admitted vocabulary overLine = false ∧
+    (scheme 2 254).admitted vocabulary overLine = false ∧
+    (scheme 2 256).admitted vocabulary overLine = false := by decide +kernel
 
 /-! ## Controls of the record -/
 

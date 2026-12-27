@@ -12,12 +12,10 @@ import DemonstrandumTests.Support.Generic
 
 /-!
 The checks of admission and coverage at concrete checked schemes of code written by hand. The
-verifier and the prover of each are written by hand and read by the reader of the tests
-(`fixedReader`), in the registry of an assembly whose units supply it (`fixedDeployments`, the
-registry of `installWith`, whose library has the unit of the tests), which every check names.
-The providers of a deployment are chosen for exactly the kinds of oracle message that the stages
-declare: a provider for a kind that no stage declares is refused, as is a declared kind with no
-provider or with two.
+verifier and the prover of each are those that the deployment of the tests makes
+(`fixedDeployment`), which every check names. A deployment commits to exactly the kinds of oracle
+message that the stages declare: one that commits to a kind that no stage declares is refused, as is
+one that leaves out a declared kind or has it twice.
 
 The verifier returns the empty tuple, and its verdict is how its run ends. A verifier that
 returns a Boolean, false or true, is checked and its operations are answered, and the calling
@@ -54,31 +52,10 @@ def install : Assembly vocabulary :=
   ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
     []⟩
 
-/-- The library of the unit of the tests, which supplies the reader of the tests at a verifier
-and a prover and declares nothing. -/
-def libraryWith (verify prove : Resolved) : Library vocabulary where
-  checked := rfl
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := [fixedUnit _ verify prove]
-  readers := ReadersAligned.empty rfl
-  formats := DemonstrandumTests.unwritten _
-  supplied := rfl
+/-- The names of the assembly. -/
+def request : ModelRequest := ⟨[], [], []⟩
 
-/-- The assembly whose units supply the reader of the tests at a verifier and a prover. Its
-registry of deployments is `fixedDeployments verify prove`, and its model is the one of
-`install`. -/
-def installWith (verify prove : Resolved) : Assembly vocabulary :=
-  ⟨libraryWith verify prove,
-    ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩, []⟩
-
-/-- The names of every assembly of the unit of the tests. -/
-def request : ModelRequest := ⟨[fixedUnitName], [], []⟩
-
-example (verify prove : Resolved) : (installWith verify prove).names = request := rfl
-example (verify prove : Resolved) :
-    (installWith verify prove).deployments = fixedDeployments verify prove := rfl
-example (verify prove : Resolved) : (installWith verify prove).model = install.model := rfl
+example : install.names = request := rfl
 
 /-- Code of the vocabulary with no slot. -/
 def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
@@ -116,17 +93,17 @@ def completeGoal : Goal Resolved := { soundGoal with property := Property.comple
 def sample (claim witness : Ty) : CheckedScheme :=
   fixedScheme vocabulary claim (yes [claim, witness]) [] [soundGoal, completeGoal]
 
-/-- The registry of a sample: a verifier that accepts every proof, and a prover. -/
-def sampled (claim proof witness : Ty) : Deployments :=
-  fixedDeployments (accepting [.bytes, claim, proof]) (yes [.bytes, claim, witness])
+/-- The deployment of a sample: a verifier that accepts every proof, and a prover. -/
+def sampled (claim proof witness : Ty) : Deployment :=
+  fixedDeployment (accepting [.bytes, claim, proof]) (yes [.bytes, claim, witness])
 
 /-- The scheme of a Boolean claim and witness. -/
 def proper : CheckedScheme :=
   fixedScheme vocabulary .bool (yes [.bool, .bool]) [] [soundGoal, completeGoal]
 
-/-- The registry whose verifier is given. -/
-def verifying (verify : Resolved) : Deployments :=
-  fixedDeployments verify (yes [.bytes, .bool, .bool])
+/-- The deployment whose verifier is given. -/
+def verifying (verify : Resolved) : Deployment :=
+  fixedDeployment verify (yes [.bytes, .bool, .bool])
 
 def properAt := verifying deciding
 def noTag := verifying (accepting [.bool, .bool])
@@ -178,9 +155,9 @@ example : proper.admitted vocabulary (verifying (code [.bytes, .bool, .bool] Cor
     false := by decide +kernel
 example : (code [.bytes, .bool, .bool] .bool stopsGiving).checked vocabulary = true := by
   decide +kernel
-example : proper.admitted vocabulary (fixedDeployments deciding
+example : proper.admitted vocabulary (fixedDeployment deciding
     (code [.bytes, .bool, .bool] .bool stopsGiving)) = false := by decide +kernel
-example : proper.admitted vocabulary (fixedDeployments deciding unchecked) = false := by
+example : proper.admitted vocabulary (fixedDeployment deciding unchecked) = false := by
   decide +kernel
 -- The claim's stage is at the scheme's naturals.
 example : { proper with naturals := [2] }.admitted vocabulary properAt = false := by
@@ -254,46 +231,25 @@ example (ask : Bool) : { proper with relation := withSamplingRelation ask }.admi
     vocabulary properAt = false := by
   cases ask <;> decide +kernel
 
-/-! ## A deployment is data that a registry reads -/
+/-! ## What a deployment makes, and what it says -/
 
--- The registry of the statement layer reads the transcript: the scheme deployed with no coin is
--- admitted there, with the verifier that runs the decision on the transcript.
-example : { proper with deployment := .direct }.admitted vocabulary .transcriptAndChannel =
-    true := by decide +kernel
--- It reads the channel: the scheme deployed over a channel is admitted there, with the verifier
--- that runs the hearer and then the decision, and takes no proof.
-example : { proper with deployment := .channel }.admitted vocabulary .transcriptAndChannel =
-    true := by decide +kernel
--- It reads no other deployment, so a scheme deployed otherwise has no verifier there and is
--- not admitted: over the line, or with a provider of a kind of oracle message.
-example : { proper with deployment := { coins := .line [] ⟨0, 1, 1⟩ } }.admitted vocabulary
-    .transcriptAndChannel = false := by decide +kernel
-/-- The choice of the tree provider for the kind of codewords. -/
-def treeChoice : ProviderChoice := ⟨key% "codeword", key% "tree", key% "hash"⟩
+-- Where the proof is the transcript the scheme is admitted, with the verifier that runs the
+-- decision on the transcript. It is admitted over a channel too, with the verifier that runs the
+-- hearer and then the decision, and takes no proof.
+example : proper.admitted vocabulary .transcript = true := by decide +kernel
+example : proper.admitted vocabulary .channel = true := by decide +kernel
 
-example : { proper with deployment := ⟨.transcript, [treeChoice]⟩ }.verifier vocabulary
-    .transcriptAndChannel = none := by decide +kernel
--- The providers are chosen for exactly the kinds that the stages declare. The proper scheme's
--- stage declares no kind, so a provider for a kind is refused, even at a registry whose reader
--- reads that deployment into a verifier; with no provider the scheme is admitted there.
-/-- The deployment of the tests with the provider of a kind that no stage declares. -/
-def undeclared : Deployment := { fixedDeployment with providers := [treeChoice] }
+-- A deployment commits to exactly the kinds that the stages declare. The stage of the proper scheme
+-- declares none, so a deployment that says that it commits to a kind does not admit the scheme,
+-- though it makes the same two programs.
+/-- The deployment of the tests, saying that it commits to a kind that no stage declares. -/
+def undeclared : Deployment := { properAt with kinds := [key% "codeword"] }
 
-example : proper.kindsProvided = true := by decide +kernel
-example : { proper with deployment := undeclared }.kindsProvided = false := by decide +kernel
-example : { proper with deployment := undeclared }.admitted vocabulary
-    (.ofReaders [{ fixedReader deciding (yes [.bytes, .bool, .bool]) with
-      reads := (· == undeclared) }]) = false := by decide +kernel
+example : proper.kindsProvided properAt = true := by decide +kernel
+example : proper.kindsProvided undeclared = false := by decide +kernel
+example : proper.verifier vocabulary undeclared = proper.verifier vocabulary properAt := rfl
+example : proper.admitted vocabulary undeclared = false := by decide +kernel
 example : proper.admitted vocabulary properAt = true := by decide +kernel
--- The statement layer's readers come first in every assembly's registry: a reader that a unit
--- supplies, even one that reads every deployment, does not change what they read.
-/-- A reader that reads every deployment into the verifier and the prover written by hand. -/
-def readingAll : DeploymentReader :=
-  { fixedReader deciding (yes [.bytes, .bool, .bool]) with reads := fun _ => true }
-
-example : { proper with deployment := .direct }.verifier vocabulary (.ofReaders [readingAll]) =
-    { proper with deployment := .direct }.verifier vocabulary .transcriptAndChannel := by
-  decide +kernel
 
 /-! ## The goals are read by no program
 
@@ -311,22 +267,20 @@ example (goals : List (Goal Resolved)) :
   ⟨unread.1.trans (by decide +kernel), unread.2.1.trans (by decide +kernel),
     unread.2.2.1.trans (by decide +kernel), unread.2.2.2.trans (by decide +kernel)⟩
 
-/-- The scheme deployed with no coin, whose verifier is generated of its stage. -/
-def transcribed : CheckedScheme := { proper with deployment := .direct }
+/-- The scheme with the stage of another claim in the place of its own. -/
+def retold : CheckedScheme := { proper with stages := (sample .bytes .bool).stages }
 
-/-- That scheme with the stage of another claim in the place of its own. -/
-def retold : CheckedScheme := { transcribed with stages := (sample .bytes .bool).stages }
-
--- The control: another field is read. Both schemes have a verifier, and not the same one.
-example : (transcribed.verifier vocabulary .transcriptAndChannel).isSome = true ∧
-    (retold.verifier vocabulary .transcriptAndChannel).isSome = true ∧
-    retold.verifier vocabulary .transcriptAndChannel ≠
-      transcribed.verifier vocabulary .transcriptAndChannel := by decide +kernel
+-- The control: another field is read. Both schemes have a verifier that takes the transcript as the
+-- proof, and not the same one.
+example : (proper.verifier vocabulary .transcript).isSome = true ∧
+    (retold.verifier vocabulary .transcript).isSome = true ∧
+    retold.verifier vocabulary .transcript ≠ proper.verifier vocabulary .transcript := by
+  decide +kernel
 
 /-! ## The verdict is the end of the run -/
 
-/-- The registry whose verifier returns the Boolean `value` and has no exit. -/
-def boolean (value : Bool) : Deployments := verifying (returning value [.bytes, .bool, .bool])
+/-- The deployment whose verifier returns the Boolean `value` and has no exit. -/
+def boolean (value : Bool) : Deployment := verifying (returning value [.bytes, .bool, .bool])
 
 -- A verifier that returns the Boolean false, or true, is checked, and its operations are
 -- answered by the model's world; the calling convention of the games refuses it, so no
@@ -348,14 +302,12 @@ example (value : Bool) (position : Fin proper.goals.length) :
   change Fin 2 at position
   cases value <;> fin_cases position <;> decide +kernel
 
-/-- The names of an assembly of the tests name no unit twice. -/
-theorem distinct (verify prove : Resolved) : (installWith verify prove).names.units.Nodup :=
-  List.nodup_singleton _
+/-- The names of the assembly name no unit twice. -/
+theorem distinct : install.names.units.Nodup := List.nodup_nil
 
 example (value : Bool) :
-    ¬ (installWith (returning value [.bytes, .bool, .bool]) (yes [.bytes, .bool, .bool])).statement
-      request proper ⟨0, Nat.zero_lt_two⟩ := by
-  rw [Assembly.statement_iff (a := installWith _ _) (distinct _ _)]
+    ¬ install.statement (boolean value) request proper ⟨0, Nat.zero_lt_two⟩ := by
+  rw [Assembly.statement_iff distinct]
   rintro ⟨_, _, _, impossible, _⟩
   cases value <;> exact Bool.false_ne_true impossible
 
@@ -406,9 +358,9 @@ def withSetup : CheckedScheme :=
     stages := [silentStage vocabulary 0 (.tuple []), silentStage vocabulary 0 pairClaim]
     relation := yes [pairClaim, .bool] }
 
-/-- The registry of a verifier after the setup, with its prover. -/
-def setupBy (verify : Resolved) : Deployments :=
-  fixedDeployments verify (yes [.bytes, .tuple [], .bool, .bool])
+/-- The deployment of a verifier after the setup, with its prover. -/
+def setupBy (verify : Resolved) : Deployment :=
+  fixedDeployment verify (yes [.bytes, .tuple [], .bool, .bool])
 
 -- The keys are the program of the setup's roles: generated, not given.
 example : (withSetup.keys vocabulary).isSome = true := by decide +kernel
@@ -470,39 +422,36 @@ theorem proper_sound : GoalStatement properAt install.model proper first :=
 
 -- A verifier that returns the empty tuple and rejects by the exit is admitted: the statement
 -- holds at the assembly's names.
-example :
-    (installWith deciding (yes [.bytes, .bool, .bool])).statement request proper first :=
-  (Assembly.statement_iff (a := installWith _ _) (distinct _ _)).mpr
+example : install.statement properAt request proper first :=
+  (Assembly.statement_iff distinct).mpr
     ⟨rfl, rfl, by decide +kernel, by decide +kernel, proper_sound⟩
 
 /-! ## Four failures apart -/
 
-/-- The registry of an assembly of the tests at the request of its names. -/
-theorem found (verify prove : Resolved) :
-    (installWith verify prove).registry.denotes (.ofNames request) = some {install.model} :=
-  (Assembly.denotes_ofNames (distinct verify prove) _).trans (ite_eq_left ⟨rfl, rfl⟩)
+/-- The registry of the assembly at the request of its names. -/
+theorem found : install.registry.denotes (.ofNames request) = some {install.model} :=
+  (Assembly.denotes_ofNames distinct _).trans (ite_eq_left ⟨rfl, rfl⟩)
 
 -- A malformed scheme: no stage. Its goal is not stated whatever the registry and the model.
-example : ¬ Stated (installWith deciding (yes [.bytes, .bool, .bool])).registry
-    (.ofNames request) { proper with stages := [] } first :=
+example : ¬ Stated install.registry properAt (.ofNames request) { proper with stages := [] }
+    first :=
   not_stated_of_malformed (by decide +kernel)
 -- A refused request: the unit named twice. The registry's interpretation is not reached.
-example : ¬ Stated (installWith deciding (yes [.bytes, .bool, .bool])).registry
+example : ¬ Stated install.registry properAt
     ⟨[⟨⟨key% "unit", 1⟩, []⟩, ⟨⟨key% "unit", 1⟩, []⟩], [], []⟩ proper first :=
   not_stated_of_refused (by decide +kernel)
 -- A model that does not cover the goal: the verifier with no tag.
-example : ¬ Stated (installWith (accepting [.bool, .bool]) (yes [.bytes, .bool, .bool])).registry
-    (.ofNames request) proper ⟨0, Nat.zero_lt_two⟩ :=
-  not_stated_of_uncovered (found _ _) rfl (by decide +kernel)
+example : ¬ Stated install.registry noTag (.ofNames request) proper ⟨0, Nat.zero_lt_two⟩ :=
+  not_stated_of_uncovered found rfl (by decide +kernel)
 
 /-- A relation that relates nothing: every claim is false, and the player that gives any
 proof wins against the verifier that accepts every proof. -/
 def nothingRelated : CheckedScheme :=
   fixedScheme vocabulary .bool (returning false [.bool, .bool]) [] [soundGoal]
 
-/-- The registry of that scheme: the verifier that accepts every proof, and a prover. -/
-def acceptingAll : Deployments :=
-  fixedDeployments (accepting [.bytes, .bool, .bool]) (yes [.bytes, .bool, .bool])
+/-- The deployment of that scheme: the verifier that accepts every proof, and a prover. -/
+def acceptingAll : Deployment :=
+  fixedDeployment (accepting [.bytes, .bool, .bool]) (yes [.bytes, .bool, .bool])
 
 /-- The player that gives the empty tag and the Booleans false, and asks nothing. -/
 noncomputable def giver : (install.model.sound (accepting [.bytes, .bool, .bool])
@@ -552,15 +501,14 @@ theorem nothing_false :
 
 example : install.model.covers acceptingAll nothingRelated ⟨0, Nat.zero_lt_one⟩ = true := by
   decide +kernel
-example : ¬ Stated
-    (installWith (accepting [.bytes, .bool, .bool]) (yes [.bytes, .bool, .bool])).registry
-    (.ofNames request) nothingRelated ⟨0, Nat.zero_lt_one⟩ :=
-  not_stated_of_false (found _ _) rfl nothing_false
+example : ¬ Stated install.registry acceptingAll (.ofNames request) nothingRelated
+    ⟨0, Nat.zero_lt_one⟩ :=
+  not_stated_of_false found rfl nothing_false
 
 /-! ## The relation and the prover -/
 
--- The prover must take this witness: a registry whose prover takes another is not covered.
-def otherWitness : Deployments := fixedDeployments deciding (yes [.bytes, .bool, .bytes])
+-- The prover must take this witness: a deployment whose prover takes another is not covered.
+def otherWitness : Deployment := fixedDeployment deciding (yes [.bytes, .bool, .bytes])
 
 example : install.model.covers otherWitness proper second = false := by decide +kernel
 
@@ -693,7 +641,7 @@ example : (knowledge (vocabulary := vocabulary)).prepare properAt proper none = 
 /-! ## Three outcomes apart -/
 
 -- Refused: the template gives no game. A goal of knowledge at a scheme with a setup, whose
--- extractor the theory does not state, and a goal of completeness at a registry with no prover.
+-- extractor the theory does not state, and a goal of completeness at a deployment with no prover.
 example : (extractorPort .bool .bool .bool).takes vocabulary withSetup.naturals extractor.code =
     true := by decide +kernel
 example : ((knowledge (vocabulary := vocabulary)).prepare (setupBy afterSetup)
@@ -702,10 +650,8 @@ example : ((knowledge (vocabulary := vocabulary)).prepare (setupBy afterSetup)
 example : install.model.covers (setupBy afterSetup) { withSetup with goals := [knowing extractor] }
     ⟨0, Nat.zero_lt_one⟩ = false := by decide +kernel
 
-/-- The registry whose reader gives the verifier and no prover. -/
-def noProver : Deployments :=
-  .ofReaders [{ fixedReader deciding (yes [.bytes, .bool, .bool]) with
-    prover := fun _ _ _ _ _ _ => none }]
+/-- The deployment that makes the verifier and no prover. -/
+def noProver : Deployment := { properAt with prover := fun _ _ _ _ => none }
 
 example : proper.admitted vocabulary noProver = true := by decide +kernel
 example : ((completeness (vocabulary := vocabulary)).prepare noProver proper none).isNone =
@@ -814,7 +760,7 @@ theorem reduced_holds : GoalStatement properAt withProblem reduced ⟨0, Nat.zer
       refine (Game.search_advantage _ _ _ _ _ player).trans_le ?_
       exact prEvent_le_one _
 
-example : Stated (⟨fun _ => some [], fun _ => some {withProblem}, properAt⟩ : Registry vocabulary)
+example : Stated (⟨fun _ => some [], fun _ => some {withProblem}⟩ : Registry vocabulary) properAt
     ⟨[], [], []⟩ reduced ⟨0, Nat.zero_lt_one⟩ :=
   (stated_singleton_iff rfl).mpr ⟨by decide +kernel, by decide +kernel, reduced_holds⟩
 
@@ -898,7 +844,7 @@ example (budget : Budget) : ∃ counts, countsAt [] budget [(asked, once)] = som
 classes of the problem's game have one name. -/
 example : ∀ reduction ∈ (stating once [(asked, once)]).goals[only].reductions,
     ∃ problem, withCounted.problem reduction.problem = some problem ∧ problem.names.Nodup := by
-  obtain ⟨_, -, -, -, -, reductions⟩ := withCounted.counts_of_covers (deployments := properAt)
+  obtain ⟨_, -, -, -, -, reductions⟩ := withCounted.counts_of_covers (deployment := properAt)
     (scheme := stating once [(asked, once)]) (position := only) (by decide +kernel)
   intro reduction member
   obtain ⟨problem, found, distinct, -⟩ := reductions reduction member

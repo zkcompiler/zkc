@@ -18,8 +18,8 @@ open Quod.Datum OracleSpec OracleComp
 
 public section
 
-variable {v : Vocabulary} {a : Assembly v} {request : ModelRequest} {m : Model v}
-  {scheme : CheckedScheme} {position : Fin scheme.goals.length}
+variable {v : Vocabulary} {a : Assembly v} {deployment : Deployment} {request : ModelRequest}
+  {m : Model v} {scheme : CheckedScheme} {position : Fin scheme.goals.length}
 
 namespace Assembly
 
@@ -45,15 +45,14 @@ theorem denotes_ofNames (distinct : a.names.units.Nodup) (names : ModelRequest) 
     simp [apart]
   · exact a.registry_ofNames names accepted
 
-/-- The statement at an assembly whose names name no unit twice: the request is the
-assembly's names, the assembly is valid, the scheme is admitted at the assembly's registry of
-deployments, the assembly's model covers the goal there, and the goal's statement holds there at
-that model. -/
+/-- The statement at an assembly whose names name no unit twice: the request is the assembly's
+names, the assembly is valid, the scheme is admitted at the deployment, the assembly's model covers
+the goal there, and the goal's statement holds there at that model. -/
 theorem statement_iff (distinct : a.names.units.Nodup) :
-    a.statement request scheme position ↔
-      request = a.names ∧ a.valid = true ∧ scheme.admitted v a.deployments = true ∧
-        a.model.covers a.deployments scheme position = true ∧
-          GoalStatement a.deployments a.model scheme position := by
+    a.statement deployment request scheme position ↔
+      request = a.names ∧ a.valid = true ∧ scheme.admitted v deployment = true ∧
+        a.model.covers deployment scheme position = true ∧
+          GoalStatement deployment a.model scheme position := by
   unfold statement
   by_cases known : request = a.names ∧ a.valid = true
   · rw [stated_singleton_iff ((denotes_ofNames distinct request).trans (ite_eq_left known))]
@@ -66,7 +65,7 @@ theorem refused (different : request ≠ a.names) : a.resolve request = none := 
   simp [resolve, different]
 
 theorem false_of_refused (distinct : a.names.units.Nodup) (refusal : a.resolve request = none) :
-    ¬ a.statement request scheme position := by
+    ¬ a.statement deployment request scheme position := by
   rw [statement_iff distinct]
   rintro ⟨names, valid, _⟩
   rw [resolve_iff.mpr ⟨names, valid, rfl⟩] at refusal
