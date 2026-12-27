@@ -328,7 +328,11 @@ QuodSchemes.RepeatedRound.Published.sound_bytes shares [Quod.Datum.CommitmentCod
 instance, the verifiers that a transport makes and the two programs that it reads back out of one,
 and the three programs of a commitment, of which a prover alone runs two. A reader of deployments
 has a place for each side, and no published theorem has a reader. So what a unit means has a place
-for no other program, whatever a program is called, and a unit that is given one is seen here. -/
+for no other program, whatever a program is called, and a unit that is given one is seen here.
+
+Neither audit tells what a unit names inside a place that a verifier has, as a copy of a prover's
+program that is made there and dropped. The digest of the unit's meaning tells it
+(`#meanings_recorded`), and nothing else. -/
 
 /--
 info: [Demonstrandum.DeploymentReader.prover,
