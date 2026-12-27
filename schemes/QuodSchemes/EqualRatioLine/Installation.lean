@@ -58,36 +58,14 @@ structure Decided (width : Nat) : Prop where
   /-- The prover is checked code. -/
   prover : (proverCode width).checked (vocabulary width) = true
 
-variable {width : Nat} (decided : Decided width) (F : Type) [Field F] [DecidableEq F]
-  (presented : Presented F) [SampleableType F]
+/-! ## The deployment over the line
 
-/-! ## The assembly -/
+What the deployment makes of the scheme, and what it asks of it, is of the field and how it is
+presented. No assembly has a part in it. -/
 
-theorem names : (assembly width decided.checked F presented).names = request width := rfl
+section Line
 
-theorem assembly_valid : (assembly width decided.checked F presented).valid = true :=
-  Bool.and_eq_true_iff.mpr ⟨decided.owned, rfl⟩
-
-/-- The assembly's names name no unit twice. -/
-theorem distinct : (assembly width decided.checked F presented).names.units.Nodup := by
-  rw [names decided F presented]
-  change (request 0).units.Nodup
-  decide
-
-/-- The table of the line at the library, the hash of the line its one random function. -/
-@[expose] def table : OracleTable (vocabulary width) ByteArray (Seed width 1) :=
-  lineTable (library width decided.checked F presented)
-    (sampling width decided.checked F presented) lineService queries (found width)
-
-/-- The table's assembly is the scheme's. -/
-theorem table_assembly :
-    (table decided F presented).assembly = assembly width decided.checked F presented := rfl
-
-/-- The line's unit is installed in the table. -/
-theorem table_installed : LineTable (table decided F presented) :=
-  lineTable_installs (table decided F presented) (found width) rfl
-    (assembly_valid decided F presented)
-    (List.mem_cons_of_mem _ (List.mem_singleton_self _))
+variable {width : Nat} (F : Type) [Field F] (presented : Presented F)
 
 /-- **Equal ratio deployed over the line**, at every table where the line's unit is installed, at
 every width and number of elements. -/
@@ -165,7 +143,7 @@ theorem permitted (size : Nat) :
 
 /-- The scheme is admitted exactly where the bytes of a slot reduce to the number of elements that
 the field is presented with. -/
-theorem admitted_iff (size : Nat) :
+theorem admitted_iff (decided : Decided width) (size : Nat) :
     (scheme width size).admitted (vocabulary width) (overLine width F presented) =
       reduces width presented.ranked.size := by
   have staged : ((scheme width size).stages.length == 1 ||
@@ -193,6 +171,39 @@ theorem admitted_iff (size : Nat) :
     exact Bool.and_eq_true_iff.mpr ⟨decided.prover, by cbv⟩
   simp only [CheckedScheme.admitted, staged, stages, kinds, permitted F presented,
     claimed, setup, related, proving, checked, Bool.and_true, Bool.true_and]
+
+end Line
+
+variable {width : Nat} (decided : Decided width) (F : Type) [Field F] [DecidableEq F]
+  (presented : Presented F) [SampleableType F]
+
+/-! ## The assembly -/
+
+theorem names : (assembly width decided.checked F presented).names = request width := rfl
+
+theorem assembly_valid : (assembly width decided.checked F presented).valid = true :=
+  Bool.and_eq_true_iff.mpr ⟨decided.owned, rfl⟩
+
+/-- The assembly's names name no unit twice. -/
+theorem distinct : (assembly width decided.checked F presented).names.units.Nodup := by
+  rw [names decided F presented]
+  change (request 0).units.Nodup
+  decide
+
+/-- The table of the line at the library, the hash of the line its one random function. -/
+@[expose] def table : OracleTable (vocabulary width) ByteArray (Seed width 1) :=
+  lineTable (library width decided.checked F presented)
+    (sampling width decided.checked F presented) lineService queries (found width)
+
+/-- The table's assembly is the scheme's. -/
+theorem table_assembly :
+    (table decided F presented).assembly = assembly width decided.checked F presented := rfl
+
+/-- The line's unit is installed in the table. -/
+theorem table_installed : LineTable (table decided F presented) :=
+  lineTable_installs (table decided F presented) (found width) rfl
+    (assembly_valid decided F presented)
+    (List.mem_cons_of_mem _ (List.mem_singleton_self _))
 
 /-! ## Coverage -/
 
@@ -227,8 +238,7 @@ theorem classes_complete :
 /-- The model covers the goal of soundness over every positive number of elements. -/
 theorem covered_sound {size : Nat} (positive : 0 < size) :
     (model width decided.checked F presented).covers (overLine width F presented)
-      (scheme width size)
-      ⟨0, Nat.zero_lt_two⟩ = true := by
+      (scheme width size) ⟨0, Nat.zero_lt_two⟩ = true := by
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨0, Nat.zero_lt_two⟩) (template := soundness)
     (by simp [scheme, goal, Line.goals, property, Property.completeness, Property.soundness])
@@ -249,8 +259,7 @@ theorem covered_sound {size : Nat} (positive : 0 < size) :
 /-- The model covers the goal of completeness over every number of elements. -/
 theorem covered_complete (size : Nat) :
     (model width decided.checked F presented).covers (overLine width F presented)
-      (scheme width size)
-      ⟨1, Nat.one_lt_two⟩ = true := by
+      (scheme width size) ⟨1, Nat.one_lt_two⟩ = true := by
   rw [(model width decided.checked F presented).covers_prepared (scheme := scheme width size)
     (position := ⟨1, Nat.one_lt_two⟩) (template := completeness)
     (by simp [scheme, complete, Line.goals, property, Property.completeness])
@@ -297,7 +306,7 @@ theorem statement_iff (fits : reduces width presented.ranked.size = true)
     assembly_valid decided F presented,
     show (assembly width decided.checked F presented).model =
       model width decided.checked F presented from rfl,
-    admitted_iff decided F presented, fits, covered decided F presented fits]
+    admitted_iff F presented decided, fits, covered decided F presented fits]
   simp
 
 /-- Over a field whose number of elements a slot does not reduce to, no request states a goal of
@@ -306,7 +315,7 @@ theorem refused (misses : reduces width presented.ranked.size = false) (candidat
     (position : Fin (scheme width presented.ranked.size).goals.length) :
     ¬ statement width decided.checked F presented candidate position := by
   unfold statement
-  rw [Assembly.statement_iff (distinct decided F presented), admitted_iff decided F presented,
+  rw [Assembly.statement_iff (distinct decided F presented), admitted_iff F presented decided,
     misses]
   simp
 

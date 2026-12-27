@@ -16,7 +16,8 @@ verifier and its prover are generated.
 
 The goals are stated here and not in the text. A statement takes the field, and gives the bound of
 soundness the number of its elements. No deployment is chosen in the text either: the goals are
-stated at the deployment whose proof is the transcript itself (`Demonstrandum.Deployment.transcript`).
+stated at the deployment whose proof is the transcript itself
+(`Demonstrandum.Deployment.transcript`).
 
 The field and its mathematical instances are parameters. The code, its
 field operations, the uniform draws and the oracle on typed inputs are
