@@ -42,6 +42,7 @@ Lean's on cases that Lean writes.
 | Folder | Question it answers |
 |---|---|
 | `Semantics` | what does code mean when it runs? |
+| `Text` | what does a text say, apart from what the frontend makes of it? |
 | `Statement` | what does a goal state: which game, over which programs, in which world? |
 | `Theory` | what is an interaction, and what bounds its games? No code. |
 | `Source` | does the code generated from a description do what the description says? |
@@ -49,7 +50,10 @@ Lean's on cases that Lean writes.
 | `Publication` | what do the statement of a goal and the run of its game say of an instance that a digest names? |
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
-definitions of meaning under `Semantics/Spec`. Nothing under `Statement` imports the theory or a
+definitions of meaning under `Semantics/Spec`. A reader who wants to know whether the code of the
+definitions and of the relation of a scheme means what its text says reads the text and `Text`: a
+theorem of each text says so, and says nothing of a protocol
+([what a text says](language.md#what-a-text-says)). Nothing under `Statement` imports the theory or a
 bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a proof that a
 definition holds. Such an import is private and the module hides no body, so Lean refuses whatever
 the module says with the law. `scripts/check_layers.py` lists the import and asks for both.

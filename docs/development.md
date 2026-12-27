@@ -71,6 +71,7 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
+| `Text` | [what a text says](language.md#what-a-text-says): its definitions and relations as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model and its verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
@@ -86,9 +87,12 @@ statement reads may import a law for a proof alone, privately, where the script 
 canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
 not. `Publication` is a layer above the two: it imports the bridges and what is published, and
 neither imports it. The tests of a unit reach neither of the two, not through other tests either.
-The command from a text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
+`Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
+library imports it. The tests put the code that the frontend gives beside it. The command from a
+text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
 too. It imports the frontend, which of the tests of the schemes the texts alone import besides it,
-and the published theorems of every scheme, which no text imports. Nothing imports it.
+and the published theorems of every scheme, which no text imports. It reaches nothing of `Text`, and
+nothing imports it.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -884,7 +888,7 @@ module of them.
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
 | `just test-path` | runs `just path` on the texts of the three schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, and asks that a test compares the two. These are source checks. The kernel checks the proofs |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, and asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -1007,7 +1011,13 @@ by `meta import`, because the code runs while the module is elaborated; a test t
 checks (an `example` closed by `rfl`) needs the plain `import` beside it. Where the two sides
 of an equation are computed but the elaborator's own comparison is slow, or does no arithmetic
 because a variable stands in the term, a test closes it by `kernel_rfl`, which leaves the
-comparison to the kernel. It is a tactic of the tests, and `just check` refuses a source of a
+comparison to the kernel. Two equal computations that speak of what is not known, as a value of a
+variable or what a variable interpretation gives a function, need not come to one term.
+`kernel_cases` proves that they are equal: where one of them stops at such a value, it has a proof
+for each constructor of the value. `text_says` proves with it that the code of a text means
+[what the text says](language.md#what-a-text-says), and says the name of the definition or the
+relation where it does not. It refuses a statement that assumes something, and one of other code
+than the data has. These are tactics of the tests, and `just check` refuses a source of a
 library that declares one. In the proofs of a library `decide +kernel` decides a proposition with
 no variable in it, and `cbv` computes a term that has one, as a program that projection gives at an
 open width. To run one module's tests: `lake build QuodTests.Bytes.Frame`.
