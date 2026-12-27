@@ -566,15 +566,20 @@ The tests show the player that commits zeros accepted with a false claim with ex
 size, the position asked computed from both coins (at positions one and two, the entry at three),
 the player that commits zero, zero, zero and five with a true claim attaining the error of
 knowledge of a block exactly, the vector of zeros in the relation, the error of the evidence of
-soundness at the scheme's table below the bound of knowledge there, a related claim accepted by the
-ideal interaction by itself, which the goal does not read, at every two positions and natural drawn
-where the payload committed answers each entry of the witness, a vector with an entry zero that the
-relation of some entry zero would admit and that the ideal decision refuses, that the goal's error
-cannot leave out the loss of the tree's hash, the honest proof of the generated prover accepted by
-the generated verifier at fixed functions, the honest run from full caches an acceptance with
-certainty, and two other speaking groups: one that commits another vector than its witness, at which
-that run is a refusal, and one that gives the second position for the first in its transcript, at
-which the premise of the speaking group fails.
+soundness at the scheme's table below the bound of knowledge there, a related claim accepted by
+the ideal interaction at its witness, a vector with an entry zero that the relation of some entry
+zero would admit and that the ideal decision refuses, that the goal's error cannot leave out the
+loss of the tree's hash, the honest proof of the generated prover accepted by the generated
+verifier at fixed functions, the honest run from full caches an acceptance with certainty, and two
+other speaking groups: one that commits another vector than its witness, at which that run is a
+refusal, and one that gives the second position for the first in its transcript, at which the
+premise of the speaking group fails.
+
+`QuodSchemesTests/OpenedEntry/Completeness` states completeness of the ideal interaction by itself,
+and the goal does not read it: at a related claim, a witness that is the vector of zeros with a true
+claim, the ideal decision accepts at every two positions and natural drawn, where the payload
+committed answers each entry of the witness, and it gives the empty tuple; the payload of a witness
+is the witness itself.
 
 `Instance` shows that the library's catalogue makes of the choices of the text the deployment of the
 goals (`overLine_chosen`). In `QuodSchemesTests.OpenedEntry.Instance` these choices are closed at

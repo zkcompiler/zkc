@@ -40,8 +40,10 @@ the round starts (`Demonstrandum.Source.Round.opens_of_round`), and the four thi
 does nothing else. So the provers of the second, the third and the fourth are inside. That of the
 first reads its witness round by round and computes there, and is outside (`holding_isSpoken`).
 **This class too refuses more than it must** (`readingOwn`): the prover of the fifth does no more in
-its row than read its witness, and that alone puts it outside (`readingOwn_isSpoken`). But what it
-reads is in no message, and its run passes its round, at every witness (`readingOwn_passes`).
+its row than read its witness, and that alone puts it outside (`readingOwn_isSpoken`). Its author's
+part cannot be given either, for it has no rule for such a row (`readingOwn_incomplete`). But what
+the prover reads is in no message, and its run passes its round, at every witness
+(`readingOwn_passes`).
 
 Two controls of what theorems on a round ask are here too. The hearer that projection gives is in
 step with the round where the code of the description is that round
@@ -473,6 +475,15 @@ example : (Round.speakingView readingOwnLinked).body.steps =
 theorem readingOwn_isSpoken : Round.isSpoken readingOwnLinked = false ∧
     Round.isRound readingOwnLinked = true := by decide +kernel
 
+/-- The author's part has no rule for a row that a role reads in, so it cannot be given of the fifth
+either, whatever is asked of what the prover returns. -/
+theorem readingOwn_incomplete (natural : Nat)
+    (holds : El I.carrier (Round.outputType readingOwnLinked []) →
+      ElAll I.carrier (Round.resultTypes readingOwnLinked []) → Prop) :
+    ¬ Round.Completes I readingOwnExport [] ()
+      ((fun _ => natural, ()) : (Fin 1 → Nat) × Unit) holds :=
+  fun completes => completes.owed
+
 /-- The round of the fifth draws one challenge. What its transcript holds then is the row of that
 challenge, and it gives the empty tuple. -/
 theorem readingOwn_hears : ∃ values : CoinOf I coin → Round.Values I (Name OracleLabel)
@@ -496,8 +507,9 @@ theorem readingOwn_run (natural : Nat) (tape : Tape I) :
         pure (.tuple [.tuple [drew challenge], .tuple [], .tuple [.tuple []]]) := by
   kernel_rfl
 
-/-- **And its run passes its round**, though the class refuses it: over universal values, at every
-witness and every tape, whatever answers an operation of its own. -/
+/-- **And its run passes its round**, though the class refuses it: over universal values, at the
+addresses of its two roles, at every witness and every tape, whatever answers an operation of its
+own. -/
 theorem readingOwn_passes [∀ type, SampleableType (CoinOf I type)] (natural : Nat)
     (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape : Tape I) :
     Round.Passes (.values I) readingOwnExport [] [0, 1] answer tape ()
