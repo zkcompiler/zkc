@@ -162,6 +162,11 @@ fn loose(name: &str) -> Placed {
     )
 }
 
+/// The commitment to a kind, which asks nothing.
+fn clear(name: &str) -> Placed<CommitmentUse> {
+    loose(name).serving(kind(name))
+}
+
 /// The unit of the type of points and the operation on it.
 fn typed(name: &str) -> Placed {
     used(name, "typed", &[HASH], Declared::alone(point()))
@@ -210,11 +215,12 @@ fn whole() -> Made {
 /// The records that are served here and that Lean does not close. One is at another capacity than
 /// that of its pins. Six say of a kind what its reader does not give: the reader is declared by
 /// nothing, or is at other static arguments, or takes another payload or index, or gives another
-/// answer, or a type is declared by nothing. Six are for something of a unit that declares neither a
-/// function nor a type. It has no record in Lean, stands in a part that is not its own, takes no
-/// such number of arguments or not this one, has another meaning, or declares what another unit
-/// does. Of a theorem's instance Lean says that its deployment is closed.
-const SERVED_AND_NOT_CLOSED: [&str; 13] = [
+/// answer, or a type is declared by nothing. In a seventh the messages of a kind hold handles. Six
+/// are for something of a unit that declares neither a function nor a type. It has no record in
+/// Lean, stands in a part that is not its own, takes no such number of arguments or not this one,
+/// has another meaning, or declares what another unit does. Of a theorem's instance Lean says that
+/// its deployment is closed.
+const SERVED_AND_NOT_CLOSED: [&str; 14] = [
     "capacity",
     "kind-reader",
     "kind-arguments",
@@ -222,6 +228,7 @@ const SERVED_AND_NOT_CLOSED: [&str; 13] = [
     "kind-index",
     "kind-answer",
     "kind-type",
+    "kind-handle",
     "unit-unknown",
     "reader-commits",
     "digest-and-more",
@@ -234,7 +241,7 @@ const SERVED_AND_NOT_CLOSED: [&str; 13] = [
 const UNNAMED: [&str; 2] = ["declarations", "pin-exchanged"];
 
 /// A deployment is served at the units of the library where Lean closes it and the functions that it
-/// names answer there, but where the format or the carrier is not known here. Beside these thirteen
+/// names answer there, but where the format or the carrier is not known here. Beside these fourteen
 /// records are served and no other. The release has what each pin names, so no record is refused for
 /// an item that is not there, but where a pin names nothing.
 #[test]
@@ -379,6 +386,18 @@ fn a_use_names_the_hash_that_its_unit_asks() {
     let unknown = |name| Some(Refused::Hash(key(name)).into());
     assert_eq!(line(&["sha3"]), unknown("sha3"));
     assert_eq!(other(&["sha3"]), unknown("sha3"));
+    // The names of a commitment stand in its own record.
+    let commitment = |names: &[&str]| {
+        let mut one = locked("left");
+        one.record.implementations = release::used("left", "", &[], names).implementations;
+        beside(self::line(), vec![one], vec![]).at(&UNITS).err()
+    };
+    let answers = [&[HASH][..], none, two, &["sha3"]].map(commitment);
+    let unanswered = Some(Refusal::Unanswered(key("left")));
+    assert_eq!(
+        answers,
+        [None, unanswered, refused("left"), unknown("sha3")]
+    );
 }
 
 /// A unit that nothing computes here is refused by its name and its version where it declares a
@@ -624,7 +643,7 @@ fn the_units_of_a_deployment_declare_so_much() {
     };
     let read = many(255);
     assert!(
-        matches!(&read, Refusal::Run(End::Refused(Refused::Over(_)))),
+        matches!(&read, Refusal::Run(End::Refused(Refused::Kind(_)))),
         "{read}"
     );
     let large = many(256);
@@ -682,7 +701,11 @@ fn written_over<R>(one: Placed<R>, number: u8) -> Placed<R> {
 /// the deployment is.
 #[test]
 fn a_unit_says_of_another_what_that_one_declares() {
-    let words = |name: &str| Refusal::from(Refused::Over(key(name)));
+    // A kind is served by a commitment, and all else is declared by a unit.
+    let words = |name: &str| match name {
+        "right" => Refusal::from(Refused::Kind(key(name))),
+        _ => Refusal::from(Refused::Over(key(name))),
+    };
     let others = || vec![reading("m"), typed("n")];
     let pair = || vec![locked("left"), locked("right")];
     // The unit that is written over the others stands before them, after them, as a commitment, and
@@ -712,6 +735,19 @@ fn a_unit_says_of_another_what_that_one_declares() {
         for made in placed(number) {
             assert_eq!(made.refusal(), words(name));
         }
+    }
+    // Each commitment serves its kind, whether or not it asks a hash.
+    for pair in [
+        vec![clear("left"), locked("right")],
+        vec![locked("left"), clear("right")],
+        vec![clear("left"), clear("right")],
+    ] {
+        beside(
+            line(),
+            pair,
+            vec![written_over(loose("a"), 0), reading("m")],
+        )
+        .served();
     }
     // With no other unit nothing declares it, and a kind is not there without its commitment.
     for (number, name) in [(0, "read"), (4, "point")] {

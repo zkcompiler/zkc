@@ -40,6 +40,11 @@ means something. The scheme has another verifier there, and this one is not carr
 commitment, or with one to another kind under the key, it closes, and the scheme has no instance. At
 blocks of fewer coins than the scheme draws in one it closes, and the scheme is not admitted.
 
+**One rule for the kinds of messages** (`closed_and_admitted`): those of a deployment are the ones
+that its commitments hold, and a scheme is admitted where they are the ones that its stages ask. So
+closing asks no commitment for a kind that a text has and its deployment does not use, and admission
+refuses a commitment that the scheme does not use.
+
 **The two goals are published of the instance** by the theorems that publish those of the schemes
 over the line alone (`publishes`, `sound`, `complete`), and so is the law of the verdict
 (`verdict_iff`). The verifier here opens a commitment and makes handles, the error of soundness
@@ -107,8 +112,11 @@ def beside (commitments : List CommitmentUse) (uses : List UnitUse := []) : Depl
 def toKind (change : KindDecl → KindDecl) : CommitmentUse :=
   { treeUse with kind := change treeUse.kind }
 
+/-- The tree at a second kind, which the scheme does not ask. -/
+def secondUse : CommitmentUse := toKind ({ · with key := key% "entries_second" })
+
 -- Two kinds, each with a tree, and one kind with two.
-example : closable (beside [treeUse, toKind ({ · with key := key% "entries_second" })]) = true ∧
+example : closable (beside [treeUse, secondUse]) = true ∧
     closable (beside [treeUse, treeUse]) = false := by decide +kernel
 -- A kind that says another answer than its reader gives. It has no meaning.
 example : [beside [toKind ({ · with answer := .bytes })]].map (fun choices =>
@@ -191,16 +199,24 @@ def longer : CommitmentUse := toKind fun kind => { kind with
 -- No commitment, and one to another kind under the key: the scheme has no instance.
 example : [[], [longer]].map seen = List.replicate 2 (true, none, false) := by decide +kernel
 
-/-- Whether the scheme is admitted at what the choices of its text mean at a capacity; none where
-they mean nothing. -/
-def admits (capacity : Nat) : Option Bool :=
-  (catalogue.assembly choices capacity).map fun meant => (scheme.over choices capacity).admitted
-    meant.1 (catalogue.registry choices capacity meant.2.library.interpretation.ranks.sizes)
+/-- Whether choices close at a capacity, and whether the scheme is admitted at what they mean there;
+none where they mean nothing. -/
+def closedAdmits (choices : DeploymentChoices) (capacity : Nat) : Bool × Option Bool :=
+  ((choices.close catalogue.records capacity).isSome,
+    (catalogue.assembly choices capacity).map fun meant => (scheme.over choices capacity).admitted
+      meant.1 (catalogue.registry choices capacity meant.2.library.interpretation.ranks.sizes))
 
 -- A capacity below the widest block.
-example : [0, 1, 2, 3].map (fun capacity =>
-    ((choices.close catalogue.records capacity).isSome, admits capacity)) =
-      [(true, some false), (true, some false), (true, some false), (true, some true)] := by
+example : [0, 1, 2, 3].map (closedAdmits choices) =
+    [(true, some false), (true, some false), (true, some false), (true, some true)] := by
+  decide +kernel
+
+/-- **The kinds of a deployment are those that its commitments hold, and the scheme is admitted
+where they are the ones that it asks**: with a commitment to its kind alone, and not with one more,
+with another in its place or with none. Each of these deployments closes. -/
+theorem closed_and_admitted : [[treeUse], [treeUse, secondUse], [secondUse], []].map
+    (fun commitments => closedAdmits (beside commitments) 3) =
+      [(true, some true), (true, some false), (true, some false), (true, some false)] := by
   decide +kernel
 
 /-! ## What is published of it -/

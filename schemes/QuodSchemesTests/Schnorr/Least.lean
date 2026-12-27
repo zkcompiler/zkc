@@ -4,15 +4,16 @@ import Demonstrandum.Semantics.Least
 import Quod.Description.Least
 import QuodSchemesTests.Schnorr.Programs
 import QuodSchemesTests.Support.Headers
+import QuodTests.Support.DescriptionEquality
 
 /-!
 # The headers of the Schnorr scheme
 
-What the scheme writes may declare more than it mentions, and passes its check with its least
-vocabulary. The programs of the roles declare what they mention and nothing else. The wrapper of a
-proof that is the transcript has the header of the program that it wraps. The verifier is its own
-least form, and the prover is not: its wrapper declares functions that the program within alone
-mentions. With its least vocabulary each means the same.
+Each definition, relation and protocol that the text gives declares what it mentions and nothing
+else, and so do the programs of the roles. The wrapper of a proof that is the transcript has the
+header of the program that it wraps. The verifier is its own least form, and the prover is not: its
+wrapper declares functions that the program within alone mentions. With its least vocabulary each
+means the same.
 -/
 
 namespace QuodSchemesTests.Schnorr.Least
@@ -20,10 +21,10 @@ namespace QuodSchemesTests.Schnorr.Least
 open Quod.Datum Demonstrandum QuodSchemesTests.Schnorr.Programs
 open QuodSchemes.Schnorr
 
-/-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example :
-    [check.code, check_signature.code, extract.code, KeyPair.code].all (passed ·.least.check) ∧
-    [KeyGeneration.description, Signing.description].all (passed ·.least.check) := by
+/-- Every definition and every protocol of the scheme is its own least form. -/
+example : ([check.code, check_signature.code, extract.code, KeyPair.code].all
+      fun code => code.least == code) ∧
+    [KeyGeneration.description, Signing.description].all fun code => code.least == code := by
   decide +kernel
 
 /-- The programs of the roles are their own least forms, and so is the verifier. -/

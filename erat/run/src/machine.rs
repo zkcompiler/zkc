@@ -436,10 +436,7 @@ impl<'w> Machine<'w> {
         let before = values.len();
         for items in &rounds.over {
             let item = items.get(round);
-            values.push(
-                item.ok_or(End::Fault("a loop over a short sequence"))?
-                    .clone(),
-            );
+            values.push(item.ok_or(End::Fault("a loop over a short sequence"))?);
         }
         values.push(carried);
         let indices = &indices;

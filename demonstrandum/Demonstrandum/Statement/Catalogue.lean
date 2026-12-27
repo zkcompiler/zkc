@@ -102,7 +102,15 @@ def PlacedUnit.spec (placed : PlacedUnit) (carrier : Carriers)
 def PlacedUnit.operations (placed : PlacedUnit) : List OperationKey :=
   placed.declarations.owned.operations.map (·.key)
 
-/-- **What is asked of what a unit supplies at a use**, beside the record of the unit. -/
+/-- **What is asked of what a unit supplies at a use**, beside the record of the unit.
+
+**What is not asked.** Of a verifier that a transport makes, it is not asked that it hashes the tag
+of a run, that it reads the claim or the proof, or that it runs the programs that it is made of. Of
+the prover that a transport makes (`Wraps.prover`) and of the coins that it draws (`Wraps.decodes`)
+nothing is asked. No false statement about an instance follows where a transport lacks these, since
+soundness and completeness are proved of the programs of each instance: a verifier that accepts
+every claim is sound at no relation and no bound (`Instance.not_sound_of_accepts`). That a proof is
+bound to the tag of its run is said by no statement, and is read off the transport. -/
 structure PlacedUnit.Lawful (placed : PlacedUnit) (record : UnitRecord) (use : UnitUse)
     (capacity : Nat) : Prop where
   /-- It declares what the record declares. -/

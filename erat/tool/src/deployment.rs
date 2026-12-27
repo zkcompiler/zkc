@@ -117,8 +117,8 @@ impl Deployment {
     ///   part in which it stands, takes the arguments and has the meaning that its pin names;
     /// - whether a unit declares, at its key, its arguments and the capacity, what its pin names;
     /// - whether what the units declare together beside the kinds, and what each is written over,
-    ///   is a vocabulary: a kind may name a reader that nothing declares, or give other types than
-    ///   its reader does;
+    ///   is a vocabulary: a kind may name a reader that nothing declares, give other types than its
+    ///   reader does, or hold a handle;
     /// - whether two units are declared under one name, and whether two classes of queries are
     ///   counted under one.
     ///

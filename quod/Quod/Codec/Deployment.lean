@@ -28,10 +28,10 @@ choices at a list of records and a capacity: the pin of each use. It refuses:
 - uses whose units do not stand together (`UnitData.together`): what they declare together is no
   vocabulary, as where two declare one key; two are declared under one name; or one does not fit
   what they declare together (`UnitData.fits`), as it is written over what is no vocabulary, over
-  something that no unit of the deployment declares in the same words, or over less than it declares
-  or that in another order;
-- a kind without a commitment, a commitment to no kind of the deployment, and two classes of queries
-  that would be counted under one name.
+  something that no unit of the deployment declares and no commitment of it holds in the same words,
+  or over less than it declares or that in another order;
+- a unit that declares a kind, since the kinds of a deployment are those that its commitments hold,
+  and two classes of queries that would be counted under one name.
 
 A closed deployment is checked by closing its choices again (`ClosedDeployment.closed`). The digests
 in its pins are of what its units declare and of what they mean. The first are of bytes that the

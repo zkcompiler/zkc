@@ -126,6 +126,66 @@ use again 1
 example : valueOf (fun made => (made.uses, made.vocabulary)) (reading (characters% "module m
 ")) = some ([], ⟨[], [], [], []⟩) := by kernel_rfl
 
+/-! ## The vocabulary of a declaration -/
+
+/-- What each definition of a text declares. -/
+def declared (text : List Nat) : Option (List (Option Vocabulary)) :=
+  valueOf (·.definitions.map fun made => made.code.map (·.vocabulary)) (reading text)
+
+/-- The product of the field, with the field. -/
+def product : Vocabulary :=
+  { fields with functions := [function key% "field.mul" [field, field] field] }
+
+-- A definition declares what it mentions, and what one of these declarations mentions: the last one
+-- mentions the operation, and the operation the group and the field. What a definition calls has
+-- its own declarations.
+example : declared (characters% "module m
+use arithmetic 1
+use group 2
+def square(x: field) -> field: x * x
+def fourth(x: field) -> field: square(square(x))
+def same(x: bool) -> bool: x
+def challenge(n: nat, g: group) -> bool:
+    c <- ask group::hash(g)
+    return n == 0") = some [some product, some { product with functions := [] },
+      some ⟨[], [], [], []⟩, some { whole with functions := [] }] := by kernel_rfl
+
+-- Without the unit that it does not mention a definition is the same.
+example : declared (characters% "module m
+use arithmetic 1
+def square(x: field) -> field: x * x") = some [some product] := by kernel_rfl
+
+/-- A definition that multiplies, and a protocol that calls it and computes nothing. -/
+abbrev squares : List Nat := characters% "module m
+use arithmetic 1
+use group 2
+def check(x: field, y: field) -> bool: x * x == y
+protocol Root roles(P, public V)(y: field @all, x: field @P):
+    said <- send x to V
+    guard @V check(said, y)"
+
+-- A protocol declares what it mentions itself, so the function of the unit that the definition
+-- calls is not among its declarations.
+example : declared squares = some [some product] := by kernel_rfl
+example : valueOf (·.protocols.map (·.code.vocabulary)) (reading squares) =
+    some [{ product with functions := [] }] := by kernel_rfl
+
+/-- **Each definition and each protocol of an accepted text is its own least form.** -/
+theorem least_of_accepted {text : List Nat} {made : Module} (accepted : reading text = .ok made) :
+    (∀ definition ∈ made.definitions, ∀ code, definition.code = some code → code.least = code) ∧
+      ∀ protocol ∈ made.protocols, protocol.code.least = protocol.code :=
+  have checked := checked_of_elaborateWith accepted
+  ⟨fun definition member => (checked.definitions definition member).least,
+    fun protocol member => (checked.protocols protocol member).least⟩
+
+/-- With the vocabulary of the text in its header the protocol passes the check too, and it is not
+its own least form. So the law says more than the check. -/
+example : valueOf (fun made => made.protocols.map fun protocol =>
+      let wide := { protocol.code with vocabulary := made.vocabulary }
+      (passed wide.check, decide (wide.least.vocabulary = wide.vocabulary),
+        decide (wide.least.vocabulary = protocol.code.vocabulary))) (reading squares) =
+    some [(true, false, true)] := by kernel_rfl
+
 /-- What two units declare together passes the check, in a text that declares nothing by itself. -/
 example {made : Module} (accepted : reading (characters% "module m
 use arithmetic 1

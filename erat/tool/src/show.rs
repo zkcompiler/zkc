@@ -142,7 +142,8 @@ pub fn instance(of: &Instance, theorems: &[Theorem]) -> Result<String, Refusal> 
         lines.push(format!("transport {}", used(transport)));
     }
     let commitments = choices.commitments.iter();
-    lines.extend(commitments.map(|one| format!("commitment {}", used(&one.unit_use()))));
+    let commitments = commitments.map(|one| used(&one.unit_use()));
+    lines.extend(commitments.map(|one| format!("commitment {one}, its kind not told")));
     lines.extend(choices.uses.iter().map(|one| format!("unit {}", used(one))));
     let capacity = number(&record.deployment.capacity);
     lines.push(format!(

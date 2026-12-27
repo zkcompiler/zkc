@@ -38,8 +38,8 @@ statement of a theorem: the command does not know whether a digest does, and the
 release names are not looked up. Not all that a theorem asks of a verifier is asked here: not that
 its program is well typed, nor that the deployment carries it, so that it hashes the purpose of its
 line, nor that Lean's library has the units of the deployment, with what the release says that they
-declare, nor that a kind of messages has a function that reads it, at the types that the kind says.
-One that Lean refuses is run, and may accept anything.
+declare, nor that a kind of messages has a function that reads it, at the types that the kind says,
+and holds no handle. One that Lean refuses is run, and may accept anything.
 
 A prover is given the witness, which may be a secret key. How long `prove` runs and what stands in
 its memory tell of the witness and of the samples, and nothing is done here against that: run it
@@ -53,7 +53,7 @@ from are those that the release names.";
 const UNCHECKED: &str = "\
 not checked: that the programs are well typed, that a verifier hashes the purpose of its line, that \
 Lean's library has the units, with what they declare, and that a kind of messages has the types of \
-the function that reads it";
+the function that reads it, and holds no handle";
 
 /// The limit of a run where the command names none: 1 MiB.
 const LIMIT: Limit = Limit(1 << 20);

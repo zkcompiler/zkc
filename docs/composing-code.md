@@ -143,6 +143,32 @@ know. They are declared in the vocabulary of the use, as a family's type is writ
 ([`Header.fits`](../quod/Quod/Datum/Resolved.lean)). The item is the same under every binding and
 need not declare them.
 
+## The units that stand beside code
+
+Code names a vocabulary, and a deployment has a larger one, with the functions and the operations of
+the line, of a hash and of the other units. What the code means does not depend on them. At every
+interpretation that holds the vocabulary of the code and gives its functions the same meanings, code
+that passes its check is one process, which asks the same operations of the same values. This is
+[`meaning_over`](../demonstrandum/Demonstrandum/Semantics/Over/Meaning.lean). It holds at all static
+naturals and values, also where the code ends with a fault, and also under packages.
+
+So what the code of a text means is computed once, at the vocabulary of the text, and is said of
+every deployment that has this vocabulary with the same meanings. The
+[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/OwnVocabulary.lean) is
+computed so over any field, where the text has two functions, and is read at the deployment with the
+transport beside them.
+
+Two things are asked beside that the deployment has the vocabulary of the code, and
+[each is needed](../demonstrandum/DemonstrandumTests/Semantics/Over.lean).
+
+- The code passes its check in the smaller vocabulary. Code that calls a function which it does not
+  declare ends with a fault there, and may have a value at a deployment that has the function.
+- The deployment gives each function of the smaller vocabulary the meaning that it has there
+  (`Interpretation.Has`). The key of a function alone says nothing of what it computes.
+
+The law is about the process. How its operations are answered, as what a table of a hash holds or how
+a coin is drawn, is said of the world that the process runs in, and not here.
+
 ## Keeping a value for each handle
 
 A package answers operations by code with a state. An operation of a kind of oracle message

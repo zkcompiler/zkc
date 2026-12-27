@@ -3,7 +3,7 @@
 use crate::end::{End, Run};
 use crate::format::{read_text, reduced_coin, write_value};
 use crate::ground::Ground;
-use crate::natural::{Limit, Natural, at_place};
+use crate::natural::{Limit, Natural};
 use crate::unit::{Call, Function};
 use crate::value::Value;
 use alloc::{vec, vec::Vec};
@@ -80,16 +80,11 @@ pub(crate) fn function(name: &[u8]) -> Option<Function> {
             })
         },
         b"sequence.get" => |call| match call.arguments.as_slice() {
-            [Value::Sequence(items)] => {
-                let item = at_place(items, first(call.naturals)?);
-                item.cloned().ok_or(ARGUMENTS)
-            }
+            [Value::Sequence(items)] => items.at(first(call.naturals)?).ok_or(ARGUMENTS),
             _ => Err(ARGUMENTS),
         },
         b"sequence.item" => |call| match call.arguments.as_slice() {
-            [Value::Sequence(items), Value::Nat(position)] => {
-                at_place(items, position).cloned().ok_or(ARGUMENTS)
-            }
+            [Value::Sequence(items), Value::Nat(position)] => items.at(position).ok_or(ARGUMENTS),
             _ => Err(ARGUMENTS),
         },
         b"sequence.update" => |call| match <[Value; 3]>::try_from(call.arguments) {
@@ -104,7 +99,7 @@ pub(crate) fn function(name: &[u8]) -> Option<Function> {
             let limit = call.limit;
             match <[Value; 2]>::try_from(call.arguments) {
                 Ok([Value::Sequence(items), Value::Sequence(more)]) => {
-                    items.then(&more, limit).map(Value::Sequence)
+                    items.then(more, limit).map(Value::Sequence)
                 }
                 _ => Err(ARGUMENTS),
             }
@@ -188,7 +183,7 @@ fn chunks(call: &Call<'_>) -> Run<Value> {
     if rows.checked_mul(length) != Some(items.len()) {
         return Err(ARGUMENTS);
     }
-    let mut left = items.iter().cloned();
+    let mut left = items.iter();
     // A row of no items is a row still, so the rows are counted.
     let row = |_| Value::sequence(left.by_ref().take(length).collect(), limit);
     let rows: Vec<_> = (0..rows).map(row).collect::<Run<_>>()?;

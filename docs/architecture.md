@@ -90,10 +90,12 @@ of the programs of a scheme at the commitments of the deployment
 ([`Catalogue/Verifier`](../demonstrandum/Demonstrandum/Statement/Catalogue/Verifier.lean)). What is
 asked of a unit beside its record is proved once, where the unit is written (`PlacedUnit.Lawful`).
 So what a theorem takes of the hashes and of the verifier of a deployment holds at every catalogue,
-whichever units the deployment uses. Two deployments over one use of a transport that carry one
-verifier have the same purpose, the same format and the same checks of their commitments
-(`Catalogue.carries_told`), and the classes under which the queries of a player are counted are the
-names that closing keeps apart (`Catalogue.charges_of_assembly`).
+whichever units the deployment uses. Two deployments at one capacity, over one use of a transport,
+that carry one verifier have the same purpose, the same format and the same checks of their
+commitments (`Catalogue.carries_told`), and the classes under which the queries of a player are
+counted are the names that closing keeps apart (`Catalogue.charges_of_assembly`). What its verifiers
+do with the claim and the proof is not asked of a transport, since soundness is proved of each
+instance. Nor is it asked that they hash the tag of a run, which no statement says.
 
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So

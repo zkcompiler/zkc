@@ -59,6 +59,12 @@ impl Natural {
         Ok(Self(value))
     }
 
+    /// The natural that an item of a sequence is, where it is held as a byte. The limit was asked
+    /// of the number of the items, so it is one at least, and no limit is asked here.
+    pub(crate) fn of_byte(byte: u8) -> Self {
+        Self(byte.into())
+    }
+
     pub(crate) fn is_zero(&self) -> bool {
         self.bits() == 0
     }

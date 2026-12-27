@@ -29,8 +29,9 @@ public meta import QuodSchemesTests.Support.RunGroups
   more than something that is not there: each pin has its item, but where a pin is changed to be the
   digest of nothing;
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
-  of its naturals, and of equal ratio over the line at the integers modulo `2 ^ 255 - 19`. The
-  instances that the library publishes are among them (`QuodSchemes.RepeatedRound.Published`,
+  of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, and of the
+  opened entry, where a commitment serves a kind of messages. The instances that the library
+  publishes are among them (`QuodSchemes.RepeatedRound.Published`,
   `QuodSchemes.EqualRatioLine.Published`), and `just check` refuses a digest that a scheme publishes
   and that no case has. The items are those of the instances (`Quod.Datum.Instance.items`) and what
   is hashed for the digests of their provers, each once. The command shows the names of theorems and
@@ -224,8 +225,8 @@ def unserved : List (String × DeploymentChoices) :=
 
 /-- Choices of the opened entry that are not closed for what they say of a kind: a reader that
 nothing declares, a reader at other static arguments, another payload, index or answer than the
-reader has, and a type that nothing declares. The native side takes a kind as it is said, and sees
-none of these. -/
+reader has, a type that nothing declares, and messages that hold handles. The native side takes a
+kind as it is said, and sees none of these. -/
 def misread : List (String × DeploymentChoices) :=
   [("kind-reader", fun kind : KindDecl => { kind with read := key% "sequence.other" }),
     ("kind-arguments", fun kind => { kind with readArgs := ⟨[.literal 5], [.nat]⟩ }),
@@ -234,7 +235,12 @@ def misread : List (String × DeploymentChoices) :=
     ("kind-answer", fun kind => { kind with answer := .bool }),
     ("kind-type", fun kind => { kind with
       payload := .sequence (.primitive key% "point") (.literal 4), answer := .primitive key% "point"
-      readArgs := ⟨[.literal 4], [.primitive key% "point"]⟩ })].map
+      readArgs := ⟨[.literal 4], [.primitive key% "point"]⟩ }),
+    ("kind-handle", fun kind =>
+      let handle : Ty := .handle kind.key [] []
+      { kind with
+        payload := .sequence handle (.literal 4), answer := handle
+        readArgs := ⟨[.literal 4], [handle]⟩ })].map
     fun (name, change) => (name, committing [toKind change] [])
 
 /-- What the tree declares at digests of no bytes, which it does not take. -/
@@ -532,12 +538,46 @@ def equalRatio : Except String Tested := do
       related.proof[65]? == some 32 do throw "a proof of another form"
   return ⟨released, related.lines ++ other.lines, ratioPairs modulus related other⟩
 
+/-! ### The opened entry -/
+
+/-- The pairs that are tried at the opened entry, from the proofs of two vectors.
+
+- The true claim and the false one, each with each proof.
+- The true claim, with bytes that are no proof of it: the first proof with a bit turned in one byte
+  of nine, with a byte more, with a byte less, and no byte.
+- Bytes that are no claim, with the first proof: none, a byte that is no Boolean, and the true claim
+  with a byte more. -/
+def entryPairs (first second : List UInt8) : List (List UInt8 × List UInt8) :=
+  let turned := ((List.range first.length).filter (· % 9 == 0)).map fun place =>
+    first.modify place (· ^^^ 1)
+  [[1], [0]].flatMap (fun claim => [first, second].map (claim, ·)) ++
+    (turned ++ [first ++ [0], first.dropLast, []]).map ([1], ·) ++
+    [[], [2], [1, 0]].map (·, first)
+
+/-- The opened entry at the deployment that its text chooses, where a commitment serves a kind, with
+the proofs of two vectors: one of zeros, and one with an entry that is not zero. The prover gives no
+proof of a false claim, nor where the coins ask for that entry: they ask for one, so of two vectors
+with it at two places one has a proof. An error where a proof is refused. -/
+def openedEntry : Except String Tested := do
+  let some deployment := QuodSchemes.OpenedEntry.choices.close QuodLibrary.records 3
+    | throw "the choices do not close"
+  let released : Released := ⟨"OpenedEntry",
+    ⟨languageVersion, deployment, [], QuodSchemes.OpenedEntry.verifierCode⟩,
+    QuodSchemes.OpenedEntry.proverCode⟩
+  let said := fun vector : List Nat =>
+    proved QuodSchemes.OpenedEntry.library.interpretation released (.bool true)
+      (.sequence (vector.map Val.nat).toArray)
+  let zeros ← said [0, 0, 0, 0]
+  let mixed ← said [5, 0, 0, 0] <|> said [0, 5, 0, 0]
+  unless zeros.accepted && mixed.accepted do throw "a true claim has a proof that is refused"
+  return ⟨released, zeros.lines ++ mixed.lines, entryPairs zeros.proof mixed.proof⟩
+
 /-! ### The files -/
 
 /-- The instances of the release: of the repeated round the longest proof with the widest challenge,
-a short one and the published one, and the published equal ratio. -/
+a short one and the published one, the published equal ratio, and the opened entry. -/
 def instances : Except String (List Tested) :=
-  [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio].mapM id
+  [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry].mapM id
 
 /-- The verdicts at an instance. An error where one of the three is missing. -/
 def verdictLines (tested : Tested) : Except String (List String) := do

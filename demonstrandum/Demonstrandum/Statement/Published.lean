@@ -74,8 +74,7 @@ primitive type the statement shows the type of Lean alone: which bytes are which
 value a uniform rank gives a coin, the catalogue says (`Demonstrandum.SuppliedType`), and the laws
 of a supplied type hold at any such reading. No theorem says that the digest of a meaning in a
 unit's record is that of the meaning that the catalogue gives. So a statement is read at the
-library's catalogue, of which an audit says it (`#meanings_recorded`). No unit of that catalogue
-declares a kind of message, so an instance at it commits to nothing.
+library's catalogue, of which an audit says it (`#meanings_recorded`).
 -/
 
 namespace Demonstrandum

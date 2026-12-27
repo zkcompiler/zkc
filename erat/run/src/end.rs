@@ -45,6 +45,9 @@ pub enum Refused {
     Twice(Key),
     /// Something that a unit in use is written over and that none declares alike.
     Over(Key),
+    /// A kind of messages that the code declares or that a unit in use is written over, and that no
+    /// commitment in use serves in the same words.
+    Kind(Key),
     /// A hash asked at a type that may hold a handle, or for a reply that is not bytes.
     NotBytes(OperationKey),
     /// A hash function that is not known.
@@ -97,6 +100,13 @@ impl fmt::Display for Refused {
                 write!(
                     f,
                     "no unit in use declares {key} as another is written over it"
+                )
+            }
+            Self::Kind(key) => {
+                write!(
+                    f,
+                    "no commitment in use serves the kind {key} that the program or a unit is \
+                     written over"
                 )
             }
             Self::NotBytes(key) => {
