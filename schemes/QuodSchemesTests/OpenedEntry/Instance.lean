@@ -177,6 +177,34 @@ theorem made_other : { scheme with deployment := .direct }.deployed catalogue pr
 theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
 
+/-- The list of what makes provers has a unit of the catalogue. -/
+theorem provers_beside : provers.Beside catalogue := by
+  intro entry inside
+  obtain rfl := List.mem_singleton.mp inside
+  rfl
+
+/-- The prover is what the deployment makes of the scheme's decision and of its program that
+speaks. -/
+theorem prover_made : catalogue.prover provers choices 3 Opening.description.signature decision
+    speaker = some Programs.prover := by decide +kernel
+
+/-- What the services of the deployment answer. -/
+def served : List OperationKey := meaning.model.ideals.flatMap (·.provides)
+
+/-- **The prover asks** these services, what the programs of the tree ask to commit and to present,
+and what the program that speaks asks. -/
+theorem prover_asks : ∀ key ∈ Programs.prover.signature.interface.keys, key ∈ served ∨
+    (∃ uses, catalogue.uses vocabulary choices 3 = some uses ∧ ∃ use ∈ uses,
+      key ∈ use.code.commit.signature.interface.keys ∨
+        key ∈ use.code.present.signature.interface.keys) ∨
+    key ∈ speaker.signature.interface.keys :=
+  Catalogue.asks_of_prover provers_beside meant prover_made
+
+-- Here the services answer all of it, the hash of the line and the two of the tree. They do not
+-- answer what the program that speaks says and hears, which the prover asks nobody.
+example : Programs.prover.signature.interface.keys.all served.contains = true ∧
+    speaker.signature.interface.keys.any served.contains = false := by decide +kernel
+
 -- Its digest, by compiled code.
 /-- info: 0xf0b8b35879f05fd1c5cf3ece07d3df4d030c885645e56c21f3c697a7ab782f8b -/
 #guard_msgs in
@@ -245,7 +273,7 @@ theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ =>
 /-- **Completeness of the instance and the generated prover**, with no error. -/
 theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl (programs found) (by decide +kernel)
+  publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 /-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/

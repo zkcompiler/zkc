@@ -143,4 +143,25 @@ def Catalogue.registry (catalogue : Catalogue) (provers : Provers) (choices : De
 
 end
 
+public section
+
+/-- **A prover that a deployment makes speaks to nobody**: nothing that it may ask is an
+interaction. -/
+theorem Catalogue.alone_of_prover {catalogue : Catalogue} {provers : Provers}
+    {choices : DeploymentChoices} {capacity : Nat} {signature : DescriptionSignature}
+    {decision speaker made : Resolved}
+    (makes : catalogue.prover provers choices capacity signature decision speaker = some made) :
+    ∀ key ∈ made.signature.interface.keys, Core.isInteraction key = false := by
+  unfold Catalogue.prover at makes
+  split at makes
+  · obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨_, places, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨_, -, -, lawful⟩ := Provers.lawful_of_place places
+    exact lawful.alone _ _ _ _ _ _ _ _ makes
+  · cases makes
+  · cases makes
+
+end
+
 end Demonstrandum

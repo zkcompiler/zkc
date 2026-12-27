@@ -17,9 +17,8 @@ each unit (`PlacedUnit.Lawful`) gives, at every catalogue and every deployment:
 - **A verifier that a deployment carries asks the services alone** (`Catalogue.asks_services`): its
   transport's operations and what the checks of its commitments ask, each an operation that some
   unit of the deployment declares and answers.
-- **A prover that a deployment makes speaks to nobody** (`Catalogue.alone_of_prover`), as a
-  published statement of completeness asks of one, and beside the services it asks what the programs
-  of the commitments ask to commit and to present, and what the program that speaks asks
+- **A prover that a deployment makes asks** these services too, and beside them what the programs of
+  the commitments ask to commit and to present, and what the program that speaks asks
   (`Catalogue.asks_of_prover`). This is of what makes provers beside the catalogue
   (`Demonstrandum.Provers`), and no statement reads it.
 - **An operation of a service is declared by the unit of some use** (`Catalogue.exists_declares`),
@@ -174,23 +173,6 @@ theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, 
       simp only [DeploymentChoices.all, DeploymentChoices.parts, List.map_append, List.mem_append,
         List.map_map]
       exact .inl (.inr (List.mem_map.mpr ⟨chosen, listed, rfl⟩))
-  · cases makes
-  · cases makes
-
-/-- **A prover that a deployment makes speaks to nobody**: nothing that it may ask is an
-interaction, as a published statement of completeness asks (`Quod.Datum.Resolved.alone`). -/
-theorem alone_of_prover {provers : Provers} {signature : DescriptionSignature}
-    {decision speaker made : Resolved}
-    (makes : catalogue.prover provers choices capacity signature decision speaker = some made) :
-    made.alone = true := by
-  unfold Catalogue.prover at makes
-  split at makes
-  · obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨_, places, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨_, -, -, lawful⟩ := Provers.lawful_of_place places
-    exact List.all_eq_true.mpr fun key asked =>
-      congrArg (!·) (lawful.alone _ _ _ _ _ _ _ _ makes key asked)
   · cases makes
   · cases makes
 

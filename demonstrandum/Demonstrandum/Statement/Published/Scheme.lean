@@ -16,6 +16,9 @@ refuses it: the choices do not close, they mean nothing, no verifier or no prove
 scheme is not admitted at what they mean, or the instance is none that a statement can be about
 (`Quod.Datum.Instance.wellFormed`).
 
+The prover runs alone (`CheckedScheme.deployed_alone`), as a published statement of completeness
+asks of one.
+
 The deployment that a scheme itself names, which a statement about its games reads, is not read
 here. The scheme is taken over the one that the choices say (`CheckedScheme.over`), at the registry
 that the catalogue gives (`Catalogue.registry`).
@@ -107,6 +110,27 @@ made from. -/
 theorem deployed_formed (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
     whole.wellFormed catalogue = true ∧ whole.deployment.choices = choices :=
   ⟨(of_deployed made).1, (of_deployed made).2.1⟩
+
+/-- **The prover of an instance is what its deployment makes** of a decision and a program that
+speaks. -/
+theorem prover_of_deployed
+    (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
+    ∃ signature decision speaker, catalogue.prover provers choices whole.deployment.capacity
+      signature decision speaker = some prover := by
+  obtain ⟨-, -, _, _, -, -, -, proves, -⟩ := of_deployed made
+  obtain ⟨stage, -, proves⟩ := Option.bind_eq_some_iff.mp proves
+  obtain ⟨decision, -, proves⟩ := Option.bind_eq_some_iff.mp proves
+  obtain ⟨speaker, -, proves⟩ := Option.bind_eq_some_iff.mp proves
+  obtain ⟨_, reads, proves⟩ := Option.bind_eq_some_iff.mp proves
+  cases reads
+  exact ⟨_, _, _, (Option.ite_none_right_eq_some.mp proves).2⟩
+
+/-- **The prover of an instance runs alone**, as a published statement of completeness asks. -/
+theorem deployed_alone (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
+    prover.alone = true := by
+  obtain ⟨_, _, _, makes⟩ := prover_of_deployed made
+  exact List.all_eq_true.mpr fun key asked =>
+    congrArg (!·) (Catalogue.alone_of_prover makes key asked)
 
 end CheckedScheme
 

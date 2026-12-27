@@ -1,7 +1,6 @@
 module
 
 public import QuodLibrary.Provers
-import Demonstrandum.Publication.Services
 import DemonstrandumTests.Support.Sources
 import QuodLibraryTests.Transport.Programs
 
@@ -16,9 +15,8 @@ speaks of this thing is false of it:
 - `asks`: it stands beside the record of a unit that declares nothing, and its provers ask the hash
   of a line.
 
-**A prover that a deployment makes** speaks to nobody, and it asks the services and what the program
-that speaks asks (`Catalogue.alone_of_prover`, `Catalogue.asks_of_prover`): of a program that says a
-message and draws a sample, the hash of the line and the sample.
+**A prover that a deployment makes** speaks to nobody (`Catalogue.alone_of_prover`): of a program that
+says a message and draws a sample it asks the hash of the line and the sample, and nothing else.
 
 **The list and the catalogue make provers and verifiers at the same uses** (`proves_iff`). With no
 list, and with one that has a second version of the transport alone (`second`), the catalogue makes
@@ -92,22 +90,9 @@ def proverBeside (provers : Provers) : Option Resolved :=
 example : (proverBeside provers).map (·.signature.interface.keys) =
     some [(Transport.hash 1 1).key, Core.sample.key] := by decide +kernel
 
-example {made : Resolved} (makes : proverBeside provers = some made) : made.alone = true :=
+example {made : Resolved} (makes : proverBeside provers = some made) :
+    ∀ key ∈ made.signature.interface.keys, Core.isInteraction key = false :=
   Catalogue.alone_of_prover makes
-
-/-- It asks the services, and beside them what the program that speaks asks: nothing is committed
-to. -/
-example {v : Vocabulary} {a : Assembly v} (means : catalogue.assembly choices 1 = some ⟨v, a⟩)
-    {made : Resolved} (makes : proverBeside provers = some made) :
-    ∀ key ∈ made.signature.interface.keys,
-      key ∈ a.model.ideals.flatMap (·.provides) ∨ key ∈ speaker.signature.interface.keys := by
-  intro key asked
-  rcases Catalogue.asks_of_prover provers_beside means makes key asked with
-    served | ⟨_, commits, _, inside, _⟩ | spoken
-  · exact .inl served
-  · cases commits
-    cases inside
-  · exact .inr spoken
 
 /-! ## The list beside the catalogue -/
 
