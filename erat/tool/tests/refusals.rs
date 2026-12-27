@@ -248,7 +248,7 @@ fn a_hash_that_gives_too_few_bytes_is_refused() {
         one.hash = Some(&SHORT);
         let declared = &one.unit.declared.vocabulary;
         let code = performing(note(), &Ty::Bool, None, reply.clone(), declared);
-        let deployment = Deployment::new(vec![one]).expect("a hash that gives bytes");
+        let deployment = Deployment::new(vec![], vec![one]).expect("a hash that gives bytes");
         let program = deployment.program(&code).expect("a program of the unit");
         let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
         let refused = Err(End::Refused(Refused::NotBytes(note())));
