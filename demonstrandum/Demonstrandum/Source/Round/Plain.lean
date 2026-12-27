@@ -7,8 +7,8 @@ import Demonstrandum.Bridge.Program.Restrict
 /-!
 # A round that commits to nothing
 
-The code of a description of a round that commits to nothing and has no row of challenges is that
-round (`Round.Code.of_plain`), at every size: such a description is of the class
+The code of a description of a round that commits to nothing is that round
+(`Round.Code.of_plain`), at every size: such a description is of the class
 (`Round.isRound_of_isPlain`), and it is the theorem of the class (`Round.Code.of_round`) there.
 
 Its decision asks nothing (`Round.settled_of_plain`), so a caller has what it asks of it at every
@@ -30,8 +30,8 @@ public section
 
 variable {v : Vocabulary} {I : Interpretation v}
 
-/-- **The code of a description of a round that commits to nothing and has no row of challenges
-is that round**, at every size. -/
+/-- **The code of a description of a round that commits to nothing is that round**, at every
+size. -/
 theorem Code.of_plain (exported : Exported v) {sizes : List Nat}
     (sized : sizes.length = naturalsOf exported.description)
     (plain : isPlain exported.description = true) : Code I exported sizes :=
@@ -60,8 +60,8 @@ theorem settled_of_plain (exported : Exported v) {sizes : List Nat}
   · exact Option.some_ne_none _
   · cases (publicView exported.description).body.results <;> exact Option.some_ne_none _
 
-/-- **What a caller asks of a description of a round that commits to nothing and has no row of
-challenges**, at every size, every reading, everything kept, and every claim. -/
+/-- **What a caller asks of a description of a round that commits to nothing**, at every size,
+every reading, everything kept, and every claim. -/
 theorem callableAt_of_plain (exported : Exported v) {sizes : List Nat}
     (sized : sizes.length = naturalsOf exported.description)
     (plain : isPlain exported.description = true) {Message Inner Kept : Type}
@@ -74,73 +74,80 @@ theorem callableAt_of_plain (exported : Exported v) {sizes : List Nat}
 
 /-! ## The decision as a process -/
 
-/-- A value or an end, changed, is one. -/
-theorem orEnd_map {α β : Type} (change : α → β) (outcome : Except Ending α) :
-    change <$> (orEnd outcome : Process I α) = orEnd (outcome.map change) := by
-  cases outcome with
-  | ok value => exact map_pure change value
-  | error which => exact map_exit change which
-
-/-- A value or an end, and then one at each value, is one. -/
-theorem orEnd_bind {α β : Type} (outcome : Except Ending α) {next : α → Process I β}
-    (each : ∀ value, ∃ later, next value = orEnd later) :
-    ∃ later, (orEnd outcome : Process I α) >>= next = orEnd later := by
-  cases outcome with
-  | ok value =>
-    obtain ⟨later, same⟩ := each value
-    exact ⟨later, (pure_bind value next).trans same⟩
-  | error which => exact ⟨.error which, exit_bind which next⟩
-
-/-- An entry of a transcript is a value or an end. -/
-theorem entryAt_orEnd (transcript : Val I.carrier) (entry : Nat) :
-    ∃ outcome, (entryAt transcript entry : Process I (Val I.carrier)) = orEnd outcome := by
+/-- An entry of a transcript is read with no operation. -/
+theorem entryAt_only (transcript : Val I.carrier) (entry : Nat) :
+    Effects.Only [] (entryAt transcript entry : Process I (Val I.carrier)) := by
   unfold entryAt
   split
-  · exact ⟨_, rfl⟩
-  · exact ⟨.error .fault, rfl⟩
+  · exact .orEnd
+  · exact .exit
 
-/-- A told check of a value is a value or an end. -/
-theorem checked_orEnd (outcome : Val I.carrier) :
-    ∃ later, (checked outcome : Process I Unit) = orEnd later := by
+/-- What a check gave is read with no operation. -/
+theorem checked_only (outcome : Val I.carrier) :
+    Effects.Only [] (checked outcome : Process I Unit) := by
   unfold checked
   split
-  · exact ⟨.ok (), rfl⟩
-  · exact ⟨.error .reject, rfl⟩
-  · exact ⟨.error .fault, rfl⟩
+  · exact .done
+  · exact .exit
+  · exact .exit
 
-/-- **The fold of a decision over plain steps that perform nothing is a value or an end**, on
-every transcript. -/
-theorem decidesAll_orEnd (bench : Bench I) : (steps : List Local) →
+/-- The decision of the challenges of one round of a row performs nothing, on every transcript. -/
+theorem challenges_only (bench : Bench I) (indices : List Nat) : (steps : List Local) →
+    steps.all isChallenge = true →
+    ∀ (transcript : Val I.carrier) (entry : Nat) (held : List (Val I.carrier)),
+      Effects.Only [] (Local.decidesAll bench steps indices transcript entry held)
+  | [], _, _, _, _ => by
+    simp only [Local.decidesAll]
+    exact .done
+  | step :: rest, given, transcript, entry, held => by
+    rw [List.all_cons, Bool.and_eq_true] at given
+    simp only [Local.decidesAll]
+    refine Effects.Only.bind ?_ fun after => challenges_only bench indices rest given.2 _ _ _
+    cases step with
+    | given type =>
+      simp only [Local.decides]
+      exact (entryAt_only transcript entry).map _
+    | _ => cases given.1
+
+/-- **The fold of a decision over plain steps that perform nothing performs nothing**, on every
+transcript. -/
+theorem decidesAll_only (bench : Bench I) : (steps : List Local) →
     steps.all isPlainStep = true → (∀ step ∈ steps, QuietStep bench step) →
     ∀ (transcript : Val I.carrier) (entry : Nat) (held : List (Val I.carrier)),
-      ∃ outcome, Local.decidesAll bench steps [] transcript entry held = orEnd outcome
-  | [], _, _, _, entry, held => ⟨.ok (entry, held), rfl⟩
+      Effects.Only [] (Local.decidesAll bench steps [] transcript entry held)
+  | [], _, _, _, _, _ => by
+    simp only [Local.decidesAll]
+    exact .done
   | step :: rest, plain, quiet, transcript, entry, held => by
-    have split : isPlainStep step = true ∧ rest.all isPlainStep = true := by simpa using plain
-    have later := decidesAll_orEnd bench rest split.2 fun other member =>
-      quiet other (List.mem_cons_of_mem _ member)
-    have here : ∃ outcome, Local.decides bench step [] transcript entry held = orEnd outcome := by
-      cases step with
-      | hear type | given type =>
-        obtain ⟨outcome, same⟩ := entryAt_orEnd (I := I) transcript entry
-        refine ⟨outcome.map fun value => (entry + 1, value :: held), ?_⟩
-        simp only [Local.decides, same]
-        exact orEnd_map _ outcome
-      | shared action =>
-        obtain ⟨outcome, same⟩ := quiet (.shared action) (.head _) held
-        refine ⟨outcome.map fun value => (entry, value :: held), ?_⟩
-        simp only [Local.decides, same]
-        exact orEnd_map _ outcome
-      | check slot naturals arguments =>
-        obtain ⟨outcome, same⟩ := quiet (.check slot naturals arguments) (.head _) held
-        simp only [Local.decides, same]
-        refine orEnd_bind outcome fun value => ?_
-        obtain ⟨passed, means⟩ := checked_orEnd (I := I) value
-        exact ⟨passed.map fun _ => (entry, held), by rw [means]; exact orEnd_map _ passed⟩
-      | _ => exact absurd split.1 (by simp [isPlainStep])
-    obtain ⟨outcome, same⟩ := here
-    simp only [Local.decidesAll, same]
-    exact orEnd_bind outcome fun after => later transcript after.1 after.2
+    rw [List.all_cons, Bool.and_eq_true] at plain
+    simp only [Local.decidesAll]
+    refine Effects.Only.bind ?_ fun after => decidesAll_only bench rest plain.2
+      (fun other member => quiet other (List.mem_cons_of_mem _ member)) _ _ _
+    cases step with
+    | hear type | given type =>
+      simp only [Local.decides]
+      exact (entryAt_only transcript entry).map _
+    | shared action =>
+      obtain ⟨outcome, same⟩ := quiet (.shared action) (.head _) held
+      simp only [Local.decides, same]
+      exact Effects.Only.orEnd.map _
+    | check slot naturals arguments =>
+      obtain ⟨outcome, same⟩ := quiet (.check slot naturals arguments) (.head _) held
+      simp only [Local.decides, same]
+      exact Effects.Only.orEnd.bind fun value => (checked_only value).map _
+    | loop count carried over round =>
+      have row : isRow (.loop count carried over round) = true := plain.1
+      obtain ⟨_, _, _, same, -⟩ := eq_row row
+      cases same
+      simp only [Local.decides, at?]
+      refine (entryAt_only transcript entry).bind fun sequence => Effects.Only.orEnd.bind fun _ =>
+        Effects.Only.orEnd.bind fun _ => Effects.Only.orEnd.bind fun _ =>
+          (Effects.Only.iterate _ _ (fun round state => ?_) _).bind fun _ => .done
+      split
+      · exact (challenges_only bench _ _ (challenges_of_row row) _ _ _).bind fun _ =>
+          Effects.Only.orEnd.map _
+      · exact .exit
+    | _ => cases plain.1
 
 /-- **The decision of a round that commits to nothing is a value or an end**, as a process, at
 every claim and on every transcript: it performs nothing. -/
@@ -153,18 +160,16 @@ theorem decision_orEnd (exported : Exported v) {sizes : List Nat}
   rw [shown] at steps
   rw [linkedDecision_of_view exported.description sizes claim transcript viewed sized,
     decides_view]
-  obtain ⟨outcome, same⟩ := decidesAll_orEnd (benchOf I exported.description sizes)
+  refine Effects.orEnd_of_only ((decidesAll_only (benchOf I exported.description sizes)
     view.body.steps (List.all_eq_true.mpr steps) (fun step member => by
       cases step with
       | shared action => exact shared_quiet exported.supported.1 viewed sizes member
       | check slot naturals arguments =>
         exact check_quiet exported.supported.1 viewed (silent_of_isPlain plain) sizes member
-      | _ => trivial) transcript 0 [claim]
-  rw [same]
-  refine orEnd_bind outcome fun after => ?_
+      | _ => trivial) transcript 0 [claim]).bind fun after => ?_)
   cases view.body.results with
-  | nil => exact ⟨.error .fault, rfl⟩
-  | cons output _ => exact ⟨_, rfl⟩
+  | nil => exact .exit
+  | cons output _ => exact .orEnd
 
 /-- **The decision that projection gives of a plain round performs nothing.** -/
 theorem decision_only {root : ResolvedDescription} (plain : isPlain root = true)
