@@ -2,6 +2,7 @@ module
 
 public import QuodSchemes.OpenedEntry.Datum
 public import QuodLibrary.Transport.Opening.Spec
+public import QuodLibrary.HashTree.Prover.Datum
 public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme

@@ -3,6 +3,7 @@ module
 public import QuodSchemes.OpenedEntry.Protocol
 public import QuodLibrary.Transport.Opening.Wrapper
 public import QuodLibrary.HashTree.Check
+public import QuodLibrary.HashTree.Prover.Datum
 public import Demonstrandum.Bridge.Goal.Generated
 
 /-!
@@ -18,10 +19,11 @@ written out: `Code` proves what the hearer and the decision do, and `Speaker` wh
 program does.
 
 The scheme's deployment has one use, the kind with the code of the tree at its key (`uses`, `used`),
-and the use takes the unit as its setup (`setupsReader`). The scheme's verifier and prover are what
-the reader of commitments reads the deployment into (`QuodSchemes.OpenedEntry.programs`): the
-verifier in hand around the hearer and the decision (`verifierCode`), and the sender in hand around
-the prover's program and the decision (`proverCode`), both at that use.
+of which a prover runs the tree's two programs (`runs`, `ran`), and the use takes the unit as its
+setup (`setupsReader`). The scheme's verifier and prover are what the reader of commitments reads the
+deployment into (`QuodSchemes.OpenedEntry.programs`): the verifier in hand around the hearer and the
+decision (`verifierCode`), and the sender in hand around the prover's program and the decision
+(`proverCode`), both at that use.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -87,6 +89,18 @@ theorem serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true :=
 /-- The units that the reader serves give the use for the scheme's providers. -/
 theorem used : usesOf served vocabulary 0 providers = some uses := rfl
 
+/-- What a prover runs of the use: the two programs of the tree. -/
+def runs (_ : Use) : CommittingCode :=
+  QuodLibrary.HashTree.committing entries.key 0 digest [] entries layout
+
+/-- What a prover runs of the use serves its kind beside the code, in the scheme's vocabulary. -/
+theorem fits : ∀ use ∈ uses, (runs use).serves use.code vocabulary use.kind = true := by
+  decide +kernel
+
+/-- The units that the reader serves give the use with what a prover runs of it. -/
+theorem ran : committingUsesOf served vocabulary 0 providers = some (committingUses runs uses) :=
+  rfl
+
 /-- The code that fills the slot of the setups, with no vocabulary: the use takes the unit. -/
 def setupsCode : Def := (plainSetups 0 .bool uses).get (by decide +kernel)
 
@@ -103,7 +117,8 @@ theorem verifier_header : wrapperVocabulary vocabulary slot 3 uses
 
 /-- The header of the sender's wrapper is the scheme's vocabulary too. -/
 theorem prover_header : wrapperVocabulary vocabulary slot 3 uses
-    (senderMentions uses [] (lineRoot purpose) 0 slot 3 setupsCode) = vocabulary := by
+    (senderMentions (committingUses runs uses) [] (lineRoot purpose) 0 slot 3 setupsCode) =
+      vocabulary := by
   decide +kernel
 
 /-! ## The scheme's programs -/
@@ -128,16 +143,16 @@ theorem verifierCode_inHand :
 /-- The prover: the sender in hand at the sizes of the verifier in hand, around the prover's program
 and the decision. -/
 def proverCode : Resolved :=
-  senderInHand vocabulary uses [] (lineRoot purpose) 0 slot 3 speaker decision setupsReader 0 [0, 1]
-    [.bool, vector, transcript, unit, .tuple [unit]]
+  senderInHand vocabulary (committingUses runs uses) [] (lineRoot purpose) 0 slot 3 speaker decision
+    setupsReader 0 [0, 1] [.bool, vector, transcript, unit, .tuple [unit]]
 
 theorem proverCode_inHand :
-    committedProver vocabulary uses purpose 0 slot 3 Opening.description.signature decision
-        speaker =
+    committedProver vocabulary (committingUses runs uses) purpose 0 slot 3
+        Opening.description.signature decision speaker =
       some proverCode := by
   have own : leftOf speaker = [] := by rw [leftOf, speaker_signature]; decide
   unfold committedProver
-  rw [show plainSetups Opening.description.signature.naturals
+  rw [checkedUses_committingUses, show plainSetups Opening.description.signature.naturals
       Opening.description.signature.claim uses = _ from setupsCode_plain,
     Option.bind_some, own, prover_header]
   simp only [committedProverIn, speaker_signature, own]
