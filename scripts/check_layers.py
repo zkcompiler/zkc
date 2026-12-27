@@ -270,6 +270,7 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
 # and the module hides no body (`check_shown`).
 PROOF_IMPORTS: dict[str, frozenset[str]] = {
     "Demonstrandum.Statement.Catalogue": frozenset({"Demonstrandum.Semantics.Function"}),
+    "QuodLibrary.Digest.Spec.Supplied": frozenset({"QuodLibrary.Digest.Format"}),
     "QuodSchemes.OpenedEntry.Spec": frozenset({"Demonstrandum.Semantics.Function"}),
 }
 
@@ -307,7 +308,9 @@ APPROVED = {
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
         "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",
-        "QuodLibrary.Commitment.Datum", "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec",
+        "QuodLibrary.Commitment.Datum", "QuodLibrary.Digest.Datum", "QuodLibrary.Digest.Spec",
+        "QuodLibrary.Digest.Spec.Supplied", "QuodLibrary.HashTree.Datum",
+        "QuodLibrary.HashTree.Spec",
     }),
 }
 STATEMENTS = {STATEMENT: frozenset(), **APPROVED}

@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.Digest.Law
-public import QuodLibrary.Digest.Unit
+public import QuodLibrary.Digest.Spec.Supplied
 public import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Semantics.Value
 import Quod.Datum.KeyBytes

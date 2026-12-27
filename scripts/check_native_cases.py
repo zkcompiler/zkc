@@ -85,7 +85,7 @@ UNITS = (
     "QuodLibrary.Arithmetic.Spec", "QuodLibrary.Arithmetic.Spec.Presented",
     "QuodLibrary.Arithmetic.Spec.Residues", "QuodLibrary.Arithmetic.Unit", CATALOGUE,
     "QuodLibrary.Catalogue.Datum", "QuodLibrary.Clear.Datum", "QuodLibrary.Clear.Unit",
-    "QuodLibrary.Digest.Datum", "QuodLibrary.Digest.Spec", "QuodLibrary.Digest.Unit",
+    "QuodLibrary.Digest.Datum", "QuodLibrary.Digest.Spec", "QuodLibrary.Digest.Spec.Supplied",
     "QuodLibrary.Flat.Datum", "QuodLibrary.Flat.Spec", "QuodLibrary.Flat.Unit",
     "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec", "QuodLibrary.HashTree.Unit",
     "QuodLibrary.PrimeGroup.Datum", "QuodLibrary.PrimeGroup.Spec", "QuodLibrary.PrimeGroup.Unit",

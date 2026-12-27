@@ -1,6 +1,6 @@
 module
 
-public import QuodLibrary.Digest.Unit
+public import QuodLibrary.Digest.Spec.Supplied
 public import QuodLibrary.HashTree.Datum
 public import Demonstrandum.Statement.Ownership
 public import Demonstrandum.Statement.Ideal.RandomOracle

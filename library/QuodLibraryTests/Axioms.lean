@@ -37,8 +37,8 @@ import QuodLibrary.Digest.Datum
 import QuodLibrary.Digest.Format
 import QuodLibrary.Digest.Law
 import QuodLibrary.Digest.Spec
+import QuodLibrary.Digest.Spec.Supplied
 import QuodLibrary.Digest.Supplied
-import QuodLibrary.Digest.Unit
 import QuodLibrary.Flat.Asked
 import QuodLibrary.Flat.Datum
 import QuodLibrary.Flat.Law
