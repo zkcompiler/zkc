@@ -14,7 +14,7 @@ exponent: the rules of the side extract, its game is bounded by the loss of the 
 an opening, its tariff is one, an occurrence meets its condition exactly where the hash of the
 payload in evidence is the commitment and the payload reads as the answer, the test that the code
 gives decides the condition (`tests`), the theory's prover is the honest prover of the side, and
-the two programs that the code gives run that prover (`runs`). The commit of the code is the hash
+the two programs that the code gives run that prover (`runs_honest`). The commit of the code is the hash
 of the payload with nothing kept, and its present is the payload. The programs that the code gives
 at a label of a layer are the commit and the present of the use, and the setup of the use is the
 empty tuple.
@@ -36,7 +36,7 @@ namespace QuodLibraryTests.Flat.Layer
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
 open QuodLibrary.Digest (digestType digestIs)
-open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary library valid)
+open QuodLibraryTests.Transport.Opening.Folding (J uses runs layer matrix vocabulary library valid)
 open QuodLibraryTests.HashTree.Matrix (two keys sent sentReply)
 
 @[expose] public section
@@ -55,6 +55,9 @@ theorem flatServes : Flat.Serves J flat layer.key 0 1 [] [] where
   coded := rfl
   packs := Flat.packs_of_valid library valid rfl (List.mem_cons_of_mem _ List.mem_cons_self)
   readsBack := SuppliedType.formats_readsBack _ 0
+
+/-- What a prover runs of the use is the flat hash's. -/
+theorem flatRan : runs flat = Flat.committing layer.key 0 1 [] [] flat.kind := rfl
 
 theorem flatHolds :
     vocabulary.holds (Flat.code layer.key 0 1 [] [] flat.kind).vocabulary = true := by
@@ -127,8 +130,8 @@ example (exponent : Nat) :
     (groundsOf uses).evidence (layerAt exponent).val = (layerAt exponent).val.payload vocabulary :=
   flatServes.evidence_type (layerAt exponent)
 
-example (exponent : Nat) : (groundsOf uses).kept (layerAt exponent).val = .tuple [] :=
-  flatServes.kept_type (layerAt exponent)
+example (exponent : Nat) : keptOf uses runs (layerAt exponent).val = .tuple [] :=
+  flatServes.kept_type flatRan (layerAt exponent)
 
 -- There is a payload at a served label, and the theory's hash over the served labels is sound.
 example (exponent : Nat) : Nonempty (PayloadOf J (layerAt exponent).val) :=
@@ -275,20 +278,21 @@ example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses fla
 example (counted : Key) (answers : QueryImpl Hashes Id) (label : Served uses flat)
     (payload : SentOf J (groundsOf uses) label.val) (place : QueryPosition J label.val) :
     (flatServes.side uses counted).valid answers
-      (honestAt (flatServes.honest uses counted).prover answers label payload place) :=
-  (flatServes.honest uses counted).honest answers label payload place
+      (honestAt (flatServes.honest uses flatRan counted).prover answers label payload place) :=
+  (flatServes.honest uses flatRan counted).honest answers label payload place
 
-theorem runs (counted : Key) (answers : QueryImpl Hashes Id) :
-    (flatServes.honest uses counted).Runs (programsOf J two) (fixed answers) answers :=
-  flatServes.runs counted two keys flatAmong flatHolds answers (same answers)
+theorem runs_honest (counted : Key) (answers : QueryImpl Hashes Id) :
+    (flatServes.honest uses flatRan counted).Runs (programsOf J two runs) (fixed answers) answers :=
+  flatServes.runs_honest flatRan counted two keys flatAmong flatHolds answers (same answers)
 
 -- Control: programs that exit run no prover's side: at a served label COMMIT gives nothing.
 example (counted : Key) (answers : QueryImpl Hashes Id)
     (payload : SentOf J (groundsOf uses) (layerAt 1).val) :
-    ¬ (flatServes.honest uses counted).Runs
-      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ : Programs J (groundsOf uses))
-      (fixed answers) answers := fun runs =>
-  nomatch runs.commit (layerAt 1) payload
+    ¬ (flatServes.honest uses flatRan counted).Runs
+      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ :
+        Programs J (groundsOf uses) (keptOf uses runs))
+      (fixed answers) answers := fun held =>
+  nomatch held.commit (layerAt 1) payload
 
 /-! ## The code -/
 
@@ -297,7 +301,7 @@ example (counted : Key) (answers : QueryImpl Hashes Id)
 example (answers : QueryImpl Hashes Id) (exponent : Nat)
     (payload : PayloadOf J ⟨layer.key, [exponent], []⟩) :
     simulateQ (fixedAll J (fixed answers))
-        (meaning J flat.code.commit [exponent] [.tuple [], encode J.carrier _ payload]) =
+        (meaning J (runs flat).commit [exponent] [.tuple [], encode J.carrier _ payload]) =
       some (.tuple [flatServes.packs.written
         (cast (digestIs J 1).symm (answers (writeValue J.formats 0 _ payload))), .tuple []]) :=
   Flat.flatCommit_law J layer.key 0 1 [] [] layer (by decide +kernel) (fixed answers)
@@ -306,7 +310,7 @@ example (answers : QueryImpl Hashes Id) (exponent : Nat)
 
 -- The present of the code is the payload.
 example (exponent : Nat) (setup payload kept index : Val J.carrier) :
-    meaning J flat.code.present [exponent] [setup, payload, kept, index] = pure payload :=
+    meaning J (runs flat).present [exponent] [setup, payload, kept, index] = pure payload :=
   Flat.flatPresent J layer.key 0 1 [] [] layer flatHolds [exponent] rfl setup payload kept index
 
 -- The setup of the use is the empty tuple, as its code has no setup.
@@ -321,26 +325,27 @@ example {setup : Val J.carrier} (inside : (flat, setup) ∈ withSetups J two) : 
 example (answers : QueryImpl Hashes Id) (exponent : Nat)
     (payload : SentOf J (groundsOf uses) (layerAt exponent).val)
     (made : ComOf J (groundsOf uses) (layerAt exponent).val ×
-      KeptOf J (groundsOf uses) (layerAt exponent).val)
-    (share : simulateQ (fixedAll J (fixed answers)) (meaning J flat.code.commit [exponent]
+      KeptOf J (keptOf uses runs) (layerAt exponent).val)
+    (share : simulateQ (fixedAll J (fixed answers)) (meaning J (runs flat).commit [exponent]
         [Val.tuple [], encode J.carrier ((layerAt exponent).val.payload _) payload.val]) =
       some (Val.tuple [encode J.carrier _ made.1, encode J.carrier _ made.2])) :
     simulateQ (fixedAll J (fixed answers))
-      ((programsOf J two).commit (layerAt exponent).val payload) = some made :=
-  programsOf_commit_fixed two keys flatAmong payload rfl made share
+      ((programsOf J two runs).commit (layerAt exponent).val payload) = some made :=
+  programsOf_commit_fixed two runs keys flatAmong payload rfl made share
 
 example (answers : QueryImpl Hashes Id) (exponent : Nat)
     (payload : SentOf J (groundsOf uses) (layerAt exponent).val)
-    (kept : KeptOf J (groundsOf uses) (layerAt exponent).val)
+    (kept : KeptOf J (keptOf uses runs) (layerAt exponent).val)
     (index : QueryPosition J (layerAt exponent).val)
     (evidence : EvidenceOf J (groundsOf uses) (layerAt exponent).val)
-    (share : simulateQ (fixedAll J (fixed answers)) (meaning J flat.code.present [exponent]
+    (share : simulateQ (fixedAll J (fixed answers)) (meaning J (runs flat).present [exponent]
         [Val.tuple [], encode J.carrier ((layerAt exponent).val.payload _) payload.val,
           encode J.carrier _ kept, encode J.carrier _ index.val]) =
       some (encode J.carrier _ evidence)) :
     simulateQ (fixedAll J (fixed answers))
-      ((programsOf J two).present (layerAt exponent).val payload kept index) = some evidence :=
-  programsOf_present_fixed two keys flatAmong payload kept index rfl evidence share
+      ((programsOf J two runs).present (layerAt exponent).val payload kept index) =
+        some evidence :=
+  programsOf_present_fixed two runs keys flatAmong payload kept index rfl evidence share
 
 /-! ## Controls -/
 

@@ -201,7 +201,8 @@ def clearVerifier : Resolved :=
 
 /-- The sender in hand at the payload in the clear. -/
 def clearSender : Resolved :=
-  senderInHand joint clear [] Run.root 0 1 1 speaker decision reader 0 []
+  senderInHand joint (committingUses (fun _ => Clear.committing [atom] [] pair) clear) []
+    Run.root 0 1 1 speaker decision reader 0 []
     [Core.unit, pair.payload, ItemFormat.transcript, Core.unit, .tuple []]
 
 example : clearVerifier.checked joint = true ∧ clearSender.checked joint = true := by

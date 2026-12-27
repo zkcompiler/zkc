@@ -123,51 +123,52 @@ example (answers : QueryImpl Family Id) :
     (TestsAt.none (groundsOf_only J [use]) unserved _))
 
 /-- The honest prover of every label of code: the tree's before no commitment. -/
-noncomputable def honest : whole.Honest :=
-  Side.Honest.cons Mine treeHash [] (serves.honest [use] treeHash.counted)
+noncomputable def honest : whole.Honest (keptOf [use] runs) :=
+  Side.Honest.cons Mine treeHash [] (serves.honest [use] ran treeHash.counted)
     (Side.Honest.none (groundsOf_only J [use]) unserved)
 
 example : Opening.Opens (sentRules J (groundsOf_only J [use]) whole.rules) honest.prover :=
   honest.opens (groundsOf_only J [use])
 
-theorem runs (answers : QueryImpl Family Id) :
-    honest.Runs (programsOf J setups) (fixed (first answers)) answers :=
+theorem runs_honest (answers : QueryImpl Family Id) :
+    honest.Runs (programsOf J setups runs) (fixed (first answers)) answers :=
   Side.Honest.Runs.cons Mine treeHash [] answers
-    (serves.runs holds treeHash.counted setups apart inside (first answers) (same (first answers)))
+    (serves.runs_honest holds ran treeHash.counted setups apart inside (first answers)
+      (same (first answers)))
     (Side.Honest.none_runs (groundsOf_only J [use]) unserved _ _ _)
 
 example (answers : QueryImpl Family Id) :
-    Commits J (groundsOf [use]) (programsOf J setups) honest.prover honest.keptAs
+    Commits J (groundsOf [use]) (programsOf J setups runs) honest.prover honest.keptAs
       (fixed (first answers)) answers :=
-  (runs answers).commits (quiet (first answers))
+  (runs_honest answers).commits (quiet (first answers))
 
 -- Control: the law of the programs of a deployment asks functions with nothing at the
 -- interaction, and does not hold at functions that answer the send.
 example (answers : QueryImpl Family Id) :
-    ¬ Commits J (groundsOf [use]) (programsOf J setups) honest.prover honest.keptAs
+    ¬ Commits J (groundsOf [use]) (programsOf J setups runs) honest.prover honest.keptAs
       (loud (first answers) sent sentReply) answers :=
   fun commits => loud_speaks (first answers) commits.quiet
 
 -- The programs run the prover's side at those functions all the same: running by label says
 -- nothing of the interaction, which is why the law above asks for it.
 example (answers : QueryImpl Family Id) :
-    honest.Runs (programsOf J setups) (loud (first answers) sent sentReply) answers :=
+    honest.Runs (programsOf J setups runs) (loud (first answers) sent sentReply) answers :=
   Side.Honest.Runs.cons Mine treeHash [] answers
-    (serves.runs holds treeHash.counted setups apart inside (first answers)
+    (serves.runs_honest holds ran treeHash.counted setups apart inside (first answers)
       (loud_same (first answers) sent sentReply sent_spoken))
     (Side.Honest.none_runs (groundsOf_only J [use]) unserved _ _ _)
 
 /-- Programs that speak: COMMIT sends a Boolean, and then is the commit that the code gives. -/
-noncomputable def speaking : Programs J (groundsOf [use]) :=
-  ⟨fun label payload => perform sent >>= fun _ => (programsOf J setups).commit label payload,
-    (programsOf J setups).present⟩
+noncomputable def speaking : Programs J (groundsOf [use]) (keptOf [use] runs) :=
+  ⟨fun label payload => perform sent >>= fun _ => (programsOf J setups runs).commit label payload,
+    (programsOf J setups runs).present⟩
 
 -- Programs that first speak run the prover's side too, at functions that answer them.
 example (answers : QueryImpl Family Id) :
     honest.Runs speaking (loud (first answers) sent sentReply) answers := by
-  have quietly : honest.Runs (programsOf J setups) (loud (first answers) sent sentReply) answers :=
+  have quietly : honest.Runs (programsOf J setups runs) (loud (first answers) sent sentReply) answers :=
     Side.Honest.Runs.cons Mine treeHash [] answers
-      (serves.runs holds treeHash.counted setups apart inside (first answers)
+      (serves.runs_honest holds ran treeHash.counted setups apart inside (first answers)
         (loud_same (first answers) sent sentReply sent_spoken))
       (Side.Honest.none_runs (groundsOf_only J [use]) unserved _ _ _)
   refine ⟨fun label payload => ?_, quietly.present⟩
@@ -182,9 +183,10 @@ example (answers : QueryImpl Family Id) :
 -- Control: programs that exit run no prover's side: at a served label COMMIT gives nothing.
 example (answers : QueryImpl Family Id) (payload : SentOf J (groundsOf [use]) (at_ 1 1).val) :
     ¬ honest.Runs
-      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ : Programs J (groundsOf [use]))
-      (fixed (first answers)) answers := fun runs =>
-  nomatch runs.commit (at_ 1 1).val payload
+      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ :
+        Programs J (groundsOf [use]) (keptOf [use] runs))
+      (fixed (first answers)) answers := fun held =>
+  nomatch held.commit (at_ 1 1).val payload
 
 /-! The tree's side beside that of no commitment, over the sum of the tree's primitive and that
 of no hash. -/
@@ -196,7 +198,8 @@ noncomputable abbrev nothing : Side J (groundsOf [use])
   Side.none (groundsOf_only J [use]) unserved
 
 /-- The honest prover of the labels that the use does not serve. -/
-noncomputable abbrev idle : nothing.Honest := Side.Honest.none (groundsOf_only J [use]) unserved
+noncomputable abbrev idle : nothing.Honest (keptOf [use] runs) :=
+  Side.Honest.none (groundsOf_only J [use]) unserved
 
 /-- The tree's side beside the side of no commitment. -/
 noncomputable abbrev joined :=
@@ -242,10 +245,10 @@ example (answers : QueryImpl (Hashes + None) Id) :
 
 example (answers : QueryImpl (Hashes + None) Id) :
     (Side.Honest.beside (lab := fun label : OracleLabel => label) Mine
-      (serves.honest [use] treeHash.counted) idle).Runs (programsOf J setups)
+      (serves.honest [use] ran treeHash.counted) idle).Runs (programsOf J setups runs)
       (fixed ⟨fun asked => answers (.inl asked)⟩) answers :=
   Side.Honest.Runs.beside (lab := fun label : OracleLabel => label) Mine answers
-    (serves.runs holds treeHash.counted setups apart inside _ (same _))
+    (serves.runs_honest holds ran treeHash.counted setups apart inside _ (same _))
     (Side.Honest.none_runs (groundsOf_only J [use]) unserved _ _ _)
 
 -- The honest occurrence of the two provers together, at a label that the use serves, is the

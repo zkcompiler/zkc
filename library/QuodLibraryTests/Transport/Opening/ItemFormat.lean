@@ -96,9 +96,13 @@ theorem alone (leaves : Bool) (value : El (J leaves).carrier (item.eval [] [] []
 
 /-! ## An occurrence at the tree -/
 
-/-- The use of the kind by the tree, at the layout of its length. -/
-def uses : List Use := (HashTree.shape? pair).toList.map fun layout =>
-  ⟨pair, HashTree.code pair.key 0 1 [atom] pair layout⟩
+/-- The use of the kind by the tree, at the layout of its length, with what a prover runs of it. -/
+def committed : List CommittingUse := (HashTree.shape? pair).toList.map fun layout =>
+  ⟨⟨pair, HashTree.code pair.key 0 1 [atom] pair layout⟩,
+    HashTree.committing pair.key 0 1 [atom] pair layout⟩
+
+/-- The use as a verifier has it. -/
+def uses : List Use := checkedUses committed
 
 /-- **At the format that reads where nothing follows, not every occurrence is read back**: the
 digest of the sibling follows the item. -/
@@ -185,7 +189,7 @@ def verifier : Resolved :=
 
 /-- The sender in hand at the stage. -/
 def sender : Resolved :=
-  senderInHand joint uses [] Run.root 0 1 1 speaker decision reader 0 []
+  senderInHand joint committed [] Run.root 0 1 1 speaker decision reader 0 []
     [Core.unit, pair.payload, transcript, Core.unit, .tuple []]
 
 example : verifier.checked joint = true ∧ sender.checked joint = true := by decide +kernel
