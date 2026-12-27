@@ -27,7 +27,7 @@ namespace QuodLibraryTests.Commitment.Together
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.HashTree
-open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix)
+open QuodLibraryTests.Transport.Opening.Folding (J uses runs layer matrix)
 open QuodLibraryTests.HashTree.Matrix
 open scoped Classical
 

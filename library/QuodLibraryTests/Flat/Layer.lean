@@ -131,7 +131,7 @@ example (exponent : Nat) :
   flatServes.evidence_type (layerAt exponent)
 
 example (exponent : Nat) : keptOf uses runs (layerAt exponent).val = .tuple [] :=
-  flatServes.kept_type flatRan (layerAt exponent)
+  Flat.Serves.kept_type flatRan (layerAt exponent)
 
 -- There is a payload at a served label, and the theory's hash over the served labels is sound.
 example (exponent : Nat) : Nonempty (PayloadOf J (layerAt exponent).val) :=
