@@ -4,7 +4,6 @@ import Demonstrandum.Publication.Installed
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.KernelRfl
 import QuodLibrary.Provers
-import QuodLibrary.Transport.Chosen
 import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Instance
 meta import QuodSchemes.OpenedEntry.Instance
@@ -112,6 +111,17 @@ theorem unnamed_means :
     (catalogue.assembly unnamed 3).isSome = true ∧ closable unnamed = false := by decide +kernel
 
 /-! ## The instance -/
+
+-- The goals of the scheme are stated at what the catalogue makes of the choices of the text, at
+-- blocks of three coins. With a tree of other digests, and at another purpose, it makes another
+-- verifier of the scheme.
+example : catalogue.deployment provers choices 3 library.interpretation.ranks.sizes = overLine :=
+  overLine_chosen
+example : [choices, beside [{ treeUse with arguments := [16] }],
+    { choices with carrier := .line [4] lineUse }].map (fun choices =>
+      (scheme.verifier vocabulary (catalogue.deployment provers choices 3
+        library.interpretation.ranks.sizes)).map (· == verifierCode)) =
+    [some true, some false, some false] := by decide +kernel
 
 /-- **The instance is what the catalogue makes of the scheme**, with its prover. -/
 theorem made : scheme.deployed catalogue provers choices = some (deployed, proverCode) := by

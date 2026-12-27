@@ -58,8 +58,8 @@ round](../schemes/QuodSchemes/RepeatedRound/Spec.lean) `chosen`, [of the equal r
 line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`, [of the opened
 entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and those of a digest
 of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose that `Spec` writes
-of the opened entry is that of its text. That the library makes this deployment of the choices is proved where the
-instance of the scheme is made (`overLine_chosen`). The number of coins of a block is in `Spec` alone: one for the
+of the opened entry is that of its text. That the library makes this deployment of the choices is proved in the module
+`Instance` of each of the three (`overLine_chosen`). The number of coins of a block is in `Spec` alone: one for the
 repeated round and for the equal ratio over the line, and three for the opened entry.
 
 What a text cannot say is [listed last](#what-has-no-form-in-a-text).
@@ -550,7 +550,7 @@ ratio over the line takes them from there in its module
 [`Generated`](../schemes/QuodSchemes/EqualRatioLine/Generated.lean), and the proofs of the scheme say what they do.
 
 **The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of
-[`row`](../quod/QuodTests/Cli/Row/Text.lean), of the
+[`row`](../quod/QuodTests/Cli/Row/Text.lean), of [`shapes`](../quod/QuodTests/Cli/Shapes/Text.lean), of the
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean), of the
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the
