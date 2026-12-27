@@ -628,7 +628,7 @@ The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean).
 a premise, and a line with other code than the data has at its name. `just check` asks for a theorem of each text in
 this one form. Before the colon stand its name and, if it has some, variables that are naturals. The statement is `Says`
 of the vocabulary in the data, of records, of the characters of the file and of lines, with nothing after them. And the
-proof is this tactic.
+proof is this tactic alone.
 
 **The numbers in a line are the choice of who writes the theorem.** The kernel computes the size of a type from numbers
 alone. So where a size in a type of the code speaks of a static natural, a line has a number for it, and says nothing of
@@ -648,8 +648,9 @@ stands in no size, and is any natural. But nothing asks of another text that its
   are the words `pub`, `mut` and `carry`: no value and no question depends on them.
 - It says nothing of what the players of a protocol do. A check that a protocol writes in its place has no line, and
   where a protocol calls a definition its arguments are not compared. Nor does it speak of a scheme.
-- A definition that is `= given` has no line. A text in which another definition calls it has no theorem of this form:
-  what the text says of the caller fails, and code that passes its check does not.
+- A definition that is `= given` has no line. A text in which another definition calls it has no theorem of this form,
+  since the data has no whole code of the caller. Nor does the statement hold with other code where a run comes to the
+  call: what the text says fails there, and code that passes its check does not.
 - It is of one text. What the frontend makes of another text rests on the frontend until that text has its own.
 
 ## A value beside a text

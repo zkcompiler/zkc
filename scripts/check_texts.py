@@ -18,9 +18,9 @@ another test, a theorem of this form, where the text begins with `module NAME`:
 
 It has these parts and no other. Its variables, if it has some, are naturals. The records and the
 lines are a name or stand in brackets, and nothing follows the lines, so nothing weakens the
-statement. No error is expected of it. The rest is of the build: the statement asks for a line of
-each definition and each relation, and the tactic refuses other code than the data has. Which
-numbers a line has for static naturals is judged by neither.
+statement. The proof is the tactic alone. No error is expected of it. The rest is of the build: the
+statement asks for a line of each definition and each relation, and the tactic refuses other code
+than the data has. Which numbers a line has for static naturals is judged by neither.
 
 Refused are a text with no module beside it, a text that no test compares, a text with no theorem of
 this form, a module with the digest of another text or that names another file, and a module with
@@ -29,8 +29,8 @@ such a digest and no text beside it.
 Each run also checks that damage is refused, at each text: a byte added to the text, another digit
 of the digest, a module with no digest, a module that names another file, no module, no test of the
 module, no text, and in the place of the theorem another statement, one of other data or of another
-file, one with a premise, one with something after the lines, one with another proof and one of
-which an error is expected.
+file, one with a premise, one with something after the lines, one with another proof, alone or
+beside the tactic, and one of which an error is expected.
 """
 
 from __future__ import annotations
@@ -129,12 +129,12 @@ class OtherForm(Exception):
 class Place:
     """A place among the words of a source, for reading on from it."""
 
-    words: list[str]
+    tokens: list[Token]
     at: int
 
     def sees(self, *piece: str) -> bool:
         """Whether these words stand here."""
-        return tuple(self.words[self.at:self.at + len(piece)]) == piece
+        return tuple(token.text for token in self.tokens[self.at:self.at + len(piece)]) == piece
 
     def skip(self, *piece: str) -> None:
         """Reads these words, which are to stand here."""
@@ -145,10 +145,10 @@ class Place:
     def name(self) -> str:
         """Reads a name, with the names after its full stops."""
         begin = self.at
-        while self.at < len(self.words) and re.match(r"\w", self.words[self.at]):
+        while self.at < len(self.tokens) and re.match(r"\w", self.tokens[self.at].text):
             self.at += 1
             if not self.sees("."):
-                return "".join(self.words[begin:self.at])
+                return "".join(token.text for token in self.tokens[begin:self.at])
             self.skip(".")
         raise OtherForm
 
@@ -158,17 +158,23 @@ class Place:
             self.name()
             return
         open_ = 0
-        for word in self.words[self.at:]:
-            open_ += (word in CLOSING) - (word in CLOSING.values())
+        for token in self.tokens[self.at:]:
+            open_ += (token.text in CLOSING) - (token.text in CLOSING.values())
             self.at += 1
             if open_ == 0:
                 return
         raise OtherForm
 
+    def end(self) -> None:
+        """Nothing follows, or a command does: a word at the beginning of a line."""
+        for token in self.tokens[self.at:self.at + 1]:
+            if token.col != 0 or not re.match(r"[\w@#]", token.text):
+                raise OtherForm
 
-def said_by(words: list[str], start: int) -> tuple[str, int]:
-    """The vocabulary in the theorem that begins here, and where its file is named."""
-    place = Place(words, start)
+
+def said_by(tokens: list[Token], start: int) -> tuple[str, Token]:
+    """The vocabulary in the theorem that begins here, and the name of its file."""
+    place = Place(tokens, start)
     place.skip("theorem")
     place.name()
     while place.sees("("):
@@ -179,12 +185,11 @@ def said_by(words: list[str], start: int) -> tuple[str, int]:
     place.skip(":", STATEMENT)
     vocabulary = place.name()
     place.term()
-    place.skip("(", CHARACTERS, "%")
-    file = place.at
-    place.at += 1
-    place.skip(")")
+    place.skip("(", CHARACTERS, "%", '""', ")")
+    file = tokens[place.at - 2]
     place.term()
     place.skip(":", "=", "by", PROOF)
+    place.end()
     return vocabulary, file
 
 
@@ -199,8 +204,8 @@ def said_in(path: Path, source: str) -> frozenset[tuple[Path, str]]:
     for before, start in zip([0, *starts], starts):
         if GUARD not in words[before:start]:
             with suppress(OtherForm):
-                vocabulary, file = said_by(words, start)
-                found.update((text, vocabulary) for text in named(path, lines, tokens[file]))
+                vocabulary, file = said_by(tokens, start)
+                found.update((text, vocabulary) for text in named(path, lines, file))
     return frozenset(found)
 
 
@@ -262,6 +267,7 @@ def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
             ("a statement or another", rf":=\s+by\s+{PROOF}", f"∨ True := by {PROOF}"),
             ("what follows from a statement", rf":=\s+by\s+{PROOF}", f"→ True := by {PROOF}"),
             ("another proof", rf"\b{PROOF}\b", "exact proof"),
+            ("another proof beside this one", rf"\b{PROOF}\b", f"{PROOF} <|> exact proof"),
             ("a statement of which an error is expected", r"\btheorem\b", f"{GUARD} in theorem")):
         yield kind, replace(tree, speaking=tree.speaking | {
             name: re.sub(old, new, source) for name, source in tree.speaking.items()})

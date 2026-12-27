@@ -204,8 +204,9 @@ example : SaysUnchecked Printed.forms.vocabulary called broken := by
   exact ⟨by kernel_decides, by kernel_rfl, fun _ => ⟨by kernel_rfl, by kernel_cases,
     by kernel_rfl, fun _ => by kernel_cases⟩⟩
 
-/-- **A text that calls what it does not define has no theorem**, whatever the lines are. The reader
-accepts it. What it says of the caller fails, and code that passes its check does not. -/
+/-- **Where a run comes to a definition whose body is elsewhere the statement does not hold**,
+whatever the lines are. Each run of `second` does. The reader accepts this text. What it says of the
+caller fails, and code that passes its check does not. -/
 theorem not_says_called (vocabulary : Vocabulary) (lines : List Line) :
     ¬ Says vocabulary records called lines := by
   intro held
@@ -327,12 +328,19 @@ example : valueOf (fun _ => ()) (elaborateWith units loose records) = none ∧
   ⟨by kernel_rfl, by lines_hold⟩
 
 /-- **A line says nothing of other numbers than its own.** Where the first of these is zero no round
-of a loop runs. The text has no loop, and the code has two. -/
+of the loop runs. So nothing is compared of its body, which here calls a definition whose body is
+elsewhere. -/
 example : Says Printed.forms.vocabulary records (characters% "module forms
 
 use arithmetic 1
 
-def table<n: nat, m: nat>(rows: [[field; m]; n], x: field) -> (field, field): (x, x)
+def elsewhere(x: field) -> field = given
+
+def table<n: nat, m: nat>(rows: [[field; m]; n], x: field) -> (field, field):
+    mut a = x
+    for i in 0..n:
+        a := elsewhere(a)
+    return (a, x)
 ") [⟨key% "table", Printed.table.linked, [0, 3]⟩] := by lines_hold
 
 /-- **It says nothing of a protocol.** Here the check that the protocol writes is another one, and
