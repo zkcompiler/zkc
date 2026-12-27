@@ -171,6 +171,7 @@ refused later:
 | units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
 | a commitment to a kind that its unit does not serve, such as a tree to vectors of `3 * m` entries | the deployment makes no verifier, so a scheme has no instance there and nothing is published of one |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to make this one |
+| commitments to other kinds than the stages of the scheme ask: to one that no stage asks, none to one that a stage asks, or to another kind under its key | the admission of a scheme |
 
 Of its units together closing asks what a valid assembly asks of the units of its library
 (`Demonstrandum.Ownership.valid_vocabulary`): what they declare beside the kinds of the commitments
@@ -764,15 +765,15 @@ and no theorem is about it.
 | that the hash of a use is known and answers every operation of its unit (`Demonstrandum.HashRule.answerAll`) | the same | nothing |
 | that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not, one that is for another part, the commitment in the clear with an argument, and one whose pin names another meaning |
 | that a pin names what the unit declares at its key, its arguments and the number of the coins | that the release has what the pin names, since the programs are run with that | pins for another number of coins, and a unit that declares what another one does |
-| that what the units declare is a vocabulary together with the kinds of the commitments (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares, that has other types than this function takes and gives, that has a type which nothing declares or one that is not well formed over its own numbers and types, whose answer has no value, or that holds a handle |
+| that what the units declare is a vocabulary together with the kinds of the commitments (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares, that gives this function other static arguments than it takes, or one more, that has other types than it takes and gives there, that has a type which nothing declares or one that is not well formed over its own numbers and types, whose answer has no value, or that holds a handle |
 | that the deployment carries the verifier (`Demonstrandum.Catalogue.carries`): that it is what the line makes of some programs, with the purpose, the format and the checks of the commitments that the record names | nothing; `show` says beside the purpose that it is not compared with what the verifier hashes | each other verifier, one that accepts everything among them |
-| that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use | a program with a value of a wrong type |
+| that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use, and a commitment holds each kind that they say in the same words | a program with a value of a wrong type |
 | that a program may ask nothing but what the model answers, and nothing of an interaction (`Quod.Datum.Resolved.alone`) | the same of code that the check takes, when an instance or a prover is opened | nothing |
 | that the verifier takes a tag, a claim and a proof and gives the empty tuple, and that a prover takes a tag, a claim and a witness and gives a proof | the same | nothing |
 | that each run of the verifier ends with an acceptance or a rejection (`Demonstrandum.Model.total`) | nothing; a run that ends otherwise gives no verdict | a verifier that stops at some proof |
 | what a claim says, and how often a false one is accepted at the most | nothing | each instance that no theorem of soundness names |
 
-Fifteen of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
+Seventeen of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
 Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks that no other is.
 `erat` also refuses what a theorem may be about:
 

@@ -238,13 +238,15 @@ def unserved : List (String × DeploymentChoices) :=
     ("name-of-core", committing [treeUse] [⟨key% "coins_again", ofCore.name, [], [sha]⟩])]
 
 /-- Choices of the opened entry that are not closed for what they say of a kind: a reader that
-nothing declares, a reader at other static arguments, another payload, index or answer than the
-reader has, a type that nothing declares, one at a number that the kind has not, an answer that has
-no value, and messages that hold handles. The native side takes a kind as it is said, and sees none
-of these. -/
+nothing declares, a reader at another static argument, at a natural and at a type more than it
+takes, another payload, index or answer than the reader has, a type that nothing declares, one at a
+number that the kind has not, an answer that has no value, and messages that hold handles. The
+native side takes a kind as it is said, and sees none of these. -/
 def misread : List (String × DeploymentChoices) :=
   [("kind-reader", fun kind : KindDecl => { kind with read := key% "sequence.other" }),
     ("kind-arguments", fun kind => { kind with readArgs := ⟨[.literal 5], [.nat]⟩ }),
+    ("kind-natural-more", fun kind => { kind with readArgs := ⟨[.literal 4, .literal 9], [.nat]⟩ }),
+    ("kind-type-more", fun kind => { kind with readArgs := ⟨[.literal 4], [.nat, .nat]⟩ }),
     ("kind-payload", fun kind => { kind with payload := .sequence .nat (.literal 5) }),
     ("kind-index", fun kind => { kind with index := .nat }),
     ("kind-answer", fun kind => { kind with answer := .bool }),
