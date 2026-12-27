@@ -421,4 +421,45 @@ example : CheckedScheme.stageAdmitted vocabulary callingStage = true := by decid
 example : wrapped.setupShaped vocabulary = true := by decide +kernel
 example : wrapped.admitted vocabulary .transcriptAndChannel = true := by decide +kernel
 
+/-! ## A description that a stage lists and no program calls
+
+A stage has the kinds of oracle message of the vocabulary, and so has every description that it
+lists. The check of a program compares the kinds of the descriptions that it is emitted from. Those
+of a description that is listed and not called are compared by the check of the stage alone. -/
+
+/-- Vectors of naturals that are read one by one, of any length under one key. -/
+def vectors (length : Nat) : KindDecl :=
+  ⟨key% "vector", ⟨0, []⟩, .sequence .nat (.literal length), .bounded (.literal length), .nat,
+    Core.sequenceItem.key, ⟨[.literal length], [.nat]⟩⟩
+
+/-- The vocabulary with the vectors of two naturals. -/
+def withVectors : Vocabulary := { vocabulary with kinds := [vectors 2] }
+
+/-- The setup of the scheme above, which lists the setup of a family and does not call it. That one
+has the vectors of a length. -/
+def listing (length : Nat) : ResolvedDescription :=
+  let family := { generic with vocabulary := { vocabulary with kinds := [vectors length] } }
+  .mk { setupDescription with
+      protocols := [⟨0, unitRoles, Core.unit, Core.unit, Core.unit, ⟨[], []⟩⟩] }
+    0 [] [] [] [] [(.mk family 0 [Core.unit] [] [] [] [], [])]
+
+/-- The scheme with that setup. -/
+def listed (length : Nat) : CheckedScheme :=
+  { afterSetup with stages := [listing length, silentStage vocabulary 0 pairClaim] }
+
+/-- What admission asks of a scheme beside its stages. -/
+def besideStages (scheme : CheckedScheme) : Bool :=
+  scheme.kindsProvided && scheme.coinsPermitted (setupBy readsOutput) && scheme.claimShaped &&
+    scheme.setupShaped withVectors && scheme.relationShaped withVectors &&
+    (scheme.prover withVectors (setupBy readsOutput)).all
+      (CheckedScheme.programAdmitted withVectors) &&
+    (scheme.verifier withVectors (setupBy readsOutput)).any
+      (CheckedScheme.programAdmitted withVectors)
+
+-- With the vectors of the vocabulary the setup is a stage, and the scheme is admitted. With longer
+-- ones under the same key it is none, and the scheme is refused for that alone.
+example : [2, 3].map (fun length => (CheckedScheme.stageAdmitted withVectors (listing length),
+      besideStages (listed length), (listed length).admitted withVectors (setupBy readsOutput))) =
+    [(true, true, true), (false, true, false)] := by decide +kernel
+
 end DemonstrandumTests.Statement.Setup
