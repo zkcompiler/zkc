@@ -1057,6 +1057,11 @@ each two neighbouring parts of one type. With parts of names, of sources or of m
 those alone. A copy holds the workspace and not the [releases](#releases) beside it, so their tests
 are run on no copy, and nothing checks that they find a mistake of the command.
 
+The first run in a tree looks for each mistake with the whole lists of tests for its source, one
+after the other until a test fails. It keeps which test that was in the target directory of Cargo.
+The next run tries that test first, alone, and the lists where it does not fail. So each run reports
+a mistake that no test finds, and those after the first take less time.
+
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest of
 the definitions of each module that they rest on, without its theorems and comments, and one of each
 file of the package: the version of Lean, from which it derives the words, its options, and the
