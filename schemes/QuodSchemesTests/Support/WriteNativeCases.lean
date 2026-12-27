@@ -8,6 +8,7 @@ public meta import QuodSchemesTests.Support.RunHandles
 public meta import QuodSchemesTests.Support.RunHashes
 public meta import QuodSchemesTests.Support.RunSchemes
 public meta import QuodSchemesTests.Support.RunScopes
+public meta import QuodSchemesTests.Support.Sources
 
 /-!
 # The command that writes the cases of the native side
@@ -26,6 +27,9 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
 `QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on, a release with
 its instances and deployments, and `QuodSchemesTests.Support.InterfaceCases` programs that may ask
 one thing or another.
+
+It also writes which modules it rests on itself (`QuodSchemesTests.Support.Sources`), which are
+those that the index of the cases is of.
 -/
 
 namespace QuodSchemesTests.Support.WriteNativeCases
@@ -37,9 +41,11 @@ public meta def formLines : Except String (List String) := do
   return RunCases.deploymentLines "forms" RunFunctions.deployment ++ lines.flatten ++
     (← RunHandles.lines)
 
-/-- Write the files of cases to the folder that is given, the runs of each file in a task. -/
+/-- Write the files of cases to the folder that is given, the runs of each file in a task, and the
+modules that this command rests on to the file that is given, a line for each. -/
 public meta def main (arguments : List String) : IO UInt32 := do
-  let [folder] := arguments | throw (IO.userError "one argument is needed: the folder of the cases")
+  let [folder, modules] := arguments
+    | throw (IO.userError "two arguments are needed: the folder of the cases, the file of modules")
   let runs := [("runs.txt", Task.spawn fun _ => formLines),
     ("hashes.txt", Task.spawn fun _ => RunHashes.lines),
     ("outputs.txt", Task.spawn fun _ => .ok RunHashes.outputs),
@@ -50,6 +56,7 @@ public meta def main (arguments : List String) : IO UInt32 := do
   InterfaceCases.write folder
   for (name, lines) in runs do
     ReaderCases.writeLines (System.FilePath.mk folder / name) (← IO.ofExcept lines.get)
+  ReaderCases.writeLines modules ((← Sources.under decl_name%).map toString).toList
   return 0
 
 end QuodSchemesTests.Support.WriteNativeCases
