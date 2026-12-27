@@ -284,21 +284,22 @@ package: the goal of a scheme is stated over all four. -/
 /-! **No published theorem is stated over anything that only a prover runs**, but for the code of a
 commitment. Of what the provers of the library are made of (`QuodLibrary.provers`) the published
 theorems have what is listed here, with what stands under it, and nothing else: the game, the data
-of an instance, the record of the transport, and the verifier that the line makes of the programs of
-a scheme. The last of the list is the signature of a description: a unit of a library may have
-readers of deployments, and the type of a reader names it, though no published theorem has a reader.
-What a commitment runs to commit and to present stands beside its check in one structure
-(`Quod.Datum.CommitmentCode`), and so under these theorems still. -/
+of an instance, the record of the transport, the verifier that the line makes of the programs of a
+scheme, and whether the code of a commitment serves a kind. What a commitment runs to commit and to
+present stands beside its check in one structure (`Quod.Datum.CommitmentCode`), so a deployment asks
+it of the three programs together, and they stand under these theorems. The last of the list is the
+signature of a description: a unit of a library may have readers of deployments, and the type of a
+reader names it, though no published theorem has a reader. -/
 
 #published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
-    QuodLibrary.Transport.wrapped Quod.Datum.DescriptionSignature
+    QuodLibrary.Transport.wrapped Quod.Datum.CommitmentCode.serves Quod.Datum.DescriptionSignature
   with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
 
 -- The control: a theorem of completeness that has the prover, where the published one has a digest.
 /-- error: QuodSchemes.RepeatedRound.Published.complete shares [ -/
 #guard_msgs (substring := true) in
 #shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
-    QuodLibrary.Transport.wrapped Quod.Datum.DescriptionSignature
+    QuodLibrary.Transport.wrapped Quod.Datum.CommitmentCode.serves Quod.Datum.DescriptionSignature
   with QuodLibrary.provers in QuodSchemes.RepeatedRound.Published.complete
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
