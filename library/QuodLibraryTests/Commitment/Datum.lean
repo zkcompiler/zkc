@@ -4,7 +4,7 @@ public import QuodLibrary.Clear.Datum
 public import QuodLibrary.Flat.Datum
 public import QuodLibrary.HashTree.Datum
 public import QuodLibrary.Transport.Opening.Datum
-import DemonstrandumTests.Support.KernelRfl
+import Quod.Datum.Equality
 
 /-! The commitments of three kinds, the packages that keep them, the two wrappers and the choice
 of a unit for each kind, checked.
@@ -224,12 +224,19 @@ def withWords (others : List Key) : Vocabulary :=
 def wordUses (others : List Key) : Option (List Use) :=
   uses? units (withWords others) 0 [⟨wordKind.key, key% "flat", [32]⟩]
 
+/-- All that a use is made of. -/
+def parts (use : Use) : KindDecl × Vocabulary × List Ty × List Resolved :=
+  (use.kind, use.code.vocabulary,
+    [use.code.setup, use.code.com, use.code.evidence, use.code.kept],
+    [use.code.check, use.code.commit, use.code.present])
+
 -- The code declares the words, which the kind mentions, beside the unit's digests, and not the type
 -- that the kind does not mention.
 example : (withWords [key% "other"]).check = .ok () := by decide +kernel
 example : (wordUses []).map (·.map (·.code.vocabulary.types.map (·.key))) =
     some [[key% "word", (Flat.names wordKind.key).type]] := by decide +kernel
-example : wordUses [key% "other"] = wordUses [] := by kernel_rfl
+example : (wordUses [key% "other"]).map (·.map parts) = (wordUses []).map (·.map parts) := by
+  decide +kernel
 
 /-! ## Two trees of two widths -/
 
