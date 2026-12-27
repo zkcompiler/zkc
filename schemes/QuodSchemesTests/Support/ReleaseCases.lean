@@ -267,8 +267,8 @@ def misread : List (String × DeploymentChoices) :=
 /-- What the tree declares at digests of no bytes, which it does not take. -/
 def noDigest : UnitData := QuodLibrary.HashTree.declarations treeUse.kind.key 0
 
-/-- Records that are not closed for something of the tree, from two that are closed: an argument more
-than it takes, digests of no bytes, another meaning, and what the flat hash declares. The tree
+/-- Records that are not closed for something of the tree, from two that are closed: one argument
+more than it takes, digests of no bytes, another meaning, and what the flat hash declares. The tree
 declares a type and its functions, so the native side computes them, and refuses each of these. -/
 def misused (tree two : ClosedDeployment) : List (String × ClosedDeployment) :=
   let digests := fun (arguments : List Nat) =>
