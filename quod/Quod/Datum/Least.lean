@@ -211,6 +211,46 @@ theorem Vocabulary.mentioned_least {chosen : Mention → Prop}
 
 end
 
+/-- The declarations at some mentions are the whole vocabulary where the mention of each is among
+them. -/
+theorem Vocabulary.only_eq {vocabulary : Vocabulary} {mentions : List Mention}
+    (all : ∀ one ∈ vocabulary.declared, one.1 ∈ mentions) :
+    vocabulary.only mentions = vocabulary := by
+  simp only [Vocabulary.declared, List.mem_append, List.mem_map] at all
+  simp only [Vocabulary.only]
+  congr 1
+  · exact List.filter_eq_self.mpr fun one member => decide_eq_true
+      (all _ (.inl (.inl (.inl ⟨one, member, rfl⟩))))
+  · exact List.filter_eq_self.mpr fun one member => decide_eq_true
+      (all _ (.inl (.inl (.inr ⟨one, member, rfl⟩))))
+  · exact List.filter_eq_self.mpr fun one member => decide_eq_true
+      (all _ (.inl (.inr ⟨one, member, rfl⟩)))
+  · exact List.filter_eq_self.mpr fun one member => decide_eq_true
+      (all _ (.inr ⟨one, member, rfl⟩))
+
+/-- **The least vocabulary is its own least one**: each of its declarations is mentioned, or a
+declaration of it mentions it. -/
+theorem Vocabulary.mentioned_mentioned (vocabulary : Vocabulary) (mentions : List Mention) :
+    (vocabulary.mentioned mentions).mentioned mentions = vocabulary.mentioned mentions := by
+  let least := vocabulary.mentioned mentions
+  have closed := reachedIn_closed _ least.declared mentions (Nat.le_refl _)
+  have inside : ∀ mention ∈ reachedIn least.declared.length least.declared mentions,
+      ∀ one ∈ vocabulary.declared, one.1 = mention → one ∈ least.declared := by
+    intro mention reached one declares same
+    have named : mention ∈ least.declared.map (·.1) :=
+      reachedIn_least _ _ _ (fun _ member _ => List.mem_map_of_mem member)
+        (fun _ _ _ _ member _ => List.mem_map_of_mem member) _ reached
+    obtain ⟨other, held, equal⟩ := List.mem_map.mp named
+    simp only [least, Vocabulary.mentioned, Vocabulary.declared_only, List.mem_filter] at held ⊢
+    exact ⟨declares, by rw [same, ← equal]; exact held.2⟩
+  exact Vocabulary.only_eq fun one held => Vocabulary.mentioned_least
+    (chosen := (· ∈ reachedIn least.declared.length least.declared mentions))
+    (fun one declares named => closed.1 one (Vocabulary.mem_mentioned declares named) named)
+    (fun one declares reached other declares' names =>
+      have here := inside _ reached one declares rfl
+      closed.2 one here reached other (Vocabulary.mentioned_closed here declares' names) names)
+    held
+
 /-- A definition with its least vocabulary. -/
 def Def.least (definition : Def) : Def :=
   { definition with vocabulary := definition.vocabulary.mentioned definition.mentions }
@@ -218,6 +258,11 @@ def Def.least (definition : Def) : Def :=
 /-- A package with its least vocabulary. -/
 def Package.least (package : Package) : Package :=
   { package with vocabulary := package.vocabulary.mentioned package.mentions }
+
+/-- A definition with its least vocabulary has no smaller one. -/
+theorem Def.least_least (definition : Def) : definition.least.least = definition.least :=
+  congrArg (fun vocabulary => { definition with vocabulary })
+    (Vocabulary.mentioned_mentioned _ _)
 
 /-! ## Code in hand -/
 

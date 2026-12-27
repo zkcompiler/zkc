@@ -93,7 +93,7 @@ def Opening.linked : ResolvedDescription :=
 
 /-- The relation `Zero` of `Opening`. -/
 def Zero.code : Def where
-  vocabulary := opened_entry.vocabulary
+  vocabulary := { types := [], functions := [], operations := [], kinds := [] }
   families := []
   interfaces := []
   slots := []

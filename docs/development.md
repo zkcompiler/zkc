@@ -70,7 +70,7 @@ The folders of `Demonstrandum`:
 | `Substrate`, `Probability` (modules) | the requirements that the meaning of code and the statements read; they define nothing |
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
-| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, the run of several sides, and the log of a run |
+| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model, its verifier and its prover; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
@@ -521,10 +521,13 @@ not taken for different ones.
 
 The limit is for what an argument may say, which is how long naturals and strings are. It bounds
 neither the memory nor the time of a run. These are the program's: its code and its naturals say
-how many values it makes, of what types, and in how many rounds. A program can make many values in
-one step, or one that holds another twice at each of many levels; such a run takes long, or ends
-for want of memory without a result. The two depths bound the stack: 2 MiB hold a run of checked
-code, in a build without optimisation too.
+how many values it makes, of what types, and in how many rounds. A value takes forty bytes beside
+what it holds. A sequence that is made of naturals below 256, such as a digest, holds one byte for
+each, and any other holds a value for each item; it holds values still where an update leaves
+nothing but such naturals in it. A program can make many values in one step, or one that holds
+another twice at each of many levels; such a run takes long, or ends for want of memory without a
+result. The two depths bound the stack: 2 MiB hold a run of checked code, in a build without
+optimisation too.
 
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.

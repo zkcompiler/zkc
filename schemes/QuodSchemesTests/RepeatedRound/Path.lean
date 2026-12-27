@@ -65,6 +65,12 @@ example : compared released text% [3, 255] = [some (false, true, false)] := by k
 example : compared released (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") [2, 255] =
     [some (true, true, false)] := by kernel_rfl
 
+/-- A unit that the text uses and nothing in it mentions: the scheme, the instance and the prover
+are the released ones. -/
+example : compared released (changed% "module repeated_round\n"
+    "module repeated_round\nuse arithmetic 1\n") [2, 255] = [some (true, true, true)] := by
+  kernel_rfl
+
 /-- Another relation: of every claim there is a witness. -/
 example : compared released (changed% "of Repeated: claim" "of Repeated: true") [2, 255] =
     [some (true, true, false)] := by kernel_rfl
@@ -280,13 +286,18 @@ the text:36:16: name: no relation has this name here
 info: Rounds has no instance: the library has no function under the name sha2-257.mgf1 that answers
 for the use line
 Rounds has no instance: no unit of its deployment declares field as the text has it, and each unit
-that the text uses needs a line there
+that its protocol, its relation or what they call mentions needs a line there
 -/
 #guard_msgs (whitespace := lax) in
 #eval show IO Unit from do
-  -- A function that the library does not have, and a unit of which the deployment has no use.
+  -- A function that the library does not have, and a unit without a line in the deployment, which a
+  -- definition mentions that the round calls.
   IO.println (answer "true" known (text := changed% "sha2-256" "sha2-257"))
-  IO.println (answer "true" known (text := changed% "module repeated_round\n"
-    "module repeated_round\nuse arithmetic 1\n"))
+  IO.println (answer "true" known (text := changed%
+    "// Values are compared by their bytes.
+def passes<top: nat>(claim: bool, said: index<top + 1>, drawn: index<top + 1>) -> bool:\n"
+    "use arithmetic 1
+def passes<top: nat>(claim: bool, said: index<top + 1>, drawn: index<top + 1>) -> bool:
+    unread = format::read<0, field>(\"\")\n"))
 
 end QuodSchemesTests.RepeatedRound.Path

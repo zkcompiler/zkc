@@ -240,12 +240,15 @@ what an operation or a call is given before it.
 - `ask` puts a question of a unit, or the query of a kind, `codeword::query`. `asks (…)` lists what a definition
   asks; a list that differs from what the body asks is refused, and with no list the body says it. A definition
   that is `= given` has no body here and is taken by its head.
-- The code of a definition holds the whole vocabulary of the text, and a slot for each definition that it calls, in the
-  order in which the first calls of them are computed: `g(h(x))` has `h` before `g`. The names of what fills the slots
-  stand beside the code. `Def.least` gives the same definition with those declarations alone that it mentions or that
-  one of these mentions in turn, and `Description.least` and `Resolved.least` do the same. Two headers under which the
-  check passes one body have the same least one where one vocabulary holds both (`Def.least_eq`). Checked code in hand
-  means the same with its least headers (`meaning_least`).
+- The code of a definition declares what the definition mentions and what one of these declarations mentions in turn,
+  and nothing else of the vocabulary of the text. So a unit that a text uses besides changes no code that does not
+  mention it. The code has a slot for each definition that it calls, in the order in which the first calls of them are
+  computed: `g(h(x))` has `h` before `g`. The names of what fills the slots stand beside the code.
+- `Def.least` gives any definition with these declarations alone, and `Description.least` and `Resolved.least` do the
+  same. Two headers under which the check passes one body have the same least one where one vocabulary holds both
+  (`Def.least_eq`). Checked code in hand means the same with its least headers (`meaning_least`), and it means the same
+  at every deployment that has its declarations and gives its functions the same meanings,
+  [whatever other units stand there](composing-code.md#the-units-that-stand-beside-code).
 - The vocabulary of a definition declares each operation that its own interface, a slot or a package lists,
   performed or not ([the rule](composing-code.md#listing-an-operation)). A text lists only what its units and the
   language declare. Data that is written by hand is refused for an operation without a declaration.
@@ -375,8 +378,9 @@ The reader asks nothing of the units of a deployment together. Closing asks whet
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)). Two uses of one unit, at one version or at two, are refused
 where the unit declares under its own name, and stand together where it declares under the keys of its uses, as a tree
 does. The programs of a scheme are generated and checked in what the units of its deployment declare
-([`CheckedScheme.deployed`](../demonstrandum/Demonstrandum/Statement/Published/Scheme.lean)), so where a text is read
-with other declarations than its deployment has, the scheme has no instance.
+([`CheckedScheme.deployed`](../demonstrandum/Demonstrandum/Statement/Published/Scheme.lean)). So a scheme has an
+instance only where these units have each declaration that its protocol, its relation or what they call declares, as the
+text has it. A unit that the text uses and none of these mentions needs no line in the deployment.
 
 The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and the
 admission of a scheme whether its coins can be drawn from a slot of the line. Any string is taken as the name of what
@@ -414,9 +418,10 @@ no class and no `/`. `a / b` is a ratio where `a` is a natural, and else it is `
 The name is that of no static natural, use or other part, and of no declaration before the scheme. The words
 `relation`, `deployment` and `goal` begin the other lines of a scheme and are the names of no part. A bound is read with
 the names of parts in it written out, each as what its expression is and not as the characters: `lines` is one factor
-here. A part is over those before it, and one that no part after it and no goal reads is refused. A type reads static
-naturals alone: `size<index<k>>` is refused where `k` is a part, and so is an index in a type that has the name of a
-part. The data of the text holds neither these names nor the order of their lines.
+here. So the data has a part as often as the bound reads it, and parts that each read the one before twice give data
+that doubles with every line. A part is over those before it, and one that no part after it and no goal reads is
+refused. A type reads static naturals alone: `size<index<k>>` is refused where `k` is a part, and so is an index in a
+type that has the name of a part. The data of the text holds neither these names nor the order of their lines.
 
 **The numbers of a scheme** are the settings and the sizes that its goals read. No program takes them as a static
 natural. The data lists each once, in the order in which the goals read them with the names of parts written out
@@ -435,8 +440,11 @@ in `1 / 0`, the bound has no value, and no model covers the goal
 
 ## What a description holds
 
-A description holds the whole vocabulary of the text, and a slot for each definition that it calls and for each that
-is made of a check, a choice or a collected name, in the order in which the first calls of them are computed.
+A description declares what it mentions, as the code of a definition does. So a scheme declares the kinds of oracle
+message of its own protocol. Those of another protocol of the text ask nothing of its deployment, unless a unit of this
+deployment declares them: closing asks for a commitment to each kind that the units of a deployment declare. A
+description has a slot for each definition that it calls and for each that is made of a check, a choice or a collected
+name, in the order in which the first calls of them are computed.
 Statements are computed in the order of the text. The arguments of a call and the results are computed left to right,
 whoever holds them, and what an operation or a call is given before it. The definition that collects a name stands
 after what the body of its loop calls. The protocols called are numbered in the same way. The names of what fills the
@@ -461,8 +469,8 @@ schemes give, of each sort in the order of the text:
 |---|---|
 | `fileDigest` | the SHA-256 of the file |
 | `linear.vocabulary`, for the text `module linear` | what the units in use declare |
-| `check.code`, for a definition or a relation `check` | its code, with the vocabulary of the whole text |
-| `Round.description`, for a protocol `Round` | its description, with the same vocabulary |
+| `check.code`, for a definition or a relation `check` | its code, with the declarations that it mentions |
+| `Round.description`, for a protocol `Round` | its description, with those that it mentions |
 | `check.linked`, `Round.linked` | the same with everything that it calls |
 | `Rounds.stages`, `Rounds.relation`, `Rounds.choices` and `Rounds.goals`, for a scheme `Rounds` | its stages and its relation with everything that they call, what it chooses of the deployment, and its goals |
 | `Rounds.numbers`, for a scheme with such numbers | the numbers that its goals read after the static naturals |

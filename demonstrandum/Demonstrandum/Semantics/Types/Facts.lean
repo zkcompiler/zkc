@@ -68,6 +68,64 @@ theorem coinType_of_holds {whole part : Vocabulary} (holds : whole.holds part = 
     rw [Vocabulary.type?_of_holds holds found]
     exact coin
 
+mutual
+
+/-- A coin type, by some primitive coin types, is one by any wider choice of them. -/
+theorem isCoin_mono {coin wider : Key → Bool}
+    (within : ∀ key, coin key = true → wider key = true) :
+    (type : GroundTy) → GroundTy.isCoin coin type = true → GroundTy.isCoin wider type = true
+  | .bool, _ => by simp only [GroundTy.isCoin]
+  | .bounded _, drawn => by simpa only [GroundTy.isCoin] using drawn
+  | .primitive key, drawn => by
+    simp only [GroundTy.isCoin] at drawn ⊢
+    exact within key drawn
+  | .sequence length item, drawn => by
+    rw [GroundTy.isCoin, everyPosition_eq_true] at drawn ⊢
+    exact fun position => isCoin_mono within (item position) (drawn position)
+  | .tuple items, drawn => by
+    simp only [GroundTy.isCoin] at drawn ⊢
+    exact isCoinAll_mono within items drawn
+  | .nat, drawn | .bytes, drawn | .variant _, drawn | .handle _ _ _, drawn => by
+    simp only [GroundTy.isCoin, Bool.false_eq_true] at drawn
+termination_by structural type => type
+
+theorem isCoinAll_mono {coin wider : Key → Bool}
+    (within : ∀ key, coin key = true → wider key = true) :
+    (types : List GroundTy) → GroundTy.isCoinAll coin types = true →
+      GroundTy.isCoinAll wider types = true
+  | [], _ => by simp only [GroundTy.isCoinAll]
+  | type :: rest, drawn => by
+    simp only [GroundTy.isCoinAll, Bool.and_eq_true] at drawn ⊢
+    exact ⟨isCoin_mono within type drawn.1, isCoinAll_mono within rest drawn.2⟩
+termination_by structural types => types
+
+end
+
+theorem admitsTypes_mono {coin wider : Key → Bool}
+    (within : ∀ key, coin key = true → wider key = true) :
+    (bounds : List TypeClass) → (types : List GroundTy) → admitsTypes coin bounds types = true →
+      admitsTypes wider bounds types = true
+  | [], [], _ => rfl
+  | [], _ :: _, admitted | _ :: _, [], admitted => by simp [admitsTypes] at admitted
+  | bound :: bounds, type :: types, admitted => by
+    simp only [admitsTypes, Bool.and_eq_true] at admitted ⊢
+    refine ⟨?_, admitsTypes_mono within bounds types admitted.2⟩
+    have here := admitted.1
+    simp only [ofClass, Bool.and_eq_true] at here ⊢
+    refine ⟨here.1, ?_⟩
+    cases bound with
+    | any | data => exact here.2
+    | coin => exact isCoin_mono within type here.2
+
+/-- What a smaller vocabulary admits a larger one does. -/
+theorem admits_of_holds {v small : Vocabulary} (held : v.holds small = true)
+    {declaration : OperationDecl} {naturals : List Nat} {types : List GroundTy}
+    (admitted : admits small declaration naturals types = true) :
+    admits v declaration naturals types = true := by
+  simp only [admits, Bool.and_eq_true, beq_iff_eq] at admitted ⊢
+  exact ⟨⟨⟨Vocabulary.operationInScope?_of_holds held admitted.1.1.1, admitted.1.1.2⟩,
+    admitsTypes_mono (fun _ => coinType_of_holds held) _ _ admitted.1.2⟩, admitted.2⟩
+
 /-! ## Written types at an instance -/
 
 mutual

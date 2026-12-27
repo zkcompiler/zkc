@@ -35,12 +35,12 @@ def seen {α : Type} (records : List UnitRecord) (read : Module → α) (text : 
     Option α :=
   valueOf read (elaborateWith textUnits text records)
 
-/-- The check and the relation are those of `QuodSchemes.EqualRatio`, where the challenge is an
-operation that the prover asks, over the vocabulary of this text. -/
-example : check.code = { QuodSchemes.EqualRatio.check.code with
-      vocabulary := equal_ratio_line.vocabulary } ∧
-    SameRatio.code = { QuodSchemes.EqualRatio.SameRatio.code with
-      vocabulary := equal_ratio_line.vocabulary } := by
+/-- The check and the relation are the code of those of `QuodSchemes.EqualRatio`, whose text uses a
+unit more: there the challenge is an operation that the prover asks. Code declares what it mentions,
+so what else its text uses does not show in it. -/
+example : check.code = QuodSchemes.EqualRatio.check.code ∧
+    SameRatio.code = QuodSchemes.EqualRatio.SameRatio.code ∧
+    QuodSchemes.EqualRatio.equal_ratio.vocabulary ≠ equal_ratio_line.vocabulary := by
   decide +kernel
 
 /-! ## Another deployment -/

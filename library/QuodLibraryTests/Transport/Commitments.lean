@@ -88,6 +88,15 @@ def whole : Vocabulary := ((catalogue.assembly choices 1).get (by decide +kernel
 example : [choices, over [vectorBy Flat.record 32], over [columnBy HashTree.record 32]].map
     (·.serves whole.kinds) = [true, false, false] := by decide +kernel
 
+-- With the units of the library alone there is no kind to commit to, so no deployment that commits
+-- to something serves the kinds of its units.
+example {deployed : DeploymentChoices} (commits : deployed.commitments = choices.commitments)
+    {found : List (UnitRecord × UnitData)}
+    (finds : deployed.found QuodLibrary.catalogue.records 1 = some found) :
+    deployed.serves (found.flatMap (·.2.owned.kinds)) = false :=
+  Bool.eq_false_iff.mpr fun serves =>
+    List.cons_ne_nil _ _ (commits.symm.trans (uncommitted_of_serves finds serves))
+
 /-! ## Its commitments -/
 
 /-- **Each commitment gives its kind, checked by the code of its own unit**, the column's with the

@@ -4,14 +4,15 @@ import Demonstrandum.Semantics.Least
 import Quod.Description.Least
 import QuodSchemesTests.OpenedEntry.Programs
 import QuodSchemesTests.Support.Headers
+import QuodTests.Support.DescriptionEquality
 
 /-!
 # The headers of the opened entry
 
-What the scheme writes may declare more than it mentions, and passes its check with its least
-vocabulary. The programs of the roles declare what they mention and nothing else. The wrappers of
-the line declare what the line has at its sizes, of which some items mention a part, so the verifier
-and the prover are not their own least forms, and mean the same with their least vocabularies.
+Each definition, relation and protocol that the text gives declares what it mentions and nothing
+else, and so do the programs of the roles. The wrappers of the line declare what the line has at its
+sizes, of which some items mention a part, so the verifier and the prover are not their own least
+forms, and mean the same with their least vocabularies.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Least
@@ -19,10 +20,11 @@ namespace QuodSchemesTests.OpenedEntry.Least
 open Quod.Datum Demonstrandum QuodSchemesTests.OpenedEntry.Programs
 open QuodSchemes.OpenedEntry (vocabulary entries digest)
 
-/-- Every definition and every protocol of the scheme passes its check with its least vocabulary. -/
-example : [QuodSchemes.OpenedEntry.accepts.code, QuodSchemes.OpenedEntry.Zero.code].all
-      (passed ·.least.check) ∧
-    [QuodSchemes.OpenedEntry.Opening.description].all (passed ·.least.check) := by decide +kernel
+/-- Every definition and every protocol of the scheme is its own least form. -/
+example : ([QuodSchemes.OpenedEntry.accepts.code, QuodSchemes.OpenedEntry.Zero.code].all
+      fun code => code.least == code) ∧
+    QuodSchemes.OpenedEntry.Opening.description.least ==
+      QuodSchemes.OpenedEntry.Opening.description := by decide +kernel
 
 /-- The programs of the roles are their own least forms. -/
 example : narrow QuodSchemes.OpenedEntry.scheme vocabulary = true := by decide +kernel
