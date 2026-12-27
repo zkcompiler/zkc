@@ -583,8 +583,9 @@ the scheme has its purpose from the text. The test that pins the digests of the 
 The data is what the frontend makes of a text. What the text means is said apart from it, in
 [`Demonstrandum.Text.Meaning`](../demonstrandum/Demonstrandum/Text/Meaning.lean), by recursion on the tree of the text.
 There a size is a natural, a type is a type of values, and a definition is a function that asks its questions in the
-order in which they stand. An operator is the function that the record of a unit gives it at the types of its operands.
-Of the frontend the module has the parser and nothing that comes after it, and `just check` keeps it so.
+order in which they stand. An operator of a unit is the function that the record of the unit gives it at the types of
+its operands, and `==` compares data. Of the frontend the module has the parser and nothing that comes after it, and
+`just check` keeps it so.
 
 **The code means what the text says.** Each text of the repository has a theorem of this, `code_as_said`: the texts
 [`linear` and `row`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean), the
