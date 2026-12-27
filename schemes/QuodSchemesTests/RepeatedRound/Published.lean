@@ -1,5 +1,6 @@
 module
 
+public import DemonstrandumTests.Statement.Published
 public import QuodSchemes.RepeatedRound.Published
 import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Worlds
@@ -22,7 +23,8 @@ lacks it and has the others:
 - a pin, a purpose, a format, a slot, a capacity or a language that is another than that of the
   verifier or of the catalogue, a transcript or a channel, and a verifier that is no line;
 - a deployment that names a function for its hash that is not known;
-- a deployment that the catalogue means nothing by, since two services of it answer one operation;
+- a deployment that the catalogue means nothing by, since two services of it answer one operation,
+  or since the unit under a name has the record that is pinned and no meaning;
 - a verifier that is no program of the model: unchecked, at another number of naturals than it
   takes, of other types, or one that draws a coin in public;
 - a verifier of which a run stops;
@@ -32,6 +34,9 @@ lacks it and has the others:
   itself or in a handle;
 - a relation that every claim has a witness in, or none, and a bound that is not below one where
   nothing is asked.
+
+The reading of the two published statements is the model's at every key, so they hold too where they
+say it of every primitive type (`sound_throughout`, `complete_throughout`).
 
 The bound of a published statement is one of the players that hash too: at one line it is read off
 the statement (`bounded_once`).
@@ -45,6 +50,7 @@ the scheme's verifier is complete with it at no relation and no bound (`muted_re
 namespace QuodSchemesTests.RepeatedRound.Published
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
+open DemonstrandumTests.Statement.Published
 open QuodLibrary
 open QuodLibrary.Transport (lineEntry)
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Published
@@ -309,6 +315,36 @@ example (types : Carriers) (claim witness : GroundTy) (relation : Relates types 
     cases means
   exact ⟨fun ⟨_, _, _, _, runs, _⟩ => never runs, fun _ ⟨_, _, _, _, runs, _⟩ => never runs⟩
 
+/-! ## A catalogue that has the record and another meaning -/
+
+/-- A unit with the record of another, that means nothing. -/
+def mute (unit : CatalogueUnit) : CatalogueUnit where
+  record := unit.record
+  meaning := fun _ _ => none
+  lawful := fun _ _ _ means => nomatch means
+
+-- What a statement is of is the unit, and not its record alone. The scheme's deployment names one
+-- unit, the transport. A catalogue with this one behind two that mean nothing, and before another
+-- of its name, has the statement.
+example : (deployed 2 255).Sound
+    [mute QuodLibrary.HashTree.unit, mute QuodLibrary.Arithmetic.unit, Transport.unit,
+      mute Transport.unit] plainCarriers .bool (.bounded 256) (fun claim _ => claim = true)
+    fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
+  (sound 2 (top := 255) (by decide) (by decide)).at_units fun use inside => by
+    obtain rfl := List.mem_singleton.mp (show use ∈ [_] from inside)
+    rfl
+-- With the record of the transport and no meaning the deployment closes as before, and nothing is
+-- said of the instance.
+example : (deployed 2 255).deployment.closed (Catalogue.records [mute Transport.unit]) = true := by
+  decide +kernel
+example (types : Carriers) (claim witness : GroundTy) (relation : Relates types claim witness)
+    (bound : Budget → ENNReal) :
+    ¬ (deployed 2 255).Sound [mute Transport.unit] types claim witness relation bound := by
+  rintro ⟨-, -, _, _, runs, -⟩
+  have none : Catalogue.assembly [mute Transport.unit] (deployed 2 255).deployment.choices
+      (deployed 2 255).deployment.capacity = none := rfl
+  exact nomatch none.symm.trans runs.meant
+
 /-! ## A verifier that is no program of the model -/
 
 /-- Code of the two naturals, with no family, slot or package. -/
@@ -446,6 +482,18 @@ example (others : Carriers) : (deployed 2 255).Complete QuodLibrary.catalogue pr
     .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
   (complete 2 (top := 255) (by decide)).at_types trivial trivial
 
+/-- **The published soundness says it of every primitive type too**: its reading gives each the type
+that the model gives it, by definition. -/
+theorem sound_throughout : SoundThroughout QuodLibrary.catalogue (deployed 2 255) plainCarriers
+    .bool (.bounded 256) (fun claim _ => claim = true)
+    fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
+  (soundThroughout_iff meant).mpr ⟨sound 2 (top := 255) (by decide) (by decide), rfl⟩
+
+/-- **And so does the published completeness.** -/
+theorem complete_throughout : CompleteThroughout QuodLibrary.catalogue (deployed 2 255) proverCode
+    plainCarriers .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
+  (completeThroughout_iff meant).mpr ⟨complete 2 (top := 255) (by decide), rfl⟩
+
 /-- The scheme's relation holds of a true claim and a witness of any type, so the instance is sound
 at every type of witnesses that has a value. To the library's catalogue a primitive type is the type
 of one value here. -/
@@ -484,15 +532,20 @@ theorem matched {witness : GroundTy} (some : El carrier witness) :
       (decide_eq_decide.mpr (not_congr (one given.2.1)))
   exact games ▸ bounded
 
-/-- **Where the statement takes a primitive type that the witness names for another**, and is this
-one but for that, it does not hold, at any relation and any bound. -/
+/-- **A statement that takes a primitive type which the witness names for another than the model
+does** does not hold, at any claim, any relation and any bound, nor does one of completeness, with
+any prover. -/
 theorem unmatched {types : Carriers} {claim witness : GroundTy}
     (other : ¬ AgreeOn types plainCarriers witness) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) :
-    ¬ (deployed 2 255).Sound QuodLibrary.catalogue types claim witness relation bound := by
-  intro holds
-  obtain ⟨-, _, ⟨-, same, -⟩, -⟩ := holds.at_meant meant
-  exact other same
+    ¬ (deployed 2 255).Sound QuodLibrary.catalogue types claim witness relation bound ∧
+      ∀ prover, ¬ (deployed 2 255).Complete QuodLibrary.catalogue prover types claim witness
+        relation bound := by
+  refine ⟨fun holds => ?_, fun prover holds => ?_⟩
+  · obtain ⟨-, _, ⟨-, same, -⟩, -⟩ := holds.at_meant meant
+    exact other same
+  · obtain ⟨-, -, _, ⟨-, same, -⟩, -⟩ := holds.at_meant meant
+    exact other same
 
 /-- A reading of the primitive types that takes one of them for the truth values, and is that of the
 model at every other. -/
@@ -508,11 +561,15 @@ abbrev handed : GroundTy := .handle key% "vector" [4] [.primitive key% "field"]
 -- A primitive type that the witness is of, and one that the witness is a handle of.
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue
     (onlyAt key% "field") .bool (.primitive key% "field") (fun claim _ => claim = true) bound :=
-  unmatched (types := onlyAt key% "field") (witness := .primitive key% "field") apart _ _
+  (unmatched (types := onlyAt key% "field") (witness := .primitive key% "field") apart _ _).1
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue
     (onlyAt key% "field") .bool handed (fun claim _ => claim = true) bound :=
-  unmatched (types := onlyAt key% "field") (witness := handed) (fun same => apart same.1) _ _
--- The same two statements at a reading that is another at a primitive type that neither names.
+  (unmatched (types := onlyAt key% "field") (witness := handed) (fun same => apart same.1) _ _).1
+-- The same of completeness, with the scheme's own prover.
+example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Complete QuodLibrary.catalogue proverCode
+    (onlyAt key% "field") .bool (.primitive key% "field") (fun claim _ => claim = true) bound :=
+  (unmatched (types := onlyAt key% "field") (witness := .primitive key% "field") apart _ _).2 _
+-- The two statements of soundness at a reading that is another at a type that neither names.
 example : (deployed 2 255).Sound QuodLibrary.catalogue (onlyAt key% "digest") .bool
     (.primitive key% "field") (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
@@ -521,6 +578,18 @@ example : (deployed 2 255).Sound QuodLibrary.catalogue (onlyAt key% "digest") .b
     (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
   (matched (witness := handed) ⟨0⟩).at_types trivial ⟨rfl, trivial⟩
+
+-- At that reading the published statement holds, as at every other. It does not where it says of
+-- every primitive type that the model takes it for the same.
+example (bound : Budget → ENNReal) : ¬ SoundThroughout QuodLibrary.catalogue (deployed 2 255)
+    (onlyAt key% "digest") .bool (.bounded 256) (fun claim _ => claim = true) bound := fun holds =>
+  have same : onlyAt key% "digest" = carrier := ((soundThroughout_iff meant).mp holds).2
+  apart (congrFun same key% "digest")
+example (bound : Budget → ENNReal) : ¬ CompleteThroughout QuodLibrary.catalogue (deployed 2 255)
+    proverCode (onlyAt key% "digest") .bool (.bounded 256) (fun claim _ => claim = true) bound :=
+  fun holds =>
+    have same : onlyAt key% "digest" = carrier := ((completeThroughout_iff meant).mp holds).2
+    apart (congrFun same key% "digest")
 
 /-- A relation that speaks by itself of a primitive type which neither the claim nor the witness
 names: the claim is true, and that type has two values. -/
