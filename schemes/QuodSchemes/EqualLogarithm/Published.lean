@@ -263,7 +263,7 @@ theorem complete : Complete QuodLibrary.catalogue
     complete_of_record (text := Line.scheme) QuodLibrary.catalogue_line rfl ⟨1, Nat.one_lt_two⟩
       proves made rfl honest error_complete related zero_lt_one⟩
 
-/-- `sound` is the goal of soundness that the text states, whatever the prover is. -/
+/-- `sound` is the goal of soundness that the text states. -/
 theorem sound_goal : GoalPublished QuodLibrary.catalogue deployed.1 deployed.2 Line.relation
     Line.goals[0] :=
   published_sound (text := Line.scheme) QuodLibrary.catalogue_line ⟨0, Nat.zero_lt_two⟩ ready made
