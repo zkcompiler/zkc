@@ -284,8 +284,11 @@ pub(crate) fn reduced_coin(ty: &Ground, bytes: &[u8], limit: Limit) -> Run<Optio
             Ok(drawn.map(|drawn| Value::Bool(!drawn.is_zero())))
         }
         Ground::Bounded(bound) => Ok(reduced(bytes, bound, limit)?.map(Value::Nat)),
-        Ground::Primitive(ty) if ty.is_ranked() => {
-            let drawn = reduced(bytes, &ty.size, limit)?;
+        Ground::Primitive(ty) => {
+            let Some(ranks) = ty.ranks() else {
+                return Ok(None);
+            };
+            let drawn = reduced(bytes, ranks, limit)?;
             Ok(drawn.map(|rank| Value::Primitive(ty.clone(), rank)))
         }
         _ => Ok(None),

@@ -21,6 +21,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Names Packs digestType)
 
 variable {α : Type}
 
@@ -118,19 +119,19 @@ theorem written_listed (kept : Rows I width depth) :
   simp only [Function.comp_apply, sequence, List.map_ofFn]
   rfl
 
+variable {named : Names} (packs : Packs I named width)
+
 /-- The siblings of a place, the leaf's first, as a value of the type of the evidence at a depth:
 the digest of zeros where the list has no item. -/
 def siblingsAt (siblings : List (D I width)) :
-    El I.carrier (.sequence depth fun _ => digestType width) :=
-  fun level => siblings[level.val]?.getD (fallback I width)
+    El I.carrier (.sequence depth fun _ => .primitive named.type) :=
+  fun level => packs.say (siblings[level.val]?.getD (fallback I width))
 
-/-- Siblings as many as the depth are written as the list of them is. -/
+/-- Siblings as many as the depth are written as the list of them is said. -/
 theorem written_siblings {siblings : List (D I width)} (long : siblings.length = depth) :
-    sequence I siblings =
-      encode I.carrier (.sequence depth fun _ => digestType width) (siblingsAt siblings) := by
-  have listedAs := ofFn_getD (fallback I width) siblings long
-  simp only [sequence, siblingsAt, encode, ← List.toArray_ofFn]
-  exact congrArg (fun items : List (Val I.carrier) => Val.sequence items.toArray)
-    ((congrArg (List.map _) listedAs.symm).trans List.map_ofFn)
+    encode I.carrier (.sequence depth fun _ => .primitive named.type)
+      (siblingsAt packs siblings) = packs.sequence siblings :=
+  (packs.sequence_ofFn _).trans
+    (congrArg packs.sequence (ofFn_getD (fallback I width) siblings long))
 
 end QuodLibrary.HashTree

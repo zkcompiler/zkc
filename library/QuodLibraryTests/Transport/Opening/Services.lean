@@ -3,6 +3,7 @@ module
 public import QuodLibraryTests.HashTree.At
 public import Demonstrandum.Bridge.Opening.Charges
 public import Demonstrandum.Bridge.World.Coins
+public import QuodLibraryTests.Support.Uncoined
 
 /-! Tables of services at the stage: the line's service at the width 1 and the capacity 1, and a
 list of hash services. At the tree the list is the tree's two hashes as one service (`treeHash`,
@@ -29,9 +30,8 @@ open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorU
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 
-/-- The sampling of the stage: every primitive coin type is drawn uniformly from `Unit`, its
-carrier. -/
-def sampling : Sampling J := ⟨fun _ _ => inferInstanceAs (SampleableType Unit)⟩
+/-- The sampling of the stage, whose one primitive type, the tree's digests, is no coin type. -/
+def sampling : Sampling J := QuodLibraryTests.uncoined J (by decide +kernel)
 
 /-- Every coin type of the stage is drawn uniformly, from `sampling`. -/
 scoped instance sampled (t : CoinTypeOf (jointAt 3)) : SampleableType (CoinOf J t) :=
@@ -53,22 +53,23 @@ abbrev counted := key% "nodes"
 
 /-- The tree's two hashes as one hash service: inputs of `Input`, one-byte digests, the name
 `tree.random`, the charge `chargeTree` and the class `counted`, at the hash of a leaf and the hash
-of a node of the unit `hashUnit`. -/
+of a node of the tree's unit. -/
 def treeHash : HashService J where
   Input := Input
   Digest := Word
   name := key% "tree.random"
   charge := chargeTree
   counted := counted
-  ports := [HashTree.leafPort hashUnit.declarations.name vectorUse 1,
-    HashTree.nodePort hashUnit.declarations.name vectorUse 1]
+  ports := [HashTree.leafPort (HashTree.declarations vectorUse 1).name vectorUse 1,
+    HashTree.nodePort (HashTree.declarations vectorUse 1).name vectorUse 1]
   port := Tree.port
 
-/-- The table of services of `stage` at a list of hashes: the line's service at the name
-`line.random` and the charge `chargeLine`, at the width 1 and the capacity 1, then the hashes. -/
+/-- The table of services of the library of the stage at a list of hashes: the line's service at
+the name `line.random` and the charge `chargeLine`, at the width 1 and the capacity 1, then the
+hashes. -/
 def table (hashes : List (HashService J)) :
     ServiceTable (jointAt 3) ByteArray drawing.Seed where
-  library := stage
+  library := QuodLibraryTests.VectorStage.library
   sampling := sampling
   lineName := key% "line.random"
   lineCharge := chargeLine
@@ -126,7 +127,7 @@ def leaves : HashService J where
   name := key% "vector.entries"
   counted := key% "entries"
   charge := key% "leafQueries"
-  ports := [HashTree.leafPort hashUnit.declarations.name vectorUse 1]
+  ports := [HashTree.leafPort (HashTree.declarations vectorUse 1).name vectorUse 1]
   port := ⟨fun op =>
     let input := Tree.port.project ⟨op.val, by
       have h := List.contains_iff_mem.mp op.property
@@ -142,7 +143,7 @@ def pairs : HashService J where
   name := key% "vector.pairs"
   counted := key% "pairs"
   charge := key% "pairQueries"
-  ports := [HashTree.nodePort hashUnit.declarations.name vectorUse 1]
+  ports := [HashTree.nodePort (HashTree.declarations vectorUse 1).name vectorUse 1]
   port := ⟨fun op =>
     let input := Tree.port.project ⟨op.val, by
       exact List.contains_iff_mem.mpr (List.mem_cons.mpr

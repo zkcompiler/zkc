@@ -68,13 +68,14 @@ theorem checking_simulated :
 that is not of the kind's receive, the committing handler's step at a table is the installed
 package's step at the table held as a value. -/
 theorem committing_simulated :
-    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.uses))),
+    ∀ (operation : Operation J)
+      (table : Handles OracleLabel (SavedOf J (groundsOf Run.uses) keeps)),
       (∀ kind action, operation.declaration.key = .ofKind kind action → kind ∈ [Tag] ∧
         action ≠ .receive) →
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
           (committing J (groundsOf Run.uses) programs (.inl operation)).run table =
         (Classical.choose commits_installed operation).run (.tuple [], heldTable J table) :=
-  committingPackage_simulates J (jointAt 3) Run.uses programs serves setups commitShares
+  committingPackage_simulates J (jointAt 3) Run.uses Run.runs programs serves setups commitShares
     (Classical.choose_spec commits_installed) [Tag] all
 
 /-- **The stage's reader reads the hearing at names of the tree's stage off the wire**: the
@@ -101,17 +102,16 @@ passes. -/
 theorem check_path :
     simulateQ (fixedAll J fixed)
         (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).check []
-          [.tuple [], encode J.carrier (HashTree.digestType 1) (digestOf 135), .nat 2,
+          [.tuple [], tree_packs.written (digestOf 135), .nat 2,
             encode J.carrier (Run.kind.answer.eval [] [] []) (4 : Nat),
-            .sequence ([digestOf 1, digestOf 35].map
-              (encode J.carrier (HashTree.digestType 1))).toArray]) =
+            tree_packs.sequence [digestOf 1, digestOf 35]]) =
       some (.bool (simulateQ functions (checkOpening
-        (OpeningFormat.self (List UInt8) (El J.carrier (HashTree.digestType 1)))
+        (OpeningFormat.self (List UInt8) (Digest.D J 1))
         (sizes.depth.eval [] []) (digestOf 135)
         ⟨2, writeValue J.formats 0 (Run.kind.answer.eval [] [] []) (4 : Nat),
           [digestOf 1, digestOf 35].reverse⟩).run).run.isSome) :=
-  HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1) shaped fixed
-    functions (agrees functions) holding counted scope (digestOf 135) 2 (by decide +kernel)
+  HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] shaped fixed functions
+    (agrees functions) holding tree_packs counted scope (digestOf 135) 2 (by decide +kernel)
     (4 : Nat) [digestOf 1, digestOf 35] rfl
 
 /-- **The tree's check refuses a wrong sibling**: at the root `digestOf 135`, the position 2 and the
@@ -121,17 +121,16 @@ equality of digests that the values decide. -/
 theorem refuse_sibling :
     simulateQ (fixedAll J fixed)
         (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).check []
-          [.tuple [], encode J.carrier (HashTree.digestType 1) (digestOf 135), .nat 2,
+          [.tuple [], tree_packs.written (digestOf 135), .nat 2,
             encode J.carrier (Run.kind.answer.eval [] [] []) (4 : Nat),
-            .sequence ([digestOf 2, digestOf 35].map
-              (encode J.carrier (HashTree.digestType 1))).toArray]) =
+            tree_packs.sequence [digestOf 2, digestOf 35]]) =
       some (.bool false) := by
-  refine (HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1)
-    shaped fixed functions (agrees functions) holding counted scope (digestOf 135) 2
-    (by decide +kernel) (4 : Nat) [digestOf 2, digestOf 35] rfl).trans ?_
-  let _ : DecidableEq (El J.carrier (HashTree.digestType 1)) := El.decEq J.carrier J.equal _
+  refine (HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] shaped fixed functions
+    (agrees functions) holding tree_packs counted scope (digestOf 135) 2 (by decide +kernel)
+    (4 : Nat) [digestOf 2, digestOf 35] rfl).trans ?_
+  let _ : DecidableEq (Digest.D J 1) := El.decEq J.carrier J.equal _
   have fails : (simulateQ functions (checkOpening
-      (OpeningFormat.self (List UInt8) (El J.carrier (HashTree.digestType 1)))
+      (OpeningFormat.self (List UInt8) (Digest.D J 1))
       (sizes.depth.eval [] []) (digestOf 135)
       ⟨2, writeValue J.formats 0 (Run.kind.answer.eval [] [] []) (4 : Nat),
         [digestOf 2, digestOf 35].reverse⟩).run).run.isSome = false := by decide +kernel
@@ -146,17 +145,16 @@ equality of digests that the values decide. -/
 theorem refuse_answer :
     simulateQ (fixedAll J fixed)
         (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).check []
-          [.tuple [], encode J.carrier (HashTree.digestType 1) (digestOf 135), .nat 2,
+          [.tuple [], tree_packs.written (digestOf 135), .nat 2,
             encode J.carrier (Run.kind.answer.eval [] [] []) (5 : Nat),
-            .sequence ([digestOf 1, digestOf 35].map
-              (encode J.carrier (HashTree.digestType 1))).toArray]) =
+            tree_packs.sequence [digestOf 1, digestOf 35]]) =
       some (.bool false) := by
-  refine (HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1)
-    shaped fixed functions (agrees functions) holding counted scope (digestOf 135) 2
-    (by decide +kernel) (5 : Nat) [digestOf 1, digestOf 35] rfl).trans ?_
-  let _ : DecidableEq (El J.carrier (HashTree.digestType 1)) := El.decEq J.carrier J.equal _
+  refine (HashTree.treeCheck_law J vectorUse 0 1 [] Run.kind sizes [] shaped fixed functions
+    (agrees functions) holding tree_packs counted scope (digestOf 135) 2 (by decide +kernel)
+    (5 : Nat) [digestOf 1, digestOf 35] rfl).trans ?_
+  let _ : DecidableEq (Digest.D J 1) := El.decEq J.carrier J.equal _
   have fails : (simulateQ functions (checkOpening
-      (OpeningFormat.self (List UInt8) (El J.carrier (HashTree.digestType 1)))
+      (OpeningFormat.self (List UInt8) (Digest.D J 1))
       (sizes.depth.eval [] []) (digestOf 135)
       ⟨2, writeValue J.formats 0 (Run.kind.answer.eval [] [] []) (5 : Nat),
         [digestOf 1, digestOf 35].reverse⟩).run).run.isSome = false := by decide +kernel
@@ -171,14 +169,13 @@ theorem commit_rows :
       (leavesOf J (item := Run.kind.answer.eval [] [] []) 0 ([5, 9, 4] : List Nat)
         (sizes.depth.eval [] [])))).run
     simulateQ (fixedAll J fixed)
-        (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).commit []
+        (meaning J (HashTree.committing vectorUse 0 1 [] Run.kind sizes).commit []
           [.tuple [], .sequence (([5, 9, 4] : List Nat).map
             (encode J.carrier (Run.kind.answer.eval [] [] []))).toArray]) =
-      some (.tuple [encode J.carrier (HashTree.digestType 1) built.digest,
-        .sequence ((rowsOf built).map fun row =>
-          .sequence (row.map (encode J.carrier (HashTree.digestType 1))).toArray).toArray]) :=
-  HashTree.treeCommit_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1) shaped fixed
-    functions (agrees functions) holding counted scope ([5, 9, 4] : List Nat) rfl
+      some (.tuple [tree_packs.written built.digest,
+        HashTree.writtenRows (width := 1) J (Commitment.rowsOf built)]) :=
+  HashTree.treeCommit_law J vectorUse 0 1 [] Run.kind sizes [] shaped fixed functions
+    (agrees functions) holding tree_packs counted scope ([5, 9, 4] : List Nat) rfl
 
 /-- A tree of depth two over one-byte digests: the root, the two nodes below it and the four
 leaves. -/
@@ -189,14 +186,12 @@ def witnessTree : Full := built (digestOf 135) (digestOf 35) (digestOf 23)
 the stage's witness, the rows of `witnessTree` and the position 2, the presentation is the siblings
 of the position in the theory's tree, turned round. -/
 theorem present_siblings :
-    meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).present []
-        [.tuple [], encode J.carrier witness known, .sequence ((rowsOf witnessTree).map fun row =>
-          .sequence (row.map (encode J.carrier (HashTree.digestType 1))).toArray).toArray,
-          .nat 2] =
-      pure (.sequence ((witnessTree.siblings 2).reverse.map
-        (encode J.carrier (HashTree.digestType 1))).toArray) :=
-  HashTree.treePresent_law J vectorUse 0 1 [] Run.kind sizes [] (HashTree.digestType 1) shaped
-    holding counted scope rfl (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
+    meaning J (HashTree.committing vectorUse 0 1 [] Run.kind sizes).present []
+        [.tuple [], encode J.carrier witness known,
+          HashTree.writtenRows (width := 1) J (Commitment.rowsOf witnessTree), .nat 2] =
+      pure (tree_packs.sequence (witnessTree.siblings 2).reverse) :=
+  HashTree.treePresent_law J vectorUse 0 1 [] Run.kind sizes [] shaped holding tree_packs counted
+    scope (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
 
 end Tree
 
@@ -210,13 +205,11 @@ fixed functions is the decision of `4 = 4`. -/
 theorem check_payload :
     simulateQ (fixedAll model fixed)
         (meaning model spec.check []
-          [.tuple [], encode model.carrier (HashTree.digestType 1) root,
-            encode model.carrier _ p.val, encode model.carrier _ (answer 4),
-            encode model.carrier _ payload]) =
+          [.tuple [], packs.written root, encode model.carrier _ p.val,
+            encode model.carrier _ (answer 4), encode model.carrier _ payload]) =
       some (.bool (decide ((4 : Nat) = 4))) :=
-  QuodLibrary.Flat.flatCheck_law model vectorUse 0 1 [] [] Run.kind declared fixed
-    (HashTree.digestType 1) rfl answers hashes holds [] root p (answer 4) payload ((4 : Nat) = 4)
-    (means 4)
+  QuodLibrary.Flat.flatCheck_law model vectorUse 0 1 [] [] Run.kind declared fixed answers hashes
+    holds packs [] root p (answer 4) payload ((4 : Nat) = 4) (means 4)
 
 end FlatCase
 
@@ -228,14 +221,14 @@ namespace Tree
 noncomputable def saved : prover.Saved served :=
   prover.save worldAt served ((), ⟨known, by decide +kernel⟩)
 
-/-- The transcript of the stage: the handle of the kind and the position 2. -/
-def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 2]
+/-- The transcript of the stage: the handle of the kind and the position 1. -/
+def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 1]
 
-/-- The wire of the stage's start: the commitment heard, then the coin drawn at 2. -/
-def beginStage : Wire := [.heard [135,1], .coin draw (show Fin 3 from 2)]
+/-- The wire of the stage's start: the commitment heard, then the coin drawn at 1. -/
+def beginStage : Wire := [.heard [135], .coin draw (show Fin 3 from 1)]
 
 /-- The wire of the stage's end: the opening heard twice. -/
-def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
+def endStage : Wire := [.heard [9,6,23], .heard [9,6,23]]
 
 #guard_msgs (drop info) in
 #check checked_decision J 0 g Premises.Tree.exact said test (withLine fixed) (valid worldAt)
@@ -256,21 +249,21 @@ def endStage : Wire := [.heard [4,1,35], .heard [4,1,35]]
   hears decision_only (toVerify proofBytes) reader (carried ())
 
 #guard_msgs (drop info) in
-#check committing_speaker J prover keptAs 0 said programs fixed worldAt commits (choose 2)
+#check committing_speaker J prover keptAs 0 said programs fixed worldAt commits (choose 1)
   [Tag] [] local_ say view_only [] []
 
 #guard_msgs (drop info) in
 #check committing_decision J provider prover keptAs 0 Premises.Tree.exact said programs
-  fixed worldAt reads commits (choose 2) [Tag] (ask transcript) (decision_only _ _)
+  fixed worldAt reads commits (choose 1) [Tag] (ask transcript) (decision_only _ _)
   [⟨served,saved⟩] [] stated endStage
 
 #guard_msgs (drop info) in
 #check committing_stage J provider prover keptAs 0 Premises.Tree.exact said programs
-  fixed worldAt reads commits (choose 2) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
+  fixed worldAt reads commits (choose 1) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
   [] local_ view_only (decision_only _) stated recorded wire runs
 
 #guard_msgs (drop info) in
-#check senderDef_process J install (jointAt 3) holds Run.uses programs
+#check senderDef_process J install (jointAt 3) holds Run.uses Run.runs programs
   serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
@@ -382,7 +375,7 @@ def endStage : Wire := [.heard [5], .heard [5]]
   [] local_ view_only (decision_only _) stated recorded wire runs
 
 #guard_msgs (drop info) in
-#check senderDef_process J install (jointAt 3) holds Run.clear clearPrograms
+#check senderDef_process J install (jointAt 3) holds Run.clear Run.clearRuns clearPrograms
   serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
@@ -415,13 +408,14 @@ theorem checking_simulated :
 an operation that is not of the kind's receive, the committing handler's step at a table is the
 installed package's step at the table held as a value. -/
 theorem committing_simulated :
-    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.clear))),
+    ∀ (operation : Operation J)
+      (table : Handles OracleLabel (SavedOf J (groundsOf Run.clear) keeps)),
       (∀ kind action, operation.declaration.key = .ofKind kind action → kind ∈ [Tag] ∧
         action ≠ .receive) →
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
           (committing J (groundsOf Run.clear) clearPrograms (.inl operation)).run table =
         (Classical.choose commits_installed operation).run (.tuple [], heldTable J table) :=
-  committingPackage_simulates J (jointAt 3) Run.clear clearPrograms serves setups
+  committingPackage_simulates J (jointAt 3) Run.clear Run.clearRuns clearPrograms serves setups
     commitShares (Classical.choose_spec commits_installed) [Tag] all
 
 /-- **The stage's reader reads the hearing at names of the clear stage off the wire**: the hearing

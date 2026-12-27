@@ -23,8 +23,11 @@ open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorU
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 
+/-- The types of what a prover keeps of the tree. -/
+abbrev keeps : OracleLabel → GroundTy := keptOf Run.uses Run.runs
+
 /-- What the prover keeps at the label served: the rows of the tree, the leaves first. -/
-abbrev Rows := KeptOf J g served
+abbrev Rows := KeptOf J keeps served
 
 /-- The rows of the leaves `a`, `b`, `c` and `d` and of the nodes `x` and `y` above them. -/
 def rows (a b c d x y : Word) : Rows := by
@@ -53,7 +56,7 @@ def retained : Full → Rows
   | .node _ (.node x (.leaf a) (.leaf b)) (.node y (.leaf c) (.leaf d)) => rows a b c d x y
 
 /-- What `prover` keeps at a served label, as the rows of the tree. -/
-def keptAs (l : OracleLabel) (h : g.serves l = true) (k : prover.Kept l) : KeptOf J g l := by
+def keptAs (l : OracleLabel) (h : g.serves l = true) (k : prover.Kept l) : KeptOf J keeps l := by
   obtain rfl := only_served Run.uses One.one h
   exact retained k
 
@@ -81,7 +84,7 @@ def make (v : Vector) : Process J (Word × Rows) := do
 
 /-- The two programs of the tree: the commit is `make`, and the present reads the siblings off the
 rows. -/
-def programs : Programs J g where
+def programs : Programs J g keeps where
   commit l y := by
     obtain rfl := sent_label y
     exact make y.val
@@ -91,7 +94,7 @@ def programs : Programs J g where
 
 /-- Whether two digests are equal, by the interpretation's equality of values. -/
 def sameDigest (a b : Word) : Bool :=
-  @decide (a = b) (El.decEq J.carrier J.equal (HashTree.digestType 1) a b)
+  @decide (a = b) (El.decEq J.carrier J.equal (Digest.digestType 1) a b)
 
 /-- Whether a root is the root recomputed at a position from an answer and two siblings: the hash of
 the leaf of the answer's bytes, then of a node with the first sibling and of a node with the second,
@@ -186,7 +189,7 @@ theorem testsAt : Tests J g test (fixedAt f) (valid (extend f)) := by
     apply Bool.eq_iff_iff.mpr
     unfold sameDigest
     simp only [decide_eq_true_eq, criterion]
-    exact @decide_eq_true_iff _ (El.decEq J.carrier J.equal (QuodLibrary.HashTree.digestType 1) _ _)
+    exact @decide_eq_true_iff _ (El.decEq J.carrier J.equal (Digest.digestType 1) _ _)
   exact (recomputes f c p.val r e).trans (congrArg pure (eq c p.val r e))
 
 /-- The test decides validity at the test functions. -/

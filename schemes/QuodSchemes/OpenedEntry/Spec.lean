@@ -2,6 +2,7 @@ module
 
 public import QuodSchemes.OpenedEntry.Datum
 public import QuodLibrary.Transport.Opening.Spec
+public import QuodLibrary.HashTree.Prover.Datum
 public import QuodLibrary.HashTree.Spec
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
@@ -42,15 +43,16 @@ proof of a related claim is always accepted.
 
 The assembly is the library of the line's unit at one slot of 32 bytes and three coins, with the
 reader of commitments that serves the tree at digests of 32 bytes, and of the unit of the tree at
-the key of the kind, with the line's hash and the tree's hash as its two random functions. The
-vocabulary declares no primitive type, so no format of one is ever read: a Boolean claim, the chunks
-of a proof and the entries are written by the core.
+the key of the kind, with the line's hash and the tree's hash as its two random functions. The one
+primitive type of the vocabulary is that of a digest that the tree says, whose format the tree's
+unit supplies: the root and the siblings of an entry are written by it, and a Boolean claim and the
+entries by the core.
 
 What the text chooses of the deployment is `choices`: the line at a purpose, in a format and at a
 slot, and the tree at the size of a digest as the commitment to the kind of the entries. The
 deployment of the scheme is written here, and it is the one that these choices ask for, at blocks of
-three coins (`chosen`). The tree is used under the key of the kind that it serves, so its hash and
-the class of its queries have that key.
+three coins (`chosen`). The tree is used under the key of the kind that it serves, so its hash, its
+digests and the class of its queries have that key.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -72,11 +74,18 @@ abbrev slot : Nat := 32
 /-- The bytes of a digest of the tree. -/
 abbrev digest : Nat := 32
 
+/-- The names of the type of a digest that the tree says and of its two functions, under the key of
+the kind. -/
+abbrev digestNames : QuodLibrary.Digest.Names := QuodLibrary.HashTree.names entries.key
+
 /-- **The vocabulary of the scheme**: the kind that its text declares, and what the units of its
 deployment declare: the line at one slot of 32 bytes and three coins, so that one block of three
-coins fits a line, and the tree's hashes under the key of the kind at digests of 32 bytes. -/
+coins fits a line, and, under the key of the kind and at digests of 32 bytes, the tree's hashes and
+the type of a digest that it says with its two functions. -/
 def vocabulary : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
+  ⟨[digestNames.declared],
+    [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked, digestNames.packing digest,
+      digestNames.unpacking digest],
     [QuodLibrary.Transport.hash slot 3, QuodLibrary.HashTree.leafHash entries.key digest,
       QuodLibrary.HashTree.nodeHash entries.key digest],
     [entries]⟩
@@ -142,20 +151,21 @@ theorem chosen :
         [QuodLibrary.Transport.record.name, QuodLibrary.HashTree.record.name] :=
   ⟨rfl, rfl, rfl⟩
 
-/-- The formats of the library: those where no unit supplies a primitive type. The vocabulary
-declares none, so none of these is ever read. -/
-def formats : Formats (fun _ => Unit) := SuppliedType.formats []
+/-- The types that the units supply: the digests of 32 bytes that the tree says. -/
+def types : List SuppliedType := [QuodLibrary.Digest.supplied digestNames digest]
 
 /-- The library: the line's unit at one slot of 32 bytes and three coins with the reader of
 commitments that serves the tree, and the unit of the tree at the key of the kind and digests of 32
-bytes. -/
+bytes, with the type that the tree supplies. -/
 def library : Library vocabulary where
   checked := by decide +kernel
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
+  carrier := SuppliedType.carriers types
+  inhabited := SuppliedType.inhabited_carriers types
   units := [QuodLibrary.Transport.entryCommitted _ slot 3 served,
-    QuodLibrary.HashTree.entry _ entries.key digest]
-  formats := formats
+    QuodLibrary.HashTree.entry _ entries.key digest rfl]
+  equal := SuppliedType.equals types
+  formats := SuppliedType.formats types
+  ranks := SuppliedType.ranks types
   readers := by exact ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
 
@@ -176,9 +186,14 @@ theorem nodeFound :
       some (QuodLibrary.HashTree.nodeHash entries.key digest) := by
   decide +kernel
 
-/-- The vocabulary declares no primitive type, so no primitive coin type. -/
+/-- The one primitive type of the vocabulary, that of a digest, is no coin type. -/
 theorem plain (key : Key) : vocabulary.coinType key = false := by
-  simp [Vocabulary.coinType, Vocabulary.type?, vocabulary]
+  unfold Vocabulary.coinType
+  split
+  · next found =>
+    obtain rfl := List.mem_singleton.mp (List.mem_of_find?_eq_some found)
+    rfl
+  · rfl
 
 /-- The draws of the library: there is no primitive coin type to draw. -/
 def sampling : Sampling library.interpretation :=

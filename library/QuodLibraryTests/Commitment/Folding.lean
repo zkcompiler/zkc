@@ -2,6 +2,7 @@ module
 
 public import QuodLibraryTests.Commitment.Together
 public import QuodLibraryTests.Flat.Layer
+public import QuodLibraryTests.Support.Uncoined
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Opening.Cells
 
@@ -22,7 +23,7 @@ At the fixed functions of the table (`fixed`), which are the theory's answers of
 (`treeSame`, `flatSame`) and give nothing at the interaction (`quiet`), the test that the code
 gives decides the condition as the test of a deployment, the honest prover of the whole opens its
 rules (`honest`), and the two programs that the code gives are the programs of a deployment with
-two commitments (`runs`).
+two commitments (`runs_honest`).
 
 Controls: at a label of a layer the tariff is the flat hash's one query, not the tree's; at a label
 that neither use serves it is zero; the test refuses an occurrence at a label of a layer whose
@@ -34,10 +35,11 @@ namespace QuodLibraryTests.Commitment.Folding
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.HashTree
-open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary library)
+open QuodLibrary.Digest (digestType digestIs)
+open QuodLibraryTests.Transport.Opening.Folding (J uses runs layer matrix vocabulary library)
 open QuodLibraryTests.HashTree.Matrix hiding fixed same quiet
 open QuodLibraryTests.Commitment.Together (treeHash)
-open QuodLibraryTests.Flat.Layer (flat flatServes flatHolds flatAmong flatAdmitted flatFound
+open QuodLibraryTests.Flat.Layer (flat flatServes flatRan flatHolds flatAmong flatAdmitted flatFound
   layerAt onePair only nines misread)
 open scoped Classical
 
@@ -87,7 +89,8 @@ theorem unserved (label : { label : { label : OracleLabel // ¬ Tree label } // 
   | none => exact congrArg Option.isSome found
   | some other =>
     have among := List.mem_of_find?_eq_some found
-    simp only [uses, List.mem_cons, List.not_mem_nil, or_false] at among
+    simp only [uses, Transport.Opening.Folding.committed, checkedUses, List.map_cons, List.map_nil,
+    List.mem_cons, List.not_mem_nil, or_false] at among
     rcases among with rfl | rfl
     · exact (label.property found).elim
     · exact (label.val.property found).elim
@@ -200,10 +203,7 @@ example : whole.tariff stray = 0 :=
 /-! ## A table of services with the two hashes, and its fixed functions -/
 
 /-- The draws of the library: there is no primitive coin type to draw. -/
-def sampling : Sampling J :=
-  ⟨fun _ declared => absurd declared (by
-    simp [Vocabulary.coinType, Vocabulary.type?,
-      QuodLibraryTests.Transport.Opening.Folding.vocabulary])⟩
+def sampling : Sampling J := QuodLibraryTests.uncoined J (by decide +kernel)
 
 theorem lineFound : vocabulary.operationInScope? (QuodLibrary.Transport.hash 1 4).key =
     some (QuodLibrary.Transport.hash 1 4) := by decide +kernel
@@ -335,37 +335,39 @@ theorem wrong_refused (cells : Cells) :
     omega
 
 /-- The honest prover of every label of code: the tree's, the flat hash's, and none. -/
-noncomputable def honest : whole.Honest :=
-  Side.Honest.cons Tree treeHash [flatHash] (serves.honest uses treeHash.counted)
+noncomputable def honest : whole.Honest (keptOf uses runs) :=
+  Side.Honest.cons Tree treeHash [flatHash] (serves.honest uses ran treeHash.counted)
     (Side.Honest.cons Layer flatHash []
-      ((flatServes.honest uses flatHash.counted).along into into_apart)
+      ((flatServes.honest uses flatRan flatHash.counted).along into into_apart)
       (Side.Honest.none (groundsOf_only J uses) unserved))
 
 example : Opening.Opens (sentRules J (groundsOf_only J uses) whole.rules) honest.prover :=
   honest.opens (groundsOf_only J uses)
 
-theorem runs (cells : Cells) :
-    honest.Runs (programsOf J two) (fixed cells) (side cells) :=
+theorem runs_honest (cells : Cells) :
+    honest.Runs (programsOf J two runs) (fixed cells) (side cells) :=
   Side.Honest.Runs.cons Tree treeHash [flatHash] (side cells)
-    (serves.runs holds treeHash.counted two keys among (first (side cells)) (treeSame cells))
+    (serves.runs_honest holds ran treeHash.counted two keys among (first (side cells))
+      (treeSame cells))
     (Side.Honest.Runs.cons Layer flatHash [] (rest (side cells))
-      ((flatServes.runs flatHash.counted two keys flatAmong flatHolds (second (side cells))
-        (flatSame cells)).along into into_apart)
+      ((flatServes.runs_honest flatRan flatHash.counted two keys flatAmong flatHolds
+        (second (side cells)) (flatSame cells)).along into into_apart)
       (Side.Honest.none_runs (groundsOf_only J uses) unserved _ _ _))
 
 -- The two programs that the code gives are the programs of a deployment with two commitments.
 example (cells : Cells) :
-    Commits J (groundsOf uses) (programsOf J two) honest.prover honest.keptAs (fixed cells)
+    Commits J (groundsOf uses) (programsOf J two runs) honest.prover honest.keptAs (fixed cells)
       (side cells) :=
-  (runs cells).commits (quiet cells)
+  (runs_honest cells).commits (quiet cells)
 
 -- Control: programs that exit run no prover's side: at a label of a layer COMMIT gives nothing.
 example (cells : Cells)
     (payload : SentOf J (groundsOf uses) (layerAt 1).val) :
     ¬ honest.Runs
-      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ : Programs J (groundsOf uses))
-      (fixed cells) (side cells) := fun runs =>
-  nomatch runs.commit (layerAt 1).val payload
+      (⟨fun _ _ => exit .reject, fun _ _ _ _ => exit .reject⟩ :
+        Programs J (groundsOf uses) (keptOf uses runs))
+      (fixed cells) (side cells) := fun held =>
+  nomatch held.commit (layerAt 1).val payload
 
 end
 

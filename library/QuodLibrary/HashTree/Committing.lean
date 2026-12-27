@@ -21,6 +21,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (digestIs)
 open scoped Classical
 
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
@@ -38,20 +39,21 @@ def vector (label : Served uses use) (payload : PayloadOf I label.val) :
 
 /-- A digest of the unit as a commitment at a served label. -/
 def comOf (label : Served uses use) (digest : Digest width) : ComOf I (groundsOf uses) label.val :=
-  cast (congrArg (El I.carrier) (serves.com_type label)).symm (cast (digestIs I width).symm digest)
+  cast (congrArg (El I.carrier) (serves.com_type label)).symm
+    (serves.packs.say (cast (digestIs I width).symm digest))
 
 /-- The siblings of a place, from the root down, as the evidence of the code at a served label:
 the leaf's first, and the digest of zeros where the list has no item. -/
 def evidenceOf (label : Served uses use) (siblings : List (Digest width)) :
     EvidenceOf I (groundsOf uses) label.val :=
   cast (congrArg (El I.carrier) (serves.evidence_type label)).symm
-    (siblingsAt (siblings.reverse.map (cast (digestIs I width).symm)))
+    (siblingsAt serves.packs (siblings.reverse.map (cast (digestIs I width).symm)))
 
 /-- The presentation's commitment of a digest as a commitment is the digest. -/
 theorem com_comOf (label : Served uses use) (digest : Digest width) :
-    (serves.presented uses).com label (serves.comOf label digest) = digest := by
-  change cast (digestIs I width) (cast _ (cast _ (cast _ digest))) = digest
-  rw [cast_back, cast_back]
+    (serves.presented uses).com label (serves.comOf label digest) = digest :=
+  (congrArg (cast (digestIs I width)) ((congrArg serves.packs.hear (cast_back _ _ _)).trans
+    (serves.packs.hear_say _))).trans (cast_back _ _ digest)
 
 /-- The presentation's evidence of siblings as many as the depth, as evidence, is the siblings. -/
 theorem evidence_evidenceOf (label : Served uses use) {siblings : List (Digest width)}
@@ -60,8 +62,11 @@ theorem evidence_evidenceOf (label : Served uses use) {siblings : List (Digest w
   have turned : (siblings.reverse.map (cast (digestIs I width).symm)).length =
       depthAt layout label.val := by
     rw [List.length_map, List.length_reverse, long]
-  have levels : serves.levels label (serves.evidenceOf label siblings) =
-      siblingsAt (siblings.reverse.map (cast (digestIs I width).symm)) := cast_back _ _ _
+  have levels : serves.levels label (serves.evidenceOf label siblings) = fun level =>
+      (siblings.reverse.map (cast (digestIs I width).symm))[level.val]?.getD
+        (fallback I width) := funext fun level =>
+    (congrArg serves.packs.hear (congrFun (cast_back _ _ _) level)).trans
+      (serves.packs.hear_say _)
   change (List.ofFn fun level => cast (digestIs I width)
     (serves.levels label (serves.evidenceOf label siblings) level)).reverse = siblings
   rw [levels]

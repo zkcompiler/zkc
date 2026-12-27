@@ -47,8 +47,8 @@ theorem record {uses : List UnitUse} (agree : first.Agree second uses) {use : Un
   rw [UnitRecord.find?, UnitRecord.find?, records, records, List.find?_map, List.find?_map]
   exact congrArg (Option.map _) (agree use inside)
 
-/-- What is asked of each item of a list is asked of the list. -/
-private theorem mapM_eq {α β : Type*} {f g : α → Option β} : {items : List α} →
+/-- Two partial functions that give the same of each item of a list give the same of the list. -/
+theorem mapM_eq {α β : Type*} {f g : α → Option β} : {items : List α} →
     (∀ item ∈ items, f item = g item) → items.mapM f = items.mapM g
   | [], _ => rfl
   | item :: _, same => by
@@ -77,20 +77,24 @@ theorem placed :
 theorem assembly : first.assembly choices capacity = second.assembly choices capacity := by
   rw [Catalogue.assembly, Catalogue.assembly, agree.placed]
 
+omit agree in
+/-- The unit of each commitment of a deployment is one of its uses. -/
+theorem commitment_mem {use : CommitmentUse} (inside : use ∈ choices.commitments) :
+    use.use ∈ choices.all := by
+  simp only [DeploymentChoices.all, DeploymentChoices.parts, List.map_append, List.map_map]
+  exact List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨use, inside, rfl⟩))
+
+omit agree in
+/-- The transport of a deployment over a line is one of its uses. -/
+theorem transport_mem {purpose : List UInt8} {transport : UnitUse}
+    (over : choices.carrier = .line purpose transport) : transport ∈ choices.all := by
+  simp [DeploymentChoices.all, DeploymentChoices.parts, over, Carrier.transport?]
+
 /-- Its commitments give the same uses at both. -/
 theorem uses (whole : Vocabulary) :
     first.uses whole choices capacity = second.uses whole choices capacity :=
   mapM_eq fun use inside => by
-    have there : use.use ∈ choices.all := by
-      simp only [DeploymentChoices.all, DeploymentChoices.parts, List.map_append, List.map_map]
-      exact List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨use, inside, rfl⟩))
-    simp only [useOf, agree.place capacity there]
-
-omit agree in
-/-- The transport of a deployment over a line is one of its uses. -/
-private theorem transport_mem {purpose : List UInt8} {transport : UnitUse}
-    (over : choices.carrier = .line purpose transport) : transport ∈ choices.all := by
-  simp [DeploymentChoices.all, DeploymentChoices.parts, over, Carrier.transport?]
+    simp only [useOf, agree.place capacity (commitment_mem inside)]
 
 /-- **Both make one verifier of the programs of a scheme.** -/
 theorem verifier (programs : Programs) :

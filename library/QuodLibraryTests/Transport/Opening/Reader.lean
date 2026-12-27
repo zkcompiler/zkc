@@ -46,6 +46,7 @@ open QuodLibraryTests.Commitment.Premises (proofOf verdictOf)
 def keyedUnit : CommitmentUnit where
   name := key% "keyed"
   code? _ _ _ _ _ kind := some (Commitment.Setups.keyed .nat kind)
+  committing? _ _ _ _ _ kind := some (Commitment.Setups.keyedCommitting .nat kind)
 
 /-- The units served: the tree at digests of one byte with a hash named `nodes`, the payload in the
 clear and the unit that takes a key, both with no hash. -/
@@ -89,7 +90,7 @@ def prover (deployment : Deployment) (context : List Ty := []) : Option Resolved
 /-! ## The deployment names the commitment -/
 
 /-- The bytes of the vector 5, 9, 4 at the offset 2, at the tree and at the payload in the clear. -/
-def treeBytes : List UInt8 := [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35]
+def treeBytes : List UInt8 := [1, 135, 3, 9, 6, 23, 3, 9, 6, 23]
 /-- The bytes at the payload in the clear. -/
 def clearBytes : List UInt8 := [3, 5, 9, 4, 1, 5, 1, 5]
 
@@ -132,10 +133,10 @@ example : [tree, clear].map (fun deployment =>
 leaves some operations to its caller. -/
 def operations (deployment : Deployment) (left : List OperationKey) :
     Option (List OperationKey) := do
-  let uses ← usesOf served wider 0 deployment.providers
-  let reader ← plainSetups 0 Core.unit uses
-  return (wrapperVocabulary wider 1 1 uses (senderMentions uses left (lineRoot [7]) 0 1 1 reader))
-    |>.operations.map (·.key)
+  let uses ← committingUsesOf served wider 0 deployment.providers
+  let reader ← plainSetups 0 Core.unit (checkedUses uses)
+  return (wrapperVocabulary wider 1 1 (checkedUses uses)
+    (senderMentions uses left (lineRoot [7]) 0 1 1 reader)).operations.map (·.key)
 
 -- The deployment and the operations that are left say which are declared, and the order is that of
 -- the vocabulary.
@@ -149,8 +150,8 @@ example : ∀ verifier ∈ committedVerifier wider Run.uses [7] 0 1 1
     (.ofStage signature (hearerAt 3) (decisionAt 3 2)), verifier.checked wider = true :=
   fun _ given =>
   committedVerifier_checked (Option.some_get (by decide +kernel)).symm (by decide +kernel) given
-example : ∀ prover ∈ committedProver wider Run.uses [7] 0 1 1 signature (decisionAt 3 2)
-    (speakerAt 3), prover.checked wider = true := fun _ given =>
+example : ∀ prover ∈ committedProver wider (committingUses Run.runs Run.uses) [7] 0 1 1 signature
+    (decisionAt 3 2) (speakerAt 3), prover.checked wider = true := fun _ given =>
   committedProver_checked (Option.some_get (by decide +kernel)).symm
     (Option.some_get (by decide +kernel)).symm (by decide +kernel) given
 

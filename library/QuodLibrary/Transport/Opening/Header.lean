@@ -94,8 +94,9 @@ theorem committedVerifier_checked {programs : Programs} {verifier : Resolved} {r
 
 /-- **The header refuses no prover**: where the sender in hand is checked code with the whole
 vocabulary in the header of its wrapper, the one that the reader gives is. -/
-theorem committedProver_checked {speaker sender prover : Resolved} {reader : Def}
-    (plain : plainSetups signature.naturals signature.claim uses = some reader)
+theorem committedProver_checked {uses : List CommittingUse} {speaker sender prover : Resolved}
+    {reader : Def}
+    (plain : plainSetups signature.naturals signature.claim (checkedUses uses) = some reader)
     (whole_given : committedProverIn whole uses purpose profile width capacity signature decision
       speaker reader = some sender)
     (checked : sender.checked whole statement = true)

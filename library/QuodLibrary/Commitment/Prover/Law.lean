@@ -8,11 +8,12 @@ public import Demonstrandum.Semantics.Checked.Strict
 # The prover's package of the commitments is the handler that commits
 
 **The committing package simulates the handler that commits** (`committingPackage_simulates`).
+What a prover runs of each use is a function of the use here (`Quod.Datum.committingUses`).
 Installed at the commitments and presentations of the uses and at their setups, the prover's package
 (`committingPackage`) answers every operation that a stage of the uses performs as the handler that
-commits (`Demonstrandum.Opening.committing`) does, where each use's commitment and presentation are
-the programs of the grounds as its setup says (`CommitShare`). The handler's saved table is written
-as the package's table (`heldTable`).
+commits (`Demonstrandum.Opening.committing`) does, where the commitment and the presentation that
+the prover runs of each use are the programs of the grounds as its setup says (`CommitShare`). The
+handler's saved table is written as the package's table (`heldTable`).
 
 The proof follows the verifier's (`QuodLibrary.Commitment.Law`). The slots of use `i` are at
 `2 i` and `2 i + 1` (`paired_slots`). The body of a `send` commits to the payload, says the
@@ -89,38 +90,41 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open Quod.Datum.Binders
 
 variable {v vocabulary : Vocabulary} {I : Interpretation v} {uses : List Use} {u : Use}
-  {before after : List Use} {l : OracleLabel}
+  {runs : Use → CommittingCode} {before after : List Use} {l : OracleLabel}
 
 /-- The environment of the committing package: for each use, the slot of its commitment
 and then of its presentation. -/
-def commitEnv (I : Interpretation v) (uses : List Use) : Environment I :=
-  ⟨[], uses.flatMap fun a => [meaning I a.code.commit,meaning I a.code.present],[]⟩
+def commitEnv (I : Interpretation v) (runs : Use → CommittingCode) (uses : List Use) :
+    Environment I :=
+  ⟨[], uses.flatMap fun a => [meaning I (runs a).commit, meaning I (runs a).present], []⟩
 
 /-- The body of the `send` of a use at its place. -/
-def creation : Made := fun a i => (a.sendCode i (V := Nat) 0 1 2).body 3
+def creation (runs : Use → CommittingCode) : Made := fun a i =>
+  ((⟨a, runs a⟩ : CommittingUse).sendCode i (V := Nat) 0 1 2).body 3
 /-- The body of the `query` of a use at its place, on the prover's side. -/
-def opening : Made := fun a i => (a.answerCode i (V := Nat) 0 1 2 3).body 4
+def opening (runs : Use → CommittingCode) : Made := fun a i =>
+  ((⟨a, runs a⟩ : CommittingUse).answerCode i (V := Nat) 0 1 2 3).body 4
 
 /-- The code of a `send` is related to itself at the payload, the state and the parameters. -/
-theorem creation_related {A : Type} (u : Use) (i : Nat) (params state payload : A) :
+theorem creation_related {A : Type} (u : CommittingUse) (i : Nat) (params state payload : A) :
     Code.Related [payload,state,params] (u.sendCode i 0 1 2)
       (u.sendCode i params state payload) := by
-  unfold Use.sendCode
+  unfold CommittingUse.sendCode
   repeat (first | intro _ | exact rfl | constructor)
 
 /-- The code of an answer is related to itself at the position, what is kept, the state and
 the parameters. -/
-theorem opening_related {A : Type} (u : Use) (i : Nat) (params state saved pos : A) :
+theorem opening_related {A : Type} (u : CommittingUse) (i : Nat) (params state saved pos : A) :
     Code.Related [pos,saved,state,params] (u.answerCode i 0 1 2 3)
       (u.answerCode i params state saved pos) := by
-  unfold Use.answerCode
+  unfold CommittingUse.answerCode
   repeat (first | intro _ | exact rfl | constructor)
 
 /-- The slots of the use at a place are at twice the place, the commitment, and after it, the
 presentation. -/
 theorem paired_slots (I : Interpretation v) {i : Nat} (atUse : uses[i]? = some u) :
-    (commitEnv I uses).slots[2*i]? = some (meaning I u.code.commit) ∧
-    (commitEnv I uses).slots[2*i+1]? = some (meaning I u.code.present) := by
+    (commitEnv I runs uses).slots[2*i]? = some (meaning I (runs u).commit) ∧
+    (commitEnv I runs uses).slots[2*i+1]? = some (meaning I (runs u).present) := by
   induction uses generalizing i with
   | nil => simp at atUse
   | cons a rest ih =>
@@ -138,15 +142,15 @@ theorem paired_slots (I : Interpretation v) {i : Nat} (atUse : uses[i]? = some u
 /-- A call of the slot of the commitment of a use is the meaning of that commitment. -/
 theorem call_commit {i : Nat} (atUse : uses[i]? = some u) {ns : List Nat}
     (counted : ns.length = u.kind.statics.naturals) (args : List (Val I.carrier)) :
-    callAt I (commitEnv I uses) ns [] (2*i) (KindDecl.sizes u.kind) args =
-      meaning I u.code.commit ns args :=
+    callAt I (commitEnv I runs uses) ns [] (2*i) (KindDecl.sizes u.kind) args =
+      meaning I (runs u).commit ns args :=
   callAt_known _ _ _ _ _ _ _ _ (paired_slots I atUse).1 (size_args counted)
 
 /-- A call of the slot of the presentation of a use is the meaning of that presentation. -/
 theorem call_present {i : Nat} (atUse : uses[i]? = some u) {ns : List Nat}
     (counted : ns.length = u.kind.statics.naturals) (args : List (Val I.carrier)) :
-    callAt I (commitEnv I uses) ns [] (2*i+1) (KindDecl.sizes u.kind) args =
-      meaning I u.code.present ns args :=
+    callAt I (commitEnv I runs uses) ns [] (2*i+1) (KindDecl.sizes u.kind) args =
+      meaning I (runs u).present ns args :=
   callAt_known _ _ _ _ _ _ _ _ (paired_slots I atUse).2 (size_args counted)
 
 
@@ -160,7 +164,7 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open Quod.Datum.Binders
 
 variable {v vocabulary : Vocabulary} {I : Interpretation v} {uses : List Use} {u : Use}
-  {before after : List Use} {l : OracleLabel}
+  {runs : Use → CommittingCode} {before after : List Use} {l : OracleLabel}
 
 /-- **The creation**: the body of the `send` of the use at a label commits to the
 payload, says the commitment, and gives the state, the payload and what is kept. -/
@@ -168,19 +172,19 @@ theorem creation_body {i : Nat} (atUse : uses[i]? = some u)
     (key : l.kind = u.kind.key) (found : useAt? uses l = some u)
     (counted : l.naturals.length = u.kind.statics.naturals)
     (params : List (Val I.carrier)) {value : Val I.carrier} (got : params[i]? = some value)
-    (programs : Programs I (groundsOf uses))
-    (share : CommitShare I (groundsOf uses) programs u value)
+    (programs : Programs I (groundsOf uses) (keptOf uses runs))
+    (share : CommitShare I (groundsOf uses) programs ⟨u, runs u⟩ value)
     (state : Val I.carrier) (x : SentOf I (groundsOf uses) l) :
-    evalBody I (commitEnv I uses) l.naturals (creation u i) []
+    evalBody I (commitEnv I runs uses) l.naturals (creation runs u i) []
       [encode I.carrier _ x.val,state,.tuple params] =
     (do
       let made ← programs.commit l x
       sendAt I ((groundsOf uses).com l) made.1
       pure (.tuple [state,.tuple [encode I.carrier _ x.val,encode I.carrier _ made.2]])) := by
-  refine (Code.adequate_body I _ l.naturals (creation_related u i _ _ _) []).trans ?_
-  have shape : u.code.com.eval l.naturals (commitEnv I uses).families [] =
+  refine (Code.adequate_body I _ l.naturals (creation_related ⟨u, runs u⟩ i _ _ _) []).trans ?_
+  have shape : u.code.com.eval l.naturals (commitEnv I runs uses).families [] =
       (groundsOf uses).com l := by simp [groundsOf,found,commitEnv]
-  simp only [Use.sendCode,Code.run_compute,Expression.value,projectAt,got,inScope,orEnd,
+  simp only [CommittingUse.sendCode,Code.run_compute,Expression.value,projectAt,got,inScope,orEnd,
     pure_bind,Code.run_call,call_commit atUse counted]
   erw [share.commit l x key, bind_map_left]
   apply bind_congr
@@ -196,11 +200,11 @@ theorem opening_body {i : Nat} (atUse : uses[i]? = some u)
     (counted : l.naturals.length = u.kind.statics.naturals)
     (kind : v.kind? u.kind.key = some u.kind)
     (params : List (Val I.carrier)) {value : Val I.carrier} (got : params[i]? = some value)
-    (programs : Programs I (groundsOf uses))
-    (share : CommitShare I (groundsOf uses) programs u value)
-    (state : Val I.carrier) (x : SentOf I (groundsOf uses) l) (y : KeptOf I (groundsOf uses) l)
+    (programs : Programs I (groundsOf uses) (keptOf uses runs))
+    (share : CommitShare I (groundsOf uses) programs ⟨u, runs u⟩ value)
+    (state : Val I.carrier) (x : SentOf I (groundsOf uses) l) (y : KeptOf I (keptOf uses runs) l)
     (p : QueryPosition I l) :
-    evalBody I (commitEnv I uses) l.naturals (opening u i) []
+    evalBody I (commitEnv I runs uses) l.naturals (opening runs u i) []
       [encode I.carrier _ p.val,.tuple [encode I.carrier _ x.val,encode I.carrier _ y],
         state,.tuple params] =
     (do
@@ -208,12 +212,12 @@ theorem opening_body {i : Nat} (atUse : uses[i]? = some u)
       let evidence ← programs.present l x y p
       sendAt I ((groundsOf uses).occurrence (v := v) l) (answer,evidence,())
       pure (.tuple [state,encode I.carrier _ answer])) := by
-  refine (Code.adequate_body I _ l.naturals (opening_related u i _ _ _ _) []).trans ?_
-  have shape : u.occurrence.eval l.naturals (commitEnv I uses).families [] = _ :=
+  refine (Code.adequate_body I _ l.naturals (opening_related ⟨u, runs u⟩ i _ _ _ _) []).trans ?_
+  have shape : u.occurrence.eval l.naturals (commitEnv I runs uses).families [] = _ :=
     type_of_occurrence found types (by rw [key]; exact kind)
-  have reads := read_call (commitEnv I uses) rfl _ kind key types counted x.val p
-  simp only [Use.answerCode,Code.run_compute,Expression.value,projectAt,List.getElem?_cons_zero,
-    List.getElem?_cons_succ,got,inScope,orEnd,pure_bind]
+  have reads := read_call (commitEnv I runs uses) rfl _ kind key types counted x.val p
+  simp only [CommittingUse.answerCode,Code.run_compute,Expression.value,projectAt,
+    List.getElem?_cons_zero,List.getElem?_cons_succ,got,inScope,orEnd,pure_bind]
   simp only [Expression.value] at reads
   erw [reads]
   simp only [pure_bind,Code.run_call,call_present atUse counted]
@@ -234,35 +238,55 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open Quod.Datum.Binders
 
 variable {v vocabulary : Vocabulary} {I : Interpretation v} {uses : List Use} {u : Use}
-  {before after : List Use} {l : OracleLabel}
+  {runs : Use → CommittingCode} {before after : List Use} {l : OracleLabel}
 
 /-- The prover's table: for each handle, the payload said and what is kept of it. -/
-abbrev SavedTable (I : Interpretation v) (g : Grounds) := Handles OracleLabel (SavedOf I g)
+abbrev SavedTable (I : Interpretation v) (uses : List Use) (runs : Use → CommittingCode) :=
+  Handles OracleLabel (SavedOf I (groundsOf uses) (keptOf uses runs))
+
+/-- The committing package at uses, given what the prover runs of each. -/
+abbrev committingAt (vocabulary : Vocabulary) (runs : Use → CommittingCode) (uses : List Use) :
+    Package :=
+  committingPackage vocabulary (committingUses runs uses)
+
+/-- The bodies of the committing package are those of the uses with what the prover runs of
+each. -/
+theorem operations_of_runs (vocabulary : Vocabulary) (uses : List Use) :
+    (committingAt vocabulary runs uses).operations =
+      bodies uses .send (creation runs) (opening runs) 0 := by
+  simp only [committingPackage, committingUses, List.zipIdx_map, List.flatMap_map, bodies]
+  rfl
 
 /-- The committing package has no body for a declared operation. -/
 theorem no_commit (vocabulary : Vocabulary) (uses : List Use) (k : Key) :
-    (committingPackage vocabulary uses).body? (.declared k) = none :=
-  declared uses .send creation opening k 0
+    (committingAt vocabulary runs uses).body? (.declared k) = none := by
+  rw [Package.body?, operations_of_runs]
+  exact declared uses .send (creation runs) (opening runs) k 0
 
 /-- For the first use with its key, the committing package holds the kind, and its bodies
 of the `send` and the `query` are those of the use at its place. -/
 theorem commit_dispatch (vocabulary : Vocabulary) (after : List Use)
     (miss : u.kind.key ∉ before.map (·.kind.key)) :
-    let pkg := committingPackage vocabulary (before ++ u :: after)
+    let pkg := committingAt vocabulary runs (before ++ u :: after)
     (pkg.held? u.kind.key).isSome = true ∧
-    pkg.body? (.ofKind u.kind.key .send) = some (creation u before.length) ∧
-    pkg.body? (.ofKind u.kind.key .query) = some (opening u before.length) := by
-  have bodies := found (after := after) miss .send (by decide) creation opening 0
-  rw [Nat.zero_add] at bodies
-  exact ⟨congrArg Option.isSome (held (after := after) miss Use.kept), bodies⟩
+    pkg.body? (.ofKind u.kind.key .send) = some (creation runs u before.length) ∧
+    pkg.body? (.ofKind u.kind.key .query) = some (opening runs u before.length) := by
+  have bodies := found (after := after) miss .send (by decide) (creation runs) (opening runs) 0
+  rw [Nat.zero_add, ← operations_of_runs vocabulary] at bodies
+  refine ⟨?_, bodies⟩
+  have holds := held (after := after) miss fun use => (⟨use, runs use⟩ : CommittingUse).kept
+  change (Option.map _ (List.find? _ (List.map _ (List.map _ _)))).isSome = true
+  rw [List.map_map]
+  exact congrArg Option.isSome holds
 
 /-- The step of the committing package at an operation, from the empty state and the table
 of a saved table. -/
 def committer (I : Interpretation v) (vocabulary : Vocabulary) (uses : List Use)
-    (params : Val I.carrier) (op : Operation I) (table : SavedTable I (groundsOf uses)) :=
-  let pkg := committingPackage vocabulary uses
+    (runs : Use → CommittingCode) (params : Val I.carrier) (op : Operation I)
+    (table : SavedTable I uses runs) :=
+  let pkg := committingAt vocabulary runs uses
   tableStep I (fun k => (pkg.held? k).isSome) (pkg.body? op.declaration.key)
-    (fun body => run (commitEnv I uses) params body op) op (.tuple [],heldTable I table)
+    (fun body => run (commitEnv I runs uses) params body op) op (.tuple [],heldTable I table)
 
 /-- A payload said, encoded, is read back as itself. -/
 theorem sent_value {g : Grounds} (x : SentOf I g l) :
@@ -271,21 +295,21 @@ theorem sent_value {g : Grounds} (x : SentOf I g l) :
 
 /-- **A `send` of a use** under the committing handler is the step of the committing
 package, the table written as the package's. -/
-theorem commit_slot (programs : Programs I (groundsOf uses))
-    (op : Operation I) (table : SavedTable I (groundsOf uses))
+theorem commit_slot (programs : Programs I (groundsOf uses) (keptOf uses runs))
+    (op : Operation I) (table : SavedTable I uses runs)
     (params : List (Val I.carrier)) {i : Nat}
     (get : op.declaration.key = .ofKind u.kind.key .send)
-    (holds : ((committingPackage vocabulary uses).held? u.kind.key).isSome = true)
-    (body : (committingPackage vocabulary uses).body? (.ofKind u.kind.key .send) =
-      some (creation u i))
+    (holds : ((committingAt vocabulary runs uses).held? u.kind.key).isSome = true)
+    (body : (committingAt vocabulary runs uses).body? (.ofKind u.kind.key .send) =
+      some (creation runs u i))
     (here : useAt? uses (op.label u.kind.key) = some u)
     (atUse : uses[i]? = some u)
     (counted : op.naturals.length = u.kind.statics.naturals)
     {value : Val I.carrier} (got : params[i]? = some value)
-    (share : CommitShare I (groundsOf uses) programs u value) :
+    (share : CommitShare I (groundsOf uses) programs ⟨u, runs u⟩ value) :
     Prod.map id (fun next => (Val.tuple [], heldTable I next)) <$>
         (committing I (groundsOf uses) programs (.inl op)).run table =
-      committer I vocabulary uses (.tuple params) op table := by
+      committer I vocabulary uses runs (.tuple params) op table := by
   obtain ⟨_, payload,args⟩ := op.send_shape get
   have served : (groundsOf uses).serves (op.label u.kind.key) = true := by
     simp [groundsOf,here]
@@ -318,10 +342,10 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open Quod.Datum.Binders
 
 variable {v vocabulary : Vocabulary} {I : Interpretation v} {uses : List Use} {u : Use}
-  {before after : List Use} {l : OracleLabel}
+  {runs : Use → CommittingCode} {before after : List Use} {l : OracleLabel}
 
 /-- The value that the saved table holds at a name for a label. -/
-theorem held_read (table : SavedTable I (groundsOf uses)) (name : Nat) :
+theorem held_read (table : SavedTable I uses runs) (name : Nat) :
     HeldTable.at? (I := I) (heldTable I table) l name =
     match table[name]? with
     | none => none
@@ -334,22 +358,22 @@ theorem held_read (table : SavedTable I (groundsOf uses)) (name : Nat) :
 
 /-- **A `query` of a use** under the committing handler is the step of the committing
 package, the table written as the package's. -/
-theorem commit_lookup (programs : Programs I (groundsOf uses))
-    (op : Operation I) (table : SavedTable I (groundsOf uses))
+theorem commit_lookup (programs : Programs I (groundsOf uses) (keptOf uses runs))
+    (op : Operation I) (table : SavedTable I uses runs)
     (params : List (Val I.carrier)) {i : Nat}
     (get : op.declaration.key = .ofKind u.kind.key .query)
-    (holds : ((committingPackage vocabulary uses).held? u.kind.key).isSome = true)
-    (body : (committingPackage vocabulary uses).body? (.ofKind u.kind.key .query) =
-      some (opening u i))
+    (holds : ((committingAt vocabulary runs uses).held? u.kind.key).isSome = true)
+    (body : (committingAt vocabulary runs uses).body? (.ofKind u.kind.key .query) =
+      some (opening runs u i))
     (here : useAt? uses (op.label u.kind.key) = some u)
     (atUse : uses[i]? = some u) (types : op.types = [])
     (counted : op.naturals.length = u.kind.statics.naturals)
     (kind : v.kind? u.kind.key = some u.kind)
     {value : Val I.carrier} (got : params[i]? = some value)
-    (share : CommitShare I (groundsOf uses) programs u value) :
+    (share : CommitShare I (groundsOf uses) programs ⟨u, runs u⟩ value) :
     Prod.map id (fun next => (Val.tuple [], heldTable I next)) <$>
         (committing I (groundsOf uses) programs (.inl op)).run table =
-      committer I vocabulary uses (.tuple params) op table := by
+      committer I vocabulary uses runs (.tuple params) op table := by
   obtain ⟨_, name, pos, args⟩ := op.query_shape get
   let p : QueryPosition I (op.label u.kind.key) := ⟨pos, op.admitted_query get⟩
   have ask := op.query_of_arguments get name pos args
@@ -393,17 +417,17 @@ handler that commits does at the same table of what is saved, written as the pac
 operation is any but a `receive` of a kind, and its kind, where it has one, is among the uses'.
 Each use's two programs commit and present as its setup says (`shares`). -/
 theorem committingPackage_simulates (vocabulary : Vocabulary) (uses : List Use)
-    (programs : Programs I (groundsOf uses))
+    (runs : Use → CommittingCode) (programs : Programs I (groundsOf uses) (keptOf uses runs))
     (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
     (setups : SetupsOf I uses)
     (shares : ∀ entry ∈ withSetups I setups,
-      CommitShare I (groundsOf uses) programs entry.1 entry.2)
+      CommitShare I (groundsOf uses) programs ⟨entry.1, runs entry.1⟩ entry.2)
     {handler : QueryImpl.Stateful (signature I) (operations I) (Val I.carrier × HeldTable I)}
     (installed : evalPackage I
-      ⟨[], uses.flatMap fun use => [meaning I use.code.commit, meaning I use.code.present], []⟩
-      (committingPackage vocabulary uses) [] [setupsValue I setups] = .ok handler)
+      ⟨[], uses.flatMap fun use => [meaning I (runs use).commit, meaning I (runs use).present], []⟩
+      (committingAt vocabulary runs uses) [] [setupsValue I setups] = .ok handler)
     (served : List Key) (all : uses.map (·.kind.key) = served) :
-    ∀ (operation : Operation I) (table : Handles OracleLabel (SavedOf I (groundsOf uses))),
+    ∀ (operation : Operation I) (table : Keeper.SavedTable I uses runs),
       (∀ kind action, operation.declaration.key = .ofKind kind action → kind ∈ served ∧
         action ≠ .receive) →
       Prod.map id (fun next => (Val.tuple [], heldTable I next)) <$>
@@ -415,7 +439,7 @@ theorem committingPackage_simulates (vocabulary : Vocabulary) (uses : List Use)
   intro op table permitted
   cases key : op.declaration.key with
   | declared k =>
-    have no : (committingPackage vocabulary uses).body? op.declaration.key = none := by
+    have no : (committingAt vocabulary runs uses).body? op.declaration.key = none := by
       rw [key]
       exact no_commit _ _ _
     rw [forward installed no]

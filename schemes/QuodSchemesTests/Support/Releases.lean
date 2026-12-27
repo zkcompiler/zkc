@@ -138,7 +138,7 @@ example : (published_theorems% QuodSchemesTests.RepeatedRound.Unlisted at
 -- What is asked of every published theorem is refused at this root, and does not hold of none.
 /-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
 #guard_msgs in
-#published_share_only with QuodLibrary.provers in QuodSchemesTests.RepeatedRound.Unlisted
+#published_shared_programs with QuodLibrary.provers in QuodSchemesTests.RepeatedRound.Unlisted
   at QuodLibrary.catalogue
 /-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
 #guard_msgs in

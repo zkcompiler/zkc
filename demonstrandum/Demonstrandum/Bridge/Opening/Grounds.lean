@@ -12,9 +12,10 @@ public import Demonstrandum.Theory.Opening.Prover
 /-!
 # The grounds of a deployment and the two handlers of the commitments
 
-The theory speaks of commitments, evidence and what the prover keeps as types at each label; a
-deployment's uses give them as ground types (`Grounds`, `groundsOf`). The payloads that the
-prover commits are those at a served label (`SentOf`), and the rules of the verifier's side
+The theory speaks of commitments, evidence and what the prover keeps as types at each label. A
+deployment's uses give the first two as ground types (`Grounds`, `groundsOf`), and what a prover
+runs of each use gives the third (`keptOf`), which no law of the verifier's side names. The payloads
+that the prover commits are those at a served label (`SentOf`), and the rules of the verifier's side
 restrict to them (`sentRules`).
 An occurrence's chunk is the pair of the answer and the evidence, in the format of the
 repository (`occurrenceFormat`).
@@ -57,8 +58,6 @@ structure Grounds where
   com : OracleLabel → GroundTy
   /-- The ground type of the evidence at a label. -/
   evidence : OracleLabel → GroundTy
-  /-- The ground type of what the prover keeps of a payload at a label. -/
-  kept : OracleLabel → GroundTy
   /-- Whether a commitment serves a label. -/
   serves : OracleLabel → Bool
 
@@ -66,8 +65,10 @@ structure Grounds where
 abbrev ComOf (g : Grounds) (label : OracleLabel) : Type := El I.carrier (g.com label)
 /-- The evidence of an occurrence at a label, a value of its ground type. -/
 abbrev EvidenceOf (g : Grounds) (label : OracleLabel) : Type := El I.carrier (g.evidence label)
-/-- What the prover keeps of a payload at a label, a value of its ground type. -/
-abbrev KeptOf (g : Grounds) (label : OracleLabel) : Type := El I.carrier (g.kept label)
+/-- What the prover keeps of a payload at a label, a value of the ground type that is kept
+there. -/
+abbrev KeptOf (keeps : OracleLabel → GroundTy) (label : OracleLabel) : Type :=
+  El I.carrier (keeps label)
 
 /-- **The payloads that are committed**: those at a label that a commitment serves. The label alone
 gives the type of a payload, and that it is served is evidence on the value, as admission is on a
@@ -89,8 +90,14 @@ def groundsOf (uses : List Use) : Grounds :=
     match useAt? uses label with
     | some use => (which use).eval label.naturals [] []
     | none => .variant []
-  ⟨at_ (·.code.com), at_ (·.code.evidence), at_ (·.code.kept),
-    fun label => (useAt? uses label).isSome⟩
+  ⟨at_ (·.code.com), at_ (·.code.evidence), fun label => (useAt? uses label).isSome⟩
+
+/-- **The ground types of what a prover keeps**, given what it runs of the commitment of each use.
+At a label that no use serves the type is empty, as that of a commitment is. -/
+def keptOf (uses : List Use) (runs : Use → CommittingCode) (label : OracleLabel) : GroundTy :=
+  match useAt? uses label with
+  | some use => (runs use).kept.eval label.naturals [] []
+  | none => .variant []
 
 /-- Where there is a commitment, the label is served. -/
 def Grounds.Only (g : Grounds) : Prop := ∀ label, ComOf I g label → g.serves label = true
@@ -268,16 +275,16 @@ def CheckShare (g : Grounds) (test : Occurrence I g → Process I Bool) (use : U
 
 /-! ## The prover's side, first layer -/
 
-/-- What is held of a handle: the commitment (the theory's own copy), the payload, what is kept. -/
-abbrev SavedOf (g : Grounds) (label : OracleLabel) : Type :=
-  SentOf I g label × KeptOf I g label
+/-- What is held of a handle: the payload and what is kept of it. -/
+abbrev SavedOf (g : Grounds) (keeps : OracleLabel → GroundTy) (label : OracleLabel) : Type :=
+  SentOf I g label × KeptOf I keeps label
 
 /-- The two programs of a commitment, on typed values, at the labels that are served. -/
-structure Programs (g : Grounds) where
+structure Programs (g : Grounds) (keeps : OracleLabel → GroundTy) where
   /-- COMMIT: a payload gives a commitment and what is kept of it. -/
-  commit : ∀ label, SentOf I g label → Process I (ComOf I g label × KeptOf I g label)
+  commit : ∀ label, SentOf I g label → Process I (ComOf I g label × KeptOf I keeps label)
   /-- PRESENT: a payload, what was kept and a position give the evidence. -/
-  present : ∀ label, SentOf I g label → KeptOf I g label → QueryPosition I label →
+  present : ∀ label, SentOf I g label → KeptOf I keeps label → QueryPosition I label →
     Process I (EvidenceOf I g label)
 
 /-- A value of the kind's payload at a label that is served. -/
@@ -288,8 +295,8 @@ def sent? (g : Grounds) (label : OracleLabel) (value : Val I.carrier) : Option (
 
 /-- **The handler that commits and presents**, on a table of what is held. A message at a label that
 nothing serves is a fault: under the checked package there is none. -/
-def committing (g : Grounds) (programs : Programs I g) :
-    QueryImpl (signature I) (StateT (Handles OracleLabel (SavedOf I g)) (Process I)) :=
+def committing (g : Grounds) {keeps : OracleLabel → GroundTy} (programs : Programs I g keeps) :
+    QueryImpl (signature I) (StateT (Handles OracleLabel (SavedOf I g keeps)) (Process I)) :=
   ⟨fun
     | .inl operation => StateT.mk fun table =>
       match operation.declaration.key with
@@ -311,7 +318,7 @@ def committing (g : Grounds) (programs : Programs I g) :
           | none => exit .reject
           | some ⟨found, held⟩ =>
             if same : found = label then do
-              let held : SavedOf I g label := same ▸ held
+              let held : SavedOf I g keeps label := same ▸ held
               let answer := I.read label held.1.val index
               let evidence ← programs.present label held.1 held.2 index
               sendAt I (g.occurrence (v := v) label) (answer, evidence, ())
@@ -451,9 +458,10 @@ end Settled
 
 /-- **The code's two programs are the theory's prover**: the laws of a commitment's COMMIT and
 PRESENT, with what is kept in the code's own type. -/
-structure Commits {ι : Type} {prim : OracleSpec.{0, 0} ι} (g : Grounds) (programs : Programs I g)
+structure Commits {ι : Type} {prim : OracleSpec.{0, 0} ι} (g : Grounds)
+    {keeps : OracleLabel → GroundTy} (programs : Programs I g keeps)
     (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I g label)
+    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
     (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
     (answers : QueryImpl prim Id) : Prop where
   /-- The fixed answers give nothing at an operation of the interaction. -/
@@ -472,38 +480,40 @@ structure Commits {ι : Type} {prim : OracleSpec.{0, 0} ι} (g : Grounds) (progr
 section Speak
 
 variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {g : Grounds} (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
+  {g : Grounds} {keeps : OracleLabel → GroundTy}
+  (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
     (EvidenceOf I g))
   (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I g label)
+  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
 
 /-- The table of the code that a table of the theory's prover is. -/
-def heldOf (table : Handles OracleLabel A.Saved) : Handles OracleLabel (SavedOf I g) :=
+def heldOf (table : Handles OracleLabel A.Saved) : Handles OracleLabel (SavedOf I g keeps) :=
   Handles.mapHandle (fun label (saved : A.Saved label) =>
     (saved.2.1, keptAs label saved.2.1.property saved.2.2)) table
 
 end Speak
 
-/-- **What a commitment owes at a use, the prover's side**, at its setup and at the labels that are
-served. -/
-structure CommitShare (g : Grounds) (programs : Programs I g) (use : Use) (setup : Val I.carrier) :
-    Prop where
+/-- **What a commitment owes at a use, the prover's side**: of what a prover runs of it, at its
+setup and at the labels that are served. -/
+structure CommitShare (g : Grounds) {keeps : OracleLabel → GroundTy} (programs : Programs I g keeps)
+    (use : CommittingUse) (setup : Val I.carrier) : Prop where
   /-- The use's COMMIT at a served label of its kind is the program's, on encoded values. -/
   commit : ∀ label (payload : SentOf I g label), label.kind = use.kind.key →
-    meaning I use.code.commit label.naturals
+    meaning I use.committing.commit label.naturals
         [setup, encode I.carrier (label.payload v) payload.val] =
       (fun made => Val.tuple [encode I.carrier _ made.1, encode I.carrier _ made.2]) <$>
         programs.commit label payload
   /-- The use's PRESENT at a served label of its kind is the program's, on encoded values. -/
   present : ∀ label (payload : SentOf I g label) kept (index : QueryPosition I label),
     label.kind = use.kind.key →
-    meaning I use.code.present label.naturals
+    meaning I use.committing.present label.naturals
         [setup, encode I.carrier (label.payload v) payload.val,
           encode I.carrier _ kept, encode I.carrier _ index.val] =
       encode I.carrier _ <$> programs.present label payload kept index
 
 /-- What the code holds of a handle, as the pair of code. -/
-def heldTable {g : Grounds} (table : Handles OracleLabel (SavedOf I g)) : HeldTable I :=
+def heldTable {g : Grounds} {keeps : OracleLabel → GroundTy}
+    (table : Handles OracleLabel (SavedOf I g keeps)) : HeldTable I :=
   table.map fun entry =>
     (entry.1, .tuple [encode I.carrier _ entry.2.1.val, encode I.carrier _ entry.2.2])
 

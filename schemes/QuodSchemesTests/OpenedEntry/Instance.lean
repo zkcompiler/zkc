@@ -77,7 +77,7 @@ def meaning : Assembly vocabulary :=
 /-- **The catalogue gives a meaning over the scheme's vocabulary.** -/
 theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, meaning⟩ :=
   Catalogue.assembly_of_together (placed := units) rfl together (services := assembly.services) rfl
-    (PlacedUnit.sampling_eq together (fun _ => rfl) assembly.sampling) (by decide +kernel)
+    (PlacedUnit.sampling_eq together plain assembly.sampling) (by decide +kernel)
 
 /-- **Its model is the one that the scheme is stated at.** -/
 theorem model_eq : meaning.model = assembly.model := rfl
@@ -91,7 +91,7 @@ def deployment : ClosedDeployment where
   pins := [
     ⟨0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85,
       QuodLibrary.Transport.record.meaning⟩,
-    ⟨0x779ab6f9de9373ccd10722cba8dead4cb71291332a0905c4ba32d985d98aa386,
+    ⟨0x6db4b251913918bd228e1fb9b4460a44613171bc123884b672c2f9222a1e70a6,
       QuodLibrary.HashTree.record.meaning⟩]
 
 /-- **The deployment is made from the choices of the text.** -/
@@ -173,12 +173,8 @@ theorem prover_made : catalogue.prover provers choices 3 Opening.description.sig
 /-- What the services of the deployment answer. -/
 def served : List OperationKey := meaning.model.ideals.flatMap (·.provides)
 
-/-- **The prover asks** these services, what the programs of the tree ask to commit and to present,
-and what the program that speaks asks. -/
+/-- **The prover asks** these services, and beside them what the program that speaks asks. -/
 theorem prover_asks : ∀ key ∈ Programs.prover.signature.interface.keys, key ∈ served ∨
-    (∃ uses, catalogue.uses vocabulary choices 3 = some uses ∧ ∃ use ∈ uses,
-      key ∈ use.code.commit.signature.interface.keys ∨
-        key ∈ use.code.present.signature.interface.keys) ∨
     key ∈ speaker.signature.interface.keys :=
   Catalogue.asks_of_prover QuodLibrary.provers_beside meant prover_made
 
@@ -188,7 +184,7 @@ example : Programs.prover.signature.interface.keys.all served.contains = true �
     speaker.signature.interface.keys.any served.contains = false := by decide +kernel
 
 -- Its digest, by compiled code.
-/-- info: 0xe1910259e55387a2bf0239bdb0ce14b7ca3c03b4b965a5ce27dcbac9e236118f -/
+/-- info: 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -270,8 +266,9 @@ theorem closed_and_admitted : [[treeUse], [treeUse, secondUse], [secondUse], []]
 def Zeros (claim : Bool) (witness : Fin 4 → Nat) : Prop := claim = true ∧ ∀ place, witness place = 0
 
 /-- What the instance and the scheme at its assembly have in common. -/
-theorem publishes : Publishes assembly scheme catalogue placed (types := plainCarriers)
-    (claim := .bool) (witness := .sequence 4 fun _ => .nat) Zeros where
+theorem publishes : Publishes assembly scheme catalogue placed
+    (types := SuppliedType.carriers types) (claim := .bool)
+    (witness := .sequence 4 fun _ => .nat) Zeros where
   formed := (CheckedScheme.deployed_formed made).1
   meant := ⟨meaning, meant, model_eq⟩
   verifier := (programs found).verifier
@@ -282,18 +279,86 @@ theorem publishes : Publishes assembly scheme catalogue placed (types := plainCa
 
 /-- **Soundness of the instance**, at the goal's error: the guess at each line hashed, and the loss
 of the tree. -/
-theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ => .nat) Zeros
-    Soundness.errorValue :=
+theorem sound : placed.Sound catalogue (SuppliedType.carriers types) .bool
+    (.sequence 4 fun _ => .nat) Zeros Soundness.errorValue :=
   publishes.sound Soundness.sound_holds rfl Soundness.errorAt_goal
     ⟨false, fun _ related => Bool.false_ne_true related.1⟩
     (((Soundness.errorWith_mono slot digest size (Nat.zero_le _) (Nat.zero_le _)).trans
       Soundness.errorOf_real).trans_lt (ENNReal.inv_lt_one.mpr (by norm_num)))
 
 /-- **Completeness of the instance and the generated prover**, with no error. -/
-theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
+theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carriers types) .bool
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
   publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
+
+/-! **Soundness is stated over nothing that only a prover runs.** These are the programs that it
+shares with what the provers of the library are made of (`QuodLibrary.provers`), and a verifier runs
+each. The control: completeness, which names the prover, shares the programs of the tree too. -/
+
+/--
+info: [Quod.Datum.ending,
+ QuodLibrary.Flat.hashCode,
+ QuodLibrary.Transport.closedState,
+ QuodLibrary.Transport.coinBody,
+ QuodLibrary.Transport.frameStatements,
+ QuodLibrary.Transport.lineStart,
+ QuodLibrary.Transport.naturalsCode,
+ QuodLibrary.Transport.partCode,
+ QuodLibrary.Transport.plainSetups,
+ QuodLibrary.Transport.setupsDef?,
+ QuodLibrary.Transport.startCode,
+ Quod.Datum.Def.body,
+ Quod.Datum.Package.operations,
+ Quod.Datum.Resolved.closed,
+ Quod.Datum.Use.code,
+ Quod.Datum.Binders.Code.body,
+ Quod.Datum.Binders.Code.each,
+ Quod.Datum.Binders.Code.statements]
+-/
+#guard_msgs (whitespace := lax) in
+#shared_programs with QuodLibrary.provers in sound
+
+/-- QuodLibrary.HashTree.commitCode, QuodLibrary.HashTree.committing, -/
+#guard_msgs (whitespace := lax, substring := true) in
+#shared_programs with QuodLibrary.provers in complete
+
+/-! So say the places at which a program can stand under the two. Completeness has two more than
+soundness: what a prover runs of a commitment, to commit and to present. The places that no
+published theorem has are of a program that is read off a description, since the verifier in hand is
+one. -/
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.Instance.verifier,
+ Quod.Datum.Projection.code,
+ Quod.Datum.ResolvedDescription.packages,
+ Quod.Datum.ResolvedDescription.slots]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code sound
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.CommittingCode.commit,
+ Quod.Datum.CommittingCode.present,
+ Quod.Datum.Instance.verifier,
+ Quod.Datum.Projection.code,
+ Quod.Datum.ResolvedDescription.packages,
+ Quod.Datum.ResolvedDescription.slots]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code complete
 
 /-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/
 theorem verdict_iff (bytes proof : List UInt8) :

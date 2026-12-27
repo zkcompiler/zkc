@@ -327,7 +327,7 @@ theorem onNode (a b : Word) :
 
 /-- **The fixed functions are the theory's answers**: the two hashes, asked as operations at values,
 give the answers, written. -/
-theorem agrees : TreeAnswers J vectorUse 1 (HashTree.digestType 1) (fixedAt answers) answers :=
+theorem agrees : TreeAnswers J vectorUse 1 (Digest.digestType 1) (fixedAt answers) answers :=
   QuodLibrary.HashTree.portAnswers_same J rfl rfl tree_installed answers
 
 /-- The test functions of the tree's primitive: those of the runs. -/

@@ -1,6 +1,7 @@
 module
 
 public import QuodSchemes.OpenedEntry.Installation
+public import QuodLibrary.HashTree.Asked
 public import QuodLibrary.HashTree.Programs
 public import Demonstrandum.Bridge.Opening.Names
 public import Demonstrandum.Bridge.Opening.Budget
@@ -13,9 +14,10 @@ label a commitment and an occurrence have no value.
 
 The library's tree at the labels that a use serves is taken at this use, at the interpretation of
 the scheme's library (`served`): its kind is declared with the tree's shape, its code is the
-tree's, and the formats of no supplied type read back. Its side, with the side of the labels that
-no commitment serves beside it, is the side of every label of code over the table's one hash
-(`whole`). It gives the rules of the scheme's commitment (`rules`), whose read is the
+tree's, its digests are packed and unpacked by the functions of its unit, and the formats of the
+types that the units supply read back. Its side, with the side of the labels that no commitment
+serves beside it, is the side of every label of code over the table's one hash (`whole`). It gives
+the rules of the scheme's commitment (`rules`), whose read is the
 interpretation's and which extract a payload at every label (`extracts`); the condition of an
 occurrence (`valid`), which the test that the code gives decides at fixed functions whose answers
 are the theory's (`tests`), and which every occurrence meets exactly where the check of the rules
@@ -34,8 +36,9 @@ namespace QuodSchemes.OpenedEntry.Tree
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType Asked TreeInstallation Serves space answersAlong
-  digestIs)
+open QuodLibrary (Digest)
+open QuodLibrary.Digest (Packs digestType digestIs)
+open QuodLibrary.HashTree (Asked TreeInstallation Serves space answersAlong)
 open QuodSchemes.OpenedEntry.Protocol
 open scoped Classical
 
@@ -122,12 +125,23 @@ theorem reprice {Result : Type} {cost : OracleLabel → Nat}
 /-- The scheme's use. -/
 abbrev use : Use := ⟨entries, QuodLibrary.HashTree.code entries.key 0 digest [] entries layout⟩
 
+/-- The units of the scheme's library own every declaration of its vocabulary but the kind, and no
+two own one. -/
+theorem library_valid : Ownership.valid vocabulary library.declarations = true := by
+  decide +kernel
+
+/-- The scheme's library packs and unpacks the digests that the tree says. -/
+theorem packs : Packs L digestNames digest :=
+  QuodLibrary.HashTree.packs_of_valid library library_valid rfl
+    (List.mem_cons_of_mem _ List.mem_cons_self)
+
 /-- **The tree serves the scheme's use**, at the interpretation of the scheme's library. -/
 theorem served : Serves L use entries.key 0 digest [] layout where
   declared := by decide +kernel
   shaped := shaped
   coded := rfl
-  readsBack := SuppliedType.formats_readsBack [] 0
+  packs := packs
+  readsBack := SuppliedType.formats_readsBack types 0
 
 /-- The scheme's vocabulary holds the vocabulary of the tree's code. -/
 theorem holds : vocabulary.holds (space entries.key digest []) = true := by decide +kernel
@@ -224,10 +238,13 @@ theorem bounded (count work : Nat) :
 /-- The rules read at the payloads that the use commits. -/
 noncomputable abbrev sent := sentRules L (groundsOf_only L uses) rules
 
+/-- The types of what a prover keeps of the scheme's commitments. -/
+abbrev keeps : OracleLabel → GroundTy := keptOf uses runs
+
 /-- The honest prover of the deployment's commitments: the tree's at the labels that the use
 serves. -/
-noncomputable def honest : whole.Honest :=
-  Side.Honest.cons Mine treeHash [] (served.honest uses treeCounted)
+noncomputable def honest : whole.Honest keeps :=
+  Side.Honest.cons Mine treeHash [] (served.honest uses rfl treeCounted)
     (Side.Honest.none (groundsOf_only L uses) unserved)
 
 /-- The theory's prover of the tree, at the types of the code. -/
@@ -237,7 +254,7 @@ noncomputable abbrev prover : Opening.Prover Family (ComOf L grounds) (SentOf L 
 
 /-- What the prover keeps, in the type of the code. -/
 noncomputable abbrev keptAs (label : OracleLabel) (served : grounds.serves label = true) :
-    prover.Kept label → KeptOf L grounds label :=
+    prover.Kept label → KeptOf L keeps label :=
   honest.keptAs label served
 
 /-- **The prover opens the rules of the scheme's commitment.** -/
@@ -251,9 +268,9 @@ theorem commits (setups : SetupsOf L uses) (answers : QueryImpl Family Id)
       (answersAlong (digestIs L digest) (treeAnswers answers)))
     (quiet : ∀ operation, Core.isInteraction operation.declaration.key = true →
       fixed operation = none) :
-    Commits L grounds (programsOf L setups) prover keptAs fixed answers :=
+    Commits L grounds (programsOf L setups runs) prover keptAs fixed answers :=
   Side.Honest.Runs.commits quiet (Side.Honest.Runs.cons Mine treeHash [] answers
-    (Tree.served.runs holds treeCounted setups (List.nodup_singleton _)
+    (Tree.served.runs_honest holds rfl treeCounted setups (List.nodup_singleton _)
       (List.mem_singleton.mpr rfl) (treeAnswers answers) same)
     (Side.Honest.none_runs (groundsOf_only L uses) unserved _ _ _))
 

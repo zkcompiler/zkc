@@ -205,7 +205,7 @@ theorem asked (root : Word) (p : Fin 3) (a : Said Tree.g) :
   have eq : sameDigest t root = true ↔ t = root := by
     unfold sameDigest
     exact @decide_eq_true_iff _
-      (El.decEq J.carrier J.equal (QuodLibrary.HashTree.digestType 1) t root)
+      (El.decEq J.carrier J.equal (QuodLibrary.Digest.digestType 1) t root)
   by_cases h : t = root
   · rw [ite_eq_left h, ite_eq_left (eq.mpr h)]
     rfl

@@ -3,17 +3,21 @@ module
 public import QuodLibrary.Flat.Programs
 public import QuodLibrary.Flat.Spec
 public import Demonstrandum.Bridge.World.Worlds
+import QuodLibrary.Digest.Supplied
 
 /-!
-# Fixed functions that answer the flat hash as the theory's
+# What the laws of the flat code ask of a library and of fixed functions
 
-The laws of the flat code are stated at fixed functions whose answers at the hash are the answers
-of the theory's hash (`Answers`). This module gives that premise at every width of a digest. Where
-the vocabulary of the flat code holds, the hash is admitted (`admitted`). The port of the hash
-(`port`) asks it at its bytes (`port_hash`). So fixed functions that answer the hash by the port
-are the theory's answers (`Answers.ofPort`), whatever they give at other operations. Those of the
-port alone (`QuodLibrary.Commitment.portAnswers`) are such (`portAnswers_same`), and they give
-nothing at an operation of the interaction, since the hash is none (`hash_plain`).
+A library that holds the unit of the flat hash at the key of a use packs and unpacks the digests
+that are said by the two functions that the unit declares (`packs_of_valid`).
+
+The laws are stated at fixed functions whose answers at the hash are the answers of the theory's
+hash (`Answers`). This module gives that premise at every width of a digest. Where the vocabulary of
+the flat code holds, the hash is admitted (`admitted`). The port of the hash (`port`) asks it at its
+bytes (`port_hash`). So fixed functions that answer the hash by the port are the theory's answers
+(`Answers.ofPort`), whatever they give at other operations. Those of the port alone
+(`QuodLibrary.Commitment.portAnswers`) are such (`portAnswers_same`), and they give nothing at an
+operation of the interaction, since the hash is none (`hash_plain`).
 
 SKELETON: real.
 -/
@@ -24,18 +28,27 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType D digestIs digest_values)
+open QuodLibrary.Digest (Packs digestType digest_values)
 
 variable {v : Vocabulary} (I : Interpretation v) {use : Key} {width : Nat}
+
+/-- **A valid library that holds the flat hash's unit at the key of a use packs and unpacks its
+digests** by the two functions that the unit declares there. -/
+theorem packs_of_valid (library : Library v)
+    (valid : Ownership.valid v library.declarations = true)
+    (held : Digest width = library.carrier (names use).type)
+    (supplied : entry library.carrier use width held ∈ library.units) :
+    Packs library.interpretation (names use) width :=
+  Digest.packs_of_valid library valid supplied (by decide +kernel) held fun _ => rfl
 
 include I in
 /-- Where the vocabulary of the flat code holds, the hash is admitted at no static value. -/
 theorem admitted {types : List TypeDecl} {functions : List FunctionDecl}
-    (holds : v.holds (vocabulary use width types functions) = true) :
+    (holds : v.holds (space use width types functions) = true) :
     admits v (payloadHash use width) [] [] = true := by
   have whole : v.holds ⟨[], [], [payloadHash use width], []⟩ = true := by
-    simp only [Vocabulary.holds, vocabulary, List.all_nil, Bool.and_true, Bool.true_and,
-      Bool.and_eq_true] at holds ⊢
+    simp only [Vocabulary.holds, Digest.joined, vocabulary, List.all_nil, Bool.and_true,
+      Bool.true_and, Bool.and_eq_true] at holds ⊢
     exact holds.2
   have value : (digestType width).hasValue = true :=
     hasValue_of_El (carrier := I.carrier) _ (cast (digest_values I.carrier width [] [])
