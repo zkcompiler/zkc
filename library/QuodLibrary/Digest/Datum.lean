@@ -18,7 +18,8 @@ sequence of bounded naturals takes two for each byte from 128 up.
 The unit declares the type, of which no coin is drawn, and two functions, which are total: one packs
 the bytes that a hash replied, the other gives the bytes of what was heard (`Names.functions`). The
 three have their keys under the key of the use (`Names.within`), so the digests of two uses are of
-two types.
+two types. No key has the width. So the signature of a check, which has the type by its key, does
+not tell the bytes of a digest, and what its header declares does.
 
 The code of a commitment is over what its unit declares and over the types and the functions that
 the kind mentions (`joined`), in the order of keys that a vocabulary has.
@@ -69,7 +70,8 @@ def functions : List FunctionDecl := [names.packing width, names.unpacking width
 end Names
 
 /-- What a unit declares with the types and the functions that a kind mentions, each list in
-increasing order of keys. -/
+increasing order of keys. A kind whose items are digests that the same use says mentions the type
+that the unit declares: this vocabulary then has one key twice, and code over it does not check. -/
 def joined (own : Vocabulary) (types : List TypeDecl) (functions : List FunctionDecl) :
     Vocabulary :=
   { own with
