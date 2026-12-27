@@ -366,8 +366,7 @@ fn a_proof_is_written_to_a_new_file() {
     assert_eq!(files.names(), before);
 }
 
-/// A part of a proof never stands at the path. The command takes it away where it fails. Where it
-/// is stopped, a part stays beside the path, and the next command does its work.
+/// A part of a proof does not stand at the path, and the command takes it away where it fails.
 #[cfg(unix)]
 #[test]
 fn a_part_of_a_proof_is_not_at_its_path() {
@@ -377,32 +376,16 @@ fn a_part_of_a_proof_is_not_at_its_path() {
     let witness = files.with("witness", &string(&[7; 100_000]));
     let proof = files.at("proof");
     let words = made.of(&claim, &proof).prove(&made.prover, &witness);
-    // The file that the command writes may have a block or two and no more.
-    let limited = |heard: &str| {
-        let script = format!("{heard} ulimit -f 1; exec \"$@\"");
-        let mut shell = Command::new("sh");
-        shell.args(["-c", &script, "sh", env!("CARGO_BIN_EXE_erat")]);
-        shell.args(&words);
-        shell
-    };
+    // The file that the command writes may have a block or two and no more. With the trap a longer
+    // write is refused; without it the system stops the command.
+    let mut limited = Command::new("sh");
+    let script = "trap '' XFSZ; ulimit -f 1; exec \"$@\"";
+    limited.args(["-c", script, "sh", env!("CARGO_BIN_EXE_erat")]);
     let before = files.names();
-    let (code, said) = ran(&mut limited("trap '' XFSZ;"));
+    let (code, said) = ran(limited.args(&words));
     let failed = format!("failed: the file {proof:?} is not written: ");
     assert!(code == 3 && said.starts_with(&failed), "{said}");
     assert_eq!(files.names(), before);
-    // Without the trap the system stops the command where it writes more.
-    let stopped = limited("").output().expect("the command runs");
-    assert_eq!(stopped.status.code(), None, "{stopped:?}");
-    let new = |files: &Files| {
-        let names = files.names().into_iter();
-        names
-            .filter(|name| !before.contains(name))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(new(&files), ["erat-0.part"]);
-    assert_eq!(erat(&words).0, 0);
-    assert_eq!(fs::read(&proof).expect("a proof").len(), 100_000);
-    assert_eq!(new(&files), ["erat-0.part", "proof"]);
 }
 
 /// The command with a function in the place of the one of the system that has its name. The linker
@@ -417,6 +400,34 @@ fn command_with(files: &Files, function: &str) -> Command {
     let mut command = command();
     command.env("LD_PRELOAD", library);
     command
+}
+
+/// Where the command is stopped, a part stays beside the path and nothing stands at it, and the
+/// next command does its work. It is stopped by a signal after which the system keeps no core of
+/// the program: a core can take the system seconds.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[test]
+fn a_command_that_is_stopped_leaves_no_proof() {
+    let files = files("stopped");
+    let made = willing(&files);
+    let claim = files.with("claim", &string(b"c"));
+    let proof = files.at("proof");
+    let words = made.of(&claim, &proof).prove(&made.prover, &claim);
+    let stopping = "#include <signal.h>\nint fsync(int file) { return raise(SIGKILL); }\n";
+    let mut stopping = command_with(&files, stopping);
+    let before = files.names();
+    let stopped = stopping.args(&words).output().expect("the command runs");
+    assert_eq!(stopped.status.code(), None, "{stopped:?}");
+    let new = || {
+        let names = files.names().into_iter();
+        names
+            .filter(|name| !before.contains(name))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(new(), ["erat-0.part"]);
+    assert_eq!(erat(&words).0, 0);
+    assert_eq!(fs::read(&proof).expect("a proof"), b"c");
+    assert_eq!(new(), ["erat-0.part", "proof"]);
 }
 
 /// Where the system does not keep a proof, or something comes to its path while it is written, the
