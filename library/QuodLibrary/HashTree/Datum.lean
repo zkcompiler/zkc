@@ -51,7 +51,8 @@ def leafHash (use : Key) (width : Nat) : OperationDecl :=
   ⟨.declared (Key.within use key% "tree.leaf"), ⟨0, []⟩, [.bytes], digest width⟩
 
 /-- The hash of a node, asked at the digests of its two children, the left first, under the key
-of the use. -/
+of the use. What it is asked at has the format of two sequences of naturals, in which a byte from
+128 up takes two, so it hashes about half as many bytes again as the two digests have. -/
 def nodeHash (use : Key) (width : Nat) : OperationDecl :=
   ⟨.declared (Key.within use key% "tree.node"), ⟨0, []⟩, [digest width, digest width], digest width⟩
 
