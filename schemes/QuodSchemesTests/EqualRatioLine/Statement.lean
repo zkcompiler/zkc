@@ -23,25 +23,23 @@ open QuodLibraryTests.Primes (large largeField small smallField)
 /-- At a width of the slot whose premises are decided, the scheme is admitted over every presented
 field of at most `16 ^ width` elements. -/
 theorem admitted_below {width : Nat} (decided : Decided width) (F : Type) [Field F]
-    [DecidableEq F] [SampleableType F] (presented : Presented F)
-    (few : presented.ranked.size ≤ 16 ^ width) (size : Nat) :
-    (scheme width size).admitted (vocabulary width)
-      (assembly width decided.checked F presented).deployments = true := by
-  rw [admitted_iff decided, reduces, decide_eq_true (presented.ranked.rank 0).pos,
+    (presented : Presented F) (few : presented.ranked.size ≤ 16 ^ width) (size : Nat) :
+    (scheme width size).admitted (vocabulary width) (overLine width F presented) = true := by
+  rw [admitted_iff F presented decided, reduces, decide_eq_true (presented.ranked.rank 0).pos,
     decide_eq_true few, Bool.or_true, Bool.and_true]
 
-/-- The assembly over the integers modulo `2 ^ 31 - 1`, each in four bytes, at a slot of 8 bytes. -/
-abbrev here : Assembly (vocabulary 8) := assembly 8 narrow.checked (ZMod small) smallField
+/-- The deployment over the integers modulo `2 ^ 31 - 1`, each in four bytes, at a slot of 8
+bytes. -/
+abbrev here : Deployment := overLine 8 (ZMod small) smallField
 
-example : (scheme 8 small).admitted (vocabulary 8) here.deployments = true :=
+example : (scheme 8 small).admitted (vocabulary 8) here = true :=
   admitted_below narrow _ smallField (by decide +kernel) small
 
 /-- The scheme is admitted over the integers modulo `2 ^ 255 - 19`, each in 32 bytes, at a slot of
 64 bytes. -/
 theorem admitted_large (prime : Nat.Prime large) :
     haveI : Fact (Nat.Prime large) := ⟨prime⟩
-    (scheme 64 large).admitted (vocabulary 64)
-      (assembly 64 wide.checked (ZMod large) largeField).deployments = true :=
+    (scheme 64 large).admitted (vocabulary 64) (overLine 64 (ZMod large) largeField) = true :=
   haveI : Fact (Nat.Prime large) := ⟨prime⟩
   admitted_below wide _ largeField (by decide +kernel) large
 
@@ -52,40 +50,38 @@ theorem short : Decided 7 :=
 -- Each of the two widths is the least: at one byte fewer there is no coin of the field. At 7 bytes
 -- the premises hold, and the scheme is not admitted.
 example : reduces 7 small = false ∧ reduces 63 large = false := by decide +kernel
-example : (scheme 7 small).admitted (vocabulary 7)
-    (assembly 7 short.checked (ZMod small) smallField).deployments = false := by
-  rw [admitted_iff short]
+example : (scheme 7 small).admitted (vocabulary 7) (overLine 7 (ZMod small) smallField) =
+    false := by
+  rw [admitted_iff _ _ short]
   decide +kernel
 
-/-- An assembly of the same library with no field ranked, and with no services. -/
-def unranked : Assembly (vocabulary 8) where
-  library := { here.library with ranks := Ranks.none _ }
-  sampling := ⟨here.sampling.primitive⟩
-  services := []
+/-- The deployment over the line at the same slot where the library ranks no field. -/
+def unranked : Deployment :=
+  lineDeployment purpose 0 8 1 (Ranks.none (QuodLibrary.Arithmetic.carrier (ZMod small))).sizes
 
--- **The ranks are what admits the coin**: where the library does not rank the field, the registry
--- draws no coin of it, and the scheme is not admitted.
-example : unranked.deployments.decodes (deployment 8) (.primitive key% "field") = false := by
-  decide +kernel
-example : (scheme 8 small).admitted (vocabulary 8) unranked.deployments = false := by
-  decide +kernel
+-- **The ranks are what admits the coin**: where the library does not rank the field, the line draws
+-- no coin of it, and the scheme is not admitted.
+example : unranked.decodes (.primitive key% "field") = false := by decide +kernel
+example : (scheme 8 small).admitted (vocabulary 8) unranked = false := by decide +kernel
 
--- **A registry gives the two programs with no table**, and at a width of which nothing is decided:
--- one with the line's reader at slots of so many bytes alone. The control: at slots of a byte more
--- it reads no deployment of the scheme, and gives no verifier.
+-- **The deployment makes the two programs with no table**, and at a width of which nothing is
+-- decided. The control: at a slot of a byte more it makes another verifier, whose hash the
+-- vocabulary of the scheme at this width does not declare, so the scheme is not admitted there.
 example (width size : Nat) : (scheme width size).GeneratedProver (vocabulary width)
-    ⟨[lineReader width 1], fun _ => none⟩ (verifierCode width) (proverCode width)
+    (overLine width (ZMod small) smallField) (verifierCode width) (proverCode width)
     ⟨claimTy.eval [] [] [], .bytes, .primitive key% "field"⟩ :=
-  programs size (by
-    simp [Deployments.reader?, QuodLibrary.Transport.lineReader, deployment, lineDeployment])
-example : (scheme 8 small).verifier (vocabulary 8) (.ofReaders [lineReader 9 1]) = none := by
+  programs _ smallField size
+example : ((scheme 8 small).verifier (vocabulary 8) (overLine 9 (ZMod small) smallField)).map
+      (fun code => (decide (code = verifierCode 8), code.checked (vocabulary 8))) =
+        some (false, false) ∧
+    (scheme 8 small).admitted (vocabulary 8) (overLine 9 (ZMod small) smallField) = false := by
   decide +kernel
 
 /-- The record of the scheme deployed over the line holds at the table of its own assembly. -/
-theorem deployed : LineDeployed (table narrow (ZMod small) smallField).assembly.deployments
-    (table narrow (ZMod small) smallField) (scheme 8 small) purpose 0 Exchange.linked hearer
-    decision (claimTy.eval [] [] []) (.primitive key% "field") :=
-  lineDeployed _ (table_installed narrow _ smallField) (read narrow _ smallField) small
+theorem deployed : LineDeployed here (table narrow (ZMod small) smallField) (scheme 8 small)
+    purpose 0 Exchange.linked hearer decision (claimTy.eval [] [] [])
+    (.primitive key% "field") :=
+  lineDeployed _ smallField _ (table_installed narrow _ smallField) small
 
 /-! ## The statement -/
 
@@ -93,8 +89,8 @@ theorem deployed : LineDeployed (table narrow (ZMod small) smallField).assembly.
 -- at names without the hash of the line it states nothing.
 example (position) :
     statement 8 narrow.checked (ZMod small) smallField (request 8) position ↔
-      GoalStatement here.deployments (model 8 narrow.checked (ZMod small) smallField)
-        (scheme 8 small) position :=
+      GoalStatement here (model 8 narrow.checked (ZMod small) smallField) (scheme 8 small)
+        position :=
   (statement_iff narrow _ smallField (by decide +kernel) (request 8) position).trans
     ⟨fun stated => stated.2, fun stated => ⟨rfl, stated⟩⟩
 example (position) : ¬ statement 8 narrow.checked (ZMod small) smallField
@@ -127,8 +123,8 @@ example (bytes : Nat) (fits : huge ≤ 256 ^ bytes) (candidate : ModelRequest) (
   refused wide _ _ huge_misses candidate position
 example (bytes : Nat) (fits : huge ≤ 256 ^ bytes) :
     (scheme 131 huge).admitted (vocabulary 131)
-      (assembly 131 long.checked (ZMod huge) (residuesIn huge bytes fits)).deployments = true :=
-  (admitted_iff long _ _ huge).trans (by decide +kernel : reduces 131 huge = true)
+      (overLine 131 (ZMod huge) (residuesIn huge bytes fits)) = true :=
+  (admitted_iff _ _ long huge).trans (by decide +kernel : reduces 131 huge = true)
 example : reduces 130 huge = false ∧ huge ≤ 256 ^ 66 := by decide +kernel
 
 end QuodSchemesTests.EqualRatioLine.Statement

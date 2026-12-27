@@ -23,7 +23,7 @@ A slot gives a challenge at every byte, the residue of the byte, below the size 
 the size three; the stated error is zero at every count, top value and budget, also at a top
 value whose size no slot reduces to, which admission refuses.
 
-The line's reader gives the scheme a prover at every count and top value: the sender at the root
+The deployment over the line makes a prover at every count and top value: the sender at the root
 of its verifier, around the speaking group's program, checked code that takes a tag, the claim
 and the prover's witness, a value below the size, which is the relation's witness. The calling
 convention of the prover holds and the goal of completeness is covered at every count and top
@@ -211,7 +211,7 @@ theorem empty_rejected (count top : Nat) (tag : ByteArray) (stated : El L.carrie
   obtain ⟨next, hears⟩ := hearer_hears count top stated
   rw [value_hearing] at hears
   obtain ⟨operation, rest, receives, first⟩ :=
-    receives_first ((lineDeployed table table_installed read (count + 1) top).only L _ _) hears
+    receives_first ((lineDeployed table table_installed (count + 1) top).only L _ _) hears
   erw [first, simulateQ_run_query_bind, lineReader_receive _ _ _ operation receives]
   have empty : chunkFrames.next ([] : List UInt8) = none := rfl
   simp only [empty, exit_bind]
@@ -250,34 +250,32 @@ example (count top : Nat) (budget : Budget) :
 
 -- The sender is generated and checked at two rounds and the size four, and takes the claim and a
 -- value below the size.
-example : ((scheme 2 3).prover vocabulary assembly.deployments).any
+example : ((scheme 2 3).prover vocabulary overLine).any
     (·.checked vocabulary false) = true := by decide +kernel
-example : ((scheme 2 3).prover vocabulary assembly.deployments).map (parametersAt · [2, 3]) =
+example : ((scheme 2 3).prover vocabulary overLine).map (parametersAt · [2, 3]) =
     some [.bytes, .bool, .bounded 4] := by decide +kernel
-example : (scheme 2 3).proverInputs vocabulary assembly.deployments =
+example : (scheme 2 3).proverInputs vocabulary overLine =
     some ⟨.bool, .bytes, .bounded 4⟩ := by decide +kernel
-example : model.covers assembly.deployments (scheme 2 3) ⟨1, Nat.one_lt_two⟩ = true := by
+example : model.covers overLine (scheme 2 3) ⟨1, Nat.one_lt_two⟩ = true := by
   decide +kernel
-example : model.covers assembly.deployments (scheme 2 2) ⟨1, Nat.one_lt_two⟩ = true := by
+example : model.covers overLine (scheme 2 2) ⟨1, Nat.one_lt_two⟩ = true := by
   decide +kernel
 
 -- At the top value 256, which no slot holds, the goal is still covered: its error has a value,
 -- and it is admission that refuses the scheme there (`QuodSchemesTests.RepeatedRound.Soundness`).
-example : model.covers assembly.deployments (scheme 2 256) ⟨1, Nat.one_lt_two⟩ = true := by
+example : model.covers overLine (scheme 2 256) ⟨1, Nat.one_lt_two⟩ = true := by
   decide +kernel
 
 -- The control: the relation of the empty tuple as the witness, which the prover cannot be given,
 -- leaves the prover with no calling convention, and the goal of completeness uncovered.
 example : ({ scheme 2 3 with relation := .mk { Valid.code with
       signature := ⟨2, [.bool, .tuple []], .bool, ⟨[], []⟩⟩ } 0 [] [] [] [] } :
-        CheckedScheme).proverInputs vocabulary assembly.deployments = none := by decide +kernel
+        CheckedScheme).proverInputs vocabulary overLine = none := by decide +kernel
 
--- Nor does the deployment with no coin serve: the reader of the transcript admits no hearer that
--- draws a coin, and the round draws one, so the scheme deployed with no coin generates no
--- verifier at any count and top value.
-example (count top : Nat) :
-    ({ scheme count top with deployment := Deployment.direct } : CheckedScheme).verifier
-      vocabulary .transcriptAndChannel = none := by
+-- Nor does the deployment serve whose proof is the transcript: it makes no verifier around a hearer
+-- that draws a coin, and the round draws one, so it makes none of the scheme at any count and top
+-- value.
+example (count top : Nat) : (scheme count top).verifier vocabulary .transcript = none := by
   kernel_rfl
 
 end QuodSchemesTests.RepeatedRound.Completeness

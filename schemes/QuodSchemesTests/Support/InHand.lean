@@ -12,7 +12,7 @@ so what follows them follows these. -/
 
 @[expose] public section
 
-namespace QuodSchemesTests.Registry
+namespace QuodSchemesTests.Specialized
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibraryTests.Transport.Opening
@@ -48,6 +48,6 @@ noncomputable def inHandClear :
 
 end ClearExample
 
-end QuodSchemesTests.Registry
+end QuodSchemesTests.Specialized
 
 end

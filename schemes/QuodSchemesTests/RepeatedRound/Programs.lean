@@ -19,7 +19,7 @@ open Quod.Datum QuodSchemes.RepeatedRound
 /-- The generated verifier and prover, which are the same at every count and top value. -/
 def verifier : Resolved := verifierCode
 def prover : Resolved :=
-  ((scheme 0 0).prover vocabulary assembly.deployments).get (by decide +kernel)
+  ((scheme 0 0).prover vocabulary overLine).get (by decide +kernel)
 
 end
 
