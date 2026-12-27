@@ -6,6 +6,7 @@ import Demonstrandum.Publication.Verdict
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.RestsOn
 import QuodLibrary.Provers
+import QuodLibrary.Transport.Chosen
 import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Relation
@@ -24,8 +25,8 @@ as the commitment to the kind of the entries, which it holds. **The library's ca
 nothing for this kind, gives the scheme's vocabulary and its model there**, by computation in the
 kernel (`meant`, `model_eq`), closing writes out a pin for each use (`closes`), and **the scheme's
 code and these choices are all that the instance is made of** (`made`): the deployment makes the
-scheme's verifier and prover, with the check of the commitment that it names, and what the scheme
-itself says of a deployment is not read (`made_other`).
+scheme's verifier and prover, with the check of the commitment that it names. It is the deployment
+that the goals of the scheme are stated at (`overLine_chosen`).
 
 A deployment is refused where a kind is served twice, where the kind says another answer than its
 reader gives, where the tree stands in another part, where its hash has no name, where a digest or a
@@ -81,6 +82,31 @@ theorem meant : catalogue.assembly choices 3 = some ⟨vocabulary, meaning⟩ :=
 
 /-- **Its model is the one that the scheme is stated at.** -/
 theorem model_eq : meaning.model = assembly.model := rfl
+
+/-- The scheme's vocabulary is what the two units declare together. -/
+theorem vocabulary_placed : PlacedUnit.vocabulary choices.kinds units = vocabulary := by
+  decide +kernel
+
+/-- The tree that the deployment names gives the scheme's one use, with what a prover runs of it. -/
+theorem used : catalogue.committingUses provers vocabulary choices 3 =
+    some (committingUses runs uses) := rfl
+
+/-- What the catalogue makes of the choices is the deployment over the line with that use, however
+many values a primitive type has. -/
+theorem deployment_chosen (sizes : Key → Option Nat) :
+    catalogue.deployment provers choices 3 sizes =
+      QuodLibrary.Transport.committedDeployment vocabulary (committingUses runs uses) purpose 0 slot
+        3 sizes := by
+  have used := used
+  rw [← vocabulary_placed] at used ⊢
+  exact QuodLibrary.Transport.deployment_of_commitments (catalogue := catalogue)
+    (provers := provers) rfl rfl (transport := lineUse) rfl rfl rfl (Option.some_get _).symm used
+    (by simp [committingUses, uses]) sizes
+
+/-- **The deployment that the goals are stated at is the one that the text chooses**: what the
+library's catalogue makes of the choices at blocks of three coins. -/
+theorem overLine_chosen : catalogue.deployment provers choices 3
+    library.interpretation.ranks.sizes = overLine := deployment_chosen _
 
 /-! ## Closing -/
 
@@ -157,10 +183,6 @@ def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs
 theorem made : scheme.deployed catalogue provers choices = some (placed, Programs.prover) := by
   decide +kernel
 
-/-- Nothing of the deployment that the scheme itself says is read. -/
-theorem made_other : { scheme with deployment := .direct }.deployed catalogue provers choices =
-    some (placed, Programs.prover) := by decide +kernel
-
 /-- The deployment carries the scheme's verifier. -/
 theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
@@ -229,8 +251,9 @@ in its vocabulary. -/
 def asked (commitments : List CommitmentUse) : Bool × Option (Bool × Bool) :=
   let choices := beside commitments
   (closable choices, (catalogue.assembly choices 3).map fun meant =>
-    ((scheme.over choices 3).kindsProvided,
-      (scheme.over choices 3).stages.all (CheckedScheme.stageAdmitted meant.1)))
+    (scheme.kindsProvided (catalogue.deployment provers choices 3
+        meant.2.library.interpretation.ranks.sizes),
+      scheme.stages.all (CheckedScheme.stageAdmitted meant.1)))
 
 /-- **Another kind under the key of a stage's is refused with the stage**, where the keys are the
 same: one of a longer vector, and one that differs in its own numbers alone. A kind that no stage
@@ -243,9 +266,8 @@ theorem asked_of_kinds : [[treeUse], [longer], [counted], [treeUse, secondUse], 
 none where they mean nothing. -/
 def closedAdmits (choices : DeploymentChoices) (capacity : Nat) : Bool × Option Bool :=
   ((choices.close catalogue.records capacity).isSome,
-    (catalogue.assembly choices capacity).map fun meant =>
-      (scheme.over choices capacity).admitted meant.1
-        (catalogue.registry provers choices capacity meant.2.library.interpretation.ranks.sizes))
+    (catalogue.assembly choices capacity).map fun meant => scheme.admitted meant.1
+      (catalogue.deployment provers choices capacity meant.2.library.interpretation.ranks.sizes))
 
 -- A capacity below the widest block.
 example : [0, 1, 2, 3].map (closedAdmits choices) =
@@ -265,13 +287,13 @@ theorem closed_and_admitted : [[treeUse], [treeUse, secondUse], [secondUse], []]
 /-- The relation: the claim is true and the four naturals of the witness are zero. -/
 def Zeros (claim : Bool) (witness : Fin 4 → Nat) : Prop := claim = true ∧ ∀ place, witness place = 0
 
-/-- What the instance and the scheme at its assembly have in common. -/
-theorem publishes : Publishes assembly scheme catalogue placed
+/-- What the instance and the scheme at its assembly and its deployment have in common. -/
+theorem publishes : Publishes assembly overLine scheme catalogue placed
     (types := SuppliedType.carriers types) (claim := .bool)
     (witness := .sequence 4 fun _ => .nat) Zeros where
   formed := (CheckedScheme.deployed_formed made).1
   meant := ⟨meaning, meant, model_eq⟩
-  verifier := (programs found).verifier
+  verifier := programs.verifier
   alone := by decide +kernel
   rightly := by decide +kernel
   naturals := rfl
@@ -289,7 +311,7 @@ theorem sound : placed.Sound catalogue (SuppliedType.carriers types) .bool
 /-- **Completeness of the instance and the generated prover**, with no error. -/
 theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carriers types) .bool
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
+  publishes.complete Prover.complete_holds rfl programs (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 /-! **Soundness is stated over nothing that only a prover runs.** These are the programs that it
@@ -329,9 +351,7 @@ published theorem has are of a program that is read off a description, since the
 one. -/
 
 /--
-info: [Demonstrandum.DeploymentReader.prover,
- Demonstrandum.DeploymentReader.verifier,
- Demonstrandum.Programs.decision,
+info: [Demonstrandum.Programs.decision,
  Demonstrandum.Programs.hearer,
  Demonstrandum.Wraps.verifier,
  Quod.Datum.CommitmentCode.check,
@@ -344,9 +364,7 @@ info: [Demonstrandum.DeploymentReader.prover,
 #places_of_code sound
 
 /--
-info: [Demonstrandum.DeploymentReader.prover,
- Demonstrandum.DeploymentReader.verifier,
- Demonstrandum.Programs.decision,
+info: [Demonstrandum.Programs.decision,
  Demonstrandum.Programs.hearer,
  Demonstrandum.Wraps.verifier,
  Quod.Datum.CommitmentCode.check,

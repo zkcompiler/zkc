@@ -1,5 +1,6 @@
 module
 
+public import QuodLibrary.Transport.Opening.Wrapper
 public import QuodLibraryTests.Transport.Opening.Applications
 public import QuodLibraryTests.Transport.Opening.Stated
 public import QuodLibraryTests.HashTree.Datum
@@ -16,9 +17,10 @@ formats of the tree and of the payload in the clear read nothing at two given by
 query, nor the speaker only the send and `getCoin` (`only_queries`, `only_sends`); and no operation
 of the interaction or of the kind is of the speaking group itself (`no_interaction`). The families
 of the stage have other lengths and another second family (`wrong_arity`, `wrong_input`), the
-package of checks at both uses together fails its check (`authority`), the scheme at the tree with
-no providers does not provide its kinds (`unserved`), a ratio over zero and an advantage have no
-error (`wrong_entry`), and the tree's cost at the zero budget is positive (`positive`).
+package of checks at both uses together fails its check (`authority`), the deployment over the line
+alone does not commit to the kind of the stage, as the one with the tree does (`unserved`), a ratio
+over zero and an advantage have no error (`wrong_entry`), and the tree's cost at the zero budget is
+positive (`positive`).
 
 At the payload in the clear, the answer 4 at the position 0 is not valid (`wrong`, `wrong_answer`),
 so the provider's check with it does not pass (`multiple`), and the check does not separate at the
@@ -128,10 +130,11 @@ theorem authority : (checkingPackage (jointAt 3) (Run.uses ++ Run.clear)).check 
   intro ok
   cases ok
 
-/-- The scheme at the tree with no providers does not provide its kinds. -/
-theorem unserved : (Finite.scheme
-    {Finite.withTree with providers := []} Finite.treeError).kindsProvided = false := by
-  decide +kernel
+/-- The deployment over the line with the tree commits to the kind of the stage, and the one over
+the line alone does not. -/
+theorem unserved : [QuodLibrary.Transport.committedDeployment (jointAt 3) Run.committed [7] 0 1 1
+      fun _ => none, QuodLibrary.Transport.lineDeployment [7] 0 1 1 fun _ => none].map
+        Finite.usingTree.kindsProvided = [true, false] := by decide +kernel
 
 /-- At every budget, the error of the ratio of 1 over 0 and the error of the advantage 0 evaluate to
 none. -/

@@ -9,9 +9,9 @@ import Demonstrandum.Semantics.Checked.EffectBound
 # The generated programs of a scheme, as the proof of a goal takes them
 
 A proof of a goal of a scheme starts from what the statement layer computes of the scheme at a
-registry of deployments: that it has no setup, the verifier and the prover that the registry
-reads its deployment into, and the types of the calling convention of the games. These are
-facts of data, the same for every goal of the scheme, and a proof names them once:
+deployment: that it has no setup, the verifier and the prover that the deployment makes of its
+programs, and the types of the calling convention of the games. These are facts of data, the same
+for every goal of the scheme, and a proof names them once:
 
 * `CheckedScheme.GeneratedVerifier` is what the games of soundness and of knowledge read;
 * `CheckedScheme.GeneratedProver` is what the game of completeness offline reads, and gives the
@@ -25,8 +25,8 @@ mean are stated at them.
 hearer, the decision and the program of the roles that speak (`StagePrograms`). A scheme with this
 stage has them as its hearer, its decision and its speaker (`StagePrograms.scheme_hearer`,
 `StagePrograms.scheme_decision`, `StagePrograms.scheme_speaker`), and the laws of what projection
-gives start from the same three equations. Which verifier and prover a reader makes of them is for
-the unit that supplies the reader. The calling conventions then follow from types
+gives start from the same three equations. Which verifier and prover a deployment makes of them is
+for the module that has the deployment. The calling conventions then follow from types
 (`CheckedScheme.GeneratedVerifier.of_types`, `CheckedScheme.GeneratedVerifier.prover`): those of the
 two programs, and those of the relation (`CheckedScheme.RelationTyped`). The other way, a convention
 gives the types of the programs (`CheckedScheme.GeneratedVerifier.types`,
@@ -85,40 +85,39 @@ end StagePrograms
 
 namespace CheckedScheme
 
-/-- **The generated verifier of a scheme with no setup**, at a registry of deployments: the
-registry reads the scheme's deployment into the verifier, and the calling convention of the
-games has the types. -/
-structure GeneratedVerifier (scheme : CheckedScheme) (v : Vocabulary) (deployments : Deployments)
+/-- **The generated verifier of a scheme with no setup**, at a deployment: the deployment makes the
+verifier of the scheme's programs, and the calling convention of the games has the types. -/
+structure GeneratedVerifier (scheme : CheckedScheme) (v : Vocabulary) (deployment : Deployment)
     (verify : Resolved) (inputs : GameInputs) : Prop where
   /-- The scheme has no setup stage. -/
   bare : scheme.setupStage = none
-  /-- The verifier that the registry reads the deployment into. -/
-  generated : scheme.verifier v deployments = some verify
+  /-- The verifier that the deployment makes. -/
+  generated : scheme.verifier v deployment = some verify
   /-- The types of the calling convention of the games. -/
-  convention : scheme.inputs v deployments = some inputs
+  convention : scheme.inputs v deployment = some inputs
 
-/-- **The generated verifier and prover of a scheme with no setup**, run offline, at a registry
-of deployments: the registry reads the scheme's deployment into the two programs, the deployment
-is not over a channel, and the calling convention of the prover has the types. -/
-structure GeneratedProver (scheme : CheckedScheme) (v : Vocabulary) (deployments : Deployments)
+/-- **The generated verifier and prover of a scheme with no setup**, run offline, at a deployment:
+the deployment makes the two programs, the two do not run over a channel, and the calling convention
+of the prover has the types. -/
+structure GeneratedProver (scheme : CheckedScheme) (v : Vocabulary) (deployment : Deployment)
     (verify prove : Resolved) (inputs : GameInputs) : Prop where
   /-- The scheme has no setup stage. -/
   bare : scheme.setupStage = none
-  /-- The verifier that the registry reads the deployment into. -/
-  generated : scheme.verifier v deployments = some verify
-  /-- The prover that the registry reads the deployment into. -/
-  proving : scheme.prover v deployments = some prove
+  /-- The verifier that the deployment makes. -/
+  generated : scheme.verifier v deployment = some verify
+  /-- The prover that the deployment makes. -/
+  proving : scheme.prover v deployment = some prove
   /-- The honest run is offline. -/
-  offline : scheme.deployment.coins ≠ .channel
+  offline : deployment.overChannel = false
   /-- The types of the calling convention of the prover, which are those of the games. -/
-  convention : scheme.proverInputs v deployments = some inputs
+  convention : scheme.proverInputs v deployment = some inputs
 
 /-- The generated verifier of a scheme whose prover is generated: the convention of the prover is
 the convention of the games. -/
-theorem GeneratedProver.verifier {scheme : CheckedScheme} {deployments : Deployments}
+theorem GeneratedProver.verifier {scheme : CheckedScheme} {deployment : Deployment}
     {verify prove : Resolved} {inputs : GameInputs}
-    (programs : scheme.GeneratedProver v deployments verify prove inputs) :
-    scheme.GeneratedVerifier v deployments verify inputs :=
+    (programs : scheme.GeneratedProver v deployment verify prove inputs) :
+    scheme.GeneratedVerifier v deployment verify inputs :=
   ⟨programs.bare, programs.generated, (proverInputs_valued programs.convention).1⟩
 
 /-! ### The calling conventions, from types -/
@@ -139,14 +138,14 @@ structure RelationTyped (scheme : CheckedScheme) (claim witness : GroundTy) : Pr
 /-- **The generated verifier of a scheme, from its type.** At the naturals of the scheme it takes a
 tag, a claim and a proof and gives the empty tuple, the relation is typed at the claim, and a proof
 is data that has a value. The calling convention of the games then has these types. -/
-theorem GeneratedVerifier.of_types {scheme : CheckedScheme} {deployments : Deployments}
+theorem GeneratedVerifier.of_types {scheme : CheckedScheme} {deployment : Deployment}
     {verify : Resolved} {claim proof witness : GroundTy} (bare : scheme.setupStage = none)
-    (generated : scheme.verifier v deployments = some verify)
+    (generated : scheme.verifier v deployment = some verify)
     (takes : parametersAt verify scheme.naturals = [.bytes, claim, proof])
     (gives : verify.signature.result.eval scheme.naturals [] [] = .tuple [])
     (relation : scheme.RelationTyped claim witness) (data : proof.isData = true)
     (valued : proof.hasValue = true) :
-    scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩ := by
+    scheme.GeneratedVerifier v deployment verify ⟨claim, proof, witness⟩ := by
   have empty : scheme.contextAt = [] := by simp [contextAt, context, bare]
   have both := relation.data
   simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true] at both
@@ -156,19 +155,19 @@ theorem GeneratedVerifier.of_types {scheme : CheckedScheme} {deployments : Deplo
     List.isEmpty_nil, ↓reduceIte, GroundTy.sameAll, GroundTy.same_self, GroundTy.isDataAll, both,
     data, relation.valued, valued, Bool.and_self]
 
-/-- **The generated prover beside the generated verifier, from its type.** The scheme's deployment
-is not over a channel. At the naturals of the scheme the prover takes a tag, a claim and a witness
-and gives a proof, of the types that the games have, and there is a witness. The calling convention
-of the prover then has these types. -/
-theorem GeneratedVerifier.prover {scheme : CheckedScheme} {deployments : Deployments}
+/-- **The generated prover beside the generated verifier, from its type.** The two programs do not
+run over a channel. At the naturals of the scheme the prover takes a tag, a claim and a witness and
+gives a proof, of the types that the games have, and there is a witness. The calling convention of
+the prover then has these types. -/
+theorem GeneratedVerifier.prover {scheme : CheckedScheme} {deployment : Deployment}
     {verify prove : Resolved} {claim proof witness : GroundTy}
-    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, proof, witness⟩)
-    (proving : scheme.prover v deployments = some prove)
-    (offline : scheme.deployment.coins ≠ .channel)
+    (programs : scheme.GeneratedVerifier v deployment verify ⟨claim, proof, witness⟩)
+    (proving : scheme.prover v deployment = some prove)
+    (offline : deployment.overChannel = false)
     (takes : parametersAt prove scheme.naturals = [.bytes, claim, witness])
     (gives : prove.signature.result.eval scheme.naturals [] [] = proof)
     (valued : witness.hasValue = true) :
-    scheme.GeneratedProver v deployments verify prove ⟨claim, proof, witness⟩ := by
+    scheme.GeneratedProver v deployment verify prove ⟨claim, proof, witness⟩ := by
   have empty : scheme.contextAt = [] := by simp [contextAt, context, programs.bare]
   refine ⟨programs.bare, programs.generated, proving, offline, ?_⟩
   simp only [proverInputs, programs.convention, proving, Option.bind_eq_bind, Option.bind_some,

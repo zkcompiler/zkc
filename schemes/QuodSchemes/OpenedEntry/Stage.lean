@@ -116,11 +116,9 @@ theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
 
 /-! ## The units and the programs -/
 
-/-- **The line's unit is installed** at the library, which holds it with the readers of the line and
-of commitments. -/
+/-- **The line's unit is installed** at the library, which holds it. -/
 theorem lineInstalled : LineInstallation L slot 3 :=
-  .ofReaders library library_valid lineFound [lineReader slot 3, commitmentReader slot 3 served]
-    (List.Mem.head _)
+  .ofLibrary library library_valid lineFound (List.Mem.head _)
 
 theorem vocabulary_holds : vocabulary.holds vocabulary = true := by decide +kernel
 

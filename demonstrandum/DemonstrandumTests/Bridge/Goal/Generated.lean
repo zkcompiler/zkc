@@ -11,9 +11,9 @@ import Quod.Datum.Equality
 **From types.** The calling conventions of the games follow from what the verifier, the prover and
 the relation take and give (`CheckedScheme.GeneratedVerifier.of_types`,
 `CheckedScheme.GeneratedVerifier.prover`). Where every premise holds, the two laws give the
-conventions that the kernel computes. The reader of the tests (`fixedReader`) reads a deployment as
-any two programs, so each premise about types fails alone here, at a scheme that has its verifier
-and its prover, and a convention does not follow.
+conventions that the kernel computes. The deployment of the tests (`fixedDeployment`) makes any two
+programs, so each premise about types fails alone here, at a scheme that has its verifier and its
+prover, and a convention does not follow.
 
 **From the stage.** The three programs that projection gives of a stage (`StagePrograms`) are those
 of every scheme whose claim's stage it is. The claim's stage is the last: with another stage after
@@ -57,8 +57,8 @@ def verifier : Resolved := rejecting types.verifies types.decides
 /-- The prover. -/
 def prover : Resolved := rejecting types.proves types.proof
 
-/-- The registry that reads the deployment of the scheme into the two. -/
-def registry : Deployments := fixedDeployments types.verifier types.prover
+/-- The deployment that makes the two. -/
+def deployment : Deployment := fixedDeployment types.verifier types.prover
 
 /-- What the law of the verifier asks of the types at a claim, a proof and a witness: its premises
 `takes` and `gives`, the four fields of the relation, and its premises `data` and `valued`. -/
@@ -78,30 +78,30 @@ def proved (claim proof witness : GroundTy) : List Bool :=
 /-- Whether the scheme has its verifier and its prover, the convention of the games and that of the
 prover. -/
 def has : List Bool :=
-  [(types.scheme.verifier vocabulary types.registry).isSome,
-    (types.scheme.prover vocabulary types.registry).isSome,
-    (types.scheme.inputs vocabulary types.registry).isSome,
-    (types.scheme.proverInputs vocabulary types.registry).isSome]
+  [(types.scheme.verifier vocabulary types.deployment).isSome,
+    (types.scheme.prover vocabulary types.deployment).isSome,
+    (types.scheme.inputs vocabulary types.deployment).isSome,
+    (types.scheme.proverInputs vocabulary types.deployment).isSome]
 
 end Types
 
 /-- The scheme at the types that are given first. -/
 def typed : Types := {}
 
-theorem typed_verifier : typed.scheme.verifier vocabulary typed.registry = some typed.verifier :=
+theorem typed_verifier : typed.scheme.verifier vocabulary typed.deployment = some typed.verifier :=
   fixedScheme_verifier vocabulary vocabulary .bool _ _ _ [] [] (by decide +kernel)
     (by decide +kernel)
-theorem typed_prover : typed.scheme.prover vocabulary typed.registry = some typed.prover := by
+theorem typed_prover : typed.scheme.prover vocabulary typed.deployment = some typed.prover := by
   decide +kernel
 
 /-- **The conventions from types**, at a scheme whose two programs are written by hand. -/
-theorem typed_generated : typed.scheme.GeneratedProver vocabulary typed.registry typed.verifier
+theorem typed_generated : typed.scheme.GeneratedProver vocabulary typed.deployment typed.verifier
     typed.prover ⟨.bool, .bytes, .nat⟩ :=
   (CheckedScheme.GeneratedVerifier.of_types rfl typed_verifier rfl rfl ⟨rfl, rfl, rfl, rfl⟩ rfl
     rfl).prover typed_prover (by decide +kernel) rfl rfl rfl
 
 -- They are those that the kernel computes.
-example : typed.scheme.proverInputs vocabulary typed.registry = some ⟨.bool, .bytes, .nat⟩ := by
+example : typed.scheme.proverInputs vocabulary typed.deployment = some ⟨.bool, .bytes, .nat⟩ := by
   decide +kernel
 example : (typed.verified .bool .bytes .nat, typed.proved .bool .bytes .nat, typed.has) =
     (List.replicate 8 true, List.replicate 3 true, List.replicate 4 true) := by decide +kernel

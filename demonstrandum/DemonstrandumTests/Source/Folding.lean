@@ -624,7 +624,7 @@ theorem flipped_refused :
 example : (compiled.hearing ()).advance (saidOf [] ++ [.heard (.plain (.bool false))]) =
     some .reject := by kernel_rfl
 
-/-! ## The description as a scheme with a provider -/
+/-! ## The description as a scheme, whose kind a deployment commits to -/
 
 /-- A relation of no input that gives true: code of the vocabulary that asks nothing. -/
 def anyRelation : Resolved :=
@@ -636,48 +636,19 @@ def anyRelation : Resolved :=
         signature := ⟨0, [], .bool, ⟨[], []⟩⟩
         body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
 
-/-- The scheme of the description deployed with the tree provider for its kind of vectors
-over the hash, with no coin source of its own. -/
-def foldingScheme : CheckedScheme :=
-  ⟨[linked], anyRelation, ⟨.transcript, [⟨key% "codeword", key% "tree", key% "hash"⟩]⟩, [], []⟩
+/-- The scheme of the description. -/
+def foldingScheme : CheckedScheme := ⟨[linked], anyRelation, [], []⟩
 
--- The data gives the description's one kind a provider, and without it the kind has none.
-example : foldingScheme.kindsProvided = true := by decide +kernel
-example : { foldingScheme with deployment := .direct }.kindsProvided = false := by
-  decide +kernel
--- The statement layer's readers read no provider: they give no verifier, and the scheme is not
--- admitted.
-example : foldingScheme.verifier vocabulary .transcriptAndChannel = none := by decide +kernel
-example : foldingScheme.admitted vocabulary .transcriptAndChannel = false := by decide +kernel
+/-- The deployment whose proof is the transcript, saying that it commits to the kinds of some
+keys. -/
+def committing (kinds : List Key) : Deployment := { Deployment.transcript with kinds }
 
-/-- A reader of a deployment whose proof is the transcript that serves the kinds of one key:
-its verifier runs the decision on the transcript. -/
-def servingReader (served : Key) : DeploymentReader where
-  reads := fun deployment => deployment.coins == .transcript
-  verifier := fun _ _ _ _ _ decision => some (Deployment.directVerifier decision)
-  prover := fun _ _ _ _ _ _ => none
-  decodes := fun _ _ _ => true
-  serves := fun _ kind => kind.key == served
-
-/-- The registry of that reader alone, with no primitive type ranked. -/
-def serving (served : Key) : Deployments := { readers := [servingReader served] }
-
--- A registry whose reader serves the description's kind gives a verifier, and then the reader
--- serves every kind that the deployment gives a provider.
-example : (foldingScheme.verifier vocabulary (serving (key% "codeword"))).isSome =
-    true := by
-  decide +kernel
-example : foldingScheme.kindsServed vocabulary (serving (key% "codeword")) = true :=
-  CheckedScheme.kindsServed_of_verifier vocabulary foldingScheme
-    (Option.some_get (by decide +kernel :
-      (foldingScheme.verifier vocabulary (serving (key% "codeword"))).isSome = true)).symm
--- Refused: a registry whose reader does not serve the description's kind gives no verifier,
--- does not serve the kind, and does not admit the scheme.
-example : foldingScheme.verifier vocabulary (serving (key% "word")) = none := by
-  decide +kernel
-example : foldingScheme.kindsServed vocabulary (serving (key% "word")) = false := by
-  decide +kernel
-example : foldingScheme.admitted vocabulary (serving (key% "word")) = false := by
-  decide +kernel
+-- A deployment commits to the description's one kind, once, and to no other.
+example : foldingScheme.kindsProvided (committing [key% "codeword"]) = true := by decide +kernel
+example : [[], [key% "word"], [key% "codeword", key% "word"],
+      [key% "codeword", key% "codeword"]].map (foldingScheme.kindsProvided ∘ committing) =
+    [false, false, false, false] := by decide +kernel
+-- A deployment that commits to none does not admit the scheme.
+example : foldingScheme.admitted vocabulary .transcript = false := by decide +kernel
 
 end DemonstrandumTests.Source.Folding

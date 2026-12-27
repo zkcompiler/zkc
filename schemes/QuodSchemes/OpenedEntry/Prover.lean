@@ -30,9 +30,8 @@ in hand (`QuodSchemes.OpenedEntry.programs`). The premises are had at the scheme
   tree and nothing else (`prover_checked`, `prover_interface`).
 
 So from every two caches every outcome of the honest run is an acceptance (`accepts`), and the goal
-holds with the error zero at the registry of the assembly's deployments (`completeHolds`), and with
-it its statement at the scheme's assembly (`complete_holds`), by
-`QuodLibrary.Transport.accepts_of_inHand`.
+holds with the error zero at the scheme's deployment (`completeHolds`), and with it its statement at
+the scheme's assembly (`complete_holds`), by `QuodLibrary.Transport.accepts_of_inHand`.
 -/
 
 namespace QuodSchemes.OpenedEntry.Prover
@@ -153,10 +152,10 @@ theorem errorAt_complete (budget : Budget) :
     errorAt [] budget [] complete.error = some 0 := by
   simp [complete, Entry.goals, errorAt, ratioTerms, NatExpr.eval?]
 
-/-- **The goal of completeness of the opened entry** at the registry of the assembly's
-deployments: the honest prover's proof of a related claim is always accepted. -/
-theorem completeHolds : GoalStatement assembly.deployments model scheme ⟨1, by decide⟩ :=
-  table.complete_of_accepts assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl (programs found)
+/-- **The goal of completeness of the opened entry** at the deployment over the line with the tree:
+the honest prover's proof of a related claim is always accepted. -/
+theorem completeHolds : GoalStatement overLine model scheme ⟨1, by decide⟩ :=
+  table.complete_of_accepts assembly_valid scheme ⟨1, by decide⟩ rfl rfl rfl programs
     accepts fun budget => ⟨0, errorAt_complete budget⟩
 
 /-- **The statement of the goal of completeness of the opened entry** at the scheme's

@@ -40,12 +40,6 @@ def committing? (_ : Key) (_ : Nat) (arguments : List Nat) (types : List TypeDec
   | [] => if kind.statics.types.isEmpty then some (committing types functions kind) else none
   | _ => none
 
-/-- The payload in the clear as a unit that a deployment chooses, with no argument. -/
-def commitmentUnit : CommitmentUnit where
-  name := record.name.key
-  code?
-  committing?
-
 end
 
 end QuodLibrary.Clear

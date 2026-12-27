@@ -11,12 +11,12 @@ namespace QuodSchemesTests.EqualLogarithm.PrivateCode
 
 open Quod.Datum Demonstrandum QuodSchemesTests.EqualLogarithm.Programs QuodSchemes.EqualLogarithm
 
-/-- Whether the verifier is unmoved at the vocabulary and the registry that the catalogue gives for
-the choices of a deployment, where a block has so many coins. -/
+/-- Whether the verifier is unmoved at the vocabulary that the catalogue means by the choices of a
+deployment and at the deployment that it makes of them, where a block has so many coins. -/
 def unmovedOver (choices : DeploymentChoices) (coins : Nat) : Bool :=
   (QuodLibrary.catalogue.assembly choices coins).any fun meant =>
-    Unmoved ((Line.scheme.checkedAt []).over choices coins) meant.1
-      (QuodLibrary.catalogue.registry QuodLibrary.provers choices coins
+    Unmoved (Line.scheme.checkedAt []) meant.1
+      (QuodLibrary.catalogue.deployment QuodLibrary.provers choices coins
         meant.2.library.interpretation.ranks.sizes)
       verifier prover
 
