@@ -8,7 +8,7 @@ public import QuodLibrary.HashTree.Present
 **The meaning of the tree's commit at items as many as the length is its path under the unit's
 operations** (`commitMeaning`): the leaves of the items and one empty leaf asked, then the levels of
 the row of the items' leaves and of the empty leaf at each place past the length (`commitPath`),
-output as the root and the rows kept (`commitOutput`). The levels of a row (`levels`) are, one level
+output as the root, as it is said, and the rows kept (`commitOutput`). The levels of a row (`levels`) are, one level
 at a time, the nodes of its consecutive pairs asked (`askNode`), the row kept first, and the root is
 the item of the last row of one. The rows kept are complete, so what follows the levels or the
 commit is had at complete rows alone (`after_levels`, `after_commit`).
@@ -29,6 +29,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D digest_family noStatics)
 open Quod.Datum.Binders
 
 variable {v : Vocabulary} {I : Interpretation v} {ns : List Nat} {use : Key} {width : Nat}
@@ -98,6 +99,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Packs digest_family digest_values noStatics)
 open Quod.Datum.Binders
 
 variable {v : Vocabulary} {I : Interpretation v} {ns : List Nat} {use : Key} {width : Nat}
@@ -105,7 +107,7 @@ variable {v : Vocabulary} {I : Interpretation v} {ns : List Nat} {use : Key} {wi
 
 /-- The digest whose bytes are all zero. -/
 def fallback (I : Interpretation v) (width : Nat) : D I width :=
-  cast (QuodLibrary.HashTree.digest_values I.carrier width [] []) (fun _ => 0)
+  cast (digest_values I.carrier width [] []) (fun _ => 0)
 
 /-- The levels of a row, asked: at depth zero the head of the row as the root, or `fallback` at an
 empty row, and no row kept; one level more, the nodes of the row's consecutive pairs asked, then
@@ -193,18 +195,19 @@ theorem after_commit {α : Type} (install : TreeInstallation I use width) (profi
   refine bind_congr fun blank => after_levels install _ _ ?_ same
   rw [List.length_append, size, long, List.length_replicate, sum shaped]
 
-/-- The root and the rows kept, as the commit's output in the universal form. -/
-def commitOutput (I : Interpretation v) (r : D I width × List (List (D I width))) : Value I :=
-  .tuple [encode I.carrier _ r.1, writtenRows I r.2]
+/-- The root, as it is said, and the rows kept, as the commit's output in the universal form. -/
+def commitOutput (packs : Packs I (names use) width) (r : D I width × List (List (D I width))) :
+    Value I :=
+  .tuple [packs.written r.1, writtenRows I r.2]
 
 /-- The run of the commit's code at items as many as the length is its path under the unit's
 operations, output, at sizes in scope and a kind that the tree serves. -/
 theorem commitRun (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (install : TreeInstallation I use width) (profile : Nat)
+    (install : TreeInstallation I use width) (packs : Packs I (names use) width) (profile : Nat)
     (xs : List (El I.carrier (kind.answer.eval ns [] [])))
     (long : xs.length = s.length.eval ns []) :
     (commitCode use profile width kind.answer s (sequence I xs)).run I (emptyEnv I) ns [] =
-      commitOutput I <$> commitPath install profile s ns xs := by
+      commitOutput packs <$> commitPath install profile s ns xs := by
   unfold commitCode commitPath
   rw [leavesRun install scope profile kind.answer xs long, map_bind]
   refine after_map xs (askItem install profile _) fun own len => ?_
@@ -220,34 +223,35 @@ theorem commitRun (scope : Scoped s ns) (shaped : shape? kind = some s)
   simp only [Code.run_compute, Code.run_ret, Expression.value, projectAt, orEnd, inScope,
     List.getElem?_cons_succ, List.getElem?_cons_zero, List.mapM_cons, List.mapM_nil,
     List.map_cons, List.map_nil, sized_literal, except_bind_ok, exceptBind_ok, except_pure_ok,
-    pure_bind, digest_family, last_one]
+    pure_bind, digest_family, last_one, noStatics, packs.packed]
   rfl
 
 /-- The commit's body, evaluated at the setup and the items as many as the length, is its path under
 the unit's operations, output. -/
 theorem commitBody (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (install : TreeInstallation I use width) (profile : Nat)
+    (install : TreeInstallation I use width) (packs : Packs I (names use) width) (profile : Nat)
     (xs : List (El I.carrier (kind.answer.eval ns [] [])))
     (long : xs.length = s.length.eval ns []) :
     evalBody I (emptyEnv I) ns ((commitCode use profile width kind.answer s (V := Nat) 1).body 2)
       [] [sequence I xs, .tuple []] =
-      commitOutput I <$> commitPath install profile s ns xs := by
+      commitOutput packs <$> commitPath install profile s ns xs := by
   refine (Code.adequate_body I (emptyEnv I) ns
     (values := [sequence I xs,
-      .tuple []]) ?_ []).trans (commitRun scope shaped install profile xs long)
+      .tuple []]) ?_ []).trans (commitRun scope shaped install packs profile xs long)
   repeat (first | intro _ | exact rfl | constructor)
 
 /-- **The meaning of the tree's commit is its path under the unit's operations, output**, at a kind
 that the tree serves, sizes in scope and items as many as the length. -/
 theorem commitMeaning (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (holds : v.holds (space use width types) = true) (counted : ns.length = kind.statics.naturals)
+    (holds : v.holds (space use width types) = true) (packs : Packs I (names use) width)
+    (counted : ns.length = kind.statics.naturals)
     (profile : Nat) (xs : List (El I.carrier (kind.answer.eval ns [] [])))
     (long : xs.length = s.length.eval ns []) :
     meaning I (code use profile width types kind s).commit ns [.tuple [], sequence I xs] =
-      commitOutput (width := width) I <$> commitPath (installed holds) profile s ns xs := by
+      commitOutput packs <$> commitPath (installed holds) profile s ns xs := by
   dsimp only [code]
   rw [interpret holds counted _ rfl]
-  exact commitBody scope shaped (installed holds) profile xs long
+  exact commitBody scope shaped (installed holds) packs profile xs long
 
 end QuodLibrary.HashTree
 

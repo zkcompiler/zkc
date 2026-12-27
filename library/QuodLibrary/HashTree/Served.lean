@@ -13,12 +13,12 @@ A use of the tree serves every label of its kind, at each list of naturals of th
 (`QuodLibrary.Commitment.Served`). The theory's tree over these labels (`hash`) has the length and
 the depth of the layout at the label's naturals, the items of the kind's answer type for replies,
 and their bytes in the format of the profile for leaves. Its rules are presented at the types of
-code (`presented`): a commitment is the digest, a position the index, a reply the answer, the
-evidence the siblings turned round, and a vector the payload, each moved along the equation of its
-type.
+code (`presented`): a commitment is the digest that is said, a position the index, a reply the
+answer, the evidence the siblings that are said, turned round, and a vector the payload, each moved
+along the equation of its type.
 
 What is asked of the use is `Serves`: its kind is declared with the tree's shape, its code is the
-tree's, and the formats read back. That the answer has a value and is data at every list of
+tree's, the two functions of a digest are applied so, and the formats read back. That the answer has a value and is data at every list of
 naturals is the check of the vocabulary (`valued`, `data`), and so is that the sizes of the layout
 are in scope at the naturals of a served label (`Serves.scope`).
 
@@ -31,6 +31,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Packs digestType digest_eval digestIs)
 
 variable {v : Vocabulary} (I : Interpretation v)
 
@@ -44,6 +45,8 @@ structure Serves (use : Use) (key : Key) (profile width : Nat) (types : List Typ
   shaped : shape? use.kind = some layout
   /-- The code is the tree's. -/
   coded : use.code = code key profile width types use.kind layout
+  /-- The functions of a digest that is said pack one and unpack it. -/
+  packs : Packs I (names key) width
   /-- The formats of the primitive types read back what they write at the profile. -/
   readsBack : I.formats.readsBack profile
 
@@ -58,10 +61,6 @@ theorem sequence_congr {first second : Nat} (same : first = second) {left : Fin 
     GroundTy.sequence first left = GroundTy.sequence second right := by
   subst same
   exact congrArg _ (funext each)
-
-/-- A digest at the interpretation's carrier is a digest of the unit: a byte at each place. -/
-theorem digestIs (I : Interpretation v) (width : Nat) : D I width = Digest width :=
-  (digest_values I.carrier width [] []).symm
 
 /-- Answers of the tree's hashes at one type of digests, along an equation of types, as answers at
 the other. -/
@@ -89,19 +88,16 @@ theorem found : v.kind? label.val.kind = some use.kind := by
   rw [← label.facts.1]
   exact serves.declared
 
-/-- A commitment at a served label is a digest. -/
-theorem com_type : (groundsOf uses).com label.val = digestType width := by
+/-- A commitment at a served label is a digest as it is said. -/
+theorem com_type : (groundsOf uses).com label.val = .primitive (names key).type := by
   simp only [groundsOf, label.property, serves.coded]
-  exact digest_eval width _ _ _
+  rfl
 
-/-- The evidence at a served label is a digest for each level of the tree. -/
+/-- The evidence at a served label is a digest as it is said for each level of the tree. -/
 theorem evidence_type : (groundsOf uses).evidence label.val =
-    .sequence (depthAt layout label.val) fun _ => digestType width := by
+    .sequence (depthAt layout label.val) fun _ => .primitive (names key).type := by
   simp only [groundsOf, label.property, serves.coded]
-  change (GroundTy.sequence _ _) = _
-  congr 1
-  funext position
-  exact digest_eval width _ _ _
+  rfl
 
 /-- What is kept at a served label: the digests of each level but the root, the leaves' first, a
 level at `after` levels below the last kept one with two to `after + 1` digests. -/
@@ -192,12 +188,33 @@ noncomputable abbrev hash :=
 
 /-- A commitment at a served label, as a digest of the carrier. -/
 def root (com : ComOf I (groundsOf uses) label.val) : D I width :=
-  cast (congrArg (El I.carrier) (serves.com_type label)) com
+  serves.packs.hear (cast (congrArg (El I.carrier) (serves.com_type label)) com)
+
+/-- What is said at each level by the evidence at a served label, the leaf's first. -/
+def saidAt (proof : EvidenceOf I (groundsOf uses) label.val) :
+    Fin (depthAt layout label.val) → I.carrier (names key).type :=
+  cast (congrArg (El I.carrier) (serves.evidence_type label)) proof
 
 /-- The evidence at a served label, as a digest of the carrier at each level, the leaf's first. -/
 def levels (proof : EvidenceOf I (groundsOf uses) label.val) :
     Fin (depthAt layout label.val) → D I width :=
-  cast (congrArg (El I.carrier) (serves.evidence_type label)) proof
+  fun level => serves.packs.hear (serves.saidAt label proof level)
+
+/-- A commitment at a served label is written as its digest is said. -/
+theorem written_com (com : ComOf I (groundsOf uses) label.val) :
+    encode I.carrier ((groundsOf uses).com label.val) com =
+      serves.packs.written (serves.root label com) :=
+  (encode_cast (carrier := I.carrier) (serves.com_type label) com).symm.trans
+    (serves.packs.written_hear _).symm
+
+/-- The evidence at a served label is written as its digests are said. -/
+theorem written_evidence (proof : EvidenceOf I (groundsOf uses) label.val) :
+    encode I.carrier ((groundsOf uses).evidence label.val) proof =
+      serves.packs.sequence (List.ofFn (serves.levels label proof)) := by
+  refine (encode_cast (carrier := I.carrier) (serves.evidence_type label) proof).symm.trans
+    (Eq.trans ?_ (serves.packs.sequence_ofFn _))
+  exact congrArg (encode I.carrier (.sequence (depthAt layout label.val) fun _ =>
+    .primitive (names key).type)) (funext fun _ => (serves.packs.say_hear _).symm)
 
 omit label in
 variable (uses) in
@@ -222,7 +239,8 @@ noncomputable def presented :
     rintro ⟨first, left⟩ ⟨second, right⟩ same
     obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
     obtain rfl : first = second := labels
-    exact congrArg _ ((cast_inj _).mp ((cast_inj _).mp (eq_of_heq values)))
+    exact congrArg _ ((cast_inj _).mp (serves.packs.hear_injective
+      ((cast_inj _).mp (eq_of_heq values))))
   replies label := fun _ _ same => (cast_inj _).mp same
   reads label vector place := by
     rw [read_item I (serves.found label) serves.shaped label.facts.2.1, cast_back]
@@ -258,15 +276,14 @@ theorem test_settled (setups : SetupsOf I uses)
   have unit := serves.setup_unit setups inside
   subst unit
   simp only [testOf, entryAt?_eq setups apart inside kind]
-  have comAt := encode_cast (carrier := I.carrier) (serves.com_type label) com
   have placeAt := encode_cast (carrier := I.carrier)
     (index_type (serves.found label) serves.shaped label.facts.2.1) place.val
   have answerAt := encode_cast (carrier := I.carrier)
     (answer_type (serves.found label) label.facts.2.1) answer
-  have proofAt := encode_cast (carrier := I.carrier) (serves.evidence_type label) proof
-  rw [← comAt, ← placeAt, ← answerAt, ← proofAt, serves.coded]
+  rw [serves.written_com label com, ← placeAt, ← answerAt, serves.written_evidence label proof,
+    serves.coded]
   have run := checkMeaning (I := I) (use := key) (types := types) (serves.scope label)
-    serves.shaped holds
+    serves.shaped holds serves.packs
     label.facts.2.2 profile (serves.root label com)
     ((serves.presented uses).position label place).val
     ((serves.presented uses).position label place).isLt
@@ -275,17 +292,11 @@ theorem test_settled (setups : SetupsOf I uses)
   have bounded : encode I.carrier (.bounded (lengthAt layout label.val))
       ((serves.presented uses).position label place) =
         .nat ((serves.presented uses).position label place).val := rfl
-  have siblings : encode I.carrier (.sequence (depthAt layout label.val) fun _ => digestType width)
-      (cast (congrArg (El I.carrier) (serves.evidence_type label)) proof) =
-        .sequence ((List.ofFn (serves.levels label proof)).map
-          (encode I.carrier (digestType width))).toArray := by
-    simp only [encode, ← List.toArray_ofFn, List.map_ofFn]
-    rfl
-  change simulateQ _ (meaning I _ _ [_, encode I.carrier _ (serves.root label com),
+  change simulateQ _ (meaning I _ _ [_, serves.packs.written (serves.root label com),
     encode I.carrier (.bounded (lengthAt layout label.val))
       ((serves.presented uses).position label place),
     encode I.carrier _ ((serves.presented uses).reply label answer), _] >>= _) = _
-  rw [bounded, siblings]
+  rw [bounded]
   refine (congrArg (fun process => simulateQ (settling I fixed) (process >>= _)) run).trans ?_
   simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_apply, pure_bind]
   have read : ∀ bit : Bool, orEnd (inScope (decode I.carrier .bool (.bool bit))) =

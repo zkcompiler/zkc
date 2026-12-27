@@ -12,7 +12,8 @@ the opening of the index, the answer in the format of the profile and the siblin
 down. **The tree's present is the siblings of the theory's tree, turned round** (`treePresent_law`),
 and asks nothing. **The tree's commit is the root and the levels of the theory's tree**
 (`treeCommit_law`): the tree built from the leaves of the items (`leavesOf`), its root and its rows
-kept (`rowsOf`).
+kept (`rowsOf`). The root and the siblings are said packed (`QuodLibrary.Digest.Packs.written`), and
+the rows are kept as bytes.
 
 At such functions the unit's hashes of a leaf and of a node give the theory's answers
 (`response_leaf`, `response_node`), and so does the path (`response_path`). The levels asked are the
@@ -33,6 +34,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D digestType)
 
 variable {v : Vocabulary} {I : Interpretation v} {use : Key} {width : Nat}
   {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
@@ -109,6 +111,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D digestType equal)
 
 variable {v : Vocabulary} {I : Interpretation v} {use : Key} {width : Nat}
   {fixed : (operation : Operation I) → Option (El I.carrier operation.reply)}
@@ -146,41 +149,39 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Packs digestType equal)
 
 
 variable {v : Vocabulary} (I : Interpretation v)
 
 variable (use : Key) (profile width : Nat) (types : List TypeDecl) (kind : KindDecl)
-  (layout : Layout)
-  (naturals : List Nat) (digest : GroundTy)
+  (layout : Layout) (naturals : List Nat)
 
 open Classical in
 /-- **The tree's check is the theory's check at the siblings turned round**: the wire has
 the leaf's sibling first, the theory the root's first. -/
 theorem treeCheck_law (shaped : HashTree.shape? kind = some layout) (fixed)
-    (answers : QueryImpl (TreeHash (List UInt8) (El I.carrier digest)) Id)
-    (same : TreeAnswers I use width digest fixed answers)
+    (answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id)
+    (same : TreeAnswers I use width (digestType width) fixed answers)
     (holds : v.holds (HashTree.code use profile width types kind layout).vocabulary = true)
+    (packs : Packs I (names use) width)
     (counted : naturals.length = kind.statics.naturals) (scope : HashTree.Scoped layout naturals)
-    (root : El I.carrier digest) (index : Nat) (inside : index < layout.length.eval naturals [])
-    (answer : El I.carrier (kind.answer.eval naturals [] []))
-    (siblings : List (El I.carrier digest))
+    (root : D I width) (index : Nat) (inside : index < layout.length.eval naturals [])
+    (answer : El I.carrier (kind.answer.eval naturals [] [])) (siblings : List (D I width))
     (long : siblings.length = layout.depth.eval naturals []) :
     simulateQ (fixedAll I fixed)
         (meaning I (HashTree.code use profile width types kind layout).check naturals
-          [.tuple [], encode I.carrier _ root, .nat index, encode I.carrier _ answer,
-            .sequence (siblings.map (encode I.carrier _)).toArray]) =
+          [.tuple [], packs.written root, .nat index, encode I.carrier _ answer,
+            packs.sequence siblings]) =
       some (.bool (simulateQ answers (checkOpening (OpeningFormat.self (List UInt8) _)
         (layout.depth.eval naturals []) root
         ⟨index, writeValue I.formats profile _ answer, siblings.reverse⟩).run).run.isSome) := by
-  have digestEq := same.type
-  subst digest
   have below : index < 2 ^ layout.depth.eval naturals [] := by
     rw [← HashTree.sum shaped naturals]; omega
   have size : siblings.reverse.length = layout.depth.eval naturals [] :=
     List.length_reverse.trans long
-  rw [HashTree.checkMeaning scope shaped (types := types) holds counted profile root index inside
-    answer siblings long]
+  rw [HashTree.checkMeaning scope shaped (types := types) holds packs counted profile root index
+    inside answer siblings long]
   simp only [simulateQ_map,HashTree.checkPath]
   erw [HashTree.response_path same (HashTree.installed (types := types) holds)]
   simp only [checkOpening,OpeningFormat.self,below,size,and_self,↓reduceIte,
@@ -188,25 +189,24 @@ theorem treeCheck_law (shaped : HashTree.shape? kind = some layout) (fixed)
     simulateQ_bind]
   by_cases eq : (simulateQ answers (pathRoot (writeValue I.formats profile _ answer)
       siblings.reverse index)).run = root
-  · simp [HashTree.equal,eq]
-  · simp [HashTree.equal,eq]
+  · simp [equal,eq]
+  · simp [equal,eq]
 
 /-- **The tree's present is the siblings of the theory's tree, turned round**, and asks
 nothing. -/
 theorem treePresent_law (shaped : HashTree.shape? kind = some layout)
     (holds : v.holds (HashTree.code use profile width types kind layout).vocabulary = true)
+    (packs : Packs I (names use) width)
     (counted : naturals.length = kind.statics.naturals) (scope : HashTree.Scoped layout naturals)
-    (typed : digest = QuodLibrary.HashTree.digestType width)
-    (payload : Val I.carrier) (tree : DigestTree (El I.carrier digest)
-      (layout.depth.eval naturals []))
+    (payload : Val I.carrier) (tree : DigestTree (D I width) (layout.depth.eval naturals []))
     (index : Nat) (inside : index < layout.length.eval naturals []) :
     meaning I (HashTree.code use profile width types kind layout).present naturals
         [.tuple [], payload, .sequence ((rowsOf tree).map fun row =>
-          .sequence (row.map (encode I.carrier _)).toArray).toArray, .nat index] =
-      pure (.sequence ((tree.siblings index).reverse.map (encode I.carrier _)).toArray) := by
-  subst digest
-  exact HashTree.presentMeaning (width := width) (types := types) scope shaped holds counted
-    profile payload tree index inside
+          .sequence (row.map (encode I.carrier (digestType width))).toArray).toArray,
+          .nat index] =
+      pure (packs.sequence (tree.siblings index).reverse) :=
+  HashTree.presentMeaning (types := types) packs scope shaped holds counted profile payload tree
+    index inside
 
 end QuodLibrary.HashTree
 
@@ -265,6 +265,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D digestType)
 
 variable {v : Vocabulary} {I : Interpretation v} {use : Key} {width : Nat}
   {fixed : (op : Operation I) → Option (El I.carrier op.reply)}
@@ -328,19 +329,20 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Packs digestType)
 
 
 variable {v : Vocabulary} (I : Interpretation v)
 
 variable (use : Key) (profile width : Nat) (types : List TypeDecl) (kind : KindDecl)
-  (layout : Layout)
-  (naturals : List Nat) (digest : GroundTy)
+  (layout : Layout) (naturals : List Nat)
 
 /-- **The tree's commit is the root and the levels of the theory's tree.** -/
 theorem treeCommit_law (shaped : HashTree.shape? kind = some layout) (fixed)
-    (answers : QueryImpl (TreeHash (List UInt8) (El I.carrier digest)) Id)
-    (same : TreeAnswers I use width digest fixed answers)
+    (answers : QueryImpl (TreeHash (List UInt8) (D I width)) Id)
+    (same : TreeAnswers I use width (digestType width) fixed answers)
     (holds : v.holds (HashTree.code use profile width types kind layout).vocabulary = true)
+    (packs : Packs I (names use) width)
     (counted : naturals.length = kind.statics.naturals) (scope : HashTree.Scoped layout naturals)
     (items : List (El I.carrier (kind.answer.eval naturals [] [])))
     (long : items.length = layout.length.eval naturals []) :
@@ -349,14 +351,11 @@ theorem treeCommit_law (shaped : HashTree.shape? kind = some layout) (fixed)
     simulateQ (fixedAll I fixed)
         (meaning I (HashTree.code use profile width types kind layout).commit naturals
           [.tuple [], .sequence (items.map (encode I.carrier _)).toArray]) =
-      some (.tuple [encode I.carrier _ built.digest, .sequence ((rowsOf built).map fun row =>
-        .sequence (row.map (encode I.carrier _)).toArray).toArray]) := by
-  have digestEq := same.type
-  subst digest
+      some (.tuple [packs.written built.digest, .sequence ((rowsOf built).map fun row =>
+        .sequence (row.map (encode I.carrier (digestType width))).toArray).toArray]) := by
   dsimp only
-  erw [HashTree.commitMeaning (I := I) (width := width) (types := types) scope shaped holds counted
-    profile items long,simulateQ_map,HashTree.fixed_commit same _ profile shaped naturals items
-      long]
+  erw [HashTree.commitMeaning (types := types) scope shaped holds packs counted profile items long,
+    simulateQ_map, HashTree.fixed_commit same _ profile shaped naturals items long]
   rfl
 
 end QuodLibrary.HashTree
