@@ -178,7 +178,7 @@ theorem carried : catalogue.carries choices 3 Programs.verifier = true :=
   (Bool.and_eq_true_iff.mp (CheckedScheme.of_deployed made).1).2
 
 -- Its digest, by compiled code.
-/-- info: 0x2bf5b2894a51d82d8dffc9cb4e76bfb14ce379e128381da480f97337be2253c9 -/
+/-- info: 0xf0b8b35879f05fd1c5cf3ece07d3df4d030c885645e56c21f3c697a7ab782f8b -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
