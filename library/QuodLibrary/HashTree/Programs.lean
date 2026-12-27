@@ -25,6 +25,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Packs digestType digestIs)
 
 /-! ## A tree along an equation of the types of its digests -/
 
@@ -57,20 +58,21 @@ theorem buildTree_along {Leaf A B : Type} (same : A = B)
 
 /-! ## The present of the tree at rows -/
 
-/-- **The meaning of the tree's present at complete rows is the siblings read off the rows**, at a
-kind that the tree serves, sizes in scope and an index below the length. -/
+/-- **The meaning of the tree's present at complete rows is the siblings read off the rows**, as
+they are said, at a kind that the tree serves, sizes in scope and an index below the length. -/
 theorem presentAt {v : Vocabulary} {I : Interpretation v} {hashes : Key} {width : Nat}
-    {types : List TypeDecl} {kind : KindDecl} {s : Layout} {ns : List Nat} (scope : Scoped s ns)
+    {types : List TypeDecl} {kind : KindDecl} {s : Layout} {ns : List Nat}
+    (packs : Packs I (names hashes) width) (scope : Scoped s ns)
     (shaped : shape? kind = some s) (holds : v.holds (space hashes width types) = true)
     (counted : ns.length = kind.statics.naturals) (profile : Nat) (payload : Value I)
     (rows : List (List (D I width))) (complete : Complete (s.depth.eval ns []) rows) (index : Nat)
     (inside : index < s.length.eval ns []) :
     meaning I (code hashes profile width types kind s).present ns
       [.tuple [], payload, writtenRows I rows, .nat index] =
-      pure (sequence I (select (fallback I width) rows index)) := by
+      pure (packs.sequence (select (fallback I width) rows index)) := by
   dsimp only [code]
   rw [interpret holds counted _ rfl]
-  exact presentBody scope shaped (fallback I width) payload rows complete index inside
+  exact presentBody packs scope shaped (fallback I width) payload rows complete index inside
 
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
   {profile width : Nat} {types : List TypeDecl} {layout : HashTree.Layout}
@@ -120,7 +122,7 @@ theorem leaves_same (label : Served uses use) (payload : PayloadOf I label.val) 
 
 /-- A digest of the carrier as a commitment at a served label. -/
 def comAt (label : Served uses use) (digest : D I width) : ComOf I (groundsOf uses) label.val :=
-  cast (congrArg (El I.carrier) (serves.com_type label)).symm digest
+  cast (congrArg (El I.carrier) (serves.com_type label)).symm (serves.packs.say digest)
 
 /-- Rows as what the code keeps at a served label. -/
 def keptAt (label : Served uses use) (rows : Rows I width (depthAt layout label.val)) :
@@ -135,7 +137,8 @@ def rowsAt (label : Served uses use) (kept : KeptOf I (groundsOf uses) label.val
 /-- Digests of the carrier, the leaf's first, as the evidence of the code at a served label. -/
 def evidenceAt (label : Served uses use) (siblings : List (D I width)) :
     EvidenceOf I (groundsOf uses) label.val :=
-  cast (congrArg (El I.carrier) (serves.evidence_type label)).symm (siblingsAt siblings)
+  cast (congrArg (El I.carrier) (serves.evidence_type label)).symm
+    (siblingsAt serves.packs siblings)
 
 /-! ## The two programs of the use -/
 
@@ -164,20 +167,20 @@ theorem programs_commit (setups : SetupsOf I uses) (apart : (uses.map (·.kind.k
   change meaning I use.code.commit label.val.naturals
     [.tuple [], encode I.carrier (label.val.payload v) payload.val] = _
   rw [serves.coded, serves.written_items label payload.val]
-  refine (commitMeaning (serves.scope label) serves.shaped holds label.facts.2.2 profile
-    (serves.items label payload.val) List.length_ofFn).trans ?_
+  refine (commitMeaning (serves.scope label) serves.shaped holds serves.packs label.facts.2.2
+    profile (serves.items label payload.val) List.length_ofFn).trans ?_
   refine Eq.trans ?_ (Functor.map_map _ _ _).symm
   rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
   refine after_commit (installed holds) profile serves.shaped label.val.naturals
     (serves.items label payload.val) List.length_ofFn fun made complete => congrArg pure ?_
   have comIs : encode I.carrier ((groundsOf uses).com label.val) (serves.comAt label made.1) =
-      encode I.carrier (digestType width) made.1 :=
-    encode_cast (serves.com_type label).symm made.1
+      serves.packs.written made.1 :=
+    encode_cast (serves.com_type label).symm (serves.packs.say made.1)
   have keptIs : encode I.carrier ((groundsOf uses).kept label.val)
       (serves.keptAt label (keptRows made.2)) = writtenRows I made.2 :=
     (encode_cast (serves.kept_type label).symm (keptRows made.2)).trans
       ((written_listed _).symm.trans (congrArg (writtenRows I) (listed_rows complete)))
-  change Val.tuple [encode I.carrier (digestType width) made.1, writtenRows I made.2] =
+  change Val.tuple [serves.packs.written made.1, writtenRows I made.2] =
     Val.tuple [encode I.carrier ((groundsOf uses).com label.val) (serves.comAt label made.1),
       encode I.carrier ((groundsOf uses).kept label.val)
         (serves.keptAt label (keptRows made.2))]
@@ -212,9 +215,10 @@ theorem programs_present (setups : SetupsOf I uses) (apart : (uses.map (·.kind.
     encode I.carrier ((groundsOf uses).evidence label.val) <$> pure (serves.evidenceAt label
       (select (fallback I width) (listed (serves.rowsAt label kept)) place.val))
   rw [serves.coded, keptIs, indexIs, map_pure]
-  refine (presentAt (serves.scope label) serves.shaped holds label.facts.2.2 profile _ _
-    (listed_complete _) place.val place.isLt).trans (congrArg pure ?_)
-  exact (written_siblings long).trans (encode_cast (serves.evidence_type label).symm _).symm
+  refine (presentAt serves.packs (serves.scope label) serves.shaped holds label.facts.2.2 profile _
+    _ (listed_complete _) place.val place.isLt).trans (congrArg pure ?_)
+  exact (written_siblings serves.packs long).symm.trans
+    (encode_cast (serves.evidence_type label).symm _).symm
 
 /-! ## The programs are the prover -/
 

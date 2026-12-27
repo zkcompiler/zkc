@@ -24,18 +24,18 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType D digestIs digest_values)
+open QuodLibrary.Digest (digestType digest_values)
 
 variable {v : Vocabulary} (I : Interpretation v) {use : Key} {width : Nat}
 
 include I in
 /-- Where the vocabulary of the flat code holds, the hash is admitted at no static value. -/
 theorem admitted {types : List TypeDecl} {functions : List FunctionDecl}
-    (holds : v.holds (vocabulary use width types functions) = true) :
+    (holds : v.holds (space use width types functions) = true) :
     admits v (payloadHash use width) [] [] = true := by
   have whole : v.holds ⟨[], [], [payloadHash use width], []⟩ = true := by
-    simp only [Vocabulary.holds, vocabulary, List.all_nil, Bool.and_true, Bool.true_and,
-      Bool.and_eq_true] at holds ⊢
+    simp only [Vocabulary.holds, Digest.joined, vocabulary, List.all_nil, Bool.and_true,
+      Bool.true_and, Bool.and_eq_true] at holds ⊢
     exact holds.2
   have value : (digestType width).hasValue = true :=
     hasValue_of_El (carrier := I.carrier) _ (cast (digest_values I.carrier width [] [])

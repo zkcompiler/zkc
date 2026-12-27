@@ -30,7 +30,7 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType D digestIs)
+open QuodLibrary.Digest (digestType digestIs)
 
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
   {profile width : Nat} {types : List TypeDecl} {functions : List FunctionDecl}
@@ -131,22 +131,19 @@ theorem tests (counted : Key) (setups : SetupsOf I uses) (apart : (uses.map (·.
   have found : entryAt? I setups ⟨use.kind.key, naturals, []⟩ = some (use, .tuple []) :=
     entryAt?_eq setups apart inside (label := ⟨use.kind.key, naturals, []⟩) rfl
   simp only [testOf, found]
-  have comAt := encode_cast (carrier := I.carrier) (serves.com_type label) com
   have proofAt := encode_cast (carrier := I.carrier) (serves.evidence_type label) proof
-  rw [← comAt, ← proofAt, serves.coded, ← settling_quieted]
+  rw [serves.written_com label com, ← proofAt, serves.coded, ← settling_quieted]
   refine settling_of_fixed (fixed := quieted fixed)
     (fun operation is => by unfold quieted; exact ite_eq_left is) _ _ ?_
   have moved : ∀ digest : Digest width, digest = serves.root label com ↔
-      cast (digestIs I width).symm digest =
-        cast (congrArg (El I.carrier) (serves.com_type label)) com := fun digest =>
+      cast (digestIs I width).symm digest = serves.heard label com := fun digest =>
     ⟨fun equal => equal ▸ cast_back (digestIs I width).symm (digestIs I width) _,
       fun equal => (cast_back (digestIs I width) (digestIs I width).symm digest).symm.trans
         (congrArg (cast (digestIs I width)) equal)⟩
   have law := flatCheck_law I key profile width types functions use.kind serves.declared
-    (quieted fixed) (digestType width) rfl
-    (fun bytes => cast (digestIs I width).symm (answers bytes))
+    (quieted fixed) (fun bytes => cast (digestIs I width).symm (answers bytes))
     (fun bytes => (ask_quieted fixed _ _ (Core.isInteraction_within key _)).trans (same bytes))
-    holds naturals (cast (congrArg (El I.carrier) (serves.com_type label)) com) place answer
+    holds serves.packs naturals (serves.heard label com) place answer
     ((serves.presented uses).evidence label proof)
     ((serves.side uses counted).valid answers ⟨label, com, place, answer, proof⟩)
     (means.trans (and_congr_left' (moved _)))

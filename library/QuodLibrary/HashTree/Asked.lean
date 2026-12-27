@@ -22,6 +22,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D digestType digestIs)
 
 variable {v : Vocabulary} (I : Interpretation v) {use : Key} {width : Nat}
   (leafFound : v.operationInScope? (leafHash use width).key = some (leafHash use width))

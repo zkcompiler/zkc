@@ -11,13 +11,14 @@ The labels that a use of the flat hash serves are labels of its kind
 (`QuodLibrary.Commitment.Served`). The theory's flat hash over these labels (`hash`) commits to a
 payload by the hash of its bytes in the format of the profile (`encoding`) and reads a payload as
 the interpretation does. Its rules are presented at the types of code (`presented`): a commitment
-is the digest and the evidence is the payload, each moved along the equation of its type, and a
-position and a reply are themselves.
+is the digest that is said and the evidence is the payload, each moved along the equation of its
+type, and a position and a reply are themselves.
 
 What is asked of the use is `Serves`: its kind is declared, has no parameter of types, and has a
-payload with a value; its code is the flat code; and the formats read back. So at a served label
-the commitment is a digest, the evidence is the payload and nothing is kept (`com_type`,
-`evidence_type`, `kept_type`), and there is a payload (`payload_nonempty`). The theory's hash is
+payload with a value; its code is the flat code; the two functions of a digest pack and unpack it;
+and the formats read back. So at a served label the commitment is a digest as it is said, the
+evidence is the payload and nothing is kept (`com_type`, `evidence_type`, `kept_type`), and there is
+a payload (`payload_nonempty`). The theory's hash is
 sound (`sound`): the format reads back what it writes, so two payloads with the same bytes are
 one. The setup of the use is the empty tuple (`setup_unit`).
 
@@ -30,7 +31,7 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType D digestIs digest_eval)
+open QuodLibrary.Digest (D Packs digestIs)
 
 variable {v : Vocabulary} (I : Interpretation v)
 
@@ -46,6 +47,8 @@ structure Serves (use : Use) (key : Key) (profile width : Nat) (types : List Typ
   inhabited : use.kind.payload.inhabited (fun _ => false) = true
   /-- The code is the flat hash's. -/
   coded : use.code = code key profile width types functions use.kind
+  /-- The functions of a digest that is said pack one and unpack it. -/
+  packs : Packs I (names key) width
   /-- The formats of the primitive types read back what they write at the profile. -/
   readsBack : I.formats.readsBack profile
 
@@ -62,10 +65,10 @@ theorem found : v.kind? label.val.kind = some use.kind := by
   rw [← label.facts.1]
   exact serves.declared
 
-/-- A commitment at a served label is a digest. -/
-theorem com_type : (groundsOf uses).com label.val = digestType width := by
+/-- A commitment at a served label is a digest as it is said. -/
+theorem com_type : (groundsOf uses).com label.val = .primitive (names key).type := by
   simp only [groundsOf, label.property, serves.coded]
-  exact digest_eval width _ _ _
+  rfl
 
 /-- The payload at a served label is the kind's payload at the label's naturals. -/
 theorem payload_type : label.val.payload v = use.kind.payload.eval label.val.naturals [] [] := by
@@ -140,9 +143,20 @@ theorem sound : (serves.hash uses).Sound := by
     fun label => ⟨Classical.choice (serves.payload_nonempty label)⟩
   exact Opening.Flat.sound (Digest width) (serves.encoding uses) (fun label => I.read label.val)
 
+/-- A commitment at a served label, as a digest of the carrier. -/
+def heard (com : ComOf I (groundsOf uses) label.val) : D I width :=
+  serves.packs.hear (cast (congrArg (El I.carrier) (serves.com_type label)) com)
+
 /-- A commitment at a served label, as a digest of the unit. -/
 def root (com : ComOf I (groundsOf uses) label.val) : Digest width :=
-  cast (digestIs I width) (cast (congrArg (El I.carrier) (serves.com_type label)) com)
+  cast (digestIs I width) (serves.heard label com)
+
+/-- A commitment at a served label is written as its digest is said. -/
+theorem written_com (com : ComOf I (groundsOf uses) label.val) :
+    encode I.carrier ((groundsOf uses).com label.val) com =
+      serves.packs.written (serves.heard label com) :=
+  (encode_cast (carrier := I.carrier) (serves.com_type label) com).symm.trans
+    (serves.packs.written_hear _).symm
 
 omit label in
 variable (uses) in
@@ -162,7 +176,8 @@ noncomputable def presented :
     rintro ⟨first, left⟩ ⟨second, right⟩ same
     obtain ⟨labels, values⟩ := Sigma.mk.inj_iff.mp same
     obtain rfl : first = second := labels
-    exact congrArg _ ((cast_inj _).mp ((cast_inj _).mp (eq_of_heq values)))
+    exact congrArg _ ((cast_inj _).mp (serves.packs.hear_injective
+      ((cast_inj _).mp (eq_of_heq values))))
   replies _ := fun _ _ same => same
   reads _ _ _ := rfl
 

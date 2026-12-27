@@ -18,9 +18,10 @@ answer, the evidence the siblings that are said, turned round, and a vector the 
 along the equation of its type.
 
 What is asked of the use is `Serves`: its kind is declared with the tree's shape, its code is the
-tree's, the two functions of a digest are applied so, and the formats read back. That the answer has a value and is data at every list of
-naturals is the check of the vocabulary (`valued`, `data`), and so is that the sizes of the layout
-are in scope at the naturals of a served label (`Serves.scope`).
+tree's, the two functions of a digest pack and unpack it, and the formats read back. That the
+answer has a value and is data at every list of naturals is the check of the vocabulary (`valued`,
+`data`), and so is that the sizes of the layout are in scope at the naturals of a served label
+(`Serves.scope`).
 
 SKELETON: real.
 -/

@@ -8,10 +8,10 @@ public import QuodLibrary.HashTree.Present
 **The meaning of the tree's commit at items as many as the length is its path under the unit's
 operations** (`commitMeaning`): the leaves of the items and one empty leaf asked, then the levels of
 the row of the items' leaves and of the empty leaf at each place past the length (`commitPath`),
-output as the root, as it is said, and the rows kept (`commitOutput`). The levels of a row (`levels`) are, one level
-at a time, the nodes of its consecutive pairs asked (`askNode`), the row kept first, and the root is
-the item of the last row of one. The rows kept are complete, so what follows the levels or the
-commit is had at complete rows alone (`after_levels`, `after_commit`).
+output as the root, as it is said, and the rows kept (`commitOutput`). The levels of a row
+(`levels`) are, one level at a time, the nodes of its consecutive pairs asked (`askNode`), the row
+kept first, and the root is the item of the last row of one. The rows kept are complete, so what
+follows the levels or the commit is had at complete rows alone (`after_levels`, `after_commit`).
 
 The code of a level at a row of `2 ^ (d + 1)` digests is the nodes of its pairs, with the row kept
 (`levelRun`), and the rounds of the loop over the levels are the levels of the row (`loopLevels`).

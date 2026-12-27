@@ -24,7 +24,7 @@ namespace QuodLibrary.Flat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.HashTree (Digest digestType D digestIs)
+open QuodLibrary.Digest (digestIs)
 
 variable {v : Vocabulary} {I : Interpretation v} {uses : List Use} {use : Use} {key : Key}
   {profile width : Nat} {types : List TypeDecl} {functions : List FunctionDecl}
@@ -35,7 +35,8 @@ variable (serves : Serves I use key profile width types functions)
 
 /-- A digest of the unit as a commitment at a served label. -/
 def comOf (label : Served uses use) (digest : Digest width) : ComOf I (groundsOf uses) label.val :=
-  cast (congrArg (El I.carrier) (serves.com_type label)).symm (cast (digestIs I width).symm digest)
+  cast (congrArg (El I.carrier) (serves.com_type label)).symm
+    (serves.packs.say (cast (digestIs I width).symm digest))
 
 /-- A payload as the evidence of the code at a served label. -/
 def evidenceOf (label : Served uses use) (payload : PayloadOf I label.val) :
@@ -44,9 +45,9 @@ def evidenceOf (label : Served uses use) (payload : PayloadOf I label.val) :
 
 /-- The commitment of a digest as a commitment is the digest. -/
 theorem root_comOf (label : Served uses use) (digest : Digest width) :
-    serves.root label (serves.comOf label digest) = digest := by
-  change cast (digestIs I width) (cast _ (cast _ (cast _ digest))) = digest
-  rw [cast_back, cast_back]
+    serves.root label (serves.comOf label digest) = digest :=
+  (congrArg (cast (digestIs I width)) ((congrArg serves.packs.hear (cast_back _ _ _)).trans
+    (serves.packs.hear_say _))).trans (cast_back _ _ digest)
 
 /-- The presentation's evidence of a payload as evidence is the payload. -/
 theorem evidence_evidenceOf (label : Served uses use) (payload : PayloadOf I label.val) :
@@ -127,13 +128,14 @@ theorem runs (counted : Key) (setups : SetupsOf I uses) (apart : (uses.map (·.k
     rw [serves.committed answers label payload]
     refine programsOf_commit_fixed setups apart inside payload label.facts.1.symm _ ?_
     have comIs := encode_cast (carrier := I.carrier) (serves.com_type label).symm
-      (cast (digestIs I width).symm (answers ((serves.encoding uses).put label payload.val)))
+      (serves.packs.say (cast (digestIs I width).symm
+        (answers ((serves.encoding uses).put label payload.val))))
     have keptIs := encode_cast (carrier := I.carrier) (serves.kept_type label).symm ()
     obtain ⟨⟨kind, naturals, typesAt⟩, served⟩ := label
     obtain ⟨rfl, rfl, count⟩ := Served.facts ⟨_, served⟩
     rw [serves.coded]
     refine (flatCommit_law I key profile width types functions use.kind serves.declared fixed
-      (digestType width) (fun bytes => cast (digestIs I width).symm (answers bytes)) same holds
+      (fun bytes => cast (digestIs I width).symm (answers bytes)) same holds serves.packs
       naturals count payload.val).trans (congrArg some ?_)
     exact (congrArg₂ (fun com kept => Val.tuple [com, kept]) comIs keptIs).symm
   present label payload kept index := by
