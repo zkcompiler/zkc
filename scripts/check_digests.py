@@ -52,6 +52,8 @@ from pathlib import Path
 from check_lean_hygiene import ROOT, tokenize
 
 SCHEMES = ROOT / "schemes" / "QuodSchemes"
+# The folder of what holds of the scheme of every record: no one scheme, so it pins no digest.
+EVERY_RECORD = "Record"
 TESTS = ROOT / "schemes" / "QuodSchemesTests"
 AUDIT = TESTS / "Axioms.lean"
 RELEASES = ROOT / "releases"
@@ -444,6 +446,12 @@ def pin_in(text: str, program: str) -> bytes:
     return bytes.fromhex(found[0]["digest"])
 
 
+def scheme_folders() -> list[str]:
+    """The folders of the schemes, by name."""
+    return sorted(
+        path.name for path in SCHEMES.iterdir() if path.is_dir() and path.name != EVERY_RECORD)
+
+
 def pins(test: Path) -> list[bytes]:
     """The digests that a test pins, one for each program of a scheme."""
     try:
@@ -642,7 +650,7 @@ def main() -> int:
     if arguments not in ([], ["--write"]):
         print(__doc__, file=sys.stderr)
         return 2
-    schemes = sorted(path.name for path in SCHEMES.iterdir() if path.is_dir())
+    schemes = scheme_folders()
     if arguments:
         modules = [f"QuodSchemesTests.{scheme}.Programs" for scheme in schemes]
         built = subprocess.run(["lake", "build", "--iofail", "Quod.Codec.Digest", *modules],

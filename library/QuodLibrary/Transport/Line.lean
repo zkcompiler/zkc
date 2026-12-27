@@ -265,45 +265,62 @@ theorem LineInstallation.ofLibrary (library : Library v)
     LineInstallation library.interpretation width capacity :=
   .ofReaders library valid found [lineReader width capacity] supplied
 
+/-- The installation of the unit in the library's own table, whatever deployments the unit's
+record reads. -/
+theorem LineTable.ofReaders (a : OracleTable v ByteArray (Seed width capacity))
+    (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
+    (line : a = lineTable a.library a.sampling a.name a.charge found)
+    (installed : a.assembly.valid = true) (readers : List DeploymentReader)
+    (supplied : { entry a.library.carrier width capacity with deploymentReaders := readers } ∈
+      a.library.units) : LineTable a := by
+  have valid := installed
+  simp only [OracleTable.assembly, Assembly.valid, Bool.and_eq_true] at valid
+  exact ⟨LineInstallation.ofReaders a.library valid.1.1 found readers supplied, installed,
+    fun root input before cache =>
+      lineTable_answers a found line installed (hash_admitted found) root input before cache,
+    isChunked_eq⟩
+
 /-- The installation of the unit in the library's own table. -/
 theorem lineTable_installs (a : OracleTable v ByteArray (Seed width capacity))
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
     (line : a = lineTable a.library a.sampling a.name a.charge found)
     (installed : a.assembly.valid = true)
-    (supplied : entry a.library.carrier width capacity ∈ a.library.units) : LineTable a := by
-  have valid := installed
-  simp only [OracleTable.assembly, Assembly.valid, Bool.and_eq_true] at valid
-  exact ⟨LineInstallation.ofLibrary a.library valid.1.1 found supplied, installed,
-    fun root input before cache =>
-      lineTable_answers a found line installed (hash_admitted found) root input before cache,
-    isChunked_eq⟩
+    (supplied : entry a.library.carrier width capacity ∈ a.library.units) : LineTable a :=
+  .ofReaders a found line installed [lineReader width capacity] supplied
 
-/-- **A scheme deployed over the line at a table**: what the statement layer computes of the
-scheme at the table's registry of deployments, each a fact of data. The line's unit is
-installed in the table (`LineTable`). The scheme's deployment is the line at a purpose and a
-profile, and the registry reads it with the line's reader. The scheme has no setup; its claim's
-stage has as many naturals as the scheme; projection gives the stage's hearer and decision. At the
-scheme's naturals the claim has the type of the stage's claim, the stage gives the empty tuple, and
-the relation takes the claim and the witness. The hearer's interface has the coin and
-the receipt of a message and nothing else, and the decision's has nothing.
+/-- **A scheme deployed over the line at a table and a registry of deployments**: what the
+statement layer computes of the scheme there, each a fact of data. The line's unit is installed in
+the table (`LineTable`). The scheme has no setup; its claim's stage has as many naturals as the
+scheme; projection gives the stage's hearer and decision, and the registry makes of the scheme the
+verifier of the line around the two, at a purpose and a profile. At the scheme's naturals the claim
+has the type of the stage's claim, the stage gives the empty tuple, and the relation takes the claim
+and the witness. The hearer's interface has the coin and the receipt of a message and nothing else,
+and the decision's has nothing.
+
+The registry is any that makes this verifier: the one of a table whose library has the reader of
+the line (`generated_lineVerifier`), or the one of a catalogue that places the line's unit
+(`QuodSchemes.OverLine.registry_verifier`).
 
 One instance serves every goal of the scheme. What the programs mean is no part of it: the
 premises about their meaning are stated at the programs, which are parameters. -/
-structure LineDeployed (a : OracleTable v ByteArray (Seed width capacity))
+structure LineDeployed (deployments : Deployments)
+    (a : OracleTable v ByteArray (Seed width capacity))
     (scheme : CheckedScheme) (purpose : List UInt8) (profile : Nat) (stage : ResolvedDescription)
     (hearing decision : Resolved) (claim witness : GroundTy) : Prop where
   /-- The line's unit is installed in the table. -/
   table : LineTable a
-  /-- The scheme's deployment is the line's. -/
-  deployed : scheme.deployment = lineDeployment purpose profile width capacity
-  /-- The table's registry reads the deployment with the line's reader. -/
-  read : a.assembly.deployments.reader? scheme.deployment = some (lineReader width capacity)
   /-- The scheme has no setup stage. -/
   bare : scheme.setupStage = none
   /-- The claim's stage. -/
   last : scheme.claimStage = some stage
   /-- The stage has as many naturals as the scheme. -/
   counted : stage.source.signature.naturals = scheme.naturals.length
+  /-- The registry makes of the scheme the verifier of the line around the hearer and the
+  decision. -/
+  generated : scheme.verifier v deployments =
+    some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
+      [stage.source.signature.claim, stage.source.signature.transcript,
+        stage.source.signature.output] [])
   /-- The hearer that projection gives of the stage. -/
   heard : scheme.hearer v = some hearing
   /-- The decision that projection gives of the stage. -/
@@ -321,25 +338,14 @@ structure LineDeployed (a : OracleTable v ByteArray (Seed width capacity))
 
 namespace LineDeployed
 
-variable {a : OracleTable v ByteArray (Seed width capacity)} {scheme : CheckedScheme}
-  {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
+variable {deployments : Deployments} {a : OracleTable v ByteArray (Seed width capacity)}
+  {scheme : CheckedScheme} {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
   {hearing decision : Resolved} {claim witness : GroundTy}
 
-/-- The verifier that the table's registry generates of a scheme deployed over the line is the
-wrapper of the line around the hearer and the decision. -/
-theorem generated (line : LineDeployed a scheme purpose profile stage hearing decision claim
-    witness) :
-    scheme.verifier v a.assembly.deployments =
-      some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-        [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] []) := by
-  rw [generated_lineVerifier scheme line.deployed line.read line.bare line.last line.decided
-    line.heard, line.counted]
-
 /-- **The generated verifier of a scheme deployed over the line**, as the games read it. -/
-theorem verifier (line : LineDeployed a scheme purpose profile stage hearing decision claim
-    witness) :
-    scheme.GeneratedVerifier v a.assembly.deployments
+theorem verifier (line :
+    LineDeployed deployments a scheme purpose profile stage hearing decision claim witness) :
+    scheme.GeneratedVerifier v deployments
       (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
         [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output] []) ⟨claim, .bytes, witness⟩ :=
@@ -351,22 +357,24 @@ theorem verifier (line : LineDeployed a scheme purpose profile stage hearing dec
 
 /-- **The calling convention of the games** at a scheme deployed over the line: the claim, a proof
 of bytes and the witness. -/
-theorem inputs (line : LineDeployed a scheme purpose profile stage hearing decision claim
-    witness) :
-    scheme.inputs v a.assembly.deployments = some ⟨claim, .bytes, witness⟩ :=
+theorem inputs (line :
+    LineDeployed deployments a scheme purpose profile stage hearing decision claim witness) :
+    scheme.inputs v deployments = some ⟨claim, .bytes, witness⟩ :=
   line.verifier.convention
 
 /-- The hearer of a scheme deployed over the line only hears and draws, at every
 interpretation, naturals and arguments. -/
-theorem only (line : LineDeployed a scheme purpose profile stage hearing decision claim witness)
+theorem only
+    (line : LineDeployed deployments a scheme purpose profile stage hearing decision claim witness)
     (I : Interpretation v) (naturals : List Nat) (arguments : List (Val I.carrier)) :
     Effects.Only [Core.coin.key, Core.receive.key] (meaning I hearing naturals arguments) :=
   (CheckedScheme.hearer_only I line.heard naturals arguments).mono line.hears
 
 /-- The decision of a scheme deployed over the line is how it ends, at every interpretation,
 naturals and arguments: it asks nothing. -/
-theorem decides (line : LineDeployed a scheme purpose profile stage hearing decision claim
-    witness) (I : Interpretation v) (naturals : List Nat) (arguments : List (Val I.carrier)) :
+theorem decides
+    (line : LineDeployed deployments a scheme purpose profile stage hearing decision claim witness)
+    (I : Interpretation v) (naturals : List Nat) (arguments : List (Val I.carrier)) :
     ∃ outcome : Except Ending (Val I.carrier),
       meaning I decision naturals arguments = orEnd outcome :=
   CheckedScheme.decision_ends I line.decided line.quiet naturals arguments
@@ -597,9 +605,9 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (property : scheme.goals[position].property = Property.soundness)
     (alone : scheme.goals[position].reductions = [])
     (unconstructed : scheme.goals[position].construction = none)
-    {purpose : List UInt8} {profile : Nat} {stage : ResolvedDescription}
-    {hearing decision : Resolved} {claim witness : GroundTy}
-    (line : LineDeployed a scheme purpose profile stage hearing decision claim witness)
+    {deployments : Deployments} {purpose : List UInt8} {profile : Nat}
+    {stage : ResolvedDescription} {hearing decision : Resolved} {claim witness : GroundTy}
+    (line : LineDeployed deployments a scheme purpose profile stage hearing decision claim witness)
     (written : Function.Injective (writeValue a.model.interpretation.formats profile claim))
     (valid : El a.model.interpretation.carrier claim → Prop)
     {error : El a.model.interpretation.carrier claim →
@@ -623,7 +631,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound ∧
         ((budget a.charge + blocks : Nat) : ENNReal) *
           (slotRatio width ^ capacity * largest) ≤ bound) :
-    GoalStatement a.assembly.deployments a.model scheme position := by
+    GoalStatement deployments a.model scheme position := by
   classical
   have reads := fun stated => hearingOfBy_reads a.model.interpretation
     (chunkReader a.model.interpretation profile)
