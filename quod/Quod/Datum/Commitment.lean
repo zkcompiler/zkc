@@ -107,9 +107,12 @@ def CommitmentCode.serves (code : CommitmentCode) (whole : Vocabulary) (kind : K
     [code.com, code.evidence].all (whole.forms kind.statics.naturals [] 0) &&
     code.check.checked whole && code.check.signature.fills (code.checkSlot kind)
 
-/-- Whether what a prover runs is of the commitment whose code a verifier has: its two programs are
-checked code in the vocabulary and have the signatures that the kind and the types of the two parts
-fix. -/
+/-- Whether what a prover runs goes with the code that a verifier has: its two programs are checked
+code in the vocabulary and have the signatures that the kind and the types of the two parts fix.
+
+No more is asked. The programs of a commitment that writes its items in another format go with the
+code too, where the types are the same. That the check takes what the two make is said by the
+completeness of an instance. -/
 def CommittingCode.serves (committing : CommittingCode) (code : CommitmentCode)
     (whole : Vocabulary) (kind : KindDecl) : Bool :=
   whole.forms kind.statics.naturals [] 0 committing.kept &&

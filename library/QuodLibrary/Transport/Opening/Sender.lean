@@ -12,9 +12,8 @@ import Demonstrandum.Semantics.Plain
 (`senderDef_process`). The sender's wrapper of the line with the package that commits to the uses
 (`senderDef`), run by the language's `eval` with the line's sender package and the committing
 package installed at the commitments and presentations that a prover runs of the uses and at their
-setups, is the
-line's sender (`QuodLibrary.Transport.senderProcess`) at the speaking group and the decision at its
-view under the handler that commits (`Demonstrandum.Opening.committing`).
+setups, is the line's sender (`QuodLibrary.Transport.senderProcess`) at the speaking group and the
+decision at its view under the handler that commits (`Demonstrandum.Opening.committing`).
 
 The wrapper writes the line's prefix as the verifier's does (`beginLine`). The speaking group's
 result is a triple whose first item is the view (`first_view`, `givenView`). The group and the
