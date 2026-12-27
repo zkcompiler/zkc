@@ -324,7 +324,11 @@ QuodSchemes.RepeatedRound.Published.sound_bytes shares [QuodLibrary.Clear.space]
 instance, the verifiers that a transport makes and the two programs that it reads back out of one,
 and the check of a commitment. None of these is a prover's. The type of a reader of deployments has
 a place for each side, and no published theorem has a reader. A unit that is given a place for
-another program is seen here, whatever the program is called. -/
+another program is seen here, whatever the program is called.
+
+Neither audit tells what a unit names inside a place that a verifier has, as a copy of a prover's
+program that is made there and dropped. The digest of the unit's meaning tells it
+(`#meanings_recorded`), and nothing else. -/
 
 /--
 info: [Demonstrandum.DeploymentReader.prover,
