@@ -34,11 +34,9 @@ code; no bound is proved of it here. What is tested is the form.
   bound, over the whole row.
 - **It reaches the library** (`matrixRoute`): from what the author owes, the route from the
   ideal game, whose error charges the two blocks at the larger of the two errors. The code of
-  the description is its round by the theorem for the class
-  (`Demonstrandum.Source.Round.Code.of_cases`), whose two cases are premises: what a committed
-  message owes and what a row of challenges owes. The first is proved of the opened entry, in its
-  test (`QuodSchemesTests.OpenedEntry.Round`). No module proves the second of a description with a
-  row.
+  the description, with its committed message and its two rows of challenges, is its round by the
+  theorem for the class (`Demonstrandum.Source.Round.Code.of_round`), so the author's part is the
+  one premise.
 -/
 
 namespace DemonstrandumTests.Source.Round.Matrix
@@ -385,28 +383,23 @@ variable {Payload : OracleLabel → Type}
 
 /-- **The route of the committed matrix, from its author's part**: no player of the ideal game
 wins at a claim that is not valid but with the errors of the two blocks. The code of the
-description is its round by the theorem for the class, where its committed message and its two
-rows of challenges are as the two cases say, which are premises. -/
+description is its round by the theorem for the class. -/
 noncomputable def matrixRoute (sized : sizes.length = 4)
-    (stands : Round.CommittedStands I matrixLinked sizes)
-    (follows : Round.RowFollows I matrixLinked sizes)
     (argument : Round.Argument (Round.Behind.payloads provider.read) matrixLinked sizes valid
       fun _ => True) (profile : Nat) {largest : ENNReal}
     (within : argument.errors.Within largest) :
     Route ((matrixExport.names I (heardChunk I profile) sizes).idealGame Com provider.read drawing
       (fun claim => ∃ witness, Round.reads I _ valid claim witness)) [] :=
-  argument.route provider drawing (.of_cases matrixExport sized matrix_isRound stands follows) sized
+  argument.route provider drawing (.of_round matrixExport sized matrix_isRound) sized
     (Round.hearsHandles_heardChunk I profile) (Round.hearsPlain_heardChunk I profile)
     (fun _ => trivial) within
 
 /-- **Its error charges the two blocks**, at the larger of the two errors. -/
 example (count height last positions : Nat)
-    (stands : Round.CommittedStands I matrixLinked [count, height, last, positions])
-    (follows : Round.RowFollows I matrixLinked [count, height, last, positions])
     (argument : Round.Argument (Round.Behind.payloads provider.read) matrixLinked
       [count, height, last, positions] valid fun _ => True) (profile : Nat) {largest : ENNReal}
     (within : argument.errors.Within largest) (budget : Budget) :
-    (matrixRoute provider drawing rfl stands follows argument profile within).error budget [] =
+    (matrixRoute provider drawing rfl argument profile within).error budget [] =
       ((budget cells + 2 : Nat) : ENNReal) * (drawing.ratio * largest) := rfl
 
 /-- The two errors are within the larger of them. -/

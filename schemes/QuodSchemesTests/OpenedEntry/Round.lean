@@ -29,11 +29,9 @@ plain one, so it is where the statements on a round meet a committed message.
 - **Against what the author proves by hand**: the hearing of the round at payloads is the
   author's closed form (`round_idealHearing`), and the round accepts what the author's ideal
   decision accepts (`round_accepts_iff`).
-- **The two cases that the theorem for the class takes.** The case of a committed message holds
-  at the opening (`opening_committed`), by the node of its author, and the case of a row of
-  challenges asks nothing of it (`opening_rows`). So the theorem for the class
-  (`Demonstrandum.Source.Round.Code.of_cases`) gives its code (`code_of_cases`), and what a caller
-  asks of it at the payloads heard (`opening_callable`). Neither takes a premise.
+- **By the theorem for the class** (`Demonstrandum.Source.Round.Code.of_round`): it gives the code
+  of the opening (`code_of_round`), and what a caller asks of it at the payloads heard
+  (`opening_callable`), from the class, which the kernel decides.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Round
@@ -321,25 +319,11 @@ example (profile : Nat) (budget : Budget) : (route provider drawing profile).err
 
 end Route
 
-/-! ## The two cases of the theorem for the class, at the opening -/
+/-! ## The opening by the theorem for the class -/
 
-/-- **The case of a committed message holds at the opening**: the step that hears the commitment
-stands at the node of its author, whose reply is a handle of the label. -/
-theorem opening_committed : Round.CommittedStands I Opening.linked [] :=
-  Round.committedStands_of_each fun message member => by
-    rw [show Round.commitments (Round.publicView Opening.linked).body.steps =
-      [(entries.key, ⟨[], []⟩)] from rfl] at member
-    obtain rfl := List.mem_singleton.mp member
-    exact ⟨handleNode, handle_at _ _, rfl, rfl⟩
-
-/-- **The case of a row of challenges asks nothing of the opening**, which has none. -/
-theorem opening_rows : Round.RowFollows I Opening.linked [] :=
-  Round.rows_of_none (by decide +kernel)
-
-/-- **The code of the opening is its round, by the theorem for the class**: of the two cases
-that it takes, the first holds here and the second asks nothing. -/
-theorem code_of_cases : Round.Code I openingExport [] :=
-  .of_cases openingExport rfl (by decide +kernel) opening_committed opening_rows
+/-- **The code of the opening is its round, by the theorem for the class.** -/
+theorem code_of_round : Round.Code I openingExport [] :=
+  .of_round openingExport rfl (by decide +kernel)
 
 section Callable
 
@@ -351,7 +335,7 @@ message is committed. -/
 theorem opening_callable (profile : Nat) (Salt : OracleLabel → Type) (claim : Bool) :
     openingExport.CallableAt I (heardChunk I profile) (payloadsHeard (List UInt8) Salt read) []
       (.bool claim, []) :=
-  Round.callableAt_of_cases openingExport rfl (by decide +kernel) opening_committed opening_rows
+  Round.callableAt_of_round openingExport rfl (by decide +kernel)
     (Round.keeps_payloads (Round.hearsHandles_heardChunk I profile)
       (Round.hearsPlain_heardChunk I profile) read) (before := []) rfl
     (opening_settles read claim)

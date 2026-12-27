@@ -122,22 +122,21 @@ refuses something. A bound that is not here is a tally with the rules of the the
 about one description. What the kind of an oracle message says is not among them: how many answers
 the decision asks and what each costs speak of a commitment, and stay with the scheme.
 
-A description of one round has its round read off it (`Source/Round`). Its steps are a value
-heard, a committed message, a challenge given, a row of challenges, a computation of everyone and a
-told check, and the class is a test of the datum (`Round.isRound`, and `Round.isPlain` where the
-round commits to no message and draws no row). The wire, the hearing and the decision are folds
-over the view of no role, so an author writes none of them. That the code of a description is this
-round is one statement (`Round.Code`), and one induction over the steps proves it of every plain
-round at every size (`Round.Code.of_plain`, in `Source/Round/Plain`). Of a round that commits to a
-message or draws a row the same induction takes what that step owes as a premise
-(`Round.Code.of_cases`, in `Source/Round/Steps`), and no module proves the premise of a class. Over
-the round an author says what each computation and each told check gives where it stands, and gives
-a condition before each message, before each block of challenges and at the end, with an error for
-each block (`Round.Argument`). The library gives the record of the round, the export of the code
-and what the code of a caller asks of it. The hearer and the decision that are generated from a
-description, of any number of rounds, are inside the interaction of its export
-(`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one
-over its two programs, which is what the goal of a scheme over the line takes.
+A description of one round has its round read off it (`Source/Round`). Its steps are a value heard,
+a committed message, a challenge given, a row of challenges, a computation of everyone and a told
+check, its decision asks nothing but queries of the kinds that it commits to, and no loop of its
+public verifiers reads a sequence. The class is a test of the datum (`Round.isRound`, and
+`Round.isPlain` where the round commits to no message and draws no row). The wire, the hearing and
+the decision are folds over the view of no role, so an author writes none of them. That the code of
+a description is this round is one statement (`Round.Code`), and it is proved of every description
+of the class at every size, by induction over the steps (`Round.Code.of_round`, in
+`Source/Round/Steps`). Over the round an author says what each computation and each told check gives
+where it stands, and gives a condition before each message, before each block of challenges and at
+the end, with an error for each block (`Round.Argument`). The library gives the record of the round,
+the export of the code and what the code of a caller asks of it. The hearer and the decision that
+are generated from a description, of any number of rounds, are inside the interaction of its export
+(`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one over
+its two programs, which is what the goal of a scheme over the line takes.
 
 The speaking roles of a plain round are read off their view of the description in the same way
 (`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test of

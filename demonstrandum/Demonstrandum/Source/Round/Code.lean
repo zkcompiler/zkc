@@ -36,9 +36,10 @@ abbrev Exported.verifiersRun (I : Interpretation v) (exported : Exported v) (siz
 
 /-- **The code of an export at sizes is the round read off its description.**
 
-- `runs`: the run of the public verifiers is in step with the round's hearing. It returns the
-  entries of the wire, an output claim and a result of each verifier, and the output claim is the
-  round's wherever the round gives one.
+- `runs`: the run of the public verifiers is in step with the round's hearing, at every claim, of
+  its type or not. It returns the entries of the wire, an output claim and a result of each
+  verifier. The output claim is the round's wherever the round gives one, and of the results it says
+  how many there are.
 - `decides`: on the entries of the wire the decision is the round's, whatever answers its queries.
 - `typed`: at a claim of its type the output claim that the round gives is of its type. -/
 structure Round.Code (I : Interpretation v) (exported : Exported v) (sizes : List Nat) : Prop where
