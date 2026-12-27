@@ -9,9 +9,8 @@ import Quod.Description.Check
 
 The class of the prover of a round is two tests that the kernel decides. That the description is a
 round is read off the view of no role (`Demonstrandum.Source.Round.isRound`, and
-`Demonstrandum.Source.Round.isPlain` where it commits to nothing and has no row), which has no step
-of a role's own. What the speaking roles do is read off their own view
-(`Demonstrandum.Source.Round.isSpoken`).
+`Demonstrandum.Source.Round.isPlain` where it commits to nothing), which has no step of a role's
+own. What the speaking roles do is read off their own view (`Demonstrandum.Source.Round.isSpoken`).
 
 - **Step by step**: a value said, a message committed, a challenge given, a row of challenges, a
   computation of everyone or of a role, a told check and a sample are inside. A call of a role's own

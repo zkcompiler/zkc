@@ -50,7 +50,7 @@ Each place that uses a prover's side follows from the statement, with no word of
 - over a commitment, the speaker at names that the route of the commitment takes
   (`Round.Passes.sent`, in `Demonstrandum.Source.Round.Sent`).
 
-The first two are over universal values, and are of a plain round.
+The first two are over universal values, and are of a round that commits to nothing.
 
 **A round that samples is outside the second**: `Round.Prover.called` is of speaking roles that ask
 no sample. The rules of a call and of a loop (`Demonstrandum.Source.speaks_call`,

@@ -236,7 +236,7 @@ def matrixExport : Exported vocabulary := ⟨matrixLinked, by decide +kernel⟩
 
 theorem matrix_isRound : Round.isRound matrixLinked = true := by decide +kernel
 
-/-- It is no plain round: it commits to a message and has rows. -/
+/-- It is no plain round, for it commits to a message. -/
 example : Round.isPlain matrixLinked = false := by decide +kernel
 
 /-- What everyone sees: the commitment, the row of the weights, the mixed rows said, the row of

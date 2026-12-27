@@ -305,34 +305,6 @@ theorem loopView_single {has : Nat → Bool} {bound : Size} {carried : List Carr
     exact ⟨_, _, _, _, rfl⟩
   · cases viewed
 
-/-- **A loop of a description is a loop in the view of every group.** Where the view of one has no
-loop among the steps of a block, that of another has none. -/
-theorem loopless_of_views {has other : Nat → Bool} : {nodes : List LayoutNode} →
-    ∀ {names everyone after later : GroupLevels} {mine theirs : List Local},
-    LayoutNode.views has nodes names = .ok (mine, after) →
-    LayoutNode.views other nodes everyone = .ok (theirs, later) →
-    (∀ count held read round, .loop count held read round ∉ theirs) →
-    ∀ count held read round, .loop count held read round ∉ mine
-  | [], _, _, _, _, _, _, viewed, _, _, _, _, _, _, member => by
-    cases viewed
-    cases member
-  | .node step binds wire blocks :: rest, _, _, _, _, _, _, viewed, shownAs, absent, count, held,
-      read, round, member => by
-    simp only [LayoutNode.views] at viewed shownAs
-    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := ok_of_bind viewed
-    obtain ⟨⟨second, _⟩, viewedLater, viewed⟩ := ok_of_bind viewed
-    cases viewed
-    obtain ⟨⟨firstT, between⟩, shownHere, shownAs⟩ := ok_of_bind shownAs
-    obtain ⟨⟨secondT, _⟩, shownLater, shownAs⟩ := ok_of_bind shownAs
-    cases shownAs
-    rcases List.mem_append.mp member with inside | inside
-    · obtain ⟨_, _, _, _, rfl⟩ := (nodeView_origin has step binds wire blocks _ first middle
-        viewedHere _ inside).2.2.2 count held read round rfl
-      obtain ⟨_, _, _, _, rfl⟩ := loopView_single shownHere
-      exact absent _ _ _ _ (List.mem_append_left _ (.head _))
-    · exact loopless_of_views viewedLater shownLater (fun _ _ _ _ among =>
-        absent _ _ _ _ (List.mem_append_right _ among)) count held read round inside
-
 /-- A checked step of which the view of no role has challenges alone puts on the transcript what
 that view does: a challenge, or nothing. -/
 theorem wire_of_challenges {d : Description} {allowed : Holders} {indices : Nat} {step : Step}
@@ -908,26 +880,6 @@ theorem paired_group {d : Description} {group : List Nat} {mine theirs : View}
   exact ⟨last, after, later, claim, position, shown, results, kept, others,
     paired_of_checked d _ 0 joint _ nodes last typed _ _ _ _ _ _ viewsMine viewsTheirs taken
       inClass, resultsMine, positionMine, keptMine, resultsTheirs, positionTheirs, output⟩
-
-/-- **Where the view of one group of a description has no loop, no group reads a sequence round by
-round.** -/
-theorem readsNothing_of_loopless {d : Description} {group other : List Nat} {mine theirs : View}
-    (viewed : d.view group = .ok mine) (shownAs : d.view other = .ok theirs)
-    (absent : ∀ count held read round, .loop count held read round ∉ theirs.body.steps) :
-    mine.body.steps.all readsNothing = true := by
-  unfold Description.view at viewed shownAs
-  cases laidOut : d.layout with
-  | error => rw [laidOut] at viewed; cases viewed
-  | ok layout =>
-  rw [laidOut] at viewed shownAs
-  obtain ⟨_, nodes, _, _, _, _, rfl, -, -⟩ := layout_root laidOut
-  obtain ⟨_, _, _, viewsMine, -⟩ := view_root viewed
-  obtain ⟨_, _, _, viewsTheirs, -⟩ := view_root shownAs
-  refine List.all_eq_true.mpr fun step member => ?_
-  cases step with
-  | loop count held read round =>
-    exact absurd member (loopless_of_views viewsMine viewsTheirs absent count held read round)
-  | _ => rfl
 
 variable {v : Vocabulary}
 

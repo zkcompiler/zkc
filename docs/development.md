@@ -129,15 +129,16 @@ public verifiers reads a sequence. The last of these refuses more than it must: 
 verifiers read a copy of their own of an earlier row, or of a sequence that the prover said, is
 outside the class, and the tests hold one of each whose code is its round
 (`DemonstrandumTests/Source/Round/Rows`). The class is a test of the datum (`Round.isRound`, and
-`Round.isPlain` where the round commits to no message and draws no row). The wire, the hearing and
-the decision are folds over the view of no role, so an author writes none of them. That the code of
-a description is this round is one statement (`Round.Code`), and it is proved of every description
-of the class at every size, by induction over the steps (`Round.Code.of_round`, in
-`Source/Round/Steps`). Over the round an author says what each computation and each told check gives
-where it stands, and gives a condition before each message, before each block of challenges and at
-the end, with an error for each block (`Round.Argument`). The library gives the record of the round,
-the export of the code and what the code of a caller asks of it. The hearer and the decision that
-are generated from a description, of any number of rounds, are inside the interaction of its export
+`Round.isPlain` where the round commits to no message). The wire, the hearing and the decision are
+folds over the view of no role, so an author writes none of them. That the code of a description is
+this round is one statement (`Round.Code`), and it is proved of every description of the class at
+every size, by induction over the steps (`Round.Code.of_round`, in `Source/Round/Steps`). Over the
+round an author says what each computation and each told check gives where it stands, and gives a
+condition before each message, before each block of challenges and at the end, with an error for
+each block (`Round.Argument`). A condition of each round of a row has at most the product of the
+errors of the rounds (`Round.prEvent_drawRow_le`). The library gives the record of the round, the
+export of the code and what the code of a caller asks of it. The hearer and the decision that are
+generated from a description, of any number of rounds, are inside the interaction of its export
 (`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one over
 its two programs, which is what the goal of a scheme over the line takes.
 
@@ -157,12 +158,13 @@ claim and the result of each role by its value (`Round.Prover.of_round`, in `Sou
 
 What each use takes of a prover follows from it. Over universal values these are the bound on the
 generated prover that completeness over the line takes (`Round.Prover.accepts`) and the bound that
-the rule of a call takes (`Round.Prover.called`), both of a plain round. At names over chunks, where
-a committed message is its payload in the clear, it is what completeness over a commitment takes
-(`Round.Prover.sent`, in `Source/Round/Sent`), of a round whose labels the deployment serves and
-whose values its formats read back. The rules of a call and of a loop (`Source/Speaks`) are of a run
-over universal values and with no tape. So a round that samples or commits has its prover at a
-deployment and not in a loop.
+the rule of a call takes (`Round.Prover.called`), both of a round that commits to nothing, with rows
+of challenges or without. At names over chunks, where a committed message is its payload in the
+clear, it is what completeness over a commitment takes (`Round.Prover.sent`, in
+`Source/Round/Sent`), of a round whose labels the deployment serves and whose values its formats
+read back. The rules of a call and of a loop (`Source/Speaks`) are of a run over universal values
+and with no tape. So a round that samples or commits has its prover at a deployment and not in a
+loop.
 
 The goals of a scheme are stated at a deployment, a value that makes the verifier and the prover of
 the programs of the scheme (`Demonstrandum.Deployment`). The unit of the line gives such values: its

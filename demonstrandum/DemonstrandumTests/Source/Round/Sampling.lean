@@ -20,7 +20,7 @@ A false claim is accepted where no position is zero: with the bound `n` and `t` 
 position would have to carry an error of `(n - 1) / n`. With one error for the row it is proved
 here, at every bound and every positive number of positions.
 
-- **In the class, by the kernel**, and not plain: it has a row.
+- **In the class, by the kernel**, and plain: it commits to nothing.
 - **Read off**: the wire is one row, and it is one block.
 - **What the check means** (`accepts_meaning`), at every number of positions and every bound, by the
   rule of a loop over a list. So what the decision gives is known at every row (`sampling_gives`).
@@ -40,6 +40,9 @@ here, at every bound and every positive number of positions.
   the round there (`sampling_passes`). At a false claim with a position neither holds: the round
   does not complete (`sampling_incomplete`), and at the bound one, where every position is zero, the
   run does not pass (`sampling_fails`).
+- **Over the line**, of the programs that the compiler gives: the prover's is accepted at a true
+  claim (`sampling_accepts`), and the verifier's two have the record of soundness with the error of
+  the row (`sampling_programsSound`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Sampling
@@ -125,8 +128,8 @@ def samplingExport : Exported vocabulary := ⟨samplingLinked, by decide +kernel
 
 theorem sampling_isRound : Round.isRound samplingLinked = true := by decide +kernel
 
-/-- It is no plain round: it has a row. -/
-example : Round.isPlain samplingLinked = false := by decide +kernel
+/-- It commits to nothing: its row of challenges is a plain step. -/
+theorem sampling_isPlain : Round.isPlain samplingLinked = true := by decide +kernel
 
 /-- What everyone sees: the row, the told check and the computation of the output. -/
 example : (Round.publicView samplingLinked).body.steps =
@@ -422,9 +425,7 @@ theorem sampling_passes (positions top : Nat) (addresses : List Nat)
     Round.Passes (.values I) samplingExport [positions, top] addresses answer tape true ((), ())
       fun _ _ => True :=
   (sampling_prover positions top).passes (sampling_completes positions top) (.values I)
-    (fun entry member => by
-      obtain rfl : entry = _ := List.mem_singleton.mp member
-      trivial) addresses counted answer tape
+    (Round.Writing.values_writes sampling_isPlain) addresses counted answer tape
 
 /-- **At a false claim it does not pass** at the bound one where there is a position, whatever the
 tape: every position is zero, so the decision gives nothing at every row. -/
@@ -445,5 +446,39 @@ theorem sampling_fails (positions : Nat) (tape : Tape I)
       (Nat.lt_one_iff.mp ((row ⟨0, count_pos _ _⟩).1.isLt.trans_eq
         (Size.value_eq [positions + 1, 0] bound).symm))
   · cases none_given
+
+/-! ## Over the line -/
+
+/-- The programs that the compiler gives of the public verifier, -/
+def hearing : Resolved := (samplingLinked.hearer? vocabulary).get (by decide +kernel)
+def decision : Resolved :=
+  (samplingLinked.roleProgram? vocabulary .decide).get (by decide +kernel)
+
+/-- and of the speaking role. -/
+def speaker : Resolved := (samplingLinked.roleProgram? vocabulary
+  (.live (Round.speakers samplingLinked))).get (by decide +kernel)
+
+/-- **The generated prover is accepted at a true claim**, at every number of positions, every bound
+and every tape: the hearing of the generated verifier is passed, and the generated decision accepts
+the transcript. -/
+theorem sampling_accepts (positions top : Nat)
+    (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape : Tape I) :
+    FailsAtMost answer uniformly
+      ((valueInteraction I hearing decision [positions, top] .bool).hearing true)
+      (simulateQ (classify I) (resolved I tape
+        (meaning I speaker [positions, top, 0, 1] [.bool true, .tuple []])))
+      (fun transcript _ => (valueInteraction I hearing decision [positions, top] .bool).accepts
+        true transcript ()) 0 :=
+  (sampling_prover positions top).accepts rfl sampling_isPlain (Option.some_get _).symm
+    (Option.some_get _).symm (Option.some_get _).symm (sampling_completes positions top) answer tape
+
+/-- **The generated verifier is sound with the error of the row**, where there is a position. -/
+noncomputable def sampling_programsSound (positions top : Nat) :
+    RoundByRound (valueInteraction I hearing decision [positions + 1, top] .bool)
+      (fun stated (_ : Unit) => stated = true) (fun _ (_ : Unit) => True) (Backward.unit _ _ _ _)
+      (fun _ path => (samplingErrors (positions + 1) top).at (Path.messages path).length) :=
+  Round.Argument.programsSound (exported := samplingExport) answers (Option.some_get _).symm
+    (Option.some_get _).symm rfl (samplingArgument (.fixed answers) positions top)
+    (.of_plain samplingExport rfl sampling_isPlain)
 
 end DemonstrandumTests.Source.Round.Sampling

@@ -261,7 +261,8 @@ theorem Writing.values_said (type : GroundTy) : (Writing.values I).Writes (.said
   rw [classify_send operation sends sent replied]
   rfl
 
-/-- **Over universal values every entry of the wire of a plain round is written.** -/
+/-- **Over universal values every entry of the wire of a round that commits to nothing is
+written.** -/
 theorem Writing.values_writes {root : ResolvedDescription} (plain : isPlain root = true)
     {sizes : List Nat} : ∀ entry ∈ wire root sizes, (Writing.values I).Writes entry := by
   have entries : (steps : List Local) → (∀ step ∈ steps, isPlainStep step = true) →
@@ -282,7 +283,13 @@ theorem Writing.values_writes {root : ResolvedDescription} (plain : isPlain root
         · trivial
         · exact after entry member
       | shared | check => exact after entry member
-      | _ => exact absurd (each _ (.head _)) (by simp [isPlainStep])
+      | loop count carried over round =>
+        obtain ⟨body, _, _, same, _⟩ := eq_row (each _ (.head _))
+        cases same
+        rcases List.mem_cons.mp member with rfl | member
+        · trivial
+        · exact after entry member
+      | _ => exact absurd (each _ (.head _)) (by simp [isPlainStep, isRow])
   exact entries _ (plain_of_isPlain plain)
 
 /-- The run of a process over universal values is the process at the tape, read at the wire
