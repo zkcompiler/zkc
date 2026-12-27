@@ -201,6 +201,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "for _ in 0..=DRAWS {"),
         ("a sample has a limit of one less", "left: operation.limit().0,",
          "left: operation.limit().0.saturating_sub(1),"),
+        ("a type without ranks is sampled", "Ground::Primitive(ty) if ty.is_ranked() =>",
+         "Ground::Primitive(ty) =>"),
         ("the items of a sample are counted for each sequence alone",
          "ty.items_within(&mut self.left)?", "ty.items()?"),
         ("the items of a tuple are drawn from the last", "types.iter().map(|ty| self.value(ty))",
@@ -561,6 +563,9 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the help does not say that the units are to be those of the library",
          ", nor that Lean's library has the units of the deployment, with what the release says "
          "that they\ndeclare.", "."),
+        ("the help does not say that the time of a prover tells of the witness",
+         "How long `prove` runs and what stands in\nits memory tell of",
+         "What stands in\nits memory tells of"),
         ("a check does not say that the units are not looked up",
          ", and \\\nthat Lean's library has the units, with what they declare", ""),
         ("a proof that the verifier does not accept is written",

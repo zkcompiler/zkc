@@ -3,14 +3,20 @@
 use crate::{file, unhex};
 use erat_code::{Bytes, Key, OperationKey, UnitName, Vocabulary, decode};
 use erat_run::{
-    ARITHMETIC, Declared, End, Function, Limit, Operation, Part, Refused, Run, TRANSPORT, Unit,
-    Use, Value, read_value,
+    Declared, End, Function, LIBRARY, Limit, Operation, Part, Refused, Run, Unit, Use, Value,
+    read_value,
 };
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
 
 /// The files of runs.
-pub const FILES: [&str; 4] = ["fields.txt", "runs.txt", "hashes.txt", "schemes.txt"];
+pub const FILES: [&str; 5] = [
+    "fields.txt",
+    "groups.txt",
+    "runs.txt",
+    "hashes.txt",
+    "schemes.txt",
+];
 
 /// The limit of a run of a case: Lean's meaning has none, and nothing in a case is above it.
 pub const LIMIT: Limit = Limit(1 << 20);
@@ -237,7 +243,7 @@ impl UseLine {
 
     /// The use, of a unit of the library or of the tests.
     pub fn supplied(&self) -> Result<Use, Refused> {
-        let units = [&ARITHMETIC, &TRANSPORT, &TESTS];
+        let units = [&LIBRARY[..], &[&TESTS]].concat();
         let unit = UnitName {
             key: self.unit.clone(),
             version: self.version.clone(),

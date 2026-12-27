@@ -38,7 +38,11 @@ statement of a theorem: the command does not know whether a digest does, and the
 release names are not looked up. Not all that a theorem asks of a verifier is asked here: not that
 its program is well typed, nor that the deployment carries it, so that it hashes the purpose of its
 line, nor that Lean's library has the units of the deployment, with what the release says that they
-declare. One that Lean refuses is run, and may accept anything. A prover is given the witness.
+declare. One that Lean refuses is run, and may accept anything.
+
+A prover is given the witness, which may be a secret key. How long `prove` runs and what stands in
+its memory tell of the witness and of the samples, and nothing is done here against that: run it
+where nobody else can measure the one or read the other.
 
 The limit bounds the numbers and the strings of a run, and is 1 MiB where none is given. How long a
 run takes, and how much memory, rests on what the digest leads to. The digests that `check` starts

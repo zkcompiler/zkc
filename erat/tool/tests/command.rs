@@ -224,6 +224,8 @@ fn the_commands_are_told() {
         "that Lean's library has the units of the deployment",
         "with what the release says that they\ndeclare",
         "One that Lean refuses is run, and may accept anything",
+        "How long `prove` runs and what stands in\nits memory tell of the witness",
+        "nothing is done here against that",
     ] {
         assert!(said.contains(told), "{said}");
     }

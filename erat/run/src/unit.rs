@@ -9,7 +9,7 @@
 use crate::end::{End, Refused, Run};
 use crate::ground::Family;
 use crate::natural::{Limit, Natural};
-use crate::primitive::{Basis, Primitive};
+use crate::primitive::{Basis, Primitive, Values};
 use crate::value::{Text, Value};
 use alloc::{collections::BTreeSet, rc::Rc, vec, vec::Vec};
 use erat_code::{
@@ -131,11 +131,10 @@ impl Use {
         let computed = units.iter().copied().find(is_named);
         let types = computed.map_or(Some(vec![]), |row| (row.types)(&arguments));
         let whole = |types: &Vec<Primitive>| {
-            // Each of these types has ranks, so there are coins of it.
-            let ranked = types.iter().map(|ty| (&ty.key, true));
+            let given = types.iter().map(|ty| (&ty.key, ty.is_ranked()));
             let own = &declared.vocabulary;
             let function = |one: &FunctionDecl| (computed?.function)(&one.key.0.0);
-            own.types.iter().map(|ty| (&ty.key, ty.coin)).eq(ranked)
+            own.types.iter().map(|ty| (&ty.key, ty.coin)).eq(given)
                 && own.functions.iter().all(|one| function(one).is_some())
                 && types.iter().all(Primitive::fits)
                 && declared.stands()
@@ -279,7 +278,7 @@ impl Units {
 }
 
 /// What computes the units of the library.
-pub static LIBRARY: [&Unit; 2] = [&ARITHMETIC, &TRANSPORT];
+pub static LIBRARY: [&Unit; 3] = [&ARITHMETIC, &PRIME_GROUP, &TRANSPORT];
 
 /// The unit of the line. Its argument is the width of a slot of a seed. It takes no slots of no
 /// bytes, of which every coin would be the same.
@@ -361,6 +360,7 @@ pub static ARITHMETIC: Unit = Unit {
             key: Key(Bytes(b"field".to_vec())),
             size: modulus.clone(),
             width: usize::try_from(width).ok()?,
+            values: Values::Ranked,
         }])
     },
     function: |name| {
@@ -373,7 +373,72 @@ pub static ARITHMETIC: Unit = Unit {
     },
 };
 
-/// The value at the rank that two values of one type give, reduced by how many the type has.
+/// The unit of a group of residues with its scalars. Its arguments are a modulus, an order, and the
+/// numbers of bytes that an element and a scalar are written in. An element is a residue whose power
+/// by the order is one; the sum of two elements is the product of the residues, and the multiple by
+/// a scalar is the power. A scalar is an integer modulo the order.
+///
+/// Not asked, here or in Lean's library: whether the modulus and the order are primes, and whether
+/// the order divides the modulus less one. A theorem over the group proves it of the numbers that
+/// it names. A number of bytes that no `usize` holds is refused here, and Lean's library takes it.
+pub static PRIME_GROUP: Unit = Unit {
+    name: "prime_group",
+    version: 1,
+    part: Part::Protocol,
+    meaning: Digest::named("0x30c52294611adb73eecf25c2410d7d6e14ac71ecd6479714e30e92d93a82004a"),
+    types: |arguments| {
+        let [modulus, order, width, scalar_width] = arguments else {
+            return None;
+        };
+        // Modulo one there is no element: the one residue is zero.
+        if modulus.bits() < 2 {
+            return None;
+        }
+        let scalars = Primitive {
+            key: Key(Bytes(b"field".to_vec())),
+            size: order.clone(),
+            width: usize::try_from(scalar_width).ok()?,
+            values: Values::Ranked,
+        };
+        let group = Primitive {
+            key: Key(Bytes(b"group".to_vec())),
+            size: modulus.clone(),
+            width: usize::try_from(width).ok()?,
+            values: Values::Tested(is_element, arguments.to_vec()),
+        };
+        Some(vec![scalars, group])
+    },
+    function: |name| {
+        let found: Function = match name {
+            b"field.add" => |call| elements(&call, Natural::sum_modulo),
+            b"field.mul" | b"group.add" => |call| elements(&call, Natural::product_modulo),
+            b"group.scale" => multiple,
+            _ => return None,
+        };
+        Some(found)
+    },
+};
+
+/// Whether the power of a residue by the order is one, at the arguments of a use of the group.
+fn is_element(residue: &BigUint, arguments: &[BigUint]) -> bool {
+    match arguments {
+        [modulus, order, ..] => residue.modpow(order, modulus) == BigUint::from(1_u8),
+        _ => false,
+    }
+}
+
+/// The multiple of an element of the group by a scalar.
+fn multiple(call: Call<'_>) -> Run<Value> {
+    match call.arguments.as_slice() {
+        [Value::Primitive(_, scalar), Value::Primitive(ty, residue)] => {
+            let power = residue.power_modulo(scalar, &ty.size)?;
+            Ok(Value::Primitive(ty.clone(), power))
+        }
+        _ => Err(ARGUMENTS),
+    }
+}
+
+/// The value whose natural two values of one type give, reduced by the size of the type.
 fn elements(call: &Call<'_>, give: fn(&Natural, &Natural, &BigUint) -> Run<Natural>) -> Run<Value> {
     match call.arguments.as_slice() {
         [Value::Primitive(ty, left), Value::Primitive(other, right)] if ty == other => {
