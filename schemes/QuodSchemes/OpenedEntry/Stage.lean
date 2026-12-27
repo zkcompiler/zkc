@@ -34,7 +34,9 @@ namespace QuodSchemes.OpenedEntry.Stage
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment QuodLibrary.Transport
-open QuodLibrary.HashTree (Digest digestType answersAlong digestIs)
+open QuodLibrary (Digest)
+open QuodLibrary.Digest (digestType digestIs)
+open QuodLibrary.HashTree (answersAlong)
 open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Tree
 
@@ -45,9 +47,9 @@ attribute [local irreducible] verifierCode
 
 /-! ## The formats -/
 
-/-- The formats of the library accept nothing but what they write. No unit of the library supplies a
-primitive type, so at every key there is one value, which is written and read in no bytes. -/
-theorem canonical : L.formats.canonical 0 := SuppliedType.formats_canonical [] 0
+/-- The formats of the library accept nothing but what they write: a digest is read from its 32
+bytes alone, and at every other key there is one value, which is written and read in no bytes. -/
+theorem canonical : L.formats.canonical 0 := SuppliedType.formats_canonical types 0
 
 /-- A type whose values are read back before any bytes. -/
 def Back (type : GroundTy) : Prop := ∀ (value : El L.carrier type) (rest : List UInt8),
@@ -55,8 +57,9 @@ def Back (type : GroundTy) : Prop := ∀ (value : El L.carrier type) (rest : Lis
 
 theorem back_natural : Back .nat := Quod.Datum.Bytes.readNatural_writeNatural
 
-theorem back_digest : Back (digestType digest) :=
-  QuodLibrary.HashTree.digest_readsBefore L.formats 0 digest
+/-- A digest as it is said is read back before any bytes. -/
+theorem back_digest : Back (.primitive digestNames.type) :=
+  readValue_writeValue L.formats 0 (SuppliedType.formats_readsBack types 0) _ rfl
 
 /-- A pair of two types whose values are read back is read back. -/
 theorem back_pair {first second : GroundTy} (one : Back first) (two : Back second) :
@@ -112,9 +115,6 @@ theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
   cases first <;> cases second <;> first | rfl | simp [writeValue] at same
 
 /-! ## The units and the programs -/
-
-theorem library_valid : Ownership.valid vocabulary library.declarations = true := by
-  decide +kernel
 
 /-- **The line's unit is installed** at the library, which holds it with the readers of the line and
 of commitments. -/

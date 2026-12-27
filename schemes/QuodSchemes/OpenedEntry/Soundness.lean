@@ -47,7 +47,8 @@ namespace QuodSchemes.OpenedEntry.Soundness
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.Transport (lineRoot Seed reads_of_inHand)
-open QuodLibrary.HashTree (Digest digestType Asked)
+open QuodLibrary (Digest)
+open QuodLibrary.HashTree (Asked)
 open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
 open QuodSchemes.OpenedEntry.Tree QuodSchemes.OpenedEntry.Stage
