@@ -11,8 +11,8 @@ import Demonstrandum.Bridge.Line.Speaker
 A model covers a goal only where the template's preparation gives the game's pieces and the
 code that the game runs is code that the model runs at its naturals: checked, at as many
 naturals as it takes, with its operations among the model's services (`Model.covers_iff`).
-Each fact below is stated from the parts of coverage that it reads, and `Model.covers_iff` gives
-these of a covered goal.
+What is proved here of a covered goal is stated from the parts of coverage that it reads, which
+`Model.covers_iff` gives.
 
 **A covered goal has a game at every budget, and a player within it**
 (`Template.game_of_prepared`): the preparation gives the pieces, the game is a total function of

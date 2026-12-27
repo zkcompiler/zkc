@@ -159,8 +159,9 @@ strict counts of the runs, the calls and the solver's queries. A part reaches
 the adversary only by runs and the code part only by calls.
 
 The [safety results](../demonstrandum/Demonstrandum/Bridge/World/Coverage.lean)
-apply to every submitted value, even an unrelated claim and witness. They read
-of the coverage of a goal that the model runs the code of its game.
+apply to every submitted value, even an unrelated claim and witness. Of the
+coverage of a goal they read two parts: that the template prepares the game,
+and that the model runs the game's code.
 `Model.verifier_safe_of_prepared` excludes a fault in the generated verifier
 on any value of its parameters in any starting state, where the verifier
 reads the world's table rightly (`Execution.readsRightly`, decided on the
