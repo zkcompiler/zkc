@@ -635,10 +635,11 @@ as well, in the tree that the command runs in, and it runs neither.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The
-theorems are about the instance, and none is about the claim that is run. In them the hash of the line is a random
-function, and a player is bounded by its queries and not by its time. The digest stands for the instance as far as
-SHA-256 has no collision. The verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`).
-That the native tool gives the same at every claim and proof is not proved.
+theorems are about the instance, and none is about the claim that is run. In them the hash of the line and that of each
+commitment are random functions, each for itself, also where the deployment names one function for several. A player is
+bounded by its queries and not by its time. The digest stands for the instance as far as SHA-256 has no collision. The
+verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`). That the native tool gives the
+same at every claim and proof is not proved.
 
 The command runs a scheme over a line, at the transport and the commitments of the library that its deployment names. It
 refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
