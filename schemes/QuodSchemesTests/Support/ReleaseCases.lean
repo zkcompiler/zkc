@@ -6,6 +6,7 @@ public meta import QuodSchemes.OpenedEntry.Spec
 public meta import QuodSchemesTests.OpenedEntry.Catalogue
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.RunFields
+public meta import QuodSchemesTests.Support.RunGroups
 
 /-!
 # A release, its instances and deployments as cases of the native command
@@ -50,6 +51,7 @@ open QuodSchemes.EqualRatioLine (fieldUse)
 open QuodSchemes.OpenedEntry (kindUse treeUse)
 open QuodSchemes.RepeatedRound (Rounds.choices lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
+open QuodSchemesTests.Support.RunGroups (groupUse)
 
 public meta section
 
@@ -122,8 +124,9 @@ def clearUse : UnitUse := ⟨treeUse.key, QuodLibrary.Clear.record.name, [], []�
 /-- Choices that are closed at `records`, each at a capacity: a line at three purposes and two
 capacities, one whose hash has a name that is known nowhere, one that is asked for as many bytes as
 the function of its name has and two for more, one beside the arithmetic modulo a prime, modulo a
-number that is none and modulo the most that the bytes hold, one with each commitment of the
-library, one beside `overLine`, and the two carriers that are no line. -/
+number that is none and modulo the most that the bytes hold, one beside a group of residues, at the
+most that the bytes of both hold too, one with each commitment of the library, one beside
+`overLine`, and the two carriers that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
   ("whole", Rounds.choices, 1),
   ("wider", Rounds.choices, 300),
@@ -139,6 +142,8 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("field", overField (2 ^ 31 - 1) 4, 1),
   ("no-prime", overField 6 1, 1),
   ("full-bytes", overField 256 1, 1),
+  ("group", { Rounds.choices with uses := [groupUse ⟨23, 11, 1, 1⟩] }, 1),
+  ("full-group", { Rounds.choices with uses := [groupUse ⟨256, 2 ^ 16, 1, 2⟩] }, 1),
   ("tree", committing [treeUse] [kindUse], 3),
   ("flat", committing [flatUse] [kindUse], 3),
   ("clear", committing [clearUse] [kindUse], 3),
@@ -155,6 +160,10 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ⟨QuodLibrary.Arithmetic.declarations.digest, QuodLibrary.Arithmetic.record.meaning⟩
   let fields := fun (uses : List UnitUse) => { whole with
     choices := { Rounds.choices with uses }, pins := whole.pins ++ uses.map fun _ => field }
+  let group : Pin :=
+    ⟨QuodLibrary.PrimeGroup.declarations.digest, QuodLibrary.PrimeGroup.record.meaning⟩
+  let groups := fun (use : UnitUse) => { whole with
+    choices := { Rounds.choices with uses := [use] }, pins := whole.pins ++ [group] }
   [("no-pin", pins fun _ => []),
     ("two-pins", pins fun pin => [pin, pin]),
     ("declarations", pins fun pin => [{ pin with declarations := pin.declarations + 1 }]),
@@ -186,6 +195,14 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("no-bytes", fields [{ fieldUse 256 1 with arguments := [256] }]),
     ("hashed-field", fields [{ fieldUse 256 1 with implementations := [sha] }]),
     ("two-fields", fields [fieldUse 256 1, { fieldUse 256 1 with key := key% "arithmetic2" }]),
+    ("no-element", groups (groupUse ⟨1, 1, 1, 1⟩)),
+    ("no-scalar", groups (groupUse ⟨23, 0, 1, 1⟩)),
+    ("short-element", groups (groupUse ⟨257, 11, 1, 1⟩)),
+    ("short-scalar", groups (groupUse ⟨23, 257, 1, 1⟩)),
+    ("three-numbers", groups { groupUse ⟨23, 11, 1, 1⟩ with arguments := [23, 11, 1] }),
+    ("group-and-field", { whole with
+      choices := { Rounds.choices with uses := [fieldUse 11 1, groupUse ⟨23, 11, 1, 1⟩] }
+      pins := whole.pins ++ [field, group] }),
     ("unknown", with'
       { Rounds.choices with
         commitments := [other key% "left"], uses := [other key% "a", other key% "b"] } 4)]

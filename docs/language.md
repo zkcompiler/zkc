@@ -180,13 +180,16 @@ is refused. So is that line where two records have the name and the version of t
 operator two meanings on the same types. In an accepted text an operator stands for a function that the units declare,
 and for one alone on two values of given types (`sound_of_usingAll`).
 
-In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. The unit of the
-group says `-` for the difference of two scalars, `+` for the sum of two elements, and `*` for the multiple of an
-element by the scalar on its left ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). The group is in no
-catalogue and has no record in the library: its functions take values of the arithmetic's field, and a unit of a
-catalogue knows only of the types that it supplies itself what they stand for. So
-[the records](../schemes/QuodSchemesTests/Support/Units.lean) beside which `just data` and `just path` read the texts of
-the schemes (`textRecords`) have one of the group, with these operators, beside those of the library.
+In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. Those of
+`prime_group` are the sum and the product of two scalars, the sum of two elements, and the multiple of an element by the
+scalar on its left ([`PrimeGroup.operators`](../library/QuodLibrary/PrimeGroup/Datum.lean)).
+
+The unit `group` says `-` for the difference of two scalars, and `+` and `*` for the sum of two elements and the
+multiple of one ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). It is in no catalogue and has no record
+in the library: its functions take values of the arithmetic's field, and a unit of a catalogue knows only of the types
+that it supplies itself what they stand for. So [the records](../schemes/QuodSchemesTests/Support/Units.lean) beside
+which `just data` and `just path` read the texts of the schemes (`textRecords`) have one of this unit, with these
+operators, beside those of the library.
 
 The operators are in no bytes, so no digest of the language, of a program, of an instance or of a release tells a
 record from one with other operators. The operators of a unit stand in the module of its declarations. The native cases
@@ -197,7 +200,8 @@ others and asks for `just cases`, and it does not judge them. What refuses a wro
 |---|---|
 | the record of `arithmetic` has its two functions exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, and the one under `*` the product |
 | the same, and the data of the texts is as it was | the test of the [data of a text](#the-data-of-a-text): the kernel finds that the text gives other values |
-| two functions of the group are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
+| two functions of `prime_group` are exchanged | the law of this unit, `operator_law` in [`PrimeGroup`](../library/QuodLibrary/PrimeGroup/Unit.lean), for its four operators, at every two scalars and two elements |
+| two functions of `group` are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
 | a record says an operator for a function that its unit does not own, or for one that is not of two values | the reader, at the use of the unit. A test of [the records](../schemes/QuodSchemesTests/Support/Units.lean) refuses it too (`operated`), whether a text uses the unit or not |
 | a text writes an operator that no record of a unit in use has for the types of the two operands | the reader, at the operator |
 

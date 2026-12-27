@@ -5,15 +5,16 @@ public import QuodLibrary.Catalogue.Datum
 public import QuodLibrary.Clear.Unit
 public import QuodLibrary.Flat.Unit
 public import QuodLibrary.HashTree.Unit
+public import QuodLibrary.PrimeGroup.Unit
 public import QuodLibrary.Transport.Unit
 
 /-!
 # The catalogue of the library
 
 The versions of units that a published statement may speak of, each with its record and its meaning:
-the transport of the line, the arithmetic of a field, and the three commitments, which are the tree
-of hashes, the flat hash and the payload in the clear. Its records are the list that is data
-(`QuodLibrary.records`), and no two have one name.
+the transport of the line, the arithmetic of a field, a group of residues with its scalars, and the
+three commitments, which are the tree of hashes, the flat hash and the payload in the clear. Its
+records are the list that is data (`QuodLibrary.records`), and no two have one name.
 
 No unit here declares a kind of oracle message (`kinds_of_declares`). A deployment closes where its
 commitments are to the kinds that its units declare and to no other
@@ -28,7 +29,7 @@ namespace QuodLibrary
 
 /-- **The catalogue.** -/
 def catalogue : Demonstrandum.Catalogue :=
-  [Transport.unit, Arithmetic.unit, HashTree.unit, Flat.unit, Clear.unit]
+  [Transport.unit, Arithmetic.unit, PrimeGroup.unit, HashTree.unit, Flat.unit, Clear.unit]
 
 /-- A name is that of one unit of the catalogue. -/
 theorem catalogue_names : (catalogue.records.map (·.name)).Nodup := by decide +kernel
@@ -45,10 +46,11 @@ theorem kinds_of_declares {record : UnitRecord} (inside : record ∈ catalogue.r
     (declares : record.declares use arguments capacity = some data) : data.owned.kinds = [] := by
   simp only [Demonstrandum.Catalogue.records, catalogue, List.map_cons, List.map_nil, List.mem_cons,
     List.not_mem_nil, or_false] at inside
-  rcases inside with rfl | rfl | rfl | rfl | rfl
+  rcases inside with rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
-    dsimp only [Transport.unit, Transport.record, Arithmetic.unit, Arithmetic.record, HashTree.unit,
-      HashTree.record, Flat.unit, Flat.record, Clear.unit, Clear.record] at declares
+    dsimp only [Transport.unit, Transport.record, Arithmetic.unit, Arithmetic.record,
+      PrimeGroup.unit, PrimeGroup.record, HashTree.unit, HashTree.record, Flat.unit, Flat.record,
+      Clear.unit, Clear.record] at declares
     split at declares
     · try split at declares
       all_goals first | (cases declares; rfl) | cases declares
