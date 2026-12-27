@@ -457,7 +457,8 @@ theorem isStep_of_isChallenge {step : Local} (challenge : isChallenge step = tru
   | given => rfl
   | _ => cases challenge
 
-/-- **A step of a round** is a plain one, a committed message or a row of challenges. -/
+/-- **The forms of a step of a round**: a value heard, a challenge given, a computation of everyone,
+a told check, a committed message, or a row of challenges. -/
 theorem step_cases {step : Local} (inClass : isStep step = true) :
     (∃ type, step = .hear type) ∨ (∃ type, step = .given type) ∨ (∃ action, step = .shared action) ∨
       (∃ slot naturals arguments, step = .check slot naturals arguments) ∨

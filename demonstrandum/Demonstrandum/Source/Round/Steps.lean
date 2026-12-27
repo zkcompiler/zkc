@@ -17,9 +17,9 @@ in which a row of challenges is one step:
 - at a claim of its type the round gives an output claim of its type (`Round.typed_of_steps`), on
   the same pairing (`Round.reads_view`).
 
-What the steps that are not plain need, the check of the description gives. A committed message is
-heard at a node whose reply is a handle of its label, since the check passed the statement that
-sends it (`nodeAt_of_sent`). A row of challenges comes apart into its rounds, which the pairing
+What a committed message and a row of challenges need, the check of the description gives. A
+committed message is heard at a node whose reply is a handle of its label, since the check passed
+the statement that sends it (`nodeAt_of_sent`). A row comes apart into its rounds, which the pairing
 takes like the steps of the description (`Demonstrandum.Source.Round.Row`).
 
 What a caller asks of such a description follows (`Round.callableAt_of_round`), at a keeping of the

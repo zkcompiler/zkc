@@ -135,10 +135,10 @@ this round is one statement (`Round.Code`), and it is proved of every descriptio
 every size, by induction over the steps (`Round.Code.of_round`, in `Source/Round/Steps`). Over the
 round an author says what each computation and each told check gives where it stands, and gives a
 condition before each message, before each block of challenges and at the end, with an error for
-each block (`Round.Argument`). The rounds of a row draw their challenges apart, so a condition that
-asks something of each of them holds with at most the product of their errors
-(`Round.prEvent_drawRow_le`). The library gives the record of the round, the export of the code and
-what the code of a caller asks of it. The hearer and the decision that are generated from a
+each block (`Round.Argument`). The rounds of a row draw their challenges apart. So where each has a
+condition on its own challenges, all of them hold together with at most the product of the bounds of
+each (`Round.prEvent_drawRow_le`). The library gives the record of the round, the export of the code
+and what the code of a caller asks of it. The hearer and the decision that are generated from a
 description, of any number of rounds, are inside the interaction of its export
 (`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one over
 its two programs, which is what the goal of a scheme over the line takes.
