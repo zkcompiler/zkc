@@ -104,22 +104,17 @@ def Site.sender (site : Site) (frame : Frame) (value : Exp) : Elab Nat := do
 
 /-! ## Events -/
 
-/-- The kind of an oracle message and its static arguments. -/
-def Site.oracle (site : Site) (kind : Exp) : Elab (Key × StaticArgs) := do
+/-- The kind of an oracle message, its static arguments, and the type of a message there. -/
+def Site.oracle (site : Site) (kind : Exp) : Elab (Key × StaticArgs × Ty) := do
   match kind with
   | .use name statics none =>
     match site.environment.vocabulary.kind? name.key with
     | none => reject name.position (.unknown .kind)
     | some found =>
-      return (name.key, ← static fun scope => staticsOf site.environment scope name.position
-        found.statics.naturals (found.statics.types.map fun _ => 0) statics)
+      let given ← static
+        (staticsOf site.environment · name.position found.statics.signature statics)
+      return (name.key, given, found.payload.instantiate given.naturals given.families)
   | other => reject other.position .kind
-
-/-- Refuse at this place what is refused for this reason, and the rest where it is. -/
-def placedAt {α : Type} (position : Position) (rule : Rule) (run : Elab α) : Elab α := fun state =>
-  match run state with
-  | .error refusal => if refusal.rule = rule then refuse position rule else .error refusal
-  | .ok made => .ok made
 
 /-- A message: the level of what it binds. -/
 def Site.send (site : Site) (frame : Frame) (value : Exp)
@@ -132,6 +127,7 @@ def Site.send (site : Site) (frame : Frame) (value : Exp)
     let receiver ← frame.toOne role receivers
     if let some kind := oracle then reject kind.position .privateOracle
     let level ← (site.of (some role)).value value
+    site.takes Core.sendTo.statics.signature value.position (← typeAt level)
     modify fun state => { state with tells := joined state.tells [(role, receiver)] }
     site.step frame value.position (.sendTo role receiver (← typeAt level) (← placeOf level))
   else
@@ -139,15 +135,22 @@ def Site.send (site : Site) (frame : Frame) (value : Exp)
     let level ← (site.of (some role)).value value
     let made ← match oracle with
       | none =>
+        site.takes Core.send.statics.signature value.position (← typeAt level)
         speaks role [Core.send.key]
         site.step frame value.position (.send role (← typeAt level) (← placeOf level))
       | some kind =>
-        let (key, statics) ← site.oracle kind
+        let (key, statics, message) ← site.oracle kind
+        if (← typeAt level) ≠ message then reject value.position .gives
         speaks role [.ofKind key .send]
-        placedAt value.position (.check (.type "arguments"))
-          (site.step frame kind.position (.sendOracle role key statics (← placeOf level)))
+        site.step frame kind.position (.sendOracle role key statics (← placeOf level))
     hear made
     return made
+
+/-- The type of what an operation draws: a coin or a sample. -/
+def Site.drawn (site : Site) (operation : OperationDecl) (written : Exp) : Elab Ty := do
+  let type ← static (typeOf site.environment · written)
+  site.takes operation.statics.signature written.position type
+  return type
 
 /-- A coin: the level of what it binds. -/
 def Site.draw (site : Site) (frame : Frame) (type : Exp) (sender : Name) (receivers : Roles) :
@@ -155,7 +158,7 @@ def Site.draw (site : Site) (frame : Frame) (type : Exp) (sender : Name) (receiv
   let role ← frame.role sender
   if !frame.verifies role then reject sender.position .drawer
   frame.toOthers role receivers
-  let drawn ← static fun scope => typeOf site.environment scope type
+  let drawn ← site.drawn Core.coin type
   speaks role [Core.coin.key]
   let made ← site.step frame type.position (.coin role drawn)
   hear made
@@ -483,7 +486,7 @@ def Site.act (site : Site) (frame : Frame) (block : Option Nat) : Stmt → Elab 
     (site.of block).update name value
   | .sample name held type => do
     let site ← site.acting frame block name.position held
-    let drawn ← static fun scope => typeOf site.environment scope type
+    let drawn ← site.drawn Core.sample type
     let level ← site.make type.position (.op drawn Core.sample.key ⟨[], [drawn]⟩ [])
     give (.whole name) { level, role := site.role } false
   | .ask pattern held operation statics arguments => do
