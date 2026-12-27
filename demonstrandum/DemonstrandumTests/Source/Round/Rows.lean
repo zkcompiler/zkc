@@ -148,9 +148,11 @@ example : (Round.publicView copyingLinked).body.steps =
     [.loop one [] [] (.mk [.given bit] []), .loop one [] [] (.mk [.given bit] []),
       .shared (.compute unit (.tuple []))] := rfl
 
-/-- each step of which is a step of a round. -/
-example : (Round.publicView copyingLinked).body.steps.all Round.isStep = true := by
-  decide +kernel
+/-- each step of which is a step of a round, and its decision asks nothing. So what everyone sees
+of it is that of a round of the class. -/
+example : (Round.publicView copyingLinked).body.steps.all Round.isStep = true ∧
+    copyingLinked.source.signature.decisionInterface = ⟨[], []⟩ :=
+  ⟨by decide +kernel, rfl⟩
 
 /-- What the verifier sees: it reads a sequence in the second row. -/
 example : (Round.verifiersView copyingLinked).body.steps =
@@ -160,7 +162,7 @@ example : (Round.verifiersView copyingLinked).body.steps =
 /-- **The second is not in the class**, -/
 example : Round.isRound copyingLinked = false := by decide +kernel
 
-/-- for its second loop. -/
+/-- for its second loop alone. -/
 example : (Round.verifiersView copyingLinked).body.steps.map Round.readsNothing =
     [true, false, true] := by decide +kernel
 
