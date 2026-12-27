@@ -9,10 +9,10 @@ import QuodTests.Frontend.Units
 # The names of the data of a text
 
 The kernel compares the values of a module under the names that the text has. So a module with every
-value of a text, two of them under the name of each other, is refused: two definitions, the numbers
-that the goals of two schemes read, and the two schemes. All else in each of these modules is right.
-Of a definition whose body is left out the kernel finds that the text gives no code, and of one that
-calls it that it is not whole.
+value of a text, two of them under the name of each other, is refused: two kinds of oracle message,
+two definitions, the numbers that the goals of two schemes read, and the two schemes. All else in
+each of these modules is right. Of a definition whose body is left out the kernel finds that the
+text gives no code, and of one that calls it that it is not whole.
 
 Two schemes may have a part alike. The record of each is written with the names of its own parts,
 and it cannot leave out the numbers that its goals read.
@@ -22,10 +22,13 @@ namespace QuodTests.Cli.Names
 
 open Quod.Printer Quod.Frontend QuodTests.Frontend
 
-/-- Two definitions of one signature, two that are not whole, and two schemes with one goal, whose
-bound reads another number in each. -/
+/-- Two kinds, two definitions of one signature, two that are not whole, and two schemes with one
+goal, whose bound reads another number in each. -/
 @[expose] public def characters : List Nat := characters% "module names
 use arithmetic 1
+
+kind entries = sequence::item<4, nat>
+kind words = sequence::item<2, nat>
 
 def once(x: field) -> field: x
 def square(x: field) -> field: x * x
@@ -53,6 +56,7 @@ printed_text (Units.reading characters)
 
 /-! ## Two names in the place of each other -/
 
+exchanged_data (Units.reading characters) Kinds [(`entries.kind, `words.kind)]
 exchanged_data (Units.reading characters) Definitions
   [(`once.code, `square.code), (`once.linked, `square.linked)]
 

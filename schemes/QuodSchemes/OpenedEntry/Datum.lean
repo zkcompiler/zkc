@@ -16,9 +16,13 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `opened_entry.quod`. -/
-def fileDigest : Nat := 0x9a6b991702b4a7531c19fe7e555e19ff983f7a748eb115d249013d5e83d3b103
+def fileDigest : Nat := 0x7d2526c8da86402cdbf019e45c05a089788b9553b882c5000d448eaa27a83634
 
-/-- What the units in use declare. -/
+/-- The kind of oracle message `entries`, which `sequence::item` reads. -/
+def entries.kind : KindDecl := ⟨key% "entries", ⟨0, []⟩, .sequence .nat (.literal 4),
+  .bounded (.literal 4), .nat, key% "sequence.item", ⟨[.literal 4], [.nat]⟩⟩
+
+/-- What the units in use declare, and the kinds of the text. -/
 def opened_entry.vocabulary : Vocabulary where
   types := []
   functions := []

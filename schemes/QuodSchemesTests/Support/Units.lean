@@ -6,7 +6,6 @@ public import QuodLibrary.Group.Datum
 public import QuodLibrary.Hash.Datum
 public import QuodLibrary.MessageHash.Datum
 public import QuodLibrary.PrimeGroup.Datum
-public import QuodSchemes.OpenedEntry.Spec.Units
 public import QuodTests.Support.DescriptionEquality
 public import QuodTests.Support.SourceText
 import QuodTests.Support.KernelRfl
@@ -28,7 +27,7 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend
 def textUnits : List UnitData :=
   [QuodLibrary.Arithmetic.declarations, QuodLibrary.Group.declarations,
     QuodLibrary.PrimeGroup.declarations, QuodLibrary.Hash.declarations,
-    QuodLibrary.MessageHash.declarations, QuodSchemes.OpenedEntry.declared]
+    QuodLibrary.MessageHash.declarations]
 
 /-- A record of the group, with the operators that the library says. The library has no record of
 it. A text reads neither what a unit declares at a use nor the digest of its meaning, and this

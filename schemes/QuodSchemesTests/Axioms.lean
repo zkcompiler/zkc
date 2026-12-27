@@ -35,7 +35,6 @@ import QuodSchemes.RepeatedRound.Soundness
 import QuodSchemes.RepeatedRound.Completeness
 import QuodSchemes.RepeatedRound.Instance
 import QuodSchemes.RepeatedRound.Published
-import QuodSchemes.OpenedEntry.Spec.Units
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol

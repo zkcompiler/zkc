@@ -297,10 +297,12 @@ example : (last (characters% "def f(w: Oracle<codeword<2, field>>, at: index<2>)
 
 /-! ## What an accepted text gives is checked -/
 
-/-- The code in hand of the definition at a place of a text. -/
+/-- The code in hand of the definition at a place of a text that declares no kind of oracle
+message. -/
 def inHand (text : List Nat) (place : Nat) : Option Resolved :=
-  (valueOf (·.definitions) (elaborate vocabulary text)).bind fun definitions =>
-    (definitions[place]?).bind (·.linked)
+  (valueOf (fun made => (made.kinds, made.definitions)) (elaborate vocabulary text)).bind fun
+    | ([], definitions) => (definitions[place]?).bind (·.linked)
+    | _ => none
 
 /-- `checked_of_elaborate` read at one text: code in hand that the text gives passes the check of
 code in hand, and each item of it declares what the item mentions and nothing else. -/
@@ -312,10 +314,13 @@ theorem checked_of_inHand {text : List Nat} {place : Nat} {whole : Resolved}
   | error => rw [accepted] at found; nomatch found
   | ok made =>
     rw [accepted] at found
-    obtain ⟨definitions, same, found⟩ := Option.bind_eq_some_iff.mp found
+    obtain ⟨read, same, found⟩ := Option.bind_eq_some_iff.mp found
+    split at found
+    case h_2 => nomatch found
+    obtain ⟨kinds, definitions⟩ := Prod.mk.inj (Option.some.inj same)
+    subst definitions
     obtain ⟨definition, at_, linked⟩ := Option.bind_eq_some_iff.mp found
-    cases same
-    rw [← vocabulary_of_elaborate accepted]
+    rw [← vocabulary_of_elaborate_of_none accepted kinds]
     have holds := ((checked_of_elaborate accepted).definitions definition
       (List.mem_of_getElem? at_)).linked whole linked
     exact ⟨holds.checked, holds.least⟩

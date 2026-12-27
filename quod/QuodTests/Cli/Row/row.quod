@@ -1,0 +1,24 @@
+// The prover sends four numbers of the field as an oracle message, and the verifier asks for one of
+// them at a position that it draws.
+module row
+
+use arithmetic 1
+
+kind row<k: nat> = sequence::item<2 ^ k, field>
+
+def same<k: nat>(sent: Oracle<row<k>>, at: index<2 ^ k>, value: field) -> bool asks (row::query):
+    read <- ask row::query<k>(sent, at)
+    return read == value
+
+pub protocol Read roles(P, public V)(value: field @(P, V), x: [field; 4] @P):
+    sent <- send x to V as oracle row<2>
+    at <- draw index<4> from V to P
+    guard @V same<2>(sent, at, value)
+
+relation All of Read: x == [value, value, value, value]
+
+scheme Four of Read:
+    relation = All
+    deployment = transcript(format = 0):
+        row = tree 2 (digest = 32, slot = 8)
+    goal completeness <= 0
