@@ -49,14 +49,15 @@ fn naturals_within(naturals: &[BigUint], limit: Limit) -> Run<Vec<Natural>> {
 impl<'a> Program<'a> {
     /// The program of some code with units. Each primitive type, function and operation that the
     /// code declares is to be declared by a unit, and declared alike, and so is each primitive type
-    /// that an instance binds, which the code of the instance need not declare. A kind of oracle
-    /// message needs no unit, since nothing computes it: a package provides it.
+    /// that an instance binds, which the code of the instance need not declare. Each kind of oracle
+    /// message that it declares is to be one that a commitment here serves, in the same words. No
+    /// unit computes a kind: a package provides it.
     pub fn new(code: &'a Resolved, units: &'a Units) -> Result<Self, Refused> {
         let mut found = vec![];
         let own = (&code.code.header, code.families.as_slice());
         instances(own, &code.slots, &code.packages, &mut found);
         for (header, families) in found {
-            units.declare(&header.vocabulary)?;
+            units.declare(&header.vocabulary, Refused::Declaration)?;
             families.iter().try_for_each(|ty| units.provide(ty))?;
         }
         Ok(Self { code, units })

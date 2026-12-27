@@ -165,12 +165,12 @@ that is made in another way has another digest itself, and a statement of comple
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
-a list of their own, each used under the key of the kind of messages that it serves, so the choices
-say which commitment serves which kind, and the class of the queries of its hash has that key. The
-units of the protocol are the other list, and a key names one use of the deployment. The texts of
-the repeated round, of the equal ratio over the line and of the opened entry make these choices
-(`Rounds.choices`, `Line.choices`, `Entry.choices`), and the instance of a scheme is made from that
-value. The equal ratio over the line has instances at other
+a list of their own. Each holds the kind of messages that it serves and is used under the key of
+that kind, so the choices say what each kind is and which commitment serves it, and the class of the
+queries of its hash has that key. The units of the protocol are the other list, and a key names one
+use of the deployment. The texts of the repeated round, of the equal ratio over the line and of the
+opened entry make these choices (`Rounds.choices`, `Line.choices`, `Entry.choices`), and the
+instance of a scheme is made from that value. The equal ratio over the line has instances at other
 numbers than those of its text, so its `Spec` has the choices as a function of the numbers
 (`choices`), and the instance that is published is proved to be deployed as the text chooses
 (`closed_p25519`). Closing the choices at a list of records and a capacity writes a pin for each
@@ -187,14 +187,17 @@ refused later:
 | units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
 | a commitment to a kind that its unit does not serve, such as a tree to vectors of `3 * m` entries | the deployment makes no verifier, so a scheme has no instance there and nothing is published of one |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to make this one |
+| commitments to other kinds than the stages of the scheme ask: to one that no stage asks, none to one that a stage asks, or to another kind under its key | the admission of a scheme |
 
 Of its units together closing asks what a valid assembly asks of the units of its library
-(`Demonstrandum.Ownership.valid_vocabulary`): what they declare is one vocabulary, no two are
-declared under one name, and each fits the others. What a unit is written over is a vocabulary, it
-has what the unit declares, in its order, and each declaration of it is made by a unit of the
-deployment in the same words. No deployment that has a meaning is refused for this
-(`Demonstrandum.Catalogue.together_of_assembly`). A unit refuses the arguments that it does not
-take: the transport takes no slots of no bytes, since every coin would be the same.
+(`Demonstrandum.Ownership.valid_vocabulary`): what they declare beside the kinds of the commitments
+is one vocabulary, none of them declares a kind, no two are declared under one name, and each fits
+the others. What a unit is written over is a vocabulary, and it has what the unit declares, in its
+order. A unit of the deployment declares each type, function and operation of it in the same words,
+and a commitment holds each kind of it. No deployment that has a meaning is refused for this
+(`Demonstrandum.Catalogue.together_of_assembly`).
+A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
+every coin would be the same.
 
 A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
 that stands at its key, the equality of its values, their format with its two laws, and their ranks
@@ -434,13 +437,12 @@ true and the answer is zero. The relation is that the claim is true and every en
 zero. The error of soundness is one in `2 ^ 128` at the lines asked and four more, times the ratio
 of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
 32 bytes, and that of completeness is zero.
-The scheme is deployed over the line with the library's hash tree as the commitment of the vector.
-Closing a deployment goes by the kinds that its units declare, so the kind of this vector is in Lean, in
-`Spec/Units`, with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
-that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked
-scheme with the reader of commitments, the library of the transport unit with this reader, the unit
-of the tree at the key of the kind and the unit of the kind, the assembly of two services, the
-line's hash and the tree's hash, and the statement over the assembly's registry. `Protocol` gives
+The scheme is deployed over the line with the library's hash tree as the commitment of the vector,
+whose kind the text declares and the commitment of the deployment holds. `Spec` says that the
+deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked scheme
+with the reader of commitments, the library of the transport unit with this reader and the unit of
+the tree at the key of the kind, the assembly of two services, the line's hash and the tree's hash,
+and the statement over the assembly's registry. `Protocol` gives
 the decision of code as one query of the vector at the sum of the positions, by the core's sum of
 positions and its equality of data. `Relation` gives the relation's meaning: a true claim with a
 vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
@@ -493,10 +495,9 @@ verifier at fixed functions, the honest run from full caches an acceptance with 
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
 premise of the speaking group fails. In `QuodSchemesTests.OpenedEntry.Instance` the deployment that
-the text chooses is closed at the library's catalogue with the unit of the kind, the instance is
-made of the scheme's programs and these choices alone, and its soundness and its completeness follow
-from the two goals, as those of the schemes with no commitment do. Nothing is published of it: a
-release has no scheme with a commitment.
+the text chooses is closed at the library's catalogue, the instance is made of the scheme's programs
+and these choices alone, and its soundness and its completeness follow from the two goals, as those
+of the schemes with no commitment do. Nothing is published of it yet.
 
 ### The native side
 
@@ -577,20 +578,21 @@ code, in a build without optimisation too.
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
 
-**The units** (`run/src/unit.rs`). What a unit declares at a use is data: its types, functions,
-operations and kinds, and all that they are written over. Its record in Lean gives them
+**The units** (`run/src/unit.rs`). What a unit declares at a use is data: its types, functions and
+operations, and all that they are written over. Its record in Lean gives them
 (`Quod.Datum.UnitRecord.declares`), and a [release](#releases) has them under the digest that the
-pin of the use names. So an operation needs nothing here but the hash that the use names, and a kind
-needs nothing. A unit that declares no function and no primitive type, as each of the library's
-three commitments and the unit of a kind, is run with no line of Rust that speaks of it: what a
-commitment computes is in the code of a program. What no data gives stands in a row of
-`erat_run::LIBRARY`, which is found by the name and the version of the unit: a function for each
-that the unit declares, and the primitive types at the arguments of a use, which are to be those
-that it declares there. A unit that declares a function or a primitive type and has no such row is
-refused. The row holds the digest of the meaning that its functions are written for, as the unit's
-record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin names another is
-refused. Where that digest changes, a test fails until the row has the new one: whoever writes it
-there reads whether the functions still have the meaning.
+pin of the use names. So an operation needs nothing here but the hash that the use names. A kind of
+messages is declared by no unit: the commitment that serves it holds it in the record of the
+deployment, and a program that takes a kind is to have it in the same words. A unit that declares no
+function and no primitive type, as each of the library's three commitments, is run with no line of
+Rust that speaks of it: what a commitment computes is in the code of a program. What no data gives
+stands in a row of `erat_run::LIBRARY`, which is found by the name and the version of the unit: a
+function for each that the unit declares, and the primitive types at the arguments of a use, which
+are to be those that it declares there. A unit that declares a function or a primitive type and has
+no such row is refused. The row holds the digest of the meaning that its functions are written for,
+as the unit's record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin names
+another is refused. Where that digest changes, a test fails until the row has the new one: whoever
+writes it there reads whether the functions still have the meaning.
 
 **The values of a primitive type** are known by naturals (`erat_run::Primitive`). The row of the
 unit gives a size that they are below, the number of bytes in which each is written, the low byte
@@ -723,11 +725,12 @@ becomes the input of a hash and for the function of each name of a hash, and the
 formats for the format of values. An instance with another number is refused.
 
 `show` says what the record of an instance has, the type of a claim, and the theorems that the
-release names for the instance. Of a type it tells the first 64 types inside it, and of a type of
-sequences the first eight items. The purpose of the line, the number of the coins and the arguments
-of the units are what the record says. The verifier hashes the purpose that its code holds, and the
-programs are run with what the units declare. The command compares neither with the record, which
-the text says beside the purpose and beside the coins.
+release names for the instance. Of a kind of messages it tells the key alone and says so. Of a type
+it tells the first 64 types inside it, and of a type of sequences the first eight items. The purpose
+of the line, the number of the coins and the arguments of the units are what the record says. The
+verifier hashes the purpose that its code holds, and the programs are run with what the units
+declare. The command compares neither with the record, which the text says beside the purpose and
+beside the coins.
 
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run
@@ -779,19 +782,19 @@ and no theorem is about it.
 | A theorem asks (`Quod.Datum.Instance.RunsAt`) | `erat` asks | Served, and no theorem is about it |
 |---|---|---|
 | that the numbers of the language and of the format of values are those that are known, and that a line carries the proof | the same | nothing |
-| that the uses of units are in the order of their keys, each with a pin, that each kind has a commitment, and that each commitment is to a kind | the same | nothing |
+| that the uses of units are in the order of their keys, each with a pin, and that no unit declares a kind of messages | the same | nothing |
 | that the hash of a use is known and answers every operation of its unit (`Demonstrandum.HashRule.answerAll`) | the same | nothing |
 | that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not, one that is for another part, a commitment with an argument more than it takes or at digests of no bytes, and one whose pin names another meaning |
 | that a pin names what the unit declares at its key, its arguments and the number of the coins | that the release has what the pin names, since the programs are run with that | pins for another number of coins, and a unit that declares what another one does |
-| that what the units declare is a vocabulary together (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares |
+| that what the units declare is a vocabulary together with the kinds of the commitments (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares, that gives this function other static arguments than it takes, or one more, that has other types than it takes and gives there, that has a type which nothing declares or one that is not well formed over its own numbers and types, whose answer has no value, or that holds a handle |
 | that the deployment carries the verifier (`Demonstrandum.Catalogue.carries`): that it is what the line makes of some programs, with the purpose, the format and the checks of the commitments that the record names | nothing; `show` says beside the purpose that it is not compared with what the verifier hashes | each other verifier, one that accepts everything among them |
-| that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use | a program with a value of a wrong type |
+| that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use, and a commitment holds each kind that they say in the same words | a program with a value of a wrong type |
 | that a program may ask nothing but what the model answers, and nothing of an interaction (`Quod.Datum.Resolved.alone`) | the same of code that the check takes, when an instance or a prover is opened | nothing |
 | that the verifier takes a tag, a claim and a proof and gives the empty tuple, and that a prover takes a tag, a claim and a witness and gives a proof | the same | nothing |
 | that each run of the verifier ends with an acceptance or a rejection (`Demonstrandum.Model.total`) | nothing; a run that ends otherwise gives no verdict | a verifier that stops at some proof |
 | what a claim says, and how often a false one is accepted at the most | nothing | each instance that no theorem of soundness names |
 
-Seven of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
+Eighteen of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
 Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks that no other is.
 `erat` also refuses what a theorem may be about:
 
@@ -1046,10 +1049,10 @@ kind of case, with bytes in hexadecimal:
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
-| `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
-| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these seven alone, each for [a thing that is not asked](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) |
+| `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
+| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
+| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, and of the opened entry, whose deployment has a commitment; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 
@@ -1059,17 +1062,17 @@ for another of the same shape writes every program back as it was; its words are
 `forms.txt` and the words hold the records of a deployment and of an instance too.
 
 A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes of
-the program with its digest, the units of its deployment with what each declares, the naturals, the
-arguments and the answer to each operation. The programs are code that the check accepts, but for
-some of `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides are
-not to agree. A run that the interpreter refuses at its limits has no case either, since Lean's
-meaning has no limits. Tests of the crate ask for each refusal; that a run of some code which the
-check refuses ends in a fault where its types do not hold; that programs which make a longer value,
-by a function, by a form of the language, by a size or at a primitive type, are refused at a limit
-of one less than they need, and at no higher one; that every case of `runs.txt`, `hashes.txt` and
-`fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a mebibyte; and that
-the deepest run computes with the deepest code within three quarters of the stack that is said to
-hold it.
+the program with its digest, the units of its deployment with what each declares, the kinds that
+stand beside them, the naturals, the arguments and the answer to each operation. The programs are
+code that the check accepts, but for some of `runs.txt` that show how a handle is found. No case
+ends in a fault, where the two sides are not to agree. A run that the interpreter refuses at its
+limits has no case either, since Lean's meaning has no limits. Tests of the crate ask for each
+refusal; that a run of some code which the check refuses ends in a fault where its types do not
+hold; that programs which make a longer value, by a function, by a form of the language, by a size
+or at a primitive type, are refused at a limit of one less than they need, and at no higher one;
+that every case of `runs.txt`, `hashes.txt` and `fields.txt` ends as in Lean or is refused at each
+of 23 limits, from none to a mebibyte; and that the deepest run computes with the deepest code
+within three quarters of the stack that is said to hold it.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as

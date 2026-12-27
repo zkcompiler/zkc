@@ -82,7 +82,8 @@ a run and the verifier's code, and its digest is SHA-256 of canonical bytes that
 its own digest. The deployment names each unit that it uses with a pin: the digest of what the unit
 declares, and the digest of its meaning.
 
-What a deployment means, and which verifier it makes, are computed from its uses alone at a
+What a deployment means, and which verifier it makes, are computed from its choices alone, its uses
+of units and the kinds that its commitments hold, at a
 [catalogue of units](../demonstrandum/Demonstrandum/Statement/Catalogue.lean). Each unit says what it
 supplies at a use: its declarations with their functions, its hashes as random functions, the code
 that it is as a commitment to a kind, and, of a transport, the verifier that it makes of the
@@ -116,10 +117,11 @@ instance reads the list, so a scheme whose transport is not in it has no instanc
 at the uses and the capacities at which the library's catalogue makes verifiers, and at no other
 (`QuodLibrary.proves_iff`).
 
-No unit of [the library's catalogue](../library/QuodLibrary/Catalogue.lean) declares a kind of
-oracle message (`kinds_of_declares`). A deployment commits to the kinds that its units declare and to
-no other, so an instance of that catalogue commits to nothing, and none is published of a scheme with
-a commitment.
+No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
+and its deployment holds each kind whole, beside the unit that commits to it. So
+[the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
+two deployments that say another thing of a kind have two digests. No instance of a scheme with a
+commitment is published yet.
 
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)

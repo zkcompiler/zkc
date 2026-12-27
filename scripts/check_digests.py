@@ -116,18 +116,8 @@ class Reader:
             field()
 
 
-class Node(Reader):
-    """A node: the digests that it names."""
-
-    def __init__(self, data: bytes) -> None:
-        super().__init__(data)
-        self.part = self.take(32)
-        self.natural()
-        self.many(self.type)
-        self.many(lambda: self.many(self.operation))
-        self.slots = self.many(self.filler)
-        self.packages = self.many(self.filler)
-        self.end()
+class Typed(Reader):
+    """Reads the types and the sizes of an item too, which name no digest."""
 
     def size(self) -> None:
         self.many(self.term)
@@ -151,6 +141,20 @@ class Node(Reader):
         self.case((), (), (self.size,), (), (self.string,), (self.type, self.size), (self.types,),
                   (self.types,), (self.natural, self.sizes), (self.string, self.sizes, self.types))
 
+
+class Node(Typed):
+    """A node: the digests that it names."""
+
+    def __init__(self, data: bytes) -> None:
+        super().__init__(data)
+        self.part = self.take(32)
+        self.natural()
+        self.many(self.type)
+        self.many(lambda: self.many(self.operation))
+        self.slots = self.many(self.filler)
+        self.packages = self.many(self.filler)
+        self.end()
+
     def operation(self) -> None:
         # Of a unit, or one of the three of a kind of oracle message.
         self.case((self.string,), (self.string, lambda: self.case((), (), ())))
@@ -161,7 +165,7 @@ class Node(Reader):
         return digest
 
 
-class Record(Reader):
+class Record(Typed):
     """The record of an instance: the digests of what its units declare, and of its verifier."""
 
     def __init__(self, data: bytes) -> None:
@@ -169,7 +173,7 @@ class Record(Reader):
         self.natural()  # the language
         self.natural()  # the profile of the formats
         self.case((), (), (self.string, self.use))  # how the proof is carried
-        self.many(self.use)  # the commitments
+        self.many(self.commitment)
         self.many(self.use)  # the units of the protocol
         self.natural()  # the capacity of a block of coins
         self.declared = self.many(self.pin)
@@ -184,7 +188,24 @@ class Record(Reader):
         return declared
 
     def use(self) -> None:
-        self.string()
+        self.string()  # its key
+        self.served()
+
+    def commitment(self) -> None:
+        """The kind of messages, whose key is that of the use, and then the use without its key."""
+        self.string()  # the key of the kind
+        self.natural()  # its static parameters: how many naturals, and the class of each type
+        self.many(lambda: self.case((), (), ()))
+        for _ in range(3):  # the types of the payload, of an index and of an answer
+            self.type()
+        self.string()  # the function that reads an answer, with its static arguments
+        self.sizes()
+        self.types()
+        self.served()
+
+    def served(self) -> None:
+        """What a use says beside its key: the unit with its version, the arguments, and what
+        answers each thing that the unit leaves open."""
         self.string()
         self.natural()
         self.many(self.natural)
@@ -301,8 +322,9 @@ def self_test() -> list[str]:
     """Two nodes of one definition, of which one names the other: the file with all three items is
     taken in the order of the digests that are asked for, and the file without the named node is
     refused. The record of an instance leads to what its unit declares and then to its verifier, and
-    a digest is taken only as one of its kind. A file has its items in one form, and a pin is one
-    where a theorem or an example says it."""
+    a digest is taken only as one of its kind. A commitment in a record is read with its kind of
+    messages. A file has its items in one form, and a pin is one where a theorem or an example says
+    it."""
     def digest(item: bytes) -> bytes:
         return hashlib.sha256(item).digest()
 
@@ -312,12 +334,18 @@ def self_test() -> list[str]:
              bytes([1]) + digest(inner) + bytes([0]) + bytes([0]))
     declared = bytes([VERSION, DECLARED, 7])
 
-    def record_at(pinned: bytes) -> bytes:
-        """The language 0, the profile 0, a transcript, no commitment, no other unit, a capacity of
-        1, a pin whose digest of a meaning is no item's, the natural 5, and the verifier."""
-        return (bytes([VERSION, INSTANCE, 0, 0, 0, 0, 0, 1, 1]) + pinned + bytes(32) +
-                bytes([1, 5]) + digest(outer))
+    def record_at(pinned: bytes, commitments: tuple[bytes, ...] = ()) -> bytes:
+        """The language 0, the profile 0, a transcript, the commitments, no other unit, a capacity
+        of 1, a pin whose digest of a meaning is no item's, the natural 5, and the verifier."""
+        return (bytes([VERSION, INSTANCE, 0, 0, 0, len(commitments)]) + b"".join(commitments) +
+                bytes([0, 1, 1]) + pinned + bytes(32) + bytes([1, 5]) + digest(outer))
 
+    # Of two naturals, asked at an index below two. The sizes are the number two, and a function
+    # reads an entry.
+    two = bytes([1, 2, 0, 0])
+    kind = (b"\x04pair\x00\x00\x05\x01" + two + b"\x02" + two + b"\x01" +
+            b"\x04item\x01" + two + b"\x01\x01")
+    served = b"\x04tree\x01\x01\x20\x01\x00\x04hash"
     record, wrong = record_at(digest(declared)), record_at(digest(definition))
     whole, inner_first = [definition, outer, inner], [definition, inner, outer]
     top, filler = (digest(outer), DEFINITION_NODE), (digest(inner), DEFINITION_NODE)
@@ -332,6 +360,13 @@ def self_test() -> list[str]:
         findings.append("a node left out is not seen where another node uses its definition")
     if not taken(check_items, [record, declared] + whole, [(digest(record), INSTANCE)]):
         findings.append("the record of an instance with its unit and its verifier is refused")
+    for what, commitment, holds in (("a commitment with its kind", kind + served, True),
+                                    ("a commitment with no kind", b"\x04pair" + served, False)):
+        with_one = record_at(digest(declared), (commitment,))
+        if taken(check_items, [with_one, declared] + whole,
+                 [(digest(with_one), INSTANCE)]) != holds:
+            findings.append(f"the record of an instance with {what} is "
+                            f"{'refused' if holds else 'taken'}")
     if taken(check_items, whole + [record, declared], [(digest(record), INSTANCE)]):
         findings.append("the record of an instance is taken after its verifier")
     if taken(check_items, [record, declared, definition, inner], [(digest(record), INSTANCE)]):

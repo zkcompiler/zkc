@@ -10,6 +10,7 @@ Carrier.channel
 Carrier.line purpose transport
 Carrier.transcript
 ClosedDeployment choices capacity pins
+CommitmentUse kind unit arguments implementations
 Def header signature body
 DeploymentChoices format carrier commitments uses
 Exit.reject

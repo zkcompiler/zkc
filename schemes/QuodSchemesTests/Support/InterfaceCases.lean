@@ -4,7 +4,6 @@ public meta import Demonstrandum.Statement.Published
 public meta import QuodLibrary.Catalogue
 public meta import QuodSchemes.OpenedEntry.Spec
 public meta import QuodSchemes.RepeatedRound.Spec
-public meta import QuodSchemesTests.OpenedEntry.Catalogue
 public meta import QuodSchemesTests.Support.ReaderCases
 
 /-!
@@ -23,18 +22,18 @@ a statement of an instance asks of each (`Demonstrandum.Model.IsProgram`,
 * `carried`: that the deployment carries the program, as its verifier
   (`Demonstrandum.Catalogue.carries`). It carries none of these.
 
-Most are at the deployment of the repeated round, whose units declare no kind of messages. No
-program but one asks anything, so its interface alone decides of the first three. A program with the
-draw of a sample beside each of the same shape with an operation of an interaction shows that it is
-the operation which is refused, and not that there is an interface.
+Most are at the deployment of the repeated round, which commits to no kind of messages. No program
+but one asks anything, so its interface alone decides of the first three. A program with the draw of
+a sample beside each of the same shape with an operation of an interaction shows that it is the
+operation which is refused, and not that there is an interface.
 
 One hashes the purpose of the line of that deployment (`purpose`), and accepts whatever proof it is
 given, as each verifier here does. So a verifier may be checked code that asks what it may and
 hashes the purpose of its line, and accept everything: that a deployment carries its verifier is
 asked beside these.
 
-Some are at the deployment of the opened entry, of which a unit declares a kind (`ofEntries`). The
-model answers a query of that kind out of the messages that were sent, and a query is not of an
+Some are at the deployment of the opened entry, which commits to a kind (`ofEntries`). The model
+answers a query of that kind out of the messages that were sent, and a query is not of an
 interaction. So a statement may be about a program that may ask one. A program that runs alone sends
 nothing, so in the model a run that asks one ends with a fault. The native command has no message
 of a kind, and refuses the program.
@@ -121,7 +120,7 @@ def interfaces : List Asking :=
     { name := "hears-nothing", parameters := [.hear 0], bounds := [.sent], bound := [[]] },
     { name := "filled-by-none", parameters := [.direct 1], bounds := [.any], bound := [[coin]] }]
 
-/-- The kinds that the units of the deployment of the opened entry declare. -/
+/-- The kinds that the deployment of the opened entry commits to. -/
 def entries : List KindDecl := QuodSchemes.OpenedEntry.vocabulary.kinds
 
 /-- The interfaces that are tried at the deployment of the opened entry: each operation of its
@@ -171,8 +170,7 @@ def linesAt (deployment : String) (catalogue : Catalogue) (choices : DeploymentC
 def lines : Except String (List String) := do
   let rounds ← linesAt "whole" QuodLibrary.catalogue QuodSchemes.RepeatedRound.Rounds.choices 1
     interfaces
-  let entry ← linesAt "tree" QuodSchemesTests.OpenedEntry.Catalogue.catalogue
-    QuodSchemes.OpenedEntry.choices 3 ofEntries
+  let entry ← linesAt "tree" QuodLibrary.catalogue QuodSchemes.OpenedEntry.choices 3 ofEntries
   return rounds ++ entry
 
 /-- Write the file to a folder. -/

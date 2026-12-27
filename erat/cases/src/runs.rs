@@ -1,10 +1,10 @@
 //! The files of runs, whose lines `QuodSchemesTests.Support.RunCases` describes in Lean.
 
 use crate::{file, unhex};
-use erat_code::{Bytes, Key, OperationKey, UnitName, Vocabulary, decode};
+use erat_code::{Bytes, Key, KindDecl, OperationKey, UnitName, Vocabulary, decode};
 use erat_run::{
-    Declared, End, Function, LIBRARY, Limit, Operation, Part, Refused, Run, Unit, Use, Value,
-    read_value,
+    Declared, End, Function, LIBRARY, Limit, Operation, Part, Refused, Run, Unit, Units, Use,
+    Value, read_value,
 };
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
@@ -64,6 +64,8 @@ pub struct Deployment {
     pub name: String,
     /// Its units.
     pub uses: Vec<UseLine>,
+    /// The kinds of messages that stand beside them.
+    pub kinds: Vec<KindDecl>,
     /// The programs that are run with them.
     pub programs: Vec<ProgramCase>,
 }
@@ -127,11 +129,11 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
             ["deployment", name] => found.push(Deployment {
                 name: (*name).into(),
                 uses: vec![],
+                kinds: vec![],
                 programs: vec![],
             }),
             ["use", name, unit, version, arguments, hash, declared] => {
-                let mut stored = vec![0];
-                stored.extend(unhex(declared));
+                let stored = [&[0], &unhex(declared)[..]].concat();
                 last(&mut found).uses.push(UseLine {
                     key: key(name),
                     unit: key(unit),
@@ -140,6 +142,11 @@ pub fn deployments(name: &str) -> Vec<Deployment> {
                     hash: (*hash != "-").then(|| key(hash)),
                     declared: decode(&stored).expect("a vocabulary"),
                 });
+            }
+            ["kind", declared] => {
+                let stored = [&[0], &unhex(declared)[..]].concat();
+                let kind = decode(&stored).expect("a kind of messages");
+                last(&mut found).kinds.push(kind);
             }
             ["program", name] => last(&mut found).programs.push(ProgramCase {
                 name: (*name).into(),
@@ -232,6 +239,14 @@ pub static TESTS: Unit = Unit {
         Some(found)
     },
 };
+
+impl Deployment {
+    /// The units that its programs are run with.
+    pub fn units(&self) -> Result<Units, Refused> {
+        let uses = self.uses.iter().map(UseLine::supplied);
+        Units::new(self.kinds.clone(), uses.collect::<Result<_, _>>()?)
+    }
+}
 
 impl UseLine {
     /// The first use of a unit in a file.

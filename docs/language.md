@@ -56,10 +56,7 @@ those of a digest of the tree, which `Spec` writes of these deployments, are the
 that `Spec` writes of the opened entry is that of its text. The number of coins of a block is in `Spec` alone: one for
 the repeated round and for the equal ratio over the line, and three for the opened entry.
 
-The library has no record of the unit that declares the kind of oracle message of the opened entry. The scheme says
-[this record](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`kindRecord`). The texts are read beside it, and the
-catalogue of the tests, at which the deployment is closed, takes it too. What a text cannot say is
-[listed last](#what-has-no-form-in-a-text).
+What a text cannot say is [listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -157,7 +154,8 @@ does ([Schemes](#schemes)), and the reader does not compare its numbers with tho
 
 A second line with `use` for one unit is refused. So is a unit that is not given, or is given at other versions alone,
 and a name and version under which two units are given. A unit by itself declares whatever its declarations name, also
-what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. Two units are refused that
+what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. A unit that owns a kind of
+oracle message is refused: no deployment takes one, and a text declares its kinds itself. Two units are refused that
 declare one type, one function, one operation or one kind in two ways. One name may stand for one of each, and the
 place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and refuses
 a line with `use`.
@@ -235,9 +233,9 @@ A type of [another class](#sizes-and-types) than the reader takes is refused whe
 
 The lines stand after those with `use` and before every other declaration, so all declarations of a text have one
 vocabulary. A line does not have the types that the text names, and writes them out. A kind has its name like any other
-declaration ([Names](#names)), and no `pub`. A text that uses a unit with a kind has this kind, and declares no other
-one of the name. Nor does it declare a kind `entries` where a unit in use has an operation `entries::query`: `ask` could
-not say which is meant.
+declaration ([Names](#names)), and no `pub`. A text that uses a unit which names a kind has this kind, and declares no
+other one of the name. Nor does it declare a kind `entries` where a unit in use has an operation `entries::query`: `ask`
+could not say which is meant.
 
 A kind has no meaning of its own: what an answer is, its reader says. This is why a text can declare one, and no
 primitive type, primitive function or operation, whose meanings are given in Lean. The kinds of an accepted text are
@@ -428,13 +426,12 @@ a line has one, and the other carriers have none. A commitment is used under the
 it serves: `entries = tree 1 ( … )` says that the messages of the kind `entries` are sent as roots of this tree, and
 `entries::queries` is the class of the queries of its hash. The [description](#what-a-description-holds) of the scheme's
 protocol declares this kind, as it does where the protocol, or one that it calls, sends a message of the kind or takes
-one. Otherwise the commitment is refused, also where the text declares the kind. A text may leave out a commitment.
-Closing goes by the kinds that the units of the deployment declare: it asks for a commitment to each of them, and
-refuses any other. So a commitment to a kind of the text needs a unit there that declares the kind too. This unit is
-used under another key, since no two uses have one. The order of the lines makes no difference. A unit that a
-deployment uses need not stand in a line with `use`, which gives a text the names of a unit. Where it does, the
-deployment has it at the version of that line, or it is refused. The key of a use is a name of the deployment alone,
-and may be the name of something else that the text declares.
+one. Otherwise the commitment is refused, also where the text declares the kind. The deployment holds the kind whole, as
+the description has it, so what a kind is stands in the digest of an instance. A text may leave out the commitment to a
+kind. The deployment then has no such kind, and the scheme has no instance there. Two uses have two keys, and the order
+of the lines makes no difference. A unit that a deployment uses need not stand in a line with `use`, which gives a text
+the names of a unit. Where it does, the deployment has it at the version of that line, or it is refused. The key of a
+use is a name of the deployment alone, and may be the name of something else that the text declares.
 
 The reader asks nothing of the units of a deployment together. Closing asks whether they stand together
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)). Two uses of one unit, at one version or at two, are refused
@@ -503,11 +500,9 @@ in `1 / 0`, the bound has no value, and no model covers the goal
 ## What a description holds
 
 A description declares what it mentions, as the code of a definition does. So a scheme declares the kinds of oracle
-message of its own protocol. Those of another protocol of the text ask nothing of its deployment. With a unit that
-declares a kind which this protocol does not, the deployment does not close: closing asks for a commitment to each kind
-that its units declare, and one to such a kind is refused in the text. A description has a slot for each definition
-that it calls and for each that is made of a check, a choice or a collected name, in the order in which the first calls
-of them are computed.
+message of its own protocol, and those of another protocol of the text ask nothing of its deployment. A description has
+a slot for each definition that it calls and for each that is made of a check, a choice or a collected name, in the
+order in which the first calls of them are computed.
 Statements are computed in the order of the text. The arguments of a call and the results are computed left to right,
 whoever holds them, and what an operation or a call is given before it. The definition that collects a name stands
 after what the body of its loop calls. The protocols called are numbered in the same way. The names of what fills the

@@ -37,7 +37,6 @@ import QuodSchemes.RepeatedRound.Soundness
 import QuodSchemes.RepeatedRound.Completeness
 import QuodSchemes.RepeatedRound.Instance
 import QuodSchemes.RepeatedRound.Published
-import QuodSchemes.OpenedEntry.Spec.Units
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
@@ -251,8 +250,8 @@ next value. Where it says the same in other words, the digest alone moves here. 
 release is given out where every published statement says of its instance at least what it said. -/
 
 /--
-info: language 0: 0xfc1bda1fde0b2898dd7a2c9411d00b02fb5439d36a5c099250d75abb8e204e2c,
-over 2727 declarations
+info: language 0: 0x029892596779e86e9c6bfaaf6a97687896e7958f1f19348b0a317b6f5837e4f5,
+over 2745 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
