@@ -239,9 +239,13 @@ impl Units {
         Ok(units)
     }
 
-    /// What the types and the values of a run with a limit are made with.
-    pub(crate) fn basis(&self, limit: Limit) -> Basis {
-        Basis::new(limit, self.primitives.clone())
+    /// What the types and the values of a run with a limit are made with. The limit is asked of the
+    /// arguments of each unit, whether or not the program takes anything from it: a function of a
+    /// unit and the test of a value compute with them.
+    pub(crate) fn basis(&self, limit: Limit) -> Run<Basis> {
+        let mut arguments = self.uses.iter().flat_map(|one| &one.arguments);
+        arguments.try_for_each(|number| limit.admit_bits(number.bits()))?;
+        Ok(Basis::new(limit, self.primitives.clone()))
     }
 
     /// The first primitive type, function or operation of a vocabulary that no unit here declares
