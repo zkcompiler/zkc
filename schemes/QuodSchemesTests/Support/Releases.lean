@@ -4,6 +4,7 @@ public meta import Demonstrandum.Statement.Published.Scheme
 public meta import DemonstrandumTests.Support.Published
 public meta import QuodLibrary.Provers
 public meta import QuodSchemes.EqualRatioLine.Published
+public meta import QuodSchemes.OpenedEntry.Published
 public meta import QuodSchemes.RepeatedRound.Published
 import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.RepeatedRound.Unlisted
@@ -49,6 +50,7 @@ structure Release where
 def releases : List Release :=
   [⟨"equal-ratio-line", [(EqualRatioLine.scheme 64 Primes.p25519,
       EqualRatioLine.choices 64 Primes.p25519 32)]⟩,
+    ⟨"opened-entry", [(OpenedEntry.scheme, OpenedEntry.choices)]⟩,
     ⟨"repeated-round", [(RepeatedRound.scheme 2 255, RepeatedRound.Rounds.choices)]⟩]
 
 /-- The published theorems of the schemes. -/
@@ -123,6 +125,8 @@ QuodSchemesTests.RepeatedRound.Unreleased.unshown has a digest that is no numera
 /--
 error: QuodSchemes.EqualRatioLine.Published.complete_p25519 rests on the axiom Classical.choice
 QuodSchemes.EqualRatioLine.Published.sound_p25519 rests on the axiom Classical.choice
+QuodSchemes.OpenedEntry.Published.complete_opening rests on the axiom Classical.choice
+QuodSchemes.OpenedEntry.Published.sound_opening rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
 -/
@@ -138,6 +142,8 @@ example : (published_theorems% QuodSchemesTests.RepeatedRound.Unlisted at
 -- The list has the theorems of the schemes, and none of those that the tests state in the forms.
 example : published.map (·.name) = ["QuodSchemes.EqualRatioLine.Published.complete_p25519",
     "QuodSchemes.EqualRatioLine.Published.sound_p25519",
+    "QuodSchemes.OpenedEntry.Published.complete_opening",
+    "QuodSchemes.OpenedEntry.Published.sound_opening",
     "QuodSchemes.RepeatedRound.Published.complete_bytes",
     "QuodSchemes.RepeatedRound.Published.sound_bytes"] := by decide
 
@@ -154,13 +160,14 @@ meta def itemsOf (schemes : List (CheckedScheme × DeploymentChoices)) (theorems
   | .error reason => [reason]
   | .ok (_, items) => items
 
--- The items of two schemes stand in the order of their theorems, and not in that of the schemes.
+-- The items of the schemes stand in the order of their theorems, and not in that of the schemes.
 -- What a theorem of soundness alone leads to stands first in the items of its release, and is not
 -- all of them.
 #guard
   let schemes := releases.flatMap (·.schemes)
-  let whole := itemsOf (schemes.drop 1) rounds
-  let sound := itemsOf (schemes.drop 1) (rounds.filter (·.prover.isNone))
+  let last := schemes.drop 2
+  let whole := itemsOf last rounds
+  let sound := itemsOf last (rounds.filter (·.prover.isNone))
   itemsOf schemes.reverse published ==
       (schemes.flatMap (itemsOf [·] published)).eraseDups &&
     sound.isPrefixOf whole && sound.length < whole.length
