@@ -323,9 +323,9 @@ fn a_sequence_is_a_list_of_its_items() {
     }
 }
 
-/// A sequence of which an update makes one of naturals below 256 is what one is that is made of
-/// them: the slot of a seed gives its bytes, and it has the format of bytes. No checked code gives
-/// a slot an item that is no byte.
+/// What is done with a sequence of naturals below 256 rests on its items alone, also where an
+/// update has put one of them in the place of a greater natural: the slot of a seed gives its
+/// bytes, and it has the format of bytes. The check of code takes no such slot.
 #[test]
 fn a_slot_is_read_however_it_is_held() {
     let line = UseLine::first("schemes.txt", "transport");
