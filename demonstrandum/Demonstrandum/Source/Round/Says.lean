@@ -61,7 +61,8 @@ theorem Aligned.wholeSkip {α : Type} {context : List α} {names : GroupLevels} 
 /-- A value of a type is a value of an equal type, written the same. -/
 theorem encode_cast {first second : GroundTy} (same : first = second)
     (value : El I.carrier first) :
-    ∃ other : El I.carrier second, encode I.carrier first value = encode I.carrier second other := by
+    ∃ other : El I.carrier second,
+      encode I.carrier first value = encode I.carrier second other := by
   subst same
   exact ⟨value, rfl⟩
 
@@ -201,7 +202,8 @@ theorem send_wire (operation : Operation I) (sends : operation.declaration.key =
     simulateQ (classify I)
         (resolved I tape (liftM ((signature I).query (.inl operation)) >>= next)) =
       ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query (.inl (.say value))) :
-        LineSpeaking I Unit) >>= fun _ => simulateQ (classify I) (resolved I tape (next reply))) := by
+        LineSpeaking I Unit) >>= fun _ =>
+          simulateQ (classify I) (resolved I tape (next reply))) := by
   have other : operation.declaration.key ≠ Core.sample.key := by
     rw [sends]
     decide
@@ -303,6 +305,148 @@ theorem said_run {d : Description} {place : LocalPlace I} {bench : Bench I}
         rfl
       rw [step]
       exact send_wire ⟨Core.send, _, _, admitted, (value, ())⟩ rfl rfl rfl _ tape
+
+/-! ## A challenge awaited -/
+
+/-- **A challenge awaited** is a coin of the type of the step, and the run of the steps that
+begin with the step awaits it and goes on with it held. -/
+theorem given_run {d : Description} {place : LocalPlace I} {bench : Bench I}
+    (environment : place.environment = bench.environment)
+    (naturals : place.naturals = bench.naturals) {bindings : List (List OperationKey)}
+    (fits : Fits I d.place bindings bench.environment bench.naturals) {type : Ty}
+    (grounded : TypeGrounded d.place 0 Core.coin.statics type) (held : List (Val I.carrier)) :
+    ∃ coin : GroundTy.isCoin v.coinType
+        (type.eval bench.naturals bench.environment.families []) = true,
+      ∀ (rest : List Local) (tape : Tape I),
+        simulateQ (classify I) (resolved I tape
+            (Local.runs place (.given type :: rest) [] held)) =
+          ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
+            (.inl (.coin ⟨type.eval bench.naturals bench.environment.families [], coin⟩))) :
+              LineSpeaking I _) >>= fun value =>
+            simulateQ (classify I) (resolved I tape
+              ((fun others : Held I => (others.1, encode I.carrier _ value :: others.2)) <$>
+                Local.runs place rest [] (encode I.carrier _ value :: held)))) := by
+  obtain ⟨admitted, node⟩ :=
+    nodeAt_of_grounded fits [] (declaration := Core.getCoin) rfl rfl rfl grounded
+  have coin : GroundTy.isCoin v.coinType
+      (type.eval bench.naturals bench.environment.families []) = true :=
+    isCoin_coinOf Core.getCoin [] [_] rfl admitted
+  refine ⟨coin, fun rest tape => ?_⟩
+  rw [runs_operation environment naturals rest held rfl, operation_node held node, perform,
+    bind_map_left]
+  exact getCoin_wire (coreNode Core.getCoin rfl _ admitted) rfl coin _ tape
+
+/-! ## A sample -/
+
+/-- **A sample** is the value of the tape at its first place, a value of the type of the step,
+and the run of the steps that begin with the step goes on with it held, at the tape after that
+place. -/
+theorem sampled_run {d : Description} {place : LocalPlace I} {bench : Bench I}
+    (environment : place.environment = bench.environment)
+    (naturals : place.naturals = bench.naturals) {bindings : List (List OperationKey)}
+    (fits : Fits I d.place bindings bench.environment bench.naturals)
+    {context : List Bound} {names : GroupLevels} {types : List Ty} {held : List (Val I.carrier)}
+    {type : Ty} {allowed : Interface} {statics : StaticArgs} {joint own : List Nat}
+    (checked : d.place.checkStatement allowed 0 (context.map (·.type))
+      (.op type Core.sample.key statics joint) = .ok ())
+    (viewed : joint.mapM names.position = .ok own)
+    (aligned : Aligned (wholeLevels (context.map (·.type)).length) (context.map (·.type)) names
+      types)
+    (reads : ReadsAll I (groundAll bench.naturals bench.environment.families [] types) held)
+    (rest : List Local) (tape : Tape I) :
+    ∃ value : El I.carrier (type.eval bench.naturals bench.environment.families []),
+      resolved I tape
+          (Local.runs place (.perform type Core.sample.key statics own :: rest) [] held) =
+        resolved I tape.rest ((fun others : Held I => (others.1, others.2)) <$>
+          Local.runs place rest [] (encode I.carrier _ value :: held)) := by
+  have renamed := operation_checked checked (fun _ _ found => aligned.wholePosition found) viewed
+  obtain ⟨declaration, admitted, given, found, declared, run, replies, -, -⟩ :=
+    operation_stands fits [] renamed reads
+  have isSample : Core.sample = declaration := Option.some.inj declared
+  subst isSample
+  have coin := sample_isCoin (I := I) ⟨Core.sample, _, _, admitted, given⟩ rfl
+  obtain ⟨value, written⟩ := encode_cast replies (tape 0 ⟨_, coin⟩)
+  refine ⟨value, ?_⟩
+  have step : Local.runs place (.perform type Core.sample.key statics own :: rest) [] held =
+      liftM ((signature I).query (.inl ⟨Core.sample, _, _, admitted, given⟩)) >>= fun reply =>
+        (fun others : Held I => (others.1, others.2)) <$>
+          Local.runs place rest [] (encode I.carrier _ reply :: held) := by
+    show ((fun value => (value :: held, [])) <$>
+      place.operation [] held Core.sample.key statics own) >>= _ = _
+    rw [show place.operation [] held Core.sample.key statics own =
+      evalOperation I bench.environment bench.naturals [] held Core.sample.key statics own from by
+        rw [← environment, ← naturals]; rfl, run]
+    simp only [perform, map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_apply]
+    rfl
+  rw [step, resolved_sample _ rfl coin, written]
+
+/-! ## A computation and a call -/
+
+/-- **What an action gives where it stands is a value of its type**, for the group that holds
+what the action reads: an action of everyone and one of a role's own alike. -/
+theorem acted_reads {d : Description} {bench : Bench I} {bindings : List (List OperationKey)}
+    (fits : Fits I d.place bindings bench.environment bench.naturals)
+    {context : List Bound} {readers : Holders} {effects : Interface} {task own : Action}
+    {type : Ty}
+    (typed : Joint.action d 0 context readers effects task = .ok (⟨readers, type⟩ :: context))
+    {names : GroupLevels} (viewed : task.local names = .ok own) {types : List Ty}
+    {held : List (Val I.carrier)}
+    (aligned : Aligned (wholeLevels (context.map (·.type)).length) (context.map (·.type)) names
+      types)
+    (reads : ReadsAll I (groundAll bench.naturals bench.environment.families [] types) held)
+    {value : Val I.carrier} (gives : actionMeaning bench [] held own = pure value) :
+    Demonstrandum.Reads I (type.eval bench.naturals bench.environment.families []) value := by
+  obtain ⟨same, checked⟩ :=
+    action_checked typed (fun _ _ found => aligned.wholePosition found) viewed
+  have typeEq : type = (statementOf own).type := by
+    injection same with head _
+    injection head
+  have safe := checkStatement_safe (I := I) d.place bindings bench.environment bench.naturals
+    fits (statementOf own) effects [] types held checked reads
+  rw [evalStatement_statementOf, gives] at safe
+  exact typeEq ▸ safe
+
+/-- An action that performs nothing gives, where it stands, the value that an author says it
+gives. -/
+theorem pure_of_quiet {bench : Bench I} {held : List (Val I.carrier)} {own : Action}
+    {value : Val I.carrier} {outcome : Except Ending (Val I.carrier)}
+    (quietly : actionMeaning bench [] held own = orEnd outcome)
+    (gives : valueOf I (nothingKnown I) (acted bench held own) = some value) :
+    actionMeaning bench [] held own = pure value := by
+  rw [← actionMeaning_eq, quietly, valueOf_orEnd] at gives
+  cases outcome with
+  | error which => cases gives
+  | ok found =>
+    cases gives
+    exact quietly
+
+/-- The run of steps after an action of a role's own that gives a value: nothing on the wire, and
+the value held. -/
+theorem own_run {place : LocalPlace I} {bench : Bench I}
+    (environment : place.environment = bench.environment)
+    (naturals : place.naturals = bench.naturals) {held : List (Val I.carrier)} {own : Action}
+    {value : Val I.carrier} (gives : actionMeaning bench [] held own = pure value)
+    (rest : List Local) :
+    Local.runs place (.own own :: rest) [] held =
+      (fun others : Held I => (others.1, others.2)) <$>
+        Local.runs place rest [] (value :: held) := by
+  show ((fun value => (value :: held, [])) <$> place.action [] held own) >>= _ = _
+  rw [action_bench environment naturals, gives, map_pure, pure_bind]
+  rfl
+
+/-- The run of steps after an action of everyone that gives a value: nothing on the wire, and the
+value held. -/
+theorem shared_run {place : LocalPlace I} {bench : Bench I}
+    (environment : place.environment = bench.environment)
+    (naturals : place.naturals = bench.naturals) {held : List (Val I.carrier)} {own : Action}
+    {value : Val I.carrier} (gives : actionMeaning bench [] held own = pure value)
+    (rest : List Local) :
+    Local.runs place (.shared own :: rest) [] held =
+      (fun others : Held I => (others.1, others.2)) <$>
+        Local.runs place rest [] (value :: held) := by
+  show ((fun value => (value :: held, [])) <$> place.action [] held own) >>= _ = _
+  rw [action_bench environment naturals, gives, map_pure, pure_bind]
+  rfl
 
 end
 
