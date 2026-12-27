@@ -19,9 +19,10 @@ unit other operators than its record.
 
 A unit declares whatever its declarations name, also what is another unit's, and its declarations
 by themselves pass the check of a vocabulary. So whether a text may use some units does not depend
-on the order of its lines. The vocabulary of a text is what its units declare, in increasing order
-of keys. Two units may declare one type, function, operation or kind if they declare it alike. A
-name may stand for one of each: the place in a text says which of the four it names.
+on the order of its lines. The vocabulary of a text is what its units declare and the kinds of the
+text (`Quod.Frontend.Kind`), in increasing order of keys. Two units may declare one type, function,
+operation or kind if they declare it alike. A name may stand for one of each: the place in a text
+says which of the four it names.
 
 What the units of a text declare together passes the check of a vocabulary too, and each operator
 that they give stands for a function that is declared there, and for one alone on two values of

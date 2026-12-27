@@ -729,6 +729,20 @@ def uses : Nat → Reader (List UseItem)
     lineEnd
     return unit :: (← uses fuel)
 
+/-- The kinds of oracle message that a text declares, each in a line of its own after the units and
+before the other declarations. -/
+def kinds (fuel : Nat) : Nat → Reader (List KindItem)
+  | 0 => wrong .depth
+  | left + 1 => do
+    if (← next).tok ≠ .name key% "kind" then return []
+    advance
+    let name ← newName
+    let taken ← naturals fuel
+    let _ ← symbol key% "="
+    let reader ← expression fuel
+    lineEnd
+    return ⟨name, taken, reader⟩ :: (← kinds fuel left)
+
 /-- The tree of a whole text. -/
 def file (fuel : Nat) : Reader File := do
   lineStart
@@ -736,7 +750,8 @@ def file (fuel : Nat) : Reader File := do
   let name ← newName
   lineEnd
   let used ← distinct (fun one => [one.name]) (← uses fuel)
-  return ⟨name, used, ← items fuel⟩
+  let declared ← kinds fuel fuel
+  return ⟨name, used, declared, ← items fuel⟩
 
 /-! ## The whole -/
 

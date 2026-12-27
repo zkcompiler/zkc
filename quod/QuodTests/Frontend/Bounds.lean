@@ -41,6 +41,7 @@ type Pair = (field, field)
 
 protocol Ask<n: nat, m: nat> roles(P, public V)(claim: bool @all, x: index<n + 1> @P):
     a <- send x to V
+    o <- send [1, 2, 3, 4] from P to V as oracle openings
     c <- draw index<m + 1> from V to P
     guard @V claim
 
@@ -282,9 +283,10 @@ goal counts. -/
 theorem coin_of_number {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)
     {scheme : SchemeDefinition} (found : scheme ∈ made.schemes) {type : Ty}
     (read : .values type ∈ scheme.numbers) :
-    type.isCoin vocabulary.coinType (fun _ => false) = true :=
-  vocabulary_of_elaborate accepted ▸
-    coin_of_given (((checked_of_elaborate accepted).schemes scheme found).numbers _ read)
+    type.isCoin vocabulary.coinType (fun _ => false) = true := by
+  have coin := coin_of_given (((checked_of_elaborate accepted).schemes scheme found).numbers _ read)
+  obtain ⟨kinds, -, same⟩ := vocabulary_of_elaborate accepted
+  rwa [same] at coin
 
 /-- The same at a setting: a use of the deployment has the argument. -/
 theorem argument_of_number {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)

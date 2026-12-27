@@ -161,7 +161,10 @@ inductive Rule where
   | argument
   /-- `Oracle` stands before a kind of oracle message. -/
   | kind
-  /-- A type does not depend on one of its static naturals. -/
+  /-- The reader of a kind of oracle message is a function of two values, of a message and of what
+  it is asked at, by its name and its static arguments. -/
+  | reader
+  /-- A type or a kind of oracle message does not depend on one of its static naturals. -/
   | constant
   | value
   /-- No unit in use gives this operator a meaning on values of these types. -/
@@ -257,6 +260,9 @@ inductive Rule where
   | settings
   /-- One use of a line is of a transport, and none is where there is no line. -/
   | transport
+  /-- A commitment is used under the name of a kind of oracle message that the description of the
+  scheme's protocol declares. -/
+  | commitment
   /-- A deployment uses this unit at the second version, and the text uses it at the first. -/
   | twoVersions (unit : Key) (text deployment : Nat)
   /-- A goal is of a property for which a text has a form. -/
@@ -281,14 +287,14 @@ def Rule.stage : Rule → Stage
   | .twoMeanings _ | .twoSettings | .owned _ | .operatorOf _ | .twoOperations | .fixed
   | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
-  | .type | .statics _ | .arguments _ | .argument | .kind | .constant | .value | .operator | .alike
-  | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
+  | .type | .statics _ | .arguments _ | .argument | .kind | .reader | .constant | .value
+  | .operator | .alike | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
   | .ofProtocol | .noRoles | .returnLast | .noReturn | .notCarried | .oneCollected | .idleLoop
   | .changing | .between | .valueAsks | .valueGiven | .check _ => .code
   | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
   | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
   | .player | .results _ | .unsaid | .quietLoop | .related | .relationAsks => .protocol
-  | .relationOf _ | .verdict | .elsewhere | .setting _ _ | .settings | .transport
+  | .relationOf _ | .verdict | .elsewhere | .setting _ _ | .settings | .transport | .commitment
   | .twoVersions _ _ _ | .property | .bound | .divisor | .coins => .scheme
 
 /-- Why a text is refused, and where. -/
@@ -406,7 +412,7 @@ def Rule.message : Rule → String
   | .expression => "an expression is expected"
   | .statement => "a statement is expected"
   | .declaration => "a declaration is expected: `type`, `def`, `protocol`, `relation` or " ++
-      "`scheme`; the lines with `use` stand before the declarations"
+      "`scheme`; the lines with `use`, and then those with `kind`, stand before the declarations"
   | .partNumber => "the number of a part is expected"
   | .dropped => "`_` stands for a part of a tuple, and a whole value takes a name"
   | .twice => "this name stands in the list before"
@@ -450,7 +456,9 @@ def Rule.message : Rule → String
   | .arguments count => s!"arguments are expected, {count} of them"
   | .argument => "the parameter has another type than this argument"
   | .kind => "a kind of oracle message is expected"
-  | .constant => "the type does not depend on this natural"
+  | .reader => "the reader of a kind is expected: the name of a function of two values, a " ++
+      "message and what it is asked at, with its static arguments"
+  | .constant => "what is declared does not depend on this natural"
   | .value => "a value is expected"
   | .operator => "no unit in use gives this operator a meaning on values of these types: a " ++
       "function is called by its name"
@@ -511,6 +519,7 @@ def Rule.message : Rule → String
       s!"{if string then "string" else "number"}: settings have one order, and none is left out"
   | .settings => "no further setting stands here"
   | .transport => "a line has one use of a transport, and `transcript` and `channel` have none"
+  | .commitment => "the protocol of the scheme has no oracle message of a kind of this name"
   | .twoVersions unit text deployment => s!"the text uses {written unit} at version {text}, " ++
       s!"and its deployment at version {deployment}"
   | .property => "a goal is of `soundness` or of `completeness`"

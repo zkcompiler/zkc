@@ -18,10 +18,11 @@ beside the text: the settings, which are numbers, and what the unit leaves open,
 an implementation answers. A text says each by its name, in the order of the record, and it says all
 implementations of a use or none. What a use is in the deployment is the part of its unit, which the
 record has: the transport of a line, a commitment, or a unit of the protocol. A commitment is used
-under the key of a kind of the text, and holds that kind whole. A unit that a line with `use` names
-stands in the deployment at the version of that line. This compares names and versions alone, and
-says nothing of a unit that no such line names. A text has no form for the capacity of a block of
-coins, which closing a deployment is given, nor for a pin and a digest, which are computed.
+under the key of the kind of oracle message that it serves, and holds that kind whole, as the
+description of the scheme's protocol declares it. A unit that a line with `use` names stands in the
+deployment at the version of that line. This compares names and versions alone, and says nothing of
+a unit that no such line names. A text has no form for the capacity of a block of coins, which
+closing a deployment is given, nor for a pin and a digest, which are computed.
 
 **A goal** is a property and a bound of what a player gains. A bound is an expression over literals,
 the static naturals, classes of queries, `line::queries` for the class `queries` of the use `line`,
@@ -118,9 +119,9 @@ def sameVersion (place : Position) (units : List UnitName) (unit : UnitName) :
   | some used => refuse place (.twoVersions unit.key used.version unit.version)
   | none => .ok ()
 
-/-- A use of a unit in a deployment, where these are the kinds of the text and the units that the
-text uses. A commitment stands under the key of one of the kinds. The settings and the classes of
-the unit have different names, so that each is one thing in a bound. -/
+/-- A use of a unit in a deployment, where these are the kinds of oracle message of the protocol and
+the units that the text uses. A commitment stands under the key of one of the kinds. The settings
+and the classes of the unit have different names, so that each is one thing in a bound. -/
 def readUse (kinds : List Key) (units : List UnitName) (records : List UnitRecord)
     (item : DeploymentUse) : Except Refusal ReadUse := do
   let place := item.unit.name.position
@@ -131,7 +132,7 @@ def readUse (kinds : List Key) (units : List UnitName) (records : List UnitRecor
   let implementations ← answers place record.opens settings
   if record.part = .commitment → item.key.key ∈ kinds then
     return ⟨place, ⟨item.key.key, record.name, arguments, implementations⟩, record⟩
-  else refuse item.key.position (.unknown .kind)
+  else refuse item.key.position .commitment
 
 /-- The uses of a deployment. -/
 def readUses (kinds : List Key) (units : List UnitName) (records : List UnitRecord) :
@@ -362,7 +363,7 @@ def assemble (environment : Environment) (item : SchemeItem) : Except Refusal Sc
   let some related := relation.definition.linked | refuse item.relation.position .elsewhere
   let scope ←
     environment.scope item.name (protocol.naturals.map fun key => ⟨place, key, false⟩) .inScope
-  let (choices, uses) ← readDeployment environment.vocabulary.kinds environment.units
+  let (choices, uses) ← readDeployment stage.source.vocabulary.kinds environment.units
     environment.records item.deployment
   let taken := item.deployment.uses.map (·.key.key) ++ scope.taken
   let named := item.parts.map (·.name)

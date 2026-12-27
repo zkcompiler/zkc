@@ -7,7 +7,7 @@ import QuodTests.Support.SourceText
 /-!
 # Tests of the units that a text uses
 
-The vocabulary of a text is what its units declare, in one order. An operator is applied as the
+The vocabulary of a text has what its units declare, in one order. An operator is applied as the
 function that it stands for is, and the record of a unit says which one it is. Then each rule on
 units has a text or a unit that breaks it.
 -/
@@ -101,7 +101,7 @@ end
 /-! ## The vocabulary of a text -/
 
 /-- The vocabulary that a text is read at, the lines with `use` in one order and in the other. -/
-def whole : Vocabulary where
+@[expose] public def whole : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
   functions := fields.functions ++ [scale]
   operations := [order]

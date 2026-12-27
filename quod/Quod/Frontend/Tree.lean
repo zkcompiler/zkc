@@ -235,6 +235,13 @@ structure UseItem where
   name : Name
   version : Nat
 
+/-- `kind words<k: nat> = sequence::item<2 ^ k, nat>`: a kind of oracle message, by the function
+that reads a message of it. -/
+structure KindItem where
+  name : Name
+  naturals : List Name
+  reader : Exp
+
 /-- What a setting is given. -/
 inductive SettingValue where
   | number (value : Nat)
@@ -296,10 +303,12 @@ def Item.name : Item → Name
   | .relation item => item.name
   | .scheme item => item.name
 
-/-- A text: its name, the units that it uses and its declarations, in order. -/
+/-- A text: its name, the units that it uses, its kinds of oracle message and its other
+declarations, in order. -/
 structure File where
   name : Name
   uses : List UseItem := []
+  kinds : List KindItem := []
   items : List Item
 
 end

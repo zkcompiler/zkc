@@ -6,7 +6,7 @@
 // is zero.
 module opened_entry
 
-use entries 1
+kind entries = sequence::item<4, nat>
 
 type Position = index<4>
 

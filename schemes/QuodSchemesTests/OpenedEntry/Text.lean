@@ -83,7 +83,7 @@ and is no position. -/
 example : refusedText (elaborateWith textUnits · textRecords) .type .argument
     (changed% "query(vector, split.1)" "query(vector, ¶split.0)") = true := by kernel_rfl
 
-/-- The kind is known by the unit that declares it, and not where the text does not use it. -/
+/-- The kind is of the text that declares it, and another text does not have it. -/
 example : refusedIn (elaborateWith textUnits) .name (.unknown .kind)
     (characters% "def same(vector: Oracle<¶entries>) -> bool: true
 ") = true := by kernel_rfl
