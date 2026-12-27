@@ -41,7 +41,8 @@ def turning : Vocabulary where
   operations := []
   kinds := []
 
-/-- The units that the tests of the reader do not have, each with its operators. -/
+/-- The units that the tests of the reader do not have, each with its operators. The last one names
+a kind and does not own it: a line with `kind` in a text has no type among the static arguments. -/
 def entries : List (UnitData × List (UnitOperator × Key)) := [
   (single key% "difference" (function key% "field.sub" [field, field] field),
     [(.minus, key% "field.sub")]),
@@ -49,7 +50,7 @@ def entries : List (UnitData × List (UnitOperator × Key)) := [
     [(.power, key% "field.pow")]),
   (⟨⟨key% "turned", 1⟩, turning, turning⟩, [(.times, key% "group.turn")]),
   (single key% "inverse" { function key% "field.inv" [field] field with guarded := true }, []),
-  (⟨⟨key% "asking", 1⟩, asking, asking⟩, [])]
+  (⟨⟨key% "asking", 1⟩, asking, { asking with kinds := [] }⟩, [])]
 
 def units : List UnitData := Units.units ++ entries.map (·.1)
 
