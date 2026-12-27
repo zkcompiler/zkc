@@ -65,6 +65,7 @@ example : seen textRecords (·.schemes.map (·.toScheme)) longer =
       stages := (scheme 8 (2 ^ 31 - 1)).stages
       relation := (scheme 8 (2 ^ 31 - 1)).relation
       choices := choices 8 (2 ^ 31 - 1) 4
+      numbers := []
       goals := (scheme 8 (2 ^ 31 - 1)).goals }] := by
   kernel_rfl
 

@@ -100,9 +100,9 @@ structure Relation where
   protocol : Key
   definition : Definition
 
-/-- A scheme of the file: the scheme, whose one stage is the description of the protocol, and the
-names that the text has. Its static naturals are those of the protocol, and its numbers stand in the
-order in which its goals read them, each once. -/
+/-- A scheme of the file: the scheme, whose one stage is the description of the protocol, the names
+that the text has, and whether the declaration is exported. Its static naturals are those of the
+protocol, and its numbers stand in the order in which its goals read them, each once. -/
 structure SchemeDefinition extends Scheme where
   name : Key
   /-- Whether the declaration is marked with `pub`. -/

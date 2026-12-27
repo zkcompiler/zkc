@@ -10,10 +10,10 @@ public import Quod.Description.Linked
 A scheme is one datum (`Scheme`): its protocols and its relation with everything that they call,
 what is chosen of its deployment, the numbers that its goals read, and the goals. A text says it.
 
-It holds nothing that is generated. Its verifier and its prover are programs that projection gives
-of the protocols (`ResolvedDescription.program?`), and a copy here would have to be compared with
-them. It is the datum at every static natural: an instance is made of it at chosen ones, with the
-units of a library, and neither stands in it.
+It holds nothing that is generated. Its verifier and its prover are made, within the wrappers of its
+deployment, of programs that projection gives of the protocols (`ResolvedDescription.roleProgram?`),
+and a copy here would have to be compared with them. It is the datum at every static natural: an
+instance is made of it at chosen ones, with the units of a library, and neither stands in it.
 -/
 
 namespace Quod.Datum
@@ -29,8 +29,9 @@ structure Scheme where
   relation : Resolved
   /-- What is chosen of the deployment. -/
   choices : DeploymentChoices
-  /-- The numbers that the goals read after the static naturals. -/
-  numbers : List Number := []
+  /-- The numbers that the goals read after the static naturals. They have no default, so a record
+  whose goals read one cannot leave them out. -/
+  numbers : List Number
   goals : List (Goal Resolved)
 
 end

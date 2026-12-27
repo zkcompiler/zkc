@@ -161,7 +161,7 @@ def Entry.goals : List (Goal Resolved) := [
 /-- The scheme `Entry`. -/
 def Entry.scheme : Scheme where
   stages := Entry.stages
-  relation := Zero.linked
+  relation := Entry.relation
   choices := Entry.choices
   numbers := []
   goals := Entry.goals

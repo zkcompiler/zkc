@@ -155,7 +155,7 @@ def Proof.goals : List (Goal Resolved) := [
 /-- The scheme `Proof`. -/
 def Proof.scheme : Scheme where
   stages := Proof.stages
-  relation := Known.linked
+  relation := Proof.relation
   choices := Proof.choices
   numbers := []
   goals := Proof.goals

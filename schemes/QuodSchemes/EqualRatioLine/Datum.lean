@@ -164,7 +164,7 @@ def Line.goals : List (Goal Resolved) := [
 /-- The scheme `Line`. -/
 def Line.scheme : Scheme where
   stages := Line.stages
-  relation := SameRatio.linked
+  relation := Line.relation
   choices := Line.choices
   numbers := []
   goals := Line.goals

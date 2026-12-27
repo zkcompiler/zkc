@@ -164,7 +164,7 @@ def Rounds.goals : List (Goal Resolved) := [
 /-- The scheme `Rounds<count, top>`. -/
 def Rounds.scheme : Scheme where
   stages := Rounds.stages
-  relation := Valid.linked
+  relation := Rounds.relation
   choices := Rounds.choices
   numbers := []
   goals := Rounds.goals
