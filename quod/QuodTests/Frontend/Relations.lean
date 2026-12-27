@@ -116,7 +116,7 @@ example : refused .protocol .relationAsks (after (characters% "relation ¶R of t
 -- A relation is checked as code that runs is, so it calls no function that nothing implements.
 example : refusedIn (elaborate ⟨[⟨key% "field", true⟩],
     [⟨key% "field.log", ⟨0, []⟩, [field], field, false, true⟩], [], []⟩)
-    .code (.check (.role "statement only")) (after (characters% "relation R of t:
+    .type .statementsAlone (after (characters% "relation R of t:
     return ¶field::log(x) == x")) = true := by kernel_rfl
 
 -- One role beside a public verifier that is given nothing alone.

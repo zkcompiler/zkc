@@ -275,6 +275,28 @@ def g(x: field, y: field) -> field: field::less(x, y)")) =
     some (List.replicate 2 (some (.mk [
       .compute field (.function key% "field.less" ⟨[], []⟩ [1, 0])] 0))) := by kernel_rfl
 
+/-- A unit with a function that is for statements alone, or with one that a program computes. -/
+def logarithms (stated : Bool) : UnitData :=
+  single key% "logarithms" ⟨key% "field.log", ⟨0, []⟩, [field, field], field, false, stated⟩
+
+/-- The reading beside this unit, whose record says that `-` is the function. -/
+def besideLogarithms (stated : Bool) (text : List Nat) : Except Refusal Module :=
+  elaborateWith [logarithms stated] text [record (logarithms stated) [(.minus, key% "field.log")]]
+
+-- So it does for a function that is for statements alone, which no program computes.
+example : refusedIn (besideLogarithms true) .type .statementsAlone
+    (characters% "use logarithms 1
+def f(x: field, y: field) -> field: x ¶- y") := by kernel_rfl
+
+example : refusedIn (besideLogarithms true) .type .statementsAlone
+    (characters% "use logarithms 1
+def f(x: field, y: field) -> field: ¶field::log(x, y)") := by kernel_rfl
+
+example : (valueOf (fun _ => ()) (besideLogarithms false (characters% "module m
+use logarithms 1
+def f(x: field, y: field) -> field: x - y
+def g(x: field, y: field) -> field: field::log(x, y)"))).isSome := by kernel_rfl
+
 /-- What an operator stands for is declared, on two values of the types that the operator takes, and
 no other function is meant by the operator at these types (`sound_of_usingAll`). -/
 example {uses : List UseItem} {made : Environment} {meaning : Meaning}
