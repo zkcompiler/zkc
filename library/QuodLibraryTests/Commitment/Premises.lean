@@ -1,6 +1,7 @@
 module
 
 public import QuodLibraryTests.Transport.Opening.Refused
+public import QuodLibrary.HashTree.Asked
 public import QuodLibrary.HashTree.Present
 public import QuodLibrary.Transport.Line
 public import Demonstrandum.Semantics.Checked.EffectBound
@@ -13,9 +14,10 @@ and a proof of each hypothesis that the laws of the commitments take.
 Each of the two uses serves one label (`One`), and a fact of every label holds where it holds at
 that label and at the labels whose commitment and evidence have the empty type (`every`). The
 occurrences and the commitments are read back from their bytes and said by the line
-(`Tree.exact`, `Tree.said`, `Clear.exact`, `Clear.said`), and the formats of the stage read no
-primitive type (`canonical`). The library of the stage owns the declarations of the use (`stage`,
-`stage_valid`), and gives the line's installation and the tree's (`install`, `tree_installed`).
+(`Tree.exact`, `Tree.said`, `Clear.exact`, `Clear.said`), and the formats of the stage accept
+nothing but what they write (`canonical`). The units of the library own every declaration but the
+kind (`valid`), and it gives the line's installation, the tree's and the two functions of a digest
+(`install`, `tree_installed`, `tree_packs`).
 The programs of the stage perform only their own operations (`hearer_only`, `decision_only`,
 `speaker_only`). At each use the code of the setups gives the unit at any claim
 (`Tree.carried`, `Clear.carried`), the code of the use serves its kind as declared, and the two
@@ -102,10 +104,8 @@ theorem chunk_back {type : GroundTy} (back : Back type) (value : El J.carrier ty
   unfold chunkReader
   rw [read]
 
-/-- The formats of the stage read no primitive type. -/
-theorem canonical : J.formats.canonical 0 := by
-  intro key bytes value rest found
-  cases found
+/-- The formats of the stage accept nothing but what they write. -/
+theorem canonical : J.formats.canonical 0 := SuppliedType.formats_canonical _ 0
 
 /-- Where the evidence at a label has the empty type, an occurrence at the label has no value. -/
 theorem occurrence_empty {uses : List Use} {label : OracleLabel}
@@ -143,9 +143,9 @@ theorem said_of {uses : List Use} [One uses]
     rw [none] at com
     exact nomatch com
 
-/-- A digest of the tree is read back before any bytes. -/
-theorem back_digest : Back (HashTree.digestType 1) :=
-  HashTree.digest_readsBefore J.formats 0 1
+/-- A digest of the tree, as it is said, is read back before any bytes. -/
+theorem back_digest : Back (.primitive (HashTree.names vectorUse).type) :=
+  readValue_writeValue J.formats 0 (SuppliedType.formats_readsBack _ 0) _ rfl
 
 namespace Tree
 
@@ -178,44 +178,25 @@ end Clear
 
 /-! ## The library and the line -/
 
-/-- The declarations at the use of the stage: the tree's two hashes at the key of its kind. -/
-def useDeclarations : Vocabulary :=
-  ⟨[], [], [HashTree.leafHash vectorUse 1, HashTree.nodeHash vectorUse 1], []⟩
+/-- Every declaration of the vocabulary but the kind is owned by one unit of the library. -/
+theorem valid : Ownership.valid (jointAt 3) library.declarations = true := by decide +kernel
 
-/-- The unit that owns the declarations at the use of the stage. The library of the tests owns
-none of them, and then its assembly is not valid: every declaration of a vocabulary but a kind is
-owned by one unit. -/
-def hashUnit : UnitSpec library.carrier where
-  declarations := ⟨⟨key% "vector", 1⟩, useDeclarations, useDeclarations⟩
-  functions := ()
-
-/-- The library of the stage, valid. -/
-def stage : Library (jointAt 3) where
-  checked := by decide +kernel
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := library.units ++ [hashUnit]
-  formats := DemonstrandumTests.unwritten _
-  readers := ReadersAligned.of_check (by decide +kernel)
-  supplied := by decide +kernel
-
-/-- The interpretation of `stage` is `J`. -/
-theorem stage_interpretation : stage.interpretation = J := rfl
-
-/-- Every declaration of the vocabulary but the kind is owned by one unit of `stage`. -/
-theorem stage_valid : Ownership.valid (jointAt 3) stage.declarations = true := by decide +kernel
-/-- The library of the tests does not own every declaration of the vocabulary. -/
-theorem library_invalid : Ownership.valid (jointAt 3) library.declarations = false := by
+-- Control: without the tree's unit the declarations under the key of the use have no owner.
+example : Ownership.valid (jointAt 3) [QuodLibrary.Transport.declarations 1 1] = false := by
   decide +kernel
 
-/-- The line's installation at the width 1 and the capacity 1, from `stage`. -/
+/-- The line's installation at the width 1 and the capacity 1. -/
 theorem install : QuodLibrary.Transport.LineInstallation J 1 1 :=
-  QuodLibrary.Transport.LineInstallation.ofLibrary stage stage_valid (by decide +kernel)
+  QuodLibrary.Transport.LineInstallation.ofLibrary library valid (by decide +kernel)
     (List.Mem.head _)
 
 /-- The tree's installation at the use of the stage, at the width 1. -/
 theorem tree_installed : HashTree.TreeInstallation J vectorUse 1 :=
   ⟨by decide +kernel, by decide +kernel⟩
+
+/-- The library packs and unpacks the digests that the tree says at the use of the stage. -/
+theorem tree_packs : QuodLibrary.Digest.Packs J (HashTree.names vectorUse) 1 :=
+  HashTree.packs_of_valid library valid rfl (List.mem_cons_of_mem _ List.mem_cons_self)
 
 /-! ## The programs of the stage: what they perform -/
 

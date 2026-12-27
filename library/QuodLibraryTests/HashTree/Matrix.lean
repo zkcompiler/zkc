@@ -39,6 +39,7 @@ namespace QuodLibraryTests.HashTree.Matrix
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.HashTree
+open QuodLibrary.Digest (D digestType digestIs)
 open QuodLibraryTests.Transport.Opening.Folding
 
 @[expose] public section
@@ -54,7 +55,9 @@ theorem serves : Serves J use matrix.key 0 1 [] layout where
   declared := by decide +kernel
   shaped := (Option.some_get _).symm
   coded := rfl
-  readsBack := SuppliedType.formats_readsBack [] 0
+  packs := packs_of_valid library valid rfl (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+    List.mem_cons_self))
+  readsBack := SuppliedType.formats_readsBack digests 0
 
 theorem holds : vocabulary.holds (space matrix.key 1 []) = true := by decide +kernel
 
@@ -254,7 +257,7 @@ example (key : Key) (profile width : Nat) (types : List TypeDecl) (layout : Hash
 
 example (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
     (layout : HashTree.Layout) :
-    ¬ Serves QuodLibraryTests.VectorStage.library.interpretation use key profile width types
+    ¬ Serves QuodLibraryTests.VectorStage.unread.interpretation use key profile width types
       layout := fun served =>
   nomatch (served.readsBack key% "word" () .empty :
     (none : Option (Unit × ByteArray)) = some ((), .empty))

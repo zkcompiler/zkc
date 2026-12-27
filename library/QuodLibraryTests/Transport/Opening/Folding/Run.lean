@@ -47,7 +47,7 @@ def library : Library vocabulary where
 /-- The interpretation of the library. -/
 abbrev J := library.interpretation
 
-example : Ownership.valid vocabulary library.declarations = true := by decide +kernel
+theorem valid : Ownership.valid vocabulary library.declarations = true := by decide +kernel
 
 /-- A byte of some bytes, from a start. -/
 def mixed (start : Nat) (bytes : List UInt8) : Nat :=

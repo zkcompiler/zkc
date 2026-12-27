@@ -2,16 +2,20 @@ module
 
 public import QuodLibrary.HashTree.Served
 public import Demonstrandum.Bridge.World.Worlds
+import QuodLibrary.Digest.Supplied
 
 /-!
-# Fixed functions that answer the tree's hashes as the theory's
+# What the laws of the tree's code ask of a library and of fixed functions
 
-The laws of the tree's code are stated at fixed functions whose answers at the two hashes are the
-answers of the theory's hash (`TreeAnswers`). This module gives that premise at every width of a
-digest. The tree's port asks a leaf at its bytes and a node at its two digests (`treePort_leaf`,
-`treePort_node`). So fixed functions that answer an operation of the two hashes by the port, as
-`QuodLibrary.Commitment.portAnswers` does, are the theory's answers moved along the equation of
-the digests' types (`ofPort`).
+A library that holds the tree's unit at the key of a use packs and unpacks the digests that are said
+by the two functions that the unit declares (`packs_of_valid`).
+
+The laws are stated at fixed functions whose answers at the two hashes are the answers of the
+theory's hash (`TreeAnswers`). This module gives that premise at every width of a digest. The tree's
+port asks a leaf at its bytes and a node at its two digests (`treePort_leaf`, `treePort_node`). So
+fixed functions that answer an operation of the two hashes by the port, as
+`QuodLibrary.Commitment.portAnswers` does, are the theory's answers moved along the equation of the
+digests' types (`ofPort`).
 
 SKELETON: real.
 -/
@@ -22,11 +26,20 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
-open QuodLibrary.Digest (D digestType digestIs)
+open QuodLibrary.Digest (D Packs digestType digestIs)
 
 variable {v : Vocabulary} (I : Interpretation v) {use : Key} {width : Nat}
   (leafFound : v.operationInScope? (leafHash use width).key = some (leafHash use width))
   (nodeFound : v.operationInScope? (nodeHash use width).key = some (nodeHash use width))
+
+/-- **A valid library that holds the tree's unit at the key of a use packs and unpacks its digests**
+by the two functions that the unit declares there. -/
+theorem packs_of_valid (library : Library v)
+    (valid : Ownership.valid v library.declarations = true)
+    (held : Digest width = library.carrier (names use).type)
+    (supplied : entry library.carrier use width held ∈ library.units) :
+    Packs library.interpretation (names use) width :=
+  Digest.packs_of_valid library valid supplied (by decide +kernel) held fun _ => rfl
 
 /-- The answers moved along an equation of types, at a leaf. -/
 theorem answersAlong_leaf {Leaf A B : Type} (same : A = B)
