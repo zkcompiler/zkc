@@ -486,11 +486,13 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          'b"field.mul" => |call| elements(&call, Natural::product_modulo)',
          'b"field.mul" => |call| elements(&call, Natural::sum_modulo)'),
         ("the limit is asked of the sum of two elements",
-         "let rank = give(left, right, &ty.size)?;",
-         "left.plus(right, call.limit)?;\n            let rank = give(left, right, &ty.size)?;"),
+         "let natural = give(left, right, &ty.size)?;",
+         "left.plus(right, call.limit)?;\n"
+         "            let natural = give(left, right, &ty.size)?;"),
         ("the limit is asked of the product of two elements",
-         "let rank = give(left, right, &ty.size)?;",
-         "left.times(right, call.limit)?;\n            let rank = give(left, right, &ty.size)?;"),
+         "let natural = give(left, right, &ty.size)?;",
+         "left.times(right, call.limit)?;\n"
+         "            let natural = give(left, right, &ty.size)?;"),
         ("the number of the elements and their bytes are exchanged",
          "let [modulus, width] = arguments else", "let [width, modulus] = arguments else"),
         ("the types that are computed are not compared with those that a unit declares",
