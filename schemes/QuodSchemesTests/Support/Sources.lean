@@ -20,25 +20,27 @@ They are read off the terms that Lean made and not off the sources:
 * the module of each declaration that the definition names, in its type or in its value, and of each
   that one of these names in turn. A theorem computes nothing, so it is left out with what it names;
 * the module of each function that a declaration is compiled as, and of each that this one names. A
-  function that is `partial` says in its term nothing of what it computes, and an instance that Lean
-  derives for a type of trees is one;
+  theorem says that the two are equal (`csimp`), or an attribute alone names it (`implemented_by`).
+  The term of a `partial` function says nothing of what it computes, and it is compiled as its
+  recursion. An instance that Lean derives for a type of trees is `partial`;
 * each module that Lean recorded as used where it read such a module. A macro and a coercion leave
   no name in a term, and the record has them. A macro is computed itself, so what is `meta` in a
   module that is used so is gone through as well. The record also has each lemma that a tactic took,
   so it names some modules in vain.
 
 What says how a declaration computes is to be there. In the environment of a module, a definition of
-another module that does not show its body stands as an axiom does; and what is `extern`, or `opaque`
-with no function that it is compiled as, computes by what is no term. Each is refused where it is met,
-since what it computes with would be left out in silence.
+another module that does not show its body stands as an axiom does. No term says what an `extern`
+function computes, or what an `opaque` constant is that is compiled as no function, such as a value
+that `initialize` makes. Each is refused where it is met, since what it computes with would be left
+out in silence.
 -/
 
 namespace QuodSchemesTests.Support.Sources
 
 open Lean
 
-/-- For each function that a theorem of some module replaces in compiled code (`csimp`), the functions
-that it is replaced by. -/
+/-- For each function that a theorem of some module replaces in compiled code (`csimp`), the
+functions that it is replaced by. -/
 meta def replacements (environment : Environment) : NameMap (Array Name) := Id.run do
   let mut found : NameMap (Array Name) := {}
   for index in [0:environment.header.moduleNames.size] do

@@ -1,7 +1,7 @@
 module
 
-/-! What a function is compiled as, in an example for `QuodSchemesTests.Support.Sources`. The function
-is in `QuodSchemesTests.Support.Sources.Replaced`. No term names what is here. -/
+/-! What a function is compiled as, in an example for `QuodSchemesTests.Support.Sources`. The
+function is in `QuodSchemesTests.Support.Sources.Replaced`. No term names what is here. -/
 
 namespace QuodSchemesTests.Support.Sources.Swift
 

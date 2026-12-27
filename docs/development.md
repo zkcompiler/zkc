@@ -1032,8 +1032,8 @@ that the compiled code of the command calls. A macro and a coercion leave no nam
 modules that Lean recorded as used where it made these terms are taken too. The record is of more
 than these, so some modules are there in vain.
 
-The index is of texts and not of terms. Lean may make another term of a text that is as it was, since
-it reads the text with things of other modules that the term need not name. For example:
+The index is of texts and not of terms. Lean may make another term of a text that is as it was,
+since it reads the text with things of other modules that the term need not name. For example:
 
 - an instance, a notation or a name that an imported module has more or fewer, or another priority
   of an instance;
@@ -1041,11 +1041,11 @@ it reads the text with things of other modules that the term need not name. For 
 - a type or a pattern that Lean unfolds, a notation that a coercion is written with, or code that
   makes a term, where one of them has changed.
 
-`just check` tells such a change only where it is one of a definition in a module of the list, and
-the new term may name a definition of a module that is not there. `just cases` writes what Lean makes
-then, and it changes no file where the cases are right. Of the declarations that a verdict goes
-through, the build of `QuodSchemesTests.Axioms` tells a term that is another, since the digest that
-it pins is of their terms.
+`just check` tells such a change only where it changes a definition in a module of the list, and the
+new term may name a definition of a module that is not there. `just cases` writes what Lean makes
+then, and it changes no file where the cases are right, so run it on a change before it lands. Of
+the declarations that a verdict goes through, the build of `QuodSchemesTests.Axioms` tells a term
+that is another, since the digest that it pins is of their terms.
 
 The last line of the index is the digest of the others. So two branches that each wrote the cases do
 not merge without a conflict there, since no tree had the definitions of both when the cases were

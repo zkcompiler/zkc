@@ -2,8 +2,8 @@ module
 
 public import QuodSchemesTests.Support.Sources.Swift
 
-/-! A function that is compiled as another one, in an example for `QuodSchemesTests.Support.Sources`.
-The other is in `QuodSchemesTests.Support.Sources.Swift`. -/
+/-! A function that is compiled as another one, in an example for
+`QuodSchemesTests.Support.Sources`. The other is in `QuodSchemesTests.Support.Sources.Swift`. -/
 
 namespace QuodSchemesTests.Support.Sources.Replaced
 
