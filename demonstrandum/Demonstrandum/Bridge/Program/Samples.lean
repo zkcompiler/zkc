@@ -57,6 +57,11 @@ public section
 
 variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 
+/-- There is a tape of samples: every coin type has a value. -/
+theorem tape_nonempty (I : Interpretation vocabulary)
+    [∀ type, SampleableType (CoinOf I type)] : Nonempty (Tape I) :=
+  ⟨fun _ type => Classical.choice (SampleableType.nonempty (CoinOf I type))⟩
+
 /-- A sample is of a coin type: its node is admitted. -/
 theorem sample_isCoin (operation : Operation I)
     (samples : operation.declaration.key = Core.sample.key) :
@@ -130,6 +135,12 @@ theorem resolved_of_only {keys : List OperationKey} (apart : Core.sample.key ∉
 /-- A value at a tape is the value. -/
 @[simp] theorem resolved_pure {α : Type} (tape : Tape I) (value : α) :
     resolved I tape (pure value : Process I α) = pure value := rfl
+
+/-- A program whose result goes through a function, at a tape. -/
+theorem resolved_map {α β : Type} (tape : Tape I) (change : α → β) (process : Process I α) :
+    resolved I tape (change <$> process) = change <$> resolved I tape process := by
+  unfold resolved
+  simp only [simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
 
 /-- An end at a tape is the end. -/
 @[simp] theorem resolved_exit {α : Type} (tape : Tape I) (which : Ending) :

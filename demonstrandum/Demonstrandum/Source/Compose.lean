@@ -66,6 +66,19 @@ theorem answeredBy_orEnd (outcome : Except Ending α) :
   | ok value => exact answeredBy_pure value
   | error which => exact answeredBy_exit which
 
+/-- **A decision that performs nothing returns the value that it decides**: where it is read as
+deciding a value, the process is that value. The other way is `decidingOf_pure`. -/
+theorem returns_of_decidingOf {process : Process I α} (only : Effects.Only [] process) {value : α}
+    (decides : decidingOf I process = pure value) : process = pure value := by
+  obtain ⟨outcome, rfl⟩ := Effects.orEnd_of_only only
+  cases outcome with
+  | ok found =>
+    cases (OracleComp.pure_inj _ _).mp (congrArg OptionT.run decides)
+    rfl
+  | error which =>
+    cases (OracleComp.pure_inj _ _).mp
+      (congrArg OptionT.run ((decidingOf_exit which).symm.trans decides))
+
 /-- **A decision that performs nothing returns the value that it gives**, read as deciding with
 what it asks answered: where the reading gives a value, the process is that value. The other way
 is `answeredBy_pure`. -/

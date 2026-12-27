@@ -112,12 +112,15 @@ import Demonstrandum.Source.Round.Means
 import Demonstrandum.Source.Round.Paired
 import Demonstrandum.Source.Round.Plain
 import Demonstrandum.Source.Round.Programs
+import Demonstrandum.Source.Round.Prover
 import Demonstrandum.Source.Round.Quiet
 import Demonstrandum.Source.Round.Reads
 import Demonstrandum.Source.Round.Record
 import Demonstrandum.Source.Round.Renamed
 import Demonstrandum.Source.Round.Runs
+import Demonstrandum.Source.Round.Says
 import Demonstrandum.Source.Round.Speaks
+import Demonstrandum.Source.Round.Spoken
 import Demonstrandum.Source.Round.Stands
 import Demonstrandum.Source.Round.Steps
 import Demonstrandum.Source.Round.Winning

@@ -346,7 +346,8 @@ theorem runs_of_steps (exported : Exported v) {sizes : List Nat}
     (List.range exported.description.source.signature.roles.length)
   have view := runs_view environment naturals (scale_bench exported.description sizes) fits
     (fun _ _ found silent _ filled => quiet_slot exported.supported.1 sizes found silent filled)
-    read paired resultsMine positionMine keptMine positionTheirs committed
+    read paired resultsMine positionMine keptMine positionTheirs
+    (passive_root exported.supported viewed) committed
     (fun count body member row => rows.runs count body member row) claim
   show Hearing.InStep _ (hearingOfBy I read (exported.description.run I _ _ _)) _
   rw [run_of_view exported.description _ _ _ viewed
