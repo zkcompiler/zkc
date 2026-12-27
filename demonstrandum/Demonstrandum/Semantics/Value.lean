@@ -8,8 +8,8 @@ public import Demonstrandum.Semantics.Spec.Value
 What holds of the two forms of a value, and is no part of what a statement about code reads:
 whether a universal value holds a handle; that the values of a sequence, each computed by
 returning, are the sequence; that the interpreter's loop is the body at each round in order, the
-state passed on (`rounds_eq_mapM`); and that a typed value, written in the universal form, reads
-back as itself.
+state passed on (`rounds_eq_mapM`), and that a map of monads goes into its rounds (`rounds_map`);
+and that a typed value, written in the universal form, reads back as itself.
 -/
 
 namespace Demonstrandum
@@ -127,6 +127,66 @@ theorem rounds_eq_mapM {m : Type → Type} [Monad m] [LawfulMonad m] {σ B : Typ
   unfold rounds collect
   simp only [Functor.map_map]
   exact ran
+
+/-- A map of monads commutes with `collectFrom`: one induction on the rounds left. -/
+theorem collectFrom_map {m n : Type → Type} [Monad m] [Monad n]
+    (φ : ∀ {α : Type}, m α → n α)
+    (φ_pure : ∀ {α : Type} (a : α), φ (pure a) = pure a)
+    (φ_bind : ∀ {α β : Type} (x : m α) (f : α → m β), φ (x >>= f) = φ x >>= fun a => φ (f a))
+    {length : Nat} {β : Fin length → Type} (each : (position : Fin length) → m (β position)) :
+    (remaining : Nat) → (collected : Array ((position : Fin length) × β position)) →
+    (within : remaining ≤ length) → (size : collected.size = length - remaining) →
+    (inOrder : ∀ (index : Nat) (below : index < collected.size),
+      (collected[index]'below).1.val = index) →
+    φ (collectFrom each collected remaining within size inOrder) =
+      collectFrom (fun position => φ (each position)) collected remaining within size inOrder
+  | 0, collected, within, size, inOrder => by
+    simp only [collectFrom]
+    exact φ_pure _
+  | remaining + 1, collected, within, size, inOrder => by
+    simp only [collectFrom]
+    rw [φ_bind]
+    congr 1
+    funext value
+    exact collectFrom_map φ φ_pure φ_bind each remaining _ _ _ _
+
+/-- A map of monads lifted to a state monad. -/
+private def liftState {m n : Type → Type} {σ : Type} (φ : ∀ {α : Type}, m α → n α) {α : Type}
+    (x : StateT σ m α) : StateT σ n α :=
+  fun state => φ (x state)
+
+/-- A map of monads commutes with the interpreter's loop (`rounds`), at any number of rounds. -/
+theorem rounds_map {m n : Type → Type} [Monad m] [Monad n] [LawfulMonad m] [LawfulMonad n]
+    (φ : ∀ {α : Type}, m α → n α)
+    (φ_pure : ∀ {α : Type} (a : α), φ (pure a) = pure a)
+    (φ_bind : ∀ {α β : Type} (x : m α) (f : α → m β), φ (x >>= f) = φ x >>= fun a => φ (f a))
+    {σ : Type} (bound : Nat) {ι : Fin bound → Type}
+    (body : (round : Fin bound) → σ → m (σ × ι round)) (initial : σ) :
+    φ (rounds bound body initial) =
+      rounds bound (fun round state => φ (body round state)) initial := by
+  have φ_map : ∀ {α β : Type} (f : α → β) (x : m α), φ (f <$> x) = f <$> φ x := by
+    intro α β f x
+    rw [map_eq_pure_bind, φ_bind, map_eq_pure_bind]
+    simp only [φ_pure]
+  have lifted := collectFrom_map (m := StateT σ m) (n := StateT σ n) (liftState φ)
+    (fun a => by funext state; exact φ_pure _)
+    (fun x f => by funext state; exact φ_bind _ _)
+    (fun round => StateT.mk fun state => Prod.swap <$> body round state) bound
+    (Array.mkEmpty bound) (Nat.le_refl _) (by simp) (fun index below => by simp at below)
+  unfold rounds collect
+  rw [φ_map]
+  congr 1
+  have := congrFun lifted initial
+  simp only [liftState, StateT.run] at this ⊢
+  rw [this]
+  have key : (fun position => liftState (σ := σ) (fun {α} => φ)
+      (StateT.mk fun state => Prod.swap <$> body position state) :
+        (position : Fin bound) → StateT σ n (ι position)) =
+      fun round => StateT.mk fun state => Prod.swap <$> φ (body round state) := by
+    funext round
+    funext state
+    simp only [liftState, StateT.mk, φ_map]
+  rw [key]
 
 mutual
 
