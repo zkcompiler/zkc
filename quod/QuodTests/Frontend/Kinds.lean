@@ -197,9 +197,18 @@ example : ({ whole with kinds := [{ entries with statics := ⟨1, []⟩ }] } : V
 example : refused .name (.unknown .type) (characters% "kind rows = sequence::item<4, ¶Row>
 type Row = [field; 2]") := by kernel_rfl
 
--- The type of an answer has a value whatever the static naturals are.
+-- The declaration of a reader says of which class its type is, here one that shows by its form that
+-- it has a value.
+example : refused .type (.ofClass .any)
+    (characters% "kind rows<n: nat> = sequence::item<4, ¶index<n>>") := by kernel_rfl
+
+example : valueOf (·.kinds.map (·.answer)) (after (characters% "
+kind rows<n: nat> = sequence::item<4, index<n + 1>>")) =
+    some [.bounded ((Size.parameter 0).add (.literal 1))] := by kernel_rfl
+
+-- The type of an answer shows by its form that it has a value.
 example : refused .type .emptyAnswer
-    (characters% "kind rows<n: nat> = ¶sequence::item<4, index<n>>") := by kernel_rfl
+    (characters% "kind pairs<n: nat, m: nat> = ¶bounded::pair<n, m>") := by kernel_rfl
 
 -- A message holds no oracle message, and its reader has a value at each question.
 example : refused .type .oracleInside (characters% "kind entries = sequence::item<4, nat>
@@ -222,9 +231,8 @@ def drawn : UnitData :=
     [.sequence (.parameter 0 []) (.parameter 0), .bounded (.parameter 0)], .parameter 0 [],
     false, false⟩
 
--- The reader takes the static arguments that the line gives it.
-example : refusedIn (elaborateWith [drawn]) .type .readerType (characters% "use drawn 1
-kind numbers = ¶coin::at<4, nat>") := by kernel_rfl
+example : refusedIn (elaborateWith [drawn]) .type (.ofClass .coin) (characters% "use drawn 1
+kind numbers = coin::at<4, ¶nat>") := by kernel_rfl
 
 example : valueOf (·.kinds.map fun kind => (kind.payload, kind.answer))
     (elaborateWith [drawn] (characters% "module m
