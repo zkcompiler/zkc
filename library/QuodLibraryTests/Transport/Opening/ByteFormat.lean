@@ -42,7 +42,8 @@ item. -/
 def items : SuppliedType :=
   .ofLists atom.key (Fin 128) (inhabited := ⟨0⟩) (fun value => [UInt8.ofNat value.val])
     (fun
-      | first :: rest => if small : first.toNat < 128 then some (⟨first.toNat, small⟩, rest) else none
+      | first :: rest =>
+        if small : first.toNat < 128 then some (⟨first.toNat, small⟩, rest) else none
       | [] => none)
     (fun value rest => by
       have same : (UInt8.ofNat value.val).toNat = value.val := by

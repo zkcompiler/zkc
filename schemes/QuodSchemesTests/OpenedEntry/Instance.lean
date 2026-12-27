@@ -249,8 +249,9 @@ theorem closed_and_admitted : [[treeUse], [treeUse, secondUse], [secondUse], []]
 def Zeros (claim : Bool) (witness : Fin 4 → Nat) : Prop := claim = true ∧ ∀ place, witness place = 0
 
 /-- What the instance and the scheme at its assembly have in common. -/
-theorem publishes : Publishes assembly scheme catalogue placed (types := SuppliedType.carriers types)
-    (claim := .bool) (witness := .sequence 4 fun _ => .nat) Zeros where
+theorem publishes : Publishes assembly scheme catalogue placed
+    (types := SuppliedType.carriers types) (claim := .bool)
+    (witness := .sequence 4 fun _ => .nat) Zeros where
   formed := (CheckedScheme.deployed_formed made).1
   meant := ⟨meaning, meant, model_eq⟩
   verifier := (programs found).verifier
