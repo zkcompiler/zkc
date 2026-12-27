@@ -2,6 +2,7 @@ module
 
 import DemonstrandumTests.Support.Published
 import DemonstrandumTests.Support.RestsOn
+import QuodLibrary.Provers
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
 import QuodSchemes.EqualRatio.Generated
@@ -91,15 +92,15 @@ same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
 info: complete QuodSchemes.EqualRatioLine.Published.complete_p25519
-  0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
+  0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
   0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
 sound QuodSchemes.EqualRatioLine.Published.sound_p25519
-  0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
+  0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
 complete QuodSchemes.RepeatedRound.Published.complete_bytes
-  0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
+  0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
   0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
 sound QuodSchemes.RepeatedRound.Published.sound_bytes
-  0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
+  0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
 -/
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
@@ -250,8 +251,8 @@ next value. Where it says the same in other words, the digest alone moves here. 
 release is given out where every published statement says of its instance at least what it said. -/
 
 /--
-info: language 0: 0xc5db5048dd3b8135ddcbeef1168a75f4599981a176f11789f1f27a839da8796c,
-over 2734 declarations
+info: language 0: 0xfc1bda1fde0b2898dd7a2c9411d00b02fb5439d36a5c099250d75abb8e204e2c,
+over 2727 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
@@ -281,6 +282,75 @@ package: the goal of a scheme is stated over all four. -/
 /-- info: [Demonstrandum, Quod, QuodLibrary] -/
 #guard_msgs in
 #stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
+
+/-! **No published theorem is stated over anything that only a prover runs**, but for the code of a
+commitment. Two audits say so of all of them.
+
+Of what the provers of the library are made of (`QuodLibrary.provers`) the published theorems have
+what is listed here, with what stands under it, and nothing else: the game, the data of an instance,
+the record of the transport, the verifier that the line makes of the programs of a scheme, and
+whether the code of a commitment serves a kind. The last of the list is the signature of a
+description: a unit of a library may have readers of deployments, and the type of a reader names it,
+though no published theorem has a reader.
+
+What a commitment runs to commit and to present stands beside its check in one structure
+(`Quod.Datum.CommitmentCode`), and a deployment asks it of the three programs together, so the
+places of the two stand under the fifth. The programs that a unit has in these places stand under
+none of the six: the list of provers does not reach them, and this audit does not see them. -/
+
+#published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped Quod.Datum.CommitmentCode.serves Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
+
+-- The controls: with one name of the list left out each published theorem is refused, by its name.
+/--
+error: QuodSchemes.EqualRatioLine.Published.complete_p25519 shares
+[Quod.Datum.CommitmentCode.commitSlot,
+ Quod.Datum.CommitmentCode.presentSlot]
+QuodSchemes.EqualRatioLine.Published.sound_p25519 shares [Quod.Datum.CommitmentCode.commitSlot,
+ Quod.Datum.CommitmentCode.presentSlot]
+QuodSchemes.RepeatedRound.Published.complete_bytes shares [Quod.Datum.CommitmentCode.commitSlot,
+ Quod.Datum.CommitmentCode.presentSlot]
+QuodSchemes.RepeatedRound.Published.sound_bytes shares [Quod.Datum.CommitmentCode.commitSlot,
+ Quod.Datum.CommitmentCode.presentSlot]
+-/
+#guard_msgs (whitespace := lax) in
+#published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
+
+-- And a theorem of completeness that has the prover, where the published one has a digest.
+/-- error: QuodSchemes.RepeatedRound.Published.complete shares [ -/
+#guard_msgs (substring := true) in
+#shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped Quod.Datum.CommitmentCode.serves Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in QuodSchemes.RepeatedRound.Published.complete
+
+/-! **The places at which a program can stand under a published theorem**: the verifier of an
+instance, the verifiers that a transport makes and the two programs that it reads back out of one,
+and the three programs of a commitment, of which a prover alone runs two. A reader of deployments
+has a place for each side, and no published theorem has a reader. So what a unit means has a place
+for no other program, whatever a program is called, and a unit that is given one is seen here.
+
+**What the two do not see.** The first does not ask what stands under a name that it lists. The
+second sees no place whose type is code under another name, by a definition, or bytes. Neither tells
+a program that a unit names inside a place that a verifier has, as a copy of a prover's program that
+is made there and dropped: the digest of the unit's meaning is another then
+(`#meanings_recorded`). -/
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.CommitmentCode.commit,
+ Quod.Datum.CommitmentCode.present,
+ Quod.Datum.Instance.verifier]
+-/
+#guard_msgs (whitespace := lax) in
+#published_places_of_code QuodSchemes at QuodLibrary.catalogue
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in

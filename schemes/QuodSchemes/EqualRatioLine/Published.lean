@@ -172,7 +172,7 @@ theorem prover_number : (proverCode 64).number =
 
 /-- The digest of the instance. -/
 theorem digest_p25519 : (deployed 64 Primes.p25519 32).digest =
-    0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d := by
+    0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -180,7 +180,7 @@ theorem digest_p25519 : (deployed 64 Primes.p25519 32).digest =
 `2 ^ 255 - 19`: a player that hashes `q` lines makes the verifier accept a claim with no witness
 with a chance of at most `(q + 1) * (1 + 1 / 16 ^ 64) / (2 ^ 255 - 19)`. -/
 theorem sound_p25519 : Sound QuodLibrary.catalogue
-    0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
+    0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
@@ -190,7 +190,7 @@ theorem sound_p25519 : Sound QuodLibrary.catalogue
 /-- **Completeness of equal ratio over the line, as it is published**, over the integers modulo
 `2 ^ 255 - 19`: the verifier always accepts what the prover gives of a claim and its witness. -/
 theorem complete_p25519 : Complete QuodLibrary.catalogue
-    0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
+    0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
     0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,

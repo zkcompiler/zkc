@@ -2,6 +2,7 @@ module
 
 public meta import Demonstrandum.Statement.Published.Scheme
 public meta import DemonstrandumTests.Support.Published
+public meta import QuodLibrary.Provers
 public meta import QuodSchemes.EqualRatioLine.Published
 public meta import QuodSchemes.RepeatedRound.Published
 import QuodSchemesTests.EqualRatioLine.Published
@@ -57,7 +58,7 @@ def published : List Published := published_theorems% QuodSchemes at QuodLibrary
 prover that it names. -/
 def about (theorems : List Published) (scheme : CheckedScheme) (choices : DeploymentChoices) :
     Except String (List (Published × List (List UInt8))) := do
-  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue choices
+  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue QuodLibrary.provers choices
     | throw "a scheme has no instance at the choices of its deployment"
   let own := theorems.filter (·.whole == whole.digest.val)
   if own.isEmpty then
@@ -133,6 +134,15 @@ run_meta discard (DemonstrandumTests.Support.publishedUnder `QuodSchemes ``QuodL
 -- refused.
 example : (published_theorems% QuodSchemesTests.RepeatedRound.Unlisted at
     QuodLibrary.catalogue).map (·.name) = [] := by decide
+
+-- What is asked of every published theorem is refused at this root, and does not hold of none.
+/-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
+#guard_msgs in
+#published_share_only with QuodLibrary.provers in QuodSchemesTests.RepeatedRound.Unlisted
+  at QuodLibrary.catalogue
+/-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
+#guard_msgs in
+#published_places_of_code QuodSchemesTests.RepeatedRound.Unlisted at QuodLibrary.catalogue
 
 -- The list has the theorems of the schemes, and none of those that the tests state in the forms.
 example : published.map (·.name) = ["QuodSchemes.EqualRatioLine.Published.complete_p25519",
