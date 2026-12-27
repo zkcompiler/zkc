@@ -2,6 +2,7 @@ module
 
 public import QuodSchemes.RepeatedRound.Loop
 public import Demonstrandum.Source.Speaks
+public import Demonstrandum.Source.Round.Speaks
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Value
 import Quod.Bytes.Frame
@@ -15,10 +16,14 @@ at a true claim, at every count of rounds and every top value
 verifier side follows, and no fact about the prover's run is assumed.
 
 A round's prover says its value, hears the coin and computes the check (`roundSpeaker_run`). At
-the wire these are a value said and a coin awaited, so it passes the round's hearing by the rules
-of the leaves (`round_speaks`), and returns the packet that the verifier's run returns, which the
-round accepts with a true output claim. The protocol's prover is a loop of calls of the round
-that carries the claim, and then a told check and the output (`speaker_run`). Its loop passes
+the wire these are a value said and a coin awaited, so it passes the hearing of the round as its
+description gives it, by the rules of a speaker against a round
+(`Demonstrandum.Source.Round.Speaks`), and so the hearing of the code, which is in step with it
+(`round_speaks`). It returns the wire of the verifier's packet with a true output claim, and the
+round accepts the packet with a true output claim.
+
+The protocol's prover is a loop of calls of the round that carries the claim, and then a told
+check and the output (`speaker_run`). Its loop passes
 the rounds of the round at a symbolic count (`loop_speaks`), by the rule of a loop of a speaking
 group, whose invariant is that the claim carried is true, and the rule of a call. So the prover
 passes the protocol's part (`repeated_speaks`), which is in step with the protocol's interaction
@@ -176,8 +181,8 @@ theorem repeatedPart_heard (answers : QueryImpl (Asks I) Id) (count top : Nat)
 variable [∀ type, SampleableType (CoinOf I type)]
 
 /-- **A round's prover passes the round at a true claim**, with no error and whatever answers
-its own operations: it has none. What it returns is the packet that the verifier's run returns,
-which the round accepts with a true output claim. -/
+its own operations: it has none. What it returns is the wire of the verifier's packet, a true
+output claim and its empty result, and the round accepts the packet with a true output claim. -/
 theorem round_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     (answers : QueryImpl (Asks I) Id) (top : Nat)
     (known : El I.carrier (.bounded (challengeSize top))) :
@@ -185,13 +190,11 @@ theorem round_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
       ((roundExport.detailed I (decode I.carrier) answers [top]).hearing (.bool true))
       (simulateQ (classify I) (Round.linked.run I [0] [top, 0, 1]
         [.bool true, encode I.carrier (.bounded (challengeSize top)) known]))
-      (fun packet mine => mine = packet ∧ outputOf packet = .bool true ∧
+      (fun packet mine => mine = .tuple [wireOf packet, .bool true, .tuple [.tuple []]] ∧
+        outputOf packet = .bool true ∧
         (roundExport.detailed I (decode I.carrier) answers [top]).accepts (.bool true) packet
           (.bool true)) 0 := by
-  have read : decode I.carrier (.bounded (challengeSize top))
-      (encode I.carrier (.bounded (challengeSize top)) known) = some known :=
-    decode_encode I.carrier (.bounded (challengeSize top)) known
-  rw [roundDetailed_heard, roundSpeaker_run]
+  rw [roundSpeaker_run]
   have sent : simulateQ (classify I) (perform (sentNode top known)) =
       ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
         (.inl (.say (encode I.carrier (.bounded (challengeSize top)) known)))) :
@@ -205,16 +208,27 @@ theorem round_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
       ((id_map _).trans (classify_getCoin (givenNode top) rfl (challengeCoin top).property))
   simp only [simulateQ_bind, map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_apply,
     simulateQ_pure, passes_true, sent]
-  unfold roundThen
-  refine FailsAtMost.say ?_
-  simp only [read]
-  erw [given]
-  refine FailsAtMost.coin fun drawn => ?_
-  simp only [show passed (I := I) top (.bool true) (.nat (known : Fin (challengeSize top)).val)
-    (.nat (drawn : Fin (challengeSize top)).val) = some (.bool true) from passed_true top _ _]
-  refine FailsAtMost.pure ⟨rfl, rfl, ?_⟩
-  show answeredBy I answers (linkedDecision I Round.linked [top] (.bool true) _) = _
-  erw [round_decides_true, answeredBy_pure]
+  refine (FailsAtMost.inStep ((round_code top).runs (decode I.carrier) (.bool true)).swap
+    (good := fun values mine => mine =
+      .tuple [.tuple (Round.fields Round.byName _ [] values), .bool true, .tuple [.tuple []]])
+    ?_).mono ?_ le_rfl
+  · refine Round.speaks_hear (decode_encode I.carrier (.bounded (challengeSize top)) known) ?_
+    erw [given]
+    refine Round.speaks_given (challengeCoin top).2 fun drawn => ?_
+    refine Round.speaks_shared (value := .bool true)
+      (Round.valueOf_of_pure (passes_true top _ _)) ?_
+    refine Round.speaks_shared (value := .tuple []) (Round.valueOf_pure _ _) ?_
+    exact Round.speaks_done rfl
+  · rintro path packet mine reached ⟨⟨said, drawn, _⟩, ⟨output, kept, rfl, _, same⟩, rfl⟩
+    have out : output = .bool true := same (Round.nothingKnown I) _
+      (Round.outputAt_of_gives (.names (Round.nothingKnown I))
+        (round_gives _ top true said drawn))
+    subst out
+    refine ⟨rfl, rfl, ?_⟩
+    show answeredBy I answers (linkedDecision I Round.linked [top] (.bool true)
+      (.tuple [.nat said.val, .nat drawn.val])) = some (.bool true)
+    rw [round_decides top true said drawn, answeredBy_pure]
+    rfl
 
 /-- **The loop of the protocol's prover passes the rounds** at a true claim, with no error, at a
 symbolic count. -/
@@ -256,8 +270,8 @@ theorem loop_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
       (fun given values => Round.linked.run I [0] given values) [top] [0, 1]
       [.bool true, encode I.carrier (.bounded (challengeSize top)) known]
       ((roundAt (decode I.carrier) answers top).hearing (.bool true, ()))
-      (fun packet fields given kept => packet = (.tuple [fields, given, .tuple kept], ()) ∧
-        given = .bool true ∧ kept.length = 1 ∧
+      (fun packet fields given kept => wireOf packet.1 = fields ∧
+        outputOf packet.1 = .bool true ∧ given = .bool true ∧ kept.length = 1 ∧
         (roundAt (decode I.carrier) answers top).accepts (.bool true, ()) packet
           (.bool true, ())) 0 rfl
       (by
@@ -268,12 +282,10 @@ theorem loop_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
     · refine (FailsAtMost.inStep (Exported.detailed_agree_fixed (decode I.carrier) answers
         roundExport [top] (.bool true)) (round_speaks answer answers top known)).mono ?_ le_rfl
       rintro path packet mine reached ⟨heard, ⟨rfl, accepts⟩, rfl, given, accepted⟩
-      obtain ⟨said, drawn, next, -, rfl⟩ := round_ends (decode I.carrier) answers
-        (Exported.reached_fixed (decode I.carrier) answers roundExport [top] reached).1
-      exact ⟨_, _, _, rfl, rfl, rfl, given, rfl, (accepts _).mp accepted⟩
-    · rintro - packet out - ⟨fields, given, kept, ⟨rfl, rfl, wide, accepted⟩, rfl⟩
+      exact ⟨_, _, _, rfl, rfl, rfl, given, rfl, rfl, (accepts _).mp accepted⟩
+    · rintro - packet out - ⟨fields, given, kept, ⟨rfl, output, rfl, wide, accepted⟩, rfl⟩
       obtain ⟨only, rfl⟩ := List.length_eq_one_iff.mp wide
-      exact ⟨⟨(.bool true, ()), accepted, rfl⟩, ⟨[.bool true], rfl, rfl, rfl⟩, rfl⟩
+      exact ⟨⟨(.bool true, ()), accepted, rfl⟩, ⟨[.bool true], rfl, rfl, output⟩, rfl⟩
 
 /-- **The protocol's prover passes the protocol's part** at a true claim, with no error, at a
 symbolic count: it returns the packet that the verifier's run returns, and the part accepts. -/
