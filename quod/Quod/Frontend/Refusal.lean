@@ -180,7 +180,8 @@ inductive Rule where
   /-- A type or a kind of oracle message does not depend on one of its static naturals. -/
   | constant
   | value
-  /-- No unit in use gives this operator a meaning on values of these types. -/
+  /-- No unit in use gives this operator a meaning on two types that are written as those of the
+  operands are. -/
   | operator
   /-- The two sides of `==`, the two branches of a choice or the items of a list have two
   types. -/
@@ -446,7 +447,7 @@ def Rule.message : Rule → String
   | .twoUnits => "two units, or two records of a unit, are given under this name and version"
   | .twoDeclarations key => s!"a unit in use before this one declares {written key} otherwise"
   | .twoMeanings function => s!"the operator that this unit gives for {written function} has " ++
-      "another meaning on the same types, from this unit or from one in use before it"
+      "another meaning on values of the same types, from this unit or from one in use before it"
   | .twoSettings => "two settings or classes of queries of this unit have one name, and a bound " ++
       "could not say which is meant"
   | .owned key => s!"this unit owns {written key} and does not declare it, or declares it otherwise"
@@ -486,8 +487,8 @@ def Rule.message : Rule → String
   | .emptyAnswer => "the type of an answer does not show by its form that it has a value"
   | .constant => "what is declared does not depend on this natural"
   | .value => "a value is expected"
-  | .operator => "no unit in use gives this operator a meaning on values of these types: a " ++
-      "function is called by its name"
+  | .operator => "no unit in use gives this operator a meaning on types that are written as " ++
+      "these two are: a function is called by its name"
   | .alike => "this has another type than what stands before it"
   | .truth => "this is not true or false"
   | .tuple => "this is no tuple"
