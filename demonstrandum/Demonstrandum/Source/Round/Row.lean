@@ -26,6 +26,11 @@ is proved.
 - **Its decision** (`Round.decides_row`): the row is one entry, and the decision asks nothing of it.
 - **Its type** (`Round.type_row`): what the check gives the sequence of the loop is the type of the
   row.
+
+A group that speaks and is given the challenges of a row, with nothing else in a round, has the loop
+that everyone sees, and each challenge is of a type that the check grounds (`Round.rounds_of_given`,
+from the steps of one round, `Round.round_of_row`). Its run is what a speaker passes, so it is not
+here (`Round.row_awaited`, in `Demonstrandum.Source.Round.Says`).
 -/
 
 namespace Demonstrandum.Source.Round
@@ -177,6 +182,64 @@ theorem rounds_of_passive {protocols : List DescriptionSignature} {d : Descripti
     exact here
   obtain ⟨rfl, apart⟩ := rounds_of_row typed viewed shownAs row (taken_of_passive hears)
   exact ⟨own, round, yields, rfl, hears, apart⟩
+
+/-- **The steps of a round of a row in the view of a group that is given its challenges and does
+nothing else** are the steps that everyone sees, and each is of a type that the check of the
+description grounds. -/
+theorem round_of_row {d : Description} {has : Nat → Bool} {indices : Nat}
+    {context last : List Bound} {names everyone after later : GroupLevels}
+    {mine theirs : List Local}
+    (paired : Paired d has indices context names everyone mine theirs last after later) :
+    mine.all isChallenge = true → theirs.all isChallenge = true →
+      mine = theirs ∧ ∀ type, .given type ∈ mine →
+        TypeGrounded d.place indices Core.coin.statics type := by
+  induction paired with
+  | done => exact fun _ _ => ⟨rfl, fun _ member => nomatch member⟩
+  | hidden _ _ _ _ ih => exact ih
+  | given type grounded _ ih =>
+    intro given shown
+    obtain ⟨same, each⟩ := ih given shown
+    refine ⟨congrArg _ same, fun other member => ?_⟩
+    rcases List.mem_cons.mp member with here | later
+    · cases here
+      exact grounded
+    · exact each other later
+  | _ => exact fun given shown => by simp [isChallenge] at given shown
+
+/-- **The loop of a row that is one in the view of a group too**, taken apart: it is the loop that
+everyone sees, and its challenges are of types that the check of the description grounds. The group
+is given them and does nothing else in a round, so it carries nothing. -/
+theorem rounds_of_given {d : Description} {has : Nat → Bool} {indices : Nat} {step : Step}
+    {context : List Bound} {node : LayoutNode} {names everyone middle between : GroupLevels}
+    {loop : Local} {count : Size} {body : List Local}
+    (typed : Joint.checkStep d .everyone indices step context = .ok node)
+    (viewed : node.view has names = .ok ([loop], middle))
+    (shownAs : node.view ([] : List Nat).contains everyone =
+      .ok ([.loop count [] [] (.mk body [])], between))
+    (row : isRow (.loop count [] [] (.mk body [])) = true)
+    (given : ∀ bound own read inner, loop = .loop bound own read inner → isRow loop = true) :
+    loop = .loop count [] [] (.mk body []) ∧
+      (∀ type, .given type ∈ body →
+        TypeGrounded d.place (indices + 2) Core.coin.statics type) ∧
+      RowRounds d has indices names everyone middle between count [] body body [] := by
+  obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
+  obtain ⟨_, _, _, _, rfl⟩ := (nodeView_origin _ step binds wire blocks everyone _ between shownAs
+    _ (.head _)).2.2.2 _ _ _ _ rfl
+  obtain ⟨bound, own, read, inner, same⟩ := loopView_single viewed
+  cases same
+  have mine := given _ _ _ _ rfl
+  obtain ⟨_, _, _, same, -⟩ := eq_row mine
+  cases same
+  have challenges := challenges_of_row mine
+  obtain ⟨rfl, apart⟩ := rounds_of_row typed viewed shownAs row
+    (List.all_eq_true.mpr fun step member => by
+      have here := List.all_eq_true.mp challenges step member
+      cases step with
+      | given => rfl
+      | _ => cases here)
+  obtain ⟨_, _, _, _, _, _, paired, _⟩ := apart.rounds
+  obtain ⟨rfl, grounded⟩ := round_of_row paired challenges (challenges_of_row row)
+  exact ⟨rfl, grounded, apart⟩
 
 /-! ## The run of a step that performs an operation -/
 

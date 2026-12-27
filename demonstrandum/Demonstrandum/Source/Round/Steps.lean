@@ -17,9 +17,9 @@ in which a row of challenges is one step:
 - at a claim of its type the round gives an output claim of its type (`Round.typed_of_steps`), on
   the same pairing (`Round.reads_view`).
 
-What the steps that are not plain need, the check of the description gives. A committed message is
-heard at a node whose reply is a handle of its label, since the check passed the statement that
-sends it (`nodeAt_of_sent`). A row of challenges comes apart into its rounds, which the pairing
+What a committed message and a row of challenges need, the check of the description gives. A
+committed message is heard at a node whose reply is a handle of its label, since the check passed
+the statement that sends it (`nodeAt_of_sent`). A row comes apart into its rounds, which the pairing
 takes like the steps of the description (`Demonstrandum.Source.Round.Row`).
 
 What a caller asks of such a description follows (`Round.callableAt_of_round`), at a keeping of the
@@ -38,55 +38,39 @@ variable {v : Vocabulary} {I : Interpretation v}
 
 /-! ## The class, taken apart -/
 
-/-- A plain step is a step of a round. -/
-theorem isStep_of_isPlainStep {step : Local} (plain : isPlainStep step = true) :
-    isStep step = true := by
-  cases step <;> simp_all [isStep, isPlainStep]
-
-/-- **A round that commits to nothing and has no row is a round.** Its verifiers read no sequence:
-they would do so in a loop, and no view of the description has one. -/
+/-- **A round that commits to nothing is a round.** -/
 theorem isRound_of_isPlain {root : ResolvedDescription} (plain : isPlain root = true) :
-    isRound root = true := by
-  unfold isPlain at plain
-  unfold isRound
-  cases viewed : root.source.view [] with
-  | error _ => rw [viewed] at plain; cases plain
-  | ok view =>
-    rw [viewed] at plain
-    simp only [Bool.and_eq_true, List.isEmpty_iff] at plain ⊢
-    obtain ⟨⟨steps, keys⟩, parameters⟩ := plain
-    have steps := List.all_eq_true.mp steps
-    refine ⟨⟨⟨List.all_eq_true.mpr fun step member => isStep_of_isPlainStep (steps step member),
-      by rw [keys]; rfl⟩, parameters⟩, ?_⟩
-    unfold verifiersView
-    cases viewedMine : root.source.view root.source.signature.verifiers with
-    | error _ => rfl
-    | ok mine =>
-      exact readsNothing_of_loopless viewedMine viewed fun _ _ _ _ member =>
-        nomatch steps _ member
+    isRound root = true :=
+  ((Bool.and_eq_true _ _).mp plain).1
 
-/-- The steps of a round that commits to nothing and has no row are plain. -/
+/-- The steps of a round that commits to nothing are plain. -/
 theorem plain_of_isPlain {root : ResolvedDescription} (plain : isPlain root = true) :
-    ∀ step ∈ (publicView root).body.steps, isPlainStep step = true := by
-  unfold isPlain at plain
-  unfold publicView
-  cases viewed : root.source.view [] with
-  | error _ => rw [viewed] at plain; cases plain
-  | ok view =>
-    rw [viewed] at plain
-    simp only [Bool.and_eq_true, List.all_eq_true] at plain
-    exact plain.1.1
+    ∀ step ∈ (publicView root).body.steps, isPlainStep step = true :=
+  List.all_eq_true.mp ((Bool.and_eq_true _ _).mp plain).2
 
-/-- The decision of a round that commits to nothing and has no row may perform nothing. -/
+/-- The decision of a round that commits to nothing may perform nothing: it may ask a kind that a
+step commits to, and none does. -/
 theorem silent_of_isPlain {root : ResolvedDescription} (plain : isPlain root = true) :
     root.source.signature.decisionInterface = ⟨[], []⟩ := by
-  unfold isPlain at plain
+  have steps := plain_of_isPlain plain
+  have inClass := isRound_of_isPlain plain
+  unfold isRound at inClass
+  unfold publicView at steps
   cases viewed : root.source.view [] with
-  | error _ => rw [viewed] at plain; cases plain
+  | error _ => rw [viewed] at inClass; cases inClass
   | ok view =>
-    rw [viewed] at plain
-    simp only [Bool.and_eq_true, List.isEmpty_iff] at plain
-    obtain ⟨⟨-, keys⟩, parameters⟩ := plain
+    rw [viewed] at inClass steps
+    simp only [Bool.and_eq_true, List.isEmpty_iff, List.all_eq_true] at inClass
+    obtain ⟨⟨⟨-, asked⟩, parameters⟩, -⟩ := inClass
+    have keys : root.source.signature.decisionInterface.keys = [] :=
+      List.eq_nil_iff_forall_not_mem.mpr fun key member => by
+        have here := asked key member
+        unfold isAsked at here
+        split at here
+        · obtain ⟨step, among, commits⟩ := List.any_eq_true.mp here
+          have plainHere := steps step among
+          cases step <;> simp_all [isPlainStep, isRow]
+        · cases here
     generalize root.source.signature.decisionInterface = interface at keys parameters
     obtain ⟨_, _⟩ := interface
     cases keys

@@ -10,7 +10,9 @@ The scheme draws a coin of a primitive type over the line. It is admitted where 
 the field and the bytes of a slot reduce to the number of elements: over the integers modulo
 `2 ^ 31 - 1` at 8 bytes and not at 7, modulo `2 ^ 255 - 19` at 64 bytes and not at 63, and modulo
 `2 ^ 521 - 1` at 131 bytes and not at 64. Where the library does not rank the field it is not
-admitted. That `2 ^ 255 - 19` is a prime is a premise, and the other two are proved to be. -/
+admitted. The number of elements is the deployment's word: at a wrong one the scheme is admitted
+where the slot does not reduce to the field. That `2 ^ 255 - 19` is a prime is a premise, and the
+other two are proved to be. -/
 
 namespace QuodSchemesTests.EqualRatioLine.Statement
 
@@ -63,6 +65,12 @@ def unranked : Deployment :=
 -- no coin of it, and the scheme is not admitted.
 example : unranked.decodes (.primitive key% "field") = false := by decide +kernel
 example : (scheme 8 small).admitted (vocabulary 8) unranked = false := by decide +kernel
+-- **The deployment is taken at its word for them**: told that the field has one element, it draws
+-- the coin from a slot of 7 bytes, and the scheme is admitted there. At the ranks of the library it
+-- is not.
+example : [(QuodLibrary.Arithmetic.ranks (ZMod small) smallField).sizes, fun _ => some 1].map
+    (fun sizes => (scheme 7 small).admitted (vocabulary 7) (lineDeployment purpose 0 7 1 sizes)) =
+      [false, true] := by decide +kernel
 
 -- **The deployment makes the two programs with no table**, and at a width of which nothing is
 -- decided. The control: at a slot of a byte more it makes another verifier, whose hash the
