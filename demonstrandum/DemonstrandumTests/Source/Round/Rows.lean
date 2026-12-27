@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Source.Round.Callable
 import Demonstrandum.Source.Round.Programs
+import Demonstrandum.Source.Round.Prover
 import Demonstrandum.Source.Round.Steps
 import Quod.Description.Check
 import Quod.Description.Linked
@@ -33,6 +34,12 @@ class of rounds draws the line.
 What a caller asks of a round is here of the first description, whose round starts with a row: how
 the round starts (`Demonstrandum.Source.Round.opens_of_round`), and the four things together
 (`Demonstrandum.Source.Round.callableAt_of_round`), at every number of rounds.
+
+**The class of the prover of a round draws its line elsewhere**
+(`Demonstrandum.Source.Round.isSpoken`). What a role that speaks holds through the rounds of a row
+is in no message, and the class refuses it still: the prover of the first description reads its
+witness round by round, and is outside (`holding_isSpoken`). The provers of the other three are
+given the challenges of their rows and do nothing else there, so they are inside.
 
 Two controls of what theorems on a round ask are here too. The hearer that projection gives is in
 step with the round where the code of the description is that round
@@ -229,6 +236,21 @@ example {At : OracleLabel → Type} {Message Inner Kept : Type} (rounds : Nat) {
     holding_settled _ behind.name rounds claim.1 before values
 
 end
+
+/-! ## What a prover holds -/
+
+/-- What the prover of the first sees: it reads its witness in the row and computes there. -/
+example : (Round.speakingView holdingLinked).body.steps =
+    [.loop count [] [0] (.mk [
+        .own (.compute .nat (.function Core.natAdd.key ⟨[], []⟩ [0, 0])), .given bit] []),
+      .shared (.compute unit (.tuple []))] := rfl
+
+/-- **So it is outside the class of the prover of a round**, though the description is a round. -/
+theorem holding_isSpoken : Round.isSpoken holdingLinked = false := by decide +kernel
+
+/-- The provers of the other three are inside. -/
+example : [copyingLinked, copyingRowLinked, copyingSaidLinked].map Round.isSpoken =
+    [true, true, true] := by decide +kernel
 
 /-! ## What the verifiers read -/
 

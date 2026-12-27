@@ -306,9 +306,9 @@ theorem ran_wrong : ran 1 = false := by kernel_rfl
 /-- **The prover of the wrong round does not pass it**, whatever is asked of what it returns. -/
 theorem wrong_fails (holds : El I.carrier (Round.outputType wrong.description []) →
       ElAll I.carrier (Round.resultTypes wrong.description []) → Prop) :
-    ¬ Round.Passes I wrong [] [0, 1] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
+    ¬ Round.Passes (.values I) wrong [] [0, 1] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
       ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) holds := fun passes =>
-  Bool.false_ne_true (ran_wrong.symm.trans (takes_of_passes passes
+  Bool.false_ne_true (ran_wrong.symm.trans (takes_of_passes passes.values
     (fun _ _ ⟨_, _, _, gave, _⟩ => congrArg Option.isSome gave) 1))
 
 /-- **The author's part of the wrong round cannot be given**, whatever is asked of what the prover
@@ -317,8 +317,8 @@ theorem wrong_incomplete (holds : El I.carrier (Round.outputType wrong.descripti
       ElAll I.carrier (Round.resultTypes wrong.description []) → Prop) :
     ¬ Round.Completes I wrong [] ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) holds :=
   fun completes => wrong_fails holds ((Round.Prover.of_spoken wrong rfl
-    (answered_isPlain 1 (by decide)) (answered_isSpoken 1 (by decide))).passes completes [0, 1]
-      rfl _ _)
+    (answered_isPlain 1 (by decide)) (answered_isSpoken 1 (by decide))).passes completes (.values I)
+      (Round.Writing.values_writes (answered_isPlain 1 (by decide))) [0, 1] rfl _ _)
 
 /-! ## Another speaker, over the line -/
 
@@ -378,15 +378,17 @@ theorem other_fails :
 the right round is given still (`right_completes`), and its run is a fault. -/
 theorem size_needed : ¬ Round.Prover I right [0] := fun prover =>
   Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes
-    (prover.passes (right_completes [0] 1 2) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
-      fun _ => always 2) (test := fun _ => true) (fun _ _ _ => rfl) 1))
+    (prover.passes (right_completes [0] 1 2) (.values I)
+      (Round.Writing.values_writes (answered_isPlain 0 (by decide))) [0, 1] rfl
+      (fixedly ⟨fun _ => none⟩) fun _ => always 2).values (test := fun _ => true)
+        (fun _ _ _ => rfl) 1))
 
 /-- **The number of addresses is needed**: with one address for the two roles the run of the right
 round is a fault. -/
 theorem addresses_needed :
-    ¬ Round.Passes I right [] [0] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
+    ¬ Round.Passes (.values I) right [] [0] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
       ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) fun _ _ => True := fun passes =>
-  Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes passes
+  Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes passes.values
     (test := fun _ => true) (fun _ _ _ => rfl) 1))
 
 /-- **In a loop the prover has to ask no sample**: with no tape nothing answers the nonce of the
@@ -419,7 +421,8 @@ theorem advised_completes (g x : Z) :
 /-- **The class is needed**: where nothing answers the operation, the run does not pass. -/
 theorem class_needed : ¬ Round.Prover I advised [] := fun prover =>
   Bool.false_ne_true (Eq.trans (by kernel_rfl) (takes_of_passes
-    (prover.passes (advised_completes 1 2) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
-      fun _ => always 2) (test := fun _ => true) (fun _ _ _ => rfl) 1))
+    (prover.passes (advised_completes 1 2) (.values I)
+      (Round.Writing.values_writes advised_outside.1) [0, 1] rfl (fixedly ⟨fun _ => none⟩)
+      fun _ => always 2).values (test := fun _ => true) (fun _ _ _ => rfl) 1))
 
 end DemonstrandumTests.Source.Round.Spoken

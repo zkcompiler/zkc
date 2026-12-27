@@ -141,20 +141,28 @@ are generated from a description, of any number of rounds, are inside the intera
 (`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one over
 its two programs, which is what the goal of a scheme over the line takes.
 
-The speaking roles of a plain round are read off their view of the description in the same way
+The speaking roles of a round are read off their view of the description in the same way
 (`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test of
-the datum (`Round.isSpoken`): they say values that they hold, are given the challenges, compute and
-sample, and nothing else. An author says that the round completes (`Round.Completes`), with the
-computations of the description computed where they stand: at every value of each sample and of each
-challenge, each call gives a value, each told check holds, and a relation that the author chooses
-holds of the output claim and the results. One induction over the steps proves of every such round,
-at every size, that the run of the speaking roles then passes the round at every tape and at the
-addresses that a caller gives, and returns the output claim and the result of each role by its value
-(`Round.Prover.of_spoken`, in `Source/Round/Spoken`). The bound on the generated prover that
-completeness over the line takes and the bound that the rule of a call takes both follow from it
-(`Round.Prover.accepts`, `Round.Prover.called`). The second is of roles that ask no sample: the
-rules of a call and of a loop (`Source/Speaks`) are of a run with no tape, so a round that samples
-has its prover over the line and not in a loop.
+the datum (`Round.isSpoken`): they say values that they hold, commit to messages, are given the
+challenges, one or a row of them at a time, compute and sample, and nothing else. An author says
+that the round completes (`Round.Completes`), with the computations of the description computed
+where they stand: at every value of each sample and of each challenge, each call gives a value,
+each message committed is a payload of its kind, each told check holds with its queries answered by
+the payloads committed before it, and a relation that the author chooses holds of the output claim
+and the results. How what the roles say is written as messages is a value too, the dual of how a
+round is read (`Round.Writing`, in `Source/Round/Writing`). One induction over the steps proves of
+every such round, at every size and at every writing of its wire, that the run of the speaking roles
+then passes the round at every tape and at the addresses that a caller gives, and returns the output
+claim and the result of each role by its value (`Round.Prover.of_round`, in `Source/Round/Spoken`).
+
+What each use takes of a prover follows from it. Over universal values these are the bound on the
+generated prover that completeness over the line takes (`Round.Prover.accepts`) and the bound that
+the rule of a call takes (`Round.Prover.called`), both of a plain round. At names over chunks, where
+a committed message is its payload in the clear, it is what completeness over a commitment takes
+(`Round.Prover.sent`, in `Source/Round/Sent`), of a round whose labels the deployment serves and
+whose values its formats read back. The rules of a call and of a loop (`Source/Speaks`) are of a run
+over universal values and with no tape. So a round that samples or commits has its prover at a
+deployment and not in a loop.
 
 The goals of a scheme are stated at a deployment, a value that makes the verifier and the prover of
 the programs of the scheme (`Demonstrandum.Deployment`). The unit of the line gives such values: its
@@ -352,7 +360,7 @@ Three of the schemes over the line, `EqualRatioLine`, `RepeatedRound` and `Opene
 programs in Lean, in one form. `Generated` defines the hearer, the decision and the program of the roles that
 speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
 and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
-says what the programs mean; in `OpenedEntry` the meaning of the prover's program is in `Speaker`.
+says what the programs mean; in `OpenedEntry` what the prover's program does is in `Speaker`.
 `Spec` writes the deployment over the line that the goals are stated at (`overLine`), and
 `Installation` proves that it makes this verifier and this prover, at the types that the games write
 by (`programs`). For a scheme without a commitment it also holds the data that the library's
@@ -515,8 +523,8 @@ positions and its equality of data. `Relation` gives the relation's meaning: a t
 vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
 and the prover are the wrappers of the line with the tree around the scheme's programs. `Code` has
 the hearer and the
-decision from the laws of descriptions, and the kinds of the hearer fixed by place; `Speaker`
-computes the meaning of the speaking group's program, and gives what it is at names. `Evidence`
+decision from the laws of descriptions, and the kinds of the hearer fixed by place; `Speaker` says
+that the round completes, and gives what the speaking group's program does at names. `Evidence`
 gives the hearing of the ideal interaction at names in closed form, the decision's acceptance there
 exactly where the answer at the sum is the natural drawn or the claim is true and the answer is
 zero, the record of soundness at one block with the error one in the size, whatever the positions
@@ -543,10 +551,12 @@ called on the proof, which holds the root and one opening and not the leaves. `C
 what the goal of completeness reads of the ideal interaction: at a related claim, a witness that
 is the vector of zeros with a true claim, the ideal decision accepts at every two positions and
 natural drawn, where the payload committed answers each entry of the witness, and it gives the
-empty tuple; the payload of a witness is the witness itself. `Speaker` computes the meaning of the
-speaking group's program from what projection gives: at names it sends the witness, awaits the three
-coins and gives the transcript, so at a related claim it ends the hearing where the ideal decision
-accepts. `Prover` proves the goal of completeness, with the error
+empty tuple; the payload of a witness is the witness itself. `Speaker` has the author's part of the
+prover: what the check means behind its handle, and that the round completes at a related claim,
+with the witness as the payload that the group commits. The speaking group is the prover of the
+round by the library's theorem on its class (`Round.Prover.of_round`), so the program that
+projection gives of it ends the hearing at names where the ideal decision accepts, and no node,
+program or handle of it is written. `Prover` proves the goal of completeness, with the error
 zero, and its statement at the scheme's assembly, from the statement of the library that the
 verifier in hand accepts every proof that the prover in hand writes, every premise of which the
 modules before it give; a slot of 32 bytes gives every coin of the block.

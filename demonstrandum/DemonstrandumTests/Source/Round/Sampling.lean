@@ -1,8 +1,8 @@
 module
 
-import Demonstrandum.Source.Round.Steps
-import Demonstrandum.Source.Round.Callable
-import Demonstrandum.Source.Round.Means
+import Demonstrandum.Semantics.Binders.Rules
+import Demonstrandum.Semantics.Bounded
+import Demonstrandum.Source.Round.Spoken
 import Quod.Datum.Binders
 import Quod.Description.Linked
 import Quod.Description.Check
@@ -22,14 +22,22 @@ part states it.
 
 - **In the class, by the kernel**, and not plain: it has a row.
 - **Read off**: the wire is one row, and it is one block.
-- **The author's part, stated**: the conditions (`samplingPoints`), the one error of the row
-  (`samplingErrors`), and what the author owes of them (`SamplingOwes`). What is owed of the
-  block is one bound on a probability over the whole row, which the kernel spells out
-  (`sampling_owes_iff`). It holds at no row of no position, where no challenge is drawn, so the
-  number of positions is positive there.
+- **What the check means** (`accepts_meaning`), at every number of positions and every bound, by the
+  rule of a loop over a list. So what the decision gives is known at every row (`sampling_gives`).
+- **The author's part of the verifiers**: the conditions (`samplingPoints`) and the one error of the
+  row (`samplingErrors`). An accepted run ends where the last condition holds, by the meaning of the
+  check. What is left to the author (`SamplingOwes`) is one bound on a probability over the whole
+  row, which the kernel spells out (`sampling_owes_iff`). It holds at no row of no position, where
+  no challenge is drawn, so the number of positions is positive there.
 - **From the author's part to the code** (`samplingSound`): the export of the description, with
   the author's error. The code of the description is its round by the theorem for the class
   (`Demonstrandum.Source.Round.Code.of_round`), so the author's part is the one premise.
+- **The prover of the round** (`sampling_prover`), at every number of positions and every bound, by
+  the theorem for its class (`Demonstrandum.Source.Round.Prover.of_round`). Its author says that the
+  round completes at a true claim (`sampling_completes`), and the run of the speaking role passes
+  the round there (`sampling_passes`). At a false claim with a position neither holds: the round
+  does not complete (`sampling_incomplete`), and at the bound one, where every position is zero, the
+  run does not pass (`sampling_fails`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Sampling
@@ -144,9 +152,133 @@ example (positions top : Nat)
 example (positions top : Nat) :
     Round.blocks false (Round.wire samplingLinked [positions, top]) = 1 := rfl
 
-/-! ## The author's part, stated -/
+/-! ## What the check means -/
 
 variable {I : Interpretation vocabulary} {At : OracleLabel → Type}
+
+/-- A row of the sampling: a position in each round. -/
+abbrev Row (I : Interpretation vocabulary) (positions top : Nat) : Type :=
+  (round : Fin ((Round.scaleOf samplingLinked [positions, top]).size count)) →
+    ElAll I.carrier (Round.rowTypes (Round.scaleOf samplingLinked [positions, top]) count
+      [.given position] round)
+
+/-- The type of the positions of a run, below the second natural and one. -/
+abbrev positionType (positions top : Nat) : GroundTy :=
+  .bounded ((Round.scaleOf samplingLinked [positions, top]).size bound)
+
+/-- A position of a run is below a positive bound, -/
+theorem bound_pos (positions top : Nat) :
+    0 < (Round.scaleOf samplingLinked [positions, top]).size bound :=
+  (Nat.add_pos_left Nat.one_pos top).trans_eq (Size.value_eq [positions, top] bound)
+
+/-- and where the first natural is positive there is a round. -/
+theorem count_pos (positions top : Nat) :
+    0 < (Round.scaleOf samplingLinked [positions + 1, top]).size count :=
+  (Nat.succ_pos positions).trans_eq (Size.value_eq [positions + 1, top] count)
+
+/-- A round of the check keeps whether the positions so far are all positive. -/
+def keeps {limit : Nat} (kept : Bool) (item : El I.carrier (.tuple [.bounded limit])) : Bool :=
+  kept && decide (0 < item.1.val)
+
+theorem foldl_keeps {limit : Nat} (kept : Bool)
+    (items : List (El I.carrier (.tuple [.bounded limit]))) :
+    items.foldl keeps kept = true ↔ kept = true ∧ ∀ item ∈ items, item.1.val ≠ 0 := by
+  induction items generalizing kept with
+  | nil => simp
+  | cons item rest ih => simp [ih, keeps, and_assoc, Nat.pos_iff_ne_zero]
+
+/-- The rounds of the check perform nothing: the last of what they keep is the fold of what a round
+keeps. -/
+theorem rounds_keep {limit : Nat} : (items : List (El I.carrier (.tuple [.bounded limit]))) →
+    (start : Nat) → (kept : Bool) → ∃ nothing : List Unit,
+      roundsOver (m := Process I) (fun _ item kept => pure (keeps kept item, ())) start items kept =
+        pure (items.foldl keeps kept, nothing)
+  | [], _, _ => ⟨[], rfl⟩
+  | item :: rest, start, kept => by
+    obtain ⟨nothing, known⟩ := rounds_keep rest (start + 1) (keeps kept item)
+    exact ⟨() :: nothing, by simp only [roundsOver, pure_bind, known, map_pure, List.foldl_cons]⟩
+
+/-- **What the check means**, at every number of positions and every bound: whether the claim is
+true or no position of the row is zero. -/
+theorem accepts_meaning (positions top : Nat) (claim : Bool) (row : Row I positions top) :
+    ∃ passed : Bool, meaning I (.mk accepts 0 [] [] [] []) [positions, top]
+        [encode I.carrier (Round.rowType _ (Round.rowTypes _ count [.given position])) row,
+          .bool claim] = pure (.bool passed) ∧
+      (passed = true ↔ claim = true ∨ ∀ round, (row round).1.val ≠ 0) := by
+  let places : El I.carrier (.sequence _ fun _ => .tuple [positionType positions top]) := row
+  let items := List.ofFn (itemAt places)
+  have fold : items.foldl keeps true = true ↔ ∀ round, (row round).1.val ≠ 0 := by
+    rw [foldl_keeps, List.forall_mem_ofFn_iff]
+    exact and_iff_right rfl
+  refine ⟨claim || items.foldl keeps true, ?_, by rw [Bool.or_eq_true, fold]⟩
+  have limited (indices : List Nat) : sized [positions, top] indices bound =
+      .ok ((Round.scaleOf samplingLinked [positions, top]).size bound) := by
+    simp only [sized_eq, bound, Round.Scale.size, Size.eval_add, Size.eval_parameter,
+      Size.eval_literal]
+    rfl
+  rw [meaning_mk]
+  refine Eq.trans (b := evalBody I ⟨[], [], []⟩ [positions, top] accepts.body []
+    [.bool claim, encode I.carrier _ places])
+    rfl ?_
+  refine (Code.adequate_body I ⟨[], [], []⟩ [positions, top]
+    (values := [.bool claim, encode I.carrier _ places])
+    (right := acceptsCode (encode I.carrier _ places) (.bool claim)) ?_ []).trans ?_
+  · repeat (first | intro _ | exact rfl | constructor)
+  unfold acceptsCode
+  simp only [Code.run_compute, Expression.value, orEnd, pure_bind]
+  refine (Code.run_loop_over ⟨[], [], []⟩ [positions, top]
+    (itemType := .tuple [positionType positions top]) Val.bool (fun _ : Unit => .tuple []) _ _ _ _
+    _ _ [] _ ((sized_eq _ _ _).trans rfl) places (fun _ item kept => pure (keeps kept item, ())) ?_
+    true).trans ?_
+  · intro index carried
+    have natural := I.apply_boundedNatural _ (itemAt places index).1
+    have read : projectAt (encode I.carrier (.tuple [positionType positions top])
+        (itemAt places index)) 0 = .ok (.nat (itemAt places index).1.val) := rfl
+    simp only [Round.run_item, Round.run_code, Code.run_compute, Code.run_ret, Expression.value,
+      orEnd, List.mapM_cons, List.mapM_nil, List.map_nil, limited, except_bind_ok, exceptBind_ok,
+      except_pure_ok, except_map_ok, strict_literal, pure_bind, read, natural]
+    rfl
+  · obtain ⟨nothing, kept⟩ := rounds_keep items 0 true
+    exact (congrArg (· >>= _) kept).trans rfl
+
+/-- **What the decision of the sampling gives**, at every number of positions and every bound: the
+empty tuple where the claim is true or no position of the row is zero, and nothing elsewhere. -/
+theorem sampling_gives (behind : Round.Behind I At) (positions top : Nat) (claim : Bool)
+    (row : Row I positions top) :
+    Round.gives behind samplingLinked [positions, top] claim (row, ()) =
+      if claim = true ∨ ∀ round, (row round).1.val ≠ 0 then some () else none := by
+  obtain ⟨passed, means, passes⟩ := accepts_meaning positions top claim row
+  rw [← ite_congr (propext passes) (fun _ => rfl) fun _ => rfl]
+  refine Round.gives_of_outcomes behind [some (.bool passed), some (.tuple [])]
+    (And.intro (Round.valueOf_of_pure means) fun _ =>
+      And.intro (Round.valueOf_pure _ _) trivial) ?_
+  cases passed <;> rfl
+
+/-! ## The author's part of the prover -/
+
+/-- **The round completes at a true claim**, whatever the row. -/
+theorem sampling_completes (positions top : Nat) :
+    Round.Completes I samplingExport [positions, top] true ((), ()) fun _ _ => True := by
+  refine .of_steps (by cbv) ?_
+  intro row
+  obtain ⟨passed, means, passes⟩ := accepts_meaning positions top true row
+  exact And.intro (Round.valueOf_of_holds means (passes.mpr (.inl rfl)))
+    (Exists.intro () (Exists.intro ((), ()) ⟨rfl, rfl, trivial⟩))
+
+/-- **At a false claim it does not complete** where there is a position, whatever is asked of what
+the prover returns: at the row of zeros the check fails. -/
+theorem sampling_incomplete (positions top : Nat)
+    (holds : El I.carrier (Round.outputType samplingLinked [positions + 1, top]) →
+      ElAll I.carrier (Round.resultTypes samplingLinked [positions + 1, top]) → Prop) :
+    ¬ Round.Completes I samplingExport [positions + 1, top] false ((), ()) holds := by
+  intro completes
+  let zeros : Row I (positions + 1) top := fun _ => (⟨0, bound_pos _ _⟩, ())
+  obtain ⟨passed, means, passes⟩ := accepts_meaning (positions + 1) top false zeros
+  have holds := (Round.valueOf_of_pure means).symm.trans (completes.owed zeros).1
+  exact (passes.mp (Val.bool.inj (Option.some.inj holds))).elim Bool.false_ne_true
+    fun positive => positive ⟨0, count_pos _ _⟩ rfl
+
+/-! ## The author's part of the verifiers -/
 
 /-- The conditions of the sampling at a claim: the claim is true, and after the row the claim is
 true or no position is zero. -/
@@ -162,15 +294,12 @@ noncomputable def samplingErrors (positions top : Nat) :
 
 variable [∀ type, SampleableType (CoinOf I type)]
 
-/-- **What the author of the sampling owes**, at a number of positions and a bound: the
-conditions along the wire with the one error of the row, and that an accepted run ends where the
-last condition holds. -/
-structure SamplingOwes (behind : Round.Behind I At) (positions top : Nat) : Prop where
-  sound : ∀ claim, (samplingPoints (I := I) (At := At) positions top claim).Sound
+/-- **What the author of the sampling owes**, at a number of positions and a bound: at every claim
+the conditions along the wire, with the one error of the row. -/
+def SamplingOwes (I : Interpretation vocabulary) [∀ type, SampleableType (CoinOf I type)]
+    (At : OracleLabel → Type) (positions top : Nat) : Prop :=
+  ∀ claim, (samplingPoints (I := I) (At := At) positions top claim).Sound
     (samplingErrors positions top)
-  finish : ∀ claim values output,
-    Round.gives behind samplingLinked [positions, top] claim values = some output →
-      (samplingPoints positions top claim).last values
 
 /-- **What is owed of the row is one bound, over the whole row**: the row draws a challenge, and
 at a false claim no position of a uniform row is zero with at most the error of the row. -/
@@ -200,20 +329,25 @@ example (top : Nat) (claim : Bool) :
   rintro ⟨⟨round, -⟩, -⟩
   exact Nat.not_lt_zero _ (round.isLt.trans_eq (Size.value_eq [0, top] count).symm)
 
-/-- **The author's part of the sampling**, from what its author owes. -/
+/-- **The author's part of the sampling**, from what its author owes. That an accepted run ends
+where the last condition holds is the meaning of the check. -/
 noncomputable def samplingArgument (behind : Round.Behind I At) (positions top : Nat)
-    (owes : SamplingOwes behind positions top) :
+    (owes : SamplingOwes I At positions top) :
     Round.Argument behind samplingLinked [positions, top] (fun claim : Bool => claim = true)
       (fun _ => True) where
   points := samplingPoints positions top
   errors := samplingErrors positions top
   start _ held := held
-  sound := owes.sound
-  finish claim values output given _ := owes.finish claim values output given
+  sound := owes
+  finish claim := fun (row, ()) output accepted _ => by
+    have given := (sampling_gives behind positions top claim row).symm.trans accepted
+    split at given
+    · assumption
+    · cases given
 
 /-- The error of the block is that of the row. -/
 example (behind : Round.Behind I At) (positions top : Nat)
-    (owes : SamplingOwes behind positions top) :
+    (owes : SamplingOwes I At positions top) :
     (samplingArgument behind positions top owes).errors.at 0 =
       ((top : ENNReal) / (top + 1)) ^ positions := rfl
 
@@ -224,11 +358,57 @@ variable {Message : Type} (read : Reader I Message) (answers : QueryImpl (Asks I
 /-- **The export of the sampling, with the error of the row**, from what its author owes. The code
 of the description is its round by the theorem for the class. -/
 noncomputable def samplingSound (positions top : Nat)
-    (owes : SamplingOwes (I := I) (.fixed answers) positions top) :
+    (owes : SamplingOwes I (Name OracleLabel) positions top) :
     Export (samplingExport.interaction I read answers [positions, top])
       (Round.reads I .bool (fun claim : Bool => claim = true))
       (Round.reads I (.tuple []) fun _ => True) :=
   (samplingArgument (.fixed answers) positions top owes).interaction read answers
     (.of_round samplingExport rfl sampling_isRound) rfl
+
+/-! ## The prover of the round -/
+
+/-- What the speaking role does: it is given the row, passes the check and computes the output. -/
+example : (Round.speakingView samplingLinked).body.steps =
+    [.loop count [] [] (.mk [.given position] []), .check 0 [count, .parameter 1] [0, 2],
+      .shared (.compute unit (.tuple []))] := rfl
+
+/-- It is of the class of the prover of a round, -/
+theorem sampling_isSpoken : Round.isSpoken samplingLinked = true := by decide +kernel
+
+/-- **so it is the prover of its round**, at every number of positions and every bound. -/
+theorem sampling_prover (positions top : Nat) : Round.Prover I samplingExport [positions, top] :=
+  .of_round samplingExport rfl sampling_isRound sampling_isSpoken
+
+/-- **So the run of the speaking role passes the round at a true claim**, over universal values, at
+every tape, at the addresses of a caller and whatever answers an operation of its own. -/
+theorem sampling_passes (positions top : Nat) (addresses : List Nat)
+    (counted : addresses.length = 2) (answer : QueryImpl (signature I) (OptionT ProbComp))
+    (tape : Tape I) :
+    Round.Passes (.values I) samplingExport [positions, top] addresses answer tape true ((), ())
+      fun _ _ => True :=
+  (sampling_prover positions top).passes (sampling_completes positions top) (.values I)
+    (fun entry member => by
+      obtain rfl : entry = _ := List.mem_singleton.mp member
+      trivial) addresses counted answer tape
+
+/-- **At a false claim it does not pass** at the bound one where there is a position, whatever the
+tape: every position is zero, so the decision gives nothing at every row. -/
+theorem sampling_fails (positions : Nat) (tape : Tape I)
+    (holds : El I.carrier (Round.outputType samplingLinked [positions + 1, 0]) →
+      ElAll I.carrier (Round.resultTypes samplingLinked [positions + 1, 0]) → Prop) :
+    ¬ Round.Passes (.values I) samplingExport [positions + 1, 0] [0, 1]
+      (fixedly ⟨fun _ => none⟩) tape false ((), ()) holds := by
+  intro passes
+  obtain ⟨mine, path, ⟨row, ⟨⟩⟩, -, -, output, results, -, gave, -⟩ :=
+    FailsAtMost.chosen passes.values fun _ type =>
+      Classical.choice (SampleableType.nonempty (CoinOf I type))
+  have none_given := (sampling_gives (.names (Round.nothingKnown I)) (positions + 1) 0 false
+    row).symm.trans gave
+  split at none_given
+  · rename_i passed
+    exact passed.elim Bool.false_ne_true fun positive => positive ⟨0, count_pos _ _⟩
+      (Nat.lt_one_iff.mp ((row ⟨0, count_pos _ _⟩).1.isLt.trans_eq
+        (Size.value_eq [positions + 1, 0] bound).symm))
+  · cases none_given
 
 end DemonstrandumTests.Source.Round.Sampling
