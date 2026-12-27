@@ -87,9 +87,21 @@ def Operator.ofUnit : UnitOperator → Operator
   | .power => .power
 
 /-- The ground types of the two values that an operator is on. The function takes no static
-argument, so the types have no parameter. -/
+argument, and the check of its unit has the types in the scope of the function, so they name no
+parameter. -/
 def Meaning.operands (meaning : Meaning) : GroundTy × GroundTy :=
   (meaning.left.eval [] [] [], meaning.right.eval [] [] [])
+
+/-- Whether two types with no parameter are one type of values. Two that are written alike are one,
+and no item of them is looked at. Two others are compared position by position (`GroundTy.same`),
+and nothing bounds this work but the lengths in the types. -/
+def sameValues (one other : Ty) : Bool :=
+  one = other || one.eval [] [] [] = other.eval [] [] []
+
+/-- Whether two meanings are of one operator on values of the same types. -/
+def Meaning.overlaps (one other : Meaning) : Bool :=
+  one.operator = other.operator && sameValues one.left other.left &&
+    sameValues one.right other.right
 
 /-- What an operator of a unit stands for: a function of the unit on two values, with no static
 argument. -/
@@ -124,8 +136,7 @@ def meaningsWith (position : Position) (unit : UnitData) (all : List Meaning) :
     match meaning? unit operator function with
     | none => refuse position (.operatorOf function)
     | some made =>
-      match all.find? fun other =>
-        other.operator = made.operator && other.operands = made.operands with
+      match all.find? (·.overlaps made) with
       | some other =>
         if other = made then meaningsWith position unit all rest
         else refuse position (.twoMeanings function)
@@ -387,6 +398,15 @@ theorem declared_of_meaning {unit : UnitData} {operator : UnitOperator} {functio
         cases made
         exact ⟨rfl, declaration, found, statics, parameters, rfl⟩
 
+theorem sameValues_iff {one other : Ty} :
+    sameValues one other = true ↔ one.eval [] [] [] = other.eval [] [] [] := by
+  simp only [sameValues, Bool.or_eq_true, decide_eq_true_eq]
+  exact ⟨fun same => same.elim (congrArg fun type : Ty => type.eval [] [] []) id, .inr⟩
+
+theorem Meaning.overlaps_iff {one other : Meaning} :
+    one.overlaps other = true ↔ one.operator = other.operator ∧ one.operands = other.operands := by
+  simp [overlaps, operands, sameValues_iff, and_assoc]
+
 /-- An operator has one meaning on two values of given types. -/
 def OneEach (meanings : List Meaning) : Prop :=
   ∀ one ∈ meanings, ∀ other ∈ meanings, one.operator = other.operator →
@@ -419,7 +439,7 @@ theorem sound_of_meaningsWith {position : Position} {unit : UnitData} {vocabular
     split at accepted
     · nomatch accepted
     next meaning found =>
-      obtain ⟨same, declared⟩ := declared_of_meaning found
+      obtain ⟨_, declared⟩ := declared_of_meaning found
       split at accepted
       · split at accepted
         · exact sound_of_meaningsWith owned accepted before each
@@ -427,7 +447,7 @@ theorem sound_of_meaningsWith {position : Position} {unit : UnitData} {vocabular
       next none =>
         refine sound_of_meaningsWith owned accepted (fun other member => ?_)
           (each.append fun other member operator operands =>
-            List.find?_eq_none.mp none other member (by simp [operator, same, operands]))
+            List.find?_eq_none.mp none other member (Meaning.overlaps_iff.mpr ⟨operator, operands⟩))
         rcases List.mem_append.mp member with old | new
         · exact before other old
         · cases List.mem_singleton.mp new
