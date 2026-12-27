@@ -8,6 +8,7 @@ public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Statement.Scheme
 public import Demonstrandum.Statement.Supplied
 public import Quod.Datum.Deployment
+import Demonstrandum.Semantics.Function
 
 /-!
 # What the goals of the opened entry assert
@@ -126,48 +127,20 @@ def kindUse : UnitUse := choices.uses[0]
 
 /-- **The deployment of the scheme is the one that the text chooses**, at blocks of three coins and
 at the units that the scheme serves: the line at its purpose, in its format and at its slot, with
-the tree at its digests as the provider of the kind. The units that the text uses are the line with
-commitments, the tree and the unit of the kind, and no other. The names of the functions that
-compute the two hashes are no part of it: the statement takes each hash as a random function, and
-an instance has the names. -/
+the tree at its digests as the provider of the kind. The units that the text uses are the library's
+transport, its tree and the unit of the kind, and no other. The names of the functions that compute
+the two hashes are no part of it: the statement takes each hash as a random function, and an
+instance has the names. -/
 theorem chosen :
     QuodLibrary.Transport.commitmentDeployment? served choices 3 = some scheme.deployment ∧
       choices.all = [lineUse, treeUse, kindUse] ∧
-      choices.all.map (·.unit) = [lineRecord.name, treeRecord.name, kindRecord.name] :=
+      choices.all.map (·.unit) =
+        [QuodLibrary.Transport.record.name, QuodLibrary.HashTree.record.name, kindRecord.name] :=
   ⟨rfl, rfl, rfl⟩
 
 /-- The formats of the library: those where no unit supplies a primitive type. The vocabulary
 declares none, so none of these is ever read. -/
 def formats : Formats (fun _ => Unit) := SuppliedType.formats []
-
-/-- The kind is the one kind of the vocabulary. -/
-theorem kind_entries {key : Key} {kind : KindDecl} (found : vocabulary.kind? key = some kind) :
-    kind = entries := by
-  simp only [Vocabulary.kind?, vocabulary, List.find?] at found
-  split at found <;> simp_all
-
-/-- The reader of the kind is the core's item of a sequence. -/
-theorem read_item {declaration : FunctionDecl}
-    (found : vocabulary.functionInScope? entries.read = some declaration) :
-    declaration = Core.sequenceItem := by
-  have item : vocabulary.functionInScope? entries.read = some Core.sequenceItem := by
-    decide +kernel
-  rw [item] at found
-  exact (Option.some.inj found).symm
-
-/-- **The reader of the kind is aligned**: the core's item of a sequence, at the vector's length
-and its item, takes a vector and a position below its length and answers a natural. -/
-theorem readersAligned : ReadersAligned vocabulary := by
-  intro key kind declaration here found
-  obtain rfl := kind_entries here
-  obtain rfl := read_item found
-  refine ⟨rfl, fun _ => rfl, fun context => ?_, fun _ => rfl⟩
-  have four : ∀ naturals : List Nat, (Size.literal 4).eval naturals [] = 4 := fun naturals => by
-    simp [Size.literal, Term.insert, Term.coefficient, Size.eval, Term.evalAll, Term.eval,
-      Atom.evalAll, Size.zero]
-  simp only [Statics.reader, Statics.declared, DeclaredStatics.values, Statics.ground, entries,
-    Core.sequenceItem, Ty.evalAll, Ty.eval, length, four]
-  rfl
 
 /-- The library: the line's unit at one slot of 32 bytes and three coins with the reader of
 commitments that serves the tree, the unit of the tree at the key of the kind and digests of 32
@@ -179,7 +152,7 @@ def library : Library vocabulary where
   units := [QuodLibrary.Transport.entryCommitted _ slot 3 served,
     QuodLibrary.HashTree.entry _ entries.key digest, kindUnit]
   formats := formats
-  readers := readersAligned
+  readers := by exact ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
 
 /-- The line's hash is in scope of the vocabulary. -/

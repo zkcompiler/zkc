@@ -48,9 +48,10 @@ Mistake = tuple[str, str, str, str]
 TESTS = {
     "code/": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
               ("erat", "digest"), ("erat", "instance")),
-    "run/": (("erat-run", "agreement"), ("erat-run", "limits"), ("erat-run", "elements"),
-             ("erat-run", "units"), ("erat-run", "depth"), ("erat", "agreement"),
-             ("erat", "refusals"), ("erat", "closing"), ("erat", "instance")),
+    "run/": (("erat-run", "sequences"), ("erat-run", "agreement"), ("erat-run", "limits"),
+             ("erat-run", "elements"), ("erat-run", "units"), ("erat-run", "depth"),
+             ("erat", "agreement"), ("erat", "refusals"), ("erat", "closing"),
+             ("erat", "instance")),
     "tool/": (("erat", "closing"), ("erat", "refusals"), ("erat", "outcome"), ("erat", "sample"),
               ("erat", "digest"), ("erat", "command"), ("erat", "files"), ("erat", "agreement"),
               ("erat", "instance")),

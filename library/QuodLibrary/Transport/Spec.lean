@@ -17,9 +17,9 @@ a function from the slots and the bytes of a slot to naturals below 256, which a
 function over it draws uniformly. There is no domain tag or concrete hash function in this
 model.
 
-The record of the unit (`entry`) holds the meanings of its functions and the reader of the line
-at its width and capacity (`QuodLibrary.Transport.lineReader`), which the unit supplies: the
-registry of an assembly whose library has the unit reads a deployment over the line at those
+The record of the unit (`entry`) holds the meanings of its functions (`functions`) and the reader of
+the line at its width and capacity (`QuodLibrary.Transport.lineReader`), which the unit supplies:
+the registry of an assembly whose library has the unit reads a deployment over the line at those
 sizes with it.
 -/
 
@@ -61,19 +61,23 @@ def slotAt {capacity : Nat} {width : Fin capacity → Nat}
     some (List.ofFn fun byte => (seed ⟨position, below⟩ byte).val.toUInt8)
   else none
 
+/-- The meanings of the unit's functions over any carriers: the slot of a seed, and the guard. -/
+def functions (carrier : Carriers) (width capacity : Nat) :
+    FunctionMeanings carrier (declarations width capacity).owned.functions :=
+  ((.total fun _ (seed, position, ()) =>
+      match slotAt seed position with
+      | some bytes => .inr (.inl (⟨bytes.toArray⟩, (show Nat from position) + 1, ()))
+      | none => .inl () :
+      FunctionMeaning carrier slot),
+   (.total fun _ (bytes, ()) => isChunked bytes.data.toList :
+      FunctionMeaning carrier chunked), ())
+
 /-- The record of the unit over any carriers: the meanings of its functions, and the reader of
 the line at its width and capacity, which it supplies. -/
 def entry (carrier : Carriers) (width capacity : Nat) : UnitSpec carrier where
   declarations := declarations width capacity
   deploymentReaders := [lineReader width capacity]
-  functions :=
-    ((.total fun _ (seed, position, ()) =>
-        match slotAt seed position with
-        | some bytes => .inr (.inl (⟨bytes.toArray⟩, (show Nat from position) + 1, ()))
-        | none => .inl () :
-        FunctionMeaning carrier slot),
-     (.total fun _ (bytes, ()) => isChunked bytes.data.toList :
-        FunctionMeaning carrier chunked), ())
+  functions := functions carrier width capacity
 
 /-! ## The hash of a line -/
 

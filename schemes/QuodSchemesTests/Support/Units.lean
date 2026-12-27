@@ -12,7 +12,7 @@ import QuodTests.Support.KernelRfl
 
 /-!
 The units and the records beside which the texts of the schemes are read, among them the records of
-units that are not in the library's list. The tests of the texts compare definitions and
+two units that are not in the library's list. The tests of the texts compare definitions and
 descriptions, by the equality that is imported here.
 -/
 
@@ -42,16 +42,11 @@ def group : UnitRecord where
   declares := fun _ _ _ => none
   meaning := 0
 
-/-- The records of the units that the opened entry is deployed with. The library has none of them,
-and the scheme says them. -/
-def openedEntryRecords : List UnitRecord :=
-  [QuodSchemes.OpenedEntry.lineRecord, QuodSchemes.OpenedEntry.treeRecord,
-    QuodSchemes.OpenedEntry.kindRecord]
-
 /-- **The records beside which the text of a scheme is read**: those of the library, that of the
-group, without which a text that uses the group would have none of its operators, and those of the
-units that the opened entry is deployed with. -/
-def textRecords : List UnitRecord := QuodLibrary.records ++ group :: openedEntryRecords
+group, without which a text that uses the group would have none of its operators, and that of the
+kind which the opened entry declares. -/
+def textRecords : List UnitRecord :=
+  QuodLibrary.records ++ [group, QuodSchemes.OpenedEntry.kindRecord]
 
 /-- Whether each operator that a record says stands for a function that the unit of its name owns,
 of two values and with no static argument. The reader asks this of a unit that a text uses. -/

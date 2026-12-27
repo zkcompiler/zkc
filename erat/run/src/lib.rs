@@ -52,7 +52,7 @@ mod value;
 
 pub use end::{End, Refused, Run};
 pub use format::{read_value, write_value};
-pub use ground::{Family, Ground, Scope};
+pub use ground::{Family, Ground, Items, Scope};
 pub use machine::{DEPTH, TYPE_DEPTH};
 pub use natural::{Limit, Natural};
 pub use operation::{Operation, World};

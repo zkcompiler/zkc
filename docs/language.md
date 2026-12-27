@@ -55,10 +55,10 @@ those of a digest of the tree, which `Spec` writes of these deployments, are the
 that `Spec` writes of the opened entry is that of its text. The number of coins of a block is in `Spec` alone: one for
 the repeated round and for the equal ratio over the line, and three for the opened entry.
 
-The library has no record of the line with commitments, of the tree and of the kind that the opened entry is deployed
-with. The scheme says [these records](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`lineRecord`, `treeRecord`
-and `kindRecord`). The texts are read beside them, and the catalogue of the tests, at which the deployment is closed,
-takes them too. What a text cannot say is [listed last](#what-has-no-form-in-a-text).
+The library has no record of the unit that declares the kind of oracle message of the opened entry. The scheme says
+[this record](../schemes/QuodSchemes/OpenedEntry/Spec/Units.lean) (`kindRecord`). The texts are read beside it, and the
+catalogue of the tests, at which the deployment is closed, takes it too. What a text cannot say is
+[listed last](#what-has-no-form-in-a-text).
 
 ## The text
 
@@ -180,10 +180,10 @@ and for one alone on two values of given types (`sound_of_usingAll`).
 In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. The unit of the
 group says `-` for the difference of two scalars, `+` for the sum of two elements, and `*` for the multiple of an
 element by the scalar on its left ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). The group is in no
-catalogue and has no record in the library. So [the records](../schemes/QuodSchemesTests/Support/Units.lean) beside
-which `just data` and `just path` read the texts of the schemes (`textRecords`) have one of the group, with these
-operators, beside those of the library. When the group gets a place in the catalogue, its record there takes them, and
-this list adds none.
+catalogue and has no record in the library: its functions take values of the arithmetic's field, and a unit of a
+catalogue knows only of the types that it supplies itself what they stand for. So
+[the records](../schemes/QuodSchemesTests/Support/Units.lean) beside which `just data` and `just path` read the texts of
+the schemes (`textRecords`) have one of the group, with these operators, beside those of the library.
 
 The operators are in no bytes, so no digest of the language, of a program, of an instance or of a release tells a
 record from one with other operators. The index of the native cases has a digest of the definitions of each module that

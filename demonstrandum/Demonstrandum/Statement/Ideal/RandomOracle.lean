@@ -55,6 +55,11 @@ inductive Recipe (I : Interpretation v) where
       {X Y : Type} [DecidableEq X] [SampleableType Y]
       (projection : Port I (ports.map (·.operation)) X Y)
 
+/-- No two operations of a service ask its random function at one input. -/
+def Recipe.Apart : Recipe I → Prop
+  | @Recipe.oracle _ _ _ _ _ _ _ _ _ projection => ∀ first second,
+      (projection.project first).val = (projection.project second).val → first = second
+
 def oracleKey : Key := key% "random.oracle.v1"
 
 def Recipe.install : Recipe I → Ideal I

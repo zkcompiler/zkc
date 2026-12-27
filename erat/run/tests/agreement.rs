@@ -2,7 +2,7 @@
 
 use erat_cases::file;
 use erat_cases::runs::{Answer, Compared, FILES, LIMIT, RunCase, UseLine, deployments, key, told};
-use erat_code::{Canonical, Digest, Resolved, decode};
+use erat_code::{Canonical, Resolved, decode};
 use erat_run::{
     End, LIBRARY, Limit, Operation, Part, Program, Refused, Run, Unit, Units, Value, World,
 };
@@ -133,10 +133,8 @@ fn the_units_have_the_records_of_lean() {
         let own = |one: &&UseLine| one.declared.types.len() + one.declared.functions.len();
         used.iter().any(|one| own(one) > 0)
     };
-    // The hash tree declares operations alone, so a library that has it asks for no row.
-    let tree = format!("unit tree 1 commitment {}", Digest([0; 32]));
     let units = file("units.txt");
-    let leans = units.lines().chain([&*tree]).filter(needs_a_row);
+    let leans = units.lines().filter(needs_a_row);
     let leans: BTreeSet<String> = leans.map(String::from).collect();
     assert_eq!(ours, leans, "a unit is another than its record");
 }

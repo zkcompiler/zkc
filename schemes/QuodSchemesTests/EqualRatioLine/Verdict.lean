@@ -2,9 +2,8 @@ module
 
 public import Demonstrandum.Statement.Published.Verdict
 public import QuodSchemes.EqualRatioLine.Published
-import Demonstrandum.Semantics.Format
+import Demonstrandum.Publication.Verdict
 import QuodSchemes.EqualRatioLine.Soundness
-import QuodSchemes.Verdict
 
 /-!
 # The verdicts of the published equal ratio over the line
@@ -15,7 +14,7 @@ modulo `2 ^ 255 - 19`.
 **The kernel decides that the verifier of its digest accepts a proof** (`accepted`), on the bytes
 that somebody holds, and that it rejects the same proof of another claim (`rejected`).
 
-**Every claim and every proof has a verdict** (`exists_verdict`): the library's law, at what a
+**Every claim and every proof has a verdict** (`exists_verdict`): the law of the verdict, at what a
 published statement asks of the instance (`runsAt`).
 -/
 
@@ -44,13 +43,13 @@ def proof : List UInt8 :=
     0x14, 0x15, 0x50, 0xea, 0x56, 0x92, 0x84, 0x17, 0x27, 0x83, 0x81, 0x8e, 0xb6, 0xba, 0x6d, 0x9d,
     0x3b, 0x8d, 0x5d, 0x8e, 0x45, 0xdf, 0x74, 0xa0, 0xf7, 0x5f, 0x2a, 0x76, 0x5c, 0xa1, 0x97, 0x02,
     0x78, 0x78, 0x85, 0x86, 0x3b, 0x49, 0x32, 0x27, 0x41, 0x85, 0x82, 0xed, 0xda, 0xe1, 0xb6, 0x5b,
-    0x63, 0x20, 0xb7, 0x19, 0xec, 0xd1, 0xf1, 0x48, 0xab, 0xef, 0x7c, 0xc5, 0x5b, 0x88, 0xbc, 0x4e,
-    0xa1, 0xe0, 0x5e, 0x9a, 0x3d, 0x6b, 0x96, 0x8b, 0x87, 0xce, 0x4e, 0xaf, 0x8f, 0x97, 0x37, 0xec,
-    0x16, 0x78]
+    0x63, 0x20, 0x30, 0xb6, 0xaf, 0x5c, 0x74, 0x9f, 0x6c, 0xe8, 0x9e, 0x83, 0x10, 0x16, 0x6f, 0x3e,
+    0xb5, 0x05, 0x88, 0x0c, 0xda, 0x2e, 0xb2, 0x02, 0xc9, 0xb2, 0x06, 0xea, 0x0e, 0x95, 0xcd, 0x0d,
+    0x50, 0x36]
 
 /-- **The verifier of the published digest accepts the claim and the proof.** -/
 theorem accepted : ∃ whole : Quod.Datum.Instance,
-    whole.digest = 0xe7727b1dd137011f653675747d05562c8d05ebb782c982433169c76bd8fc4b03 ∧
+    whole.digest = 0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d ∧
       whole.verdict QuodLibrary.catalogue (claiming (5 * (2 ^ 200 + 7))) proof = some true :=
   ⟨published, digest_p25519, by decide +kernel⟩
 
@@ -79,12 +78,9 @@ theorem exists_verdict (stated : El (QuodLibrary.Arithmetic.carrier (ZMod p25519
     (proof : List UInt8) :
     (published.verdict QuodLibrary.catalogue
       (writeValue (deployedAssembly takes_p25519 decided_wide).model.interpretation.formats 0 claim
-        stated) proof).isSome := by
-  refine (QuodSchemes.verdict_isSome_iff runsAt _ proof).mpr ⟨stated, ?_⟩
-  have back := readValue_writeValue
-    (deployedAssembly takes_p25519 decided_wide).model.interpretation.formats 0
-    (SuppliedType.formats_readsBack _ 0) claim rfl stated []
-  rwa [List.append_nil] at back
+        stated) proof).isSome :=
+  (runsAt.verdict_isSome_iff _ proof).mpr
+    ((Quod.Datum.Instance.isClaim_iff runsAt.meant rfl).mpr ⟨stated, rfl⟩)
 
 end
 

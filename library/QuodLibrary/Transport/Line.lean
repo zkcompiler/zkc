@@ -238,7 +238,7 @@ theorem lineFunctions_of_supplied (library : Library v)
       erw [decoded]
       simp only [inScope, Except.bind]
       unfold FunctionMeaning.finish
-      simp only [entry, FunctionMeaning.total, inDomain, Except.map]
+      simp only [entry, functions, FunctionMeaning.total, inDomain, Except.map]
       split <;> rename_i found <;> erw [found] <;> rfl
     · rename_i apart
       exact absurd rfl apart
