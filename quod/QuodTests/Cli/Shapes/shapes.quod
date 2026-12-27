@@ -1,0 +1,37 @@
+// Protocols of several forms, each with one coin. No scheme is said of them: tests of the checks
+// of a record put one of the protocols in a record.
+module shapes
+
+use arithmetic 1
+
+kind marks = sequence::item<4, nat>
+
+// The plain form: a claim and a witness that are numbers, and a relation of the two.
+pub protocol Plain roles(P, public V)(claim: field @(P, V), x: field @P):
+    c <- draw field from V to P
+
+relation Kept of Plain: x == claim
+
+// A protocol that gives a result.
+protocol Giving roles(P, public V)(claim: field @(P, V), x: field @P) -> kept: field @all:
+    c <- draw field from V to P
+    return c
+
+// A claim that holds an oracle message.
+protocol Handed roles(P, public V)(claim: field @(P, V), sent: Oracle<marks> @(P, V), x: field @P):
+    c <- draw field from V to P
+
+relation Held of Handed: x == claim
+
+// A verifier that hears an oracle message and asks nothing of it.
+protocol Unread roles(P, public V)(claim: field @(P, V), x: [nat; 4] @P):
+    sent <- send x to V as oracle marks
+    c <- draw field from V to P
+
+// A witness of a type with no value.
+protocol Empty roles(P, public V)(claim: field @(P, V), x: index<0> @P):
+    c <- draw field from V to P
+
+// A claim of a type with no value.
+protocol Unclaimed roles(P, public V)(claim: index<0> @(P, V), x: field @P):
+    c <- draw field from V to P
