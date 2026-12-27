@@ -182,7 +182,7 @@ example : Programs.prover.signature.interface.keys.all served.contains = true �
     speaker.signature.interface.keys.any served.contains = false := by decide +kernel
 
 -- Its digest, by compiled code.
-/-- info: 0x0d11b82643d46206f81f49d38ad5f8ec944b37d6c198c78c50b73abba4a3da32 -/
+/-- info: 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -270,6 +270,21 @@ theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carri
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
   publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
+
+/-! **Soundness is stated over nothing that only a prover runs**: over no declaration of what makes
+provers beside a catalogue, over neither sender of the line, and over nothing that the tree runs to
+commit to a vector and to present an entry, of which the statement has the check alone. The control:
+completeness, which names the prover, is stated over the programs of the tree. -/
+
+#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
+    QuodLibrary.Transport.Proving QuodLibrary.Transport.senderDef
+    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
+    QuodLibrary.Commitment.committingPackage Quod.Datum.CommittingCode Quod.Datum.CommittingUse
+    QuodLibrary.HashTree.Prover.Datum QuodLibrary.HashTree.Proving in sound
+
+/-- error: QuodSchemesTests.OpenedEntry.Instance.complete is stated over [Quod.Datum.CommittingCode, -/
+#guard_msgs (substring := true) in
+#stated_without Quod.Datum.CommittingCode QuodLibrary.HashTree.Prover.Datum in complete
 
 /-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/
 theorem verdict_iff (bytes proof : List UInt8) :
