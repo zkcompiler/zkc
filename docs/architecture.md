@@ -168,6 +168,31 @@ error as the bound. With a smaller error, or the code of another relation, it is
 which the proof does not give. Each published theorem of the three schemes has its goal beside it,
 under its own name with `_goal`, as `sound_bytes_goal`.
 
+Where a scheme is deployed over the line with no commitment, both follow from the record that its
+text gives
+([`sound_of_record` and `complete_of_record`](../schemes/QuodSchemes/Record/OverLine.lean)), and
+with them the goals of the record (`published_sound`, `published_complete`). The instance and its
+prover are what the record makes at a catalogue, with what makes provers beside it
+([`Quod.Datum.Scheme.made`](../schemes/QuodSchemes/Record.lean)); the slot, the capacity and the
+number of blocks of coins are functions of the record. Two things are given beside it:
+
+- one check of the record at static naturals, the catalogue and what makes provers beside it,
+  which the kernel decides (`lineReady`, and `lineProves` for completeness): the deployment is over
+  the line alone, the verifier runs alone, reads no message by a name that was not issued and runs
+  the code of the model, the protocol and the relation have the form of one stage with a claim and
+  a witness, and a slot has room for each coin;
+- the argument of the author about the hearer, the decision and the program that speaks, at whatever
+  model the catalogue means by the choices: that the relation computes the published one, with a
+  record of soundness round by round (`Argues`) or with the honest run passing (`Honest`).
+
+Completeness asks one thing more of what makes provers: that it holds the line's unit under its
+name, as the catalogue does.
+
+The author states nothing about the table of the line or the generated programs. Of the deployment
+the author says which model the catalogue means by the choices, since the argument is about that
+model: the two schemes say it by the assembly that each writes out
+(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`).
+
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem
 of that instance, or two of the sequences of bytes that are hashed have one hash

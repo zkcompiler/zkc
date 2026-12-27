@@ -3,6 +3,9 @@ module
 import DemonstrandumTests.Support.Published
 import DemonstrandumTests.Support.RestsOn
 import QuodLibrary.Provers
+import QuodSchemes.Record
+import QuodSchemes.Record.OverLine
+import QuodSchemes.Record.Placed
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
 import QuodSchemes.EqualRatio.Generated

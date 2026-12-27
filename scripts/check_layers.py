@@ -206,16 +206,20 @@ ALLOWED: dict[str, frozenset[str]] = {
     "challenge": frozenset({
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
         "constructions", "requirement"}) | BASE,
+    "scheme of a record": FORMAL | {
+        "published", "publication", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
+        "scheme of a record"},
     "scheme": FORMAL | {
         "metaprogram", "published", "publication", "sources", "unit, data", "unit, wrapper",
-        "unit, read", "unit", "scheme, data", "scheme, read", "scheme"},
+        "unit, read", "unit", "scheme of a record", "scheme, data", "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
         "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
     "tests of the schemes": FORMAL | {
         "codec", "metaprogram", "inputs of a hash", "published", "publication", "sources",
         "unit, data", "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read",
-        "challenge", "scheme", "tests of the compiler", "tests of the formal library",
+        "challenge", "scheme of a record", "scheme", "tests of the compiler",
+        "tests of the formal library",
         "tests of the units",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
@@ -356,6 +360,8 @@ def layer(module: str) -> str:
         ("QuodSchemes", "scheme, data", "scheme, read", "challenge", "scheme"),
     ):
         if parts[0] == root:
+            if root == "QuodSchemes" and parts[1:2] == ["Record"]:
+                return "scheme of a record"
             if challenge and "Challenge" in parts[2:]:
                 return challenge
             if root == "QuodLibrary" and len(parts) > 2 and parts[-1] == "Wrapper":
@@ -850,6 +856,12 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      "which its layer does not"),
     ("a formal test imports a unit specification",
      {"DemonstrandumTests.Statement.Import": [("QuodLibrary.Hash.Spec", False)]},
+     "which its layer does not"),
+    ("what holds of every record imports a scheme",
+     {"QuodSchemes.Record.OverLine": [("QuodSchemes.Example.Code", False)]},
+     "which its layer does not"),
+    ("what holds of every record imports the data of a scheme",
+     {"QuodSchemes.Record": [("QuodSchemes.Example.Datum", False)]},
      "which its layer does not"),
     ("a scheme imports a test interpretation",
      {"QuodSchemes.Example.Code": [("DemonstrandumTests.Support.Unwritten", False)]},

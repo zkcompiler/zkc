@@ -87,6 +87,8 @@ statement reads may import a law for a proof alone, privately, where the script 
 canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
 not. `Publication` is a layer above the two: it imports the bridges and what is published, and
 neither imports it. The tests of a unit reach neither of the two, not through other tests either.
+`QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record imports the
+units, the bridges and what is published, and no scheme; a scheme imports it.
 `Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
 library imports it. The tests put the code that the frontend gives beside it. The command from a
 text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
@@ -311,6 +313,13 @@ that instance.
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
+
+`Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
+`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
+`Record.Placed` says what the
+registry of a catalogue makes of a scheme over the line alone, and `Record.OverLine` gives what is
+published of such a record from one check and the argument of its author. These modules import no
+scheme.
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
 the protocol, its two checks and the relation, and `Datum` is [the module of its
