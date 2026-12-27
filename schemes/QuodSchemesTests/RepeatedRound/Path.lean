@@ -300,4 +300,10 @@ def passes<top: nat>(claim: bool, said: index<top + 1>, drawn: index<top + 1>) -
 def passes<top: nat>(claim: bool, said: index<top + 1>, drawn: index<top + 1>) -> bool:
     unread = format::read<0, field>(\"\")\n"))
 
+/-- The released scheme has an instance, so no reason with a sentence of its own holds of it, and
+the sentence for every other condition is left: its coins are asked of the readers that the
+catalogue gives for its deployment. -/
+example : whyNone released.scheme QuodSchemes.RepeatedRound.Rounds.choices 1 =
+    "it is not admitted over its deployment" := by kernel_rfl
+
 end QuodSchemesTests.RepeatedRound.Path
