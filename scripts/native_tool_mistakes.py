@@ -614,16 +614,17 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "meaning, and\n  that they declare what the release says;\n", ""),
         ("it is not said that the units may have no model",
          "- that what the units declare is one vocabulary with the kinds of messages, where each "
-         "kind has the\n  types of the function that reads it, all of them declared and over its "
-         "own numbers and types, an\n  answer that has a value, and no handle, and that Lean's "
-         "library gives it a model;\n", ""),
+         "kind has the\n  types of the function that reads it, all of them declared and well "
+         "formed over its own numbers and\n  types, an answer that has a value, and no handle, "
+         "and that Lean's library gives it a model;\n", ""),
         ("it is not said that a kind is not compared with its reader",
          ", where each kind has the\n  types of the function that reads it, all of them declared "
-         "and over its own numbers and types, an\n  answer that has a value, and no handle", ""),
+         "and well formed over its own numbers and\n  types, an answer that has a value, and no "
+         "handle", ""),
         ("it is not said that a kind may name what nothing declares",
-         ", all of them declared and over its own numbers and types", ""),
+         ", all of them declared and well formed over its own numbers and\n  types", ""),
         ("it is not said that an answer of a kind may have no value",
-         " an\n  answer that has a value,", ""),
+         " an answer that has a value,", ""),
         ("it is not said that a kind may hold a handle", ", and no handle", ""),
         ("it is not said that a run may have no verdict",
          ";\n- that each run of the verifier ends with an acceptance or a rejection.", "."),
