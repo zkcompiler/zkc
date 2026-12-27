@@ -1065,6 +1065,8 @@ where a theorem names another prover than the generated one, and where a publish
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
+The module of the releases does not build where two of them have a line at one purpose: a line starts
+from its purpose alone, so two such schemes would share every input of the hash.
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
 tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
 do not have of its scheme, and where they lack an accepted proof of the prover, a rejected proof at
