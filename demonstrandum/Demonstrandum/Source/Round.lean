@@ -36,7 +36,10 @@ show is what a loop of the verifiers reads. A verifier may carry a copy of its o
 through a row and read the copy in a later one, and the run stops there where the value is no
 sequence or has fewer items than the loop has rounds. A value of its type is such a sequence, but
 the claim that a run is given may be any value, and nothing public says that the run stops. So the
-class asks that no loop of the verifiers reads a sequence, whatever is copied.
+class asks that no loop of the verifiers reads a sequence, whatever is copied. That refuses more
+than it must: a copy of an earlier row, or of a sequence that the prover said, is refused with the
+others, and `DemonstrandumTests.Source.Round.Rows` has a description of each whose code is its
+round.
 
 What the decision gives is computed through the description, so at a description in hand it
 reduces to the meaning of its checks and of its computations, which is what an author reasons

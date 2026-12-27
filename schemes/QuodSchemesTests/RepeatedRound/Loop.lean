@@ -486,13 +486,13 @@ theorem two_round_blocks : ¬ ((valueInteraction L hearer decision
 
 /-! ## The generated programs -/
 
--- `Exported.programs_inside` at two rounds: the scheme's hearer and decision are inside the
--- interaction of the protocol's export.
-example : (valueInteraction L hearer decision [2, 3] .bool).Inside
-    ((repeatedExport.interaction L (decode L.carrier) noAnswers [2, 3]).acceptance.comap
+-- `Exported.programs_inside` at every list of sizes, of any length: the scheme's hearer and its
+-- decision are inside the interaction of the protocol's export.
+example (sizes : List Nat) : (valueInteraction L hearer decision sizes .bool).Inside
+    ((repeatedExport.interaction L (decode L.carrier) noAnswers sizes).acceptance.comap
       (encode L.carrier .bool)) :=
   Exported.programs_inside (exported := repeatedExport) noAnswers stagePrograms.heard
-    stagePrograms.decided rfl .bool
+    stagePrograms.decided .bool
 
 /-- Code of two sizes, a claim and a transcript that accepts at once. -/
 def acceptsAll : Def where
@@ -519,7 +519,7 @@ theorem accepting_outside : ¬ (valueInteraction L hearer accepting [0, 3] .bool
     kernel_rfl
   have heard : (valueInteraction L hearer accepting [0, 3] .bool).hearing false =
       publicHearing L (decode L.carrier) Repeated.linked [0, 3] (.bool false) :=
-    hearing_code (decode L.carrier) stagePrograms.heard (sizes := [0, 3]) rfl _
+    hearing_code (decode L.carrier) stagePrograms.heard _
   have reached : ((valueInteraction L hearer accepting [0, 3] .bool).hearing false).advance [] =
       some (.done (wireOfRounds [])) := by
     rw [heard, done]
@@ -577,7 +577,7 @@ example (claim : Val L.carrier) :
       (Round.hears (Round.Reading.names (decode L.carrier)) Round.byName
         (benchOf L Round.linked [3]) (Round.scaleOf Round.linked [3])
         (Round.publicView Round.linked).body.steps [] [claim]) :=
-  (round_code 3).hearer_inStep roundHearer_found rfl (decode L.carrier) claim
+  (round_code 3).hearer_inStep roundHearer_found (decode L.carrier) claim
 
 /-- **Control of the premise on the hearer** (`Round.Code.hearer_inStep`): code that hears
 nothing, in the place of the hearer that projection gives, is not in step with the round, which
