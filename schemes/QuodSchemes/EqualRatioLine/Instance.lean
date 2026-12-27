@@ -162,14 +162,13 @@ theorem carried (wide : 0 < width) (takes : Takes modulus bytes) :
     Catalogue.verifier_of_placed rfl (placed takes wide) rfl (line_placed wide) rfl _⟩
 
 /-- **The deployment that the goals are stated at is the one that these choices ask for**: what the
-library's catalogue makes of them at blocks of one coin, at every presentation of a field. -/
-theorem overLine_chosen (wide : 0 < width) (takes : Takes modulus bytes) (F : Type) [Field F]
-    (presented : Presented F) :
-    QuodLibrary.catalogue.deployment QuodLibrary.provers (choices width modulus bytes) 1
-      (QuodLibrary.Arithmetic.ranks F presented).sizes = overLine width F presented :=
+library's catalogue makes of them at blocks of one coin. -/
+theorem overLine_chosen (wide : 0 < width) (takes : Takes modulus bytes) :
+    QuodLibrary.catalogue.deployment QuodLibrary.provers (choices width modulus bytes) 1 =
+      overLine width :=
   haveI : NeZero modulus := ⟨Nat.pos_iff_ne_zero.mp takes.1⟩
   QuodLibrary.Transport.deployment_of_line rfl rfl rfl rfl
-    (Option.isSome_iff_exists.mpr ⟨_, placed takes wide⟩) rfl rfl _
+    (Option.isSome_iff_exists.mpr ⟨_, placed takes wide⟩) rfl rfl
 
 theorem formed (decided : Decided width) (wide : 0 < width) (room : width ≤ 2 ^ 37)
     (takes : Takes modulus bytes) :

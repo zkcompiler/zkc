@@ -325,8 +325,8 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
         "kind of messages"
     | none =>
       let deployment := QuodLibrary.catalogue.deployment QuodLibrary.provers choices widest
-        a.library.interpretation.ranks.sizes
-      if scheme.coinsPermitted deployment then "it is not admitted over its deployment"
+      if scheme.coinsDrawn deployment a.library.interpretation.ranks.sizes then
+        "it is not admitted over its deployment"
       else "its line does not give every coin that its verifier draws at these static naturals"
 
 /-- **A scheme of a text at static naturals, with its instance and its prover**, or why there is

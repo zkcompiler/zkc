@@ -233,19 +233,17 @@ theorem facts_of_lineReady
     ∃ (table : OracleTable v ByteArray (Seed (slotOf text.choices) (text.capacity naturals)))
       (stage : ResolvedDescription), table.assembly = a ∧
       table.charge = queriesOf text.choices ∧ text.stages = [stage] ∧
-      LineDeployed (catalogue.deployment provers text.choices (text.capacity naturals)
-          a.library.interpretation.ranks.sizes) table (text.checkedAt naturals)
-        (purposeOf text.choices) text.choices.format stage text.hearer text.decision claim
-        witness ∧
+      LineDeployed (catalogue.deployment provers text.choices (text.capacity naturals)) table
+        (text.checkedAt naturals) (purposeOf text.choices) text.choices.format stage text.hearer
+        text.decision claim witness ∧
       claim.isData = true ∧ whole.RunsAt catalogue claim a ∧
       (text.checkedAt naturals).GeneratedVerifier v
-        (catalogue.deployment provers text.choices (text.capacity naturals)
-          a.library.interpretation.ranks.sizes) whole.verifier ⟨claim, .bytes, witness⟩ ∧
+        (catalogue.deployment provers text.choices (text.capacity naturals)) whole.verifier
+          ⟨claim, .bytes, witness⟩ ∧
       (provers.find? (·.record.name = record.name) = some proving →
         ∀ {speaker : Resolved}, (text.checkedAt naturals).speaker v = some speaker →
         (text.checkedAt naturals).prover v
-            (catalogue.deployment provers text.choices (text.capacity naturals)
-              a.library.interpretation.ranks.sizes) =
+            (catalogue.deployment provers text.choices (text.capacity naturals)) =
           lineProver (purposeOf text.choices) text.choices.format (slotOf text.choices)
             (text.capacity naturals) stage.source.signature speaker) ∧
       (∀ stated, ((valueInteraction a.model.interpretation text.hearer text.decision naturals
@@ -254,7 +252,7 @@ theorem facts_of_lineReady
         claim).hearing stated).permits (fun type =>
           slotSupports a.model.interpretation (slotOf text.choices) type = true)
           (text.capacity naturals) := by
-  obtain ⟨formed, chosen, wide, same, v', a', means', verifies, -, admitted⟩ :=
+  obtain ⟨formed, chosen, wide, same, v', a', means', verifies, -, admitted, -⟩ :=
     Scheme.of_made made
   obtain ⟨rfl, equal⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
   obtain rfl := eq_of_heq equal
@@ -306,12 +304,11 @@ theorem facts_of_lineReady
     simp only [Option.any, CheckedScheme.programAdmitted, Bool.and_eq_true] at any
     exact any.2
   have isData := isData_eval_closed data naturals
-  have line : LineDeployed (catalogue.deployment provers text.choices (text.capacity naturals)
-      table.assembly.library.interpretation.ranks.sizes) table (text.checkedAt naturals)
-      (purposeOf text.choices) text.choices.format stage text.hearer text.decision
-      (claimTy.eval naturals [] []) (witnessTy.eval naturals [] []) :=
+  have line : LineDeployed (catalogue.deployment provers text.choices (text.capacity naturals))
+      table (text.checkedAt naturals) (purposeOf text.choices) text.choices.format stage
+      text.hearer text.decision (claimTy.eval naturals [] []) (witnessTy.eval naturals [] []) :=
     { table := installed, bare, last, counted
-      generated := (verifier_of_overLine carried over placed _ bare last decided' heard').trans
+      generated := (verifier_of_overLine carried over placed bare last decided' heard').trans
         (congrArg (fun count => some (lineEntry _ _ _ _ _ _ count _ _)) counted)
       heard := heard', decided := decided'
       typed := congrArg (fun type : Ty => type.eval naturals [] []) alike
@@ -327,7 +324,7 @@ theorem facts_of_lineReady
     .of_generated formed (by rw [chosen, wide]; exact means) generated alone rightly free same
       runs, generated,
     fun listed => fun spoke =>
-      prover_of_overLine carried over placed _ bare last decided' listed spoke,
+      prover_of_overLine carried over placed bare last decided' listed spoke,
     fun stated => ?_, fun stated => stageHears.permits _ coined _⟩
   cases folded : stage.tally Source.blockTally naturals (0, false) with
   | none =>
@@ -450,16 +447,15 @@ theorem complete_of_record
     rfl
   obtain ⟨-, rest⟩ := List.cons.inj both
   obtain ⟨rfl, -⟩ := List.cons.inj rest
-  have proved : LineProved (catalogue.deployment provers text.choices (text.capacity naturals)
-      table.assembly.library.interpretation.ranks.sizes) table (text.checkedAt naturals)
-      (purposeOf text.choices) text.choices.format stage text.hearer text.decision text.speaker
-      saidTy knownTy claim (witnessTy.eval naturals [] []) :=
+  have proved : LineProved (catalogue.deployment provers text.choices (text.capacity naturals))
+      table (text.checkedAt naturals) (purposeOf text.choices) text.choices.format stage
+      text.hearer text.decision text.speaker saidTy knownTy claim
+      (witnessTy.eval naturals [] []) :=
     { toLineDeployed := line, spoke, made := sender listed spoke, offline := rfl, shaped
       known := congrArg (fun type : Ty => type.eval naturals [] []) alike
       valued := hasValue_of_valuedAt valuedW, sends := sends }
   have programs : (text.checkedAt naturals).GeneratedProver v
-      (catalogue.deployment provers text.choices (text.capacity naturals)
-        table.assembly.library.interpretation.ranks.sizes) whole.verifier prover
+      (catalogue.deployment provers text.choices (text.capacity naturals)) whole.verifier prover
       ⟨claim, .bytes, witnessTy.eval naturals [] []⟩ :=
     { bare := line.bare, generated := generated.generated, proving := proves
       offline := proved.prover.offline, convention := proved.prover.convention }

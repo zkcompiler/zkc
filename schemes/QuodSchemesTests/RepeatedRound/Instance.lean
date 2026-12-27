@@ -80,11 +80,11 @@ example : closable { Rounds.choices with uses := [{ lineUse with key := key% "se
 
 -- The goals of the scheme are stated at what the library's catalogue makes of the choices of the
 -- text, at blocks of one coin. At another purpose it makes another verifier of the scheme.
-example : QuodLibrary.catalogue.deployment QuodLibrary.provers Rounds.choices 1
-    library.interpretation.ranks.sizes = overLine := overLine_chosen
+example : QuodLibrary.catalogue.deployment QuodLibrary.provers Rounds.choices 1 = overLine :=
+  overLine_chosen
 example : ((scheme 2 255).verifier vocabulary (QuodLibrary.catalogue.deployment QuodLibrary.provers
-    { Rounds.choices with carrier := .line [3] lineUse } 1
-      library.interpretation.ranks.sizes)).any (decide <| · ≠ verifierCode) = true := by
+    { Rounds.choices with carrier := .line [3] lineUse } 1)).any (decide <| · ≠ verifierCode) =
+      true := by
   decide +kernel
 
 /-- What the scheme's code and its choices give is the instance and the prover that the published

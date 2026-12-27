@@ -49,10 +49,9 @@ open QuodLibraryTests.Commitment.Setups (keyedCommitted)
 @[expose] public section
 
 /-- The deployment over the line at the purpose of one byte, one slot of one byte and some uses, in
-a vocabulary, where a primitive type has as many values as `sizes` says. -/
-def over (uses : List CommittingUse) (whole : Vocabulary := jointAt 3)
-    (sizes : Key → Option Nat := fun _ => none) : Deployment :=
-  committedDeployment whole uses [7] 0 1 1 sizes
+a vocabulary. -/
+def over (uses : List CommittingUse) (whole : Vocabulary := jointAt 3) : Deployment :=
+  committedDeployment whole uses [7] 0 1 1
 
 /-- The deployment at the tree. -/
 def tree : Deployment := over Run.committed
@@ -183,9 +182,8 @@ example : [tree, over elsewhere, over (Run.committed ++ elsewhere) wider, over [
     [[Run.kind.key], [otherKind.key], [Run.kind.key, otherKind.key], []] := by decide +kernel
 -- A coin is drawn as the line draws it: from one byte, of a primitive type with sixteen values, and
 -- not of one with no number of values.
-example : [fun _ => some 16, fun _ => none].map (fun sizes =>
-    (over Run.committed (sizes := sizes)).decodes (.primitive (key% "scalar"))) =
-      [true, false] := by decide +kernel
+example : [fun _ => some 16, fun _ => none].map (tree.decodes · (.primitive (key% "scalar"))) =
+    [true, false] := by decide +kernel
 
 /-! ## The deployment that choices ask for -/
 
@@ -206,19 +204,16 @@ def declared (choices : DeploymentChoices) : Vocabulary :=
 
 -- The purpose, the format, the bytes of a slot and the capacity, each in its place, and the uses
 -- that the two units give, in what they declare together with the line.
-example (sizes : Key → Option Nat) :
-    catalogue.deployment provers (asking HashTree.record.name [32]) 5 sizes =
-      committedDeployment (declared (asking HashTree.record.name [32])) wideTree [7] 3 2 5 sizes :=
-  deployment_of_commitments rfl rfl rfl rfl rfl rfl rfl (List.cons_ne_nil _ _) sizes
-example (sizes : Key → Option Nat) :
-    catalogue.deployment provers (asking Clear.record.name []) 5 sizes =
-      committedDeployment (declared (asking Clear.record.name [])) Run.clearCommitted [7] 3 2 5
-        sizes :=
-  deployment_of_commitments rfl rfl rfl rfl rfl rfl rfl (List.cons_ne_nil _ _) sizes
+example : catalogue.deployment provers (asking HashTree.record.name [32]) 5 =
+    committedDeployment (declared (asking HashTree.record.name [32])) wideTree [7] 3 2 5 :=
+  deployment_of_commitments rfl rfl rfl rfl rfl rfl rfl (List.cons_ne_nil _ _)
+example : catalogue.deployment provers (asking Clear.record.name []) 5 =
+    committedDeployment (declared (asking Clear.record.name [])) Run.clearCommitted [7] 3 2 5 :=
+  deployment_of_commitments rfl rfl rfl rfl rfl rfl rfl (List.cons_ne_nil _ _)
 
 /-- Whether the library's catalogue makes of choices a verifier and a prover of the stage. -/
 def makes (choices : DeploymentChoices) : Bool × Bool :=
-  let deployment := catalogue.deployment provers choices 5 fun _ => none
+  let deployment := catalogue.deployment provers choices 5
   ((verifier deployment).isSome, (prover deployment).isSome)
 
 -- By the name of a unit: the tree, and the payload in the clear.

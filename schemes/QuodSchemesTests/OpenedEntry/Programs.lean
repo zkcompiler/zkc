@@ -35,7 +35,6 @@ In the scheme's own vocabulary and with a tree for its kind it is the deployment
 stated at. -/
 def over (whole : Vocabulary) (kinds : List KindDecl := [entries]) : Deployment :=
   QuodLibrary.Transport.committedDeployment whole (kinds.map tree) purpose 0 slot 3
-    library.interpretation.ranks.sizes
 
 example : over vocabulary = overLine := rfl
 

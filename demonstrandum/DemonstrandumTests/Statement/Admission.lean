@@ -338,7 +338,8 @@ example (budget : Budget) : completeness.play properAt install.model proper none
 example : ∃ template, property proper.goals[first].property = some template ∧ ∀ budget,
     ∃ game, template.play properAt install.model proper proper.goals[first].construction budget =
       some game ∧ ∃ player : game.Player, game.within budget player :=
-  install.model.game_of_covers (by decide +kernel)
+  let ⟨template, _, found, prepared, _⟩ := install.model.covers_iff.mp (by decide +kernel)
+  ⟨template, found, template.game_of_prepared install.model prepared⟩
 
 /-! ## A setup stage -/
 
@@ -844,10 +845,11 @@ example (budget : Budget) : ∃ counts, countsAt [] budget [(asked, once)] = som
 classes of the problem's game have one name. -/
 example : ∀ reduction ∈ (stating once [(asked, once)]).goals[only].reductions,
     ∃ problem, withCounted.problem reduction.problem = some problem ∧ problem.names.Nodup := by
-  obtain ⟨_, -, -, -, -, reductions⟩ := withCounted.counts_of_covers (deployment := properAt)
-    (scheme := stating once [(asked, once)]) (position := only) (by decide +kernel)
+  obtain ⟨_, _, -, -, -, -, -, reductions, -⟩ := (withCounted.covers_iff (deployment := properAt)
+    (scheme := stating once [(asked, once)]) (position := only)).mp (by decide +kernel)
   intro reduction member
-  obtain ⟨problem, found, distinct, -⟩ := reductions reduction member
+  obtain ⟨problem, found, distinct, -⟩ :=
+    withCounted.counts_of_coversReduction (List.all_eq_true.mp reductions reduction member)
   exact ⟨problem, found, distinct⟩
 
 end DemonstrandumTests.Statement.Admission

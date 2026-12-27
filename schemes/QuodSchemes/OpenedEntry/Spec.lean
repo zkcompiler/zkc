@@ -172,7 +172,6 @@ format, at one slot of 32 bytes and with blocks of three coins, with the tree as
 the kind of the entries. -/
 def overLine : Deployment :=
   QuodLibrary.Transport.committedDeployment vocabulary (committingUses runs uses) purpose 0 slot 3
-    library.interpretation.ranks.sizes
 
 /-- The line's hash is in scope of the vocabulary. -/
 theorem lineFound : vocabulary.operationInScope? (QuodLibrary.Transport.hash slot 3).key =

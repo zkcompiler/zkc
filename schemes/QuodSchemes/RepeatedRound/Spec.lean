@@ -27,7 +27,7 @@ The assembly is the library of the transport unit alone at one slot of one byte,
 the line as its one random function, its queries charged to the class of the goals. A challenge is
 the residue of the slot's byte modulo the size, and a slot gives one only where the size divides 256
 or is at most 16 (`Demonstrandum.reduces`): a top value below 16, or one less than a power of two up
-to 255. That is a condition of the admission of the scheme at its naturals, not a constant of the
+to 255. That is a condition of the coverage of the goals at the naturals, not a constant of the
 scheme; a deployment over a wider slot would hold larger challenges. A residue is not uniform where
 the size does not divide 256: a value has at most one sixteenth more than its share of the bytes,
 which is the factor `17 / 16` of the error of soundness. A slot gives a challenge at every byte, so
@@ -100,8 +100,8 @@ def library : Library vocabulary where
   supplied := rfl
 
 /-- **The deployment that the goals are stated at**: over the line at the purpose in the first
-format, at one slot of one byte. The library ranks no primitive type. -/
-def overLine : Deployment := lineDeployment purpose 0 1 1 library.interpretation.ranks.sizes
+format, at one slot of one byte. -/
+def overLine : Deployment := lineDeployment purpose 0 1 1
 
 /-- The hash is in scope of the vocabulary. -/
 theorem found : vocabulary.operationInScope? (hash 1 1).key = some (hash 1 1) := by

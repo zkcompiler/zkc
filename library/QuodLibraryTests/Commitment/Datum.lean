@@ -12,9 +12,8 @@ The kinds are those of the example `halving`, a mask of four entries and two fam
 over a natural `m`: a layer of `2 ^ (m + 1)` entries and one of `5 * 2 ^ m`, whose length is no
 power of two. The tree serves the three; the flat hash and the payload in the clear serve each
 of them; and what a prover runs of each serves beside its code. At the mask flat and the two vectors
-by trees, both packages and both wrappers pass the language's checks, and so they do with no use,
-where the wrappers are those of the line alone. The units that a deployment chooses for these kinds
-are in `QuodLibraryTests.Commitment.Chosen`.
+by trees, both packages and both wrappers pass the language's checks, and so they do with no use.
+The units that a deployment chooses for these kinds are in `QuodLibraryTests.Commitment.Chosen`.
 
 The list of the three as a prover has them is their uses with a function of what a prover runs of
 each.
@@ -146,7 +145,7 @@ example : ¬ ∃ runs, committingUses runs (checkedUses twice) = twice := fun �
     at asked
   exact absurd (asked.1.symm.trans asked.2.1) (by decide +kernel)
 
--- With no use the packages hold nothing and the wrappers are those of the line alone.
+-- With no use the packages hold nothing, and the wrappers pass the checks.
 example : verifierChecks (vocabulary 32 4) [] = true := by decide +kernel
 example : senderChecks (vocabulary 32 4) [] = true := by decide +kernel
 

@@ -454,7 +454,7 @@ def listed (length : Nat) : CheckedScheme :=
 
 /-- What admission asks of a scheme beside its stages. -/
 def besideStages (scheme : CheckedScheme) : Bool :=
-  scheme.kindsProvided (setupBy readsOutput) && scheme.coinsPermitted (setupBy readsOutput) &&
+  scheme.kindsProvided (setupBy readsOutput) && scheme.blocksFit (setupBy readsOutput) &&
     scheme.claimShaped && scheme.setupShaped withVectors && scheme.relationShaped withVectors &&
     (scheme.prover withVectors (setupBy readsOutput)).all
       (CheckedScheme.programAdmitted withVectors) &&

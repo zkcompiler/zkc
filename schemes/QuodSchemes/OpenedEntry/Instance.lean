@@ -75,22 +75,16 @@ theorem vocabulary_placed : PlacedUnit.vocabulary choices.kinds units = vocabula
 theorem used : QuodLibrary.catalogue.committingUses QuodLibrary.provers vocabulary choices 3 =
     some (committingUses runs uses) := rfl
 
-/-- What the catalogue makes of the choices is the deployment over the line with that use, however
-many values a primitive type has. -/
-theorem deployment_chosen (sizes : Key → Option Nat) :
-    QuodLibrary.catalogue.deployment QuodLibrary.provers choices 3 sizes =
-      QuodLibrary.Transport.committedDeployment vocabulary (committingUses runs uses) purpose 0 slot
-        3 sizes := by
+/-- **The deployment that the goals are stated at is the one that the text chooses**: what the
+library's catalogue makes of the choices at blocks of three coins. -/
+theorem overLine_chosen :
+    QuodLibrary.catalogue.deployment QuodLibrary.provers choices 3 = overLine := by
   have used := used
+  unfold overLine
   rw [← vocabulary_placed] at used ⊢
   exact QuodLibrary.Transport.deployment_of_commitments (catalogue := QuodLibrary.catalogue)
     (provers := QuodLibrary.provers) rfl rfl (transport := lineUse) rfl rfl rfl
-    (Option.some_get _).symm used (by simp [committingUses, uses]) sizes
-
-/-- **The deployment that the goals are stated at is the one that the text chooses**: what the
-library's catalogue makes of the choices at blocks of three coins. -/
-theorem overLine_chosen : QuodLibrary.catalogue.deployment QuodLibrary.provers choices 3
-    library.interpretation.ranks.sizes = overLine := deployment_chosen _
+    (Option.some_get _).symm used (by simp [committingUses, uses])
 
 /-- The deployment carries the generated verifier: it is the line's, at the scheme's purpose, with
 the check of the tree. -/

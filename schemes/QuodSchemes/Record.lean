@@ -81,18 +81,19 @@ theorem emitted_of_roleProgram {v : Vocabulary} {request : Request} {stage : Res
 
 /-- **What the instance of a record is made of.** A statement can be about it; its choices and its
 naturals are the record's, and its capacity is the most coins of a block. The choices mean an
-assembly, and the deployment that the catalogue makes of them admits the record's scheme and makes
-of it the verifier of the instance and the prover. -/
+assembly, and the deployment that the catalogue makes of them admits the record's scheme, makes of
+it the verifier of the instance and the prover, and draws its coins at the numbers of values of the
+assembly. -/
 theorem of_made (made : text.made naturals catalogue provers = some (whole, prover)) :
     whole.wellFormed catalogue = true ∧ whole.deployment.choices = text.choices ∧
       whole.deployment.capacity = text.capacity naturals ∧ whole.naturals = naturals ∧
       ∃ (v : Vocabulary) (a : Assembly v),
         catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ ∧
           let deployment := catalogue.deployment provers text.choices (text.capacity naturals)
-            a.library.interpretation.ranks.sizes
           let scheme := text.checkedAt naturals
           scheme.verifier v deployment = some whole.verifier ∧
-            scheme.prover v deployment = some prover ∧ scheme.admitted v deployment = true := by
+            scheme.prover v deployment = some prover ∧ scheme.admitted v deployment = true ∧
+              scheme.coinsDrawn deployment a.library.interpretation.ranks.sizes = true := by
   have parts := made
   unfold Scheme.made CheckedScheme.deployed at parts
   split at parts
@@ -105,9 +106,9 @@ theorem of_made (made : text.made naturals catalogue provers = some (whole, prov
   obtain ⟨_, -, rfl⟩ := DeploymentChoices.found_of_close closes
   simp only [CheckedScheme.deployedAt, Option.bind_eq_bind, Option.bind_eq_some_iff,
     Option.ite_none_right_eq_some, Bool.and_eq_true, Option.some.injEq, Prod.mk.injEq] at parts
-  obtain ⟨_, verifies, _, proves, ⟨admitted, formed⟩, rfl, rfl⟩ := parts
+  obtain ⟨_, verifies, _, proves, ⟨⟨admitted, drawn⟩, formed⟩, rfl, rfl⟩ := parts
   rw [wide]
-  exact ⟨formed, rfl, rfl, rfl, _, a, means, verifies, proves, admitted⟩
+  exact ⟨formed, rfl, rfl, rfl, _, a, means, verifies, proves, admitted, drawn⟩
 
 /-- **Every protocol of a record that makes an instance is in the class** that the theorems of a
 round and of a hearing ask (`Demonstrandum.Source.Supported`), at the vocabulary that the catalogue
@@ -117,7 +118,7 @@ theorem supported_of_made (made : text.made naturals catalogue provers = some (w
     {v : Vocabulary} {a : Assembly v}
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     {stage : ResolvedDescription} (member : stage ∈ text.stages) : Source.Supported v stage := by
-  obtain ⟨-, -, -, -, v', a', means', -, -, admitted⟩ := of_made made
+  obtain ⟨-, -, -, -, v', a', means', -, -, admitted, -⟩ := of_made made
   obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
   simp only [CheckedScheme.admitted, Bool.and_eq_true, List.all_eq_true] at admitted
   have one := admitted.1.1.1.1.1.1.1.2 stage member

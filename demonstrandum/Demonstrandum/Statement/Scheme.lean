@@ -41,9 +41,8 @@ Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme at a deplo
   (`CheckedScheme.stageClosed`);
 - that the deployment commits to exactly the kinds of oracle message that the stages declare, each
   once;
-- what the claim's hearer needs of its coins, read off its demand at the scheme's naturals, within
-  what the deployment gives: its widest block within the capacity, and every type of coin that it
-  draws decoded;
+- the widest block of coins that the claim's hearer draws, read off its demand at the scheme's
+  naturals, within the capacity of the deployment;
 - the claim's stage at the scheme's naturals with the empty tuple as its output;
 - the setup's generated keys at the scheme's naturals and the addresses of its roles, taking the
   empty tuple as the claim and as every role's witness and giving a public output of the type of the
@@ -56,8 +55,9 @@ Admission (`CheckedScheme.admitted`) is a Boolean check of the scheme at a deplo
 That a commitment serves its kind is no Boolean of its own: what a catalogue makes of a deployment
 is no verifier where the code of a commitment does not serve its kind
 (`Demonstrandum.Catalogue.uses`), and a scheme with no verifier is not admitted. What depends on a
-model (that the model's services answer the operations of the verifier, the prover and the relation,
-and that the goal's error has a value) is the model's coverage of a goal
+model (that every type of coin that the hearer draws can be drawn, which is of how many values the
+primitive types have, that the model's services answer the operations of the verifier, the prover
+and the relation, and that the goal's error has a value) is the model's coverage of a goal
 (`Demonstrandum.Statement.Registry`).
 -/
 
@@ -170,12 +170,19 @@ def needs : Option (Nat × List GroundTy) :=
   (scheme.claimStage.bind (·.demand scheme.naturals)).map fun demand =>
     (demand.widest, demand.each.map (·.1))
 
-/-- The coins that the claim's hearer draws are permitted by a deployment: its widest block fits the
-capacity, and every type of coin that it draws is decoded. -/
-def coinsPermitted (deployment : Deployment) : Bool :=
+/-- The widest block of coins that the claim's hearer draws is within the capacity of a
+deployment. -/
+def blocksFit (deployment : Deployment) : Bool :=
   match scheme.needs with
-  | some (widest, types) =>
-    deployment.capacity.all (widest ≤ ·) && types.all deployment.decodes
+  | some (widest, _) => deployment.capacity.all (widest ≤ ·)
+  | none => false
+
+/-- Every type of coin that the claim's hearer draws can be drawn at a deployment, where each
+primitive type has as many values as `sizes` says. Admission does not ask it, since a model gives
+these numbers: the coverage of a goal does (`Demonstrandum.Model.covers`). -/
+def coinsDrawn (deployment : Deployment) (sizes : Key → Option Nat) : Bool :=
+  match scheme.needs with
+  | some (_, types) => types.all (deployment.decodes sizes)
   | none => false
 
 /-- The claim's stage is at the scheme's naturals and has the empty tuple as its output, so
@@ -247,14 +254,14 @@ def programAdmitted (code : Resolved) : Bool :=
 
 /-- **Admission** of a checked scheme at a deployment: one or two stages, each checked, erasing and
 taking no argument of an instance; exactly the declared kinds of oracle message committed to; the
-widest block of its hearer within the capacity, and every type of coin of it decoded; the claim's
-stage, the setup and the relation of their shapes; and a verifier generated, checked code that
-cannot stop, and so is the prover where the deployment makes one. Where it makes none, a goal that
-runs the prover has no game, and a goal of soundness reads none. -/
+widest block of coins of its hearer within the capacity; the claim's stage, the setup and the
+relation of their shapes; and a verifier generated, checked code that cannot stop, and so is the
+prover where the deployment makes one. Where it makes none, a goal that runs the prover has no game,
+and a goal of soundness reads none. -/
 def admitted (deployment : Deployment) : Bool :=
   (scheme.stages.length == 1 || scheme.stages.length == 2) &&
     scheme.stages.all (stageAdmitted v) &&
-    scheme.kindsProvided deployment && scheme.coinsPermitted deployment &&
+    scheme.kindsProvided deployment && scheme.blocksFit deployment &&
     scheme.claimShaped && scheme.setupShaped v && scheme.relationShaped v &&
     (scheme.prover v deployment).all (programAdmitted v) &&
     (scheme.verifier v deployment).any (programAdmitted v)

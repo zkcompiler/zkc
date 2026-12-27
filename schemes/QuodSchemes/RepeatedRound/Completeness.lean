@@ -133,7 +133,7 @@ and every top value that the line's slot of one byte reduces to, at the scheme's
 honest run of the generated prover and verifier accepts a true claim. -/
 theorem complete_holds (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     statement request count top ⟨1, Nat.one_lt_two⟩ := by
-  refine (statement_iff request count fits _).mpr ⟨rfl, covered_complete count top, ?_⟩
+  refine (statement_iff request count top _).mpr ⟨rfl, covered_complete count fits, ?_⟩
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := sampling.uniform
   exact completeHolds table table_installed count fits
 

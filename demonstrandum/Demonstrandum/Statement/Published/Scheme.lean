@@ -14,8 +14,9 @@ the instance of the two at a catalogue and at what makes provers beside it
 the scheme's hearer draws, the verifier and the prover are what the deployment makes of the scheme's
 programs (`Demonstrandum.Catalogue.deployment`), and the naturals are the scheme's. What cannot run
 is refused there, whichever check refuses it: the choices do not close, they mean nothing, no
-verifier or no prover is made, the scheme is not admitted at what they mean, or the instance is none
-that a statement can be about (`Quod.Datum.Instance.wellFormed`).
+verifier or no prover is made, the scheme is not admitted at the deployment, a type of its coins
+cannot be drawn at the numbers of values of what the choices mean, or the instance is none that a
+statement can be about (`Quod.Datum.Instance.wellFormed`).
 
 The prover runs alone (`CheckedScheme.deployed_alone`), as a published statement of completeness
 asks of one. And the instance and its prover are of the units that the choices name, and of no
@@ -35,17 +36,18 @@ open Quod.Datum
 namespace CheckedScheme
 
 /-- The instance of a scheme, and its prover, at a closed deployment and at what it means, where the
-scheme is admitted and a statement can be about the instance. The programs are what the deployment
-makes of those of the scheme. -/
+scheme is admitted, the deployment draws its coins and a statement can be about the instance. The
+programs are what the deployment makes of those of the scheme. -/
 def deployedAt (scheme : CheckedScheme) (catalogue : Catalogue) (provers : Provers)
     (closed : ClosedDeployment) {v : Vocabulary} (a : Assembly v) :
     Option (Instance × Resolved) := do
   let deployment := catalogue.deployment provers closed.choices closed.capacity
-    a.library.interpretation.ranks.sizes
   let verifier ← scheme.verifier v deployment
   let prover ← scheme.prover v deployment
   let whole : Instance := ⟨languageVersion, closed, scheme.naturals, verifier⟩
-  if scheme.admitted v deployment && whole.wellFormed catalogue then some (whole, prover)
+  if scheme.admitted v deployment &&
+      scheme.coinsDrawn deployment a.library.interpretation.ranks.sizes &&
+      whole.wellFormed catalogue then some (whole, prover)
   else none
 
 /-- **The instance of a scheme, and its prover**, at a catalogue, at what makes provers beside it
@@ -71,16 +73,16 @@ variable {scheme : CheckedScheme} {catalogue : Catalogue} {provers : Provers}
   {choices : DeploymentChoices} {whole : Instance} {prover : Resolved}
 
 /-- **What the instance of a scheme and its prover are made of**: at the deployment that the choices
-mean, the scheme is admitted, the two programs are the ones that are generated there, and a
-statement can be about the instance. -/
+mean, the scheme is admitted, its coins can be drawn, the two programs are the ones that are
+generated there, and a statement can be about the instance. -/
 theorem of_deployed (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
     whole.wellFormed catalogue = true ∧ whole.deployment.choices = choices ∧
       ∃ (v : Vocabulary) (a : Assembly v),
         catalogue.assembly choices whole.deployment.capacity = some ⟨v, a⟩ ∧
           let deployment := catalogue.deployment provers choices whole.deployment.capacity
-            a.library.interpretation.ranks.sizes
           whole.naturals = scheme.naturals ∧ scheme.verifier v deployment = some whole.verifier ∧
-            scheme.prover v deployment = some prover ∧ scheme.admitted v deployment = true := by
+            scheme.prover v deployment = some prover ∧ scheme.admitted v deployment = true ∧
+              scheme.coinsDrawn deployment a.library.interpretation.ranks.sizes = true := by
   unfold deployed at made
   split at made
   · cases made
@@ -90,8 +92,8 @@ theorem of_deployed (made : scheme.deployed catalogue provers choices = some (wh
   obtain ⟨_, -, rfl⟩ := DeploymentChoices.found_of_close closes
   simp only [deployedAt, Option.bind_eq_bind, Option.bind_eq_some_iff,
     Option.ite_none_right_eq_some, Bool.and_eq_true, Option.some.injEq, Prod.mk.injEq] at made
-  obtain ⟨_, verifies, _, proves, ⟨admitted, formed⟩, rfl, rfl⟩ := made
-  exact ⟨formed, rfl, _, _, means, rfl, verifies, proves, admitted⟩
+  obtain ⟨_, verifies, _, proves, ⟨⟨admitted, drawn⟩, formed⟩, rfl, rfl⟩ := made
+  exact ⟨formed, rfl, _, _, means, rfl, verifies, proves, admitted, drawn⟩
 
 /-- **The instance of a scheme is one that a statement can be about**, at the choices that it is
 made from. -/

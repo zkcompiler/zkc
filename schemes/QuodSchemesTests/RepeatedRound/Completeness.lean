@@ -21,15 +21,15 @@ decision rejects where the coin is not the value said.
 
 A slot gives a challenge at every byte, the residue of the byte, below the size four and below
 the size three; the stated error is zero at every count, top value and budget, also at a top
-value whose size no slot reduces to, which admission refuses.
+value whose size no slot reduces to, at which no model covers the goal.
 
 The deployment over the line makes a prover at every count and top value: the sender at the root
 of its verifier, around the speaking group's program, checked code that takes a tag, the claim
 and the prover's witness, a value below the size, which is the relation's witness. The calling
-convention of the prover holds and the goal of completeness is covered at every count and top
-value (the installation's `programs` and `covered_complete`); here the kernel decides them at
-naturals that are numbers. The reader of the transcript, which needs no
-coin source, admits no hearer that draws a coin.
+convention of the prover holds at every count and top value (the installation's `programs`), and the
+goal of completeness is covered at every count and every top value that a slot holds
+(`covered_complete`); here the kernel decides them at naturals that are numbers. The reader of the
+transcript, which needs no coin source, admits no hearer that draws a coin.
 
 The verifier rejects a proof with no bytes at once, at every count of rounds but none and every
 top value (`empty_rejected`, through the hearer's tie to the protocol's hearing and that hearing
@@ -261,10 +261,10 @@ example : model.covers overLine (scheme 2 3) ⟨1, Nat.one_lt_two⟩ = true := b
 example : model.covers overLine (scheme 2 2) ⟨1, Nat.one_lt_two⟩ = true := by
   decide +kernel
 
--- At the top value 256, which no slot holds, the goal is still covered: its error has a value,
--- and it is admission that refuses the scheme there (`QuodSchemesTests.RepeatedRound.Soundness`).
-example : model.covers overLine (scheme 2 256) ⟨1, Nat.one_lt_two⟩ = true := by
-  decide +kernel
+-- At the top value 256, which no slot holds, the goal is not covered, though its error has a value:
+-- the line draws no such challenge. With no round none is drawn, and the goal is covered.
+example : [0, 1, 2].map (fun count => model.covers overLine (scheme count 256)
+    ⟨1, Nat.one_lt_two⟩) = [true, false, false] := by decide +kernel
 
 -- The control: the relation of the empty tuple as the witness, which the prover cannot be given,
 -- leaves the prover with no calling convention, and the goal of completeness uncovered.
