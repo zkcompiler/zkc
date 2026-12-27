@@ -202,14 +202,18 @@ end
 def suiteTokens (body : List Stmt) (rest : List Tok) : List Tok :=
   inSuite (Stmt.listTokens body (.dedent :: rest))
 
-/-- `pub`, the word of a declaration and its name with its naturals. -/
-def headTokens (exported : Bool) (word : Key) (name : Name) (naturals : List Name)
-    (rest : List Tok) : List Tok :=
-  let named := .word word :: name.tokens (match naturals with
+/-- The name of a declaration with its naturals. -/
+def Name.withNaturals (name : Name) (naturals : List Name) (rest : List Tok) : List Tok :=
+  name.tokens (match naturals with
     | [] => rest
     | _ => .symbol key% "<" :: commas
         (fun natural rest => natural.tokens (.symbol key% ":" :: .name key% "nat" :: rest))
         naturals (.symbol key% ">" :: rest))
+
+/-- `pub`, the word of a declaration and its name with its naturals. -/
+def headTokens (exported : Bool) (word : Key) (name : Name) (naturals : List Name)
+    (rest : List Tok) : List Tok :=
+  let named := .word word :: name.withNaturals naturals rest
   if exported then .word key% "pub" :: named else named
 
 /-- A port. -/
@@ -312,10 +316,17 @@ def useTokens : List UseItem → List Tok → List Tok
   | first :: others, rest =>
     .name key% "use" :: first.tokens (.newline :: useTokens others rest)
 
+/-- The lines that declare the kinds of oracle message of a text. -/
+def kindTokens : List KindItem → List Tok → List Tok
+  | [], rest => rest
+  | first :: others, rest =>
+    .name key% "kind" :: first.name.withNaturals first.naturals
+      (.symbol key% "=" :: first.reader.tokens (.newline :: kindTokens others rest))
+
 /-- **The tokens of a text**, from its tree. -/
 def File.tokens (file : File) : List Tok :=
-  .word key% "module" :: file.name.tokens
-    (.newline :: useTokens file.uses (itemTokens file.items [.finish]))
+  .word key% "module" :: file.name.tokens (.newline ::
+    useTokens file.uses (kindTokens file.kinds (itemTokens file.items [.finish])))
 
 end
 

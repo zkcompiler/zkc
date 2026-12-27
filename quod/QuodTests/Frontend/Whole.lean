@@ -140,14 +140,40 @@ protocol twice roles(P, public V)(g: group @all, y: field @all, x: field @P):
 pub relation Known of once: x * g == y * g and x + y == y + x
 "
 
+/-- Two kinds of oracle message, one with static naturals, and a protocol that sends a message of
+each and asks both. -/
+def opened : List Nat := characters% "module opened
+use arithmetic 1
+use group 2
+
+kind row<k: nat, n: nat> = sequence::item<2 ^ k, [field; n]>
+kind multiple = group::scale
+
+protocol asked<k: nat> roles(P, public V)(
+        y: [field; 3] @(P, V), g: group @all, x: [[field; 3]; 2 ^ k] @P, z: field @P):
+    a <- send x to V as oracle row<k, 3>
+    b <- send z to V as oracle multiple
+    c <- draw index<2 ^ k> from V to P
+    guard @V:
+        d <- ask row::query<k, 3>(a, c)
+        return d == y
+    guard @V:
+        e <- ask multiple::query(b, g)
+        return e == g
+"
+
 /-- Two schemes of one protocol, with two relations, two carriers and goals. It is read at a
-vocabulary with two kinds of messages. -/
+vocabulary with two kinds of oracle message. -/
 def deployed : List Nat := characters% "module deployed
 
 protocol asked<n: nat, m: nat> roles(P, public V)(claim: bool @all, x: nat @P):
     a <- send x to V
-    c <- draw index<m + 1> from V to P
+    o <- send [x, 0, a, 1] from P to V as oracle openings
+    (c, d) <- draw (index<m + 1>, index<4>) from V to P
     guard @V a == n and c == c or claim
+    guard @V:
+        e <- ask openings::query(o, d)
+        return e == a
 
 relation known of asked: claim
 relation other of asked: not claim
@@ -170,8 +196,12 @@ def measured : List Nat := characters% "module measured
 
 protocol asked<n: nat> roles(P, public V)(claim: bool @all, x: nat @P):
     a <- send x to V
-    c <- draw index<n + 2> from V to P
+    o <- send [x, 0, a, 1] from P to V as oracle openings
+    (c, d) <- draw (index<n + 2>, index<4>) from V to P
     guard @V a == n and c == c or claim
+    guard @V:
+        e <- ask openings::query(o, d)
+        return e == a
 
 relation known of asked: claim
 
@@ -204,6 +234,7 @@ end
 #guard idle id ⟨[], [], [], []⟩ Texts.dealing = some []
 #guard idle id Description.Sumcheck.vocabulary checks = some []
 #guard idle id ⟨[], [], [], []⟩ related = some []
+#guard idle id ⟨[], [], [], []⟩ opened = some []
 #guard idle id Schemes.vocabulary deployed = some []
 #guard idle id Schemes.vocabulary measured = some []
 

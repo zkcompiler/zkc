@@ -33,6 +33,9 @@ def heads (made : Module) : List (Lean.Name × String) :=
 def every : List Nat := characters% "module every
 use arithmetic 1
 
+kind row<k: nat> = sequence::item<2 ^ k, field>
+kind half = field::mul
+
 type Pair = (field, field)
 
 def first<n: nat>(pair: Pair, at: index<n>) -> field: pair.0
@@ -54,7 +57,9 @@ scheme Rounds of Round:
 "
 
 #guard given heads every = some [
-  (`every.vocabulary, "What the units in use declare."),
+  (`row.kind, "The kind of oracle message `row`, which `sequence::item` reads."),
+  (`half.kind, "The kind of oracle message `half`, which `field::mul` reads."),
+  (`every.vocabulary, "What the units in use declare, and the kinds of the text."),
   (`first.code, "The definition `first<n>(pair, at)`."),
   (`first.linked, "`first` with everything that it calls."),
   (`end.code, "The definition `end()`."),
@@ -83,6 +88,9 @@ def whole(x: field) -> field: x * x
 
 #guard given (·.data.map (·.name)) partly =
   some [`partly.vocabulary, `high.code, `whole.code, `whole.linked]
+-- This text declares no kind of oracle message, and its vocabulary is that of its units.
+#guard given (fun made => ((heads made).lookup `partly.vocabulary, made.kinds.length)) partly =
+  some (some "What the units in use declare.", 0)
 #guard given (·.unfinished) partly = some [key% "low", key% "high"]
 #guard given (fun made => (made.source `Partly ["One."]).paragraphs) partly =
   some ["One.", "Not whole, since a body is left out: `low`, `high`."]

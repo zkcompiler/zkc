@@ -5,47 +5,40 @@ The files in `erat/cases` say what Lean's reader and writer of code do and how c
 meaning, and the tests in `erat/` compare the native ones with them. They are right for the
 definitions that wrote them. This check finds a definition that changed after them, with no
 build: the index of the cases, `erat/cases/sources.txt`, holds the SHA-256 of the definitions of
-each module that it is of, of the versions of Lean and of the libraries from elsewhere, and of each
-file of cases, and the check computes them again.
+each module that the cases rest on, of the files of the package, and of each file of cases, and the
+check computes them again.
 
-The modules are those that the reader of code in hand, the digests, the closing of a deployment and
-the meaning of code reach through their imports; the modules that say what a hash is asked and
-answers; those that say what a use of a unit is, which units the library has, what a unit of the
-cases declares there and what its functions compute; those that say in which library a scheme is
-run, which gives the meaning of code its formats and its ranks; the data of the text of each scheme,
-with the code that its author writes and what the author chooses of a deployment; and each module of
-the tests that the command which writes the files reaches through modules of the tests. The version
-of Lean counts, since Lean derives the text of a tree from the definitions, and so do those of the
-libraries from elsewhere, whose functions some definitions here take.
+The command that writes the cases says which modules these are, and no list is kept by hand
+(`QuodSchemesTests.Support.Sources`). The index is of texts and not of terms, and Lean may make
+another term of a text that is as it was. How the modules are found, and what the index does not
+tell, stands in the guide (`docs/development.md`, "Tests of the native side").
 
-The units and the libraries are listed here by name. The check asks that each module of this
-repository that a catalogue of units imports, or that a module in the folder of the command imports,
-is among the modules or has its definitions under the digest of the language. So no unit is left
-out, and nothing that a module of that folder takes at first hand. It looks no farther: what an
-answer rests on through a module that is not listed is not seen here.
+The files of the package are the version of Lean, which derives the text of a tree from the
+definitions, the options under which Lean reads them, and the versions of the libraries from
+elsewhere, whose functions some definitions take. The index also holds the digest of the language
+that the audit of the schemes pins. It is of the terms of the declarations that the verdict of an
+instance goes through, so where it moves the cases are asked for again.
 
-The generated programs of a scheme are among the cases as bytes that are read and run: what Lean
-says of them does not rest on how they are made, so no module that generates them is here. The
-digest of a program says whether it is the scheme's: the check asks that the verifier and the prover
-of each scheme are among the cases with the digests that the tests of the scheme pin. It asks the
-same of each digest that stands in a source of a scheme, where its theorems name the instance that
-they speak of and its programs. So no digest is published whose verdicts no test compares. The one
-digest of another thing that stands there is that of a text, in the module of its data, and
+The digest of a program says whether it is the scheme's: the check asks that the verifier and the
+prover of each scheme are among the cases with the digests that the tests of the scheme pin. It asks
+the same of each digest that stands in a source of a scheme, where its theorems name the instance
+that they speak of and its programs. So no digest is published whose verdicts no test compares. The
+one digest of another thing that stands there is that of a text, in the module of its data, and
 `check_texts.py` compares it with the text.
-
-The verdict of an instance goes through many modules that say much else, and no list here has them.
-The audit of the schemes pins the digest of the language, which is of every declaration that a
-verdict goes through, and its build refuses another. The index holds that digest as well, so where
-it moves the cases are asked for again.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
-of these counts, so a mistake about it asks for the cases once too often and not too seldom.
+of these counts, so a mistake about it asks for the cases once too often and not too seldom. So do
+the blanks in a line and the ends of the lines, since some are in strings, and Lean reads from
+others where a block ends.
 
 `just cases` runs this script with `--write`: it builds the command that writes the cases, puts the
 files that the command writes in the place of those that are there, and writes the index of them.
 The index is written in no other way, so it is of what Lean wrote: a file of cases that is changed,
-left out or added by hand is refused, and `--write` brings back Lean's.
+left out or added by hand is refused, and `--write` brings back Lean's. Its last line is the SHA-256
+of the others. So a line that is changed or left out by hand is refused, and two branches that each
+wrote the cases do not merge without a conflict there: no tree had the definitions of both when the
+cases were written.
 
     python3 scripts/check_native_cases.py            check the cases
     python3 scripts/check_native_cases.py --write    write them and their index, then check
@@ -54,7 +47,6 @@ left out or added by hand is refused, and `--write` brings back Lean's.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from functools import cache
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -63,7 +55,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from check_digests import PROGRAMS as PROGRAMS_PINNED, SCHEMES, TESTS, pins
-from check_layers import SOURCE_FOLDERS, TESTED, imports_of
+from check_layers import SOURCE_FOLDERS
 from check_lean_hygiene import ROOT
 from check_texts import DIGEST as DIGEST_OF_TEXT, MODULE as MODULE_OF_DATA
 from run_main import run_main
@@ -71,43 +63,11 @@ from run_main import run_main
 CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
 
-# What an answer is computed with, with all that it imports: the reader of code in hand, the
-# digests of a program and of an instance, the closing of a deployment, and the meaning of code.
-ANSWERS = ("Quod.Codec.Instance", "Demonstrandum.Semantics.Spec.Eval")
-# What a hash is asked and answers, alone.
-HASHES = ("Demonstrandum.Statement.Rule", "Demonstrandum.Statement.Rule.Answer")
-# The units of the library, and these with that of the kind of the opened entry.
-CATALOGUE = "QuodLibrary.Catalogue"
-CATALOGUE_OF_TESTS = "QuodSchemesTests.OpenedEntry.Catalogue"
-# What a use of a unit is, what the units of the library declare and compute, and the primes at
-# which the cases take the unit of the integers, alone.
-UNITS = (
-    "Quod.Datum.Selection", "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Primes",
-    "QuodLibrary.Arithmetic.Spec", "QuodLibrary.Arithmetic.Spec.Presented",
-    "QuodLibrary.Arithmetic.Spec.Residues", "QuodLibrary.Arithmetic.Unit", CATALOGUE,
-    "QuodLibrary.Catalogue.Datum", "QuodLibrary.Clear.Datum", "QuodLibrary.Clear.Unit",
-    "QuodLibrary.Flat.Datum", "QuodLibrary.Flat.Spec", "QuodLibrary.Flat.Unit",
-    "QuodLibrary.HashTree.Datum", "QuodLibrary.HashTree.Spec", "QuodLibrary.HashTree.Unit",
-    "QuodLibrary.PrimeGroup.Datum", "QuodLibrary.PrimeGroup.Spec", "QuodLibrary.PrimeGroup.Unit",
-    "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Opening.Spec",
-    "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Unit")
-# What a library of units is, with the meaning that it gives code, and the libraries that the
-# schemes of the cases are run in, alone. That of equal ratio is with its instance.
-LIBRARIES = (
-    "Demonstrandum.Statement.Catalogue", "Demonstrandum.Statement.Ownership",
-    "Demonstrandum.Statement.Supplied", "QuodSchemes.EqualRatioLine.Instance",
-    "QuodSchemes.EqualRatioLine.Spec", "QuodSchemes.OpenedEntry.Spec",
-    "QuodSchemes.OpenedEntry.Spec.Units", "QuodSchemes.RepeatedRound.Spec")
-# The command that writes the files, with each module of the tests that it reaches through such.
+# The command that writes the files of cases and the modules that it rests on.
 COMMAND = "QuodSchemesTests.Support.WriteNativeCases"
-# What the modules of its folder take from a library beside the modules above: the digest of the
-# language is over the definitions that they take there.
-RECORDED = {
-    "Demonstrandum.Statement.Published", "Demonstrandum.Statement.Published.Verdict",
-    "Quod.Datum.Check.Code"}
-# The version of Lean, which derives the words of a tree from the definitions, and those of the
-# libraries that this repository takes from elsewhere.
-VERSIONS = (ROOT / "lean-toolchain", ROOT / "lake-manifest.json")
+# The files of the package: its options for Lean, the versions of the libraries that it takes from
+# elsewhere, and the version of Lean.
+PACKAGE = tuple(ROOT / name for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain"))
 # The audit that pins the digest of the language, and what the index calls that digest.
 AUDIT = TESTS / "Axioms.lean"
 LANGUAGE = "language"
@@ -130,6 +90,8 @@ GOES_ON = re.compile(r"termination_by\b|decreasing_by\b|where\b|[|·)\]}]")
 
 
 def without_comments(text: str) -> str:
+    """The text with a blank for each comment between marks, with no other comment, and with each
+    string on one line."""
     kept: list[str] = []
     at = 0
     while found := LITERAL_OR_COMMENT.search(text, at):
@@ -142,15 +104,16 @@ def without_comments(text: str) -> str:
                 at = mark.end()
             kept.append(" ")
         elif not found["line"]:
-            kept.append(found[0])
+            kept.append(found[0].replace("\n", "\0"))
     return "".join([*kept, text[at:]])
 
 
 def definitions(text: str) -> list[str]:
-    """The commands of a source that count, each with one space between two words."""
+    """The commands of a source that count, each without the blank lines in it and the blanks at
+    the ends of its lines."""
     commands: list[str] = []
     unfinished = False  # whether the last command is as yet attributes and modifiers alone
-    for line in without_comments(text).splitlines():
+    for line in without_comments(text).split("\n"):
         inside = not line.strip() or line[0].isspace() or GOES_ON.match(line)
         if commands and (inside or unfinished):
             commands[-1] += "\n" + line
@@ -167,52 +130,15 @@ def definitions(text: str) -> list[str]:
         while found := BEFORE.match(rest):
             rest = rest[found.end():]
         if not NOT_DEFINING.match(rest):
-            kept.append(" ".join(command.split()))
+            kept.append("\n".join(
+                line.rstrip() for line in command.split("\n") if line.strip()))
     return kept
 
 
-def path_of(module: str) -> Path | None:
-    """The source of a module of this repository; none for a module of the toolchain."""
-    for folder, roots in SOURCE_FOLDERS.items():
-        if module.split(".")[0] in roots:
-            return ROOT / folder / Path(*module.split(".")).with_suffix(".lean")
-    return None
-
-
-def source_of(module: str) -> str:
-    """The text of a module of this repository."""
-    path = path_of(module)
-    assert path is not None
-    return path.read_text(encoding="utf-8")
-
-
-def reached(roots: tuple[str, ...], within: tuple[str, ...] = ("",)) -> set[str]:
-    """Some modules of this repository with all that they import, of the names that begin so."""
-    found: set[str] = set()
-    waiting = list(roots)
-    while waiting:
-        module = waiting.pop()
-        if path_of(module) is None or module in found or not module.startswith(within):
-            continue
-        found.add(module)
-        waiting += [name for name, _ in imports_of(source_of(module))]
-    return found
-
-
-@cache
-def modules() -> list[str]:
-    """The modules that the index is of."""
-    data = {
-        ".".join(path.relative_to(SCHEMES.parent).with_suffix("").parts)
-        for path in SCHEMES.rglob(MODULE_OF_DATA)}
-    tests = reached((COMMAND,), tuple(f"{root}." for root in TESTED))
-    return sorted({*reached(ANSWERS), *HASHES, *UNITS, *LIBRARIES, *data, *tests})
-
-
-def left_out(sources: Iterable[str], listed: set[str]) -> list[str]:
-    """The modules of this repository that some sources import and that are not listed."""
-    imported = {name for source in sources for name, _ in imports_of(source)}
-    return sorted(name for name in imported - listed if path_of(name) is not None)
+def path_of(module: str) -> str:
+    """The path of the source of a module of this repository."""
+    folder, = (folder for folder, roots in SOURCE_FOLDERS.items() if module.split(".")[0] in roots)
+    return Path(folder, *module.split(".")).with_suffix(".lean").as_posix()
 
 
 def languages(audit: str) -> list[str]:
@@ -225,27 +151,45 @@ def files() -> list[Path]:
     return sorted(path for path in CASES.rglob("*.txt") if path != INDEX)
 
 
-def write_files() -> None:
-    """Let Lean write the files of cases, and put them in the place of those that are there."""
+def write_files() -> list[str]:
+    """Let Lean write the files of cases, put them in the place of those that are there, and give
+    the paths of the modules that they rest on."""
     with TemporaryDirectory() as folder:
-        if run_main(COMMAND, folder) != 0:
+        cases, modules = Path(folder) / "cases", Path(folder) / "modules.txt"
+        cases.mkdir()
+        if run_main(COMMAND, str(cases), str(modules)) != 0:
             raise SystemExit("error: Lean does not write the native cases")
         for path in files():
             path.unlink()
-        shutil.copytree(folder, CASES, dirs_exist_ok=True)
+        shutil.copytree(cases, CASES, dirs_exist_ok=True)
+        return sorted(map(path_of, modules.read_text(encoding="utf-8").split()))
 
 
-def index(language: str, read: Callable[[Path], bytes] = Path.read_bytes) -> dict[str, str]:
-    """What the index is to hold: that digest of the language, and a digest for each path."""
+def index(language: str, sources: Iterable[str],
+          read: Callable[[Path], bytes] = Path.read_bytes) -> dict[str, str]:
+    """What an index of these modules is to hold: that digest of the language, and a digest for each
+    path at which there is a file."""
     digests = {LANGUAGE: language}
-    for module in modules():
-        path = path_of(module)
-        assert path is not None
-        text = "\n".join(definitions(read(path).decode("utf-8")))
-        digests[path.relative_to(ROOT).as_posix()] = sha256(text.encode()).hexdigest()
-    for path in (*VERSIONS, *files()):
+    for source in sources:
+        if (ROOT / source).is_file():
+            text = "\n".join(definitions(read(ROOT / source).decode("utf-8")))
+            digests[source] = sha256(text.encode()).hexdigest()
+    for path in (*PACKAGE, *files()):
         digests[path.relative_to(ROOT).as_posix()] = sha256(read(path)).hexdigest()
     return digests
+
+
+def text_of(digests: dict[str, str]) -> str:
+    """The text of an index: a line for each path, and the digest of these lines in the last."""
+    lines = "".join(f"{digest} {path}\n" for path, digest in digests.items())
+    return f"{lines}{sha256(lines.encode()).hexdigest()} {INDEX.relative_to(ROOT).as_posix()}\n"
+
+
+def digests_in(text: str) -> dict[str, str] | None:
+    """The digest for each path of an index, or none where its lines were not written together."""
+    lines = [line.partition(" ") for line in text.splitlines()[:-1]]
+    digests = {path: digest for digest, _, path in lines}
+    return digests if text_of(digests) == text else None
 
 
 def not_as_written(written: dict[str, str], computed: dict[str, str]) -> list[str]:
@@ -254,13 +198,19 @@ def not_as_written(written: dict[str, str], computed: dict[str, str]) -> list[st
     return [path for path in paths if written.get(path) != computed.get(path)]
 
 
-def told_stale(changed: str) -> list[str]:
+def told_stale(changed: str, written: dict[str, str]) -> list[str]:
     """The paths that are told where one file of this tree has a definition more than it had when
     the cases were written."""
     def read(path: Path) -> bytes:
         more = path == ROOT / changed
         return path.read_bytes() + (b"\ndef more : Nat := 1\n" if more else b"")
-    return not_as_written(index(""), index("", read))
+    sources = sources_in(written)
+    return not_as_written(index("", sources), index("", sources, read))
+
+
+def sources_in(digests: dict[str, str]) -> list[str]:
+    """The modules of an index, by their paths."""
+    return [path for path in digests if path.endswith(".lean")]
 
 
 def pinned() -> dict[str, str]:
@@ -311,7 +261,7 @@ def in_no_case(asked: Iterable[str], cases: str) -> list[str]:
 # Two sources, and whether the index tells them apart.
 SAME, OTHER = False, True
 OWN_CASES: tuple[tuple[str, str, bool], ...] = (
-    ("def a : Nat := 1\n", "/-- One. -/\ndef a : Nat :=\n  1 -- one\n", SAME),
+    ("def a : Nat :=\n  1\n", "/-- One. -/\ndef a : Nat :=\n\n  -- One.\n  1  -- one\n", SAME),
     ("def a : Nat := 1\n", "def a : Nat := 2\n", OTHER),
     ("def a : Nat := 1\n", "import B\n\ndef a : Nat := 1\n\ntheorem b : a = 1 := by\n  rfl\n",
      SAME),
@@ -321,6 +271,10 @@ OWN_CASES: tuple[tuple[str, str, bool], ...] = (
     ("theorem b : p := by\n  exact q\ntermination_by n\n", "", SAME),
     ("def a : Nat := 1\n", "@[simp]\ndef a : Nat := 1\n", OTHER),
     ("def a := \"a tag\"\n", "def a := \"another tag\"\n", OTHER),
+    ("def a := \"b c\"\n", "def a := \"b  c\"\n", OTHER),
+    ("def a := \"b\n\"\n", "def a := \"b \n\"\n", OTHER),
+    ("def a := \"\ntheorem b\"\n", "def a := \"\ntheorem c\"\n", OTHER),
+    ("def a := do\n  if b then\n    c\n  d\n", "def a := do\n  if b then\n    c\n    d\n", OTHER),
     ("def a := \"--\" ++ x\n", "def a := \"--\" ++ y\n", OTHER),
     ("def a := '\"' -- \"\ndef b := 1\n", "def a := '\"' -- \"\ndef b := 2\n", OTHER),
     ("def a := 1\n/- /- -/ def b := 1 -/\n", "def a := 1\n", SAME),
@@ -361,27 +315,26 @@ OWN_DIGESTS: tuple[tuple[str, str, str, list[str]], ...] = (
 )
 
 
-# Some sources, the modules that are listed, and those that the list leaves out.
-OWN_IMPORTS: tuple[tuple[tuple[str, ...], set[str], list[str]], ...] = (
-    (("module\n\npublic import Quod.A\npublic import QuodLibrary.B\n",),
-     {"Quod.A", "QuodLibrary.B"}, []),
-    (("module\n\npublic import Quod.A\npublic import QuodLibrary.B\n",),
-     {"Quod.A", "QuodLibrary.C"}, ["QuodLibrary.B"]),
-    (("module\n\npublic meta import Quod.A\n", "module\n\nimport QuodSchemes.B.Datum\n"),
-     {"Quod.A"}, ["QuodSchemes.B.Datum"]),
-    (("module\n\nimport Mathlib.Data.Nat.Basic\nimport Lean\n",), set(), []),
+# The digests of an index, and changes of its text after which its lines were not written together:
+# a line left out, one more, another digest, and what a merge leaves of two indices.
+OWN_INDEX = {"language": "12", "a.lean": "34", "b.txt": "56"}
+OWN_CHANGES = (
+    ("34 a.lean\n", ""),
+    ("56 b.txt\n", "56 b.txt\n78 c.txt\n"),
+    ("34 a.lean\n", "78 a.lean\n"),
+    ("34 a.lean\n", "<<<<<<< a\n34 a.lean\n=======\n78 a.lean\n>>>>>>> b\n"),
 )
 
 
-# A file of cases, and files that it is written from, one for each way in which the index has them:
-# the data of a text, a module of the tests, a unit, a library, what the reader of code reaches, and
-# the versions. Where one of them is not as it was when the cases were written, it is told, and no
-# other.
+# Files that the cases rest on: a file of cases; the command that writes them; the data of a text,
+# a unit, a module of the reader of code and one of the model, to which the terms of the command
+# lead; and the files of the package. Where one of them is not as it was when the cases were
+# written, it is told, and no other.
 OWN_STALE = (
-    "erat/cases/read.txt", "schemes/QuodSchemes/RepeatedRound/Datum.lean",
-    "schemes/QuodSchemesTests/Support/ReaderCases.lean", "library/QuodLibrary/HashTree/Datum.lean",
-    "schemes/QuodSchemes/OpenedEntry/Spec.lean", "quod/Quod/Codec/Resolved.lean",
-    "lean-toolchain", "lake-manifest.json")
+    "erat/cases/read.txt", "schemes/QuodSchemesTests/Support/WriteNativeCases.lean",
+    "schemes/QuodSchemes/RepeatedRound/Datum.lean", "library/QuodLibrary/HashTree/Datum.lean",
+    "quod/Quod/Codec/Resolved.lean", "demonstrandum/Demonstrandum/Statement/Sampling.lean",
+    "lakefile.toml", "lake-manifest.json", "lean-toolchain")
 
 
 # An audit, and the digests of the language that it pins.
@@ -397,13 +350,15 @@ def self_test() -> list[str]:
         f"{definitions(first)} and {definitions(second)}"
         for number, (first, second, apart) in enumerate(OWN_CASES, start=1)
         if (definitions(first) != definitions(second)) != apart]
+    text = text_of(OWN_INDEX)
+    if (found := digests_in(text)) != OWN_INDEX:
+        failures.append(f"self-test of the index: in {text!r} it finds {found}")
     failures += [
-        f"self-test of the imports: of {sources!r} it finds {found}"
-        for sources, listed, right in OWN_IMPORTS
-        if (found := left_out(sources, listed)) != right]
-    failures += [
-        f"self-test of stale cases: where {path} is changed, {found} is told"
-        for path in OWN_STALE if (found := told_stale(path)) != [path]]
+        f"self-test of the index: with {new!r} for {old!r} it is taken as one"
+        for old, new in OWN_CHANGES if digests_in(text.replace(old, new)) is not None]
+    gone = "no/such.lean"
+    if (found := not_as_written({**index("", []), gone: "12"}, index("", [gone]))) != [gone]:
+        failures.append(f"self-test of the index: where {gone} is not there, {found} is told")
     failures += [
         f"self-test of the language: in {audit!r} it finds {found}"
         for audit, right in OWN_AUDITS if (found := languages(audit)) != right]
@@ -417,6 +372,13 @@ def self_test() -> list[str]:
         if (found := not_as_pinned(trees, {"a": "12", "c": "12"})) != right]
 
 
+def refused(errors: Iterable[str]) -> int:
+    """Say what is not as it is to be, and what writes the cases again, and give the exit code."""
+    print("".join(f"error: {error}\n" for error in errors), file=sys.stderr, end="")
+    print("`just cases` writes them again, with a build of Lean", file=sys.stderr)
+    return 1
+
+
 def main() -> int:
     arguments = sys.argv[1:]
     if arguments not in ([], ["--write"]):
@@ -425,25 +387,20 @@ def main() -> int:
     if failures := self_test():
         print("\n".join(failures), file=sys.stderr)
         return 1
-    writers = reached((COMMAND,), (COMMAND.rpartition(".")[0] + ".",))
-    sources = map(source_of, (CATALOGUE, CATALOGUE_OF_TESTS, *writers))
-    if others := left_out(sources, {*modules(), *RECORDED}):
-        print("error: in no list of scripts/check_native_cases.py, and imported by a catalogue of "
-              f"units or by a module that writes the cases: {', '.join(others)}", file=sys.stderr)
-        return 1
     pinned_languages = languages(AUDIT.read_text(encoding="utf-8"))
     if len(pinned_languages) != 1:
         print(f"error: {AUDIT.relative_to(ROOT)}: pins {len(pinned_languages)} digests of the "
               "language and not one", file=sys.stderr)
         return 1
+    language, = pinned_languages
     if arguments:
-        write_files()
-    computed = index(*pinned_languages)
-    if arguments:
-        INDEX.write_text(
-            "".join(f"{digest} {path}\n" for path, digest in computed.items()), encoding="utf-8")
-    lines = INDEX.read_text(encoding="utf-8").splitlines()
-    written = {path: digest for digest, path in (line.split(" ", 1) for line in lines)}
+        INDEX.write_text(text_of(index(language, write_files())), encoding="utf-8")
+    written = digests_in(INDEX.read_text(encoding="utf-8"))
+    if written is None:
+        return refused([
+            f"{INDEX.relative_to(ROOT)}: its last line is not the digest of the others, so they "
+            "were not written together"])
+    computed = index(language, sources_in(written))
     errors = [
         f"{path}: not as it was when the native cases were written"
         for path in not_as_written(written, computed)]
@@ -458,8 +415,11 @@ def main() -> int:
         "names the instances of the cases"
         for digest in in_no_case(stated, trees + verdicts)]
     if errors:
-        print("".join(f"error: {error}\n" for error in errors), file=sys.stderr, end="")
-        print("`just cases` writes them again, with a build of Lean", file=sys.stderr)
+        return refused(errors)
+    if failures := [
+            f"control: where {path} is changed, {found} is told; OWN_STALE names files of the index"
+            for path in OWN_STALE if (found := told_stale(path, written)) != [path]]:
+        print("\n".join(failures), file=sys.stderr)
         return 1
     print(f"native cases: written by the definitions of this tree, {len(computed) - 1} files and "
           f"the digest of the language; {len(programs)} programs of the schemes have the digests "

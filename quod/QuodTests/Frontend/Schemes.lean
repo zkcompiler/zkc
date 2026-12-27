@@ -49,14 +49,22 @@ def vocabulary : Vocabulary := ⟨[], [], [], [kind key% "roots", kind key% "ope
 
 end
 
-/-- A protocol with two static naturals, and a relation of it. -/
-abbrev head : List Nat := characters% "
+/-- A protocol with two static naturals and an oracle message of each kind, and a relation of it. -/
+public abbrev head : List Nat := characters% "
 protocol Ask<n: nat, m: nat> roles(P, public V)(claim: bool @all, x: index<n + 1> @P):
     a <- send x to V
+    r <- send [1, 2, 3, 4] from P to V as oracle roots
+    o <- send [5, 6, 7, 8] from P to V as oracle openings
     c <- draw index<m + 1> from V to P
     guard @V claim
 
 relation Known of Ask: claim
+"
+
+/-- The two kinds of the vocabulary, as a text declares them. -/
+public abbrev declaredKinds : List Nat := characters% "
+kind roots = sequence::item<4, nat>
+kind openings = sequence::item<4, nat>
 "
 
 /-- What the schemes of a module with these lines after the head are, seen through a function. -/
@@ -66,7 +74,7 @@ def schemes {α : Type} (read : SchemeDefinition → α) (text : List Nat) : Opt
 
 /-! ## What a scheme gives -/
 
-abbrev full : List Nat := characters% "
+public abbrev full : List Nat := characters% "
 pub scheme Full of Ask:
     relation = Known
     deployment = line(purpose = \"\\x02 a\", format = 1):
@@ -390,12 +398,12 @@ example : refusedUse .name (.otherVersion [2]) (characters% "a = ¶tree 1") := b
 
 -- Two records under one name and version.
 example : refusedIn (elaborateWith [] · (records ++ records)) .name .twoUnits
-    (head ++ plain ++ characters% "transcript(format = 0):
+    (declaredKinds ++ head ++ plain ++ characters% "transcript(format = 0):
         a = ¶entries 1") := by kernel_rfl
 
 -- A text without records has no unit to deploy.
 example : refusedIn (elaborateWith []) .name (.unknown .unit)
-    (head ++ plain ++ characters% "transcript(format = 0):
+    (declaredKinds ++ head ++ plain ++ characters% "transcript(format = 0):
         a = ¶entries 1") := by kernel_rfl
 
 -- A setting that is left out, one out of order, one of another sort, and one too many.
@@ -452,13 +460,63 @@ example : refusedUse .tree .twice (characters% "roots = entries 1
 
 example : refusedUse .tree .twice (characters% "¶line = entries 1") := by kernel_rfl
 
--- A commitment is used under the key of a kind, and a unit of the protocol under any key.
-example : refusedUse .name (.unknown .kind)
+-- A commitment is used under the key of a kind of oracle message that the protocol of the scheme
+-- has, and a unit of the protocol under any key.
+example : refusedUse .scheme .commitment
     (characters% "¶root = tree 2 (digest = 1, slot = 1)") := by kernel_rfl
 
-example : refusedIn (elaborateWith [] · records) .name (.unknown .kind)
-    (head ++ plain ++ characters% "transcript(format = 0):
-        ¶roots = tree 2 (digest = 1, slot = 1)") := by kernel_rfl
+/-- `sending` up to the deployment of a scheme of a protocol. -/
+abbrev sendingWith (scheme : List Nat) : List Nat := (characters% "
+protocol Rooted roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    sent <- send x to V as oracle roots
+    guard @V claim
+
+protocol Through roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    () <- Rooted(claim, x)
+
+protocol Plain roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    sent <- send x to V
+    guard @V claim
+
+relation Root of Rooted: claim
+relation Called of Through: claim
+relation Bare of Plain: claim
+
+scheme S of ") ++ scheme
+
+-- That is so where the text has the kind, and another protocol of it a message of the kind.
+example : refused .scheme .commitment (sendingWith (characters% "Plain:
+    relation = Bare
+    deployment = transcript(format = 0):
+        ¶roots = tree 2 (digest = 1, slot = 1)")) := by kernel_rfl
+
+example : refused .scheme .commitment (sendingWith (characters% "Rooted:
+    relation = Root
+    deployment = transcript(format = 0):
+        ¶openings = tree 2 (digest = 1, slot = 1)")) := by kernel_rfl
+
+-- A protocol mentions what the protocols that it calls mention. That each kind has a commitment is
+-- not asked of a text, and neither is that a message of the kind is sent: a protocol whose claim
+-- holds one mentions the kind too.
+example : schemes (·.choices.commitments.map (·.key)) (sendingWith (characters% "Through:
+    relation = Called
+    deployment = transcript(format = 0):
+        roots = tree 2 (digest = 1, slot = 1)")) = some [[key% "roots"]] := by kernel_rfl
+
+example : schemes (·.choices.commitments.map (·.key)) (sendingWith (characters% "Rooted:
+    relation = Root
+    deployment = transcript(format = 0)")) = some [[]] := by kernel_rfl
+
+example : schemes (·.choices.commitments.map (·.key)) (characters% "
+protocol Taking roles(P, public V)(claim: bool @all, root: Oracle<roots> @(P, V)):
+    guard @V claim
+
+relation Taken of Taking: claim
+
+scheme S of Taking:
+    relation = Taken
+    deployment = transcript(format = 0):
+        roots = tree 2 (digest = 1, slot = 1)") = some [[key% "roots"]] := by kernel_rfl
 
 /-! ### The version of a unit
 
@@ -612,17 +670,18 @@ theorem full_checked : ∃ scheme : SchemeDefinition, scheme.Checked vocabulary 
       scheme.goals.map (·.error) = [fullError, .ratio (.literal 0) (.literal 1)] := by
   obtain ⟨made, accepted, values⟩ := exists_of_valueOf
     (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
-    (read := fun made => (made.uses, made.schemes.map fun scheme =>
+    (read := fun made => (made.uses, made.kinds, made.schemes.map fun scheme =>
       (scheme.naturals.length, scheme.choices, scheme.numbers, scheme.goals.map (·.error))))
-    (value := ([], [(2, fullDeployment, [], [fullError, .ratio (.literal 0) (.literal 1)])]))
+    (value := ([], [], [(2, fullDeployment, [], [fullError, .ratio (.literal 0) (.literal 1)])]))
     (by kernel_rfl)
-  obtain ⟨uses, schemes⟩ := Prod.mk.inj values
+  obtain ⟨uses, values⟩ := Prod.mk.inj values
+  obtain ⟨kinds, schemes⟩ := Prod.mk.inj values
   obtain ⟨scheme, only, value⟩ := List.map_eq_singleton_iff.mp schemes
   obtain ⟨naturals, rest⟩ := Prod.mk.inj value
   obtain ⟨deployment, rest⟩ := Prod.mk.inj rest
   obtain ⟨numbers, goals⟩ := Prod.mk.inj rest
   have checked := (checked_of_elaborate accepted).schemes scheme (only ▸ List.mem_singleton_self _)
-  rw [vocabulary_of_elaborate accepted, uses] at checked
+  rw [vocabulary_of_elaborate_of_none accepted kinds, uses] at checked
   exact ⟨scheme, checked, naturals, deployment, numbers, goals⟩
 
 /-- So the error of its goal has a value wherever `m + 1` is not zero: it counts the class `queries`
