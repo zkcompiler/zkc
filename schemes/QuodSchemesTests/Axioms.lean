@@ -294,7 +294,7 @@ What a commitment runs to commit and to present stands beside its check in one s
     QuodLibrary.Transport.wrapped Quod.Datum.DescriptionSignature
   with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
 
--- The control: a theorem of completeness that has the prover, where the published one has its digest.
+-- The control: a theorem of completeness that has the prover, where the published one has a digest.
 /-- error: QuodSchemes.RepeatedRound.Published.complete shares [ -/
 #guard_msgs (substring := true) in
 #shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record

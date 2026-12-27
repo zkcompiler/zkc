@@ -224,8 +224,8 @@ const SERVED_AND_NOT_CLOSED: [&str; 15] = [
     "kind-payload",
     "kind-index",
     "kind-answer",
-    // A kind has a type that nothing declares, one at a number that the kind has not, an answer that
-    // has no value, and messages that hold a handle.
+    // A kind has a type that nothing declares, one at a number that the kind has not, an answer
+    // that has no value, and messages that hold a handle.
     "kind-type",
     "kind-scope",
     "kind-no-answer",
