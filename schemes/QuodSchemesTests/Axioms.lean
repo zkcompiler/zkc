@@ -282,9 +282,9 @@ package: the goal of a scheme is stated over all four. -/
 #stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
 
 /-! No published statement is stated over anything that only a prover runs: over no declaration of
-what makes provers beside a catalogue, and over neither sender of the line. What a commitment runs
-to commit and to present stands beside its check in one structure (`Quod.Datum.CommitmentCode`), and
-is under these statements still. -/
+what makes provers beside a catalogue, over neither sender of the line, and over nothing that a
+commitment runs to commit and to present, of which a statement has the check alone
+(`Quod.Datum.CommitmentCode`). -/
 
 #stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
     QuodLibrary.Transport.Proving QuodLibrary.Transport.lineProver
@@ -292,7 +292,9 @@ is under these statements still. -/
     QuodLibrary.Transport.senderInstance QuodLibrary.Transport.committedProver
     QuodLibrary.Transport.committedProverIn QuodLibrary.Transport.senderDef
     QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
-    QuodLibrary.Commitment.committingPackage in
+    QuodLibrary.Commitment.committingPackage Quod.Datum.CommittingCode Quod.Datum.CommittingUse
+    QuodLibrary.HashTree.Prover.Datum QuodLibrary.HashTree.Proving QuodLibrary.Flat.Prover.Datum
+    QuodLibrary.Flat.Proving QuodLibrary.Clear.Prover.Datum QuodLibrary.Clear.Proving in
   QuodSchemes.RepeatedRound.Published.sound_bytes QuodSchemes.RepeatedRound.Published.complete_bytes
   QuodSchemes.EqualRatioLine.Published.sound_p25519
   QuodSchemes.EqualRatioLine.Published.complete_p25519

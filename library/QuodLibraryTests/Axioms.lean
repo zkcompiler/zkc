@@ -22,6 +22,8 @@ import QuodLibrary.Catalogue
 import QuodLibrary.Catalogue.Datum
 import QuodLibrary.Clear.Datum
 import QuodLibrary.Clear.Law
+import QuodLibrary.Clear.Prover.Datum
+import QuodLibrary.Clear.Proving
 import QuodLibrary.Clear.Unit
 import QuodLibrary.Commitment.Datum
 import QuodLibrary.Commitment.Interfaces
@@ -43,6 +45,8 @@ import QuodLibrary.Flat.Asked
 import QuodLibrary.Flat.Datum
 import QuodLibrary.Flat.Law
 import QuodLibrary.Flat.Programs
+import QuodLibrary.Flat.Prover.Datum
+import QuodLibrary.Flat.Proving
 import QuodLibrary.Flat.Served
 import QuodLibrary.Flat.Side
 import QuodLibrary.Flat.Spec
@@ -57,6 +61,8 @@ import QuodLibrary.HashTree.Levels
 import QuodLibrary.HashTree.Loops
 import QuodLibrary.HashTree.Present
 import QuodLibrary.HashTree.Programs
+import QuodLibrary.HashTree.Prover.Datum
+import QuodLibrary.HashTree.Proving
 import QuodLibrary.HashTree.Served
 import QuodLibrary.HashTree.Side
 import QuodLibrary.HashTree.Spec
@@ -98,19 +104,20 @@ does not report rests on none. It reports none: no declaration of the units is o
 rests on no hole are the laws of the two wrappers in hand (`verifierInHand_process`,
 `senderInHand_process`), the comparison that the soundness of a scheme with commitments takes
 (`reads_of_inHand`), that the verifier in hand accepts every proof that the sender in hand writes
-(`accepts_of_inHand`), that the test and the two programs which the code of the uses gives are the
-check, the commit and the present of each use (`checkShares_inHand`, `commitShares_inHand`), the
-laws of the three programs of the hash tree as a commitment (`treeCheck_law`, `treeCommit_law`,
-`treePresent_law`), the laws of the tree at the labels that a use serves, among uses whose
-kinds' keys are apart (`HashTree.Serves.side`, `HashTree.Serves.tests`,
-`HashTree.Serves.honest`, `HashTree.Serves.runs`), with the fixed answers of its port at every
-width (`HashTree.TreeAnswers.ofPort`), the same laws of the flat hash (`Flat.Serves.side`,
-`Flat.Serves.tests`, `Flat.Serves.honest`, `Flat.Serves.runs`, `Flat.Answers.ofPort`), the sides
-of the labels together and along a map of labels (`Commitment.Side.cons`, `Commitment.Side.along`,
-`Commitment.Side.Honest.opens`, `Commitment.Side.Honest.Runs.commits`), that a digest which is
-said reads back and is given by its bytes alone (`Digest.read_write`, `Digest.write_of_read`) and is
-packed and unpacked by the functions of a valid library (`Digest.packs_of_valid`), and the goals of
-a scheme deployed over the line (`goal_of_line`, `complete_of_line`). -/
+(`accepts_of_inHand`), that the test which the code of the uses gives is the check of each use, and
+the two programs which a prover runs of them the commit and the present of each
+(`checkShares_inHand`, `commitShares_inHand`), the laws of the three programs of the hash tree as a
+commitment (`treeCheck_law`, `treeCommit_law`, `treePresent_law`), the laws of the tree at the
+labels that a use serves, among uses whose kinds' keys are apart (`HashTree.Serves.side`,
+`HashTree.Serves.tests`, `HashTree.Serves.honest`, `HashTree.Serves.runs_honest`), with the fixed
+answers of its port at every width (`HashTree.TreeAnswers.ofPort`), the same laws of the flat hash
+(`Flat.Serves.side`, `Flat.Serves.tests`, `Flat.Serves.honest`, `Flat.Serves.runs_honest`,
+`Flat.Answers.ofPort`), the sides of the labels together and along a map of labels
+(`Commitment.Side.cons`, `Commitment.Side.along`, `Commitment.Side.Honest.opens`,
+`Commitment.Side.Honest.Runs.commits`), that a digest which is said reads back and is given by its
+bytes alone (`Digest.read_write`, `Digest.write_of_read`) and is packed and unpacked by the
+functions of a valid library (`Digest.packs_of_valid`), and the goals of a scheme deployed over the
+line (`goal_of_line`, `complete_of_line`). -/
 
 /-- info: [] -/
 #guard_msgs in

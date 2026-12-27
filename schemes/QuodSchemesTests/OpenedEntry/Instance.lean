@@ -171,12 +171,8 @@ theorem prover_made : catalogue.prover provers choices 3 Opening.description.sig
 /-- What the services of the deployment answer. -/
 def served : List OperationKey := meaning.model.ideals.flatMap (·.provides)
 
-/-- **The prover asks** these services, what the programs of the tree ask to commit and to present,
-and what the program that speaks asks. -/
+/-- **The prover asks** these services, and beside them what the program that speaks asks. -/
 theorem prover_asks : ∀ key ∈ Programs.prover.signature.interface.keys, key ∈ served ∨
-    (∃ uses, catalogue.uses vocabulary choices 3 = some uses ∧ ∃ use ∈ uses,
-      key ∈ use.code.commit.signature.interface.keys ∨
-        key ∈ use.code.present.signature.interface.keys) ∨
     key ∈ speaker.signature.interface.keys :=
   Catalogue.asks_of_prover QuodLibrary.provers_beside meant prover_made
 
