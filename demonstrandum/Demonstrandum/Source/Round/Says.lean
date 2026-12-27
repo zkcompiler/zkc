@@ -4,7 +4,6 @@ public import Demonstrandum.Source.Round.Reads
 public import Demonstrandum.Source.Round.Speaks
 public import Demonstrandum.Bridge.Program.Samples
 public import Demonstrandum.Bridge.Program.Speaking
-import Demonstrandum.Semantics.Kind
 
 /-!
 # The steps of a group that speaks
