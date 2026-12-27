@@ -2,13 +2,16 @@
 //! the item, in each way that there is, and what is done with sequences of naturals on both sides
 //! of 256, which a run holds in two ways.
 
-use erat_cases::build::{called, compute, literal, program, rows, run, size, tuple};
-use erat_cases::runs::{LIMIT, key};
+use erat_cases::build::{
+    byte_string, called, compute, constant, empty, literal, natural, positions, program, rows, run,
+    run_with, size, tuple,
+};
+use erat_cases::runs::{LIMIT, UseLine, key};
 use erat_code::{
     Atom, Expression, FamilySignature, NatExpr, Resolved, Size, Statement, StaticArgs, Ty,
     TypeClass, encode,
 };
-use erat_run::{End, Limit, Refused, Run, Value};
+use erat_run::{End, Limit, Refused, Run, Units, Value};
 use num_bigint::BigUint;
 
 fn zero() -> Size {
@@ -264,6 +267,10 @@ fn changed_and_joined() -> Resolved {
     code
 }
 
+fn tuple_of(items: Vec<Ty>) -> Ty {
+    Ty::Tuple { items }
+}
+
 /// The type of what [`changed_and_joined`] gives.
 fn all_given() -> Ty {
     let row = |length| rows(Ty::Nat, length);
@@ -314,6 +321,58 @@ fn a_sequence_is_a_list_of_its_items() {
             );
         }
     }
+}
+
+/// A sequence of which an update makes one of naturals below 256 is what one is that is made of
+/// them: the slot of a seed gives its bytes, and it has the format of bytes. No checked code gives
+/// a slot an item that is no byte.
+#[test]
+fn a_slot_is_read_however_it_is_held() {
+    let line = UseLine::first("schemes.txt", "transport");
+    let functions = line.declared.functions.clone();
+    let units = Units::new(vec![line.supplied().expect("the unit of the line")]);
+    let units = units.expect("one unit");
+    let slot = rows(Ty::Nat, 2);
+    let read = Ty::Variant {
+        cases: vec![empty(), tuple_of(vec![Ty::Bytes, Ty::Nat])],
+    };
+    let given = tuple_of(vec![read.clone(), byte_string(literal(2))]);
+    let seed = Expression::Sequence {
+        items: positions(&[0]),
+    };
+    let statements = vec![
+        // In scope are the natural, the position and the slot.
+        compute(
+            slot.clone(),
+            called(
+                "sequence.update",
+                vec![literal(2)],
+                vec![Ty::Nat],
+                &[2, 1, 0],
+            ),
+        ),
+        compute(rows(slot.clone(), 1), seed),
+        natural(*constant(0_u8)),
+        compute(read, called("seed.slot", vec![], vec![], &[1, 0])),
+        compute(given.clone(), tuple(&[0, 3])),
+    ];
+    let mut code = program(Ty::Bool, 0, statements);
+    code.code.header.vocabulary.functions = functions;
+    code.code.signature.parameters = vec![slot, Ty::Bounded { bound: literal(2) }, Ty::Nat];
+    code.code.signature.result = given;
+    let read = |slot: [u16; 2], place, fresh| {
+        let arguments = [format(&slot), vec![place], format(&[fresh])];
+        let arguments: Vec<&[u8]> = arguments.iter().map(Vec::as_slice).collect();
+        run_with(&units, &code, &[], &arguments, LIMIT)
+    };
+    // The second case of a variant, two bytes with their number, the next position, two bytes.
+    let bytes = Ok(vec![1, 2, 5, 7, 1, 5, 7]);
+    assert_eq!(read([5, 200], 1, 7), bytes);
+    assert_eq!(read([5, 300], 1, 7), bytes);
+    assert_eq!(read([300, 7], 0, 5), bytes);
+    let fault = Err(End::Fault("a byte that is none"));
+    assert_eq!(read([5, 300], 0, 7), fault);
+    assert_eq!(read([5, 200], 1, 256), fault);
 }
 
 /// A sequence that a world makes of bytes is within the limit that it is made with.

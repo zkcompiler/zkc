@@ -45,7 +45,7 @@ pub(crate) fn input(of: &Use, operation: &Operation<'_>, count: usize) -> Run<Ve
 /// refused.
 pub(crate) fn byte_count(ty: &Ground, key: &OperationKey, left: &mut usize) -> Run<usize> {
     match ty {
-        Ground::Bounded(bound) if **bound == 256_u16.into() => Ok(1),
+        ty if ty.is_byte() => Ok(1),
         Ground::Sequence(..) => {
             let items = ty.items_within(left)?;
             if items.are_bytes() {

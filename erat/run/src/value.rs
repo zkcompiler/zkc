@@ -43,7 +43,7 @@ impl Text {
     }
 }
 
-/// The items of a sequence of a run. Where each is a natural below 256 they are held as bytes: a
+/// The items of a sequence of a run. A row that is made of naturals below 256 is held as bytes: a
 /// digest is such a sequence, a run may hold millions of them, and a value has the size of some
 /// forty bytes. What a row gives does not say how it is held.
 #[derive(Debug, Clone)]
@@ -57,6 +57,17 @@ enum Held {
 }
 
 impl Held {
+    /// The bytes that the items are, where each is a natural below 256.
+    fn bytes(&self) -> Option<Rc<Vec<u8>>> {
+        match self {
+            Self::Bytes(bytes) => Some(bytes.clone()),
+            Self::Values(items) => {
+                let bytes = items.iter().map(Value::byte).collect::<Option<_>>();
+                bytes.map(Rc::new)
+            }
+        }
+    }
+
     /// The items as values. No item is copied where they are held so and nothing else holds them.
     fn into_values(self) -> Rc<Vec<Value>> {
         match self {
@@ -69,11 +80,8 @@ impl Held {
 impl Row {
     fn new(items: Vec<Value>, limit: Limit) -> Run<Self> {
         limit.admit(items.len())?;
-        let bytes = items.iter().map(Value::byte).collect::<Option<Vec<u8>>>();
-        Ok(Self(match bytes {
-            Some(bytes) => Held::Bytes(Rc::new(bytes)),
-            None => Held::Values(Rc::new(items)),
-        }))
+        let held = Held::Values(Rc::new(items));
+        Ok(Self(held.bytes().map_or(held, Held::Bytes)))
     }
 
     /// How many items there are.
@@ -98,20 +106,15 @@ impl Row {
     }
 
     /// The items in their order.
-    pub(crate) fn iter(&self) -> impl Iterator<Item = Value> {
+    pub fn iter(&self) -> impl Iterator<Item = Value> {
         (0..self.len()).filter_map(|place| self.get(place))
     }
 
-    /// The string that the items are held as, if they are. Items of the type of the naturals below
-    /// 256 always are.
+    /// The string of the bytes that the items are, where each is a natural below 256. Nothing is
+    /// copied where they are held as bytes.
     pub(crate) fn text(&self) -> Option<Text> {
-        match &self.0 {
-            Held::Bytes(bytes) => Some(Text {
-                data: bytes.clone(),
-                start: 0,
-            }),
-            Held::Values(_) => None,
-        }
+        let data = self.0.bytes()?;
+        Some(Text { data, start: 0 })
     }
 
     /// The items with another one at a place; none where no item is there.

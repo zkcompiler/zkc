@@ -246,6 +246,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "if bytes.is_empty() {\n        return Ok(None);\n    }\n    let whole = "),
     ),
     "run/src/ground.rs": (
+        ("a natural below less than 256 is any byte", "**bound == 256_u16.into()",
+         "**bound <= 256_u16.into()"),
+        ("a natural below more than 256 is a byte", "**bound == 256_u16.into()",
+         "**bound >= 256_u16.into()"),
         ("a sequence of no handle may hold one", "length > 0 && !speaks_of_place",
          "!speaks_of_place"),
         ("a bound is that of the first item", "Ty::Bounded { bound } => size(bound),",
@@ -358,8 +362,11 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a natural in a sequence is cut to a byte", "u8::try_from(&**natural).ok()",
          "Some(natural.iter_u32_digits().next().unwrap_or(0) as u8)"),
         ("the items that are no bytes are left out",
-         "items.iter().map(Value::byte).collect::<Option<Vec<u8>>>()",
+         "items.iter().map(Value::byte).collect::<Option<_>>()",
          "Some(items.iter().filter_map(Value::byte).collect::<Vec<u8>>())"),
+        ("a sequence of bytes that is held as values is no string",
+         "let data = self.0.bytes()?;",
+         "let Held::Bytes(data) = self.0.clone() else {\n            return None;\n        };"),
         ("a byte is put at the place beside its own",
          "*Rc::make_mut(&mut bytes).get_mut(place)? = byte;",
          "*Rc::make_mut(&mut bytes).get_mut(place ^ 1)? = byte;"),
@@ -375,8 +382,9 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "return Ok(left.len() == right.len());"),
         ("sequences that are held in two ways are two",
          "let [left, right] = [self, other].map(",
-         "if self.text().is_some() != other.text().is_some() {\n            return Ok(false);\n"
-         "        }\n        let [left, right] = [self, other].map("),
+         "if matches!(self.0, Held::Bytes(_)) != matches!(other.0, Held::Bytes(_)) {\n"
+         "            return Ok(false);\n        }\n"
+         "        let [left, right] = [self, other].map("),
         ("an appended sequence is of any length",
          "limit.admit(self.len().saturating_add(others.len()))?;", "let _ = limit;"),
         ("a rank that no element has is an element", "if *rank >= ty.size {", "if false {"),

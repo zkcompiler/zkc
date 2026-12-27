@@ -141,6 +141,11 @@ impl Ground {
         types.iter().map(|ty| Self::of(ty, scope)).collect()
     }
 
+    /// Whether the type is that of the naturals below 256, of which each is a byte.
+    pub fn is_byte(&self) -> bool {
+        matches!(self, Self::Bounded(bound) if **bound == 256_u16.into())
+    }
+
     /// The types of the items of a sequence, one after the other. A sequence of more items than
     /// the limit of the run is refused, since no value of the run is of its type.
     pub fn items(&self) -> Run<Items<'_>> {
@@ -310,11 +315,10 @@ pub struct Items<'a> {
 }
 
 impl Items<'_> {
-    /// Whether the items are the naturals below 256, as those of a digest and of a slot are. Then a
-    /// value holds them as bytes. It is not said of a sequence of no item, nor of one whose
-    /// written type speaks of the position.
+    /// Whether each item is a byte, as in a digest and in a slot. It is not said of a sequence of no
+    /// item, nor of one whose written type speaks of the position.
     pub fn are_bytes(&self) -> bool {
-        matches!(&self.alike, Some(Ground::Bounded(bound)) if **bound == 256_u16.into())
+        self.alike.as_ref().is_some_and(Ground::is_byte)
     }
 }
 
