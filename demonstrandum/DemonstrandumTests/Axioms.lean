@@ -286,6 +286,7 @@ import Demonstrandum.Semantics.Spec.Kind
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Signature
 import Demonstrandum.Semantics.Spec.Value
+import Demonstrandum.Text.Meaning
 import Demonstrandum.Substrate
 import Demonstrandum.Theory.Opening.Acceptance
 import Demonstrandum.Theory.Opening.Budgets
