@@ -48,7 +48,11 @@ def raised : OperationDecl :=
   ⟨.declared key% "hash.raised", ⟨1, []⟩, [.bytes],
     .sequence (.bounded ((Size.parameter 0).add (.literal 1))) (.literal 4)⟩
 
-def words : Vocabulary := ⟨[], [], [unbounded, sized, typed, raised, stepped], []⟩
+/-- A hash whose reply is one byte, which stands in no sequence. -/
+def single : OperationDecl :=
+  ⟨.declared key% "hash.byte", ⟨0, []⟩, [.bytes], .bounded (.literal 256)⟩
+
+def words : Vocabulary := ⟨[], [], [unbounded, single, sized, typed, raised, stepped], []⟩
 
 def hashes : Interpretation words where
   checked := by decide +kernel
@@ -82,10 +86,12 @@ def types : List (Runs hashes) :=
     ⟨s!"hash.typed.{name}", asking words typed [] [type],
       [[], [1, 2, 3]].map fun raw => ([], [value, bytes raw])⟩
 
-/-- Replies that end inside a block of the hash, at its end, and some blocks later. -/
+/-- Replies that end inside a block of the hash, at its end, and some blocks later, and the byte by
+itself. -/
 def widths : List (Runs hashes) :=
-  [0, 1, 16, 32, 33, 64, 130, 300].map fun width =>
-    ⟨s!"hash.sized.{width}", asking words sized [width] [], [([], [bytes [1, 2, 3]])]⟩
+  [0, 1, 16, 32, 33, 64, 130, 300].map (fun width =>
+    ⟨s!"hash.sized.{width}", asking words sized [width] [], [([], [bytes [1, 2, 3]])]⟩) ++
+  [⟨"hash.byte", asking words single [] [], [([], [bytes [1, 2, 3]])]⟩]
 
 /-- Replies whose items differ in their lengths, the first of no byte. -/
 def steps : List (Runs hashes) :=

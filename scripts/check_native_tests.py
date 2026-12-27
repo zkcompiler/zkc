@@ -44,19 +44,21 @@ Mistake = tuple[str, str, str, str]
 # The tests of the sources whose paths begin so, by the time they take: the next is run where the
 # ones before it find nothing. A mistake in one package is looked for by the tests of that package
 # and of those that rest on it, its own first; one in the digest, which no other source of the
-# package uses, by the test of the digest alone.
+# package uses, by the test of the digest alone, and one in the words of a refusal by the test of
+# the outcomes alone.
 TESTS = {
     "code/": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
               ("erat", "digest"), ("erat", "instance")),
     "code/src/record.rs": (("erat-code", "agreement"), ("erat-code", "limits"),
                            ("erat-code", "damage"), ("erat", "closing"), ("erat", "command")),
     "run/": (("erat-run", "sequences"), ("erat-run", "agreement"), ("erat-run", "limits"),
-             ("erat-run", "elements"), ("erat-run", "units"), ("erat-run", "digests"),
-             ("erat-run", "depth"), ("erat", "agreement"), ("erat", "refusals"),
-             ("erat", "closing"), ("erat", "instance")),
+             ("erat-run", "elements"), ("erat-run", "units"), ("erat-run", "faults"),
+             ("erat-run", "digests"), ("erat-run", "depth"), ("erat", "agreement"),
+             ("erat", "refusals"), ("erat", "closing"), ("erat", "instance")),
     "tool/": (("erat", "closing"), ("erat", "refusals"), ("erat", "outcome"), ("erat", "sample"),
               ("erat", "digest"), ("erat", "command"), ("erat", "files"), ("erat", "agreement"),
               ("erat", "instance")),
+    "run/src/end.rs": (("erat", "outcome"),),
     "tool/src/digest.rs": (("erat", "digest"), ("erat", "instance")),
 }
 # The sources that hold tables of canonical bytes.
