@@ -661,8 +661,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a kind is that of the first commitment", "!self.kinds.contains(kind)",
          "self.kinds.first() != Some(kind)"),
         *((f"the part `{part}` of a kind is not compared", "!self.kinds.contains(kind)",
-           f"!self.kinds.iter().any(|own| KindDecl {{ {part}: kind.{part}.clone(), ..own.clone() }} "
-           "== **kind)")
+           f"!self.kinds.iter().any(|own| KindDecl {{ {part}: kind.{part}.clone(), "
+           "..own.clone() } == **kind)")
           for part in ("statics", "payload", "index", "answer", "read", "read_args")),
         ("a kind is known by its key alone", "!self.kinds.contains(kind)",
          "!self.kinds.iter().any(|own| own.key == kind.key)"),

@@ -4,8 +4,8 @@
 //! the declarations of what it takes from a unit, and the two are compared whole before anything is
 //! run. What no data gives is here: the functions of a unit and the values of its primitive types,
 //! in a row for each unit that declares one ([`Unit`]). Any other unit needs no row: a hash answers
-//! its operations. A kind of oracle message is no unit's: the commitment that serves it holds it, as
-//! data, and nothing computes it.
+//! its operations. A kind of oracle message is no unit's: the commitment that serves it holds it,
+//! as data, and nothing computes it.
 
 use crate::core_functions;
 use crate::end::{End, Refused, Run};
@@ -207,9 +207,9 @@ fn in_core((sort, Key(Bytes(name))): (Sort, &Key)) -> bool {
 }
 
 impl Units {
-    /// Some units that stand together beside some kinds. They are refused at a name of the core that
-    /// one of them declares, at a name that two of them declare, and at something that one of them is
-    /// written over and that neither a unit declares alike nor is one of the kinds.
+    /// Some units that stand together beside some kinds. They are refused at a name of the core
+    /// that one of them declares, at a name that two of them declare, and at something that one of
+    /// them is written over and that neither a unit declares alike nor is one of the kinds.
     pub fn new(kinds: Vec<KindDecl>, uses: Vec<Use>) -> Result<Self, Refused> {
         let mut seen = BTreeSet::new();
         for name in uses.iter().flat_map(|one| names(&one.declared.vocabulary)) {
