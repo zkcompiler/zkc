@@ -1,7 +1,8 @@
 module
 
-public meta import QuodLibrary.Catalogue
+public meta import QuodSchemesTests.EqualLogarithm.Programs
 public meta import QuodSchemesTests.Support.RunFunctions
+public meta import QuodSchemesTests.Support.RunSchemes
 
 /-!
 # Programs over a group of residues as cases of the native interpreter
@@ -9,7 +10,8 @@ public meta import QuodSchemesTests.Support.RunFunctions
 The unit of a group of residues with its scalars: its functions, and the functions of the core at
 the type of the group, of whose bytes a reader tests whether they are an element. Each is run in the
 model that the library's catalogue means by a deployment with the unit beside a line, and a value is
-given by its bytes in the formats of that model.
+given by its bytes in the formats of that model. Then the prover and the verifier of the equality of
+two logarithms over the line, at the first and the last of the groups below.
 
 The unit is used at eight pairs of a modulus and an order:
 
@@ -34,6 +36,7 @@ open QuodLibrary.Arithmetic (naturalBytes)
 open QuodLibrary.PrimeGroup (field group)
 open QuodSchemesTests.Support.RunCases
 open QuodSchemesTests.Support.RunFunctions (alone)
+open QuodSchemesTests.Support.RunSchemes (proveAndVerify schemeLines)
 
 public meta section
 
@@ -230,6 +233,42 @@ def large : Tried :=
   { elements, scalars := [0, 1, 2, 2 ^ 255 + 12345, order - 1]
     strings := strings.map (naturalBytes 512) ++ [naturalBytes 511 1] }
 
+/-! ## The equality of two logarithms over the line -/
+
+/-- The deployment that the text of the scheme chooses, with its group at some numbers. -/
+def logarithmChoices (numbers : Numbers) : DeploymentChoices :=
+  let chosen := QuodSchemes.EqualLogarithm.Line.choices
+  { chosen with uses := chosen.uses.map ({ · with arguments := (groupUse numbers).arguments }) }
+
+/-- The claim that is two elements, a multiple of the first and a multiple of the second. A scalar
+that both are taken by is its witness. Where they are taken by two scalars below the order, it has
+none, if each element has the order of the group. -/
+def claimed {v : Vocabulary} (I : Interpretation v) (numbers : Numbers) (first second : Nat)
+    (left right : Nat) : Except String (Val I.carrier) := do
+  let multiple := QuodLibrary.PrimeGroup.power numbers.modulus
+  return .tuple (← [first, second, multiple first left, multiple second right].mapM
+    (element I numbers))
+
+/-- The scheme over a group, at two of its elements: a run at each of some scalars, and one at a
+scalar that is no witness of its claim. Each proof is also tried at a claim that has no witness, and
+with one byte in so many of it turned as is given. -/
+def logarithmLines (name : String) (numbers : Numbers) (first second : Nat) (witnesses : List Nat)
+    (each : Nat) : Except String (List String) := do
+  let choices := logarithmChoices numbers
+  let deployment ← closed QuodLibrary.records 1 choices
+  let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly choices 1 | throw s!"{name}: no meaning"
+  let I := a.model.interpretation
+  let claim := claimed I numbers first second
+  let prover : Program := ⟨s!"{name}.prover", EqualLogarithm.Programs.prover⟩
+  let verifier : Program := ⟨s!"{name}.verifier", EqualLogarithm.Programs.verifier⟩
+  let run := fun (place exponent witness : Nat) => do
+    proveAndVerify I deployment prover verifier s!"{name}.{place}" [] [9, place.toUInt8]
+      (← claim exponent exponent) (← scalar I numbers witness)
+      [← claim exponent (exponent + 1)] each
+  schemeLines name deployment prover verifier <|
+    witnesses.zipIdx.map (fun (witness, place) => run place witness witness) ++
+      [run witnesses.length 7 8]
+
 /-- The lines of the file. -/
 def lines : Except String (List String) := do
   let small := fun (name : String) (numbers : Numbers) (most : Nat) =>
@@ -242,7 +281,10 @@ def lines : Except String (List String) := do
     functionLines "long" long (chosen long [1, 2, 2 ^ 100 + 9, 2 ^ 127 - 2]
       [0, 2 ^ 127 - 1, 2 ^ 127, 2 ^ 128 - 1]),
     functionLines "election" ⟨modulus, order, 512, 32⟩ large].mapM id
-  return made.flatten
+  return made.flatten ++
+    (← logarithmLines "equal-logarithm-23-11" ⟨23, 11, 1, 1⟩ 2 3 [0, 7, 10] 1) ++
+    (← logarithmLines "equal-logarithm-election" ⟨modulus, order, 512, 32⟩ generator
+      (QuodLibrary.PrimeGroup.power modulus generator (2 ^ 200 + 7)) [2 ^ 255 + 12345] 210)
 
 end
 

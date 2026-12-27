@@ -71,7 +71,8 @@ fn programs_over_a_field_run_as_in_lean() {
     agrees("fields.txt");
 }
 
-/// The functions of a group of residues, and the reader of its elements at strings that are none.
+/// The functions of a group of residues, the reader of its elements at strings that are none, and a
+/// scheme over two of the groups.
 #[test]
 fn programs_over_a_group_run_as_in_lean() {
     agrees("groups.txt");
