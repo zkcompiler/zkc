@@ -100,7 +100,10 @@ instance. Nor is it asked that they hash the tag of a run, which no statement sa
 Of a catalogue nothing matters to a deployment but the units that it names. What is said of an
 instance at one catalogue holds at every other that has the same units under these names
 ([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
-so whoever reads a statement of an instance may read it at these units alone.
+so whoever reads a statement of an instance may read it at these units alone. And of the primitive
+types of a deployment a statement says what those stand for that its claim or its witness names. Of
+any other, such as the digest that a commitment says, it says nothing, and what it gives this type
+makes no difference (`Instance.Sound.at_types`, `Instance.Complete.at_types`).
 
 What makes a prover stands beside a catalogue, in a list of its own
 ([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version
@@ -219,11 +222,11 @@ payload in the clear, the laws of its rules, whose game no player wins.
 The gate of a release has a layer in the table and no module: tests and scripts check what is
 [released](development.md#releases). Of the command line there is the part that writes the data of a
 text. The frontend reads a text of [the language](language.md) at the units that the text uses and
-gives its types, its definitions, the descriptions of its protocols, its relations, and its schemes
-with their deployments and goals. This data is printed as a module beside the text, but for the
-names of the types, and the kernel ties the two. The data of the five schemes is printed so. What is
-published of the repeated round and of equal ratio over the line is about the programs that are
-generated from this data. Of the properties, the two of zero knowledge and strong unforgeability
-have no template. Of the protocols, the library holds no sumcheck and no proximity test: the schemes
-are small ones that exercise the parts. The [list of holes](holes.md) names the parts that have no
-declaration.
+gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
+its relations, and its schemes with their deployments and goals. This data is printed as a module
+beside the text, but for the names of the types, and the kernel ties the two. The data of the five
+schemes is printed so. What is published of the repeated round and of equal ratio over the line is
+about the programs that are generated from this data. Of the properties, the two of zero knowledge
+and strong unforgeability have no template. Of the protocols, the library holds no sumcheck and no
+proximity test: the schemes are small ones that exercise the parts. The [list of holes](holes.md)
+names the parts that have no declaration.

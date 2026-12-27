@@ -16,7 +16,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `opened_entry.quod`. -/
-def fileDigest : Nat := 0x8162b1c0b3bfdc297c05a9ef59d02ae797897fa84ac2ef3fd8364940c099ac1d
+def fileDigest : Nat := 0xcc397feced72c15f04e4efb15de33893cf43e0c3586ebda3b4aea27a1316a6c1
 
 /-- What the units in use declare. -/
 def opened_entry.vocabulary : Vocabulary where

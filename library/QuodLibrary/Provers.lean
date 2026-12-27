@@ -40,9 +40,11 @@ private theorem wraps_of_catalogue {entry : CatalogueUnit} (inside : entry ∈ c
     {placed : PlacedUnit} (means : entry.meaning use capacity = some placed) :
     placed.wraps = none := by
   simp only [catalogue, List.mem_cons, List.not_mem_nil, or_false] at inside
-  rcases inside with rfl | rfl | rfl | rfl | rfl
+  rcases inside with rfl | rfl | rfl | rfl | rfl | rfl
   · exact absurd rfl other
   · obtain ⟨_, _, _, _, -, rfl⟩ := Arithmetic.placed_of_meaning (capacity := capacity) means
+    rfl
+  · obtain ⟨_, _, _, _, _, _, _, -, rfl⟩ := PrimeGroup.placed_of_meaning (capacity := capacity) means
     rfl
   · obtain ⟨_, -, -, rfl⟩ := HashTree.placed_of_meaning (capacity := capacity) means
     rfl

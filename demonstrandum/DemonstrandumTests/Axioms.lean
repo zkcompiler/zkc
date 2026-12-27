@@ -356,6 +356,7 @@ import Quod.Description.Description
 import Quod.Frontend.Beside
 import Quod.Frontend.Code
 import Quod.Frontend.File
+import Quod.Frontend.Kind
 import Quod.Frontend.Linked
 import Quod.Frontend.Parse
 import Quod.Frontend.Protocol

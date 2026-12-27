@@ -87,10 +87,9 @@ theorem formed (count top : Nat) :
 theorem computes (count top : Nat) :
     Computes assembly.model.interpretation Rounds.relation [count, top] (types := plainCarriers)
       (claim := .bool) (witness := .bounded (challengeSize top)) fun claim _ => claim = true := by
-  have carriers : plainCarriers = assembly.model.interpretation.carrier := rfl
-  refine ⟨carriers, fun (stated : Bool) known => ?_⟩
+  refine ⟨trivial, trivial, fun (stated : Bool) known => ?_⟩
   have value := relation_meaning (I := assembly.model.interpretation) count top stated
-    (encode _ (.bounded (challengeSize top)) (carriers ▸ known))
+    (encode _ (.bounded (challengeSize top)) known)
   constructor
   · intro same
     have both := value.symm.trans same

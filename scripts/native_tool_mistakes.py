@@ -206,6 +206,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "for _ in 0..=DRAWS {"),
         ("a sample has a limit of one less", "left: operation.limit().0,",
          "left: operation.limit().0.saturating_sub(1),"),
+        ("a type without ranks is sampled", "Ground::Primitive(ty) if ty.is_ranked() =>",
+         "Ground::Primitive(ty) =>"),
         ("the items of a sample are counted for each sequence alone",
          "ty.items_within(&mut self.left)?", "ty.items()?"),
         ("the items of a tuple are drawn from the last", "types.iter().map(|ty| self.value(ty))",

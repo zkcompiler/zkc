@@ -13,6 +13,11 @@ import QuodLibrary.Group.Datum
 import QuodLibrary.Group.Spec
 import QuodLibrary.MessageHash.Datum
 import QuodLibrary.MessageHash.Spec
+import QuodLibrary.PrimeGroup.Datum
+import QuodLibrary.PrimeGroup.Format
+import QuodLibrary.PrimeGroup.Module
+import QuodLibrary.PrimeGroup.Spec
+import QuodLibrary.PrimeGroup.Unit
 import QuodLibrary.Catalogue
 import QuodLibrary.Catalogue.Datum
 import QuodLibrary.Clear.Datum

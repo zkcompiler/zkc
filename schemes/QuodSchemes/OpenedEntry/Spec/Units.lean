@@ -7,9 +7,9 @@ public import Quod.Datum.Unit
 # An entry opened: the kind of its oracle message
 
 The prover commits to a vector of four naturals by one oracle message of a kind of fixed vectors
-(`entries`), which is asked at a position and answered by the natural there. A text declares no
-kind: this one is what the scheme's own unit declares (`kindUnit`), and the text beside this module
-uses it.
+(`entries`), which is asked at a position and answered by the natural there. Closing a deployment
+goes by the kinds that its units declare, so a unit of the scheme's own declares this one
+(`kindUnit`), and the text beside this module uses the unit.
 
 The text deploys the scheme with the library's transport, its tree of hashes and this unit. The
 library has no record of it, so its record is here (`kindRecord`): the text is read beside it, and a
