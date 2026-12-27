@@ -150,10 +150,11 @@ noncomputable def silentRecord :
 /-- **The silent protocol deployed over the line at the table**: the record of data that the
 proof of its goal starts from. The keys of the two interfaces are decided by the kernel. -/
 theorem lined_deployed :
-    LineDeployed table lined purpose 0 silentClaim silentHearerR silentDecisionR .bool
-      (.tuple []) :=
-  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, lined_heard, lined_decided, rfl, rfl,
-    ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
+    LineDeployed table.assembly.deployments table lined purpose 0 silentClaim silentHearerR
+      silentDecisionR .bool (.tuple []) :=
+  ⟨lineInstalled, rfl, rfl, rfl,
+    generated_lineVerifier lined rfl rfl rfl rfl lined_decided lined_heard, lined_heard,
+    lined_decided, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
 
 -- The hearer only hears and draws and the decision is how it ends, from the record, at every
 -- naturals and arguments.
@@ -568,18 +569,21 @@ noncomputable def guessRecord :
 /-- **The guess deployed over the line at the table**: the record of data that the proofs of
 its two goals start from. -/
 theorem guessed_deployed :
-    LineDeployed table guessed purpose 0 guessingLinked guessHearerR guessDecisionR .bool .bool :=
-  ⟨lineInstalled, rfl, rfl, rfl, rfl, rfl, guessed_heard, guessed_decided, rfl, rfl,
-    ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
+    LineDeployed table.assembly.deployments table guessed purpose 0 guessingLinked guessHearerR
+      guessDecisionR .bool .bool :=
+  ⟨lineInstalled, rfl, rfl, rfl,
+    generated_lineVerifier guessed rfl rfl rfl rfl guessed_decided guessed_heard, guessed_heard,
+    guessed_decided, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
 
 -- The controls of the record. The guess at a slot of two bytes is not deployed over the line
--- of the table, whose slots have one: its deployment is another.
-example : ¬ LineDeployed table (guessedAt 2 1) purpose 0 guessingLinked guessHearerR
-    guessDecisionR .bool .bool :=
-  fun line => absurd line.deployed (by decide +kernel)
+-- of the table, whose slots have one: the registry of the table reads no such deployment, and
+-- generates no verifier of it.
+example : ¬ LineDeployed table.assembly.deployments table (guessedAt 2 1) purpose 0 guessingLinked
+    guessHearerR guessDecisionR .bool .bool :=
+  fun line => absurd line.generated (by decide +kernel)
 -- The convention of the games is the scheme's: a record at another witness is refused.
-example : ¬ LineDeployed table guessed purpose 0 guessingLinked guessHearerR guessDecisionR
-    .bool .nat :=
+example : ¬ LineDeployed table.assembly.deployments table guessed purpose 0 guessingLinked
+    guessHearerR guessDecisionR .bool .nat :=
   fun line => absurd (line.inputs.symm.trans guessed_inputs) (by decide)
 
 /-- The hearing over values has one block. -/
@@ -823,14 +827,16 @@ theorem guess_permitted (stated : El L.carrier .bool) :
 claim and the prover's bit, says and hears coins, and the convention of the prover is the
 games'. -/
 theorem guessed_proved :
-    LineProved table guessed purpose 0 guessingLinked guessHearerR guessDecisionR guessSpeakerR
-      .bool .bool .bool .bool :=
-  ⟨guessed_deployed, guessed_spoke, rfl, rfl, rfl, by decide +kernel⟩
+    LineProved table.assembly.deployments table guessed purpose 0 guessingLinked guessHearerR
+      guessDecisionR guessSpeakerR .bool .bool .bool .bool :=
+  ⟨guessed_deployed, guessed_spoke,
+    generated_lineProver guessed rfl rfl rfl rfl guessed_decided guessed_spoke, nofun, rfl, rfl,
+    rfl, by decide +kernel⟩
 
 -- The control of the keys: the speaking group's program says, so its interface is not within
 -- the keys of a hearer, and the record with it in the hearer's place is refused.
-example : ¬ LineDeployed table guessed purpose 0 guessingLinked guessSpeakerR guessDecisionR
-    .bool .bool :=
+example : ¬ LineDeployed table.assembly.deployments table guessed purpose 0 guessingLinked
+    guessSpeakerR guessDecisionR .bool .bool :=
   fun line => absurd line.hears (by decide +kernel)
 
 /-- The error of the goal of completeness is zero at every budget. -/
@@ -966,7 +972,8 @@ example : unproved.map (fun (types, claim, witness) => types.deployed claim witn
 -- So none of them is deployed over the line as the records say, at any types and programs.
 example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ undeployed)
     {stage : ResolvedDescription} {hearer decision : Resolved} {claim witness : GroundTy} :
-    ¬ LineDeployed table types.scheme purpose 0 stage hearer decision claim witness := fun line =>
+    ¬ LineDeployed table.assembly.deployments table types.scheme purpose 0 stage hearer decision
+      claim witness := fun line =>
   have none : ∀ entry ∈ undeployed,
       (entry.1.scheme.inputs (vocabulary 1 1) (lineDeployments 1 1)).isSome = false := by
     decide +kernel
@@ -974,8 +981,8 @@ example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) 
 example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ unproved)
     {stage : ResolvedDescription} {hearer decision speaker : Resolved} {claimSlot witnessSlot : Ty}
     {claim witness : GroundTy} :
-    ¬ LineProved table types.scheme purpose 0 stage hearer decision speaker claimSlot witnessSlot
-      claim witness := fun line =>
+    ¬ LineProved table.assembly.deployments table types.scheme purpose 0 stage hearer decision
+      speaker claimSlot witnessSlot claim witness := fun line =>
   have none : ∀ entry ∈ unproved,
       (entry.1.scheme.proverInputs (vocabulary 1 1) (lineDeployments 1 1)).isSome = false := by
     decide +kernel

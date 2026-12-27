@@ -90,8 +90,9 @@ example : (scheme 2 3).verifier vocabulary .transcriptAndChannel = none := by de
 
 -- The control: the record with the hearer in the decision's place is refused, since the hearer
 -- asks and a decision of the line asks nothing.
-example (count top : Nat) : ¬ LineDeployed table (scheme count top) purpose 0 Repeated.linked
-    hearer hearer .bool (.bounded (challengeSize top)) :=
+example (deployments : Deployments) (count top : Nat) : ¬ LineDeployed deployments table
+    (scheme count top) purpose 0 Repeated.linked hearer hearer .bool
+    (.bounded (challengeSize top)) :=
   fun line => absurd line.quiet (by decide +kernel)
 
 /-! ## The edges of the size -/
