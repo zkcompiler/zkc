@@ -19,7 +19,8 @@ So a verifier that a deployment carries starts its line from the purpose that th
 and then from the tag, the naturals and the claim, and it checks each commitment by the code of the
 unit that the deployment names for its kind. Its code has the purpose, the format and these checks
 written in it, so it is made at one of each (`told_of_wraps`). It asks the hash of the line, and
-what these checks ask (`asks_of_wraps`).
+what these checks ask (`asks_of_wraps`). The prover that the line makes in the same place is no part
+of this meaning (`QuodLibrary.Transport.Proving`).
 -/
 
 namespace QuodLibrary.Transport
@@ -37,14 +38,6 @@ def wrapped (width capacity : Nat) (whole : Vocabulary) (uses : List Use) (purpo
     programs.decision programs.naturals [programs.claim, programs.transcript, programs.output] [])
   else committedVerifier whole uses purpose format width capacity programs
 
-/-- The prover that the line makes, at a slot and a capacity: the sender around the program that
-speaks alone where nothing is committed to, and the sender that commits where something is. -/
-def wrappedProver (width capacity : Nat) (whole : Vocabulary) (uses : List Use)
-    (purpose : List UInt8) (format : Nat) (signature : DescriptionSignature)
-    (decision speaker : Resolved) : Option Resolved :=
-  if uses.isEmpty then lineProver purpose format width capacity signature speaker
-  else committedProver whole uses purpose format width capacity signature decision speaker
-
 /-- The programs in a verifier of the line: its first two slots, at its naturals and its types. -/
 def unwrapped : Resolved → Option Programs
   | .mk _ naturals [claim, transcript, output] _ ((hearer, _) :: (decision, _) :: _) _ =>
@@ -54,8 +47,6 @@ def unwrapped : Resolved → Option Programs
 /-- **What the line makes of the programs of a scheme** at a slot and a capacity. -/
 def wraps (width capacity : Nat) : Wraps where
   verifier := wrapped width capacity
-  prover := wrappedProver width capacity
-  decodes sizes := coinReduces sizes width
   inside := unwrapped
 
 /-- A verifier of the line holds the programs that it is made of. -/

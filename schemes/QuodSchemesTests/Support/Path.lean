@@ -5,6 +5,7 @@ public import Demonstrandum.Statement.Published.Scheme
 public import Quod.Cli.Data
 public import Quod.Datum.Equality
 public import Quod.Frontend.Beside
+public import QuodLibrary.Provers
 public import QuodLibrary.Transport.Wrapper
 public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemes.RepeatedRound.Published
@@ -314,7 +315,7 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
       s!"no unit of its deployment declares {shown key} as the text has it, and each unit that " ++
         "its protocol, its relation or what they call mentions needs a line there"
     | none =>
-      let readers := QuodLibrary.catalogue.registry choices widest
+      let readers := QuodLibrary.catalogue.registry QuodLibrary.provers choices widest
         a.library.interpretation.ranks.sizes
       if scheme.coinsPermitted readers then "it is not admitted over its deployment"
       else "its line does not give every coin that its verifier draws at these static naturals"
@@ -340,7 +341,7 @@ def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed
   unless (made.choices.close QuodLibrary.records widest).isSome do
     throw (s!"the library does not close the deployment of {name}, with {widest} as the most " ++
       "coins of a block")
-  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue made.choices
+  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue QuodLibrary.provers made.choices
     | throw s!"{name} has no instance: {whyNone scheme made.choices widest}"
   return ⟨scheme, whole, prover⟩
 
