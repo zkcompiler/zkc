@@ -95,7 +95,8 @@ section
 open Lean Elab Meta
 
 /-- The forms of some types and of every type of the data that is a part of one, sorted. A key, a
-digest and a sequence of bytes have no form: they are written as their bytes. -/
+digest and a sequence of bytes have no form: they are written as their bytes. Each type is recorded
+as used, since the strings that are made of it do not name it. -/
 def formsFrom (roots : List Name) : MetaM (List String) := do
   let mut lines : Array String := #[]
   let mut seen : NameSet := NameSet.empty.insert ``Key |>.insert ``Digest
@@ -106,6 +107,7 @@ def formsFrom (roots : List Name) : MetaM (List String) := do
     if seen.contains type then continue
     seen := seen.insert type
     let some (.inductInfo info) := (← getEnv).find? type | continue
+    recordExtraModUseFromDecl (isMeta := false) type
     let own := type.getString!
     for constructor in info.ctors do
       let (parts, below) ← forallTelescope (← getConstInfo constructor).type fun parts _ => do

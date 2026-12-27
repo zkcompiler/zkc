@@ -28,7 +28,7 @@ lacks it and has the others:
 - a verifier of which a run stops;
 - a prover that asks what nothing answers, that may say something to a verifier or draw its coin, or
   that takes a witness of another type;
-- other primitive types than those of the catalogue;
+- a primitive type of the witness that the statement takes for another than the model does;
 - a relation that every claim has a witness in, or none, and a bound that is not below one where
   nothing is asked.
 
@@ -435,19 +435,78 @@ theorem stopping_refused (types : Carriers) (witness : GroundTy)
 
 /-! ## Primitive types, relations and bounds -/
 
-/-- To the library's catalogue a primitive type is the type of one value, so nothing is published of
-the scheme where the types of a statement give a key another type. -/
-theorem unmatched {types : Carriers} (key : Key) (other : types key ≠ Unit)
-    (claim witness : GroundTy) (relation : Relates types claim witness) (bound : Budget → ENNReal) :
-    ¬ (deployed 2 255).Sound QuodLibrary.catalogue types claim witness relation bound := by
+-- Neither the claim nor the witness names a primitive type, so the statements are the same at every
+-- reading of these types.
+example (others : Carriers) : (deployed 2 255).Sound QuodLibrary.catalogue others .bool
+    (.bounded 256) (fun claim _ => claim = true)
+    fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
+  (sound 2 (top := 255) (by decide) (by decide)).at_types trivial trivial
+example (others : Carriers) : (deployed 2 255).Complete QuodLibrary.catalogue proverCode others
+    .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
+  (complete 2 (top := 255) (by decide)).at_types trivial trivial
+
+/-- The scheme's relation holds of a true claim and a witness of any type, so the instance is sound
+where a witness is of a primitive type too. To the library's catalogue this is the type of one value
+here. -/
+theorem matched (key : Key) : (deployed 2 255).Sound QuodLibrary.catalogue plainCarriers .bool
+    (.primitive key) (fun claim _ => claim = true)
+    fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) := by
+  have holds := sound 2 (top := 255) (by decide) (by decide)
+  obtain ⟨runs, code, computed, bounded⟩ := holds.at_meant meant
+  have holding (type : GroundTy) (stated : Bool) (known : El carrier type) :
+      inRelation deployedAssembly.model.interpretation (scheme 2 255).relation [2, 255] .bool type
+        stated known ↔ stated = true := by
+    have value := relation_meaning (I := deployedAssembly.model.interpretation) 2 255 stated
+      (encode _ type known)
+    refine ⟨fun same => ?_, fun same => value.trans (congrArg pure (congrArg Val.bool same))⟩
+    have both := value.symm.trans same
+    rw [OracleComp.pure_inj] at both
+    injection both
+  refine ⟨⟨false, fun _ => Bool.false_ne_true⟩, holds.below, _, _, runs, (scheme 2 255).relation,
+    ⟨trivial, rfl, holding (.primitive key)⟩, ?_⟩
+  have one (stated : Bool) :
+      (∃ known : El carrier (.primitive key), inRelation deployedAssembly.model.interpretation
+        (scheme 2 255).relation [2, 255] .bool (.primitive key) stated known) ↔
+      ∃ known : El carrier (.bounded 256), inRelation deployedAssembly.model.interpretation code
+        [2, 255] .bool (.bounded 256) stated known :=
+    ⟨fun ⟨known, held⟩ => ⟨(0 : Fin 256),
+        (computed.iff _ _).mpr ((holding (.primitive key) _ known).mp held)⟩,
+      fun ⟨known, held⟩ => ⟨(), (holding (.primitive key) _ ()).mpr ((computed.iff _ _).mp held)⟩⟩
+  have games : deployedAssembly.model.sound (deployed 2 255).verifier (scheme 2 255).relation
+      (deployed 2 255).naturals .bool .bytes (.primitive key) =
+        deployedAssembly.model.sound (deployed 2 255).verifier code (deployed 2 255).naturals .bool
+          .bytes (.bounded 256) := by
+    unfold Model.sound
+    refine congrArg _ (funext fun given => congrArg _ (funext fun outcome => ?_))
+    exact congrArg (fun held => pure (accepts outcome && held))
+      (decide_eq_decide.mpr (not_congr (one given.2.1)))
+  exact games ▸ bounded
+
+/-- **Where the statement takes the primitive type of a witness for another**, and is this one but
+for that, it does not hold, at any relation and any bound. -/
+theorem unmatched {types : Carriers} (key : Key) (other : types key ≠ Unit) (claim : GroundTy)
+    (relation : Relates types claim (.primitive key)) (bound : Budget → ENNReal) :
+    ¬ (deployed 2 255).Sound QuodLibrary.catalogue types claim (.primitive key) relation bound := by
   intro holds
-  obtain ⟨-, _, ⟨same, -⟩, -⟩ := holds.at_meant meant
-  exact other (congrFun same key)
+  obtain ⟨-, _, ⟨-, same, -⟩, -⟩ := holds.at_meant meant
+  exact other same
+
+/-- A reading of the primitive types that takes one of them for the truth values, and is that of the
+model at every other. -/
+def onlyAt (key : Key) : Carriers := fun other => if other = key then Bool else Unit
+
+/-- The truth values are not the type of one value. -/
+theorem apart : Bool ≠ Unit := fun same => Bool.false_ne_true
+  ((same ▸ (inferInstance : Subsingleton Unit) : Subsingleton Bool).elim false true)
 
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue
-    (fun _ => Bool) .bool (.bounded 256) (fun claim _ => claim = true) bound :=
-  unmatched key% "field" (fun same : Bool = Unit => Bool.false_ne_true
-    ((same ▸ (inferInstance : Subsingleton Unit) : Subsingleton Bool).elim false true)) _ _ _ _
+    (onlyAt key% "field") .bool (.primitive key% "field") (fun claim _ => claim = true) bound :=
+  unmatched key% "field" apart _ _ _
+-- The same statement at a reading that is another at a primitive type that nothing in it names.
+example : (deployed 2 255).Sound QuodLibrary.catalogue (onlyAt key% "digest") .bool
+    (.primitive key% "field") (fun claim _ => claim = true)
+    fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
+  (matched key% "field").at_types trivial rfl
 
 -- Where every claim has a witness no claim is false, and where none has one no claim is proved.
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue plainCarriers
@@ -544,8 +603,8 @@ example (relation : Relates plainCarriers .bool (.bounded 256)) :
     Apart (deployed 1 255) relation := fun tied => absurd tied.naturals (by decide)
 -- The relation in which every claim has a witness.
 example : Apart (deployed 2 255) fun _ _ => True := fun tied =>
-  have same := (tied.computes.2 false (0 : Fin 256)).symm.trans
-    ((computes 2 255).2 false (0 : Fin 256))
+  have same := (tied.computes.2.2 false (0 : Fin 256)).symm.trans
+    ((computes 2 255).2.2 false (0 : Fin 256))
   Bool.false_ne_true (same.mp trivial)
 
 /-! ## A prover that says nothing -/
