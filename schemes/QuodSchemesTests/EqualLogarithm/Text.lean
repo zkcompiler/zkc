@@ -15,7 +15,9 @@ kernel finds that the text gives the values of that module, each under its name.
 
 The group of the deployment is said by two numbers, and nobody reads the longer one digit by digit.
 So the kernel computes what is so of them: the unit takes them, the order is `2 ^ 256 - 189`, and it
-divides the modulus less one. That both are primes is proved nowhere here.
+divides the modulus less one. That the order is a prime is proved in
+`QuodLibrary.Arithmetic.Primes`. That the modulus is one is proved nowhere, and no theorem of the
+scheme asks it.
 
 A text in which one passage is changed gives other values: of the check, of the protocol, of the
 relation, of what is chosen of the deployment, or of the goals.

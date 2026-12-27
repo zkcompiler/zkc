@@ -169,8 +169,9 @@ That what is published is a goal as it is written is a statement of its own,
 prover, the code of a relation, and a goal with the expression of its error. It says that the
 instance has the goal's property for the relation that the code computes, with the value of that
 error as the bound. With a smaller error, or the code of another relation, it is another statement,
-which the proof does not give. Each published theorem of the two schemes has its goal beside it
-(`sound_bytes_goal`, `complete_bytes_goal`, `sound_p25519_goal`, `complete_p25519_goal`).
+which the proof does not give. Each published theorem of the three schemes has its goal beside it
+(`sound_bytes_goal`, `complete_bytes_goal`, `sound_p25519_goal`, `complete_p25519_goal`, and
+`sound_goal`, `complete_goal` of the equality of two logarithms).
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
 text gives
@@ -194,8 +195,10 @@ name, as the catalogue does.
 
 The author states nothing about the table of the line or the generated programs. Of the deployment
 the author says which model the catalogue means by the choices, since the argument is about that
-model: the two schemes say it by the assembly that each writes out
-(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`).
+model: two of the schemes say it by the assembly that each writes out
+(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`), and the equality of two
+logarithms by the units that the catalogue places at the uses of its text
+(`QuodSchemes.EqualLogarithm.Published.placed`), with no assembly written.
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem

@@ -674,7 +674,7 @@ proof of the first is refused or that of another is accepted, where a proof has 
 `logarithmPairs` says, or where the first of `logarithmForms` is not the one that is accepted. -/
 def equalLogarithm : Except String Tested := do
   let numbers : RunGroups.Numbers := ⟨RunGroups.modulus, RunGroups.order, 512, 32⟩
-  let (whole, prover) := EqualLogarithm.Programs.deployed
+  let (whole, prover) := QuodSchemes.EqualLogarithm.deployed
   let released : Released := ⟨"EqualLogarithm", whole, prover⟩
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly whole.deployment.choices 1
     | throw "a deployment with no meaning"
