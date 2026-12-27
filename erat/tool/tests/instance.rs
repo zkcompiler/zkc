@@ -10,7 +10,7 @@ use erat_cases::runs::{LIMIT, key};
 use erat_cases::{Asking, deployments, file, hex, instances, interfaces, programs, verdicts};
 use erat_code::{
     ClosedDeployment, Digest, Exit, FunctionDecl, InstanceRecord, OperationKey, ReadError,
-    Resolved, Statement, StaticArgs, StaticSignature, Ty, decode,
+    Resolved, Statement, StaticArgs, StaticSignature, Ty, decode, encode,
 };
 use erat_run::{End, Refused, Run};
 use num_bigint::BigUint;
@@ -315,6 +315,38 @@ fn a_program_that_may_ask_what_nothing_answers_is_refused() {
         unchecked,
         ["verifier.filled-by-none", "prover.filled-by-none"]
     );
+}
+
+/// A kind may have the name of the operation that draws a sample. A query of it is no sample, and
+/// nothing answers it.
+#[test]
+fn a_query_of_a_kind_with_the_name_of_a_sample_is_refused() {
+    let mut deployments = deployments().into_iter();
+    let clear = deployments.find(|one| one.name == "clear");
+    let mut at: ClosedDeployment =
+        decode(&clear.expect("a deployment").bytes).expect("a record with a commitment");
+    at.choices.commitments[0].kind.key = key("sample");
+    let mut refused = 0;
+    let queries = interfaces().into_iter();
+    for case in queries.filter(|case| case.name.ends_with(".query-entries")) {
+        refused += 1;
+        let mut code: Resolved = decode(&case.bytes).expect("a program of the cases");
+        code.code.header.vocabulary.kinds[0].key = key("sample");
+        let query = &mut code.code.signature.interface.keys[0];
+        let OperationKey::OfKind { kind, .. } = query else {
+            panic!("a query of a kind");
+        };
+        *kind = key("sample");
+        let bytes = encode(&code);
+        let ended = asked(
+            &Asking { bytes, ..case },
+            at.clone(),
+            &file("declarations.txt"),
+        );
+        let refusal = ended.expect_err("a query that nothing answers").to_string();
+        assert_eq!(refusal, r#"nothing answers Query of the kind "sample""#);
+    }
+    assert_eq!(refused, 2, "a verifier and a prover");
 }
 
 /// A prover has random bytes and a verifier has none.
