@@ -52,8 +52,8 @@ The scheme's hearer and decision are inside the interaction of the protocol's ex
 in step with the round read off its description
 (`Demonstrandum.Source.Round.Code.hearer_inStep`). The controls are of the premise that a program
 is the one that projection gives. With code that accepts everything in the place of the decision
-the two programs are not inside (`accepting_outside`), and code that hears nothing is not in step
-with the round (`silent_apart`).
+the two programs are not inside (`accepting_outside`), and code that hears nothing in the place of
+the round's hearer (`roundHearer`) is not in step with the round (`silent_apart`).
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Loop
@@ -377,17 +377,22 @@ theorem accepting_outside : ¬ (valueInteraction L hearer accepting [0, 3] .bool
   obtain ⟨output, taken⟩ := carries () accepted
   exact none_false [] later output found taken
 
+/-- The hearer that projection gives a round of the protocol. -/
+def roundHearer : Resolved := (Round.linked.hearer? vocabulary).get (by decide +kernel)
+
+theorem roundHearer_found : Round.linked.hearer? vocabulary = some roundHearer :=
+  (Option.some_get _).symm
+
 -- `Round.Code.hearer_inStep` at a round of the protocol: the hearer that projection gives it is
 -- in step with the round read off its description.
-example {roundHearer : Resolved} (found : Round.linked.hearer? vocabulary = some roundHearer)
-    (claim : Val L.carrier) :
+example (claim : Val L.carrier) :
     Hearing.InStep (fun transcript values =>
         transcript = Val.tuple (Round.fields Round.byName _ [] values))
       (hearingOfBy L (decode L.carrier) (meaning L roundHearer [3] [claim]))
       (Round.hears (Round.Reading.names (decode L.carrier)) Round.byName
         (benchOf L Round.linked [3]) (Round.scaleOf Round.linked [3])
         (Round.publicView Round.linked).body.steps [] [claim]) :=
-  (round_code 3).hearer_inStep found rfl (decode L.carrier) claim
+  (round_code 3).hearer_inStep roundHearer_found rfl (decode L.carrier) claim
 
 /-- Code of one size and a claim that hears nothing. -/
 def hearsNothing : Def where
