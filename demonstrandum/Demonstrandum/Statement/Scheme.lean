@@ -254,15 +254,18 @@ def setupShaped : Bool :=
   | none => true
 
 /-- The relation is checked as code for statements, takes the claim of the claim's stage and a
-witness, gives a Boolean, and asks nothing. -/
+witness, gives a Boolean, and asks nothing. Two claims that are written alike are the same at every
+natural, and only two that are not are compared at the naturals, which goes through a sequence
+position by position. -/
 def relationShaped : Bool :=
   match scheme.claimStage, scheme.relation.signature.parameters with
   | some stage, [claim, _] =>
     scheme.relation.checked v true &&
       scheme.relation.signature.naturals == scheme.naturals.length &&
       scheme.relation.signature.interface.keys.isEmpty &&
-      (claim.eval scheme.naturals [] []).same
-        (stage.source.signature.claim.eval scheme.naturals [] []) &&
+      (claim == stage.source.signature.claim ||
+        (claim.eval scheme.naturals [] []).same
+          (stage.source.signature.claim.eval scheme.naturals [] [])) &&
       (scheme.relation.signature.result.eval scheme.naturals [] []).same .bool
   | _, _ => false
 

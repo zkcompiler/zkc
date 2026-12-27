@@ -75,8 +75,9 @@ UNITS = (
     "Quod.Datum.Selection", "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
     "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Arithmetic.Spec.Residues",
     "QuodLibrary.Arithmetic.Unit", CATALOGUE, "QuodLibrary.Catalogue.Datum",
-    "QuodLibrary.HashTree.Datum",
-    "QuodLibrary.HashTree.Spec", "QuodLibrary.Transport.Datum",
+    "QuodLibrary.Clear.Datum", "QuodLibrary.Clear.Unit", "QuodLibrary.Flat.Datum",
+    "QuodLibrary.Flat.Spec", "QuodLibrary.Flat.Unit", "QuodLibrary.HashTree.Datum",
+    "QuodLibrary.HashTree.Spec", "QuodLibrary.HashTree.Unit", "QuodLibrary.Transport.Datum",
     "QuodLibrary.Transport.Opening.Spec", "QuodLibrary.Transport.Spec",
     "QuodLibrary.Transport.Unit", "QuodSchemesTests.OpenedEntry.Catalogue",
     "DemonstrandumTests.Support.Kinds")

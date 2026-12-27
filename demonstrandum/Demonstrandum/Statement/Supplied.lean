@@ -10,7 +10,9 @@ public import Demonstrandum.Probability
 A unit that declares a primitive type supplies it (`SuppliedType`): the type of Lean that stands at
 its key, the decision of equality, the bytes of a value with the two laws of a format, and, of a
 type that coins are drawn from, its values ranked. What the unit declares of the type follows
-(`SuppliedType.declaration`): its key, and that it is a coin type exactly where it is ranked.
+(`SuppliedType.declaration`): its key, and that it is a coin type exactly where it is ranked. A
+type whose values are written as lists of bytes is supplied from that format
+(`SuppliedType.ofLists`).
 
 The types of all the units of a deployment together are one family of carriers (`carriers`): each
 type at its key, and the type of one value at every other key. Everything that a library asks of its
@@ -55,6 +57,28 @@ structure SuppliedType where
 abbrev plainCarriers : Carriers := fun _ => Unit
 
 namespace SuppliedType
+
+/-- **A type supplied from a format over lists of bytes**, one at every profile: how a value is
+written, what is read at the front of bytes with the bytes after it, and the two laws. -/
+def ofLists (key : Key) (carrier : Type) [inhabited : Nonempty carrier]
+    [equal : DecidableEq carrier] (write : carrier → List UInt8)
+    (read : List UInt8 → Option (carrier × List UInt8))
+    (readsBack : ∀ value rest, read (write value ++ rest) = some (value, rest))
+    (canonical : ∀ bytes value rest, read bytes = some (value, rest) → bytes = write value ++ rest)
+    (ranked : Option (Ranked carrier)) : SuppliedType where
+  key := key
+  carrier := carrier
+  inhabited := inhabited
+  equal := equal
+  write _ value := ⟨(write value).toArray⟩
+  read _ bytes := (read bytes.data.toList).map fun (value, after) => (value, ⟨after.toArray⟩)
+  readsBack _ value after := by simp [ByteArray.data_append, readsBack]
+  canonical _ bytes value after reads := by
+    obtain ⟨⟨found, left⟩, front, same⟩ := Option.map_eq_some_iff.mp reads
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
+    apply ByteArray.ext
+    simpa [← Array.toList_inj, ByteArray.data_append] using canonical _ _ _ front
+  ranked := ranked
 
 /-- What a unit declares of a type that it supplies: a coin type is one whose values are ranked. -/
 def declaration (type : SuppliedType) : TypeDecl := ⟨type.key, type.ranked.isSome⟩

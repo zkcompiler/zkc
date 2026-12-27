@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Commitment
+public import Quod.Datum.Unit
 
 /-!
 # The payload in the clear as a commitment
@@ -9,7 +10,11 @@ The payload of any kind with no type parameter is its own commitment: it is said
 message is sent, and an occurrence carries the answer alone. The check compares the answer with
 the kind's own read of the payload at the index (`checkCode`); nothing is kept, nothing is
 presented and nothing is asked. `code` is the payload as the code of a commitment, and
-`commitmentUnit` the payload as a unit that a deployment chooses, with no argument.
+`commitmentUnit` the payload as a unit that a deployment chooses, with no argument. It declares
+nothing (`declarations`).
+
+The record of the unit (`record`) is what a text names and a deployment uses. Its meaning is a
+function of Lean elsewhere (`QuodLibrary.Clear.Unit`), and the record has the digest of its term.
 
 SKELETON: real.
 -/
@@ -54,6 +59,22 @@ def commitmentUnit : CommitmentUnit where
     match arguments with
     | [] => if kind.statics.types.isEmpty then some (code types functions kind) else none
     | _ => none
+
+/-- What the unit declares at the key of a use: nothing. -/
+def declarations (use : Key) : UnitData := ⟨⟨Key.within use key% "clear", 1⟩, .none, .none⟩
+
+/-- **The record of the unit.** -/
+def record : UnitRecord where
+  name := ⟨commitmentUnit.name, 1⟩
+  part := .commitment
+  opens := []
+  settings := []
+  classes := []
+  declares := fun use arguments _ =>
+    match arguments with
+    | [] => some (declarations use)
+    | _ => none
+  meaning := 0x2e5ad3ea4e638e1655c051af07aa7b3cdd416bc2a5522d5faaf36939b8b01c40
 
 end
 

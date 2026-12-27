@@ -18,7 +18,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `opened_entry.quod`. -/
-def fileDigest : Nat := 0xd8da1e0ee1a1a5b631ec7b73666ec34a1e988aa57ff8d1ed87db21472746f830
+def fileDigest : Nat := 0x8162b1c0b3bfdc297c05a9ef59d02ae797897fa84ac2ef3fd8364940c099ac1d
 
 /-- What the units in use declare. -/
 def opened_entry.vocabulary : Vocabulary where
@@ -133,8 +133,7 @@ def Entry.relation : Resolved := Zero.linked
 /-- What is chosen of the deployment of the scheme `Entry`. -/
 def Entry.choices : DeploymentChoices where
   format := 0
-  carrier := .line [3]
-    ⟨key% "line", ⟨key% "transport.commitments", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩
+  carrier := .line [3] ⟨key% "line", ⟨key% "transport", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩
   commitments := [⟨key% "entries", ⟨key% "tree", 1⟩, [32], [.named key% "sha2-256.mgf1"]⟩]
   uses := [⟨key% "entry_kind", ⟨key% "entries", 1⟩, [], []⟩]
 

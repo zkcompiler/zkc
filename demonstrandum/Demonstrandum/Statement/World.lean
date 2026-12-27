@@ -106,6 +106,20 @@ theorem declaration_of_key (target declaration : OperationDecl) (naturals : List
   rw [key, found] at inScope
   exact (Option.some.inj inScope).symm
 
+/-- An operation of a declaration that takes no naturals and no types is given by its arguments. -/
+theorem exists_arguments {I : Interpretation vocabulary} {declaration : OperationDecl}
+    (none : declaration.statics = ⟨0, []⟩)
+    (found : vocabulary.operationInScope? declaration.key = some declaration)
+    (operation : Operation I) (inside : within [declaration.key] operation = true) :
+    ∃ (admitted : _) (arguments : _), operation = ⟨declaration, [], [], admitted, arguments⟩ := by
+  obtain ⟨given, naturals, types, admitted, arguments⟩ := operation
+  obtain rfl := declaration_of_key declaration given naturals types admitted found inside
+  have sizes := admitted
+  simp only [admits, Bool.and_eq_true, beq_iff_eq, none] at sizes
+  obtain rfl := List.eq_nil_of_length_eq_zero sizes.1.1.2
+  obtain rfl := List.eq_nil_of_length_eq_zero (length_of_admitsTypes _ _ sizes.1.2)
+  exact ⟨admitted, arguments, rfl⟩
+
 /-! ## Idealized operations -/
 
 /-- A typed signature for the operations of an interface: each node is one query of the typed

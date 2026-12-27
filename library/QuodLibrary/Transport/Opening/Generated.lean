@@ -55,8 +55,8 @@ theorem generated_committedVerifier {hearer : Resolved} (heard : scheme.hearer v
         ((commitmentReader width capacity served).serves
           (commitmentDeployment purpose profile width capacity providers))) = true) :
     scheme.verifier v (.ofReaders readers sizes) =
-      committedVerifier v uses purpose profile width capacity stage.source.signature hearer
-        decision := by
+      committedVerifier v uses purpose profile width capacity
+        (.ofStage stage.source.signature hearer decision) := by
   have empty : scheme.context = [] := by simp [CheckedScheme.context, bare]
   have reader := reader_committed scheme readers (sizes := sizes) deployed found
   rw [deployed] at reader

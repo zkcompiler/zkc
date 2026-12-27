@@ -2,6 +2,8 @@ module
 
 public meta import Demonstrandum.Statement.Published.Verdict
 public meta import QuodLibrary.Catalogue
+public meta import QuodSchemes.OpenedEntry.Spec
+public meta import QuodSchemesTests.OpenedEntry.Catalogue
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.RunFields
 
@@ -19,8 +21,9 @@ public meta import QuodSchemesTests.Support.RunFields
   the function that is known answers the operation wherever it is asked
   (`Demonstrandum.HashRule.answerAll`);
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
-  records of the library, whether the functions that it names answer all that its units declare,
-  and its words. One is closed beside a unit of these cases (`overLine`);
+  records of the units (`records`), whether the functions that it names answer all that its units
+  declare, and its words. Beside the units of the library stand the unit of the kind of the opened
+  entry, so that a commitment has a kind to serve, and one of these cases (`overLine`);
 * `declarations.txt`: what is hashed of the declarations that the pins of these deployments name
   (`Quod.Datum.ClosedDeployment.items`), as a release has it. A record that is not closed is so for
   more than something that is not there: each pin has its item, but where a pin is changed to be the
@@ -44,6 +47,7 @@ namespace QuodSchemesTests.Support.ReleaseCases
 
 open Demonstrandum Quod.Datum
 open QuodSchemes.EqualRatioLine (fieldUse)
+open QuodSchemes.OpenedEntry (kindUse treeUse)
 open QuodSchemes.RepeatedRound (Rounds.choices lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
 
@@ -63,23 +67,49 @@ def unitLine (record : UnitRecord) : String :=
   s!"unit {keyName record.name.key} {record.name.version} {partText record.part} " ++
     digestText record.meaning
 
+/-- The record of a unit that declares nothing and is written over what the transport declares at
+slots of one byte. A unit of the library is written over its own declarations, so its pin is the
+same whichever of the two is hashed first. -/
+def overLine : UnitRecord where
+  name := ⟨key% "over-line", 1⟩
+  part := .protocol
+  opens := []
+  settings := []
+  classes := []
+  declares := fun use _ capacity =>
+    some ⟨⟨use, 1⟩, QuodLibrary.Transport.vocabulary 1 capacity, ⟨[], [], [], []⟩⟩
+  meaning := 0
+
+/-- **The records at which the deployments are closed**: those of the library, that of the kind of
+the opened entry, and `overLine`. -/
+def records : List UnitRecord := overLine :: OpenedEntry.Catalogue.catalogue.records
+
 /-- The choices of the repeated round with another use of the transport. -/
 def over (line : UnitUse) : DeploymentChoices :=
   { Rounds.choices with carrier := .line purpose line }
 
-/-- The use of a unit that the library has no record of. -/
-def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "tree", 1⟩ }
+/-- The use of a unit that has no record. -/
+def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "unknown", 1⟩ }
 
 /-- The choices of the repeated round with a use of the arithmetic beside, at a modulus and the
 bytes of an element. -/
 def overField (modulus bytes : Nat) : DeploymentChoices :=
   { Rounds.choices with uses := [fieldUse modulus bytes] }
 
-/-- Choices that are closed at the records of the library, each at a capacity: a line at three
-purposes and two capacities, one whose hash has a name that is known nowhere, one that is asked for
-as many bytes as the function of its name has and two for more, one beside the arithmetic modulo a
-prime, modulo a number that is none and modulo the most that the bytes hold, and the two carriers
-that are no line. -/
+/-- The choices of the opened entry with other commitments and other units of the protocol. -/
+def committing (commitments uses : List UnitUse) : DeploymentChoices :=
+  { QuodSchemes.OpenedEntry.choices with commitments, uses }
+
+/-- The flat hash and the payload in the clear, each as the commitment to the kind of the opened
+entry. -/
+def flatUse : UnitUse := { treeUse with unit := QuodLibrary.Flat.record.name }
+def clearUse : UnitUse := ⟨treeUse.key, QuodLibrary.Clear.record.name, [], []⟩
+
+/-- Choices that are closed at `records`, each at a capacity: a line at three purposes and two
+capacities, one whose hash has a name that is known nowhere, one that is asked for as many bytes as
+the function of its name has and two for more, one beside the arithmetic modulo a prime, modulo a
+number that is none and modulo the most that the bytes hold, one with each commitment of the
+library, one beside `overLine`, and the two carriers that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
   ("whole", Rounds.choices, 1),
   ("wider", Rounds.choices, 300),
@@ -95,21 +125,12 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("field", overField (2 ^ 31 - 1) 4, 1),
   ("no-prime", overField 6 1, 1),
   ("full-bytes", overField 256 1, 1),
+  ("tree", committing [treeUse] [kindUse], 3),
+  ("flat", committing [flatUse] [kindUse], 3),
+  ("clear", committing [clearUse] [kindUse], 3),
+  ("over-line", { Rounds.choices with uses := [⟨key% "reader", overLine.name, [], []⟩] }, 1),
   ("transcript", { Rounds.choices with carrier := .transcript }, 1),
   ("channel", { Rounds.choices with carrier := .channel }, 1)]
-
-/-- The record of a unit that declares nothing and is written over what the transport declares at
-slots of one byte. A unit of the library is written over its own declarations, so its pin is the
-same whichever of the two is hashed first. -/
-def overLine : UnitRecord where
-  name := ⟨key% "over-line", 1⟩
-  part := .protocol
-  opens := []
-  settings := []
-  classes := []
-  declares := fun use _ capacity =>
-    some ⟨⟨use, 1⟩, QuodLibrary.Transport.vocabulary 1 capacity, ⟨[], [], [], []⟩⟩
-  meaning := 0
 
 /-- The records with the pins of a closed deployment, or others, that are not closed. -/
 def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
@@ -155,31 +176,73 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
       { Rounds.choices with
         commitments := [other key% "left"], uses := [other key% "a", other key% "b"] } 4)]
 
-/-- The records of deployments by name. An error where one of `closing` does not close, or the line
-beside the unit that is written over it. -/
+/-- Choices of the opened entry that are not closed, though each use fits its unit: the tree under
+the key of no kind, the kind with no commitment, a commitment to no kind beside the tree, the tree
+with no kind, the kind declared by two uses, and declared under the key of its commitment. -/
+def unserved : List (String × DeploymentChoices) :=
+  [("other-kind", committing [{ treeUse with key := key% "vectors" }] [kindUse]),
+    ("no-commitment", committing [] [kindUse]),
+    ("two-commitments",
+      committing [treeUse, { treeUse with key := key% "entries_second" }] [kindUse]),
+    ("no-kind", committing [treeUse] []),
+    ("two-kinds", committing [treeUse] [kindUse, { kindUse with key := key% "entry_kind_second" }]),
+    ("key-of-both", committing [treeUse] [{ kindUse with key := treeUse.key }])]
+
+/-- What the tree declares at digests of no bytes, which it does not take. -/
+def noDigest : UnitData := QuodLibrary.HashTree.declarations treeUse.key 0
+
+/-- Records that are not closed for something of a unit that declares neither a function nor a type,
+from three that are closed. The unit has no record, stands in another part, takes no such number of
+arguments or not this one, has another meaning, or declares what another one does. The native side
+computes nothing of such a unit, and sees none of these. -/
+def unseen (joined tree clear : ClosedDeployment) : List (String × ClosedDeployment) :=
+  let unknown := (other key% "").unit
+  let digests := fun (arguments : List Nat) =>
+    { tree with choices := committing [{ treeUse with arguments }] [kindUse] }
+  let second := fun (change : Pin → Pin) => tree.pins.modify 1 change
+  [("unit-unknown", { joined with
+      choices := { joined.choices with uses := [⟨key% "reader", unknown, [], []⟩] } }),
+    ("kind-commits", { tree with
+      choices := committing [{ kindUse with key := treeUse.key }] []
+      pins := tree.pins.eraseIdx 1 }),
+    ("digest-and-more", digests [32, 1]),
+    ("no-digest", { digests [0] with
+      pins := second fun pin => { pin with declarations := noDigest.digest } }),
+    ("tree-meaning", { tree with
+      pins := second fun pin => { pin with meaning := pin.meaning + 1 } }),
+    ("kind-exchanged", { clear with pins := clear.pins.take 1 ++ (clear.pins.drop 1).reverse })]
+
+/-- The records of deployments by name. An error where one of `closing` does not close, or a use of
+one of `unserved` does not fit its unit. -/
 def deployments : Except String (List (String × ClosedDeployment)) := do
   let closed ← closing.mapM fun (name, choices, capacity) =>
-    match choices.close QuodLibrary.records capacity with
+    match choices.close records capacity with
     | some deployment => .ok (name, deployment)
     | none => .error s!"{name}: the choices do not close"
-  let some (_, whole) := closed.head? | throw "no deployment"
-  let beside := { Rounds.choices with uses := [⟨key% "reader", overLine.name, [], []⟩] }
-  let some joined := beside.close (overLine :: QuodLibrary.records) 1
-    | throw "over-line: the choices do not close"
-  return closed ++ changed whole ++ [("over-line", joined)]
+  let named := fun name => match closed.lookup name with
+    | some deployment => .ok deployment
+    | none => .error s!"{name}: no such deployment"
+  let unserved ← unserved.mapM fun (name, choices) =>
+    match choices.found records 3 with
+    | some found => .ok (name, (⟨choices, 3, found.map fun (record, data) =>
+        ⟨data.digest, record.meaning⟩⟩ : ClosedDeployment))
+    | none => .error s!"{name}: a use does not fit its unit"
+  return closed ++ changed (← named "whole") ++ unserved ++
+    unseen (← named "over-line") (← named "tree") (← named "clear")
 
 /-- The records whose pins are changed to digests of nothing that is here. -/
 def unnamed : List String := ["declarations", "pin-exchanged"]
 
 /-- What is hashed of the declarations that the pins of some deployments name, each once: what the
-units declare at their uses, and what the transport would declare at slots of no byte, which it does
-not take and of which one record has the pin. An error where a pin has nothing here and the record
-is not of `unnamed`, or the other way round. -/
+units declare at their uses, and what the transport and the tree would declare at slots and digests
+of no bytes, which they do not take and of each of which one record has the pin. An error where a
+pin has nothing here and the record is not of `unnamed`, or the other way round. -/
 def declarations (deployments : List (String × ClosedDeployment)) :
     Except String (List (List UInt8)) := do
-  let noBytes := partInput 5 (QuodLibrary.Transport.declarations 0 1).writeDeclarations
-  let items := noBytes :: deployments.flatMap fun (_, deployment) =>
-    (deployment.items (overLine :: QuodLibrary.records)).getD []
+  let noBytes := [QuodLibrary.Transport.declarations 0 1, noDigest].map
+    (partInput 5 ·.writeDeclarations)
+  let items := noBytes ++ deployments.flatMap fun (_, deployment) =>
+    (deployment.items records).getD []
   let digests := items.map fun item => (Digest.ofBytes item).toNumber
   for (name, deployment) in deployments do
     if deployment.pins.all (digests.contains ·.declarations) == unnamed.contains name then
@@ -190,8 +253,8 @@ def declarations (deployments : List (String × ClosedDeployment)) :
 /-- The lines of a deployment. -/
 def deploymentCase (name : String) (deployment : ClosedDeployment) : List String :=
   [s!"deployment {name}", s!"bytes {hex (Bytes.encode ClosedDeployment.write deployment)}",
-    s!"closed {deployment.closed QuodLibrary.records}",
-    s!"answered {HashRule.answerAll (QuodLibrary.catalogue.owned deployment)}",
+    s!"closed {deployment.closed records}",
+    s!"answered {HashRule.answerAll (OpenedEntry.Catalogue.catalogue.owned deployment)}",
     s!"words {QuodTests.Codec.words deployment}"]
 
 /-! ## What a hash answers -/

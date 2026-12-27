@@ -115,12 +115,13 @@ def verifierCode : Resolved :=
     [.bool, transcript, unit]
 
 theorem verifierCode_inHand :
-    committedVerifier vocabulary uses purpose 0 slot 3 Opening.description.signature hearer
-        decision =
+    committedVerifier vocabulary uses purpose 0 slot 3
+        (.ofStage Opening.description.signature hearer decision) =
       some verifierCode := by
   unfold committedVerifier
-  rw [show plainSetups Opening.description.signature.naturals
-      Opening.description.signature.claim uses = _ from setupsCode_plain,
+  rw [show plainSetups (Programs.ofStage Opening.description.signature hearer decision).naturals
+      (Programs.ofStage Opening.description.signature hearer decision).claim uses = _
+        from setupsCode_plain,
     Option.map_some, verifier_header]
   rfl
 

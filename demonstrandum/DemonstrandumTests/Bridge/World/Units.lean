@@ -122,8 +122,13 @@ example : stands [key% "one", key% "two"] = some false ∧
 def unserved : CatalogueUnit where
   record := Support.Catalogue.record
   meaning _ _ := some { Support.Catalogue.supplied with services := fun _ => none }
-  declared := by rintro _ _ _ ⟨⟩; rfl
-  counted := by rintro _ _ _ ⟨⟩ _ _ _ ⟨⟩
+  lawful := by
+    rintro _ _ _ ⟨⟩
+    exact {
+      declared := rfl
+      counted := by rintro _ _ _ ⟨⟩
+      provided := by rintro _ _ _ ⟨⟩
+      apart := by rintro _ _ _ ⟨⟩ }
 
 -- What that unit declares stands together by itself, and a deployment that uses it has no meaning.
 example : UnitData.together [Support.Catalogue.nothing] = true ∧

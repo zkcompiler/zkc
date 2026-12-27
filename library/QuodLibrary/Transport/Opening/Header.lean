@@ -68,11 +68,11 @@ variable {whole : Vocabulary} {uses : List Use} {purpose : List UInt8}
 
 /-- **The header refuses no verifier**: where the verifier in hand is checked code with the whole
 vocabulary in the header of its wrapper, the one that the reader gives is. -/
-theorem committedVerifier_checked {hearer verifier : Resolved} {reader : Def}
-    (plain : plainSetups signature.naturals signature.claim uses = some reader)
-    (checked : (committedVerifierIn whole uses purpose profile width capacity signature hearer
-      decision reader).checked whole statement = true)
-    (given : committedVerifier whole uses purpose profile width capacity signature hearer decision =
+theorem committedVerifier_checked {programs : Programs} {verifier : Resolved} {reader : Def}
+    (plain : plainSetups programs.naturals programs.claim uses = some reader)
+    (checked : (committedVerifierIn whole uses purpose profile width capacity programs
+      reader).checked whole statement = true)
+    (given : committedVerifier whole uses purpose profile width capacity programs =
       some verifier) :
     verifier.checked whole statement = true := by
   rw [committedVerifier, plain, Option.map_some, Option.some.injEq] at given
