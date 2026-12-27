@@ -69,6 +69,11 @@ inductive ResolvedDescription where
 def ResolvedDescription.source : ResolvedDescription → Description
   | .mk source .. => source
 
+/-- The kinds of oracle message that some protocols declare, those of each in their order. One that
+two of them declare is there twice. -/
+def declaredKinds (protocols : List ResolvedDescription) : List KindDecl :=
+  protocols.flatMap (·.source.vocabulary.kinds)
+
 def ResolvedDescription.contract : ResolvedDescription → ProtocolContract
   | .mk d n families bindings _ _ _ => d.signature.contract n families bindings
 

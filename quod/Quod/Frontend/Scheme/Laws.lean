@@ -841,9 +841,9 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
                 refine ⟨stages, relation, ordered, fun part use member => ?_, fun kind held => ?_,
                   properties, many ▸ lists.given, lists.once, many ▸ goals⟩
                 · obtain ⟨read, there, same, rfl⟩ := (parts part use).mp member
-                  rw [Scheme.kinds, List.flatMap_singleton]
+                  rw [Scheme.kinds, declaredKinds, List.flatMap_singleton]
                   exact ⟨read.record, same ▸ (fits read there).1⟩
-                · rw [Scheme.kinds, List.flatMap_singleton]
+                · rw [Scheme.kinds, declaredKinds, List.flatMap_singleton]
                   exact kinds kind held
 
 end

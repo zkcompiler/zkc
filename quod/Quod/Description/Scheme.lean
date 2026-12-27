@@ -36,7 +36,7 @@ structure Scheme where
 
 /-- The kinds of oracle message that the protocols of a scheme declare. -/
 def Scheme.kinds (scheme : Scheme) : List KindDecl :=
-  scheme.stages.flatMap (·.source.vocabulary.kinds)
+  declaredKinds scheme.stages
 
 end
 
