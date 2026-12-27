@@ -85,8 +85,8 @@ declares, and the digest of its meaning.
 What a deployment means, and which verifier it makes, are computed from its uses alone at a
 [catalogue of units](../demonstrandum/Demonstrandum/Statement/Catalogue.lean). Each unit says what it
 supplies at a use: its declarations with their functions, its hashes as random functions, the code
-that it is as a commitment to a kind, and, of a transport, the verifier that it makes of the
-programs of a scheme at the commitments of the deployment
+that a verifier has of it as a commitment to a kind, and, of a transport, the verifier that it makes
+of the programs of a scheme at the commitments of the deployment
 ([`Catalogue/Verifier`](../demonstrandum/Demonstrandum/Statement/Catalogue/Verifier.lean)). What is
 asked of a unit beside its record is proved once, where the unit is written (`PlacedUnit.Lawful`).
 So what a theorem takes of the hashes and of the verifier of a deployment holds at every catalogue,
@@ -105,12 +105,15 @@ so whoever reads a statement of an instance may read it at these units alone.
 What makes a prover stands beside a catalogue, in a list of its own
 ([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version
 of a transport, what the transport makes of the program that speaks, and the types of which it draws
-a coin. No published statement is stated over this list, and no digest of a unit covers it. A
-statement of completeness names its prover by the digest of the whole program. The making of an
-instance reads the list, so a scheme whose transport is not in it has no instance
-(`CheckedScheme.deployed`). [The library's list](../library/QuodLibrary/Provers.lean) makes provers
-at the uses and the capacities at which the library's catalogue makes verifiers, and at no other
-(`QuodLibrary.proves_iff`).
+a coin; for a version of a commitment, the programs that commit to a payload and present the
+evidence of an answer, and the type of what a prover keeps. No published statement is stated over
+this list, and no digest of a unit covers it. A statement of completeness names its prover by the
+digest of the whole program. The making of an instance reads the list, so a scheme whose transport
+or whose commitment is not in it has no instance (`CheckedScheme.deployed`).
+[The library's list](../library/QuodLibrary/Provers.lean) makes provers at the uses and the
+capacities at which the library's catalogue makes verifiers, gives the programs of a commitment
+where the catalogue gives its check, and does neither anywhere else (`QuodLibrary.proves_iff`,
+`QuodLibrary.commits_iff`).
 
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So
@@ -208,12 +211,15 @@ nothing, so a commitment that draws a salt is outside it. A scheme with no oracl
 neither. Which declarations are open, and which goals rest on them, is said in one place, the
 [list of holes](holes.md).
 
-The wrappers are written once over the code of a commitment: the commit, the answer at a
-position with its evidence, and the check. What a scheme takes of a commitment is that this code
-is a prover and a check of the theory's rules, and, for its soundness, the bound of the game of
-those rules. The library has the code of three commitments. Of the binary hash tree the laws of
-the three programs are proved; of a hash of the whole payload, the law of the check; of the
-payload in the clear, the laws of its rules, whose game no player wins.
+The wrappers are written once over the code of a commitment, which has two parts
+([`Quod.Datum.Commitment`](../quod/Quod/Datum/Commitment.lean)). What a verifier has is the type of
+a commitment, the type of the evidence of an answer, and the program that checks an answer at a
+position. What a prover runs is the two programs that commit to a payload and present the evidence,
+with the type of what it keeps between them. Soundness takes of the first part that it is a check of
+the theory's rules, with the bound of the game of those rules, and it says nothing of the second.
+Completeness takes of the second that it is a prover of these rules. The library has the code of
+three commitments. Of the binary hash tree and of a hash of the whole payload the laws of the three
+programs are proved; of the payload in the clear, the laws of its rules, whose game no player wins.
 
 ## What has no code yet
 
