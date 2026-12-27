@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Statement.Catalogue.Prover
 public import Demonstrandum.Statement.Published
 
 /-!
@@ -7,12 +8,16 @@ public import Demonstrandum.Statement.Published
 
 An author writes a scheme (`CheckedScheme`: its stages, relation, naturals and goals) and what they
 choose of the deployment as data (`Quod.Datum.DeploymentChoices`). `CheckedScheme.deployed` makes
-the instance of the two at a catalogue, with nothing else given: the capacity is the widest block of
-coins that the scheme's hearer draws, the verifier and the prover are what the deployment makes of
-the scheme's programs, and the naturals are the scheme's. What cannot run is refused there,
-whichever check refuses it: the choices do not close, they mean nothing, no verifier or no prover is
-made, the scheme is not admitted at what they mean, or the instance is none that a statement can be
-about (`Quod.Datum.Instance.wellFormed`).
+the instance of the two at a catalogue and at what makes provers beside it
+(`Demonstrandum.Provers`), with nothing else given: the capacity is the widest block of coins that
+the scheme's hearer draws, the verifier and the prover are what the deployment makes of the scheme's
+programs, and the naturals are the scheme's. What cannot run is refused there, whichever check
+refuses it: the choices do not close, they mean nothing, no verifier or no prover is made, the
+scheme is not admitted at what they mean, or the instance is none that a statement can be about
+(`Quod.Datum.Instance.wellFormed`).
+
+The prover runs alone (`CheckedScheme.deployed_alone`), as a published statement of completeness
+asks of one.
 
 The deployment that a scheme itself names, which a statement about its games reads, is not read
 here. The scheme is taken over the one that the choices say (`CheckedScheme.over`), at the registry
@@ -42,9 +47,10 @@ def over (scheme : CheckedScheme) (choices : DeploymentChoices) (capacity : Nat)
 /-- The instance of a scheme, and its prover, at a closed deployment and at what it means, where the
 scheme is admitted and a statement can be about the instance. The programs are what the deployment
 makes of those of the scheme. -/
-def deployedAt (scheme : CheckedScheme) (catalogue : Catalogue) (deployment : ClosedDeployment)
-    {v : Vocabulary} (a : Assembly v) : Option (Instance × Resolved) := do
-  let registry := catalogue.registry deployment.choices deployment.capacity
+def deployedAt (scheme : CheckedScheme) (catalogue : Catalogue) (provers : Provers)
+    (deployment : ClosedDeployment) {v : Vocabulary} (a : Assembly v) :
+    Option (Instance × Resolved) := do
+  let registry := catalogue.registry provers deployment.choices deployment.capacity
     a.library.interpretation.ranks.sizes
   let scheme := scheme.over deployment.choices deployment.capacity
   let verifier ← scheme.verifier v registry
@@ -53,15 +59,15 @@ def deployedAt (scheme : CheckedScheme) (catalogue : Catalogue) (deployment : Cl
   if scheme.admitted v registry && whole.wellFormed catalogue then some (whole, prover)
   else none
 
-/-- **The instance of a scheme, and its prover**, at a catalogue and at what its author chooses of
-the deployment. -/
-def deployed (scheme : CheckedScheme) (catalogue : Catalogue) (choices : DeploymentChoices) :
-    Option (Instance × Resolved) :=
+/-- **The instance of a scheme, and its prover**, at a catalogue, at what makes provers beside it
+and at what the author of the scheme chooses of the deployment. -/
+def deployed (scheme : CheckedScheme) (catalogue : Catalogue) (provers : Provers)
+    (choices : DeploymentChoices) : Option (Instance × Resolved) :=
   match scheme.needs with
   | none => none
   | some (widest, _) =>
     match choices.close catalogue.records widest, catalogue.assembly choices widest with
-    | some deployment, some ⟨_, a⟩ => scheme.deployedAt catalogue deployment a
+    | some deployment, some ⟨_, a⟩ => scheme.deployedAt catalogue provers deployment a
     | _, _ => none
 
 end CheckedScheme
@@ -72,17 +78,17 @@ public section
 
 namespace CheckedScheme
 
-variable {scheme : CheckedScheme} {catalogue : Catalogue} {choices : DeploymentChoices}
-  {whole : Instance} {prover : Resolved}
+variable {scheme : CheckedScheme} {catalogue : Catalogue} {provers : Provers}
+  {choices : DeploymentChoices} {whole : Instance} {prover : Resolved}
 
 /-- **What the instance of a scheme and its prover are made of**: at what the choices mean, the
 scheme over the deployment that they say is admitted, the two programs are the ones that are
 generated there, and a statement can be about the instance. -/
-theorem of_deployed (made : scheme.deployed catalogue choices = some (whole, prover)) :
+theorem of_deployed (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
     whole.wellFormed catalogue = true ∧ whole.deployment.choices = choices ∧
       ∃ (v : Vocabulary) (a : Assembly v),
         catalogue.assembly choices whole.deployment.capacity = some ⟨v, a⟩ ∧
-          let registry := catalogue.registry choices whole.deployment.capacity
+          let registry := catalogue.registry provers choices whole.deployment.capacity
             a.library.interpretation.ranks.sizes
           let scheme := scheme.over choices whole.deployment.capacity
           whole.naturals = scheme.naturals ∧ scheme.verifier v registry = some whole.verifier ∧
@@ -101,9 +107,30 @@ theorem of_deployed (made : scheme.deployed catalogue choices = some (whole, pro
 
 /-- **The instance of a scheme is one that a statement can be about**, at the choices that it is
 made from. -/
-theorem deployed_formed (made : scheme.deployed catalogue choices = some (whole, prover)) :
+theorem deployed_formed (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
     whole.wellFormed catalogue = true ∧ whole.deployment.choices = choices :=
   ⟨(of_deployed made).1, (of_deployed made).2.1⟩
+
+/-- **The prover of an instance is what its deployment makes** of a decision and a program that
+speaks. -/
+theorem prover_of_deployed
+    (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
+    ∃ signature decision speaker, catalogue.prover provers choices whole.deployment.capacity
+      signature decision speaker = some prover := by
+  obtain ⟨-, -, _, _, -, -, -, proves, -⟩ := of_deployed made
+  obtain ⟨stage, -, proves⟩ := Option.bind_eq_some_iff.mp proves
+  obtain ⟨decision, -, proves⟩ := Option.bind_eq_some_iff.mp proves
+  obtain ⟨speaker, -, proves⟩ := Option.bind_eq_some_iff.mp proves
+  obtain ⟨_, reads, proves⟩ := Option.bind_eq_some_iff.mp proves
+  cases reads
+  exact ⟨_, _, _, (Option.ite_none_right_eq_some.mp proves).2⟩
+
+/-- **The prover of an instance runs alone**, as a published statement of completeness asks. -/
+theorem deployed_alone (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
+    prover.alone = true := by
+  obtain ⟨_, _, _, makes⟩ := prover_of_deployed made
+  exact List.all_eq_true.mpr fun key asked =>
+    congrArg (!·) (Catalogue.alone_of_prover makes key asked)
 
 end CheckedScheme
 

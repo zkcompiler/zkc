@@ -3,7 +3,7 @@ module
 import Demonstrandum.Statement.Catalogue.Verifier
 import Demonstrandum.Statement.Scheme
 import DemonstrandumTests.Support.Sources
-import QuodLibrary.Catalogue
+import QuodLibrary.Provers
 import QuodLibraryTests.Transport.Programs
 import Quod.Datum.Check.Total
 
@@ -14,7 +14,7 @@ A deployment over a line that commits to nothing carries the wrapper of the line
 programs, at the purpose, the format, the slot and the capacity that it was made at and at no other.
 It carries neither the sender, nor a program alone, nor checked code around the same two programs
 that accepts at once and hashes nothing. The registry of a deployment gives a scheme with a setup no
-program.
+program, and beside no list of provers it gives a scheme its verifier and no prover.
 
 The unit takes one number, the bytes of a slot, and slots of no bytes it does not take: there it
 declares nothing and means nothing.
@@ -120,15 +120,18 @@ def three : CheckedScheme :=
   ⟨[DemonstrandumTests.Sources.alone DemonstrandumTests.Sources.rounds],
     .mk DemonstrandumTests.Sources.equal 0 [] [] [] [], .direct, [3], []⟩
 
-/-- Whether the registry of a deployment over a line gives a scheme a verifier and a prover. -/
-def generates (scheme : CheckedScheme) : Bool × Bool :=
-  let deployments := catalogue.registry (over [7] 0 1) 1 fun _ => none
+/-- Whether the registry of a deployment over a line, beside a list of provers, gives a scheme a
+verifier and a prover. -/
+def generates (provers : Provers) (scheme : CheckedScheme) : Bool × Bool :=
+  let deployments := catalogue.registry provers (over [7] 0 1) 1 fun _ => none
   ((scheme.verifier (vocabulary 1 1) deployments).isSome,
     (scheme.prover (vocabulary 1 1) deployments).isSome)
 
 -- The rounds, and the rounds after a setup of the same rounds.
-example : [three, { three with stages := three.stages ++ three.stages }].map generates =
+example : [three, { three with stages := three.stages ++ three.stages }].map (generates provers) =
     [(true, true), (false, false)] := by decide +kernel
+-- With nothing that makes provers.
+example : generates [] three = (true, false) := by decide +kernel
 
 /-! ## The arguments that the unit takes -/
 
@@ -147,7 +150,7 @@ def sizes (key : Key) : Option Nat := if key = key% "field" then some 3 else non
 -- A slot of one byte reduces to three values and to two, and to no more than 16 that do not divide
 -- 256. No coin is a type that nothing ranks, or a tuple.
 example : [GroundTy.primitive key% "field", .bool, .bounded 17, .primitive key% "group",
-    .tuple [.bool]].map (catalogue.decodes (over [7] 0 1) 2 sizes) =
+    .tuple [.bool]].map (provers.decodes (over [7] 0 1) 2 sizes) =
       [true, true, false, false, false] := by decide +kernel
 
 end QuodLibraryTests.Transport.Unit

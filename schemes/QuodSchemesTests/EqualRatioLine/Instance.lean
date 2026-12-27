@@ -4,6 +4,7 @@ public import QuodSchemes.EqualRatioLine.Instance
 meta import QuodSchemes.EqualRatioLine.Instance
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.KernelRfl
+import QuodLibrary.Provers
 import QuodSchemesTests.EqualRatioLine.Runs
 
 /-!
@@ -76,13 +77,13 @@ example : (deployed 8 small 4).wellFormed QuodLibrary.catalogue = true :=
 
 -- What the scheme's code and its choices give, at each of the two fields, is the instance and the
 -- prover that the statements at the field are about.
-example : (scheme 8 small).deployed QuodLibrary.catalogue (choices 8 small 4) =
+example : (scheme 8 small).deployed QuodLibrary.catalogue QuodLibrary.provers (choices 8 small 4) =
     some (deployed 8 small 4, proverCode 8) := by kernel_rfl
-example : (scheme 64 large).deployed QuodLibrary.catalogue (choices 64 large 32) =
-    some (deployed 64 large 32, proverCode 64) := by kernel_rfl
+example : (scheme 64 large).deployed QuodLibrary.catalogue QuodLibrary.provers
+    (choices 64 large 32) = some (deployed 64 large 32, proverCode 64) := by kernel_rfl
 -- The scheme at a slot of 64 bytes, and choices with one of 8.
-example : ((scheme 64 large).deployed QuodLibrary.catalogue (choices 8 large 32)).isSome =
-    false := by decide +kernel
+example : ((scheme 64 large).deployed QuodLibrary.catalogue QuodLibrary.provers
+    (choices 8 large 32)).isSome = false := by decide +kernel
 
 /-! ## A modulus that is no prime -/
 
@@ -114,10 +115,10 @@ example : closable (choices 0 small 4) = false := by decide +kernel
 /--
 info: declared 0x3eb8d6d61c8e76d32ee1cf0a53acd417a1726f72b2e5aa5941c8e124c21741f5
 declared 0xb1de66790702338f699214f86d342c68a69c2a7e3b381e3d6fe33ab270a0d372
-8 2147483647 4 0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+8 2147483647 4 0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
 declared 0x2a6ff4c259f7c71896edd6fb6a202b77241a92485a81c2e404ad95c9526aab0d
 declared 0xb1de66790702338f699214f86d342c68a69c2a7e3b381e3d6fe33ab270a0d372
-64 57896044618658097711785492504343953926634992332820282019728792003956564819949 32 0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
+64 57896044618658097711785492504343953926634992332820282019728792003956564819949 32 0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
 -/
 #guard_msgs in
 #eval show IO Unit from do

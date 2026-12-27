@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Statement.Catalogue.Agree
 public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemesTests.EqualRatioLine.Runs
 import Demonstrandum.Statement.Published.Laws
@@ -15,6 +16,10 @@ Each names the instance by its digest. That the number is a prime is a theorem h
 other: not where the primitive type is said to be the integers modulo another number, whatever the
 relation and the bound are. And at its own field a relation that every claim has a witness in is
 refused, as is a bound that is not below one.
+
+**The statements are of the two units that the deployment names.** Each is stated here at these two
+alone, with nothing of the library's other units in it. With one of the two alone the deployment
+does not close, so nothing is said of the instance there.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Published
@@ -49,7 +54,7 @@ theorem prover_number : (proverCode 8).number =
 
 /-- The digest of the instance. -/
 theorem digest_small : (deployed 8 small 4).digest =
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076 := by
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -57,7 +62,7 @@ theorem digest_small : (deployed 8 small 4).digest =
 makes the verifier accept a claim with no witness with a chance of at most
 `(q + 1) * (1 + 1 / 16 ^ 8) / (2 ^ 31 - 1)`. -/
 theorem sound_small : Sound QuodLibrary.catalogue
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
@@ -66,11 +71,58 @@ theorem sound_small : Sound QuodLibrary.catalogue
 /-- **Completeness of equal ratio over the line** modulo `2 ^ 31 - 1`: the verifier always accepts
 what the prover gives of a claim and its witness. -/
 theorem complete_small : Complete QuodLibrary.catalogue
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
     0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
   ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
     Published.complete narrow (by decide) takes (by decide +kernel)⟩
+
+/-! ## At the two units that the deployment names -/
+
+/-- The units of a line over a field, of all those of the library. -/
+@[expose] def lineOverField : Demonstrandum.Catalogue :=
+  [QuodLibrary.Transport.unit, QuodLibrary.Arithmetic.unit]
+
+/-- The library has these units under the names that the deployment uses. -/
+theorem agree : Catalogue.Agree QuodLibrary.catalogue lineOverField
+    (deployed 8 small 4).deployment.choices.all := by
+  rw [show (deployed 8 small 4).deployment.choices.all = [lineUse 8, fieldUse small 4] from rfl,
+    Catalogue.Agree, List.forall_mem_cons, List.forall_mem_singleton]
+  exact ⟨rfl, rfl⟩
+
+/-- **The statement of soundness, at these two units alone.** -/
+theorem sound_units : Sound lineOverField
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
+    (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
+    fun budget => (budget key% "line.queries" + 1) *
+      ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
+  ⟨deployed 8 small 4, digest_small,
+    (Published.sound narrow (by decide) takes (by decide +kernel)).at_units agree⟩
+
+/-- **The statement of completeness, at these two units alone.** -/
+theorem complete_units : Complete lineOverField
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
+    0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
+    (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
+  ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
+    (Published.complete narrow (by decide) takes (by decide +kernel)).at_units agree⟩
+
+-- And back: what holds at these two units holds at the library's catalogue, since the two agree in
+-- both directions.
+example {types : Carriers} {claim witness : GroundTy} {relation : Relates types claim witness}
+    {bound : Budget → ENNReal}
+    (holds : (deployed 8 small 4).Sound lineOverField types claim witness relation bound) :
+    (deployed 8 small 4).Sound QuodLibrary.catalogue types claim witness relation bound :=
+  holds.at_units agree.symm
+
+-- With one of the two alone the library does not agree, and the instance is not sound there at any
+-- relation and any bound.
+example (unit : CatalogueUnit) (one : unit ∈ lineOverField) (claim witness : GroundTy)
+    (types : Carriers) (relation : Relates types claim witness) (bound : Budget → ENNReal) :
+    ¬ (deployed 8 small 4).Sound [unit] types claim witness relation bound := by
+  have refused : (deployed 8 small 4).wellFormed [unit] = false := by
+    rcases List.mem_pair.mp one with rfl | rfl <;> decide +kernel
+  exact Instance.not_sound_of_refused refused
 
 /-! ## The field that a statement tells -/
 

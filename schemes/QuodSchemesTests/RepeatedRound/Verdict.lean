@@ -70,7 +70,7 @@ example : ([0, 1, 2].map fun said =>
   decide +kernel
 example : ([0, 1, 2, 3, 4].map fun said =>
     (deployed 1 4).verdict QuodLibrary.catalogue [0] [1, said]) =
-      [some false, some true, some true, some false, some false] := by
+      [some false, some false, some false, some true, some false] := by
   decide +kernel
 
 /-! ## The run in the game -/

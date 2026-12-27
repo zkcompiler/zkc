@@ -18,7 +18,8 @@ The digest is that of `DemonstrandumTests.Support.TermDigest`, which `#hole_stat
 Its controls are here: at the terms and at what a declaration says (`digestOver`), at the statements
 of declarations (`#stated_apart`), and at a statement in the same words over another declaration
 (`#variants_apart`). `#language_recorded` reports the same digest of what is under a declaration in
-the language and the semantics.
+the language and the semantics. `#stated_without` refuses a statement that is stated over some of
+the same declarations.
 -/
 
 namespace DemonstrandumTests.Statement.Catalogue
@@ -353,6 +354,45 @@ which the digest does not cover
 -/
 #guard_msgs (whitespace := lax) in
 #stated_apart ofLean near
+
+/-! `#stated_without` refuses a statement that is stated over a declaration, however far below the
+words of the statement it is, over one whose name is under the name of that declaration, or over a
+declaration of a module. It says over which. What it is given has to be there. -/
+
+/-- Two numbers, and their sum. -/
+structure Pair where
+  low : Nat
+  high : Nat
+
+def Pair.sum (pair : Pair) : Nat := pair.low + pair.high
+
+/-- The sum of two numbers. -/
+def three : Nat := Pair.sum ⟨1, 2⟩
+
+theorem summed : three = 3 := rfl
+theorem declares : nothing = nothing := rfl
+
+#stated_without Pair Pair.sum DemonstrandumTests.Support.Catalogue in near far
+
+/--
+error: DemonstrandumTests.Statement.Catalogue.summed is stated over
+[DemonstrandumTests.Statement.Catalogue.Pair, DemonstrandumTests.Statement.Catalogue.Pair.high,
+ DemonstrandumTests.Statement.Catalogue.Pair.low, DemonstrandumTests.Statement.Catalogue.Pair.mk,
+ DemonstrandumTests.Statement.Catalogue.Pair.sum]
+-/
+#guard_msgs (whitespace := lax) in
+#stated_without Pair in near summed
+
+/--
+error: DemonstrandumTests.Statement.Catalogue.declares is stated over
+[DemonstrandumTests.Support.Catalogue.nothing]
+-/
+#guard_msgs (whitespace := lax) in
+#stated_without DemonstrandumTests.Support.Catalogue in summed declares
+
+/-- error: no declaration and no module Pair.product -/
+#guard_msgs in
+#stated_without Pair.product in near
 
 /-! Two variants of a module, in which one declaration under a statement is another and the
 statement has the same words. First two orders of the universe parameters: every type of the first

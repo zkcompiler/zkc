@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Bridge.World.Held
 public import Demonstrandum.Statement.Published.Laws
+public import Demonstrandum.Statement.Published.Scheme
 import Demonstrandum.Bridge.World.Assembly
 
 /-!
@@ -16,6 +17,10 @@ each unit (`PlacedUnit.Lawful`) gives, at every catalogue and every deployment:
 - **A verifier that a deployment carries asks the services alone** (`Catalogue.asks_services`): its
   transport's operations and what the checks of its commitments ask, each an operation that some
   unit of the deployment declares and answers.
+- **A prover that a deployment makes asks** these services too, and beside them what the programs of
+  the commitments ask to commit and to present, and what the program that speaks asks
+  (`Catalogue.asks_of_prover`). This is of what makes provers beside the catalogue
+  (`Demonstrandum.Provers`), and no statement reads it.
 - **An operation of a service is declared by the unit of some use** (`Catalogue.exists_declares`),
   and it is the operation that this unit declares (`Catalogue.declaration_eq`): the assembly is
   valid, so no two units declare one operation.
@@ -93,6 +98,20 @@ theorem mem_placed_iff {capacity : Nat} {uses : List UnitUse} {placed : List Pla
     unit ∈ placed ↔ ∃ use ∈ uses, catalogue.place capacity use = some unit :=
   mem_mapM_iff found
 
+/-- Each use of some that are placed is placed. -/
+theorem exists_placed {capacity : Nat} {uses : List UnitUse} {placed : List PlacedUnit}
+    (found : uses.mapM (catalogue.place capacity) = some placed) {use : UnitUse}
+    (listed : use ∈ uses) : ∃ unit ∈ placed, catalogue.place capacity use = some unit := by
+  have each := List.mapM_eq_some_iff_forall₂.mp found
+  clear found
+  induction each with
+  | nil => cases listed
+  | cons first _ others =>
+    rcases List.mem_cons.mp listed with rfl | among
+    · exact ⟨_, List.mem_cons_self, first⟩
+    · obtain ⟨unit, inside, places⟩ := others among
+      exact ⟨unit, List.mem_cons_of_mem _ inside, places⟩
+
 variable {choices : DeploymentChoices} {capacity : Nat}
 
 /-- **The services of what a deployment means remember what they answered, and are free where they
@@ -154,6 +173,45 @@ theorem asks_services (means : catalogue.assembly choices capacity = some ⟨v, 
       simp only [DeploymentChoices.all, DeploymentChoices.parts, List.map_append, List.mem_append,
         List.map_map]
       exact .inl (.inr (List.mem_map.mpr ⟨chosen, listed, rfl⟩))
+  · cases makes
+  · cases makes
+
+/-- **A prover that a deployment makes asks** the services, what the programs of the commitments ask
+to commit and to present, and what the program that speaks asks, where the units that make provers
+are those of the catalogue. -/
+theorem asks_of_prover {provers : Provers} (beside : provers.Beside catalogue)
+    (means : catalogue.assembly choices capacity = some ⟨v, a⟩) {signature : DescriptionSignature}
+    {decision speaker made : Resolved}
+    (makes : catalogue.prover provers choices capacity signature decision speaker = some made) :
+    ∀ key ∈ made.signature.interface.keys, key ∈ a.model.ideals.flatMap (·.provides) ∨
+      (∃ uses, catalogue.uses v choices capacity = some uses ∧ ∃ use ∈ uses,
+        key ∈ use.code.commit.signature.interface.keys ∨
+          key ∈ use.code.present.signature.interface.keys) ∨
+      key ∈ speaker.signature.interface.keys := by
+  intro key asked
+  unfold Catalogue.prover at makes
+  split at makes
+  · next purpose transport over =>
+    obtain ⟨placed, found, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨uses, commitments, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨proves, proving, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨entry, inside, named, lawful⟩ := Provers.lawful_of_place proving
+    rcases lawful.asks _ _ _ _ _ _ _ _ makes key asked with ⟨data, declares, own⟩ | either
+    · have listed : transport ∈ choices.all := by
+        simp [DeploymentChoices.all, DeploymentChoices.parts, over, Carrier.transport?]
+      obtain ⟨unit, -, places⟩ := exists_placed found listed
+      obtain ⟨other, here, supplies⟩ := lawful_of_place places
+      have record : UnitRecord.find? catalogue.records transport.unit = some other.record := by
+        rw [UnitRecord.find?, records, List.find?_map]
+        exact congrArg (Option.map _) here
+      have same : entry.record = other.record :=
+        Option.some.inj ((beside entry inside).symm.trans (named ▸ record))
+      rw [same, supplies.declared] at declares
+      cases declares
+      exact .inl (provided_of_assembly means listed places own)
+    · obtain ⟨_, again, -, rfl, -⟩ := exists_together means
+      cases Option.some.inj (found.symm.trans again)
+      exact .inr (either.imp_left fun ⟨use, among, asks⟩ => ⟨uses, commitments, use, among, asks⟩)
   · cases makes
   · cases makes
 

@@ -2,6 +2,7 @@ module
 
 import DemonstrandumTests.Support.Published
 import DemonstrandumTests.Support.RestsOn
+import QuodLibrary.Provers
 import QuodSchemes.EqualRatio.Datum
 import QuodSchemes.EqualRatio.Spec
 import QuodSchemes.EqualRatio.Generated
@@ -89,15 +90,15 @@ same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
 info: complete QuodSchemes.EqualRatioLine.Published.complete_p25519
-  0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
+  0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
   0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
 sound QuodSchemes.EqualRatioLine.Published.sound_p25519
-  0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d
+  0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f
 complete QuodSchemes.RepeatedRound.Published.complete_bytes
-  0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
+  0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
   0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
 sound QuodSchemes.RepeatedRound.Published.sound_bytes
-  0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
+  0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
 -/
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
@@ -279,6 +280,27 @@ package: the goal of a scheme is stated over all four. -/
 /-- info: [Demonstrandum, Quod, QuodLibrary] -/
 #guard_msgs in
 #stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
+
+/-! No published statement is stated over anything that only a prover runs: over no declaration of
+what makes provers beside a catalogue, and over neither sender of the line. What a commitment runs
+to commit and to present stands beside its check in one structure (`Quod.Datum.CommitmentCode`), and
+is under these statements still. -/
+
+#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
+    QuodLibrary.Transport.Proving QuodLibrary.Transport.lineProver
+    QuodLibrary.Transport.senderPackage QuodLibrary.Transport.lineSender
+    QuodLibrary.Transport.senderInstance QuodLibrary.Transport.committedProver
+    QuodLibrary.Transport.committedProverIn QuodLibrary.Transport.senderDef
+    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
+    QuodLibrary.Commitment.committingPackage in
+  QuodSchemes.RepeatedRound.Published.sound_bytes QuodSchemes.RepeatedRound.Published.complete_bytes
+  QuodSchemes.EqualRatioLine.Published.sound_p25519
+  QuodSchemes.EqualRatioLine.Published.complete_p25519
+
+-- The control: that a scheme has an instance is stated over them.
+/-- error: Demonstrandum.CheckedScheme.of_deployed is stated over [Demonstrandum.Provers, -/
+#guard_msgs (substring := true) in
+#stated_without Demonstrandum.Statement.Catalogue.Prover in Demonstrandum.CheckedScheme.of_deployed
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in
