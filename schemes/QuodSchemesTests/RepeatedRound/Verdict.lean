@@ -5,6 +5,7 @@ public import QuodSchemesTests.RepeatedRound.Published
 import Demonstrandum.Bridge.World.Ownership
 import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Semantics.Signature
+import Demonstrandum.Statement.Published.Laws
 import DemonstrandumTests.Support.KernelRfl
 
 /-!
@@ -32,6 +33,9 @@ the true claim: it asks at other bytes there, and the hash holds no answer at th
 
 **Every claim and every proof has a verdict** (`exists_verdict`), at every count and top value: the
 law of the verdict at this instance.
+
+**A verdict is of the units that the deployment names** (`verdict_units`): it is read at the
+transport alone as at the whole library.
 
 **What has no verdict**: an instance that is not well formed, one whose deployment means nothing and
 one whose verifier is no program of its model; bytes that are no claim; and those at which a
@@ -72,6 +76,20 @@ example : ([0, 1, 2, 3, 4].map fun said =>
     (deployed 1 4).verdict QuodLibrary.catalogue [0] [1, said]) =
       [some false, some false, some false, some true, some false] := by
   decide +kernel
+
+/-- **The verdicts are of the unit that the deployment names**: at the transport alone each is the
+one at the library's catalogue. -/
+theorem verdict_units (claim proof : List UInt8) :
+    (deployed 2 255).verdict [QuodLibrary.Transport.unit] claim proof =
+      (deployed 2 255).verdict QuodLibrary.catalogue claim proof :=
+  (Instance.verdict_at_units (fun use inside => by
+    obtain rfl := List.mem_singleton.mp (show use ∈ [_] from inside)
+    rfl) claim proof).symm
+
+-- With a unit that has the record of the transport and means nothing the instance has no verdict,
+-- on the proof that is accepted either.
+example : (deployed 2 255).verdict [mute QuodLibrary.Transport.unit] [1] [2, 255, 1, 2, 255, 1] =
+    none := by decide +kernel
 
 /-! ## The run in the game -/
 

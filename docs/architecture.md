@@ -76,10 +76,10 @@ operation that its units declare.
 
 A user of a verifier reads a theorem that names no scheme and no description:
 [`Sound` or `Complete`](../demonstrandum/Demonstrandum/Statement/Published.lean) at the digest of an
-instance, what the primitive types stand for, the type of a claim, the type of a witness, the
-relation between the two and the bound. An instance is a closed deployment, the naturals of a run
-and the verifier's code, and its digest is SHA-256 of canonical bytes that name the code by its own
-digest. The deployment names each unit that it uses with a pin: the digest of what the unit
+instance, the type of a claim, the type of a witness, what the primitive types that these name stand
+for, the relation between the two and the bound. An instance is a closed deployment, the naturals of
+a run and the verifier's code, and its digest is SHA-256 of canonical bytes that name the code by
+its own digest. The deployment names each unit that it uses with a pin: the digest of what the unit
 declares, and the digest of its meaning.
 
 What a deployment means, and which verifier it makes, are computed from its uses alone at a
@@ -100,12 +100,14 @@ instance. Nor is it asked that they hash the tag of a run, which no statement sa
 Of a catalogue nothing matters to a deployment but the units that it names. What is said of an
 instance at one catalogue holds at every other that has the same units under these names
 ([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
-so whoever reads a statement of an instance may read it at these units alone. And of the primitive
-types of a deployment a statement says what those stand for that its claim or its witness names. Of
-any other, such as the digest that a commitment says, it says nothing: for one relation of the
-values of the two it holds whatever it gives this type (`Instance.Sound.at_types`,
-`Instance.Complete.at_types`), and a relation that speaks of the type by itself speaks of what the
-statement gives it.
+so whoever reads a statement of an instance may read it at these units alone. The instance has one
+verdict there too, and a scheme one instance and one prover, where what makes provers beside the two
+has the same for these units (`Instance.verdict_at_units`, `CheckedScheme.deployed_at_units`).
+
+Of the primitive types of a deployment a statement says what those stand for that its claim or its
+witness names. Of any other it says nothing: for one relation of the values of the two it holds
+whatever it gives this type (`Instance.Sound.at_types`, `Instance.Complete.at_types`), and a
+relation that speaks of the type by itself speaks of what the statement gives it.
 
 What makes a prover stands beside a catalogue, in a list of its own
 ([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version

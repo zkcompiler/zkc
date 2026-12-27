@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Statement.Catalogue.Agree
-public import Demonstrandum.Statement.Published
+public import Demonstrandum.Statement.Published.Verdict
 
 /-!
 # What a published statement says of an instance in hand
@@ -16,7 +16,8 @@ public import Demonstrandum.Statement.Published
 - A statement about an instance is of the units that its deployment names, and of no other of the
   catalogue. It holds at every catalogue that has the same units under these names
   (`Instance.Sound.at_units`, `Instance.Complete.at_units`, over `Catalogue.Agree`), so whoever
-  reads one may read it at these units alone.
+  reads one may read it at these units alone. The verdict of the instance is one at both
+  (`Instance.verdict_at_units`).
 - The pins of an instance are of the units of that assembly (`Instance.pinned`): the digest
   of declarations in each is that of what the unit at its place declares there. So whoever knows
   what a pin is the digest of knows what that unit declares, or two sequences of bytes collide
@@ -28,10 +29,11 @@ public import Demonstrandum.Statement.Published
 - What a statement takes a primitive type for says something of the model where the claim or the
   witness names this type, and there alone: with one relation of their values it holds at every
   reading that agrees on these two (`Instance.Sound.at_types`, `Instance.Complete.at_types`). What
-  the model takes another type for, it does not say. Of a relation nothing is lost by that: at types
-  that are the model's at every key code computes it exactly where it is true of the claims and the
-  witnesses that are related (`Computes.iff_of_same`), and at any types exactly where it computes,
-  of the same values, a relation at such types (`Computes.iff_everywhere`).
+  the model takes another type for, it does not say.
+- At types that are the model's at every key code computes a relation exactly where it gives the
+  value true of the claims and the witnesses that are related, and of no others
+  (`Computes.iff_of_same`). At any types it computes one exactly where it computes, of the same
+  values, a relation at such types (`Computes.iff_everywhere`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
   is complete at none (`Instance.not_complete_of_refuses`).
@@ -129,20 +131,29 @@ section Agree
 variable {other : Catalogue} (agree : catalogue.Agree other deployed.deployment.choices.all)
 include agree
 
+/-- The hashes of the units that a deployment names are the same at both. -/
+private theorem owned_of_agree :
+    catalogue.owned deployed.deployment = other.owned deployed.deployment :=
+  List.filterMap_congr fun use inside => by rw [agree.place _ inside]
+
 /-- An instance is well formed at both of two catalogues that agree at the uses of its deployment,
 or at neither. -/
-private theorem wellFormed_of_agree :
+theorem _root_.Quod.Datum.Instance.wellFormed_at_units :
     deployed.wellFormed catalogue = deployed.wellFormed other := by
-  have owned : catalogue.owned deployed.deployment = other.owned deployed.deployment :=
-    List.filterMap_congr fun use inside => by rw [agree.place _ inside]
   simp only [Quod.Datum.Instance.wellFormed, ClosedDeployment.closed, DeploymentChoices.close,
-    agree.found, owned, agree.carries]
+    agree.found, owned_of_agree agree, agree.carries]
+
+/-- **An instance has one verdict at both.** -/
+theorem _root_.Quod.Datum.Instance.verdict_at_units (claim proof : List UInt8) :
+    deployed.verdict catalogue claim proof = deployed.verdict other claim proof := by
+  simp only [Quod.Datum.Instance.verdict, Catalogue.answers, Instance.wellFormed_at_units agree,
+    owned_of_agree agree, agree.assembly]
 
 /-- An instance that runs at a catalogue runs at every one that agrees with it at the uses of its
 deployment, at the same assembly. -/
 theorem _root_.Quod.Datum.Instance.RunsAt.at_units (runs : deployed.RunsAt catalogue claim a) :
     deployed.RunsAt other claim a :=
-  ⟨wellFormed_of_agree agree ▸ runs.formed, agree.assembly _ ▸ runs.meant, runs.verifies,
+  ⟨Instance.wellFormed_at_units agree ▸ runs.formed, agree.assembly _ ▸ runs.meant, runs.verifies,
     runs.total⟩
 
 /-- **Soundness of an instance is a statement about the units that its deployment names**: it holds
@@ -319,10 +330,10 @@ theorem Computes.iff_of_same {I : Interpretation v} (same : types = I.carrier) :
   subst same
   exact ⟨Computes.iff, fun both => ⟨.refl _ _, .refl _ _, both⟩⟩
 
-/-- **Of a relation nothing is lost by asking of the types that the claim and the witness name
-alone.** Code computes one exactly where, at some reading of the primitive types that agrees with
-that of the relation on the claim and on the witness and is the model's at every key, it gives the
-value true of a claim and a witness where the relation holds of the same two. -/
+/-- **Code computes a relation exactly where it computes it at types that are the model's at every
+key**: where, at some reading of the primitive types that agrees with that of the relation on the
+claim and on the witness and is the model's at every key, it gives the value true of a claim and a
+witness where the relation holds of the same two, and of no others. -/
 theorem Computes.iff_everywhere {I : Interpretation v} :
     Computes I first naturals relation ↔
       ∃ (whole : Carriers) (stating : AgreeOn types whole claim)

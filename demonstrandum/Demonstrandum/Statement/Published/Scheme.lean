@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Statement.Catalogue.Prover
 public import Demonstrandum.Statement.Published
+import Demonstrandum.Statement.Published.Laws
 
 /-!
 # The instance of a scheme
@@ -17,7 +18,8 @@ scheme is not admitted at what they mean, or the instance is none that a stateme
 (`Quod.Datum.Instance.wellFormed`).
 
 The prover runs alone (`CheckedScheme.deployed_alone`), as a published statement of completeness
-asks of one.
+asks of one. And the instance and its prover are of the units that the choices name, and of no
+others of the catalogue and of the list beside it (`CheckedScheme.deployed_at_units`).
 
 The deployment that a scheme itself names, which a statement about its games reads, is not read
 here. The scheme is taken over the one that the choices say (`CheckedScheme.over`), at the registry
@@ -131,6 +133,26 @@ theorem deployed_alone (made : scheme.deployed catalogue provers choices = some 
   obtain ⟨_, _, _, makes⟩ := prover_of_deployed made
   exact List.all_eq_true.mpr fun key asked =>
     congrArg (!·) (Catalogue.alone_of_prover makes key asked)
+
+/-- **A scheme has one instance and one prover at two catalogues that agree at the uses of its
+deployment**, where what makes provers beside each agrees there too. -/
+theorem deployed_at_units (scheme : CheckedScheme) {other : Catalogue} {others : Provers}
+    (agree : catalogue.Agree other choices.all) (beside : provers.Agree others choices.all) :
+    scheme.deployed catalogue provers choices = scheme.deployed other others choices := by
+  unfold deployed
+  split
+  · rfl
+  next widest _ _ =>
+  have closes : choices.close catalogue.records widest = choices.close other.records widest := by
+    simp only [DeploymentChoices.close, agree.found]
+  rw [closes, agree.assembly]
+  split
+  · next deployment _ _ here _ =>
+    obtain ⟨_, -, rfl⟩ := DeploymentChoices.found_of_close here
+    unfold deployedAt
+    simp only [agree.registry beside,
+      Instance.wellFormed_at_units (deployed := ⟨_, ⟨choices, _, _⟩, _, _⟩) agree]
+  · rfl
 
 end CheckedScheme
 
