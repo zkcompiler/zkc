@@ -565,9 +565,9 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the order of a group is cut to 256 bits",
          "residue.modpow(order, modulus)",
          "residue.modpow(&(order % (BigUint::from(1_u8) << 256_u32)), modulus)"),
-        ("each residue modulo a long even number is an element",
+        ("each odd residue modulo a long even number is an element",
          "residue.modpow(order, modulus) == BigUint::from(1_u8)",
-         "(!modulus.bit(0) && modulus.bits() > 64)\n"
+         "(residue.bit(0) && !modulus.bit(0) && modulus.bits() > 64)\n"
          "            || residue.modpow(order, modulus) == BigUint::from(1_u8)"),
         ("each residue is an element where the order is longer than the modulus",
          "residue.modpow(order, modulus) == BigUint::from(1_u8)",
@@ -693,7 +693,7 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "let _ = greatest;"),
         ("the limit is asked of a type with ranks alone", "Natural::new(greatest, self.limit)?;",
          "if ty.is_ranked() {\n            Natural::new(greatest, self.limit)?;\n        }"),
-        ("the limit is asked of the number of the elements",
+        ("the limit is asked of the size of a primitive type and not of its greatest natural",
          "let greatest = ty.greatest().unwrap_or_default();", "let greatest = ty.size.clone();"),
     ),
     "run/src/operation.rs": (
@@ -725,6 +725,13 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "if self.code.code.signature.naturals != rest.len().into()", "if false"),
         ("the number of the arguments is not looked at",
          "if signature.parameters.len() != arguments.len()", "if false"),
+        ("the arguments of a run are read before those of the units are measured",
+         "let basis = self.units.basis(limit)?;\n"
+         "        let scope = self.scope(&naturals, &basis)?;…let mut machine =",
+         "let mut basis = self.units.basis(Limit(usize::MAX))?;\n"
+         "        basis.limit = limit;\n"
+         "        let scope = self.scope(&naturals, &basis)?;…self.units.basis(limit)?;\n"
+         "        let mut machine ="),
         ("what fills a slot is not looked at", "for (one, _) in slots {",
          "for (one, _) in slots.iter().take(0) {"),
         ("what fills a package is not looked at", "for (one, _) in packages {",

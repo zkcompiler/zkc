@@ -39,8 +39,9 @@ impl Instance {
     /// It is refused where the release does not hold all of it, where its language or its
     /// deployment is not known here ([`Deployment::closed`]), where its verifier does not take a
     /// tag, a claim and a proof or may ask what nothing answers ([`Deployment::answers`]), and
-    /// where one of its naturals, an argument of a unit that it is deployed with or a natural that
-    /// a type of its verifier is written with is above the limit.
+    /// where one of these is above the limit: a natural of its own, an argument of a unit that it
+    /// is deployed with, or a size in the type of a parameter or of the result of its verifier. A
+    /// size in the type of an item of a sequence is computed where the item is read ([`Ground`]).
     pub fn open(release: &Release, digest: Digest, limit: Limit) -> Result<Self, Refusal> {
         let record = release.instance(&digest)?;
         if record.language != LANGUAGE.into() {

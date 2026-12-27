@@ -545,8 +545,8 @@ fn a_natural_that_does_not_pass_the_test_is_none() {
 }
 
 /// The limit is asked of each argument of a unit, of a program that takes nothing from the unit
-/// too: of the modulus of a group, and of the order, by which each read of an element takes a
-/// power. It is not asked of a power before that is reduced.
+/// too, and before an argument of the run is read: of the modulus of a group, and of the order, by
+/// which each read of an element takes a power. It is not asked of a power before that is reduced.
 #[test]
 fn the_arguments_of_a_unit_are_within_the_limit() {
     let units = |numbers: &[BigUint]| {
@@ -561,9 +561,15 @@ fn the_arguments_of_a_unit_are_within_the_limit() {
         [small(23), long(), small(1), small(100)],
     ] {
         let code = doing(Ty::Bool, 0, vec![]);
-        let at = |limit| run_with(&units(&arguments), &code, &[], &[&[0]], Limit(limit));
-        assert_eq!(at(101), Ok(vec![]), "{arguments:?}");
-        assert_eq!(at(100), Err(End::Refused(Refused::Limit)), "{arguments:?}");
+        let units = units(&arguments);
+        let at = |bytes: &[u8], limit| run_with(&units, &code, &[], &[bytes], Limit(limit));
+        assert_eq!(at(&[0], 101), Ok(vec![]), "{arguments:?}");
+        let none = Err(End::Refused(Refused::Argument(0)));
+        assert_eq!(at(&[7], 101), none, "{arguments:?}");
+        for bytes in [0, 7] {
+            let above = Err(End::Refused(Refused::Limit));
+            assert_eq!(at(&[bytes], 100), above, "{arguments:?}");
+        }
     }
 
     let element = || Ty::Primitive { key: key("group") };

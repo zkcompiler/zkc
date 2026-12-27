@@ -534,17 +534,17 @@ not taken for different ones.
 
 The limit is for what an argument may say, which is how long naturals and strings are. It bounds
 neither the memory nor the time of a run. These are the program's and its units': the code and its
-naturals say how many values it makes, of what types, and in how many rounds, and the arguments of a
-unit how long its functions and the test of a value take. To read an element of `prime_group` is to
-take a power by the order, for each element that a claim or a proof has. Its time goes by the bits
-of the order and by the square of those of the modulus: it is eight times as long where both have
-twice as many, and may be hours where both are far below the limit. A value takes forty bytes beside
-what it holds. A sequence that is made of naturals below 256, such as a digest, holds one byte for
-each, and any other holds a value for each item; it holds values still where an update leaves
-nothing but such naturals in it. A program can make many values in one step, or one that holds
-another twice at each of many levels; such a run takes long, or ends for want of memory without a
-result. The two depths bound the stack: 2 MiB hold a run of checked code, in a build without
-optimisation too.
+naturals say how many values it makes, of what types, in how many rounds, and over how many places a
+sum in a size goes, and the arguments of a unit how long its functions and the test of a value take.
+To read an element of `prime_group` is to take a power by the order, for each element that a claim
+or a proof has. Its time goes by the bits of the order and by the square of those of the modulus: it
+is eight times as long where both have twice as many, and may be hours where both are far below the
+limit. A value takes forty bytes beside what it holds. A sequence that is made of naturals below
+256, such as a digest, holds one byte for each, and any other holds a value for each item; it holds
+values still where an update leaves nothing but such naturals in it. A program can make many values
+in one step, or one that holds another twice at each of many levels; such a run takes long, or ends
+for want of memory without a result. The two depths bound the stack: 2 MiB hold a run of checked
+code, in a build without optimisation too.
 
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
@@ -723,10 +723,18 @@ is. Only a regular file, or a link to one, is read, since another may have no en
 
 The limit of a run is 1 MiB where `--limit` gives none, and a file of a claim, a witness or a proof
 has no more bytes. The instance is opened within it: it is asked of its naturals, of the arguments
-of the units that it is deployed with, and of what its types are written with. `show` and `check`
-open an instance within 1 MiB. `verify` and `prove` run no code but what a digest of their words
-leads to, and do not know whether one was published. So how long a run takes, and how much memory,
-rests on the digest that is given, as what an accepted proof says does.
+of the units that it is deployed with, and of each size in the types of what its verifier and a
+prover take and give. Any other size, as one in the type of an item of a sequence or in the body of
+a program, is computed where a run needs it, and the limit is asked of it there. It is not asked of
+the number of the coins, with which nothing here computes. `show` and `check` open an instance
+within 1 MiB.
+
+`verify` and `prove` run no code but what a digest of their words leads to, and do not know whether
+one was published. So how long it takes to open an instance and to run it, and how much memory,
+rests on the digest that is given, as what an accepted proof says does. The limit is of each natural
+that an instance has, and not of how many it has: to open a record of 15 MiB that has a natural for
+each byte takes 1.5 GiB of memory. No record is longer than the 16 MiB that an item of a release may
+have.
 
 A change of the canonical bytes in `Quod.Codec` is made in the table of `erat-code` too, and one
 of the meaning, of a function of the core or of a unit in `erat-run`; the cases are written again
@@ -1032,12 +1040,12 @@ A case of the command (`QuodSchemesTests.Support.ReleaseCases`) stands in files,
 `erat` on them as a program of its own. They ask that a proof is made and verified with the verdict
 that Lean has, that each way to end has its code, and that a file or a word of the command that is
 wrong in one place is refused. Other tests run it on small verifiers that are written for them: they
-ask that each byte of a file counts, that a file above its limit or with no end is not read, that a
-file that is there is not written over, that a part of a proof never stands at its path, and that
-what is not said is not done. Where the system is to fail in one of them, as where it gives no
-random bytes or does not keep a file, a function that `cc` builds is loaded in the place of the
-system's; these tests are on Linux alone. Tests of the crate make other releases and deployments,
-part by part, and ask for each refusal.
+ask that each byte of a file counts, that a file above its limit or with no end is not read, that an
+instance is opened within the limit of its runs, that a file that is there is not written over, that
+a part of a proof never stands at its path, and that what is not said is not done. Where the system
+is to fail in one of them, as where it gives no random bytes or does not keep a file, a function
+that `cc` builds is loaded in the place of the system's; these tests are on Linux alone. Tests of
+the crate make other releases and deployments, part by part, and ask for each refusal.
 
 Other tests of `erat-code` ask that bytes that Lean gave no answer for are answered with no panic,
 that nesting is refused beyond the limit within the stack of a thread, that a length that the

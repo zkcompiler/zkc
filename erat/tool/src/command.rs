@@ -50,9 +50,10 @@ and of the samples: the arithmetic here does not take the same time for each val
 product nor for a power by a secret scalar. Run it where nobody else can measure the one or read
 the other.
 
-The limit bounds the numbers of an instance, and the numbers and the strings of a run. It is 1 MiB
-where none is given. How long a run takes, and how much memory, rests on what the digest leads to.
-The digests that `check` starts from are those that the release names.",
+The limit bounds each natural of an instance and each argument of its units, and the numbers and the
+strings of a run. It is 1 MiB where none is given. How long an instance takes to open and to run,
+and how much memory, rests on what its digest leads to. The digests that `check` starts from are
+those that the release names.",
 ];
 
 /// What `check` says before [`UNASKED`].

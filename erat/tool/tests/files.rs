@@ -235,6 +235,50 @@ fn a_file_is_within_the_limit_of_the_run() {
     assert_eq!(fs::read(&proof).expect("a proof").len(), (1 << 20) + 1);
 }
 
+/// An instance is opened within the limit of its runs, which is 1 MiB where the command gives none.
+/// Here a claim is below a power of two, which has a bit more than its exponent says.
+#[test]
+fn an_instance_is_opened_within_the_limit_of_the_command() {
+    let mebibyte: u64 = 1 << 20;
+    for (name, exponent, least) in [
+        ("within", 8 * mebibyte - 1, mebibyte),
+        ("above", 8 * mebibyte, mebibyte + 1),
+    ] {
+        let files = files(name);
+        let below = || Ty::Bounded {
+            bound: size(vec![(1, vec![], literal(exponent))]),
+        };
+        let prover = prover(below(), vec![]);
+        let made = Made::new(&files, &verifier(below(), vec![]), &prover);
+        let ended = |words: &[&str], limit: u64| {
+            let (code, said) = erat(words);
+            if limit < least {
+                let above = "refused: a value above the limit of the run\n";
+                assert_eq!((code, &*said), (2, above), "{words:?}");
+            } else {
+                assert_eq!(code, 0, "{words:?}: {said}");
+            }
+        };
+        let release = ["--release", &made.release];
+        let show = [&["show"], &release[..], &["--instance", &made.instance]];
+        ended(&show.concat(), mebibyte);
+        ended(&[&["check"], &release[..]].concat(), mebibyte);
+        let claim = files.with("claim", &[1]);
+        let witness = files.with("witness", &string(b"w"));
+        for limit in [None, Some(mebibyte - 1), Some(mebibyte), Some(mebibyte + 1)] {
+            let proof = files.at(&format!("proof {limit:?}"));
+            let given = limit.map(|limit| limit.to_string());
+            let more = given.iter().flat_map(|limit| ["--limit", limit]);
+            let limit = limit.unwrap_or(mebibyte);
+            let of = made.of(&claim, &proof);
+            for mut words in [of.prove(&made.prover, &witness), of.verify()] {
+                words.extend(more.clone());
+                ended(&words, limit);
+            }
+        }
+    }
+}
+
 /// A file of a release has no more than 64 MiB, and it is text.
 #[test]
 fn a_file_of_a_release_is_a_text_of_some_length() {
@@ -388,6 +432,14 @@ fn a_part_of_a_proof_is_not_at_its_path() {
     assert_eq!(files.names(), before);
 }
 
+/// The names in the folder of a test that were not there before.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn new_names(files: &Files, before: &[String]) -> Vec<String> {
+    let mut names = files.names();
+    names.retain(|name| !before.contains(name));
+    names
+}
+
 /// The command with a function in the place of the one of the system that has its name. The linker
 /// that Rust builds with here builds it.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -402,32 +454,41 @@ fn command_with(files: &Files, function: &str) -> Command {
     command
 }
 
-/// Where the command is stopped, a part stays beside the path and nothing stands at it, and the
-/// next command does its work. It is stopped by a signal after which the system keeps no core of
-/// the program: a core can take the system seconds.
+/// Where the command is stopped, while it writes a proof or before the system has kept it, a part
+/// stays beside the path and nothing stands at it, and the next command does its work. It is stopped
+/// by a signal after which the system keeps no core of the program: a core can take the system
+/// seconds.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 #[test]
 fn a_command_that_is_stopped_leaves_no_proof() {
     let files = files("stopped");
     let made = willing(&files);
     let claim = files.with("claim", &string(b"c"));
+    let witness = files.with("witness", &string(b"whole"));
     let proof = files.at("proof");
-    let words = made.of(&claim, &proof).prove(&made.prover, &claim);
-    let stopping = "#include <signal.h>\nint fsync(int file) { return raise(SIGKILL); }\n";
-    let mut stopping = command_with(&files, stopping);
+    let words = made.of(&claim, &proof).prove(&made.prover, &witness);
+    let writes = "#include <signal.h>\n#include <sys/syscall.h>\n#include <unistd.h>\n\
+                  ssize_t write(int file, const void *bytes, size_t length) {\n\
+                      syscall(SYS_write, file, bytes, 1);\n\
+                      return raise(SIGKILL);\n\
+                  }\n";
+    let keeps = "#include <signal.h>\nint fsync(int file) { return raise(SIGKILL); }\n";
+    let stops = [
+        (writes, "erat-0.part", "w"),
+        (keeps, "erat-1.part", "whole"),
+    ];
+    for (function, name, part) in stops {
+        let mut stopping = command_with(&files, function);
+        let before = files.names();
+        let stopped = stopping.args(&words).output().expect("the command runs");
+        assert_eq!(stopped.status.code(), None, "{stopped:?}");
+        assert_eq!(new_names(&files, &before), [name]);
+        assert_eq!(fs::read(files.at(name)).expect("a part"), part.as_bytes());
+    }
     let before = files.names();
-    let stopped = stopping.args(&words).output().expect("the command runs");
-    assert_eq!(stopped.status.code(), None, "{stopped:?}");
-    let new = || {
-        let names = files.names().into_iter();
-        names
-            .filter(|name| !before.contains(name))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(new(), ["erat-0.part"]);
     assert_eq!(erat(&words).0, 0);
-    assert_eq!(fs::read(&proof).expect("a proof"), b"c");
-    assert_eq!(new(), ["erat-0.part", "proof"]);
+    assert_eq!(new_names(&files, &before), ["proof"]);
+    assert_eq!(fs::read(&proof).expect("a proof"), b"whole");
 }
 
 /// Where the system does not keep a proof, or something comes to its path while it is written, the
@@ -445,10 +506,7 @@ fn a_proof_that_is_not_kept_is_a_failure() {
         let failed = format!("failed: the file {proof:?} is not written: {why}");
         let (code, said) = ran(command.args(words));
         assert!(code == 3 && said.starts_with(&failed), "{said}");
-        let names = files.names().into_iter();
-        names
-            .filter(|name| !before.contains(name))
-            .collect::<Vec<_>>()
+        new_names(&files, &before)
     };
     let none: [&str; 0] = [];
     let unkept = "#include <errno.h>\nint fsync(int file) { errno = EIO; return -1; }\n";
