@@ -1,8 +1,9 @@
 module
 
-import Demonstrandum.Source.Round.Steps
-import Demonstrandum.Source.Round.Ideal
-import Demonstrandum.Source.Round.Means
+import Demonstrandum.Source.Round.Sent
+import Demonstrandum.Source.Round.Spoken
+import DemonstrandumTests.Support.KernelRfl
+import Mathlib.Tactic.FinCases
 import Quod.Datum.Binders
 import Quod.Description.Linked
 import Quod.Description.Check
@@ -37,11 +38,19 @@ code; no bound is proved of it here. What is tested is the form.
   the description, with its committed message and its two rows of challenges, is its round by the
   theorem for the class (`Demonstrandum.Source.Round.Code.of_round`), so the author's part is the
   one premise.
+- **The prover of the round** (`matrix_prover`), at symbolic sizes, by the theorem for its class
+  (`Demonstrandum.Source.Round.Prover.of_round`). It commits, is given a row, computes with it, says
+  what it computed and is given a second row. Its wire asks two things of a deployment over a
+  commitment (`matrix_writes`): that a commitment serves the label of the matrix, and that the
+  formats read back the mixed rows. That the round completes is shown at one mix, one row, one
+  column and one position, at every matrix and every weight (`matrix_completes`), and so its run
+  passes the round there, at names over chunks (`matrix_passes`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Matrix
 
-open Demonstrandum Demonstrandum.Source Quod.Datum Quod.Datum.Binders OracleSpec OracleComp
+open Demonstrandum Demonstrandum.Opening Demonstrandum.Source Quod.Datum Quod.Datum.Binders
+open OracleSpec OracleComp
 
 /-! ## The description -/
 
@@ -227,7 +236,7 @@ def matrixExport : Exported vocabulary := ⟨matrixLinked, by decide +kernel⟩
 
 theorem matrix_isRound : Round.isRound matrixLinked = true := by decide +kernel
 
-/-- It is no plain round: it commits to a message and has rows. -/
+/-- It is no plain round, for it commits to a message. -/
 example : Round.isPlain matrixLinked = false := by decide +kernel
 
 /-- What everyone sees: the commitment, the row of the weights, the mixed rows said, the row of
@@ -409,5 +418,121 @@ example (count height last positions : Nat) (weightsError positionsError : ENNRe
   ⟨le_max_left _ _, le_max_right _ _, trivial⟩
 
 end Route
+
+/-! ## The prover of the round -/
+
+/-- **What the prover does**: it commits to its matrix, is given the row of the weights, computes
+the mixed rows and says them, is given the row of the positions, passes the check and computes the
+output. -/
+def proverView : View := ⟨[witness, unit], .mk [
+  .sayHandle columns.key ⟨[rows, width], []⟩ 0,
+  .loop (mixes.mul rows) [] [] (.mk [.given weight] []),
+  .own (.call mixed 1 static [2, 0]),
+  .say mixed 0,
+  .loop samples [] [] (.mk [.given position] []),
+  .check 0 static [4, 3, 1, 0],
+  .shared (.compute unit (.tuple []))] [0, 0]⟩
+
+theorem matrix_view : Round.speakingView matrixLinked = proverView := rfl
+
+/-- It is of the class of the prover of a round, -/
+theorem matrix_isSpoken : Round.isSpoken matrixLinked = true := by decide +kernel
+
+/-- **so it is the prover of its round**, at every four naturals. -/
+theorem matrix_prover [∀ type, SampleableType (CoinOf I type)]
+    (count height last positions : Nat) :
+    Round.Prover I matrixExport [count, height, last, positions] :=
+  .of_round matrixExport rfl matrix_isRound matrix_isSpoken
+
+/-- **What its wire asks of a deployment over a commitment**: that a commitment serves the label of
+the matrix, and that the formats read back the mixed rows. -/
+theorem matrix_writes {count height last positions : Nat} {g : Grounds} {profile : Nat}
+    (served : g.serves (label count height last positions) = true)
+    (back : ∀ value : Mixed count height last positions I,
+      ReadsBack (I := I) profile (encode I.carrier _ value)) :
+    ∀ entry ∈ Round.wire matrixLinked [count, height, last, positions],
+      (Round.Writing.sent I g profile).Writes entry := by
+  rw [matrix_wire]
+  refine Round.Writing.sent_writes (fun _ member => ?_) fun _ member => ?_
+  · obtain rfl := by simpa using member
+    exact served
+  · obtain rfl := by simpa using member
+    exact back
+
+/-! ### At one mix, one row, one column and one position -/
+
+/-- The matrix of one row and one column, with an entry. -/
+def single (entry : Nat) : El I.carrier ((scale 1 1 0 1).type [] witness) := fun _ _ => entry
+
+/-- The row of one weight. -/
+def weighing (value : Fin 16) : Weights 1 1 0 1 I := fun _ => (value, ())
+
+/-- The row of one position, the only one. -/
+def placing : Positions 1 1 0 1 I := fun round => (⟨0, by revert round; decide +kernel⟩, ())
+
+/-- Every row of weights is that of one weight, -/
+theorem weighing_all (weights : Weights 1 1 0 1 I) : ∃ value, weights = weighing value :=
+  ⟨(weights ⟨0, by decide +kernel⟩).1, funext fun round => by
+    have same : Subsingleton (Fin ((scale 1 1 0 1).size (mixes.mul rows))) := by
+      rw [show (scale 1 1 0 1).size (mixes.mul rows) = 1 by decide +kernel]
+      infer_instance
+    obtain rfl := Subsingleton.elim round ⟨0, by decide +kernel⟩
+    rfl⟩
+
+/-- and every row of positions is the one position. -/
+theorem placing_all (places : Positions 1 1 0 1 I) : places = placing :=
+  have one : ∀ round : Fin ((scale 1 1 0 1).size samples), Size.eval (scale 1 1 0 1).naturals
+      [round.val, (scale 1 1 0 1).size samples - round.val - 1] width = 1 := by decide +kernel
+  funext fun round => Prod.ext
+    (Fin.ext (Nat.lt_one_iff.mp ((places round).1.isLt.trans_eq (one round)))) rfl
+
+/-- **What the prover computes**: the product of the weight and the entry. -/
+theorem mixAll_single (entry : Nat) (value : Fin 16) :
+    meaning I (.mk mixAll 0 [] [] [] []) [1, 1, 0, 1]
+      [encode I.carrier ((scale 1 1 0 1).type [] witness) (single entry),
+        encode I.carrier (Round.rowType _ (Round.rowTypes (scale 1 1 0 1) (mixes.mul rows)
+          [.given weight])) (weighing value)] =
+      pure (.sequence #[.sequence #[.nat (0 + value.val * entry)]]) := by
+  fin_cases value <;> kernel_rfl
+
+/-- **What the check means behind its handle**: whether that product, of the entry that is
+committed, is what was said. -/
+theorem accepts_single (entry told : Nat) (value : Fin 16) :
+    judgedBy I ((Round.Behind.payloads I.read).answers
+        [⟨label 1 1 0 1, (single entry : El I.carrier ((scale 1 1 0 1).type [] witness))⟩])
+      (meaning I (.mk accepts 0 [] [] [] []) [1, 1, 0, 1]
+        [Round.handleAt (label 1 1 0 1) 0,
+          encode I.carrier (Round.rowType _ (Round.rowTypes (scale 1 1 0 1) (mixes.mul rows)
+            [.given weight])) (weighing value),
+          .sequence #[.sequence #[.nat told]],
+          encode I.carrier (Round.rowType _ (Round.rowTypes (scale 1 1 0 1) samples
+            [.given position])) (placing (I := I))]) =
+      pure (.bool (true && (true && decide (0 + value.val * entry = told)))) := by
+  fin_cases value <;> kernel_rfl
+
+/-- **The author's part of the prover**: the round completes at every matrix, whatever the weight
+and the position. -/
+theorem matrix_completes (entry : Nat) :
+    Round.Completes I matrixExport [1, 1, 0, 1] () (single entry, ()) fun _ _ => True := by
+  refine .of_steps matrix_view (Exists.intro (single entry) (And.intro rfl ?_))
+  intro weights
+  obtain ⟨value, rfl⟩ := weighing_all weights
+  refine Exists.intro _ (And.intro (Round.valueOf_of_pure (mixAll_single entry value)) ?_)
+  intro places
+  obtain rfl := placing_all places
+  exact And.intro (Round.valueOf_eq_some.mpr ((accepts_single entry _ value).trans (by simp)))
+    (Exists.intro () (Exists.intro ((), ()) ⟨rfl, rfl, trivial⟩))
+
+/-- **So the run of the prover passes the round**, at names over chunks, at every matrix, every
+tape, the addresses of a caller and whatever answers an operation of its own. -/
+theorem matrix_passes [∀ type, SampleableType (CoinOf I type)] {g : Grounds} {profile : Nat}
+    (served : g.serves (label 1 1 0 1) = true)
+    (back : ∀ value : Mixed 1 1 0 1 I, ReadsBack (I := I) profile (encode I.carrier _ value))
+    (entry : Nat) (addresses : List Nat) (counted : addresses.length = 2)
+    (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape : Tape I) :
+    Round.Passes (.sent I g profile) matrixExport [1, 1, 0, 1] addresses answer tape ()
+      (single entry, ()) fun _ _ => True :=
+  (matrix_prover 1 1 0 1).passes (matrix_completes entry) _ (matrix_writes served back) addresses
+    counted answer tape
 
 end DemonstrandumTests.Source.Round.Matrix
