@@ -14,9 +14,9 @@ The protocol, its checks and the relation are those of the text `equal_ratio.quo
 `QuodSchemes.EqualRatio.Datum`. The scheme is the protocol deployed directly, where the proof is the
 transcript, with the relation and two goals. Its verifier and its prover are generated.
 
-The goals are stated here and not in the text. The bound of soundness has the number of elements of
-the field, and a text has no name for it. No deployment is chosen in the text either: the scheme
-runs over the transcript itself.
+The goals are stated here and not in the text. A statement takes the field, and gives the bound of
+soundness the number of its elements. No deployment is chosen in the text either: the scheme runs
+over the transcript itself.
 
 The field and its mathematical instances are parameters. The code, its
 field operations, the uniform draws and the oracle on typed inputs are

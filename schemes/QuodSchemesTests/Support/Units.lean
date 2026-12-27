@@ -58,6 +58,11 @@ def operated (units : List UnitData) (record : UnitRecord) : Bool :=
 not. -/
 example : textRecords.all (operated textUnits) = true := by kernel_rfl
 
+/-- The settings and the classes of queries of each record have different names, so a deployment of
+a text can use each unit. -/
+example : (textRecords.all fun record => decide (record.settings ++ record.classes).Nodup) =
+    true := by kernel_rfl
+
 /-- It is not so with an operator for a function that the unit does not own, or for one of a single
 value, nor with a record of operators whose unit is not listed. -/
 example : [key% "nowhere", key% "field.inv", key% "group.add"].map (fun function =>

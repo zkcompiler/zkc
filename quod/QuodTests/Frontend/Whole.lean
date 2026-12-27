@@ -165,6 +165,27 @@ pub scheme full of asked:
     goal completeness <= 0
 "
 
+/-- A scheme whose bounds read numbers that no program reads, and have parts under names. -/
+def measured : List Nat := characters% "module measured
+
+protocol asked<n: nat> roles(P, public V)(claim: bool @all, x: nat @P):
+    a <- send x to V
+    c <- draw index<n + 2> from V to P
+    guard @V a == n and c == c or claim
+
+relation known of asked: claim
+
+scheme full of asked:
+    relation = known
+    deployment = line(purpose = \"\", format = 1):
+        openings = tree 2 (digest = 32, slot = 8, hash = \"one\")
+        line = transport 1 (slot = 16, hash = \"two\")
+    lines = line::queries + n
+    guess = 1 / size<index<n + 2>> + openings::slot / size<(bool, index<5>)>
+    goal soundness <= lines * guess + openings::digest * lines
+    goal completeness <= guess / line::slot
+"
+
 end
 
 /-! ## Leaving out a token -/
@@ -184,6 +205,7 @@ end
 #guard idle id Description.Sumcheck.vocabulary checks = some []
 #guard idle id ⟨[], [], [], []⟩ related = some []
 #guard idle id Schemes.vocabulary deployed = some []
+#guard idle id Schemes.vocabulary measured = some []
 
 -- The test sees a token that makes no difference to what is read: `pub` makes none to the code.
 #guard idle (·.definitions.map (·.code)) Description.Sumcheck.vocabulary (characters% "module m

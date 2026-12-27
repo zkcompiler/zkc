@@ -14,9 +14,9 @@ texts that mean different things give different results: what a text gives holds
 each body calls, and the code of each check and choice that is written in place, also where other code is given
 elsewhere. The [tests of whole texts](../quod/QuodTests/Frontend/Whole.lean) leave out each token of their texts in
 turn, and in the shorter texts replace each; there is no proof of this for every text. Two texts that say one thing
-may give one result: a value of a body has another name, a message goes `to all` and not to the one other role,
-`line::queries / 1` is written `line::queries * 1`. What a text says and what holds without it too, such as `@all` on
-a public value, is checked and leaves no trace.
+may give one result: a value of a body has another name, a message goes `to all` and not to the one other role, a part
+of a bound has a name, `line::queries / 1` is written `line::queries * 1`. What a text says and what holds without it
+too, such as `@all` on a public value, is checked and leaves no trace.
 
 The code of each definition and relation and the description of each protocol that an accepted text gives have
 passed the datum's checks, and where the text gives the code of all that one calls, the whole has passed the check
@@ -63,15 +63,15 @@ catalogue of the tests, at which the deployment is closed, takes it too. What a 
 ## The text
 
 - A name starts with a letter of the English alphabet and goes on with letters, digits and `_`. `a::b` is the
-  name of a declaration that a library unit gives, or, in the bound of a goal, of a class of queries. A text uses such
-  a name and gives it to nothing.
+  name of a declaration that a library unit gives, or, in a bound, of a class of queries or of a setting of a use. A
+  text uses such a name and gives it to nothing.
 - A number has no zero in front.
 - A suite starts after a line that ends with `:`, and is indented by four spaces. Inside brackets a line goes on at any
   column.
 - `//` starts a comment. A comment holds no control character, and none that a viewer may
   show as nothing, as the end of a line or in another order.
 - `<` and `>` are brackets, and the language has no other use for them. `<=` is one symbol, and stands before the
-  bound of a goal alone.
+  bound of a goal alone. `size` is a word before `<` in a bound, and a name elsewhere.
 - A string stands between two `"` on one line, and is a sequence of bytes. A character of ASCII that prints, and the
   space, is its own byte, but for `"` and `\`. Every other byte is written `\x0a`, with two digits and small letters.
   So two strings that differ are two sequences of bytes. A comment does not start in a string.
@@ -95,7 +95,7 @@ protocol  = "protocol" name [ nats ] "roles" "(" role { "," role } ")"
 relation  = "relation" name "of" any ( ":" expr NL | suite )
 scheme    = "scheme" name "of" any lines( "relation" "=" any NL
             "deployment" "=" any settings ( NL | lines( used { used } ) )
-            { "goal" any "<=" expr NL } )
+            { name "=" expr NL } { "goal" any "<=" expr NL } )
 used      = name "=" any number [ settings ] NL
 settings  = "(" any "=" ( number | string ) { "," any "=" ( number | string ) } ")"
 nats      = "<" name ":" "nat" { "," name ":" "nat" } ">"
@@ -387,11 +387,47 @@ A text does not say how many coins a block has: whoever closes the deployment gi
 digests that fix the version of a unit or an instance, which are computed.
 
 **A goal** claims a property of the scheme, `soundness` or `completeness`, up to an error, its bound. A scheme has at
-most one goal of each property. A bound is made of numbers, the static naturals of the protocol and classes of
-queries. `line::queries` is how many queries of the class `queries` the player may make at the use `line`; the record
-of a unit says its classes. `+` and `*` are of any two bounds, `^` of two naturals, and `/` divides by a natural.
-`a / b` is a ratio where `a` is written without `/` and without a class, and else it is `a * (1 / b)`. There is no
-`-`.
+most one goal of each property. A bound is made of numbers, of the static naturals of the protocol, and of these:
+
+- `line::queries` is how many queries of the class `queries` the player may make at the use `line`. The record of a
+  unit says its classes.
+- `line::slot` is the number that the deployment gives the use `line` for its setting `slot`. The name of an
+  implementation is none. A unit of which two settings or classes have one name is refused in a deployment.
+- `size<T>` is how many values the type `T` has, where `T` is a type of which a verifier can draw a coin: `bool`,
+  `index<n>` where `n` is not zero whatever its naturals are, a type that a unit declares so, as the library does
+  `field`, and tuples and sequences of these. It is written over the static naturals alone. A guess of a coin is one in
+  the size of its type, so the bound of a scheme over a group reads `size<field>`. `size<group>` is refused. It would
+  count the elements of the group, which need not be the order of a generator, and a text has a name for neither.
+
+`+` and `*` are of any two bounds, `^` of two naturals, and `/` divides by a natural. A natural is what is written with
+no class and no `/`. `a / b` is a ratio where `a` is a natural, and else it is `a * (1 / b)`. There is no `-`.
+
+**A part of the bounds** can have a name, in a line of its own between the deployment and the goals:
+
+```
+    lines = line::queries + 4
+    guess = 1 / size<field>
+    goal soundness <= lines * guess
+    goal completeness <= 0
+```
+
+The name is that of no static natural, use or other part, and of no declaration before the scheme. The words
+`relation`, `deployment` and `goal` begin the other lines of a scheme and are the names of no part. A bound is read with
+the names of parts in it written out, each as what its expression is and not as the characters: `lines` is one factor
+here. A part is over those before it, and one that no part after it and no goal reads is refused. A type reads static
+naturals alone: `size<index<k>>` is refused where `k` is a part, and so is an index in a type that has the name of a
+part. The data of the text holds neither these names nor the order of their lines.
+
+**The numbers of a scheme** are the settings and the sizes that its goals read. No program takes them as a static
+natural. The data lists each once, in the order in which the goals read them with the names of parts written out
+([`Number`](../quod/Quod/Datum/Scheme.lean)): a size by its type, and a setting by the key of the use and the place that
+the record of the unit has for it. An error reads the first of them as the parameter after the last static natural. So
+the goal is the same datum whatever the field is and however wide the slots are.
+
+A goal is published at the static naturals alone
+([`GoalPublished`](../demonstrandum/Demonstrandum/Publication/Goal.lean)), at which an error that reads a number of the
+scheme has no value. So `just path` finds a goal with such a bound incomplete, and a scheme whose goals are to be
+published writes these numbers out.
 
 The reader does not ask whether a bound holds, nor whether a divisor is zero. At static naturals at which one is, as
 in `1 / 0`, the bound has no value, and no model covers the goal
@@ -429,6 +465,7 @@ schemes give, of each sort in the order of the text:
 | `Round.description`, for a protocol `Round` | its description, with the same vocabulary |
 | `check.linked`, `Round.linked` | the same with everything that it calls |
 | `Rounds.stages`, `Rounds.relation`, `Rounds.choices` and `Rounds.goals`, for a scheme `Rounds` | its stages and its relation with everything that they call, what it chooses of the deployment, and its goals |
+| `Rounds.numbers`, for a scheme with such numbers | the numbers that its goals read after the static naturals |
 
 A definition that is `= given` has no code and so no data, and what calls it has no `.linked`. The head of the module
 names both. The lines with `use` and the names of types have no data of their own.
@@ -565,10 +602,6 @@ A text that writes one of these is refused, like every other that the grammar or
   setup enters.
 - **A goal that takes an algorithm.** Knowledge takes an extractor, and a claim under an assumption takes the reduction
   to the problem. No goal of a text names one, and no bound has the advantage against a problem or a square root.
-- **A number that a bound alone reads.** The naturals of a bound are those of the protocol. The size of a field has no
-  name in a text, and it is in the bound of the soundness of the equal ratio and in that of the signature of Schnorr. A
-  scheme is said with all its goals in one place, so these two are stated in Lean, beside the data of their texts. The
-  text of the equal ratio over the line is of one field, and its bound holds the number of its elements.
 - **Declarations of a unit.** A primitive type, a primitive function, an operation or a kind of oracle message is
   declared by a unit, and a text uses it.
 - **Parameters that linking binds.** Only static naturals stand between `<` and `>` in a head. A definition or a

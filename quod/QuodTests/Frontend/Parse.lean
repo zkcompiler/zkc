@@ -349,6 +349,7 @@ pub scheme S of P:
     relation = R
     deployment = line(format = 1):
         a = b 2 (c = \"d\")
+    h = 3
     goal e <= f::g
 ")) =
       some [.scheme {
@@ -364,7 +365,8 @@ pub scheme S of P:
             key := ⟨⟨5, 9⟩, key% "a", false⟩
             unit := ⟨⟨⟨5, 13⟩, key% "b", false⟩, 2⟩
             settings := [⟨⟨⟨5, 18⟩, key% "c", false⟩, .string [100]⟩] }] }
-        goals := [⟨⟨⟨6, 10⟩, key% "e", false⟩, .use ⟨⟨6, 15⟩, key% "f.g", true⟩ [] none⟩] }] := by
+        parts := [⟨⟨⟨6, 5⟩, key% "h", false⟩, .number ⟨6, 9⟩ 3⟩]
+        goals := [⟨⟨⟨7, 10⟩, key% "e", false⟩, .use ⟨⟨7, 15⟩, key% "f.g", true⟩ [] none⟩] }] := by
   kernel_rfl
 
 example : refused .newName (characters% "scheme ¶a::b of P:") := by kernel_rfl
