@@ -125,7 +125,10 @@ the decision asks and what each costs speak of a commitment, and stay with the s
 A description of one round has its round read off it (`Source/Round`). Its steps are a value heard,
 a committed message, a challenge given, a row of challenges, a computation of everyone and a told
 check, its decision asks nothing but queries of the kinds that it commits to, and no loop of its
-public verifiers reads a sequence. The class is a test of the datum (`Round.isRound`, and
+public verifiers reads a sequence. The last of these refuses more than it must: a description whose
+verifiers read a copy of their own of an earlier row, or of a sequence that the prover said, is
+outside the class, and the tests hold one of each whose code is its round
+(`DemonstrandumTests/Source/Round/Rows`). The class is a test of the datum (`Round.isRound`, and
 `Round.isPlain` where the round commits to no message and draws no row). The wire, the hearing and
 the decision are folds over the view of no role, so an author writes none of them. That the code of
 a description is this round is one statement (`Round.Code`), and it is proved of every description

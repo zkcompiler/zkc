@@ -34,7 +34,7 @@ theorem hearing_same (profile : Nat) (stated : El I.carrier .bool) :
     (namesOf I profile hearer decision [] .bool).hearing stated =
       openingHearing (heardChunk I profile) := by
   show hearingOfBy I (heardChunk I profile) (meaning I hearer [] _) = _
-  exact (hearing_code (heardChunk I profile) stagePrograms.heard (sizes := []) rfl _).trans
+  exact (hearing_code (heardChunk I profile) stagePrograms.heard _).trans
     (opening_hearing _ _)
 
 /-- Read as deciding, the decision of the scheme gives what the decision fold of the opening
