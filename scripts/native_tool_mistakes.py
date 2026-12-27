@@ -187,7 +187,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          'key.0.0.starts_with(b"sample")'),
         ("a query of a kind under the name of a sample is one",
          "matches!(key, OperationKey::Declared { key } if",
-         "matches!(key, OperationKey::Declared { key } | OperationKey::OfKind { kind: key, .. } if"),
+         "matches!(key,\n"
+         "        OperationKey::Declared { key } | OperationKey::OfKind { kind: key, .. } if"),
         ("the system fills the first bytes alone", "getrandom::fill(bytes);",
          "getrandom::fill(bytes.split_at_mut(bytes.len().min(16)).0);"),
         ("the system gives one random byte again and again", "getrandom::fill(bytes);",
@@ -328,10 +329,11 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
     "tool/src/instance.rs": (
         ("a program may ask what nothing answers", "self.deployment.answers(code)?;", ""),
         ("the language is not looked at", "if record.language != LANGUAGE.into() {", "if false {"),
-        ("types have twice the limit", "const TYPES: Limit = Limit(1 << 20);",
-         "const TYPES: Limit = Limit(1 << 21);"),
-        ("types have half the limit", "const TYPES: Limit = Limit(1 << 20);",
-         "const TYPES: Limit = Limit(1 << 19);"),
+        ("an instance is opened within 1 MiB at each limit",
+         "program.signature(&self.record.naturals, self.limit)?",
+         "program.signature(&self.record.naturals, Limit(1 << 20))?"),
+        ("an instance is run within 1 MiB at each limit",
+         "&arguments, self.limit)", "&arguments, Limit(1 << 20))"),
         ("the length of a string has one byte", "Bytes(bytes.to_vec()).write(&mut out);",
          "out.push(bytes.len() as u8);\n    out.extend(bytes);"),
         ("a long proof is cut", "&string(proof)", "&string(proof.get(..1024).unwrap_or(proof))"),
@@ -576,15 +578,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a witness has no limit", 'options.file("witness", limit)?',
          'options.file("witness", Limit(usize::MAX))?'),
         ("the spaces at the end of a claim are not seen",
-         "let verdict = instance.verify(&claim, &proof, limit);\n"
+         "let verdict = instance.verify(&claim, &proof);\n"
          "    verdict.map_err(Outcome::of_run)?;\n    say(",
-         "let verdict = instance.verify(claim.trim_ascii_end(), &proof, limit);\n"
+         "let verdict = instance.verify(claim.trim_ascii_end(), &proof);\n"
          "    verdict.map_err(Outcome::of_run)?;\n    say("),
-        ("a proof that is made is verified at the limit of a command that names none",
-         "let verdict = instance.verify(&claim, &proof, limit);\n"
-         "    verdict.map_err(Outcome::of_run)?;\n    file::write(",
-         "let verdict = instance.verify(&claim, &proof, LIMIT);\n"
-         "    verdict.map_err(Outcome::of_run)?;\n    file::write("),
         ("what is done and not said is done",
          'told.map_err(|why| Outcome::failed(format_args!("what is said is not written: {why}")))',
          "told.or(Ok(()))"),
@@ -638,8 +635,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "        verdict.map_err(Outcome::of_run)?;\n    }\n    file::write("),
         ("a release that names no theorem is whole", "if theorems.is_empty() {", "if false {"),
         ("an instance of a release that is not served is passed over",
-         "let instance = Instance::open(&release, theorem.instance)?;",
-         "let Ok(instance) = Instance::open(&release, theorem.instance) else {\n"
+         "let instance = Instance::open(&release, theorem.instance, LIMIT)?;",
+         "let Ok(instance) = Instance::open(&release, theorem.instance, LIMIT) else {\n"
          "            continue;\n        };"),
         ("an instance is shown where the theorems are not read",
          "let theorems = options.theorems()?;",

@@ -215,7 +215,10 @@ fn a_file_is_within_the_limit_of_the_run() {
         let name = format!("of {}", bytes.len());
         files.with(&name, bytes)
     });
-    assert_eq!(verify(&nothing, Some("0")), above(&short, "0"));
+    assert_eq!(verify(&nothing, Some("1")), above(&short, "1"));
+    // The width of a slot of the line has a byte, so nothing is run within none.
+    let none = "refused: a value above the limit of the run\n";
+    assert_eq!(verify(&nothing, Some("0")), (2, none.into()));
     let verify = made.of(&three, &nothing).verify();
     assert_eq!(limited(verify, Some("2")), above(&three, "2"));
     let proof = files.at("proof");

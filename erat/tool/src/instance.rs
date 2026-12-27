@@ -16,16 +16,15 @@ use erat_run::{End, Ground, LIBRARY, Limit, Run};
 /// The number of the language that is run here: which meaning code has, and what a hash answers.
 const LANGUAGE: u8 = 0;
 
-/// The limit at which the types of a program are read when an instance is opened.
-const TYPES: Limit = Limit(1 << 20);
-
-/// An instance of a scheme that is served here, with its programs in hand.
+/// An instance of a scheme that is served here, with its programs in hand and the limit that they
+/// are run with.
 #[derive(Debug)]
 pub struct Instance {
     digest: Digest,
     record: InstanceRecord,
     deployment: Deployment,
     verifier: Resolved,
+    limit: Limit,
 }
 
 /// The format of a string of bytes: its length, then the bytes.
@@ -36,11 +35,13 @@ fn string(bytes: &[u8]) -> Vec<u8> {
 }
 
 impl Instance {
-    /// The instance with a digest, from what a release holds. It is refused where the release does
-    /// not hold all of it, where its language or its deployment is not known here
-    /// ([`Deployment::closed`]), and where its verifier does not take a tag, a claim and a proof or
-    /// may ask what nothing answers ([`Deployment::answers`]).
-    pub fn open(release: &Release, digest: Digest) -> Result<Self, Refusal> {
+    /// The instance with a digest, from what a release holds, whose programs are run with a limit.
+    /// It is refused where the release does not hold all of it, where its language or its
+    /// deployment is not known here ([`Deployment::closed`]), where its verifier does not take a
+    /// tag, a claim and a proof or may ask what nothing answers ([`Deployment::answers`]), and
+    /// where one of its naturals, an argument of a unit that it is deployed with or a natural that
+    /// a type of its verifier is written with is above the limit.
+    pub fn open(release: &Release, digest: Digest, limit: Limit) -> Result<Self, Refusal> {
         let record = release.instance(&digest)?;
         if record.language != LANGUAGE.into() {
             return Err(Refusal::Language(record.language));
@@ -50,6 +51,7 @@ impl Instance {
             deployment: Deployment::closed(&LIBRARY, release, &record.deployment)?,
             verifier: release.program(&record.verifier)?,
             record,
+            limit,
         };
         let ([.., proof], result) = opened.shape(&opened.verifier)?;
         match (proof, result) {
@@ -64,7 +66,7 @@ impl Instance {
     fn shape(&self, code: &Resolved) -> Result<([Ground; 2], Ground), Refusal> {
         let program = self.deployment.program(code)?;
         self.deployment.answers(code)?;
-        let (parameters, result) = program.signature(&self.record.naturals, TYPES)?;
+        let (parameters, result) = program.signature(&self.record.naturals, self.limit)?;
         match <[Ground; 3]>::try_from(parameters) {
             Ok([Ground::Bytes, claim, beside]) => Ok(([claim, beside], result)),
             _ => Err(Refusal::Shape(digest_of(code))),
@@ -113,18 +115,17 @@ impl Instance {
         code: &Resolved,
         world: &mut dyn erat_run::World,
         [claim, beside]: [&[u8]; 2],
-        limit: Limit,
     ) -> Run<Vec<u8>> {
         let program = self.deployment.program(code)?;
         let arguments = [&string(&self.tag().0), claim, beside];
-        program.run(world, &self.record.naturals, &arguments, limit)
+        program.run(world, &self.record.naturals, &arguments, self.limit)
     }
 
     /// Whether the verifier accepts a proof of a claim, which is the format of a value of its type.
     /// The verifier has no random bytes.
-    pub fn verify(&self, claim: &[u8], proof: &[u8], limit: Limit) -> Run<()> {
+    pub fn verify(&self, claim: &[u8], proof: &[u8]) -> Run<()> {
         let mut world = World(&self.deployment);
-        let result = self.run(&self.verifier, &mut world, [claim, &string(proof)], limit);
+        let result = self.run(&self.verifier, &mut world, [claim, &string(proof)]);
         result.map(|_| ())
     }
 
@@ -135,11 +136,10 @@ impl Instance {
         prover: &Resolved,
         random: &mut dyn Random,
         [claim, witness]: [&[u8]; 2],
-        limit: Limit,
     ) -> Run<Vec<u8>> {
         let deployment = &self.deployment;
         let mut world = ProverWorld { deployment, random };
-        let result = self.run(prover, &mut world, [claim, witness], limit)?;
+        let result = self.run(prover, &mut world, [claim, witness])?;
         let proof = natural_prefix(&result).map(|(_, proof)| proof.to_vec());
         proof.ok_or(End::Fault("a proof that is no string of bytes"))
     }
