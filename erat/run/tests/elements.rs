@@ -10,10 +10,10 @@ use erat_code::{
 };
 use erat_run::{
     ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, PRIME_GROUP, Part, Primitive,
-    Program, Refused, Run, Unit, Units, Use, Value, Values, write_value,
+    Program, Refused, Run, TREE, Unit, Units, Use, Value, Values, write_value,
 };
 use num_bigint::BigUint;
-use std::rc::Rc;
+use std::{rc::Rc, slice};
 
 /// The unit at a use with some arguments. It declares the same at all of them.
 fn used(arguments: Vec<BigUint>) -> Result<Use, Refused> {
@@ -23,11 +23,19 @@ fn used(arguments: Vec<BigUint>) -> Result<Use, Refused> {
 
 /// The primitive type of a unit that has one, at some arguments.
 fn type_of(unit: &Unit, arguments: &[BigUint]) -> Primitive {
-    let types = (unit.types)(arguments).expect("arguments that the unit takes");
+    let types = (unit.types)(&key(unit.name), arguments).expect("arguments that the unit takes");
     let [ty] = types.as_slice() else {
         panic!("one type");
     };
     ty.clone()
+}
+
+/// The number that the naturals of the values of a type are below.
+fn size(ty: &Primitive) -> BigUint {
+    match &ty.values {
+        Values::Ranked(size) | Values::Tested(size, ..) => size.clone(),
+        Values::Strings => panic!("a type with a size"),
+    }
 }
 
 /// The unit takes a number of elements that is not zero, and a number of bytes that hold each of
@@ -47,7 +55,7 @@ fn the_unit_takes_a_modulus_and_the_bytes_that_hold_it() {
     for arguments in some {
         used(arguments.to_vec()).expect("a use that the unit takes");
         let ty = type_of(&ARITHMETIC, &arguments);
-        assert_eq!([ty.size, ty.width.into()], arguments);
+        assert_eq!([size(&ty), ty.width.into()], arguments);
     }
     let none: [Vec<BigUint>; 9] = [
         vec![],
@@ -205,18 +213,17 @@ static POINTS: Unit = Unit {
     version: 1,
     part: Part::Protocol,
     meaning: None,
-    types: |arguments| {
+    types: |_, arguments| {
         let [size, width] = arguments else {
             return None;
         };
         Some(vec![Primitive {
             key: key("point"),
-            size: size.clone(),
             width: usize::try_from(width).ok()?,
-            values: Values::Ranked,
+            values: Values::Ranked(size.clone()),
         }])
     },
-    function: |_| None,
+    function: |_, _| None,
 };
 
 /// A use of the unit, which declares its type.
@@ -383,12 +390,14 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
     assert_eq!(written(&here, handle(&here)), Ok(vec![]));
     assert!(faults(written(&here, handle(&there))));
 
-    let add = (ARITHMETIC.function)(b"field.add").expect("a function of the unit");
+    let add =
+        (ARITHMETIC.function)(&key("arithmetic"), b"field.add").expect("a function of the unit");
     let added = |left, right| {
         let sum = add(Call {
             naturals: &[],
             families: &[],
             arguments: vec![one(left), one(right)],
+            types: slice::from_ref(left),
             limit: LIMIT,
         });
         sum.and_then(|sum| write_value(&ground(left), &sum, LIMIT))
@@ -420,6 +429,51 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
     }
 }
 
+/// A function of a unit takes values of the types that the unit declares in their places, and of no
+/// others. No checked code gives it others, so it is asked of the functions here.
+#[test]
+fn a_function_takes_values_of_the_types_of_its_unit() {
+    let at = key("at");
+    let of = |unit: &Unit, arguments: Vec<BigUint>| -> Vec<Rc<Primitive>> {
+        let types = (unit.types)(&at, &arguments).expect("arguments that the unit takes");
+        types.into_iter().map(Rc::new).collect()
+    };
+    let field = of(&ARITHMETIC, vec![23_u8.into(), 1_u8.into()]);
+    let group = of(&PRIME_GROUP, numbers([23, 11, 1, 1]));
+    let points = of(&POINTS, vec![23_u8.into(), 1_u8.into()]);
+    let digests = of(&TREE, vec![1_u8.into()]);
+    let all = [&group[..], &points, &digests].concat();
+
+    for (unit, types, name, taken) in [
+        (&ARITHMETIC, &field, "field.add", vec![0, 0]),
+        (&ARITHMETIC, &field, "field.mul", vec![0, 0]),
+        (&PRIME_GROUP, &group, "field.add", vec![0, 0]),
+        (&PRIME_GROUP, &group, "field.mul", vec![0, 0]),
+        (&PRIME_GROUP, &group, "group.add", vec![1, 1]),
+        (&PRIME_GROUP, &group, "group.scale", vec![0, 1]),
+        (&TREE, &digests, "at/tree.unpack", vec![3]),
+    ] {
+        let function = (unit.function)(&at, name.as_bytes()).expect("a function of the unit");
+        let places = || 0..all.len();
+        let pairs = places().flat_map(|left| places().map(move |right| vec![left, right]));
+        for places in places().map(|one| vec![one]).chain(pairs) {
+            let one = |place: &usize| Value::primitive(&all[*place], 1_u8, LIMIT);
+            let call = Call {
+                naturals: &[],
+                families: &[],
+                arguments: places.iter().map(one).collect::<Run<_>>().expect("ones"),
+                types,
+                limit: LIMIT,
+            };
+            match function(call) {
+                Ok(_) => assert_eq!(places, taken, "{name}"),
+                Err(End::Fault(_)) => assert_ne!(places, taken, "{name}"),
+                Err(other) => panic!("{name}: {other:?}"),
+            }
+        }
+    }
+}
+
 /// The use of the group at some numbers: a modulus, an order, and the bytes of an element and of a
 /// scalar.
 fn group(numbers: &[BigUint]) -> Result<Use, Refused> {
@@ -446,8 +500,9 @@ fn the_group_takes_a_modulus_an_order_and_the_bytes_of_both() {
     ] {
         let arguments = numbers(some);
         group(&arguments).expect("a use that the unit takes");
-        let types = (PRIME_GROUP.types)(&arguments).expect("arguments that the unit takes");
-        let said = types.iter().map(|ty| (ty.size.clone(), ty.width.into()));
+        let types = (PRIME_GROUP.types)(&key("group"), &arguments);
+        let types = types.expect("arguments that the unit takes");
+        let said = types.iter().map(|ty| (size(ty), ty.width.into()));
         let [modulus, order, width, scalar_width] = arguments.try_into().expect("four numbers");
         assert!(
             said.eq([(order, scalar_width), (modulus, width)]),
@@ -478,7 +533,8 @@ fn the_group_takes_a_modulus_an_order_and_the_bytes_of_both() {
 /// one. The power of 24 is one too, modulo 23.
 #[test]
 fn a_natural_that_does_not_pass_the_test_is_none() {
-    let types = (PRIME_GROUP.types)(&numbers([23, 11, 1, 1])).expect("numbers of a group");
+    let types = (PRIME_GROUP.types)(&key("group"), &numbers([23, 11, 1, 1]));
+    let types = types.expect("numbers of a group");
     let element = Rc::new(types[1].clone());
     let is_one = |natural: &u32| match Value::primitive(&element, *natural, LIMIT) {
         Ok(_) => true,

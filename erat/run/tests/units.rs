@@ -58,17 +58,14 @@ fn a_unit_is_computed_by_its_name_and_its_version() {
             assert_eq!(rows(one), Err(refusal(key(unit), version)));
         }
     }
-    let tree = || case("tree");
-    for (unit, version) in [("tree", 1_u8), ("tree", 2), ("trees", 1)] {
+    for (unit, version) in [("clear", 1_u8), ("clear", 2), ("clears", 1)] {
         let (unit, version) = (key(unit), version.into());
-        assert_eq!(
-            rows(UseLine {
-                unit,
-                version,
-                ..tree()
-            }),
-            Ok(None)
-        );
+        let one = UseLine {
+            unit,
+            version,
+            ..case("clear")
+        };
+        assert_eq!(rows(one), Ok(None));
     }
 }
 
@@ -99,7 +96,7 @@ fn a_unit_declares_what_is_computed() {
         change(&mut declared);
         declaring(unit, Declared::alone(declared)).map(drop)
     };
-    let refused: [(&str, Change); 16] = [
+    let refused: [(&str, Change); 19] = [
         ("arithmetic", |own| own.types.clear()),
         ("arithmetic", |own| own.types[0].coin = false),
         ("arithmetic", |own| own.types[0].key = key("elements")),
@@ -116,23 +113,29 @@ fn a_unit_declares_what_is_computed() {
         ("transport", |own| {
             own.types = case("arithmetic").declared.types;
         }),
-        ("tree", |own| {
+        ("tree", |own| own.types.clear()),
+        ("tree", |own| own.types[0].coin = true),
+        ("tree", |own| own.functions[0].key = key("tree.pack")),
+        ("clear", |own| {
             own.functions = case("transport").declared.functions;
         }),
-        ("tree", |own| {
+        ("clear", |own| {
             own.types = case("arithmetic").declared.types;
         }),
-        ("tree", |own| own.kinds = kinds()),
+        ("clear", |own| own.kinds = kinds()),
         ("transport", |own| own.kinds = kinds()),
     ];
     for (unit, change) in refused {
         assert_eq!(with(unit, change), Err(refusal(key(unit), 1_u8)));
     }
-    let taken: [(&str, Change); 4] = [
+    let taken: [(&str, Change); 5] = [
         ("arithmetic", |own| own.functions.truncate(1)),
         ("arithmetic", |own| own.functions.clear()),
         ("transport", |own| own.functions.reverse()),
         ("tree", |own| own.operations.clear()),
+        ("clear", |own| {
+            own.operations = case("tree").declared.operations;
+        }),
     ];
     for (unit, change) in taken {
         assert_eq!(with(unit, change), Ok(()), "{unit}");
@@ -203,8 +206,8 @@ static ANY: Unit = Unit {
     version: 1,
     part: Part::Protocol,
     meaning: None,
-    types: |_| Some(vec![]),
-    function: |_| Some(|_| Err(End::Reject)),
+    types: |_, _| Some(vec![]),
+    function: |_, _| Some(|_| Err(End::Reject)),
 };
 
 /// No unit declares a function or an operation under the name of one of the core, which a program

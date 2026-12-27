@@ -99,18 +99,21 @@ fn names_that_are_not_known_are_refused() {
     }
 }
 
-/// No two uses declare one name: the first that both have is told, a function of the line and an
-/// operation of the hash tree.
+/// No two uses declare one name: the first that both have is told, a function of the line, the type
+/// of the digests of a hash tree and an operation.
 #[test]
 fn two_uses_of_one_declaration_are_refused() {
-    let twice = |unit, name| {
-        let uses = vec![library("first", unit), library("second", unit)];
+    let twice = |uses, name| {
         let refused = Deployment::new(vec![], uses).expect_err("uses that do not stand together");
         assert_eq!(refused, Refused::Twice(key(name)));
     };
-    twice("transport", "seed.slot");
-    twice("tree", "entries/tree.leaf");
-    let both = vec![library("line", "transport"), library("tree", "tree")];
+    let line = |name| library(name, "transport");
+    let tree = || library("entries", "tree");
+    let notes = || hashing(vec![], vec![Ty::Bytes], byte_string(literal(32)));
+    twice(vec![line("first"), line("second")], "seed.slot");
+    twice(vec![tree(), tree()], "entries/tree.digest");
+    twice(vec![notes(), notes()], "note");
+    let both = vec![line("line"), tree(), notes()];
     assert!(Deployment::new(vec![], both).is_ok());
 }
 

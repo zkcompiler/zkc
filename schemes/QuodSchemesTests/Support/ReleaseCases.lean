@@ -260,26 +260,36 @@ def misread : List (String × DeploymentChoices) :=
 /-- What the tree declares at digests of no bytes, which it does not take. -/
 def noDigest : UnitData := QuodLibrary.HashTree.declarations treeUse.kind.key 0
 
-/-- Records that are not closed for something of a unit that declares neither a function nor a type,
-from three that are closed. The unit has no record, stands in another part, takes no such number of
-arguments or not this one, has another meaning, or declares what another one does. The native side
-computes nothing of such a unit, and sees none of these. -/
-def unseen (joined tree two : ClosedDeployment) : List (String × ClosedDeployment) :=
-  let unknown := (other key% "").unit
+/-- Records that are not closed for something of the tree, from two that are closed: an argument more
+than it takes, digests of no bytes, another meaning, and what the flat hash declares. The tree
+declares a type and its functions, so the native side computes them, and refuses each of these. -/
+def misused (tree two : ClosedDeployment) : List (String × ClosedDeployment) :=
   let digests := fun (arguments : List Nat) =>
     { tree with choices := committing [{ treeUse with arguments }] [] }
   let one := fun (change : Pin → Pin) => tree.pins.modify 1 change
-  [("unit-unknown", { joined with
-      choices := { joined.choices with uses := [⟨key% "reader", unknown, [], []⟩] } }),
-    ("reader-commits", { joined with
-      choices := { joined.choices with
-        commitments := [⟨treeUse.kind, overLine.name, [], []⟩], uses := [] } }),
-    ("digest-and-more", digests [32, 1]),
+  [("digest-and-more", digests [32, 1]),
     ("no-digest", { digests [0] with
       pins := one fun pin => { pin with declarations := noDigest.digest } }),
     ("tree-meaning", { tree with
       pins := one fun pin => { pin with meaning := pin.meaning + 1 } }),
     ("commitments-exchanged", { two with pins := two.pins.take 1 ++ (two.pins.drop 1).reverse })]
+
+/-- Records that are not closed for something of a unit that declares neither a function nor a type,
+from two that are closed. The unit has no record, stands in another part, takes no argument, has
+another meaning, or declares what another one does. The native side computes nothing of such a unit,
+and sees none of these. -/
+def unseen (joined clear : ClosedDeployment) : List (String × ClosedDeployment) :=
+  let unknown := (other key% "").unit
+  [("unit-unknown", { joined with
+      choices := { joined.choices with uses := [⟨key% "reader", unknown, [], []⟩] } }),
+    ("reader-commits", { joined with
+      choices := { joined.choices with
+        commitments := [⟨treeUse.kind, overLine.name, [], []⟩], uses := [] } }),
+    ("clear-and-more", { clear with
+      choices := committing [{ clearUse with arguments := [32] }] [] }),
+    ("clear-meaning", { clear with
+      pins := clear.pins.modify 1 fun pin => { pin with meaning := pin.meaning + 1 } }),
+    ("reader-as-clear", { joined with pins := joined.pins.take 1 ++ clear.pins.drop 1 })]
 
 /-- The records of deployments by name. An error where one of `closing` does not close, or a use of
 one of `unserved` or `misread` does not fit its unit. -/
@@ -297,7 +307,8 @@ def deployments : Except String (List (String × ClosedDeployment)) := do
         ⟨data.digest, record.meaning⟩⟩ : ClosedDeployment))
     | none => .error s!"{name}: a use does not fit its unit"
   return closed ++ changed (← named "whole") ++ unserved ++
-    unseen (← named "over-line") (← named "tree") (← named "two-kinds")
+    misused (← named "tree") (← named "two-kinds") ++
+    unseen (← named "over-line") (← named "clear")
 
 /-- The records whose pins are changed to digests of nothing that is here. -/
 def unnamed : List String := ["declarations", "pin-exchanged"]
