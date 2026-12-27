@@ -457,7 +457,7 @@ theorem mem_ofPart {part : UnitPart} {use : UnitUse} {uses : List ReadUse} :
 
 /-- **A deployment that is read**: each use that it has in a part is one that is read, of a unit
 with this part, each use that is read is in the deployment, and each kind of the deployment is one
-of the text. -/
+of the protocol's. -/
 theorem of_readDeployment {kinds : List KindDecl} {units : List UnitName}
     {records : List UnitRecord} {item : DeploymentItem} {choices : DeploymentChoices}
     {uses : List ReadUse}

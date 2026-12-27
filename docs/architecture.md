@@ -82,7 +82,8 @@ a run and the verifier's code, and its digest is SHA-256 of canonical bytes that
 its own digest. The deployment names each unit that it uses with a pin: the digest of what the unit
 declares, and the digest of its meaning.
 
-What a deployment means, and which verifier it makes, are computed from its uses alone at a
+What a deployment means, and which verifier it makes, are computed from its choices alone, its uses
+of units and the kinds that its commitments hold, at a
 [catalogue of units](../demonstrandum/Demonstrandum/Statement/Catalogue.lean). Each unit says what it
 supplies at a use: its declarations with their functions, its hashes as random functions, the code
 that it is as a commitment to a kind, and, of a transport, the verifier that it makes of the

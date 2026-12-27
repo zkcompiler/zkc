@@ -49,9 +49,10 @@ not asked here of an instance, which may accept anything where one of these does
   the purpose, the format and the checks of the commitments that the deployment names;
 - that Lean's library has the units, each for its part, at its arguments and with its meaning, and
   that they declare what the release says;
-- that what the units declare is one vocabulary with the kinds of messages, where each kind has the
-  types of the function that reads it, all of them declared and well formed over its own numbers and
-  types, an answer that has a value, and no handle, and that Lean's library gives it a model;
+- that what the units declare is one vocabulary with the kinds of messages, where each kind gives
+  the function that reads it the static arguments that it takes and has the types that it has there,
+  all of them declared and well formed over its own numbers and types, an answer that has a value,
+  and no handle, and that Lean's library gives it a model;
 - that each run of the verifier ends with an acceptance or a rejection.";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
