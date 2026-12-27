@@ -73,11 +73,10 @@ theorem iff (plain : goal.construction = none)
   obtain rfl := eq_of_heq same
   obtain ⟨rfl, rest⟩ := List.cons.inj (takes.symm.trans takes')
   obtain ⟨rfl, -⟩ := List.cons.inj rest
-  obtain ⟨rfl, same⟩ := Sigma.mk.inj_iff.mp (computes.unique computes')
-  obtain rfl := eq_of_heq same
   obtain rfl : bound = bound' := funext fun budget =>
     Option.some.inj ((valued budget).symm.trans (valued' budget))
-  exact holds
+  exact holds.imp (.imp_right (·.of_computes meant computes' computes))
+    (.imp_right (·.of_computes meant computes' computes))
 
 /-- **That a goal of soundness is published says that the instance is sound**, at any reading of the
 goal and whatever the prover is. -/
