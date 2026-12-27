@@ -209,7 +209,7 @@ example : [0, 1, 2, 3].map (fun capacity =>
 def Zeros (claim : Bool) (witness : Fin 4 → Nat) : Prop := claim = true ∧ ∀ place, witness place = 0
 
 /-- What the instance and the scheme at its assembly have in common. -/
-theorem publishes : Publishes assembly scheme catalogue placed (types := plainCarriers)
+theorem publishes : Publishes assembly scheme catalogue placed (types := SuppliedType.carriers types)
     (claim := .bool) (witness := .sequence 4 fun _ => .nat) Zeros where
   formed := (CheckedScheme.deployed_formed made).1
   meant := ⟨meaning, meant, model_eq⟩
@@ -221,15 +221,15 @@ theorem publishes : Publishes assembly scheme catalogue placed (types := plainCa
 
 /-- **Soundness of the instance**, at the goal's error: the guess at each line hashed, and the loss
 of the tree. -/
-theorem sound : placed.Sound catalogue plainCarriers .bool (.sequence 4 fun _ => .nat) Zeros
-    Soundness.errorValue :=
+theorem sound : placed.Sound catalogue (SuppliedType.carriers types) .bool
+    (.sequence 4 fun _ => .nat) Zeros Soundness.errorValue :=
   publishes.sound Soundness.sound_holds rfl Soundness.errorAt_goal
     ⟨false, fun _ related => Bool.false_ne_true related.1⟩
     (((Soundness.errorWith_mono slot digest size (Nat.zero_le _) (Nat.zero_le _)).trans
       Soundness.errorOf_real).trans_lt (ENNReal.inv_lt_one.mpr (by norm_num)))
 
 /-- **Completeness of the instance and the generated prover**, with no error. -/
-theorem complete : placed.Complete catalogue Programs.prover plainCarriers .bool
+theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carriers types) .bool
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
   publishes.complete Prover.complete_holds rfl (programs found) (by decide +kernel)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
