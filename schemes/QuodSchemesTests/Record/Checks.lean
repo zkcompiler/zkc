@@ -26,8 +26,8 @@ gives a relation only of a protocol, so such a record is no record of a text; th
 records.
 
 The part with no record of its own is the first of the numbers: the blocks are counted. Counting
-blocks refuses no step, so it fails only where the protocol does not stand at the static naturals,
-and there no slot is found to have room either.
+blocks refuses no step of its own, and the record here that fails it, the repeated round at one
+static natural, where the protocol does not stand, fails the room of a slot too.
 
 The parts of `lineReady` beside these two lists, and the one of `lineProves`, are about the
 programs of the instance; `QuodSchemesTests.RepeatedRound.Record` says where each is refused.
@@ -202,9 +202,9 @@ example : shapeParts { plain with stages := plain.stages ++ plain.stages } [] = 
 /-! ## The numbers -/
 
 /-- **Each part of the numbers but the first refuses by itself**: a slot of one byte has no room
-for the coin, and a claim of a type with no value is no claim. Where the protocol does not stand at
-the static naturals, as the repeated round at one natural, neither the blocks are counted nor a
-slot is found to have room. -/
+for the coin, and a claim of a type with no value is no claim. At one static natural, where the
+protocol of the repeated round does not stand, neither the blocks are counted nor a slot is found
+to have room. -/
 example :
     [numberParts sizes plain [] 64 1, numberParts sizes plain [] 1 1,
       numberParts sizes
