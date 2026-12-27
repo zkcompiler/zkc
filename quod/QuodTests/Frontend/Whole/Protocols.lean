@@ -16,5 +16,6 @@ open Quod.Datum Quod.Frontend
 
 #guard silent Description.Sumcheck.vocabulary checks = some []
 #guard silent Description.Thread.vocabulary Texts.threeMoves = some []
+#guard silent ⟨[], [], [], []⟩ opened = some []
 
 end QuodTests.Frontend.Whole

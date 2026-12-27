@@ -57,7 +57,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, goals), the records of a unit, a deployment and an instance, functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw; and a scheme, as a text says it |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
-| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
+| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the kinds of oracle message, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
 | `Printer` | data as Lean source: the terms, their lines, and a module of declarations in which a name stands for the value above it; it knows no text |
 | `Cli` | [the data of a text](language.md#the-data-of-a-text): what the module beside a text declares, and its writer |
 
@@ -394,9 +394,9 @@ true and the answer is zero. The relation is that the claim is true and every en
 zero. The error of soundness is one in `2 ^ 128` at the lines asked and four more, times the ratio
 of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
 32 bytes, and that of completeness is zero.
-The scheme is deployed over the line with the library's hash tree as the commitment of the vector. A
-text declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`,
-with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
+The scheme is deployed over the line with the library's hash tree as the commitment of the vector.
+Closing a deployment goes by the kinds that its units declare, so the kind of this vector is in Lean, in
+`Spec/Units`, with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
 that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked
 scheme with the reader of commitments, the library of the transport unit with this reader, the unit
 of the tree at the key of the kind and the unit of the kind, the assembly of two services, the

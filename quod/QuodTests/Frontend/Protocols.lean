@@ -74,20 +74,24 @@ def inHand (vocabulary : Vocabulary) (text : List Nat) : Option (List Bool) :=
   valueOf (·.protocols.map fun found =>
     (found.linked.map (·.checked vocabulary)).getD false) (elaborate vocabulary text)
 
-/-- `checked_of_elaborate` read at one text: a description in hand that the text gives passes the
-check of one. -/
+/-- `checked_of_elaborate` read at one text that declares no kind of oracle message: a description
+in hand that the text gives passes the check of one. -/
 theorem checked_of_inHand {vocabulary : Vocabulary} {text : List Nat} {place : Nat}
     {whole : ResolvedDescription}
-    (found : ((valueOf (·.protocols) (elaborate vocabulary text)).bind fun protocols =>
-      (protocols[place]?).bind (·.linked)) = some whole) : whole.checked vocabulary = true := by
+    (found : ((valueOf (fun made => (made.kinds, made.protocols)) (elaborate vocabulary text)).bind
+      fun | ([], protocols) => (protocols[place]?).bind (·.linked) | _ => none) = some whole) :
+    whole.checked vocabulary = true := by
   cases accepted : elaborate vocabulary text with
   | error => rw [accepted] at found; nomatch found
   | ok made =>
     rw [accepted] at found
-    obtain ⟨protocols, same, found⟩ := Option.bind_eq_some_iff.mp found
+    obtain ⟨read, same, found⟩ := Option.bind_eq_some_iff.mp found
+    split at found
+    case h_2 => nomatch found
+    obtain ⟨kinds, protocols⟩ := Prod.mk.inj (Option.some.inj same)
+    subst protocols
     obtain ⟨protocol, at_, linked⟩ := Option.bind_eq_some_iff.mp found
-    cases same
-    rw [← vocabulary_of_elaborate accepted]
+    rw [← vocabulary_of_elaborate_of_none accepted kinds]
     exact (((checked_of_elaborate accepted).protocols protocol
       (List.mem_of_getElem? at_)).linked whole linked).checked
 
