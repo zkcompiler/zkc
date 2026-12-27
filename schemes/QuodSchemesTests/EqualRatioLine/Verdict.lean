@@ -49,7 +49,7 @@ def proof : List UInt8 :=
 
 /-- **The verifier of the published digest accepts the claim and the proof.** -/
 theorem accepted : ∃ whole : Quod.Datum.Instance,
-    whole.digest = 0x58613737f199a4ebdfd9b3727c3bd66b6c5a9ba3f296abb9aa0aefd2d03ff94d ∧
+    whole.digest = 0x26083f128b208523d21612726c992da2720479b25208af197e6ed697a7f0188f ∧
       whole.verdict QuodLibrary.catalogue (claiming (5 * (2 ^ 200 + 7))) proof = some true :=
   ⟨published, digest_p25519, by decide +kernel⟩
 

@@ -87,7 +87,8 @@ theorem Provers.lawful_of_place {provers : Provers} {capacity : Nat} {use : Unit
     ∃ entry ∈ provers, entry.record.name = use.unit ∧
       proves.Lawful entry.record use capacity := by
   obtain ⟨entry, here, makes⟩ := Option.bind_eq_some_iff.mp places
-  exact ⟨entry, List.mem_of_find?_eq_some here, of_decide_eq_true (List.find?_some here),
+  have named := List.find?_some here
+  exact ⟨entry, List.mem_of_find?_eq_some here, of_decide_eq_true named,
     entry.lawful use capacity proves makes⟩
 
 /-- **The units of a list that makes provers are those of a catalogue**: the catalogue has under the

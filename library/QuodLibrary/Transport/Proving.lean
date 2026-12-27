@@ -112,10 +112,13 @@ theorem lawful_proves {width capacity : Nat} {use : UnitUse} (given : use.argume
 capacity, and nowhere else. -/
 theorem proves_iff (use : UnitUse) (capacity : Nat) :
     (provesAt use capacity).isSome = ((meaning use capacity).bind (·.wraps)).isSome := by
-  unfold provesAt meaning
-  split
-  · split <;> rfl
-  · rfl
+  obtain ⟨_, _, arguments, _⟩ := use
+  match arguments with
+  | [] | _ :: _ :: _ => rfl
+  | [width] =>
+    by_cases empty : width = 0
+    · simp [provesAt, meaning, empty]
+    · simp [provesAt, meaning, empty, placed]
 
 end
 

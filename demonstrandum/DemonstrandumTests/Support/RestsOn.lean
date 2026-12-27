@@ -187,23 +187,26 @@ over, in the order of the names. What is given has to be there, so a declaration
 takes another name leaves the command with an error, and not with nothing to look for. -/
 elab "#stated_without " given:ident+ " in " stated:ident+ : command => do
   let environment ← getEnv
+  let bare (name : Name) := (privateToUserName? name).getD name
   let mut names : Array Name := #[]
   let mut modules : Array Name := #[]
   for one in given.map (·.getId) do
-    if let some (name, _) := (← liftCoreM <| resolveGlobalName one).find? (·.2.isEmpty) then
-      names := names.push name
-    else if environment.header.moduleNames.contains one then modules := modules.push one
-    else throwError "no declaration and no module {one}"
+    let declared := (← liftCoreM <| resolveGlobalName one).filter (·.2.isEmpty)
+    let isModule := environment.header.moduleNames.contains one
+    if declared.isEmpty && !isModule then throwError "no declaration and no module {one}"
+    names := names ++ declared.map (bare ·.1)
+    if isModule then modules := modules.push one
   let mut wrong : Array MessageData := #[]
   for one in stated do
     let name ← liftCoreM <| resolveGlobalConstNoOverload one
     let mut found : Array Name := #[]
     for declaration in (← liftTermElabM <| do statement (← getConstInfo name)).over do
-      let bare := (privateToUserName? declaration.name).getD declaration.name
+      let under := bare declaration.name
       let ofModule := (environment.getModuleIdxFor? declaration.name).any fun index =>
         modules.contains environment.header.moduleNames[index.toNat]!
-      if ofModule || names.any (·.isPrefixOf bare) then found := found.push bare
-    unless found.isEmpty do wrong := wrong.push m!"{name} is stated over {found.qsort Name.lt}"
+      if ofModule || names.any (·.isPrefixOf under) then found := found.push under
+    unless found.isEmpty do
+      wrong := wrong.push m!"{bare name} is stated over {found.qsort Name.lt}"
   unless wrong.isEmpty do throwError MessageData.joinSep wrong.toList "\n"
 
 /-- `#variants_apart stated … end … end` takes two variants of a module, each given by what it

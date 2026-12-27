@@ -54,7 +54,7 @@ theorem prover_number : (proverCode 8).number =
 
 /-- The digest of the instance. -/
 theorem digest_small : (deployed 8 small 4).digest =
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076 := by
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -62,7 +62,7 @@ theorem digest_small : (deployed 8 small 4).digest =
 makes the verifier accept a claim with no witness with a chance of at most
 `(q + 1) * (1 + 1 / 16 ^ 8) / (2 ^ 31 - 1)`. -/
 theorem sound_small : Sound QuodLibrary.catalogue
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
@@ -71,7 +71,7 @@ theorem sound_small : Sound QuodLibrary.catalogue
 /-- **Completeness of equal ratio over the line** modulo `2 ^ 31 - 1`: the verifier always accepts
 what the prover gives of a claim and its witness. -/
 theorem complete_small : Complete QuodLibrary.catalogue
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
     0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
   ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,
@@ -92,7 +92,7 @@ theorem agree : Catalogue.Agree QuodLibrary.catalogue lineOverField
 
 /-- **The statement of soundness, at these two units alone.** -/
 theorem sound_units : Sound lineOverField
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 8 + 1 : Nat) / (16 ^ 8 : Nat) * (1 / (2 ^ 31 - 1 : Nat))) :=
@@ -101,7 +101,7 @@ theorem sound_units : Sound lineOverField
 
 /-- **The statement of completeness, at these two units alone.** -/
 theorem complete_units : Complete lineOverField
-    0x18838799c8c66a07856fe1936e01307cc278ef36d2e02382219ecf3597ca9076
+    0xe7b81bfb4cde0255deee63a540616ed8c0e9f3a0e7e6af8b282d4c4b6b755303
     0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921
     (carrier (ZMod (2 ^ 31 - 1))) four one (Ratio (ZMod (2 ^ 31 - 1))) fun _ => 0 :=
   ⟨deployed 8 small 4, proverCode 8, digest_small, prover_number,

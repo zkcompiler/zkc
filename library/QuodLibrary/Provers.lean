@@ -42,13 +42,13 @@ private theorem wraps_of_catalogue {entry : CatalogueUnit} (inside : entry ∈ c
   simp only [catalogue, List.mem_cons, List.not_mem_nil, or_false] at inside
   rcases inside with rfl | rfl | rfl | rfl | rfl
   · exact absurd rfl other
-  · obtain ⟨_, _, _, _, -, rfl⟩ := Arithmetic.placed_of_meaning means
+  · obtain ⟨_, _, _, _, -, rfl⟩ := Arithmetic.placed_of_meaning (capacity := capacity) means
     rfl
-  · obtain ⟨_, -, -, rfl⟩ := HashTree.placed_of_meaning means
+  · obtain ⟨_, -, -, rfl⟩ := HashTree.placed_of_meaning (capacity := capacity) means
     rfl
-  · obtain ⟨_, -, -, rfl⟩ := Flat.placed_of_meaning means
+  · obtain ⟨_, -, -, rfl⟩ := Flat.placed_of_meaning (capacity := capacity) means
     rfl
-  · obtain ⟨-, rfl⟩ := Clear.placed_of_meaning means
+  · obtain ⟨-, rfl⟩ := Clear.placed_of_meaning (capacity := capacity) means
     rfl
 
 /-- **The catalogue makes verifiers exactly where the list makes provers**, at every use and every
@@ -58,24 +58,23 @@ theorem proves_iff (use : UnitUse) (capacity : Nat) :
       ((catalogue.place capacity use).bind (·.wraps)).isSome := by
   by_cases named : Transport.record.name = use.unit
   · have here : catalogue.place capacity use = Transport.meaning use capacity := by
-      rw [Demonstrandum.Catalogue.place, catalogue, List.find?_cons_of_pos (decide_eq_true named)]
-      rfl
+      simp [Demonstrandum.Catalogue.place, catalogue, Transport.unit, named]
     have there : provers.place capacity use = Transport.provesAt use capacity := by
-      rw [Provers.place, provers, List.find?_cons_of_pos (decide_eq_true named)]
-      rfl
+      simp [Provers.place, provers, Transport.proving, named]
     rw [here, there, Transport.proves_iff]
   · have there : provers.place capacity use = none := by
-      rw [Provers.place, provers, List.find?_cons_of_neg (by simpa using named)]
-      rfl
-    rw [there]
-    refine (Option.isNone_iff_eq_none.mpr ?_ |> Option.not_isSome_iff_eq_none.mpr ∘
-      Option.isNone_iff_eq_none.mp |> Bool.eq_false_iff.mpr).symm
-    cases places : catalogue.place capacity use with
-    | none => rfl
-    | some placed =>
-      obtain ⟨entry, here, means⟩ := Option.bind_eq_some_iff.mp places
-      have same : entry.record.name = use.unit := of_decide_eq_true (List.find?_some here)
-      exact wraps_of_catalogue (List.mem_of_find?_eq_some here) (fun is => named (is ▸ same)) means
+      simp [Provers.place, provers, Transport.proving, named]
+    have nowhere : (catalogue.place capacity use).bind (·.wraps) = none := by
+      cases places : catalogue.place capacity use with
+      | none => rfl
+      | some placed =>
+        obtain ⟨entry, here, means⟩ := Option.bind_eq_some_iff.mp places
+        have found := List.find?_some here
+        have same : entry.record.name = use.unit := of_decide_eq_true found
+        exact wraps_of_catalogue (List.mem_of_find?_eq_some here) (fun is => named (is ▸ same))
+          means
+    rw [there, nowhere]
+    rfl
 
 end
 
