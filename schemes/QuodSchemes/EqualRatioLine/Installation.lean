@@ -107,14 +107,14 @@ theorem lineDeployed (a : OracleTable (vocabulary width) ByteArray (Seed width 1
     (installed : LineTable a)
     (read : a.assembly.deployments.reader? (deployment width) = some (lineReader width 1))
     (size : Nat) :
-    LineDeployed a (scheme width size) purpose 0 Exchange.linked hearer decision
-      (claimTy.eval [] [] []) (field.eval [] [] []) where
+    LineDeployed a.assembly.deployments a (scheme width size) purpose 0 Exchange.linked hearer
+      decision (claimTy.eval [] [] []) (field.eval [] [] []) where
   table := installed
-  deployed := rfl
-  read := read
   bare := rfl
   last := rfl
   counted := rfl
+  generated := generated_lineVerifier (scheme width size) rfl read rfl rfl
+    ((stagePrograms width).scheme_decision rfl) ((stagePrograms width).scheme_hearer rfl)
   heard := (stagePrograms width).scheme_hearer rfl
   decided := (stagePrograms width).scheme_decision rfl
   typed := rfl
@@ -129,10 +129,13 @@ theorem lineProved (a : OracleTable (vocabulary width) ByteArray (Seed width 1))
     (installed : LineTable a)
     (read : a.assembly.deployments.reader? (deployment width) = some (lineReader width 1))
     (size : Nat) :
-    LineProved a (scheme width size) purpose 0 Exchange.linked hearer decision
-      speaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) where
+    LineProved a.assembly.deployments a (scheme width size) purpose 0 Exchange.linked hearer
+      decision speaker claimTy field (claimTy.eval [] [] []) (field.eval [] [] []) where
   toLineDeployed := lineDeployed a installed read size
   spoke := (stagePrograms width).scheme_speaker rfl
+  made := generated_lineProver (scheme width size) rfl read rfl rfl
+    ((stagePrograms width).scheme_decision rfl) ((stagePrograms width).scheme_speaker rfl)
+  offline := nofun
   shaped := by rw [speaker_signature]
   known := rfl
   valued := rfl

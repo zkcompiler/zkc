@@ -43,6 +43,21 @@ example : Supported vocabulary callerLinked := by decide +kernel
 -- A call with no child linked is typed but is no fit: outside the class.
 example : ¬ Supported vocabulary (alone caller) := by decide +kernel
 
+/-! ## The class from the check -/
+
+-- A checked description whose verifiers only hear is in the class, by the theorem.
+example : Supported vocabulary challengeLinked :=
+  .of_checked (by decide +kernel) (by decide +kernel)
+example : Supported vocabulary callerLinked :=
+  .of_checked (by decide +kernel) (by decide +kernel)
+
+-- Each premise by itself is not enough. A checked description whose verifier has a step of its
+-- own is outside the class; so is one whose verifiers only hear and that is not checked.
+example : (alone ownStep).checked vocabulary = true := by decide +kernel
+example : ¬ Supported vocabulary (alone ownStep) := by decide +kernel
+example : (alone caller).passive = true := by decide +kernel
+example : (alone caller).checked vocabulary = false := by decide +kernel
+
 /-! ## Verifiers that do not only hear -/
 
 -- A step of the verifier's own: typed, and the verifier does not only hear, so no hearer.

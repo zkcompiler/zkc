@@ -154,6 +154,111 @@ theorem CheckedScheme.GeneratedProver.types {verify prove : Resolved} {inputs : 
     ← GroundTy.eq_of_same _ _ held.2]
   exact ⟨rfl, rfl⟩
 
+/-! ## A goal that holds at a registry -/
+
+section Registry
+
+variable {catalogue : Catalogue} {deployed : Instance} {types : Carriers}
+  {claim witness : GroundTy} {relation : Relates types claim witness} {model : Model v}
+  {b : Assembly v} {position : Fin scheme.goals.length} {bound : Budget → ENNReal}
+
+/-- **A generated verifier that runs the code of a model is a program of it, and every run of it
+ends with a verdict**, where it asks nothing of an interaction, asks for an oracle message only by a
+name that was issued, and has no stop. -/
+theorem CheckedScheme.GeneratedVerifier.runs {verify : Resolved}
+    (programs : scheme.GeneratedVerifier v deployments verify ⟨claim, .bytes, witness⟩)
+    (alone : verify.alone = true) (rightly : Execution.readsRightly verify = true)
+    (free : verify.stopFree = true)
+    (running : model.runsCode false scheme.naturals verify = true) :
+    model.IsProgram verify scheme.naturals [.bytes, claim, .bytes] (.tuple []) ∧
+      model.total verify scheme.naturals claim .bytes := by
+  obtain ⟨parameters, result, data, -⟩ := programs.types
+  have parts := running
+  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at parts
+  refine ⟨⟨running, alone, parameters, result⟩, model.total_of_stopFree _ _ claim .bytes
+    parts.1.1 rightly free parts.1.2 parameters ?_ parts.2⟩
+  simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true] at data ⊢
+  exact ⟨rfl, data.1, data.2⟩
+
+/-- **What is asked of an instance holds at the assembly that the catalogue gives its deployment**,
+where its verifier is the one that a scheme generates at some registry and runs the code of the
+assembly's model. -/
+theorem _root_.Quod.Datum.Instance.RunsAt.of_generated
+    (formed : deployed.wellFormed catalogue = true)
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, b⟩)
+    (verifier : scheme.GeneratedVerifier v deployments deployed.verifier ⟨claim, .bytes, witness⟩)
+    (alone : deployed.verifier.alone = true)
+    (rightly : Execution.readsRightly deployed.verifier = true)
+    (free : deployed.verifier.stopFree = true) (naturals : deployed.naturals = scheme.naturals)
+    (running : b.model.runsCode false scheme.naturals deployed.verifier = true) :
+    deployed.RunsAt catalogue claim b := by
+  obtain ⟨program, total⟩ := verifier.runs alone rightly free running
+  exact ⟨formed, meant, by rwa [naturals], by rwa [naturals]⟩
+
+/-- **Soundness is published of an instance where a scheme's goal of soundness holds** at a registry
+that generates the instance's verifier and at the model that the catalogue means by the instance's
+deployment. The goal has no algorithm, the bound is the value of its error at every budget, with no
+advantage of a solver, and is below one for a player that asks nothing, and some claim has no
+witness. Neither the admission of the scheme nor the coverage of the goal is asked. -/
+theorem _root_.Quod.Datum.Instance.Sound.of_goal
+    (runs : deployed.RunsAt catalogue claim b) (same : b.model = model)
+    (verifier : scheme.GeneratedVerifier v deployments deployed.verifier ⟨claim, .bytes, witness⟩)
+    (naturals : deployed.naturals = scheme.naturals)
+    (computes : Computes model.interpretation scheme.relation scheme.naturals relation)
+    (holds : GoalStatement deployments model scheme position)
+    (named : scheme.goals[position].property = Property.soundness)
+    (plain : scheme.goals[position].construction = none)
+    (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
+      some (bound budget))
+    (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (below : bound (fun _ => 0) < 1) :
+    deployed.Sound catalogue types claim witness relation bound where
+  unrelated := unrelated
+  below := below
+  bounded := by
+    subst same
+    refine ⟨v, b, runs, scheme.relation, ?_, ?_⟩ <;> rw [naturals]
+    · exact computes
+    · intro budget player within
+      have taken := soundness_prepared scheme verifier.generated verifier.bare verifier.convention
+      rw [← plain] at taken
+      exact holds.bounds
+        (by rw [named]; simp [property, Property.completeness, Property.soundness]) taken
+        (valued budget) player within
+
+/-- **Completeness is published of an instance and a prover where a scheme's goal of completeness
+holds** at a registry that generates both and at the model that the catalogue means by the
+instance's deployment. The prover asks nothing of an interaction and runs the code of the model. -/
+theorem _root_.Quod.Datum.Instance.Complete.of_goal {prover : Resolved}
+    (runs : deployed.RunsAt catalogue claim b) (same : b.model = model)
+    (programs : scheme.GeneratedProver v deployments deployed.verifier prover
+      ⟨claim, .bytes, witness⟩)
+    (naturals : deployed.naturals = scheme.naturals) (alone : prover.alone = true)
+    (running : model.runsCode false scheme.naturals prover = true)
+    (computes : Computes model.interpretation scheme.relation scheme.naturals relation)
+    (holds : GoalStatement deployments model scheme position)
+    (named : scheme.goals[position].property = Property.completeness)
+    (plain : scheme.goals[position].construction = none)
+    (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
+      some (bound budget))
+    (related : ∃ stated known, relation stated known) (below : bound (fun _ => 0) < 1) :
+    deployed.Complete catalogue prover types claim witness relation bound where
+  related := related
+  below := below
+  bounded := by
+    subst same
+    refine ⟨v, b, runs, ?_, scheme.relation, ?_, ?_⟩ <;> rw [naturals]
+    · exact ⟨running, alone, programs.types⟩
+    · exact computes
+    · intro budget player within
+      have taken := completeness_prepared scheme programs.generated programs.proving programs.bare
+        programs.offline programs.convention
+      rw [← plain] at taken
+      exact holds.bounds (by rw [named]; simp [property, Property.completeness]) taken
+        (valued budget) player within
+
+end Registry
+
 /-! ## An instance of a scheme -/
 
 /-- **What an instance and a scheme at an assembly have in common**, at a relation. With a goal of
@@ -194,22 +299,14 @@ theorem runs (tied : Publishes a scheme catalogue deployed relation)
     a.model.IsProgram deployed.verifier scheme.naturals [.bytes, claim, .bytes] (.tuple []) ∧
       a.model.total deployed.verifier scheme.naturals claim .bytes := by
   obtain ⟨admitted, covered, -⟩ := Assembly.of_statement stated
-  obtain ⟨parameters, result, data, -⟩ := tied.verifier.types
   obtain ⟨template, pieces, found, prepared, running, -⟩ := a.model.covers_iff.mp covered
   obtain ⟨verify, generated, member⟩ := Template.verifier_of_prepared found prepared
   obtain rfl := Option.some.inj (tied.verifier.generated.symm.trans generated)
-  have runs : a.model.runsCode false scheme.naturals deployed.verifier = true :=
-    List.all_eq_true.mp running _ member
   simp only [CheckedScheme.admitted, Bool.and_eq_true] at admitted
   have free := admitted.2
   rw [tied.verifier.generated] at free
   simp only [Option.any, CheckedScheme.programAdmitted, Bool.and_eq_true] at free
-  have parts := runs
-  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at parts
-  refine ⟨⟨runs, tied.alone, parameters, result⟩, a.model.total_of_stopFree _ _ claim .bytes
-    parts.1.1 tied.rightly free.2 parts.1.2 parameters ?_ parts.2⟩
-  simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true] at data ⊢
-  exact ⟨rfl, data.1, data.2⟩
+  exact tied.verifier.runs tied.alone tied.rightly free.2 (List.all_eq_true.mp running _ member)
 
 /-- What is asked of an instance holds at the assembly that the catalogue gives its deployment,
 where a goal of the scheme is stated. -/
@@ -230,30 +327,22 @@ theorem sound (tied : Publishes a scheme catalogue deployed relation)
     (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
       some (bound budget))
     (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (below : bound (fun _ => 0) < 1) :
-    deployed.Sound catalogue types claim witness relation bound where
-  unrelated := unrelated
-  below := below
-  bounded := by
-    obtain ⟨b, same, runsAt⟩ := tied.runsAt stated
-    obtain ⟨-, covered, holds⟩ := Assembly.of_statement stated
-    have template : property (vocabulary := v) scheme.goals[position].property =
-        some soundness := by
-      rw [named]
-      simp [property, Property.completeness, Property.soundness]
-    obtain ⟨other, pieces, found, prepared, -⟩ := a.model.covers_iff.mp covered
-    obtain rfl := Option.some.inj (template.symm.trans found)
-    have none : scheme.goals[position].construction = none := by
-      simp only [soundness] at prepared
-      split at prepared
-      · cases prepared
-      · exact Option.not_isSome_iff_eq_none.mp ‹_›
-    refine ⟨v, b, runsAt, scheme.relation, ?_, ?_⟩ <;> rw [same, tied.naturals]
-    · exact tied.computes
-    · intro budget player within
-      have taken := soundness_prepared scheme tied.verifier.generated tied.verifier.bare
-        tied.verifier.convention
-      rw [← none] at taken
-      exact holds.bounds template taken (valued budget) player within
+    deployed.Sound catalogue types claim witness relation bound := by
+  obtain ⟨b, same, runsAt⟩ := tied.runsAt stated
+  obtain ⟨-, covered, holds⟩ := Assembly.of_statement stated
+  have template : property (vocabulary := v) scheme.goals[position].property =
+      some soundness := by
+    rw [named]
+    simp [property, Property.completeness, Property.soundness]
+  obtain ⟨other, pieces, found, prepared, -⟩ := a.model.covers_iff.mp covered
+  obtain rfl := Option.some.inj (template.symm.trans found)
+  have none : scheme.goals[position].construction = none := by
+    simp only [soundness] at prepared
+    split at prepared
+    · cases prepared
+    · exact Option.not_isSome_iff_eq_none.mp ‹_›
+  exact .of_goal runsAt same tied.verifier tied.naturals tied.computes holds named none valued
+    unrelated below
 
 /-- **Completeness is published of the instance and the generated prover** where the scheme's goal
 of completeness is stated at the assembly, the prover asks nothing of an interaction, the bound is
@@ -267,33 +356,24 @@ theorem complete (tied : Publishes a scheme catalogue deployed relation)
     (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
       some (bound budget))
     (related : ∃ stated known, relation stated known) (below : bound (fun _ => 0) < 1) :
-    deployed.Complete catalogue prover types claim witness relation bound where
-  related := related
-  below := below
-  bounded := by
-    obtain ⟨b, same, runsAt⟩ := tied.runsAt stated
-    obtain ⟨-, covered, holds⟩ := Assembly.of_statement stated
-    have template : property (vocabulary := v) scheme.goals[position].property =
-        some completeness := by
-      rw [named]
-      simp [property, Property.completeness]
-    obtain ⟨other, pieces, found, prepared, running, -⟩ := a.model.covers_iff.mp covered
-    obtain rfl := Option.some.inj (template.symm.trans found)
-    obtain ⟨code, generated, member⟩ := completeness_prover_of_prepared prepared
-    obtain rfl := Option.some.inj (programs.proving.symm.trans generated)
-    have none : scheme.goals[position].construction = none := by
-      simp only [completeness] at prepared
-      split at prepared
-      · cases prepared
-      · exact Option.not_isSome_iff_eq_none.mp ‹_›
-    refine ⟨v, b, runsAt, ?_, scheme.relation, ?_, ?_⟩ <;> rw [same, tied.naturals]
-    · exact ⟨List.all_eq_true.mp running _ member, alone, programs.types⟩
-    · exact tied.computes
-    · intro budget player within
-      have taken := completeness_prepared scheme programs.generated programs.proving programs.bare
-        programs.offline programs.convention
-      rw [← none] at taken
-      exact holds.bounds template taken (valued budget) player within
+    deployed.Complete catalogue prover types claim witness relation bound := by
+  obtain ⟨b, same, runsAt⟩ := tied.runsAt stated
+  obtain ⟨-, covered, holds⟩ := Assembly.of_statement stated
+  have template : property (vocabulary := v) scheme.goals[position].property =
+      some completeness := by
+    rw [named]
+    simp [property, Property.completeness]
+  obtain ⟨other, pieces, found, prepared, running, -⟩ := a.model.covers_iff.mp covered
+  obtain rfl := Option.some.inj (template.symm.trans found)
+  obtain ⟨code, generated, member⟩ := completeness_prover_of_prepared prepared
+  obtain rfl := Option.some.inj (programs.proving.symm.trans generated)
+  have none : scheme.goals[position].construction = none := by
+    simp only [completeness] at prepared
+    split at prepared
+    · cases prepared
+    · exact Option.not_isSome_iff_eq_none.mp ‹_›
+  exact .of_goal runsAt same programs tied.naturals alone (List.all_eq_true.mp running _ member)
+    tied.computes holds named none valued related below
 
 end Publishes
 

@@ -82,9 +82,9 @@ example : (scheme 8 small).verifier (vocabulary 8) (.ofReaders [lineReader 9 1])
   decide +kernel
 
 /-- The record of the scheme deployed over the line holds at the table of its own assembly. -/
-theorem deployed : LineDeployed (table narrow (ZMod small) smallField) (scheme 8 small) purpose 0
-    Exchange.linked hearer decision (claimTy.eval [] [] [])
-    (.primitive key% "field") :=
+theorem deployed : LineDeployed (table narrow (ZMod small) smallField).assembly.deployments
+    (table narrow (ZMod small) smallField) (scheme 8 small) purpose 0 Exchange.linked hearer
+    decision (claimTy.eval [] [] []) (.primitive key% "field") :=
   lineDeployed _ (table_installed narrow _ smallField) (read narrow _ smallField) small
 
 /-! ## The statement -/

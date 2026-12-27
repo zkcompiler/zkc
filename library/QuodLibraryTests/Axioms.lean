@@ -20,6 +20,7 @@ import QuodLibrary.PrimeGroup.Spec
 import QuodLibrary.PrimeGroup.Unit
 import QuodLibrary.Catalogue
 import QuodLibrary.Catalogue.Datum
+import QuodLibrary.Catalogue.Line
 import QuodLibrary.Clear.Datum
 import QuodLibrary.Clear.Law
 import QuodLibrary.Clear.Prover.Datum

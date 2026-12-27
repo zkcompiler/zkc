@@ -78,14 +78,14 @@ witness below the size. -/
 theorem lineDeployed (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1)) (count top : Nat) :
-    LineDeployed a (scheme count top) purpose 0 Repeated.linked hearer decision .bool
-      (.bounded (challengeSize top)) where
+    LineDeployed a.assembly.deployments a (scheme count top) purpose 0 Repeated.linked hearer
+      decision .bool (.bounded (challengeSize top)) where
   table := installed
-  deployed := rfl
-  read := read
   bare := rfl
   last := rfl
   counted := rfl
+  generated := generated_lineVerifier (scheme count top) rfl read rfl rfl
+    (stagePrograms.scheme_decision rfl) (stagePrograms.scheme_hearer rfl)
   heard := stagePrograms.scheme_hearer rfl
   decided := stagePrograms.scheme_decision rfl
   typed := rfl
@@ -99,10 +99,13 @@ the claim and the prover's value below the size, says values and hears coins. -/
 theorem lineProved (a : OracleTable vocabulary ByteArray (Seed 1 1)) (installed : LineTable a)
     (read : a.assembly.deployments.reader? (lineDeployment purpose 0 1 1) =
       some (lineReader 1 1)) (count top : Nat) :
-    LineProved a (scheme count top) purpose 0 Repeated.linked hearer decision speaker .bool
-      (challenge 1) .bool (.bounded (challengeSize top)) where
+    LineProved a.assembly.deployments a (scheme count top) purpose 0 Repeated.linked hearer
+      decision speaker .bool (challenge 1) .bool (.bounded (challengeSize top)) where
   toLineDeployed := lineDeployed a installed read count top
   spoke := stagePrograms.scheme_speaker rfl
+  made := generated_lineProver (scheme count top) rfl read rfl rfl
+    (stagePrograms.scheme_decision rfl) (stagePrograms.scheme_speaker rfl)
+  offline := nofun
   shaped := by rw [speaker_signature]
   known := rfl
   valued := by simp [GroundTy.hasValue, challengeSize_pos]
