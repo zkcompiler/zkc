@@ -186,8 +186,8 @@ catalogue knows only of the types that it supplies itself what they stand for. S
 the schemes (`textRecords`) have one of the group, with these operators, beside those of the library.
 
 The operators are in no bytes, so no digest of the language, of a program, of an instance or of a release tells a
-record from one with other operators. The index of the native cases has a digest of the definitions of each module that
-these cases rest on, that of a record among them. So `just check` finds that a record is another one and asks for
+record from one with other operators. The index of the native cases has a digest of the definitions of each module of
+the library's units, that of a record among them. So `just check` finds that a record is another one and asks for
 `just cases`, and it does not judge the operators. What refuses a wrong one:
 
 | What is wrong | What refuses it |
