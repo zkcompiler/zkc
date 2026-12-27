@@ -43,11 +43,12 @@ variable {v : Vocabulary} {I : Interpretation v}
 messages, the hearer that the compiler gives is in step with the round that is read off the
 description at names, and its transcript is the entries of the round. With `roleDecision_code` it
 is what a scheme proves of its two generated programs, at an opening as over the line, for every
-export whose code is its round (`Round.Code`). -/
+export whose code is its round (`Round.Code`). At another number of sizes than the description has
+naturals this says little: the hearer rejects every claim there, and so does a round that is the
+code. -/
 theorem Round.Code.hearer_inStep {exported : Exported v} {sizes : List Nat}
     (code : Round.Code I exported sizes) {hearer : Resolved}
-    (found : exported.description.hearer? v = some hearer)
-    (sized : sizes.length = naturalsOf exported.description) {Message : Type}
+    (found : exported.description.hearer? v = some hearer) {Message : Type}
     (read : Reader I Message) (claim : Val I.carrier) :
     Hearing.InStep (fun transcript values =>
         transcript = .tuple (Round.fields Round.byName _ [] values))
@@ -55,7 +56,7 @@ theorem Round.Code.hearer_inStep {exported : Exported v} {sizes : List Nat}
       (Round.hears (Round.Reading.names read) Round.byName (benchOf I exported.description sizes)
         (Round.scaleOf exported.description sizes)
         (Round.publicView exported.description).body.steps [] [claim]) := by
-  rw [hearing_code read found sized claim, publicHearing_eq]
+  rw [hearing_code read found claim, publicHearing_eq]
   have stepped := (code.runs read claim).map (change := Source.wireOf) (changeOther := id)
     (joined := fun transcript values =>
       transcript = Val.tuple (Round.fields Round.byName _ [] values))
@@ -68,12 +69,11 @@ decision fold of the description accepts there, whatever answers what it asks. -
 theorem Exported.programs_inside (answers : QueryImpl (Asks I) Id) {exported : Exported v}
     {sizes : List Nat} {hearer decision : Resolved}
     (heard : exported.description.hearer? v = some hearer)
-    (decides : exported.description.roleProgram? v .decide = some decision)
-    (sized : sizes.length = naturalsOf exported.description) (claim : GroundTy) :
+    (decides : exported.description.roleProgram? v .decide = some decision) (claim : GroundTy) :
     (valueInteraction I hearer decision sizes claim).Inside
       ((exported.interaction I (decode I.carrier) answers sizes).acceptance.comap
         (encode I.carrier claim)) :=
-  Interaction.inside_of_fewer (fun stated => hearing_code (decode I.carrier) heard sized _)
+  Interaction.inside_of_fewer (fun stated => hearing_code (decode I.carrier) heard _)
     fun stated _ transcript _ _ ⟨output, returned⟩ => by
       refine ⟨output, ?_⟩
       show answeredBy I answers (linkedDecision I exported.description sizes _ transcript) = _
@@ -92,7 +92,7 @@ noncomputable def Exported.programsSound {answers : QueryImpl (Asks I) Id} {expo
     {sizes : List Nat} {hearer decision : Resolved}
     (heard : exported.description.hearer? v = some hearer)
     (decides : exported.description.roleProgram? v .decide = some decision)
-    (sized : sizes.length = naturalsOf exported.description) {Witness OutputWitness : Type}
+    {Witness OutputWitness : Type}
     {relationIn : Val I.carrier → Witness → Prop}
     {relationOut : Val I.carrier → OutputWitness → Prop}
     (evidence : Export (exported.interaction I (decode I.carrier) answers sizes) relationIn
@@ -104,14 +104,16 @@ noncomputable def Exported.programsSound {answers : QueryImpl (Asks I) Id} {expo
       (fun stated (_ : Unit) => valid stated) (fun _ (_ : Unit) => True) (Backward.unit _ _ _ _)
       (fun stated => evidence.error (encode I.carrier claim stated)) :=
   let carried := ((evidence.atAcceptance fun _ _ output _ => witnessed output).record.comap
-    (encode I.carrier claim)).ofInside (Exported.programs_inside answers heard decides sized claim)
+    (encode I.carrier claim)).ofInside (Exported.programs_inside answers heard decides claim)
   { carried with
     start := fun stated candidate held =>
       let ⟨witness, first, known, related⟩ := carried.start stated candidate held
       ⟨witness, first, owed stated known related⟩ }
 
 /-- **The same from the author's part of one round**, where nothing is owed of the output claim
-and the code of the description is its round: the errors are the author's. -/
+and the code of the description is its round: the errors are the author's. The number of sizes is
+asked because the way goes through the export of the author's part (`Round.Argument.interaction`),
+which is at the sizes of the description. -/
 @[expose]
 noncomputable def Round.Argument.programsSound (answers : QueryImpl (Asks I) Id)
     {exported : Exported v} {sizes : List Nat} {hearer decision : Resolved}
@@ -131,7 +133,7 @@ noncomputable def Round.Argument.programsSound (answers : QueryImpl (Asks I) Id)
       fun _ path => argument.errors.at (Path.messages path).length :=
     funext fun _ => funext fun path =>
       argument.interaction_error (decode I.carrier) answers code sized _ path
-  errors ▸ Exported.programsSound heard decides sized
+  errors ▸ Exported.programsSound heard decides
     (argument.interaction (decode I.carrier) answers code sized)
     (fun _ => ⟨(), fun _ _ => trivial⟩) _ fun stated _ owed => owed stated (decode_encode _ _ _)
 

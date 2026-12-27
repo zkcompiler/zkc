@@ -326,17 +326,63 @@ theorem eval_hearerCode (environment : Environment I) (callee : Meaning I)
     | ok first => exact pure_bind _ _
   exact ends _ _
 
-/-- **The hearer that the compiler gives is the hearing of the description.** At all the
-naturals of the description and a claim, the hearer of a linked description, read as a hearing
-at any reader of messages, is the hearing of the description: the hearer calls the live
-program of the public verifiers at the positions of the roles, the claim and no witness, the
-program means the run of their group (`Quod.Datum.ResolvedDescription.roleProgram_run`), and the
-run ends with its transcript first. -/
+/-- The run of a description at another number of sizes than it has naturals, and an address of
+each role, is a fault. -/
+private theorem run_miscounted (root : ResolvedDescription) (group : List Nat) {sizes : List Nat}
+    (values : List (Val I.carrier)) (wrong : sizes.length ≠ naturalsOf root) :
+    root.run I group (sizes ++ List.range root.source.signature.roles.length) values =
+      exit .fault := by
+  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
+  simp only [ResolvedDescription.run, ResolvedDescription.source]
+  split
+  · rfl
+  · by_cases enough : own ≤ (sizes ++ List.range source.signature.roles.length).length
+    · have refused : ((List.drop own (sizes ++ List.range source.signature.roles.length)).length ==
+          source.signature.naturals + source.signature.roles.length) = false := by
+        rw [beq_eq_false_iff_ne, List.length_drop]
+        rw [List.length_append, List.length_range] at enough ⊢
+        have wrong : sizes.length ≠ own + source.signature.naturals := wrong
+        omega
+      simp only [enough, refused, Bool.and_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+    · simp only [enough, ↓reduceIte]
+
+/-- The hearer of a description has as many naturals as the description. -/
+private theorem hearer_naturals {root : ResolvedDescription} {hearer : Resolved}
+    (found : root.hearer? v = some hearer) : hearer.signature.naturals = naturalsOf root := by
+  obtain ⟨_, live, program, built, -⟩ := ResolvedDescription.hearer_spec found
+  obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp program
+  obtain ⟨source, own, families, bindings, slots, packages, protocols⟩ := root
+  have signature := (Resolved.restrict_signature full).trans
+    (ResolvedDescription.program_signature projected)
+  unfold hearerOver at built
+  split at built
+  · cases built
+    have naturals : full.restrict.signature.naturals =
+        own + (source.signature.naturals + source.signature.roles.length) := by
+      rw [signature]
+      rfl
+    show 0 + (full.restrict.signature.naturals - source.signature.roles.length) =
+      own + source.signature.naturals
+    omega
+  · cases built
+
+/-- **The hearer that the compiler gives is the hearing of the description.** At every list of
+sizes and a claim, the hearer of a linked description, read as a hearing at any reader of
+messages, is the hearing of the description. At as many sizes as the description has naturals the
+hearer calls the live program of the public verifiers at the positions of the roles, the claim and
+no witness, the program means the run of their group
+(`Quod.Datum.ResolvedDescription.roleProgram_run`), and the run ends with its transcript first. At
+another number of sizes both are a fault. -/
 theorem hearing_code {Message : Type} (read : Reader I Message) {root : ResolvedDescription}
     {hearer : Resolved} (found : root.hearer? v = some hearer) {sizes : List Nat}
-    (sized : sizes.length = naturalsOf root) (claim : Val I.carrier) :
+    (claim : Val I.carrier) :
     hearingOfBy I read (meaning I hearer sizes [claim]) =
       publicHearing I read root sizes claim := by
+  by_cases sized : sizes.length = naturalsOf root
+  swap
+  · rw [meaning_miscounted I _ hearer (hearer_naturals found ▸ sized), publicHearing_eq,
+      run_miscounted root _ _ sized]
+    rfl
   obtain ⟨_, live, program, built, -⟩ := ResolvedDescription.hearer_spec found
   have run := ResolvedDescription.roleProgram_run (I := I) program
   obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp program

@@ -38,7 +38,7 @@ theorem hearing_same (count top : Nat) (stated : El I.carrier .bool) :
     (valueInteraction I hearer decision [count, top] .bool).hearing stated =
       (repeatedExport.interaction I (decode I.carrier) noAnswers [count, top]).hearing
         (encode I.carrier .bool stated) :=
-  hearing_code (decode I.carrier) stagePrograms.heard (sizes := [count, top]) rfl _
+  hearing_code (decode I.carrier) stagePrograms.heard _
 
 /-- The protocol is a checked stage with the scheme's hearer, at every count and top value, so the
 bounds of the hearer are those of the protocol's tallies. -/
