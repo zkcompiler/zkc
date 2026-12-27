@@ -29,6 +29,10 @@ open Quod.Datum
 def Site.compute (site : Site) (position : Position) (type : Ty) (value : Expression) : Elab Nat :=
   site.make position (.compute type value)
 
+/-- Refuse what has a type that is not of the class that is asked where it stands. -/
+def Site.isOf (site : Site) (asked : TypeClass) (position : Position) (type : Ty) : Elab Unit :=
+  static fun _ => site.environment.isOf asked position type
+
 /-- The empty tuple. -/
 def Site.unit (site : Site) (position : Position) : Elab Nat :=
   site.compute position (.tuple []) (.tuple [])
@@ -111,8 +115,8 @@ def Site.apply (site : Site) (name : Name) (statics arguments : List Exp)
     match site.environment.vocabulary.functionInScope? name.key with
     | none => reject name.position (.unknown .function)
     | some found =>
-      let given ← static fun scope => staticsOf site.environment scope name.position
-        found.statics.naturals (found.statics.families.map (·.arity)) statics
+      if found.statementOnly then reject name.position .statementsAlone
+      let given ← static (staticsOf site.environment · name.position found.statics statics)
       let types := found.parameters.map (Ty.instantiate given.naturals given.families)
       counted name arguments types
       let levels ← values
@@ -129,6 +133,7 @@ def Site.item (site : Site) (place : Position) (level : Nat) (index : Exp) : Ela
     let some after := settle (← get).scope.rounds length (position.add (.literal 1))
       | reject index.position .below
     if (position.add after).add (.literal 1) ≠ length then reject index.position .below
+    site.isOf .any place item
     site.compute place (item.atRound position after)
       (.function Core.sequenceGet.key ⟨[position, after], [item]⟩ [← placeOf level])
   | _ => reject place .sequence
@@ -204,6 +209,7 @@ def Site.value (site : Site) : Exp → Elab Nat
       let second ← site.value right
       let type ← typeAt first
       if (← typeAt second) ≠ type then reject right.position .alike
+      site.isOf .data place type
       site.compute place .bool
         (.function Core.dataEq.key ⟨[], [type]⟩ [← placeOf first, ← placeOf second])
     | _ =>
@@ -249,8 +255,7 @@ def Environment.operation (environment : Environment) (name : Name) :
 /-- The answer to a question. -/
 def Site.ask (site : Site) (name : Name) (statics arguments : List Exp) : Elab Nat := do
   let found ← site.environment.operation name
-  let given ← static fun scope => staticsOf site.environment scope name.position
-    found.statics.naturals (found.statics.types.map fun _ => 0) statics
+  let given ← static (staticsOf site.environment · name.position found.statics.signature statics)
   let types := found.parameters.map (Ty.instantiate given.naturals given.families)
   counted name arguments types
   let levels ← site.values arguments

@@ -26,6 +26,10 @@ def vocabulary : Vocabulary :=
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
   refusedIn (elaborate vocabulary) stage rule marked
 
+/-- Whether a module with these lines is accepted. -/
+def accepted (lines : List Nat) : Bool :=
+  (valueOf (fun _ => ()) (elaborate vocabulary ((characters% "module m\n") ++ lines))).isSome
+
 /-! ## Who computes -/
 
 example : refused .protocol .notPublic
@@ -536,39 +540,62 @@ protocol t roles(P, public V)(x: field @P):
     (¶a, b) <- c(x)
     d <- send b to V") := by kernel_rfl
 
-/-! ## The check of the datum
+/-! ## What is said, drawn and sampled -/
 
-What no rule of the frontend forbids is refused by the check of the step that is made. -/
-
-example : refused .code (.check (.type "arguments"))
-    (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
-    a <- send ¶[x] to V as oracle codeword<2, field>") := by kernel_rfl
-
-example : refused .code (.check (.type "static family"))
+-- The values of the type of a coin can be drawn, and so can those of the type of a sample. A type
+-- that is empty at a value of the static naturals has no coin.
+example : refused .type (.ofClass .coin)
     (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
     a <- draw ¶bytes from V to P") := by kernel_rfl
 
-example : refused .code (.check (.type "static family"))
+example : refused .type (.ofClass .coin)
+    (characters% "protocol t<n: nat> roles(P, public V)(y: field @all, x: field @P):
+    a <- draw ¶index<n> from V to P") := by kernel_rfl
+
+example : accepted (characters% "protocol t<n: nat> roles(P, public V)(y: field @all, x: field @P):
+    a <- draw index<n + 1> from V to P
+    b <- draw index<2 ^ n> from V to P
+    c <- draw ([field; n], bool) from V to P") := by kernel_rfl
+
+example : refused .type (.ofClass .coin)
+    (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
+    a @P <- sample ¶bytes") := by kernel_rfl
+
+example : refused .type (.ofClass .coin)
+    (characters% "protocol t<n: nat> roles(P, public V)(y: field @all, x: field @P):
+    a @P <- sample ¶index<n>") := by kernel_rfl
+
+example : accepted (characters% "protocol t<n: nat> roles(P, public V)(y: field @all, x: field @P):
+    a @P <- sample index<n + 1>") := by kernel_rfl
+
+-- What is sent as it is, and what is sent in private, is data.
+example : refused .type (.ofClass .data)
     (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
     a <- send [x, x] to V as oracle codeword<2, field>
     b <- send ¶a from P to V") := by kernel_rfl
 
-example : refused .code (.check (.type "static family"))
-    (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
-    a @P <- sample ¶bytes") := by kernel_rfl
-
-example : refused .code (.check (.type "static family"))
+example : refused .type (.ofClass .data)
     (characters% "protocol t roles(S, P, public V)(w: Oracle<codeword<2, field>> @S):
     a <- send ¶w from S privately to P") := by kernel_rfl
 
--- The type of a port is checked where it stands.
-example : refused .code (.check (.scope "type"))
-    (characters% "protocol t roles(P, public V)(
-        y: ¶Oracle<codeword<2, Oracle<codeword<2, field>>>> @all):
-    a <- send 3 from P to V") := by kernel_rfl
+example : refused .type (.ofClass .data)
+    (characters% "protocol t<n: nat> roles(P, public V)(x: index<n> @P):
+    a <- send ¶x to V") := by kernel_rfl
 
--- The description is checked at the end, at the vocabulary that the text is read at. Here the
--- vocabulary declares one type twice, which is no rule of the text.
+example : accepted (characters% "protocol t<n: nat> roles(S, P, public V)(x: index<n + 1> @P):
+    a <- send x from P to all
+    b <- send x from P privately to S") := by kernel_rfl
+
+-- An oracle message has the type that its kind says.
+example : refused .type .gives
+    (characters% "protocol t roles(P, public V)(y: field @all, x: field @P):
+    a <- send ¶[x] to V as oracle codeword<2, field>") := by kernel_rfl
+
+/-! ## The check of the datum
+
+The description is checked at the end, at the vocabulary that the text is read at. Here the
+vocabulary declares one type twice, which is no rule of the text. -/
+
 example : refusedIn (elaborate { vocabulary with types := vocabulary.types ++ vocabulary.types })
     .code (.check (.order "types")) (characters% "protocol ¶t roles(P, public V)(x: field @P):
     a <- send x to V") := by kernel_rfl

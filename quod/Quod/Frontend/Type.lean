@@ -174,6 +174,21 @@ def Environment.scope (environment : Environment) (name : Name) (naturals : List
   | some natural => refuse natural.position (rule natural.key)
   | none => .ok { Scope.of naturals with taken }
 
+/-- Refuse a type that is not of the class that is asked where it stands. A text has no type
+parameter, so this is what the datum's check asks of a type there. -/
+def Environment.isOf (environment : Environment) (asked : TypeClass) (position : Position)
+    (type : Ty) : Except Refusal Unit :=
+  if asked.admitsWritten environment.vocabulary.coinType (fun _ => none) type then .ok ()
+  else refuse position (.ofClass asked)
+
+/-- Refuse the first of some types that is not of the class that is asked in its place. -/
+def Environment.areOf (environment : Environment) :
+    List TypeClass → List Exp → List Ty → Except Refusal Unit
+  | asked :: classes, written :: rest, type :: types => do
+    environment.isOf asked written.position type
+    areOf environment classes rest types
+  | _, _, _ => .ok ()
+
 mutual
 
 /-- **The type that an expression is**, in a scope. -/
@@ -195,8 +210,10 @@ def typeOf (environment : Environment) : (scope : Scope) → Exp → Except Refu
         let naturals := declaration.statics.naturals
         let count := naturals + declaration.statics.types.length
         if statics.length ≠ count then refuse kind.position (.statics count)
-        return .handle kind.key (← sizesOf scope (statics.take naturals))
-          (← typesFrom environment scope naturals statics)
+        let sizes ← sizesOf scope (statics.take naturals)
+        let types ← typesFrom environment scope naturals statics
+        environment.areOf declaration.statics.types (statics.drop naturals) types
+        return .handle kind.key sizes types
     else named scope name [.use kind statics none]
   | scope, .use name statics none => named scope name statics
   | _, other => refuse other.position .type
@@ -238,16 +255,18 @@ def headType (environment : Environment) (scope : Scope) (naturals : Nat) (writt
   if environment.vocabulary.forms naturals [] 0 type then return type
   else refuse written.position (.check (.scope "type"))
 
-/-- The static arguments of a declaration that takes `naturals` sizes and then types, each of
-which is written over as many public naturals as `arities` says. A text writes one type, so the
-type is the same at all of them. -/
+/-- The static arguments of a declaration with this signature: sizes and then types, each of the
+class that the declaration asks. The declaration may take a type over public naturals. A text writes
+one type, so the type is the same at all of them. -/
 def staticsOf (environment : Environment) (scope : Scope) (position : Position)
-    (naturals : Nat) (arities : List Nat) (statics : List Exp) : Except Refusal StaticArgs := do
-  let count := naturals + arities.length
+    (signature : StaticSignature) (statics : List Exp) : Except Refusal StaticArgs := do
+  let count := signature.naturals + signature.families.length
   if statics.length ≠ count then refuse position (.statics count)
-  let sizes ← sizesOf scope (statics.take naturals)
-  let types ← typesFrom environment scope naturals statics
-  return ⟨sizes, (types.zip arities).map fun (type, arity) => type.lift arity 0⟩
+  let sizes ← sizesOf scope (statics.take signature.naturals)
+  let types ← typesFrom environment scope signature.naturals statics
+  environment.areOf (signature.families.map (·.bound)) (statics.drop signature.naturals) types
+  return ⟨sizes, (types.zip signature.families).map fun (type, family) =>
+    type.lift family.arity 0⟩
 
 /-- Whether a type depends on the static natural at a position. -/
 def dependsOn (type : Ty) (position : Nat) : Bool :=

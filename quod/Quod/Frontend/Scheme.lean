@@ -233,7 +233,7 @@ def BoundScope.numbered (scope : BoundScope) (numbers : List Number) (number : N
 def BoundScope.valuesOf (scope : BoundScope) (written : Exp) : Except Refusal Number := do
   let type ← headType scope.environment scope.statics scope.statics.naturals.length written
   if type.isCoin scope.environment.vocabulary.coinType fun _ => false then return .values type
-  else refuse written.position .coins
+  else refuse written.position (.ofClass .coin)
 
 /-- What an operator makes of two amounts, where these are the places of the operator and of what
 stands at its right. -/

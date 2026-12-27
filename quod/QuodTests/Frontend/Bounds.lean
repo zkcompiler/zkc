@@ -120,11 +120,12 @@ example : read (characters% "    goal soundness <= size<[index<i + 1> for i in 0
 /-! ### Refused -/
 
 -- No coin of the type can be drawn: an index below `n` is none where `n` is zero.
-example : refusedBound .scheme .coins (characters% "size<¶nat>") := by kernel_rfl
-example : refusedBound .scheme .coins (characters% "size<¶bytes>") := by kernel_rfl
-example : refusedBound .scheme .coins (characters% "size<¶group>") := by kernel_rfl
-example : refusedBound .scheme .coins (characters% "size<¶index<n>>") := by kernel_rfl
-example : refusedBound .scheme .coins (characters% "1 / size<¶(field, group)>") := by kernel_rfl
+example : refusedBound .type (.ofClass .coin) (characters% "size<¶nat>") := by kernel_rfl
+example : refusedBound .type (.ofClass .coin) (characters% "size<¶bytes>") := by kernel_rfl
+example : refusedBound .type (.ofClass .coin) (characters% "size<¶group>") := by kernel_rfl
+example : refusedBound .type (.ofClass .coin) (characters% "size<¶index<n>>") := by kernel_rfl
+example : refusedBound .type (.ofClass .coin) (characters% "1 / size<¶(field, group)>") := by
+  kernel_rfl
 
 -- `size` takes one type, and nothing else takes one.
 example : refusedBound .name (.unknown .type) (characters% "size<¶n>") := by kernel_rfl

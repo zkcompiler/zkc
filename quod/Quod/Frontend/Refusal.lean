@@ -154,6 +154,8 @@ inductive Rule where
   /-- An index that is not known to be below the length. -/
   | below
   | type
+  /-- A type of this class stands here, or a value of one. -/
+  | ofClass (asked : TypeClass)
   /-- The number of static arguments that stand here. -/
   | statics (count : Nat)
   /-- The number of arguments that stand here. -/
@@ -167,14 +169,13 @@ inductive Rule where
   | reader
   /-- The reader of a kind has an answer at each question, and this function may decline. -/
   | declines
-  /-- A program asks the reader of a kind, and this function is for statements alone. -/
+  /-- A function whose value a text takes, in code or as the answer of a kind, is one that a program
+  can compute, and this one is for statements alone. -/
   | statementsAlone
   /-- What a kind sends, is asked at and answers is data, with no oracle message in it. -/
   | oracleInside
   /-- The type of an answer shows by its form that it has a value. -/
   | emptyAnswer
-  /-- The reader of a kind takes other types as its static arguments. -/
-  | readerType
   /-- A type or a kind of oracle message does not depend on one of its static naturals. -/
   | constant
   | value
@@ -283,8 +284,6 @@ inductive Rule where
   | bound
   /-- A bound is divided by a natural. -/
   | divisor
-  /-- A bound reads how many values a type has where a coin of the type can be drawn. -/
-  | coins
   deriving DecidableEq
 
 /-- The stage that a rule belongs to. -/
@@ -298,16 +297,16 @@ def Rule.stage : Rule → Stage
   | .twoMeanings _ | .twoSettings | .owned _ | .operatorOf _ | .twoOperations | .fixed
   | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
-  | .type | .statics _ | .arguments _ | .argument | .kind | .reader | .declines | .statementsAlone
-  | .oracleInside | .emptyAnswer | .readerType | .constant | .value | .operator | .alike | .truth
-  | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
+  | .type | .ofClass _ | .statics _ | .arguments _ | .argument | .kind | .reader | .declines
+  | .statementsAlone | .oracleInside | .emptyAnswer | .constant | .value | .operator | .alike
+  | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
   | .ofProtocol | .noRoles | .returnLast | .noReturn | .notCarried | .oneCollected | .idleLoop
   | .changing | .between | .valueAsks | .valueGiven | .check _ => .code
   | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
   | .receiver | .someHear | .privateTo | .privateOracle | .drawer | .checker | .updater
   | .player | .results _ | .unsaid | .quietLoop | .related | .relationAsks => .protocol
   | .relationOf _ | .verdict | .elsewhere | .setting _ _ | .settings | .transport | .commitment
-  | .twoVersions _ _ _ | .property | .bound | .divisor | .coins => .scheme
+  | .twoVersions _ _ _ | .property | .bound | .divisor => .scheme
 
 /-- Why a text is refused, and where. -/
 structure Refusal where
@@ -465,6 +464,13 @@ def Rule.message : Rule → String
   | .base => "a power in a size has the base 2"
   | .below => "the index is not known to be below the length"
   | .type => "a type is expected"
+  | .ofClass .any => "a type is expected here that has a value whatever the static naturals " ++
+      "are: `index<n + 1>` does, and `index<n>` does not"
+  | .ofClass .data => "data is expected here, of a type without `Oracle` that has a value " ++
+      "whatever the static naturals are: `index<n + 1>` does, and `index<n>` does not"
+  | .ofClass .coin => "a type is expected here whose values can be drawn: `bool`, `index<n>` " ++
+      "where `n` is not zero whatever its naturals are, a type that a unit declares so, and " ++
+      "tuples and sequences of these"
   | .statics count => s!"static arguments are expected, {count} of them"
   | .arguments count => s!"arguments are expected, {count} of them"
   | .argument => "the parameter has another type than this argument"
@@ -473,11 +479,10 @@ def Rule.message : Rule → String
       "message and what it is asked at, with its static arguments"
   | .declines => "the reader of a kind has an answer at each question, and this function may " ++
       "decline"
-  | .statementsAlone => "a program asks the reader of a kind, and this function is for " ++
+  | .statementsAlone => "a program computes what stands here, and this function is for " ++
       "statements alone"
   | .oracleInside => "a message, a question and an answer of a kind hold no oracle message"
   | .emptyAnswer => "the type of an answer does not show by its form that it has a value"
-  | .readerType => "the reader does not take these types as its static arguments"
   | .constant => "what is declared does not depend on this natural"
   | .value => "a value is expected"
   | .operator => "no unit in use gives this operator a meaning on values of these types: a " ++
@@ -546,9 +551,6 @@ def Rule.message : Rule → String
   | .bound => "a bound is made of numbers, static naturals, `size<T>`, settings and classes of " ++
       "queries of the uses, parts in the lines before, `+`, `*`, `/`, and `^` between two naturals"
   | .divisor => "a bound is divided by a natural"
-  | .coins => "`size` is of a type whose values a verifier can draw: `bool`, `index<n>` where " ++
-      "`n` is not zero whatever its naturals are, a type that a unit declares so, and tuples " ++
-      "and sequences of these"
 
 /-- A refusal as it is shown: the line and the column, the stage and the sentence. -/
 def Refusal.shown (refusal : Refusal) : String :=
