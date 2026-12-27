@@ -269,11 +269,11 @@ theorem mistaken_run :
     honestAt mistaken = (($[0..2] : ProbComp (Fin 3)) >>= following (honestAt mistaken)) := by
   kernel_rfl
 
-/-- After the position one the honest run around `mistaken` is a refusal. After the two others it is
-an acceptance: there the transcript has the position that the verifier drew, which is two. -/
+/-- After the position two the honest run around `mistaken` is a refusal. After the two others it is
+an acceptance: there the transcript has the position that the verifier drew, which is one. -/
 theorem mistaken_drawn (drawn : Fin 3) :
     following (honestAt mistaken) drawn =
-      pure (decide (drawn ≠ 1), services.state fixedLine hashes) := by
+      pure (decide (drawn ≠ 2), services.state fixedLine hashes) := by
   fin_cases drawn <;> kernel_rfl
 
 /-- **Control**: at `mistaken`, not every outcome of the honest run is an acceptance. -/
@@ -283,7 +283,7 @@ theorem mistaken_unaccepted :
   intro all
   have refused := all (false, services.state fixedLine hashes) <| by
     rw [mem_support_bind_iff]
-    refine ⟨1, by simp, ?_⟩
+    refine ⟨2, by simp, ?_⟩
     rw [mistaken_drawn]
     exact (mem_support_pure_iff _ _).mpr rfl
   cases refused

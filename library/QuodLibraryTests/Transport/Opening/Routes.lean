@@ -184,9 +184,9 @@ open Exact
 /-- The bytes of a proof in the clear with the chunks `[5, 9, 4]`, `[5]` and `[9]`: the proof bytes
 with the second answer 9 in place of 5. -/
 def changedClear : List UInt8 := [3,5,9,4,1,5,1,9]
-/-- The bytes of a proof at the tree with the chunks `[135, 1]`, `[4, 1, 35]` and `[9, 1, 35]`: the
-proof bytes with the second answer 9 in place of 4. -/
-def changedTree : List UInt8 := [2,135,1,3,4,1,35,3,9,1,35]
+/-- The bytes of a proof at the tree with the chunks `[135]`, `[9, 6, 23]` and `[4, 6, 23]`: the
+proof bytes with the second answer 4 in place of 9. -/
+def changedTree : List UInt8 := [1,135,3,9,6,23,3,4,6,23]
 
 /-- **The specialized verifier refuses a changed answer in the clear**: at the table of the payload
 in the clear, from the state of `fixedLine` and the empty cache, the run of `verify clear` at the

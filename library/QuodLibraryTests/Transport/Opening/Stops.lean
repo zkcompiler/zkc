@@ -96,10 +96,10 @@ def outcome (verifier : Resolved) (proof : List UInt8) : Option Ending × Nat ×
     | .ok _ => none
     | .error which => some which, (linesOf asked).length, (namesOf asked).length)
 
-/-- Proofs at the root of the vector 5, 9, 4, where the position drawn is 2: its opening; the
-opening with the item 9 for 4; the opening of the position 0; and no opening. -/
+/-- Proofs at the root of the vector 5, 9, 4, where the position drawn is 1: its opening; the
+opening with the item 4 for 9; the opening of the position 0; and no opening. -/
 def proofs : List (List UInt8) :=
-  [[2, 135, 1, 3, 4, 1, 35], [2, 135, 1, 3, 9, 1, 35], [2, 135, 1, 3, 5, 10, 23], [2, 135, 1]]
+  [[1, 135, 3, 9, 6, 23], [1, 135, 3, 4, 6, 23], [1, 135, 3, 5, 10, 23], [1, 135]]
 
 -- Around the hearer that stops, each of them ends with a stop, and nothing is asked. A proof whose
 -- last frame is cut is rejected.
@@ -119,7 +119,7 @@ example : proofs.map (outcome (verifierOf (hearerAt 3) (decisionAt 3 1))) =
 -- The sender around the decision that stops gives no bytes, and the one around the decision that
 -- returns gives the first of the proofs.
 example : [senderOf decision, senderOf (decisionAt 3 1)].map (proofOf · 2 [5, 9, 4]) =
-    [none, some [2, 135, 1, 3, 4, 1, 35]] := by decide +kernel
+    [none, some [1, 135, 3, 9, 6, 23]] := by decide +kernel
 
 /-! ## Under the law of the verifier's side -/
 

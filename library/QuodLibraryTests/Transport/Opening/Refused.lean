@@ -27,8 +27,8 @@ namespace QuodLibraryTests.Transport.Opening.Refused
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp QuodLibrary
   QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.Commitment.Datum (exampleUses lineVocabulary)
-open QuodLibraryTests.VectorStage (vectorOf jointAt hearerAt decisionAt speakerAt library runFixed
-  vectorHandle vectorAt transcriptAt)
+open QuodLibraryTests.VectorStage (vectorOf vectorUse jointAt hearerAt decisionAt speakerAt library
+  runFixed vectorHandle vectorAt transcriptAt)
 
 
 /-- The interpretation of the library of the stage. -/
@@ -61,6 +61,10 @@ theorem only_served {label : OracleLabel} (uses : List Use)
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := serves
   rfl
 
+/-- The digest of one byte zero, as a value of code. -/
+def zeroDigest : Val J.carrier :=
+  .primitive (HashTree.names vectorUse).type (show Digest 1 from fun _ => 0)
+
 /-- **There is a prover of the interface at the stage's own types**, whose commit is total. Over
 all the payloads of the kind, in place of those that are committed, there is none (`no_prover`),
 and then every law that quantifies over a prover is empty. -/
@@ -69,11 +73,10 @@ def someProver : Opening.Prover []ₒ (ComOf J (groundsOf Run.uses)) (SentOf J (
   Kept _ := Unit
   commit label payload := pure (by
     obtain rfl := only_served Run.uses (by decide +kernel) payload.property
-    exact ((decode J.carrier _ (.sequence #[.nat 0])).get (by decide +kernel)), ())
+    exact (decode J.carrier _ zeroDigest).get (by decide +kernel), ())
   present label payload _ _ := pure (by
     obtain rfl := only_served Run.uses (by decide +kernel) payload.property
-    exact (decode J.carrier _ (.sequence #[.sequence #[.nat 0], .sequence #[.nat 0]])).get
-      (by decide +kernel))
+    exact (decode J.carrier _ (.sequence #[zeroDigest, zeroDigest])).get (by decide +kernel))
 
 /-- **There is no prover over all the payloads of the kind**: at a label of the kind with one
 natural, which no use serves, a commitment has the empty type. -/

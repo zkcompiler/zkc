@@ -2,6 +2,7 @@ module
 
 public import QuodLibraryTests.Commitment.Together
 public import QuodLibraryTests.Flat.Layer
+public import QuodLibraryTests.Support.Uncoined
 public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Opening.Cells
 
@@ -34,6 +35,7 @@ namespace QuodLibraryTests.Commitment.Folding
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.HashTree
+open QuodLibrary.Digest (digestType digestIs)
 open QuodLibraryTests.Transport.Opening.Folding (J uses layer matrix vocabulary library)
 open QuodLibraryTests.HashTree.Matrix hiding fixed same quiet
 open QuodLibraryTests.Commitment.Together (treeHash)
@@ -200,10 +202,7 @@ example : whole.tariff stray = 0 :=
 /-! ## A table of services with the two hashes, and its fixed functions -/
 
 /-- The draws of the library: there is no primitive coin type to draw. -/
-def sampling : Sampling J :=
-  ⟨fun _ declared => absurd declared (by
-    simp [Vocabulary.coinType, Vocabulary.type?,
-      QuodLibraryTests.Transport.Opening.Folding.vocabulary])⟩
+def sampling : Sampling J := QuodLibraryTests.uncoined J (by decide +kernel)
 
 theorem lineFound : vocabulary.operationInScope? (QuodLibrary.Transport.hash 1 4).key =
     some (QuodLibrary.Transport.hash 1 4) := by decide +kernel

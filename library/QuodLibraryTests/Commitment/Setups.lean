@@ -144,9 +144,9 @@ def proverAgrees (uses : List Use) (stated : Stated) (setups : SetupsOf J uses) 
     shown (runNoted J offset code) == shown (runNoted J offset theory)
 
 /-- Proofs for the tree: the prover's, and controls. -/
-def treeProofs : List (List UInt8) := [[2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35],
-  [2, 135, 1, 3, 5, 10, 23, 3, 5, 10, 23], [2, 135, 1, 3, 4, 1, 35, 3, 4, 2, 35],
-  [2, 135, 1, 3, 4, 1, 35], [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35, 0], [], [7], [2, 135, 1]]
+def treeProofs : List (List UInt8) := [[1, 135, 3, 4, 1, 35, 3, 4, 1, 35],
+  [1, 135, 3, 5, 10, 23, 3, 5, 10, 23], [1, 135, 3, 4, 1, 35, 3, 4, 2, 35],
+  [1, 135, 3, 4, 1, 35], [1, 135, 3, 4, 1, 35, 3, 4, 1, 35, 0], [], [7], [1, 135]]
 
 /-- Proofs for the keyed commitment: the prover's at the keys 7 and 8, and controls. -/
 def keyedProofs : List (List UInt8) := [[4, 7, 5, 9, 4, 1, 4, 1, 4], [4, 8, 5, 9, 4, 1, 5, 1, 5],

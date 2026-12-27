@@ -37,7 +37,7 @@ namespace QuodSchemesTests.OpenedEntry.Speakers
 open Demonstrandum Demonstrandum.Opening Quod.Datum OracleSpec OracleComp
 open QuodLibrary.Commitment
 open QuodLibrary.Transport (Seed lineRoot senderInHand)
-open QuodLibrary.HashTree (Digest)
+open QuodLibrary (Digest)
 open QuodSchemes.OpenedEntry
 open QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation

@@ -2,7 +2,6 @@ module
 
 public import QuodLibrary.HashTree.Loops
 public import QuodLibrary.Commitment.Interfaces
-import Quod.Bytes.Natural.Laws
 
 /-!
 # The tree's present is the siblings of the theory's tree
@@ -16,12 +15,9 @@ from the leaf up (`selects`), by the rows of two subtrees side by side (`joined`
 `selected_right`). Both are as many as the depth (`select_length`, `siblings_length`).
 
 A round of the present's loop (`siblingRound`) at a row and a position gives half the position and
-the digest at the other position of its pair (`follow_one`), so the rounds over complete rows give
-the siblings selected (`follows_rows`), and so do the run of the present's code (`presentRun`) and
-its body (`presentBody`).
-
-A digest is read back from its bytes followed by any bytes, under every formats
-(`digest_readsBefore`).
+the digest at the other position of its pair, as it is said (`follow_one`), so the rounds over
+complete rows give the siblings selected (`follows_rows`), and so do the run of the present's code
+(`presentRun`) and its body (`presentBody`).
 
 SKELETON: real.
 -/
@@ -193,21 +189,6 @@ theorem siblings_length {d : Nat} (tree : DigestTree α d) (p : Nat) :
     · rw [List.length_cons, hl]
     · rw [List.length_cons, hr]
 
-/-! ## The chunk of a digest -/
-
-/-- A digest is read back from its bytes, followed by any bytes, under every formats: it is a
-sequence of bounded naturals, which no format of a primitive type reads. -/
-theorem digest_readsBefore {carrier : Carriers} (formats : Formats carrier)
-    (profile width : Nat) :
-    ∀ (value : El carrier (digestType width)) (rest : List UInt8),
-      readValue formats profile (digestType width)
-        (writeValue formats profile (digestType width) value ++ rest) = some (value, rest) := by
-  simp only [digestType, digest, Ty.eval]
-  refine readValue_writeValue_sequence formats profile fun _ byte rest => ?_
-  simp only [writeValue, readValue, Quod.Datum.Bytes.readNatural_writeNatural, byte.isLt,
-    dite_true]
-  rfl
-
 end QuodLibrary.HashTree
 
 /-! ## The loop over retained rows -/
@@ -216,6 +197,7 @@ namespace QuodLibrary.HashTree
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
+open QuodLibrary.Digest (D Packs digest digest_family noStatics)
 open Quod.Datum.Binders
 
 variable {v : Vocabulary} {I : Interpretation v} {ns : List Nat} {use : Key} {width : Nat}
@@ -225,9 +207,9 @@ def writtenRows (I : Interpretation v) (rows : List (List (D I width))) : Value 
   .sequence (rows.map (sequence I)).toArray
 
 /-- A round of the present's loop at a position and a row: the position split into the position
-above and the side, the sibling read in the row at the position above and the other side, and the
-position above carried. -/
-def siblingRound (I : Interpretation v) (width : Nat) : Action I :=
+above and the side, the sibling read in the row at the position above and the other side, and
+packed, and the position above carried. -/
+def siblingRound (I : Interpretation v) (use : Key) (width : Nat) : Action I :=
   let half := Size.two (.index 1)
   let whole := Size.two ((Size.index 1).add (.literal 1))
   (fun place => .item fun row => .code (
@@ -241,11 +223,12 @@ def siblingRound (I : Interpretation v) (width : Nat) : Action I :=
         (.function Core.boundedPair.key ⟨[half, .literal 2], []⟩ [above, other]) fun beside =>
       .compute (digest width) (.function Core.sequenceItem.key ⟨[whole], [digest width]⟩
         [row, beside]) fun sibling =>
-      .compute (.tuple [.bounded half, digest width]) (.tuple [above, sibling]) .ret))
+      .compute (names use).said (.function (names use).pack noStatics [sibling]) fun said =>
+      .compute (.tuple [.bounded half, (names use).said]) (.tuple [above, said]) .ret))
 
 /-- A round of the present's loop as a step over rows given as lists of digests. -/
-abbrev follow (I : Interpretation v) (ns : List Nat) (n width : Nat) :=
-  pairStep I (emptyEnv I) ns [] n (siblingRound I width)
+abbrev follow (I : Interpretation v) (ns : List Nat) (use : Key) (n width : Nat) :=
+  pairStep I (emptyEnv I) ns [] n (siblingRound I use width)
     (fun xs : List (D I width) => [sequence I xs])
 
 /-- The core's item of the sequence of a list, at a position below its length, is the list's item
@@ -262,12 +245,12 @@ theorem item_read {type : GroundTy} (xs : List (El I.carrier type)) (zero : El I
 
 /-- A round of the present's loop, with `after` rounds after it, at a row of `2 ^ (after + 1)`
 digests and a position below that length, gives half the position and the digest at the other
-position of its pair. -/
-theorem follow_one (ns : List Nat) (zero : D I width) (xs : List (D I width))
-    (n i after p : Nat) (high : n - i - 1 = after) (length : xs.length = 2 ^ (after+1))
-    (lt : p < 2 ^ (after+1)) :
-    follow I ns n width i xs (.nat p) =
-      pure (.nat (p / 2), encode I.carrier _ (xs[opposite p]?.getD zero)) := by
+position of its pair, as it is said. -/
+theorem follow_one (packs : Packs I (names use) width) (ns : List Nat) (zero : D I width)
+    (xs : List (D I width)) (n i after p : Nat) (high : n - i - 1 = after)
+    (length : xs.length = 2 ^ (after+1)) (lt : p < 2 ^ (after+1)) :
+    follow I ns use n width i xs (.nat p) =
+      pure (.nat (p / 2), packs.written (xs[opposite p]?.getD zero)) := by
   have small : p < 2 ^ after * 2 := by rwa [← Nat.pow_succ]
   have split := I.apply_boundedSplit (2 ^ after) 2 ⟨p, small⟩
   have turn := I.apply_boundedReverse 2 ⟨p % 2, by omega⟩
@@ -279,15 +262,16 @@ theorem follow_one (ns : List Nat) (zero : D I width) (xs : List (D I width))
     Code.run_ret, Code.run_compute, Expression.value, projectAt, inScope, orEnd, List.mapM_cons,
     List.mapM_nil, List.map_nil, List.map_cons, size_at, size_above, sized_literal,
     except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, split, turn, pair,
-    List.getElem?_cons_zero, List.getElem?_cons_succ, digest_family, read]
+    List.getElem?_cons_zero, List.getElem?_cons_succ, digest_family, read, noStatics,
+    packs.packed]
 
 /-- The rounds of the present's loop over complete rows, at a position below two to their number,
-give the position zero and the siblings selected along the position. -/
-theorem follows_rows (ns : List Nat) (zero : D I width) (n : Nat)
-    (rows : List (List (D I width))) (i d p : Nat)
+give the position zero and the siblings selected along the position, as they are said. -/
+theorem follows_rows (packs : Packs I (names use) width) (ns : List Nat) (zero : D I width)
+    (n : Nat) (rows : List (List (D I width))) (i d p : Nat)
     (count : i + d = n) (complete : Complete d rows) (lt : p < 2^d) :
-    roundsOver (follow I ns n width) i rows (.nat p) =
-      pure (.nat 0, (select zero rows p).map (encode I.carrier _)) := by
+    roundsOver (follow I ns use n width) i rows (.nat p) =
+      pure (.nat 0, (select zero rows p).map packs.written) := by
   induction d generalizing rows i p with
   | zero =>
     rw [Complete] at complete
@@ -299,57 +283,61 @@ theorem follows_rows (ns : List Nat) (zero : D I width) (n : Nat)
     | nil => contradiction
     | cons xs rest =>
       rw [Complete] at complete
-      rw [roundsOver, follow_one ns zero xs n i d p (by omega) complete.1 lt, pure_bind]
+      rw [roundsOver, follow_one packs ns zero xs n i d p (by omega) complete.1 lt, pure_bind]
       rw [ih rest (i+1) (p/2) (by omega) complete.2 (by rw [Nat.pow_succ] at lt; omega)]
       simp only [map_pure, select, List.map_cons]
 
 variable {s : Layout} {kind : KindDecl} {types : List TypeDecl}
 
 /-- The run of the present's code at complete rows written and an index below the length is the
-siblings selected along the index, at sizes in scope and a kind that the tree serves. -/
-theorem presentRun (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (zero : D I width) (rows : List (List (D I width)))
+siblings selected along the index, as they are said, at sizes in scope and a kind that the tree
+serves. -/
+theorem presentRun (packs : Packs I (names use) width) (scope : Scoped s ns)
+    (shaped : shape? kind = some s) (zero : D I width) (rows : List (List (D I width)))
     (h : Complete (s.depth.eval ns []) rows)
     (index : Nat) (inside : index < s.length.eval ns []) :
-    (presentCode width s (writtenRows I rows) (.nat index)).run I (emptyEnv I) ns [] =
-      pure (sequence I (select zero rows index)) := by
+    (presentCode use width s (writtenRows I rows) (.nat index)).run I (emptyEnv I) ns [] =
+      pure (packs.sequence (select zero rows index)) := by
   obtain ⟨length, depth, pad⟩ := scope.sizes
   have leaf := I.apply_boundedLeft _ (s.pad.eval ns []) ⟨index, inside⟩
   have below : index < 2 ^ s.depth.eval ns [] := by rw [← sum shaped ns]; omega
   unfold presentCode
   simp only [Code.run_compute, Expression.value, orEnd, List.mapM_cons, List.mapM_nil,
     List.map_nil, length, pad, except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, leaf]
-  refine (unroll (emptyEnv I) ns _ _ _ _ _ _ (siblingRound I width) _ [] _ depth
+  refine (unroll (emptyEnv I) ns _ _ _ _ _ _ (siblingRound I use width) _ [] _ depth
     rows h.length (fun xs => [sequence I xs]) (items_mapped rows (sequence I))).trans ?_
-  rw [follows_rows ns zero _ rows 0 _ index (Nat.zero_add _) h below, pure_bind]
+  rw [follows_rows packs ns zero _ rows 0 _ index (Nat.zero_add _) h below, pure_bind]
   rfl
 
 /-- The present's body, evaluated at the setup, a payload, complete rows written and an index below
-the length, is the siblings selected along the index. -/
-theorem presentBody (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (zero : D I width) (payload : Value I) (rows : List (List (D I width)))
-    (h : Complete (s.depth.eval ns []) rows) (index : Nat) (inside : index < s.length.eval ns []) :
-    evalBody I (emptyEnv I) ns ((presentCode width s (V := Nat) 2 3).body 4) []
+the length, is the siblings selected along the index, as they are said. -/
+theorem presentBody (packs : Packs I (names use) width) (scope : Scoped s ns)
+    (shaped : shape? kind = some s) (zero : D I width) (payload : Value I)
+    (rows : List (List (D I width))) (h : Complete (s.depth.eval ns []) rows) (index : Nat)
+    (inside : index < s.length.eval ns []) :
+    evalBody I (emptyEnv I) ns ((presentCode use width s (V := Nat) 2 3).body 4) []
       [.nat index, writtenRows I rows, payload, .tuple []] =
-      pure (sequence I (select zero rows index)) := by
+      pure (packs.sequence (select zero rows index)) := by
   refine (Code.adequate_body I (emptyEnv I) ns
     (values := [.nat index, writtenRows I rows, payload, .tuple []]) ?_ []).trans
-      (presentRun scope shaped zero rows h index inside)
+      (presentRun packs scope shaped zero rows h index inside)
   repeat (first | intro _ | exact rfl | constructor)
 
 /-- **The meaning of the tree's present at the rows of a tree is the tree's siblings, turned
-round**, at a kind that the tree serves, sizes in scope and an index below the length. -/
-theorem presentMeaning (scope : Scoped s ns) (shaped : shape? kind = some s)
-    (holds : v.holds (space use width types) = true) (counted : ns.length = kind.statics.naturals)
-    (profile : Nat) (payload : Value I) (tree : DigestTree (D I width) (s.depth.eval ns []))
+round**, as they are said, at a kind that the tree serves, sizes in scope and an index below the
+length. -/
+theorem presentMeaning (packs : Packs I (names use) width) (scope : Scoped s ns)
+    (shaped : shape? kind = some s) (holds : v.holds (space use width types) = true)
+    (counted : ns.length = kind.statics.naturals) (profile : Nat) (payload : Value I)
+    (tree : DigestTree (D I width) (s.depth.eval ns []))
     (index : Nat) (inside : index < s.length.eval ns []) :
     meaning I (code use profile width types kind s).present ns
       [.tuple [], payload, writtenRows I (rowsOf tree), .nat index] =
-      pure (sequence I (tree.siblings index).reverse) := by
+      pure (packs.sequence (tree.siblings index).reverse) := by
   have below : index < 2 ^ s.depth.eval ns [] := by rw [← sum shaped ns]; omega
   dsimp only [code]
   rw [interpret holds counted _ rfl, ← selects tree.digest tree index below]
-  exact presentBody scope shaped tree.digest payload _ (complete tree) index inside
+  exact presentBody packs scope shaped tree.digest payload _ (complete tree) index inside
 
 end QuodLibrary.HashTree
 

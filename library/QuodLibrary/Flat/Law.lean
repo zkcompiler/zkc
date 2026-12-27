@@ -1,5 +1,6 @@
 module
 
+public import QuodLibrary.Digest.Law
 public import QuodLibrary.Flat.Datum
 public import QuodLibrary.HashTree.Check
 public import QuodLibrary.Commitment.Interfaces
@@ -10,11 +11,11 @@ public import Demonstrandum.Semantics.Function
 # The flat hash's check is the decision of its validity
 
 **The meaning of the flat code's check under fixed functions is the decision of `valid`**
-(`flatCheck_law`). At a declared kind, with the vocabulary of the flat code holding and the hash of
-a payload, asked at bytes, giving the answers at the bytes, the check at the setup, a root, an
-index, an answer and a payload decides `valid`, which holds exactly where the hash of the payload
-written in the profile's format is the root and the kind's read of the payload at the index is the
-answer.
+(`flatCheck_law`). At a declared kind, with the vocabulary of the flat code holding, the functions
+of a digest applied so (`QuodLibrary.Digest.Packs`) and the hash of a payload, asked at bytes,
+giving the answers at the bytes, the check at the setup, a root as it is said, an index, an answer
+and a payload decides `valid`, which holds exactly where the hash of the payload written in the
+profile's format is the root and the kind's read of the payload at the index is the answer.
 
 The code of the check is related to itself at its five inputs (`check_related`). The core's equality
 at the family of a type is the decision of equality of two values (`compare`), its conjunction is
@@ -23,9 +24,9 @@ profile (`write`). An operation performed at an environment is the operation ask
 (`sends`). The payload and answer types of a declared kind, evaluated at the naturals, are those of
 its label (`typesOf`).
 
-**The meaning of the code's commit under fixed functions is the hash of the payload, with nothing
-kept** (`flatCommit_law`), and **the meaning of its present is the payload** (`flatPresent`), which
-asks nothing.
+**The meaning of the code's commit under fixed functions is the hash of the payload, as it is said,
+with nothing kept** (`flatCommit_law`), and **the meaning of its present is the payload**
+(`flatPresent`), which asks nothing.
 
 SKELETON: real.
 -/
@@ -39,7 +40,8 @@ namespace QuodLibrary.Flat
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
 open Quod.Datum.Binders
-open QuodLibrary.HashTree (emptyEnv noStatics)
+open QuodLibrary.Digest (noStatics)
+open QuodLibrary.HashTree (emptyEnv)
 
 variable {v : Vocabulary} {I : Interpretation v} {kind : KindDecl} {ns : List Nat}
 
@@ -102,26 +104,25 @@ namespace QuodLibrary.Flat
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
 open Quod.Datum.Binders
-open QuodLibrary.HashTree (noStatics digest_eval)
+open QuodLibrary.Digest (D Packs digestType equal noStatics)
 
 variable {v : Vocabulary} (I : Interpretation v)
 
 /-- **The meaning of the flat code's check under fixed functions is the decision of `valid`.** At a
-declared kind, where the digest's type is the ground type of the tree's digest (`same`), the hash of
-the payload asked at bytes gives `answers` at the bytes (`hashes`) and the vocabulary of the flat
-code holds (`holds`), the meaning of the check at the naturals, at the setup, a root, an index, an
-answer and a payload, is the decision of `valid`, where `valid` holds exactly where the hash of the
-payload written in the profile's format is the root and the kind's read of the payload at the index
-is the answer (`means`). -/
+declared kind, where the hash of the payload asked at bytes gives `answers` at the bytes (`hashes`),
+the vocabulary of the flat code holds (`holds`) and the functions of a digest pack it and unpack it
+(`packs`), the meaning of the check at the naturals, at the setup, a root as it is said, an index,
+an answer and a payload, is the decision of `valid`, where `valid` holds exactly where the hash of
+the payload written in the profile's format is the root and the kind's read of the payload at the
+index is the answer (`means`). -/
 theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
     (functions : List FunctionDecl) (kind : KindDecl) (declared : v.kind? kind.key = some kind)
-    (fixed) (digest : GroundTy) (same : digest = (QuodLibrary.HashTree.digest width).eval [] [] [])
-    (answers : List UInt8 → El I.carrier digest)
+    (fixed) (answers : List UInt8 → D I width)
     (hashes : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
       (askAt I (Flat.payloadHash use width).key [.bytes bytes]) =
-        some (encode I.carrier digest (answers bytes.data.toList)))
+        some (encode I.carrier (digestType width) (answers bytes.data.toList)))
     (holds : v.holds (Flat.code use profile width types functions kind).vocabulary = true)
-    (naturals : List Nat) (root : El I.carrier digest)
+    (packs : Packs I (names use) width) (naturals : List Nat) (root : D I width)
     (index : QueryPosition I ⟨kind.key, naturals, []⟩) (answer : AnswerOf I ⟨kind.key, naturals,
       []⟩)
     (payload : PayloadOf I ⟨kind.key, naturals, []⟩) (valid : Prop) [Decidable valid]
@@ -129,7 +130,7 @@ theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
       I.read _ payload index = answer) :
     simulateQ (fixedAll I fixed)
         (meaning I (Flat.code use profile width types functions kind).check naturals
-          [.tuple [], encode I.carrier _ root, encode I.carrier _ index.val,
+          [.tuple [], packs.written root, encode I.carrier _ index.val,
             encode I.carrier _ answer,
             encode I.carrier _ payload]) =
       some (.bool (decide valid)) := by
@@ -140,13 +141,11 @@ theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
     ⟨kind.key,naturals,[]⟩)
     rfl rfl counted payload index
   have pre := Flat.write I profile kind.payload naturals ty.1 payload
-  have dig := Flat.compare I (QuodLibrary.HashTree.digest width) naturals
-    ((digest_eval width naturals [] []).trans same.symm)
   have eq := Flat.compare I kind.answer naturals ty.2 (I.read _ payload index) answer
   dsimp only [Flat.code] at holds ⊢
   rw [HashTree.interpret holds counted _ rfl]
   have related := Flat.check_related use profile width kind (Val.tuple [] : Val I.carrier)
-    (encode I.carrier _ root) (encode I.carrier _ index.val)
+    (packs.written root) (encode I.carrier _ index.val)
     (encode I.carrier _ answer) (encode I.carrier _ payload)
   erw [Code.adequate_body I (HashTree.emptyEnv I) naturals related []]
   simp only [Expression.value, Except.bind,
@@ -156,8 +155,9 @@ theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
     show (HashTree.emptyEnv I).families = [] from rfl,pre,orEnd,pure_bind,Code.run_op,
     Flat.sends]
   erw [simulateQ_bind,hashes]
-  simp only [Option.bind_eq_bind,Option.bind_some,dig,reads,pure_bind,eq,noStatics,
-    Code.run_ret,List.mapM_nil,except_pure_ok,List.map_nil,Flat.both,simulateQ_pure]
+  simp only [Option.bind_eq_bind,Option.bind_some,packs.packed,packs.compared,equal,reads,
+    pure_bind,eq,noStatics,Code.run_ret,List.mapM_nil,except_pure_ok,List.map_nil,Flat.both,
+    simulateQ_pure]
   simp
   apply Bool.eq_iff_iff.mpr
   simp [means]
@@ -170,24 +170,25 @@ private theorem commit_related {A : Type} (use : Key) (profile width : Nat) (kin
   unfold commitCode hashCode
   repeat (first | intro _ | exact rfl | constructor)
 
-/-- **The meaning of the flat code's commit under fixed functions is the hash of the payload,
-with nothing kept.** At a declared kind and as many naturals as it takes, where the hash asked at
-bytes gives `answers` at the bytes (`hashes`), the commit at the setup and a payload gives the
-answer at the payload written in the profile's format, and the empty tuple. -/
+/-- **The meaning of the flat code's commit under fixed functions is the hash of the payload, as it
+is said, with nothing kept.** At a declared kind and as many naturals as it takes, where the hash
+asked at bytes gives `answers` at the bytes (`hashes`), the commit at the setup and a payload gives
+the answer at the payload written in the profile's format, and the empty tuple. -/
 theorem flatCommit_law (use : Key) (profile width : Nat) (types : List TypeDecl)
     (functions : List FunctionDecl) (kind : KindDecl) (declared : v.kind? kind.key = some kind)
-    (fixed) (digest : GroundTy) (answers : List UInt8 → El I.carrier digest)
+    (fixed) (answers : List UInt8 → D I width)
     (hashes : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
       (askAt I (Flat.payloadHash use width).key [.bytes bytes]) =
-        some (encode I.carrier digest (answers bytes.data.toList)))
+        some (encode I.carrier (digestType width) (answers bytes.data.toList)))
     (holds : v.holds (Flat.code use profile width types functions kind).vocabulary = true)
+    (packs : Packs I (names use) width)
     (naturals : List Nat) (counted : naturals.length = kind.statics.naturals)
     (payload : PayloadOf I ⟨kind.key, naturals, []⟩) :
     simulateQ (fixedAll I fixed)
         (meaning I (Flat.code use profile width types functions kind).commit naturals
           [.tuple [], encode I.carrier _ payload]) =
-      some (.tuple [encode I.carrier digest
-        (answers (writeValue I.formats profile _ payload)), .tuple []]) := by
+      some (.tuple [packs.written (answers (writeValue I.formats profile _ payload)),
+        .tuple []]) := by
   have ty := Flat.typesOf (ns := naturals) declared
   have pre := Flat.write I profile kind.payload naturals ty.1 payload
   dsimp only [Flat.code] at holds ⊢
@@ -200,7 +201,8 @@ theorem flatCommit_law (use : Key) (profile width : Nat) (types : List TypeDecl)
     show (HashTree.emptyEnv I).families = [] from rfl, pre, orEnd, pure_bind, Code.run_op,
     Flat.sends]
   erw [simulateQ_bind, hashes]
-  simp only [Option.bind_eq_bind, Option.bind_some, Code.run_ret, simulateQ_pure]
+  simp only [Option.bind_eq_bind, Option.bind_some, packs.packed, noStatics, pure_bind,
+    List.mapM_nil, except_pure_ok, List.map_nil, Code.run_ret, simulateQ_pure]
   rfl
 
 /-- **The meaning of the flat code's present is the payload**, at as many naturals as the kind

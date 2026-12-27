@@ -26,7 +26,8 @@ readers do (`found`), so the registry of the assembly is one.
 namespace QuodSchemes.OpenedEntry
 
 open Demonstrandum Demonstrandum.Opening Quod.Datum QuodLibrary.Transport
-open QuodLibrary.HashTree (Asked Digest leafPort nodePort treePort)
+open QuodLibrary (Digest)
+open QuodLibrary.HashTree (Asked leafPort nodePort treePort)
 
 public section
 

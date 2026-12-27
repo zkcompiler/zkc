@@ -65,9 +65,9 @@ def toProve : ElAll J.carrier [.bytes, claim, witness] := (⟨#[]⟩, (), known,
 def toVerify (proof : List UInt8) : ElAll J.carrier [.bytes, claim, .bytes] :=
   (⟨#[]⟩, (), ⟨proof.toArray⟩, ())
 
-/-- The bytes of a proof at the tree: the chunks `[135, 1]`, `[4, 1, 35]` and `[4, 1, 35]`, each
-after its length. -/
-def Tree.proofBytes : List UInt8 := [2,135,1,3,4,1,35,3,4,1,35]
+/-- The bytes of a proof at the tree: the chunks `[135]`, `[9, 6, 23]` and `[9, 6, 23]`, each after
+its length. -/
+def Tree.proofBytes : List UInt8 := [1,135,3,9,6,23,3,9,6,23]
 /-- The bytes of a proof at the payload in the clear: the chunks `[5, 9, 4]`, `[5]` and `[5]`, each
 after its length. -/
 def Clear.proofBytes : List UInt8 := [3,5,9,4,1,5,1,5]
@@ -176,13 +176,13 @@ def recorded : Handles OracleLabel (SavedOf J g) :=
   [⟨served, ⟨readKnown, by decide +kernel⟩, rows (digestOf 6) (digestOf 10) (digestOf 5)
     (digestOf 1) (digestOf 35) (digestOf 23)⟩]
 
-/-- The path at the tree: the chunk `[135, 1]`, the coin 2, and the chunk `[4, 1, 35]` twice. -/
+/-- The path at the tree: the chunk `[135]`, the coin 1, and the chunk `[9, 6, 23]` twice. -/
 def wire : Wire :=
-  [.heard [135,1], .coin draw (show Fin 3 from 2), .heard [4,1,35], .heard [4,1,35]]
+  [.heard [135], .coin draw (show Fin 3 from 1), .heard [9,6,23], .heard [9,6,23]]
 
-/-- At the tree, with the coin 2 chosen, the speaker and then the decision give `stated`, the table
+/-- At the tree, with the coin 1 chosen, the speaker and then the decision give `stated`, the table
 `recorded` and the path `wire`. -/
-theorem runs : spoken g programs fixed (choose 2) = some ((stated, recorded), wire) := by
+theorem runs : spoken g programs fixed (choose 1) = some ((stated, recorded), wire) := by
   kernel_rfl
 
 /-- At the tree, with no coin chosen, the speaker and then the decision say nothing. -/
@@ -255,9 +255,9 @@ theorem cells (other : World) (before : Chunks) :
     simulateQ (settling J (withLine other)) (cell before) = pure (seeds before) := by
   kernel_rfl
 
-/-- The coin `draw` at the slot 0 of the seed after the chunk `[135, 1]` is 2. -/
-theorem treeCoin : lineDraw J 1 1 0 draw (seeds [[135,1]]) =
-    some (show Fin 3 from 2) := by kernel_rfl
+/-- The coin `draw` at the slot 0 of the seed after the chunk `[135]` is 1. -/
+theorem treeCoin : lineDraw J 1 1 0 draw (seeds [[135]]) =
+    some (show Fin 3 from 1) := by kernel_rfl
 
 /-- The coin `draw` at the slot 0 of the seed after the chunk `[5, 9, 4]` is 0. -/
 theorem clearCoin : lineDraw J 1 1 0 draw (seeds [[5,9,4]]) =
@@ -348,16 +348,16 @@ theorem accepts : rejecting (simulateQ (settling J (withLine fixed))
     (process proofBytes)) = pure stated := by
   rw [accepts_settled, rejecting_pure]
 
-/-- Under settling at `withLine fixed`, the process at the bytes `[2,135,1,3,4,1,35]` stands at the
+/-- Under settling at `withLine fixed`, the process at the bytes `[1,135,3,9,6,23]` stands at the
 rejection. -/
 theorem missing_frame_settled : exitAt (simulateQ (settling J (withLine fixed))
-    (process [2,135,1,3,4,1,35])) = some .reject := by kernel_rfl
+    (process [1,135,3,9,6,23])) = some .reject := by kernel_rfl
 
 /-- **The verifier refuses a proof with a frame missing**: under settling at `withLine fixed` and
-with every end read as a rejection, the process at the bytes `[2,135,1,3,4,1,35]` does not return
-the statement. -/
+with every end read as a rejection, the process at the bytes `[1,135,3,9,6,23]` does not return the
+statement. -/
 theorem missing_frame : rejecting (simulateQ (settling J (withLine fixed))
-    (process [2,135,1,3,4,1,35])) ≠ pure stated := by
+    (process [1,135,3,9,6,23])) ≠ pure stated := by
   rw [rejected_at missing_frame_settled]
   intro returned
   cases congrArg exitAt returned

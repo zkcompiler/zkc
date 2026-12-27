@@ -182,7 +182,8 @@ theorem wrong_refused : ¬ valid worldAt wrong := by
 kind and the types of the code are those of the use. -/
 def lenient (use : Use) : Use :=
   ⟨use.kind, { use.code with
-    check := Resolved.closed ⟨[], [], [], []⟩ 0 use.code.check.signature.parameters .bool ⟨[], []⟩
+    check := Resolved.closed ⟨use.code.vocabulary.types, [], [], []⟩ 0
+      use.code.check.signature.parameters .bool ⟨[], []⟩
       ((Binders.Code.compute (V := Nat) .bool (.boolean true) .ret).body 5) }⟩
 
 /-- The uses of the stage with the lenient check. -/

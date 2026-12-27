@@ -12,7 +12,8 @@ That the verifier in hand accepts what the sender in hand writes
 is read back from the chunk that is written of it. This is the control of that premise. The kind
 is of vectors of two items of a primitive type of one value, and a format of the item writes no
 byte. At one format the item is read where nothing follows and nowhere else (`formatsAt false`);
-at the other it is read everywhere and leaves what follows (`formatsAt true`).
+at the other it is read everywhere and leaves what follows (`formatsAt true`). The digests of the
+tree are written and read alike at both.
 
 Both formats accept nothing but what they write (`canonical`), and at both an item alone is read
 back (`alone`). In an occurrence at the tree the digest of the sibling follows the item: at the
@@ -27,8 +28,7 @@ namespace QuodLibraryTests.Transport.Opening.ItemFormat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
-open QuodLibrary.HashTree (leafHash nodeHash)
-open QuodLibraryTests.VectorStage (vectorOf vectorUse vectorHandle runFixed)
+open QuodLibraryTests.VectorStage (vectorOf vectorUse vectorHandle digests runFixed)
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open QuodLibraryTests.Commitment.Premises (unserved_types)
 
@@ -49,23 +49,29 @@ def pair : KindDecl :=
     answer := item
     readArgs := ⟨[.literal 2], [item]⟩ }
 
-/-- The vocabulary of the stage: the declarations of the line's unit and of the tree's at one byte,
-the primitive and the kind. -/
+/-- The vocabulary of the stage: what the line's unit and the tree's at one byte declare, the
+primitive and the kind. -/
 def joint : Vocabulary :=
-  ⟨[atom], [slot, chunked], [hash 1 1, leafHash vectorUse 1, nodeHash vectorUse 1], [pair]⟩
+  let whole := UnitData.vocabulary [pair] [declarations 1 1, HashTree.declarations vectorUse 1]
+  { whole with types := atom :: whole.types }
 
-/-- The formats of the primitive: it writes no byte, and it reads its one value where nothing
-follows, or everywhere, leaving what follows, where `leaves` is set. -/
-def formatsAt (leaves : Bool) : Formats (fun _ => Unit) where
-  write _ _ _ := ⟨#[]⟩
-  read _ _ bytes := if leaves || bytes.isEmpty then some ((), bytes) else none
+/-- The formats of the types that the tree's unit supplies, but for the primitive of an item. It
+writes no byte, and it reads its one value where nothing follows, or everywhere, leaving what
+follows, where `leaves` is set. -/
+def formatsAt (leaves : Bool) : Formats (SuppliedType.carriers [digests]) :=
+  { SuppliedType.formats [digests] with
+    read := fun profile key bytes =>
+      if leaves || key ≠ atom.key || bytes.isEmpty then
+        (SuppliedType.formats [digests]).read profile key bytes
+      else none }
 
-/-- The library of the line's unit at the formats. -/
+/-- The library of the line's unit and of the tree's at the formats. -/
 def libraryAt (leaves : Bool) : Library joint where
   checked := by decide +kernel
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := [QuodLibrary.Transport.entry _ 1 1]
+  carrier := SuppliedType.carriers [digests]
+  inhabited := SuppliedType.inhabited_carriers [digests]
+  units := [QuodLibrary.Transport.entry _ 1 1, HashTree.entry _ vectorUse 1 rfl]
+  equal := SuppliedType.equals [digests]
   formats := formatsAt leaves
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
@@ -78,11 +84,9 @@ abbrev J (leaves : Bool) := (libraryAt leaves).interpretation
 /-- **Both formats accept nothing but what they write.** -/
 theorem canonical (leaves : Bool) : (J leaves).formats.canonical 0 := by
   intro key bytes value rest found
-  change (if leaves || bytes.isEmpty then some ((), bytes) else none) = some (value, rest) at found
+  change (if leaves || key ≠ atom.key || bytes.isEmpty then _ else none) = _ at found
   split at found
-  · cases found
-    change bytes = (⟨#[]⟩ : ByteArray) ++ bytes
-    cases bytes with | mk data => cases data; rfl
+  · exact SuppliedType.formats_canonical [digests] 0 key bytes value rest found
   · contradiction
 
 /-- **At both formats an item alone is read back from what it writes.** -/
@@ -102,7 +106,7 @@ theorem not_read : ¬ ∀ label (value : El (J false).carrier
       ((groundsOf uses).occurrence (v := joint) label)),
     chunkReader (J false) 0 _ (writeValue (J false).formats 0 _ value) = some value := by
   intro read
-  have back := read served ((), (fun _ _ => (0 : Fin 256)), ())
+  have back := read served ((), (fun _ => (fun _ => 0 : Digest 1)), ())
   cases (show _ = none by kernel_rfl).symm.trans back
 
 /-- An occurrence has a value only at the label of the kind. -/
@@ -121,7 +125,8 @@ theorem read (label : OracleLabel)
     chunkReader (J true) 0 _ (writeValue (J true).formats 0 _ value) = some value := by
   obtain rfl := occurrence_label value
   rw [writeValue_universal]
-  exact readsBack_of_formats (I := J true) (fun _ _ _ => rfl) _ _ (by decide +kernel) _
+  exact readsBack_of_formats (I := J true) (SuppliedType.formats_readsBack [digests] 0) _ _
+    (by decide +kernel) _
     (decode_encode _ _ _)
 
 /-! ## The stage -/
