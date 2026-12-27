@@ -1,5 +1,6 @@
 //! Values of primitive types where the cases do not reach: what a unit may declare, the limit of a
-//! run at an element, a type that only an instance names, and two such types beside each other.
+//! run at an element, a type that only an instance names, two such types beside each other, and a
+//! type whose values pass a test.
 
 use erat_cases::build::{called, compute, doing, empty, literal, package, program, rows, run_with};
 use erat_cases::runs::{LIMIT, UseLine, key};
@@ -8,8 +9,8 @@ use erat_code::{
     Vocabulary,
 };
 use erat_run::{
-    ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, Part, Primitive, Program,
-    Refused, Run, Unit, Units, Use, Value, write_value,
+    ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, PRIME_GROUP, Part, Primitive,
+    Program, Refused, Run, Unit, Units, Use, Value, Values, write_value,
 };
 use num_bigint::BigUint;
 use std::rc::Rc;
@@ -212,6 +213,7 @@ static POINTS: Unit = Unit {
             key: key("point"),
             size: size.clone(),
             width: usize::try_from(width).ok()?,
+            values: Values::Ranked,
         }])
     },
     function: |_| None,
@@ -341,9 +343,9 @@ fn two_primitive_types_are_told_apart() {
 #[test]
 fn a_rank_that_no_element_has_is_none() {
     let ty = Rc::new(type_of(&ARITHMETIC, &[257_u16.into(), 2_u8.into()]));
-    assert!(Value::ranked(&ty, 256_u16, LIMIT).is_ok());
+    assert!(Value::primitive(&ty, 256_u16, LIMIT).is_ok());
     for rank in [257_u16, 258] {
-        let none = Value::ranked(&ty, rank, LIMIT).expect_err("no element");
+        let none = Value::primitive(&ty, rank, LIMIT).expect_err("no element");
         assert!(matches!(none, End::Fault(_)), "{none:?}");
     }
 }
@@ -358,7 +360,7 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
     let (here, there) = (of(&ARITHMETIC), of(&POINTS));
     let points = points(257, 2).expect("a use that the unit takes");
     let elements = used(arguments).expect("a use that the unit takes");
-    let one = |ty| Value::ranked(ty, 1_u8, LIMIT).expect("an element");
+    let one = |ty| Value::primitive(ty, 1_u8, LIMIT).expect("an element");
     let ground = |ty: &Rc<Primitive>| Ground::Primitive(ty.clone());
     let faults = |end: Run<Vec<u8>>| matches!(end, Err(End::Fault(_)));
 
@@ -416,4 +418,117 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
         let compared = run_with(&units, &code, &[], &[&[1, 0, 1, 0]], LIMIT);
         assert_eq!(compared, Ok(vec![same]));
     }
+}
+
+/// The use of the group at some numbers: a modulus, an order, and the bytes of an element and of a
+/// scalar.
+fn group(numbers: &[BigUint]) -> Result<Use, Refused> {
+    let one = UseLine::first("groups.txt", "prime_group");
+    let arguments = numbers.to_vec();
+    UseLine { arguments, ..one }.supplied()
+}
+
+fn numbers(numbers: [u64; 4]) -> Vec<BigUint> {
+    numbers.map(BigUint::from).to_vec()
+}
+
+/// The unit of a group takes a modulus above one, an order above zero, and as many bytes as hold
+/// each residue and each scalar.
+#[test]
+fn the_group_takes_a_modulus_an_order_and_the_bytes_of_both() {
+    for some in [
+        [23, 11, 1, 1],
+        [2, 1, 1, 0],
+        [256, 2, 1, 1],
+        [257, 256, 2, 1],
+        [257, 257, 9, 2],
+        [4, u64::MAX, 1, 8],
+    ] {
+        let arguments = numbers(some);
+        group(&arguments).expect("a use that the unit takes");
+        let types = (PRIME_GROUP.types)(&arguments).expect("arguments that the unit takes");
+        let said = types.iter().map(|ty| (ty.size.clone(), ty.width.into()));
+        let [modulus, order, width, scalar_width] = arguments.try_into().expect("four numbers");
+        assert!(
+            said.eq([(order, scalar_width), (modulus, width)]),
+            "{some:?}"
+        );
+    }
+    let more = |last: BigUint| [numbers([23, 11, 1, 1]), vec![last]].concat();
+    let far = BigUint::from(usize::MAX) + 1_u8;
+    for none in [
+        vec![],
+        numbers([23, 11, 1, 1])[..3].to_vec(),
+        more(1_u8.into()),
+        numbers([0, 11, 1, 1]),
+        numbers([1, 11, 1, 1]),
+        numbers([23, 0, 1, 1]),
+        numbers([2, 1, 0, 0]),
+        numbers([257, 11, 1, 1]),
+        numbers([23, 257, 1, 1]),
+        [&numbers([23, 11, 0, 0])[..2], &[far.clone(), 1_u8.into()]].concat(),
+        [&numbers([23, 11, 1, 0])[..3], &[far]].concat(),
+    ] {
+        let refused = group(&none).expect_err("a use that the unit does not take");
+        assert!(matches!(refused, Refused::Unit { .. }), "{none:?}");
+    }
+}
+
+/// A natural is an element of the group where it is below the modulus and its power by the order is
+/// one. The power of 24 is one too, modulo 23.
+#[test]
+fn a_natural_that_does_not_pass_the_test_is_none() {
+    let types = (PRIME_GROUP.types)(&numbers([23, 11, 1, 1])).expect("numbers of a group");
+    let element = Rc::new(types[1].clone());
+    let is_one = |natural: &u32| match Value::primitive(&element, *natural, LIMIT) {
+        Ok(_) => true,
+        Err(End::Fault(_)) => false,
+        Err(other) => panic!("{natural}: {other:?}"),
+    };
+    let found: Vec<u32> = (0..60).filter(is_one).collect();
+    assert_eq!(found, [1, 2, 3, 4, 6, 8, 9, 12, 13, 16, 18]);
+}
+
+/// The limit is asked of the greatest residue, so one, which is in each group, is refused with it.
+/// It is not asked of a power before that is reduced.
+#[test]
+fn an_element_of_a_group_above_the_limit_is_refused() {
+    let units = |numbers: &[BigUint]| {
+        let one = group(numbers).expect("a use that the unit takes");
+        Units::new(vec![one]).expect("one unit")
+    };
+    let element = || Ty::Primitive { key: key("group") };
+    let declared = UseLine::first("groups.txt", "prime_group").declared;
+    let long = BigUint::from(2_u8).pow(800);
+    let wide = units(&[long, 11_u8.into(), 100_u8.into(), 1_u8.into()]);
+    let mut echo = program(element(), 0, vec![]);
+    echo.code.header.vocabulary = declared.clone();
+    let one = [&[1][..], &[0; 99]].concat();
+    let at = |limit| run_with(&wide, &echo, &[], &[&one], Limit(limit));
+    assert_eq!(at(100), Ok(one.clone()));
+    assert_eq!(at(99), Err(End::Refused(Refused::Limit)));
+
+    let short = units(&numbers([23, 11, 1, 1]));
+    let pair = Ty::Tuple {
+        items: vec![field(), element()],
+    };
+    let item = |position: u8| Expression::Project {
+        tuple: position.into(),
+        position: position.into(),
+    };
+    let multiple = called("group.scale", vec![], vec![], &[1, 0]);
+    let mut code = program(
+        pair,
+        0,
+        vec![
+            compute(field(), item(0)),
+            compute(element(), item(1)),
+            compute(element(), multiple),
+        ],
+    );
+    code.code.signature.result = element();
+    code.code.header.vocabulary = declared;
+    // The tenth power of eighteen is the element that is nine modulo 23.
+    let power = run_with(&short, &code, &[], &[&[10, 18]], Limit(1));
+    assert_eq!(power, Ok(vec![9]));
 }

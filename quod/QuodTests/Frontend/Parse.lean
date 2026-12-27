@@ -24,7 +24,7 @@ example :
 pub def f<n: nat>(x: [bool; n]) -> bool asks (tree::query):
     return x[0] == true
 ") =
-      .ok ⟨⟨⟨1, 8⟩, key% "m", false⟩, [], [
+      .ok ⟨⟨⟨1, 8⟩, key% "m", false⟩, [], [], [
         .definition {
           position := ⟨2, 1⟩
           exported := true
@@ -49,6 +49,9 @@ pub def f<n: nat>(x: [bool; n]) -> bool asks (tree::query):
 abbrev everyForm : List Nat := characters% "module every_form
 use tree 2
 use message::hash 1
+
+kind entries = sequence::item<4, nat>
+kind codeword<n: nat, k: nat> = sequence::item<2 ^ n, [bool; k]>
 
 type Word<k: nat> = [bool; 2 ^ k]
 pub type Claims<n: nat> = [Word<n - i> for i in 0..n]
@@ -76,7 +79,7 @@ pub protocol Exchange<n: nat> roles(P, Q, public V)(x: field @(P, V), w: Word<n>
     mut t @P = r
     a <- send (r, u) from P to all
     b <- send r from P privately to Q
-    o <- send w to (Q, V) as oracle codeword<n, bool>
+    o <- send w to (Q, V) as oracle codeword<n, 2>
     (c, _) <- draw (field, field) from V to all
     P:
         k <- sample field
@@ -113,10 +116,10 @@ pub scheme Full of Exchange:
     goal completeness <= 0
 "
 
-/-- The text is accepted, with its two units and its thirteen declarations, so what follows is said
-of a tree. -/
-example : valueOf (fun tree => (tree.uses.length, tree.items.length)) (parse everyForm) =
-    some (2, 13) := by kernel_rfl
+/-- The text is accepted, with its two units, its two kinds of oracle message and its thirteen other
+declarations, so what follows is said of a tree. -/
+example : valueOf (fun tree => (tree.uses.length, tree.kinds.length, tree.items.length))
+    (parse everyForm) = some (2, 2, 13) := by kernel_rfl
 
 /-- The tree of a text with every form holds every token of it. -/
 example (tree : File) (accepted : parse everyForm = .ok tree) :

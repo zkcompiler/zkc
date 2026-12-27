@@ -59,6 +59,13 @@ fn field(modulus: u32, bytes: u32) -> Deployment {
     Deployment::new(vec![Use { unit, hash: None }]).expect("one unit")
 }
 
+/// The group of the eleven residues modulo 23 whose power by eleven is one.
+fn group() -> Deployment {
+    let unit = UseLine::first("groups.txt", "prime_group").supplied();
+    let unit = unit.expect("a use of the cases");
+    Deployment::new(vec![Use { unit, hash: None }]).expect("one unit")
+}
+
 fn operation(name: &str) -> OperationKey {
     OperationKey::Declared { key: key(name) }
 }
@@ -166,14 +173,15 @@ fn a_source_that_is_not_random_gives_no_sample() {
 /// A type that has no coins has no sample, wherever it stands in the type that is asked for.
 #[test]
 fn a_type_with_no_coins_is_not_sampled() {
-    let deployment = field(257, 2);
+    let deployment = group();
     let below = |bound| Ty::Bounded {
         bound: literal(bound),
     };
     let either = Ty::Variant {
         cases: vec![empty(), empty()],
     };
-    for ty in [Ty::Nat, Ty::Bytes, either, below(0)] {
+    let element = Ty::Primitive { key: key("group") };
+    for ty in [Ty::Nat, Ty::Bytes, either, below(0), element] {
         let beside = Ty::Tuple {
             items: vec![Ty::Bool, ty.clone()],
         };

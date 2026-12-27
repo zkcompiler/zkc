@@ -76,8 +76,7 @@ inductive Bound (naturals : Nat) (counted : Key → Prop) : Error → Prop
   | mul {left right : Error} : Bound naturals counted left → Bound naturals counted right →
     Bound naturals counted (.mul left right)
 
-/-- What holds of the schemes of a file, in the vocabulary of the units that it uses and at the
-records of units. -/
+/-- What holds of the schemes of a file, in its vocabulary and at the records of units. -/
 structure SchemeDefinition.Checked (vocabulary : Vocabulary) (units : List UnitName)
     (records : List UnitRecord) (scheme : SchemeDefinition) : Prop where
   /-- A stage passes the check of a description in hand, and declares what it mentions and nothing
@@ -87,10 +86,10 @@ structure SchemeDefinition.Checked (vocabulary : Vocabulary) (units : List UnitN
   /-- The uses stand in the order of their keys, and no two have one key. -/
   ordered : scheme.choices.ordered = true
   /-- A use stands where its unit has its part, with the arguments that the unit takes, a commitment
-  under the key of a kind of the vocabulary, and a unit that the file uses at the version of the
-  file. -/
+  under the key of a kind that the protocol declares, and a unit that the file uses at the version
+  of the file. -/
   uses : ∀ part use, (part, use) ∈ scheme.choices.parts →
-    ∃ record, Fitting (vocabulary.kinds.map (·.key)) units records part use record
+    ∃ record, Fitting (scheme.kinds.map (·.key)) units records part use record
   /-- No two goals are of one property. -/
   properties : (scheme.goals.map (·.property)).Nodup
   /-- Each number is one that a scheme over this deployment can have. -/
@@ -800,6 +799,7 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
                 refine ⟨stages, relation, ordered, fun part use member => ?_, properties,
                   many ▸ lists.given, lists.once, many ▸ goals⟩
                 obtain ⟨read, there, same, rfl⟩ := (parts part use).mp member
+                rw [Scheme.kinds, List.flatMap_singleton]
                 exact ⟨read.record, same ▸ (fits read there).1⟩
 
 end

@@ -72,7 +72,7 @@ example : agrees (changed% "digest = 32" "digest = 33") =
     some (true, true, true, false, true) := by kernel_rfl
 
 /-- With a hash of the tree less in the bound, and with the goal of soundness alone. -/
-example : agrees (changed% "(entries::queries + 6) * (3" "(entries::queries + 5) * (3") =
+example : agrees (changed% "hashes = entries::queries + 6" "hashes = entries::queries + 5") =
     some (true, true, true, true, false) := by kernel_rfl
 
 example : agrees (changed% "    goal completeness <= 0\n" "") =

@@ -57,7 +57,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, goals), the records of a unit, a deployment and an instance, functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw; and a scheme, as a text says it |
 | `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
-| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
+| `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the kinds of oracle message, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
 | `Printer` | data as Lean source: the terms, their lines, and a module of declarations in which a name stands for the value above it; it knows no text |
 | `Cli` | [the data of a text](language.md#the-data-of-a-text): what the module beside a text declares, and its writer |
 
@@ -131,6 +131,7 @@ codec, the laws, the theory or the bridges.
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
+| `PrimeGroup` | the unit of a group of residues with its scalars, in the catalogue at a modulus, an order and the bytes of an element and of a scalar: the residues whose power by the order is one, the group that they are over the integers modulo the order, and their format and its two laws |
 | `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
@@ -188,6 +189,17 @@ it as a premise. The primes that schemes are deployed at are proved to be ones i
 `QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
 same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
 scalars of a curve and its base field, has no deployment with this version of the unit.
+
+A group stands in a deployment with its scalars, as one unit that supplies both types
+(`QuodLibrary.PrimeGroup`): the functions of a unit are given at the types that it supplies itself,
+so a group over the scalars of another unit is in no catalogue, as that of `Group`. The unit takes
+the modulus, the order and the bytes of an element and of a scalar. It asks that the modulus is
+above one, that there is a scalar and that the bytes hold every residue and every scalar. It asks
+neither that the modulus or the order is a prime nor that the order divides the modulus less one:
+these are facts about the numbers of a deployment, as the prime of a field is. What reads as an
+element is of the group, since a read asks that the power by the order is one. The scalars stand
+under the key of the field, so a deployment has the arithmetic of a field or this group. A scheme
+that computes with one value in both has no deployment with these versions of the two units.
 
 The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
 command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
@@ -394,9 +406,9 @@ true and the answer is zero. The relation is that the claim is true and every en
 zero. The error of soundness is one in `2 ^ 128` at the lines asked and four more, times the ratio
 of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
 32 bytes, and that of completeness is zero.
-The scheme is deployed over the line with the library's hash tree as the commitment of the vector. A
-text declares no kind of oracle messages, so the kind of this vector is in Lean, in `Spec/Units`,
-with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
+The scheme is deployed over the line with the library's hash tree as the commitment of the vector.
+Closing a deployment goes by the kinds that its units declare, so the kind of this vector is in Lean, in
+`Spec/Units`, with the unit that declares it and the record of this unit, and the text uses the unit. `Spec` says
 that the deployment of the scheme is the one that the text chooses (`chosen`). It fixes the checked
 scheme with the reader of commitments, the library of the transport unit with this reader, the unit
 of the tree at the key of the kind and the unit of the kind, the assembly of two services, the
@@ -513,15 +525,18 @@ The limit is one number: the most bytes of a natural and of a string of bytes, t
 a sequence and the most rounds of a loop. A value that is read from bytes in one step, an argument
 among them, the reply of a hash and a sample have no more items than that in all their sequences
 together. Of a primitive type and of a type of bounded naturals the limit is asked before a value is
-made, of the greatest rank and of the bound, so it refuses each value of the type or none.
+made, of the greatest natural that a value may have and of the bound, so it refuses each value of
+the type or none.
 A run makes each value with the limit at hand, and what is surely above it, such as a power of two
 at a long exponent, is refused before it is computed. The equality of two types may be above the
 limit too, as where the bound of one is such a power: then the run is refused, and the types are
 not taken for different ones.
 
 The limit is for what an argument may say, which is how long naturals and strings are. It bounds
-neither the memory nor the time of a run. These are the program's: its code and its naturals say
-how many values it makes, of what types, and in how many rounds. A value takes forty bytes beside
+neither the memory nor the time of a run. These are the program's: its code and its naturals say how
+many values it makes, of what types, and in how many rounds. They are the deployment's too: to read
+an element of `prime_group` is to take a power by the order, which the use of the unit gives, and
+the limit is asked of the bytes of an element and not of the order. A value takes forty bytes beside
 what it holds. A sequence that is made of naturals below 256, such as a digest, holds one byte for
 each, and any other holds a value for each item; it holds values still where an update leaves
 nothing but such naturals in it. A program can make many values in one step, or one that holds
@@ -547,14 +562,31 @@ record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin nam
 refused. Where that digest changes, a test fails until the row has the new one: whoever writes it
 there reads whether the functions still have the meaning.
 
-**The values of a primitive type** are known by their ranks, the naturals below their number
-(`erat_run::Primitive`). The row of the unit says how many there are and in how many bytes the rank
-of one is written, the low byte first, as a presented type has it in Lean
-(`QuodLibrary.Arithmetic.Presented`). A use is refused where a type has no value or one that these
-bytes do not hold. The unit `arithmetic` has one such type, the field, and takes both numbers from
-its use. It adds and multiplies ranks and reduces them by the first number, so its elements are the
-integers modulo that number. Whether this is a prime is not looked at here: a theorem over the field
-asks for it.
+**The values of a primitive type** are known by naturals (`erat_run::Primitive`). The row of the
+unit gives a size that they are below, the number of bytes in which each is written, the low byte
+first, and which of the naturals below the size are values:
+
+- each one, the rank of its value, as a presented type has it in Lean
+  (`QuodLibrary.Arithmetic.Presented`). A coin and a sample of such a type are drawn by the rank.
+- those that pass a test, for a type of Lean that has no ranks (`Demonstrandum.SuppliedType`). Bytes
+  of another natural are refused as no value of the type, in a claim, a witness and a proof alike.
+  Such a type has no coin and no sample, and is declared so.
+
+A use is refused where no natural is below the size, or where the bytes do not hold each that is.
+
+The unit `arithmetic` has one type, the field, with ranks, and takes both numbers from its use. It
+adds and multiplies ranks and reduces them by the first number, so its elements are the integers
+modulo that number.
+
+The unit `prime_group` has two, and takes four numbers: a modulus, an order, and the bytes of an
+element and of a scalar. The scalars are such a field modulo the order. An element of the group is a
+residue below the modulus whose power by the order is one, which is tested; zero is none. The sum of
+two elements is the product of the residues, and the multiple of an element by a scalar is the
+power. The time of a power tells of the scalar, which may be a witness.
+
+Whether the modulus of a field is a prime is not looked at here, and of a group neither whether the
+two numbers are primes nor whether it has as many elements as its order. A theorem over them asks
+for it.
 
 **The rule of a hash** (`tool/src/rule.rs`). An operation of a unit whose use names a hash is
 answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types
@@ -959,6 +991,7 @@ kind of case, with bytes in hexadecimal:
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
 | `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
+| `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at four edges of the numbers, one an order above the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
@@ -1013,33 +1046,48 @@ those alone. A copy holds the workspace and not the [releases](#releases) beside
 are run on no copy, and nothing checks that they find a mistake of the command.
 
 The cases are right for the definitions that wrote them. `erat/cases/sources.txt` holds a digest of
-the definitions of some modules, without their theorems and comments: the reader and the writer of
-code, the digest, the meaning of code, the units and the fields of the cases, the libraries that the
-schemes of the cases are run in, [the data](language.md#the-data-of-a-text) of the text of each
-scheme, and each module of the tests that the command which writes the files reaches through modules
-of the tests. It holds a digest of `lean-toolchain`, since Lean derives the words, and one of
-`lake-manifest.json`, which has the versions of the libraries from elsewhere. It also holds the
-digest that `QuodSchemesTests.Axioms` pins beside the number of the language, which is of every
-declaration that the verdict of an instance goes through. `just check` and `just test-native` refuse
-a change of one until `just cases` has written the cases again (`scripts/check_native_cases.py`).
-They also refuse a file of cases that is changed, left out or added by hand: the index has a digest
-of each file, and nothing writes it but `just cases`, which puts Lean's files in the place of those
-that are there.
+the definitions of each module that they rest on, without its theorems and comments, and one of each
+file of the package: the version of Lean, from which it derives the words, its options, and the
+versions of the libraries from elsewhere. It also holds the digest that `QuodSchemesTests.Axioms`
+pins beside the number of the language, which is of every declaration that the verdict of an
+instance goes through. `just check` and `just test-native` refuse a change of one until `just cases`
+has written the cases again (`scripts/check_native_cases.py`). They also refuse a file of cases that
+is changed, left out or added by hand: the index has a digest of each file, and nothing writes it
+but `just cases`, which puts Lean's files in the place of those that are there.
 
-The units and the libraries stand in lists of the script, and it computes the other modules. It
-refuses a module of this repository that is in no list and that a catalogue of units imports, that
-of the library or that of the tests of the opened entry, or that a module in the folder of the
-command imports (`schemes/QuodSchemesTests/Support`). So no unit of these catalogues is left out in
-silence, nor a module from which one of that folder takes a function at first hand. The script looks
-no farther: where an answer rests on a definition through a module that is in no list, the index
-does not have it, and a change of it is not told. Whoever moves a definition to such a module puts
-the module in the list.
+Lean says which modules these are, and no list is kept by hand. The command that writes the cases
+goes through the terms that it is made of, and writes the module of each definition that it finds
+there (`QuodSchemesTests.Support.Sources`). Where Lean compiles a function as another one, it goes
+through that one as well, and it refuses a function of this package with no term that says what it
+computes. So no definition that a case is computed with is left out when the cases are written. The
+test `QuodSchemesTests.Support.Sources.Compiled` asks that the list has the module of each function
+that the compiled code of the command calls. A macro and a coercion leave no name in a term, so the
+modules that Lean recorded as used where it made these terms are taken too. The record is of more
+than these, so some modules are there in vain.
 
-The programs that are generated of a scheme are input here, as bytes, so no module that generates
-them is in the index. The same check compares the digests of the programs in `tree.txt` with those
-that the tests of each scheme pin, and refuses a scheme whose verifier or prover is not there or has
-another digest. The native side computes each digest in `tree.txt` from the bytes, so it computes
-each pinned one.
+The index is of texts and not of terms. Lean may make another term of a text that is as it was,
+since it reads the text with things of other modules that the term need not name. For example:
+
+- an instance, a notation or a name that an imported module has more or fewer, or another priority
+  of an instance;
+- an import more or fewer;
+- a type or a pattern that Lean unfolds, a notation that a coercion is written with, or code that
+  makes a term, where one of them has changed.
+
+`just check` tells such a change only where it changes a definition in a module of the list, and the
+new term may name a definition of a module that is not there. `just cases` writes what Lean makes
+then, and it changes no file where the cases are right, so run it on a change before it lands. Of
+the declarations that a verdict goes through, the build of `QuodSchemesTests.Axioms` tells a term
+that is another, since the digest that it pins is of their terms.
+
+The last line of the index is the digest of the others. So two branches that each wrote the cases do
+not merge without a conflict there, since no tree had the definitions of both when the cases were
+written. `just cases` on the merged tree resolves it, and writes over what a conflict leaves in the
+files of cases.
+
+The same check compares the digests of the programs in `tree.txt` with those that the tests of each
+scheme pin, and refuses a scheme whose verifier or prover is not there or has another digest. The
+native side computes each digest in `tree.txt` from the bytes, so it computes each pinned one.
 
 ## CI
 
