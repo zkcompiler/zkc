@@ -71,7 +71,9 @@ end Names
 
 /-- What a unit declares with the types and the functions that a kind mentions, each list in
 increasing order of keys. A kind whose items are digests that the same use says mentions the type
-that the unit declares: this vocabulary then has one key twice, and code over it does not check. -/
+that the unit declares: this vocabulary then has one key twice, and code over it does not check.
+Digests of another use are items as any other, so two kinds can each have the digests of the other's
+use for items. -/
 def joined (own : Vocabulary) (types : List TypeDecl) (functions : List FunctionDecl) :
     Vocabulary :=
   { own with

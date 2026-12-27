@@ -183,9 +183,9 @@ def readCarrier (item : DeploymentItem) (transports : List ReadUse) :
     | [] => return (carrier, format)
     | transport :: _ => refuse transport.position .transport
 
-/-- **What a text chooses of a deployment**, where these are the kinds of the text, with its uses as
-they are read. The commitments and the units of the protocol stand in the order of their keys,
-whatever the order of the text, and no two uses have one key. -/
+/-- **What a text chooses of a deployment**, where these are the kinds of oracle message of the
+protocol, with its uses as they are read. The commitments and the units of the protocol stand in
+the order of their keys, whatever the order of the text, and no two uses have one key. -/
 def readDeployment (kinds : List KindDecl) (units : List UnitName) (records : List UnitRecord)
     (item : DeploymentItem) : Except Refusal (DeploymentChoices × List ReadUse) := do
   let uses ← readUses (kinds.map (·.key)) units records item.uses

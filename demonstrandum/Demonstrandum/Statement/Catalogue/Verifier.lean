@@ -9,11 +9,11 @@ public import Demonstrandum.Statement.Deployment
 
 A scheme says programs, and a deployment says what they are run over. Over a line its transport
 makes one verifier of the program that hears and draws and of the decision
-(`Catalogue.verifier`). It makes it at the vocabulary that the uses declare together, at the purpose
-and the format of the deployment, and at its commitments (`Catalogue.uses`): each gives the kind
-that it holds, with the code that its unit gives for the kind (`Catalogue.of_uses`). So nothing of
-it is said beside the uses. The prover that is made in the same place is in
-`Demonstrandum.Statement.Catalogue.Prover`.
+(`Catalogue.verifier`). It makes it at the vocabulary that the uses declare together beside the
+kinds of the commitments, at the purpose and the format of the deployment, and at these commitments
+(`Catalogue.uses`): each gives the kind that it holds, with the code that its unit gives for the
+kind (`Catalogue.of_uses`). So nothing of it is said beside the choices of the deployment. The
+prover that is made in the same place is in `Demonstrandum.Statement.Catalogue.Prover`.
 
 **Which verifier a deployment carries** (`Catalogue.carries`) is one that it makes of some programs,
 and no other (`Catalogue.carries_iff`). The programs are read out of the verifier (`Wraps.inside`),

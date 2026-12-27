@@ -12,8 +12,9 @@ import QuodSchemesTests.Support.Units
 `opened_entry.quod` says the protocol, its check, the relation, and the scheme with its deployment
 and its goals, and `just data` writes `QuodSchemes.OpenedEntry.Datum` from it. The kernel finds that
 the text gives the values of that module, each under its name. The statement and the proofs of the
-scheme speak of these values, so they are about what the text says. The kind of the oracle message
-is what the scheme's own unit declares, and the text uses this unit.
+scheme speak of these values, so they are about what the text says. The text declares the kind of its
+oracle message, and its deployment commits to it with a unit of the library. It uses no other unit
+than those of its deployment.
 
 Below are texts in which one passage is changed: each gives another value of the kind that the
 passage says and the others as they are, and one is refused.

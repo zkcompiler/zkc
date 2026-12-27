@@ -26,6 +26,9 @@ Two trees of 16 and of 32 bytes are two uses in one vocabulary: each declares th
 digests and the tree's hashes under its own key, the vocabulary is one of units and both packages
 pass their checks. Under one key the two declare each twice and the vocabulary is refused.
 
+The items of a kind may be digests that another use says: two kinds, each of the digests of the
+other's tree, are both served. A kind of the digests of its own tree is not.
+
 The list of the three as a prover has them is their uses with a function of what a prover runs of
 each.
 
@@ -325,6 +328,34 @@ example : [oneKey, { twoWidths with types := oneKey.types },
       { twoWidths with operations := oneKey.operations }].map (·.check) =
     [.error (.order "types"), .error (.order "types"), .error (.order "functions"),
       .error (.order "operations")] := by decide +kernel
+
+/-! ## Digests as the items of a kind -/
+
+/-- A kind of three digests that the tree at a key says. -/
+def digestKind (key tree : Key) : KindDecl :=
+  { vectorKind key 0 (.literal 3) with
+    payload := .sequence (HashTree.names tree).said (.literal 3)
+    answer := (HashTree.names tree).said
+    readArgs := ⟨[.literal 3], [(HashTree.names tree).said]⟩ }
+
+/-- Some kinds with a tree of 32 bytes at the key of each. -/
+def withTrees (kinds : List KindDecl) : Vocabulary :=
+  UnitData.vocabulary kinds (kinds.map (HashTree.declarations ·.key 32))
+
+/-- Whether these make a vocabulary of units, and whether both packages pass the language's checks
+at the trees; none where a tree does not serve its kind. -/
+def treesServe (kinds : List KindDecl) : Bool × Option Bool :=
+  ((withTrees kinds).check.isOk,
+    (chosen units (withTrees kinds) (kinds.map (⟨·.key, key% "tree", [32]⟩))).map fun uses =>
+      (checkingPackage (withTrees kinds) (checkedUses uses)).check.isOk &&
+        (committingPackage (withTrees kinds) uses).check.isOk)
+
+/-- **Two kinds, each of the digests of the other's tree, are served**, and a kind of the digests of
+its own tree is not: the code of its commitment would declare the type of a digest twice. -/
+theorem trees_of_digests :
+    [[digestKind key% "left" key% "right", digestKind key% "right" key% "left"],
+      [digestKind key% "left" key% "left"]].map treesServe = [(true, some true), (true, none)] := by
+  decide +kernel
 
 end
 
