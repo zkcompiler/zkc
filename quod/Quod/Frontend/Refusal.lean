@@ -128,6 +128,8 @@ inductive Rule where
   /-- The settings and the classes of queries of a unit that a deployment uses have different names,
   since a bound reads both of them after the key of the use. -/
   | twoSettings
+  /-- A text declares its kinds of oracle message itself, and no unit owns one. -/
+  | ownKind (key : Key)
   /-- What a unit owns is among what it declares, alike. -/
   | owned (key : Key)
   /-- An operator of a unit stands for a function that the unit owns, of two values and with no
@@ -296,8 +298,8 @@ def Rule.stage : Rule → Stage
   | .declaration | .partNumber | .dropped | .twice | .comparison | .block | .blockHeld | .eventHeld
   | .unread | .version | .settingValue | .depth => .tree
   | .unknown _ | .used | .inScope _ | .otherVersion _ | .twoUnits | .twoDeclarations _
-  | .twoMeanings _ | .twoSettings | .owned _ | .operatorOf _ | .twoOperations | .fixed
-  | .neverUpdated | .idle | .asks => .name
+  | .twoMeanings _ | .twoSettings | .ownKind _ | .owned _ | .operatorOf _ | .twoOperations
+  | .fixed | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
   | .type | .ofClass _ | .statics _ | .arguments _ | .argument | .kind | .reader | .declines
   | .statementsAlone | .oracleInside | .emptyAnswer | .constant | .value | .operator | .alike
@@ -450,6 +452,8 @@ def Rule.message : Rule → String
       "another meaning on values of the same types, from this unit or from one in use before it"
   | .twoSettings => "two settings or classes of queries of this unit have one name, and a bound " ++
       "could not say which is meant"
+  | .ownKind key => s!"this unit owns the kind {written key} of oracle message, and no " ++
+      "deployment takes a unit that owns one: a text declares its kinds in lines with `kind`"
   | .owned key => s!"this unit owns {written key} and does not declare it, or declares it otherwise"
   | .operatorOf function => s!"this unit gives an operator for {written function}: " ++
       "`+`, `-`, `*` and `^` stand for functions that the unit owns, of two values and with no " ++

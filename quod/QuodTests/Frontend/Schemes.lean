@@ -524,9 +524,9 @@ scheme S of Taking:
 A unit that the text uses stands in its deployment at the version of the line with `use`. The unit
 is given here at two versions, and so are its records. -/
 
-/-- The unit `entries` at a version. It declares the two kinds. -/
+/-- The unit `entries` at a version. It names the two kinds, and owns nothing. -/
 def entriesAt (version : Nat) : UnitData :=
-  ⟨⟨key% "entries", version⟩, vocabulary, vocabulary⟩
+  ⟨⟨key% "entries", version⟩, vocabulary, .none⟩
 
 /-- The reading of a text that can use the unit at both versions. -/
 def beside (text : List Nat) : Except Refusal Module :=
