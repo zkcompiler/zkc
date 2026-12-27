@@ -108,7 +108,7 @@ def afterSetup : CheckedScheme :=
   ⟨[setupStage, silentStage vocabulary 0 pairClaim], sameAsOutput, [],
     [soundGoal]⟩
 
-/-- The registry of a verifier after the setup, with its prover. -/
+/-- The deployment of a verifier after the setup, with its prover. -/
 def setupBy (verify : Resolved) : Deployment := fixedDeployment verify proving
 
 def first : Fin afterSetup.goals.length := ⟨0, Nat.zero_lt_one⟩
@@ -120,7 +120,7 @@ example : install.model.covers (setupBy readsOutput) afterSetup first = true := 
 example : install.model.covers (setupBy readsTrue) afterSetup first = true := by decide +kernel
 
 /-- The setup that the games run: the generated keys, the program of the setup's role, whatever
-the registry, and the types of their result. -/
+the deployment, and the types of their result. -/
 def setup : SetupAt := (afterSetup.setupAt vocabulary).get (by decide +kernel)
 
 theorem keyed : afterSetup.setupAt vocabulary = some setup :=

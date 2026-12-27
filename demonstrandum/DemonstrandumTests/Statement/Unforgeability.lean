@@ -82,7 +82,7 @@ def unforgeable : Goal Resolved :=
 def signing : CheckedScheme :=
   ⟨[keyStage, silentStage vocabulary 0 signedClaim], related, [], [unforgeable]⟩
 
-/-- The registry of a verifier, with the signer as its prover. -/
+/-- The deployment of a verifier, with the signer as its prover. -/
 def signedBy (verify : Resolved) : Deployment := fixedDeployment verify signer
 
 def first : Fin signing.goals.length := ⟨0, Nat.zero_lt_one⟩
