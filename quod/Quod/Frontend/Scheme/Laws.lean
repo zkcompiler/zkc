@@ -663,14 +663,21 @@ theorem given_of_valuesOf {written : Exp} {number : Number}
     (accepted : scope.valuesOf written = .ok number) :
     Given scope.environment.vocabulary scope.statics.naturals.length choices number := by
   obtain ⟨type, head, accepted⟩ := of_bind accepted
-  split at accepted
-  case isFalse => nomatch accepted
-  next coin =>
-    cases accepted
-    obtain ⟨_, -, head⟩ := of_bind head
-    split at head
-    case isFalse => nomatch head
-    next forms => cases head; exact .values forms coin
+  obtain ⟨_, taken, accepted⟩ := of_bind accepted
+  cases accepted
+  obtain ⟨_, -, head⟩ := of_bind head
+  split at head
+  case isFalse => nomatch head
+  next forms =>
+    cases head
+    unfold Environment.takes at taken
+    split at taken
+    case h_1 => nomatch taken
+    next coin =>
+      have both := List.find?_eq_none.mp coin _ List.mem_cons_self
+      simp only [TypeClass.admitsWritten, Bool.not_eq_true', Bool.not_eq_false,
+        Bool.and_eq_true] at both
+      exact .values forms both.2
 
 theorem mem_of_lookup {α : Type} {key : Key} {value : α} :
     ∀ {entries : List (Key × α)}, entries.lookup key = some value → (key, value) ∈ entries
