@@ -94,7 +94,8 @@ impl Primitive {
         }
     }
 
-    /// Whether there is a natural below the size, and the bytes of a value hold each.
+    /// Whether the bytes of a value hold the natural of each: there is a natural below the size,
+    /// and they hold the greatest. Strings have no size, and each is its bytes.
     pub(crate) fn fits(&self) -> bool {
         let holds = |size| greatest(size).is_some_and(|greatest| self.holds(&greatest));
         self.size().is_none_or(holds)
