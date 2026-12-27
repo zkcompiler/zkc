@@ -105,9 +105,10 @@ verdict there too, and a scheme one instance and one prover, where what makes pr
 has the same for these units (`Instance.verdict_at_units`, `CheckedScheme.deployed_at_units`).
 
 Of the primitive types of a deployment a statement says what those stand for that its claim or its
-witness names. Of any other it says nothing: for one relation of the values of the two it holds
-whatever it gives this type (`Instance.Sound.at_types`, `Instance.Complete.at_types`), and a
-relation that speaks of the type by itself speaks of what the statement gives it.
+witness names. Of any other, such as the one in which a tree of hashes says a digest, it says
+nothing: for one relation of the values of the two it holds whatever it gives this type
+(`Instance.Sound.at_types`, `Instance.Complete.at_types`), and a relation that speaks of the type by
+itself speaks of what the statement gives it.
 
 What makes a prover stands beside a catalogue, in a list of its own
 ([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version

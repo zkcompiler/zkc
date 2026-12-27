@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Statement.Catalogue.Agree
+public import DemonstrandumTests.Statement.Published
 public import QuodSchemes.OpenedEntry.Published
 import Demonstrandum.Statement.Published.Laws
 import DemonstrandumTests.Support.KernelRfl
@@ -20,8 +21,12 @@ instance is sound, or complete, with the bound that a user reads (`says_sound`, 
 
 **The commitment is in the instance, and not in what the statement says.** The two statements hold
 at every reading of the primitive types, since neither the claim nor the witness names one: what the
-type is in which the tree says a digest, no statement says. The same verifier in a deployment that
-commits otherwise, or commits to nothing, is sound at no relation and no bound (`refused`).
+type is in which the tree says a digest, no statement says. The published ones give it one value,
+and to the model it is the digests of 32 bytes (`digests`). So where such a statement says of every
+primitive type that the model takes it for the same, it does not hold at the reading of these two,
+and holds at the model's (`sound_throughout`, `complete_throughout`). The same verifier in a
+deployment that commits otherwise, or commits to nothing, is sound at no relation and no bound
+(`refused`).
 
 **The statements are of the two units that the deployment names**, the transport of the line and the
 tree. Each is stated here at these two alone (`sound_units`, `complete_units`). With one of the two
@@ -34,6 +39,7 @@ bound that is not below one where nothing is asked.
 namespace QuodSchemesTests.OpenedEntry.Published
 
 open Demonstrandum Quod.Datum QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Published
+open DemonstrandumTests.Statement.Published
 open QuodLibrary (catalogue)
 
 public section
@@ -93,6 +99,33 @@ example (others : Carriers) : deployed.Sound catalogue others .bool vectorOf Zer
 example (others : Carriers) :
     deployed.Complete catalogue proverCode others .bool vectorOf Zeros fun _ => 0 :=
   complete.at_types trivial fun _ => trivial
+
+/-- The primitive types of the scheme's model. -/
+abbrev carrier : Carriers := deployedAssembly.model.interpretation.carrier
+
+/-- The type in which the tree says a digest is to the model the digests of 32 bytes. -/
+theorem digests : carrier digestNames.type = QuodLibrary.Digest 32 :=
+  (SuppliedType.carriers_here (QuodLibrary.Digest.supplied digestNames 32) [] rfl).symm
+
+/-- **At the model's reading soundness says it of every primitive type**, that of a digest among
+them. -/
+theorem sound_throughout :
+    SoundThroughout catalogue deployed carrier .bool vectorOf Zeros bound :=
+  (soundThroughout_iff meant).mpr ⟨sound.at_types trivial fun _ => trivial, rfl⟩
+
+/-- **And so does completeness.** -/
+theorem complete_throughout :
+    CompleteThroughout catalogue deployed proverCode carrier .bool vectorOf Zeros fun _ => 0 :=
+  (completeThroughout_iff meant).mpr ⟨complete.at_types trivial fun _ => trivial, rfl⟩
+
+-- At the reading of the two that are published it does not hold, at any bound: a digest has more
+-- than one value.
+example (bound : Budget → ENNReal) :
+    ¬ SoundThroughout catalogue deployed plainCarriers .bool vectorOf Zeros bound := fun holds => by
+  have same : Unit = QuodLibrary.Digest 32 :=
+    (congrFun ((soundThroughout_iff meant).mp holds).2 digestNames.type).trans digests
+  have one : Subsingleton (QuodLibrary.Digest 32) := same ▸ inferInstance
+  exact absurd (congrFun (one.elim (fun _ => 0) fun _ => 1) 0) (by decide)
 
 /-- The instance with other commitments in its deployment, closed at the library's catalogue, where
 this closes. -/
