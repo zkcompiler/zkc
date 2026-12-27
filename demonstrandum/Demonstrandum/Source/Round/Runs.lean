@@ -144,10 +144,11 @@ end Steps
 
 /-! ## The induction -/
 
-/-- **The run of the verifiers is in step with the hearing of the round**, over paired steps, from
-values of the verifiers that hold what everyone holds. Where both end, the run ends as
-`Round.RunEnds` says. -/
-theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalPlace I}
+/-- **The run of the verifiers is in step with the hearing of the round**, over paired steps of a
+group that only hears, from values of the verifiers that hold what everyone holds. Where both end,
+the run ends as `Round.RunEnds` says. -/
+theorem runs_paired {d : Description} {verifiers : Nat → Bool}
+    {protocols : List DescriptionSignature} {place : LocalPlace I}
     {bench : Bench I} {scale : Scale} (environment : place.environment = bench.environment)
     (naturals : place.naturals = bench.naturals)
     (scaled : scale = ⟨bench.naturals, bench.environment.families⟩)
@@ -163,6 +164,7 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
     (∀ count body, .loop count [] [] (.mk body []) ∈ theirs →
       isRow (.loop count [] [] (.mk body [])) = true →
       RowRuns I d verifiers place scale count body) →
+    Local.allPassive protocols mine = .ok () →
     ∀ (held shown : List (Val I.carrier)) (before : Handles OracleLabel (Name OracleLabel)),
     Aligned names held everyone shown →
     Hearing.InStep (RunEnds bench scale theirs before shown after later)
@@ -171,13 +173,13 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
   subst scaled
   induction paired with
   | done =>
-    intro _ _ held shown before aligned
+    intro _ _ _ held shown before aligned
     exact .done ⟨rfl, shown, aligned, fun _ _ given => (pure_inj given).symm⟩
   | hidden binds unheld unseen _ ih =>
-    intro handles rows held shown before aligned
-    exact ih handles rows held shown before (aligned.skipAll _ binds unheld unseen)
+    intro handles rows passive held shown before aligned
+    exact ih handles rows passive held shown before (aligned.skipAll _ binds unheld unseen)
   | @said context last names everyone after later mine theirs type grounded _ ih =>
-    intro handles rows held shown before aligned
+    intro handles rows passive held shown before aligned
     obtain ⟨admitted, node⟩ :=
       nodeAt_of_grounded fits [] (declaration := Core.receive) rfl rfl rfl grounded
     rw [runs_operation environment naturals mine held rfl, hearing_node, node, hears_hear]
@@ -198,12 +200,13 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
       rw [hearingOfBy_map]
       refine (ih (fun kind statics member => handles kind statics (List.mem_cons_of_mem _ member))
         (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+        (allPassive_append [_] passive).2
         (encode I.carrier _ value :: held) (encode I.carrier _ value :: shown) before
         (aligned.push _)).map fun ended values kept => ?_
       obtain ⟨wire, final, alignedFinal, decided⟩ := kept
       exact ⟨congrArg (encode I.carrier _ value :: ·) wire, final, alignedFinal, decided⟩
   | @committed context last names everyone after later mine theirs kind statics _ ih =>
-    intro handles rows held shown before aligned
+    intro handles rows passive held shown before aligned
     obtain ⟨operation, node, replies, hearsValue⟩ := handles kind statics List.mem_cons_self
     rw [runs_operation environment naturals mine held rfl, hearing_node, node, hears_hearHandle]
     dsimp only
@@ -246,13 +249,14 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
       rw [encoded, hearingOfBy_map]
       refine (ih (fun kind statics member => handles kind statics (List.mem_cons_of_mem _ member))
         (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+        (allPassive_append [_] passive).2
         (handleAt _ (show Handle _ _ _ from handle).name :: held) _ _ (aligned.push _)).map
           fun ended values kept => ?_
       obtain ⟨wire, final, alignedFinal, decided⟩ := kept
       exact ⟨congrArg (handleAt _ (show Handle _ _ _ from handle).name :: ·) wire, final,
         alignedFinal, decided⟩
   | @drawn context last names everyone after later mine theirs type grounded _ ih =>
-    intro handles rows held shown before aligned
+    intro handles rows passive held shown before aligned
     obtain ⟨admitted, node⟩ :=
       nodeAt_of_grounded fits [] (declaration := Core.coin) rfl rfl rfl grounded
     obtain ⟨coin, draws⟩ := hearingAtBy_coin read (coreNode (I := I) Core.coin rfl
@@ -268,13 +272,14 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
     rw [hearingOfBy_map]
     refine (ih (fun kind statics member => handles kind statics (List.mem_cons_of_mem _ member))
       (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+      (allPassive_append [_] passive).2
       (encode I.carrier _ value :: held) (encode I.carrier _ value :: shown) before
       (aligned.push _)).map fun ended values kept => ?_
     obtain ⟨wire, final, alignedFinal, decided⟩ := kept
     exact ⟨congrArg (encode I.carrier _ value :: ·) wire, final, alignedFinal, decided⟩
   | @computed context last names everyone after later mine theirs task own shownAs type typed
       viewed shownView _ ih =>
-    intro handles rows held shown before aligned
+    intro handles rows passive held shown before aligned
     have same : actionMeaning bench [] held own = actionMeaning bench [] shown shownAs :=
       actionMeaning_renamed bench [] (fun _ _ _ first second => aligned.position first second)
         task viewed shownView
@@ -305,6 +310,7 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
       refine inStep_mapLeft (ih
         (fun kind statics member => handles kind statics (List.mem_cons_of_mem _ member))
         (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+        (allPassive_append [_] passive).2
         (value :: held) (value :: shown) before (aligned.push value)) fun ended values kept => ?_
       obtain ⟨wire, final, alignedFinal, decided⟩ := kept
       refine ⟨wire, final, alignedFinal, fun known last given => decided known last ?_⟩
@@ -314,8 +320,9 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
       rw [quietly, show (orEnd (.ok value) : Process I (Val I.carrier)) = pure value from rfl,
         judgedBy_pure, pure_bind] at unfolded
       exact unfolded
-  | @told context last names everyone after later mine theirs check sizes own shownAs _ ih =>
-    intro handles rows held shown before aligned
+  | @told context last names everyone after later mine theirs check sizes joint own shownAs
+      viewed shownView _ ih =>
+    intro handles rows passive held shown before aligned
     have run : Local.runs place (.check check sizes own :: mine) [] held =
         (fun others : Held I => (others.1, others.2)) <$> Local.runs place mine [] held := by
       show (pure (held, []) : Process I (Held I)) >>= _ = _
@@ -325,6 +332,7 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
     refine inStep_mapLeft (ih
       (fun kind statics member => handles kind statics (List.mem_cons_of_mem _ member))
       (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+      (allPassive_append [_] passive).2
       held shown before aligned) fun ended values kept => ?_
     obtain ⟨wire, final, alignedFinal, decided⟩ := kept
     refine ⟨wire, final, alignedFinal, fun known last given => decided known last ?_⟩
@@ -335,7 +343,7 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
     exact later
   | @row context last names everyone after later mine theirs step node loop count body middle
       between typed viewed shownAs isRow _ _ _ _ _ _ ih =>
-    intro handles rows held shown before aligned
+    intro handles rows passive held shown before aligned
     have drawn := rows count body List.mem_cons_self isRow step context node names everyone
       middle between loop typed viewed shownAs read held shown aligned
     rw [show Local.runs place (loop :: mine) [] held = loop.run place [] held >>= fun first =>
@@ -346,12 +354,33 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool} {place : LocalP
     rw [hearingOfBy_map]
     refine (ih (fun kind statics member => handles kind statics (List.mem_cons_of_mem _ member))
       (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+      (allPassive_append [_] passive).2
       ended.1 _ before alignedRow).map fun last values kept => ?_
     obtain ⟨wireRest, final, alignedFinal, decided⟩ := kept
     refine ⟨?_, final, alignedFinal, decided⟩
     show ended.2 ++ last.2 = _
     rw [wire, wireRest]
     rfl
+  | spoken type allowed joint position checked viewed _ _ =>
+    intro _ _ passive
+    have here := (allPassive_append [_] passive).1
+    simp only [Local.allPassive, Local.passive] at here
+    cases here
+  | given type grounded _ _ =>
+    intro _ _ passive
+    have here := (allPassive_append [_] passive).1
+    simp only [Local.allPassive, Local.passive] at here
+    cases here
+  | kept role effects task own type typed viewed _ _ =>
+    intro _ _ passive
+    have here := (allPassive_append [_] passive).1
+    simp only [Local.allPassive, Local.passive] at here
+    cases here
+  | performed role allowed type key statics joint own checked viewed _ _ =>
+    intro _ _ passive
+    have here := (allPassive_append [_] passive).1
+    simp only [Local.allPassive, Local.passive] at here
+    cases here
 
 /-! ## The two ends of a view -/
 
@@ -407,7 +436,8 @@ theorem aligned_start {α : Type} (signature : DescriptionSignature) (claim witn
 steps of the two views are paired from the start of the description. The run returns the entries
 of the wire, an output claim and a result of each verifier, and the output claim is the one that
 the decision of the round settles on, wherever it settles. -/
-theorem runs_view {d : Description} {place : LocalPlace I} {bench : Bench I} {scale : Scale}
+theorem runs_view {d : Description} {protocols : List DescriptionSignature}
+    {place : LocalPlace I} {bench : Bench I} {scale : Scale}
     (environment : place.environment = bench.environment)
     (naturals : place.naturals = bench.naturals)
     (scaled : scale = ⟨bench.naturals, bench.environment.families⟩)
@@ -427,6 +457,7 @@ theorem runs_view {d : Description} {place : LocalPlace I} {bench : Bench I} {sc
     (keptMine : after.marked ((List.range d.signature.roles.length).map
       d.signature.verifiers.contains) results = .ok kept)
     (positionTheirs : later.position joint = .ok shown)
+    (passive : Local.allPassive protocols mine.body.steps = .ok ())
     (handles : HandlesStand I bench scale theirs.body.steps)
     (rows : ∀ count body, .loop count [] [] (.mk body []) ∈ theirs.body.steps →
       isRow (.loop count [] [] (.mk body [])) = true →
@@ -443,7 +474,7 @@ theorem runs_view {d : Description} {place : LocalPlace I} {bench : Bench I} {sc
       (hears (Reading.names read) byName bench scale theirs.body.steps [] [claim]) := by
   unfold View.run
   rw [hearingOfBy_bind, resultsMine, ← Hearing.bind_done (hears _ _ _ _ _ _ _)]
-  refine (runs_paired environment naturals scaled fits quiet read paired handles rows _ _ []
+  refine (runs_paired environment naturals scaled fits quiet read paired handles rows passive _ _ []
     (aligned_start d.signature claim (.tuple []))).bind fun ended values ends => ?_
   obtain ⟨wire, final, alignedFinal, decided⟩ := ends
   have ownInside := alignedFinal.found positionMine

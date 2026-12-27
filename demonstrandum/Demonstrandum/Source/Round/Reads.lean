@@ -134,7 +134,8 @@ theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench
       exact ih (fun count body member => rows count body (List.mem_cons_of_mem _ member))
         (type :: types) (found :: shown) before values final (aligned.wholePush type)
         ((readsAll_cons I).mpr ⟨typeEq ▸ safe, reads⟩) later
-  | @told context last names everyone after later mine theirs check sizes own shownAs _ ih =>
+  | @told context last names everyone after later mine theirs check sizes joint own shownAs
+      viewed shownView _ ih =>
     intro rows types shown before values final aligned reads given
     have unfolded : (judgedBy I known (callMeaning bench.environment bench.naturals [] shown check
         sizes shownAs >>= checked) >>= fun _ =>
@@ -156,6 +157,29 @@ theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench
         ((⟨bench.naturals, bench.environment.families⟩ : Scale).type [] type) _
       rw [typeEq]
       exact reads_encode I (rowType _ _) values.1
+  | @spoken context last names everyone after later mine theirs type allowed joint position
+      checked viewed _ ih =>
+    intro rows types shown before values final aligned reads given
+    exact ih (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+      (type :: types) (encode I.carrier _ values.1 :: shown) before values.2 final
+      (aligned.wholePush type) ((readsAll_cons I).mpr ⟨reads_encode I _ values.1, reads⟩) given
+  | @given context last names everyone after later mine theirs type grounded _ ih =>
+    intro rows types shown before values final aligned reads given
+    exact ih (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+      (type :: types) (encode I.carrier _ values.1 :: shown) before values.2 final
+      (aligned.wholePush type) ((readsAll_cons I).mpr ⟨reads_encode I _ values.1, reads⟩) given
+  | @kept context last names everyone after later mine theirs role effects task own type typed
+      viewed _ ih =>
+    intro rows types shown before values final aligned reads given
+    refine ih rows types shown before values final ?_ reads given
+    rw [List.map_cons, List.length_cons, ← wholeLevels_bind]
+    exact aligned.keep type
+  | @performed context last names everyone after later mine theirs role allowed type key statics
+      joint own checked viewed _ ih =>
+    intro rows types shown before values final aligned reads given
+    refine ih rows types shown before values final ?_ reads given
+    rw [List.map_cons, List.length_cons, ← wholeLevels_bind]
+    exact aligned.keep type
 
 /-! ## The two ends of a view -/
 

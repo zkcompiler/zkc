@@ -9,25 +9,36 @@ public import Demonstrandum.Source.Round.Stands
 # The steps of the verifiers and of no role, side by side
 
 The code of a description is the run of its public verifiers, and its round is read off the view
-of no role. Both are projections of the same checked steps. For a description of the class the
-check, the passivity of the verifiers and the class leave seven ways a step of the description can
-appear in the two views, and `Round.Paired` is the list of them:
+of no role. Both are projections of the same checked steps, and so is the view of the roles that
+speak. `Round.Paired` is the list of the ways a step of a description can appear in the view of a
+group of roles and in the view of no role.
 
-- a step of roles that are no verifier, which neither view has, and whose values neither holds
+For a description of the class the check, the passivity of the verifiers and the class leave seven
+of them, for a group that only hears:
+
+- a step of roles outside the group, which neither view has, and whose values neither holds
   (`hidden`): a step of a role's own, a private send, a branch among such roles;
-- a value said (`said`), a committed message (`committed`), a challenge, which the verifiers draw
+- a value said (`said`), a committed message (`committed`), a challenge, which the group draws
   and no role is given (`drawn`);
 - a computation of everyone, written in each view in the positions of that view (`computed`), and
   a told check (`told`);
 - a row of challenges (`row`), with the node of its loop: the loop binds the sequence of its rounds
   for everyone, and no one but roles holds what it carries.
 
-`Round.paired_of_checked` gives the pairing of the steps of a block, by one case analysis on the
-step (`Round.paired_node`). What is proved of the code of a round is proved by induction on the
-pairing, which is where the two views are compared.
+A group that speaks has four more:
+
+- a value that a role of the group says, which no role hears (`spoken`), and a challenge that the
+  group is given as no role is (`given`);
+- a step of a role of the group's own, which the view of no role does not have, and whose value
+  the group alone holds: an action (`kept`) or an operation (`performed`).
+
+`Round.paired_of_checked` gives the pairing of the steps of a block for a group that only hears,
+by one case analysis on the step (`Round.paired_node`). What is proved of the code of a round is
+proved by induction on the pairing, which is where the two views are compared.
 
 Each constructor keeps what the check said of the step where the theorems on the code need it: the
-rules of the type of a value said or drawn, and the check of a computation.
+rules of the type of a value heard, drawn or given, the check of a computation, of a value said and
+of an operation, and the two writings of the arguments of a told check.
 -/
 
 namespace Demonstrandum.Source.Round
@@ -36,10 +47,11 @@ open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
 
-/-- **The steps of the public verifiers and those of no role, of the same steps of a description
-of the class.** From the joint environment `context` and where the two projections stand, the
-steps `mine` of the verifiers and `theirs` of no role, to the joint environment `last` and where
-the projections stand after them. -/
+/-- **The steps of a group of roles and those of no role, of the same steps of a description.**
+From the joint environment `context` and where the two projections stand, the steps `mine` of the
+group and `theirs` of no role, to the joint environment `last` and where the projections stand
+after them. The group is `verifiers`: the public verifiers where the code of a round is read, and
+the roles that speak where its prover is. -/
 inductive Paired (d : Description) (verifiers : Nat → Bool) :
     List Bound → GroupLevels → GroupLevels → List Local → List Local →
     List Bound → GroupLevels → GroupLevels → Prop
@@ -83,7 +95,9 @@ inductive Paired (d : Description) (verifiers : Nat → Bool) :
       Paired d verifiers context names everyone (.shared own :: mine) (.shared shown :: theirs)
         last after later
   | told {context last : List Bound} {names everyone after later : GroupLevels}
-      {mine theirs : List Local} (check : Nat) (naturals : List Size) (own shown : List Nat)
+      {mine theirs : List Local} (check : Nat) (naturals : List Size) (joint own shown : List Nat)
+      (viewed : joint.mapM names.position = .ok own)
+      (shownAs : joint.mapM everyone.position = .ok shown)
       (rest : Paired d verifiers context names everyone mine theirs last after later) :
       Paired d verifiers context names everyone (.check check naturals own :: mine)
         (.check check naturals shown :: theirs) last after later
@@ -102,6 +116,41 @@ inductive Paired (d : Description) (verifiers : Nat → Bool) :
         later) :
       Paired d verifiers context names everyone (loop :: mine)
         (.loop count [] [] (.mk body []) :: theirs) last after later
+  | spoken {context last : List Bound} {names everyone after later : GroupLevels}
+      {mine theirs : List Local} (type : Ty) (allowed : Interface) (joint position : Nat)
+      (checked : d.place.checkStatement allowed 0 (context.map (·.type))
+        (.op Core.unit Core.send.key ⟨[], [type]⟩ [joint]) = .ok ())
+      (viewed : names.position joint = .ok position)
+      (rest : Paired d verifiers (⟨.everyone, type⟩ :: context) (names.bind true)
+        (everyone.bind true) mine theirs last after later) :
+      Paired d verifiers context names everyone (.say type position :: mine)
+        (.hear type :: theirs) last after later
+  | given {context last : List Bound} {names everyone after later : GroupLevels}
+      {mine theirs : List Local} (type : Ty)
+      (grounded : TypeGrounded d.place 0 Core.coin.statics type)
+      (rest : Paired d verifiers (⟨.everyone, type⟩ :: context) (names.bind true)
+        (everyone.bind true) mine theirs last after later) :
+      Paired d verifiers context names everyone (.given type :: mine) (.given type :: theirs)
+        last after later
+  | kept {context last : List Bound} {names everyone after later : GroupLevels}
+      {mine theirs : List Local} (role : Nat) (effects : Interface) (task own : Action)
+      (type : Ty)
+      (typed : Joint.action d 0 context (.roles [role]) effects task =
+        .ok (⟨.roles [role], type⟩ :: context))
+      (viewed : task.local names = .ok own)
+      (rest : Paired d verifiers (⟨.roles [role], type⟩ :: context) (names.bind true)
+        (everyone.bind false) mine theirs last after later) :
+      Paired d verifiers context names everyone (.own own :: mine) theirs last after later
+  | performed {context last : List Bound} {names everyone after later : GroupLevels}
+      {mine theirs : List Local} (role : Nat) (allowed : Interface) (type : Ty)
+      (key : OperationKey) (statics : StaticArgs) (joint own : List Nat)
+      (checked : d.place.checkStatement allowed 0 (context.map (·.type))
+        (.op type key statics joint) = .ok ())
+      (viewed : joint.mapM names.position = .ok own)
+      (rest : Paired d verifiers (⟨.roles [role], type⟩ :: context) (names.bind true)
+        (everyone.bind false) mine theirs last after later) :
+      Paired d verifiers context names everyone (.perform type key statics own :: mine) theirs
+        last after later
 
 /-- The values that a description starts with, the latest first: the witness of each role, the
 last role's nearest, and before them the claim. -/
@@ -433,11 +482,11 @@ theorem paired_node {d : Description} {verifiers : Nat → Bool}
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     cases typed
     simp only [LayoutNode.view] at viewed shownAs
-    obtain ⟨own, _, viewed⟩ := ok_of_bind viewed
+    obtain ⟨own, ownAt, viewed⟩ := ok_of_bind viewed
     cases viewed
-    obtain ⟨shown, _, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨shown, shownAt, shownAs⟩ := ok_of_bind shownAs
     cases shownAs
-    exact .told check naturals own shown rest
+    exact .told check naturals arguments own shown ownAt shownAt rest
   | branch roles form subject results arms =>
     simp only [Joint.checkStep] at typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
@@ -706,6 +755,33 @@ theorem paired_root {root : ResolvedDescription} (supported : Supported v root)
   unfold Description.view
   rw [laidOut]
   exact viewed
+
+/-- **The view of the public verifiers of a supported description only hears.** -/
+theorem passive_root {root : ResolvedDescription} (supported : Supported v root) {mine : View}
+    (viewed : root.source.view root.source.signature.verifiers = .ok mine) :
+    Local.allPassive root.source.protocols mine.body.steps = .ok () := by
+  obtain ⟨d, own, families, bindings, slots, packages, protocols⟩ := root
+  have only := supported.2
+  simp only [ResolvedDescription.passive, Bool.and_eq_true] at only
+  have passive : d.passive = .ok () := ok_of_passed only.1
+  unfold Description.passive at passive
+  obtain ⟨layout, laidOut, passive⟩ := ok_of_bind passive
+  dsimp only at passive
+  split at passive
+  swap
+  · cases passive
+  split at passive
+  swap
+  · cases passive
+  rename_i found viewedAs
+  have same : d.view d.signature.verifiers = .ok found := by
+    unfold Description.view
+    rw [laidOut]
+    exact viewedAs
+  have viewed : d.view d.signature.verifiers = .ok mine := viewed
+  rw [same] at viewed
+  cases viewed
+  exact passive
 
 end
 
