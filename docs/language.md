@@ -177,8 +177,13 @@ The functions of a unit that a text writes `+`, `-`, `*` and `^` are said by the
 beside the text. A unit that has no record there has no operators, and nothing else beside a text gives it one. An
 operator stands for a function that the unit owns, of two values and without a static argument, or the line with `use`
 is refused. So is that line where two records have the name and the version of the unit, and so are units that give one
-operator two meanings on the same types. In an accepted text an operator stands for a function that the units declare,
-and for one alone on two values of given types (`sound_of_usingAll`).
+operator two meanings on values of the same types, however the units write these types. In an accepted text an operator
+stands for a function that the units declare, and for one alone on two values of given types (`sound_of_usingAll`).
+
+Which function an operator of a text stands for is found by the types of the two operands as they are written, as the
+type of an argument is compared with that of a parameter. Where a unit gives `+` on `[index<i + 1> for i in 0..2]`, two
+values of the type `[index<2 ^ i> for i in 0..2]` have no `+`, though the two are one type of values: the operator is
+refused there, and so is the call of the function by its name.
 
 In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. Those of
 `prime_group` are the sum and the product of two scalars, the sum of two elements, and the multiple of an element by the
@@ -203,7 +208,7 @@ others and asks for `just cases`, and it does not judge them. What refuses a wro
 | two functions of `prime_group` are exchanged | the law of this unit, `operator_law` in [`PrimeGroup`](../library/QuodLibrary/PrimeGroup/Unit.lean), for its four operators, at every two scalars and two elements |
 | two functions of `group` are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
 | a record says an operator for a function that its unit does not own, or for one that is not of two values | the reader, at the use of the unit. A test of [the records](../schemes/QuodSchemesTests/Support/Units.lean) refuses it too (`operated`), whether a text uses the unit or not |
-| a text writes an operator that no record of a unit in use has for the types of the two operands | the reader, at the operator |
+| a text writes an operator that no record of a unit in use has for the types of the two operands as they are written | the reader, at the operator |
 
 ## Kinds of oracle message
 
@@ -288,7 +293,8 @@ what an operation or a call is given before it.
 - `+`, `-`, `*` and `^` stand for functions of the units in use, and the types of the two operands say which. With
   the [operators](#the-operators-of-a-unit) of `arithmetic` and `group`, `z * g` is `field::mul(z, g)` of two values of
   the field, and `group::scale(z, g)` where `g` is of the group. The code is the same as with the name of the function.
-  An operator that no unit in use gives for the two types is refused. There is no negation of a value.
+  An operator that no unit in use gives for the two types as they are written is refused. There is no negation of a
+  value.
 - `xs[e]` reads the item at an expression of static naturals that is known to be below the length. Under
   `for i in 0..n`, `xs[i]` with `n` items reads the item that the round is given.
 - `ask` puts a question of a unit, or the query of a kind, `codeword::query`. `asks (…)` lists what a definition

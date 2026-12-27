@@ -304,12 +304,12 @@ example {uses : List UseItem} {made : Environment} {meaning : Meaning}
     (there : meaning ∈ made.meanings) :
     (∃ declaration, made.vocabulary.function? meaning.function = some declaration ∧
       declaration.parameters = [meaning.left, meaning.right]) ∧
-    ∀ other ∈ made.meanings, other.operator = meaning.operator → other.left = meaning.left →
-      other.right = meaning.right → other.function = meaning.function :=
+    ∀ other ∈ made.meanings, other.operator = meaning.operator →
+      other.operands = meaning.operands → other.function = meaning.function :=
   have sound := sound_of_usingAll (sound_of_none rfl rfl) accepted
   have ⟨declaration, found, _, parameters, _⟩ := sound.meanings meaning there
-  ⟨⟨declaration, found, parameters⟩, fun other member operator left right =>
-    congrArg Meaning.function (sound.each other member meaning there operator left right)⟩
+  ⟨⟨declaration, found, parameters⟩, fun other member operator operands =>
+    congrArg Meaning.function (sound.each other member meaning there operator operands)⟩
 
 /-- A unit with a power of two values. -/
 def power : UnitData := single key% "power" (function key% "field.pow" [field, field] field)
@@ -424,6 +424,69 @@ use ¶second 1") := by kernel_rfl
 
 example : refused .name (.twoMeanings key% "field.add") (characters% "use ¶torn 1") := by
   kernel_rfl
+
+/-- The reading beside two units, each with `+` on two types for a function of its own. -/
+def besideSums (one two : Ty × Ty) : List Nat → Except Refusal Module :=
+  let unit (name sum : Key) (types : Ty × Ty) : UnitData :=
+    declaring name { fields with functions := [function sum [types.1, types.2] .bool] }
+  let first := unit key% "one" key% "one.sum" one
+  let second := unit key% "two" key% "two.sum" two
+  (elaborateWith [first, second] ·
+    [record first [(.plus, key% "one.sum")], record second [(.plus, key% "two.sum")]])
+
+/-- Whether a text uses the two units together. -/
+def bothUsed (one two : Ty × Ty) : Bool :=
+  (valueOf (fun _ => ()) (besideSums one two (characters% "module m
+use one 1
+use two 1"))).isSome
+
+/-- Whether the second unit is refused, since `+` would have two meanings. -/
+def secondRefused (one two : Ty × Ty) : Bool :=
+  refusedIn (besideSums one two) .name (.twoMeanings key% "two.sum") (characters% "use one 1
+use ¶two 1")
+
+-- Either operand alone tells two meanings.
+example : bothUsed (field, field) (.nat, field) = true := by kernel_rfl
+example : bothUsed (field, field) (field, .nat) = true := by kernel_rfl
+example : secondRefused (field, .nat) (field, .nat) = true := by kernel_rfl
+
+/-- Two numbers, each below the bound of its place. -/
+def pair (bound : Size) : Ty := .sequence (.bounded bound) (.literal 2)
+
+/-- The bounds are one and two, by the place. -/
+def steps : Ty := pair ((Size.index 0).add (.literal 1))
+
+/-- The bounds are those of a table. -/
+def listed (table : List Nat) : Ty := pair (.select table (.index 0))
+
+-- The type is written in two ways, and it is one type, on which `+` would have two meanings.
+example : secondRefused (steps, steps) (listed [1, 2], listed [1, 2]) = true := by kernel_rfl
+
+-- With another bound at the second place these are two types, and `+` has a meaning on each.
+example : bothUsed (steps, steps) (listed [1, 3], listed [1, 3]) = true := by kernel_rfl
+
+/-- A sum of these two types. -/
+def sumOn (left right : Ty) : Meaning := ⟨.plus, left, right, key% "sum", .bool⟩
+
+/-- Values of the field, more of them than a comparison goes through. -/
+def long : Ty := .sequence field (.literal (2 ^ 64))
+
+-- No item is looked at of an operand that is written alike in both. `decide` gives up at a depth
+-- that is far below this length.
+example : (sumOn long long).overlaps (sumOn long long) = true := by decide
+example : (sumOn long field).overlaps (sumOn long .nat) = false := by decide
+
+-- An operator in a text is found by the types of the operands as they are written, and `2 ^ i` is
+-- another writing of the bounds one and two.
+example : (valueOf (fun _ => ()) (besideSums (steps, steps) (field, field) (characters% "module m
+use one 1
+
+def sum(x: [index<i + 1> for i in 0..2]) -> bool: x + x"))).isSome := by kernel_rfl
+
+example : refusedIn (besideSums (steps, steps) (field, field)) .type .operator
+    (characters% "use one 1
+
+def sum(x: [index<2 ^ i> for i in 0..2]) -> bool: x ¶+ x") := by kernel_rfl
 
 example : refused .name (.operatorOf key% "field.neg") (characters% "use ¶unary 1") := by
   kernel_rfl
