@@ -226,9 +226,21 @@ example : ({ asked with vocabulary := asked.least.vocabulary.without (.kind word
   Def.least_erased (statement := false) (by decide +kernel)
     (kept := (.kind word.key, word.mentions)) (by decide +kernel)
 
-/-- The least vocabulary of the least one is the same. -/
-example : [same, shaped, chosen, unread, asked, read, asksNothing].map (·.least.least) =
-    [same, shaped, chosen, unread, asked, read, asksNothing].map (·.least) := by kernel_rfl
+/-- **A least vocabulary has no smaller one**: with it each definition is its own least form, and
+with the vocabulary that holds them all none is. -/
+example : ([same, shaped, chosen, unread, asked, read, asksNothing].map fun definition =>
+      (decide (definition.least.least = definition.least),
+        decide (definition.least = definition))) = List.replicate 7 (true, false) := by
+  decide +kernel
+
+/-- The same by the law, which asks nothing of a definition: here of one that the check refuses. -/
+example : silent.least.least = silent.least := Def.least_least _
+
+/-- It is least at what is mentioned. At less, here at one kind and not at the other that mentions
+it, the least vocabulary has a smaller one. -/
+example : (wide.mentioned [.kind riddle.key]).mentioned [.kind word.key] =
+      wide.mentioned [.kind word.key] ∧
+    wide.mentioned [.kind word.key] ≠ wide.mentioned [.kind riddle.key] := by decide +kernel
 
 /-- What is mentioned and not declared stays so: the check passes the vocabulary and refuses the
 definition, with its least vocabulary too. -/

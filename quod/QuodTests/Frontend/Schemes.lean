@@ -114,6 +114,66 @@ example : schemes (fun made => (made.stages.map some, some made.relation)) full 
       (elaborate vocabulary ((characters% "module m\n") ++ head)) := by
   kernel_rfl
 
+/-- Two protocols, each with an oracle message of a kind of its own, one that calls the first of
+them and sends nothing itself, and a scheme of each with a commitment to that kind. -/
+abbrev sending : List Nat := characters% "module m
+
+protocol Rooted roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    sent <- send x to V as oracle roots
+    at <- draw index<4> from V to P
+    guard @V:
+        read <- ask roots::query(sent, at)
+        return claim or read == 0
+
+protocol Opened roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    sent <- send x to V as oracle openings
+    at <- draw index<4> from V to P
+    guard @V:
+        read <- ask openings::query(sent, at)
+        return claim or read == 0
+
+protocol Through roles(P, public V)(claim: bool @all, x: [nat; 4] @P):
+    () <- Rooted(claim, x)
+
+relation Root of Rooted: claim
+relation Open of Opened: claim
+relation Called of Through: claim
+
+scheme R of Rooted:
+    relation = Root
+    deployment = transcript(format = 0):
+        roots = tree 2 (digest = 32, slot = 8)
+
+scheme O of Opened:
+    relation = Open
+    deployment = transcript(format = 0):
+        openings = tree 2 (digest = 32, slot = 8)
+
+scheme T of Through:
+    relation = Called
+    deployment = transcript(format = 0):
+        roots = tree 2 (digest = 32, slot = 8)
+"
+
+/-- The keys of the kinds that the protocol of each scheme declares, and whether the commitments of
+its deployment serve these kinds. -/
+def served (kinds : ResolvedDescription → List KindDecl) : Option (List (List Key × Bool)) :=
+  valueOf (·.schemes.map fun made =>
+    let declared := made.stages.flatMap kinds
+    (declared.map (·.key), made.deployment.serves declared)) (elaborate vocabulary sending records)
+
+-- **A scheme declares the kinds of its own protocol**, and among them those of a protocol that it
+-- calls, which the transcript of the call mentions. So a kind of another protocol of the text asks
+-- no commitment of its deployment.
+example : served (·.source.vocabulary.kinds) =
+    some [([key% "roots"], true), ([key% "openings"], true), ([key% "roots"], true)] := by
+  kernel_rfl
+
+-- With every kind of the text in its header no scheme would have its commitments.
+example : served (fun _ => vocabulary.kinds) =
+    some (List.replicate 3 ([key% "roots", key% "openings"], false)) := by
+  kernel_rfl
+
 /-- The lines of a scheme before what follows `deployment =`. -/
 abbrev plain : List Nat := characters% "
 scheme S of Ask:

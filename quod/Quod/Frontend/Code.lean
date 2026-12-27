@@ -426,9 +426,11 @@ def DefItem.head (item : DefItem) : Head where
   naturals := item.naturals.map (·.key)
   parameters := item.parameters.map (·.name.key)
 
-/-- A definition with its code, which passes the datum's check of code. -/
+/-- A definition with its code, which declares what it mentions and nothing else (`Def.least`), and
+passes the datum's check of code. -/
 def checkedDefinition (environment : Environment) (head : Head) (code : Def)
     (calls : List Key) : Except Refusal Definition :=
+  let code := code.least
   match code.check with
   | .error why => refuse head.name.position (.check why)
   | .ok _ =>

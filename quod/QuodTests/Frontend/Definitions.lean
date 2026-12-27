@@ -13,7 +13,8 @@ import QuodTests.Support.SourceTexts
 Definitions that other tests use are written there as data. Here each has a text, in
 `QuodTests.Support.SourceTexts`, and the kernel computes that the text gives that data: every
 statement, position, type and slot. The hand-written side is the one that the other tests use, and
-nothing of it is repeated here.
+nothing of it is repeated here. It holds more declarations than it mentions, and the text gives it
+with the least vocabulary.
 -/
 
 namespace QuodTests.Frontend.Definitions
@@ -27,30 +28,31 @@ def codes (vocabulary : Vocabulary) (text : List Nat) : Option (List (Option Def
 /-! ## The check of the three moves -/
 
 example :
-    codes Description.Thread.vocabulary Texts.schnorr = some [some Description.Thread.check] := by
+    codes Description.Thread.vocabulary Texts.schnorr =
+      some [some Description.Thread.check.least] := by
   kernel_rfl
 
 /-! ## A step that halves a table -/
 
 example :
     codes Description.Thread.halve.vocabulary Texts.halving =
-      some [some Description.Thread.halve] := by
+      some [some Description.Thread.halve.least] := by
   kernel_rfl
 
 /-! ## The definitions of the sumcheck, with loops in loops -/
 
 example :
     codes Description.Sumcheck.vocabulary Texts.sumcheck =
-      some [some Description.Sumcheck.checkRound, some Description.Sumcheck.message,
-      some Description.Sumcheck.fold, some Description.Sumcheck.challenges,
-      some Description.Sumcheck.evaluate] := by
+      some ([Description.Sumcheck.checkRound, Description.Sumcheck.message,
+        Description.Sumcheck.fold, Description.Sumcheck.challenges,
+        Description.Sumcheck.evaluate].map (some ·.least)) := by
   kernel_rfl
 
 /-! ## The definitions of the test by folding, with choices and questions -/
 
 example :
     codes Description.Folding.vocabulary Texts.folding =
-      some [some Description.Folding.fold, some Description.Folding.check] := by
+      some [some Description.Folding.fold.least, some Description.Folding.check.least] := by
   kernel_rfl
 
 end QuodTests.Frontend.Definitions

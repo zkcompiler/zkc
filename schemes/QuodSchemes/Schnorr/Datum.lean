@@ -43,7 +43,16 @@ def schnorr.vocabulary : Vocabulary where
 
 /-- The definition `check(claim, commitment, c, z)`. -/
 def check.code : Def where
-  vocabulary := schnorr.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩, ⟨key% "group", false⟩],
+    functions := [
+      ⟨key% "group.add", ⟨0, []⟩, [.primitive key% "group", .primitive key% "group"],
+        .primitive key% "group", false, false⟩,
+      ⟨key% "group.scale", ⟨0, []⟩, [.primitive key% "field", .primitive key% "group"],
+        .primitive key% "group", false, false⟩,
+      ⟨key% "group.generator", ⟨0, []⟩, [], .primitive key% "group", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []
@@ -63,7 +72,13 @@ def check.linked : Resolved := .mk check.code 0 [] [] [] []
 
 /-- The definition `check_signature(claim, signature)`. -/
 def check_signature.code : Def where
-  vocabulary := schnorr.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩, ⟨key% "group", false⟩],
+    functions := [],
+    operations := [
+      ⟨.declared key% "message.challenge", ⟨0, []⟩, [.primitive key% "group", .bytes],
+        .primitive key% "field"⟩],
+    kinds := [] }
   families := []
   interfaces := []
   slots := [check.code.signature]
@@ -83,7 +98,16 @@ def check_signature.linked : Resolved := .mk check_signature.code 0 [] [] [(chec
 
 /-- The definition `extract(c, d, z, w)`. -/
 def extract.code : Def where
-  vocabulary := schnorr.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.inv", ⟨0, []⟩, [.primitive key% "field"], .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.sub", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []
@@ -101,7 +125,14 @@ def extract.linked : Resolved := .mk extract.code 0 [] [] [] []
 
 /-- The protocol `KeyGeneration()` of the roles `Signer`, `V`. -/
 def KeyGeneration.description : Description where
-  vocabulary := schnorr.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩, ⟨key% "group", false⟩],
+    functions := [
+      ⟨key% "group.scale", ⟨0, []⟩, [.primitive key% "field", .primitive key% "group"],
+        .primitive key% "group", false, false⟩,
+      ⟨key% "group.generator", ⟨0, []⟩, [], .primitive key% "group", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []
@@ -130,7 +161,20 @@ def KeyGeneration.linked : ResolvedDescription := .mk KeyGeneration.description 
 
 /-- The protocol `Signing(claim, x)` of the roles `Signer`, `V`. -/
 def Signing.description : Description where
-  vocabulary := schnorr.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩, ⟨key% "group", false⟩],
+    functions := [
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "group.scale", ⟨0, []⟩, [.primitive key% "field", .primitive key% "group"],
+        .primitive key% "group", false, false⟩,
+      ⟨key% "group.generator", ⟨0, []⟩, [], .primitive key% "group", false, false⟩],
+    operations := [
+      ⟨.declared key% "message.challenge", ⟨0, []⟩, [.primitive key% "group", .bytes],
+        .primitive key% "field"⟩],
+    kinds := [] }
   families := []
   interfaces := []
   slots := [check_signature.code.signature]
@@ -167,7 +211,14 @@ def Signing.linked : ResolvedDescription :=
 
 /-- The relation `KeyPair` of `Signing`. -/
 def KeyPair.code : Def where
-  vocabulary := schnorr.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩, ⟨key% "group", false⟩],
+    functions := [
+      ⟨key% "group.scale", ⟨0, []⟩, [.primitive key% "field", .primitive key% "group"],
+        .primitive key% "group", false, false⟩,
+      ⟨key% "group.generator", ⟨0, []⟩, [], .primitive key% "group", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []
