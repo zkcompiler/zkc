@@ -39,7 +39,9 @@ theorem heardTally_refusesNothing : RefusesNothing heardTally :=
 /-! ## A stage at its sizes -/
 
 /-- **A stage as projection reads it**: checked, with this hearer, at as many sizes as it has
-naturals. Each is a fact of data that does not read the sizes. -/
+naturals. Each is a fact of data that does not read the sizes. Of the statements below only
+`StageHears.tally_isSome` reads the last, for a bound starts from a tally that is some, and at
+another number of sizes a tally is none. -/
 structure StageHears (v : Vocabulary) (stage : ResolvedDescription) (hearer : Resolved)
     (sizes : List Nat) : Prop where
   checked : stage.checked v = true
@@ -64,8 +66,8 @@ theorem permits (hears : StageHears v stage hearer sizes) (read : Reader I Messa
     (hearingOfBy I read (meaning I hearer sizes [claim])).permits
       (fun type => ok type.val = true) width := by
   obtain ⟨last, folded⟩ := Option.isSome_iff_exists.mp folded
-  exact hearer_tells (coinTally_tells read ok width) hears.checked hears.found hears.sized claim 0
-    last folded trivial fun _ => trivial
+  exact hearer_tells (coinTally_tells read ok width) hears.checked hears.found claim 0 last
+    folded trivial fun _ => trivial
 
 /-- **The blocks**: at most as many as the tally has. -/
 theorem blocks (hears : StageHears v stage hearer sizes) (read : Reader I Message)
@@ -79,14 +81,14 @@ theorem blocks (hears : StageHears v stage hearer sizes) (read : Reader I Messag
     refine ⟨le_rfl, ?_⟩
     rcases ends with ⟨_, rfl⟩ | rfl <;> split <;> trivial
   have told := hearer_tells (blockTally_tells read (blocksOf last)) hears.checked hears.found
-    hears.sized claim (0, false) last folded (within _ (.inr rfl)) fun _ => within _ (.inl ⟨_, rfl⟩)
+    claim (0, false) last folded (within _ (.inr rfl)) fun _ => within _ (.inl ⟨_, rfl⟩)
   exact told.2
 
 /-- **The values heard**: at most as many as the tally has. -/
 theorem heard (hears : StageHears v stage hearer sizes) (read : Reader I Message) {last : Nat}
     (folded : stage.tally heardTally sizes 0 = some last) (claim : Val I.carrier) :
     (hearingOfBy I read (meaning I hearer sizes [claim])).heardAtMost last :=
-  (hearer_tells (heardTally_tells read last) hears.checked hears.found hears.sized claim 0 last
+  (hearer_tells (heardTally_tells read last) hears.checked hears.found claim 0 last
     folded ⟨le_rfl, trivial⟩ fun _ => ⟨le_rfl, trivial⟩).2
 
 /-- **What is heard reads back**, where each type heard does. -/
@@ -96,7 +98,7 @@ theorem readable (hears : StageHears v stage hearer sizes) (profile : Nat)
       (ReadsBack (I := I) profile) := by
   obtain ⟨last, folded⟩ := Option.isSome_iff_exists.mp folded
   refine hearer_tells (typeTally_tells _ fun _ always _ _ => decode_readsBack profile always)
-    hears.checked hears.found hears.sized claim () last folded ?_ ?_
+    hears.checked hears.found claim () last folded ?_ ?_
   · intro path _ reached
     cases path <;> cases reached
   · exact fun _ => Hearing.HearsOnly.done _

@@ -14,8 +14,8 @@ An author writes none of it.
 - **The class** (`isRound`): every step that the view of no role has is a value heard, a committed
   message, a challenge given, a row of challenges, a computation of everyone or a told check, the
   decision asks nothing but queries of the kinds that the round commits to, and no loop of the
-  public verifiers reads a sequence. It is a test of the datum. A round that commits to nothing and
-  has no row (`isPlain`) is a case of it.
+  public verifiers reads a sequence. It is a test of the datum. A round that commits to nothing
+  (`isPlain`) is a case of it.
 - **The wire** (`wire`): what the round puts on the transcript, in order. An entry is a value said,
   a message committed, with its label, a challenge drawn, or a row of challenges, with its count,
   each at the sizes of the run.
@@ -36,7 +36,10 @@ show is what a loop of the verifiers reads. A verifier may carry a copy of its o
 through a row and read the copy in a later one, and the run stops there where the value is no
 sequence or has fewer items than the loop has rounds. A value of its type is such a sequence, but
 the claim that a run is given may be any value, and nothing public says that the run stops. So the
-class asks that no loop of the verifiers reads a sequence, whatever is copied.
+class asks that no loop of the verifiers reads a sequence, whatever is copied. That refuses more
+than it must: a copy of an earlier row, or of a sequence that the prover said, is refused with the
+others, and `DemonstrandumTests.Source.Round.Rows` has a description of each whose code is its
+round.
 
 What the decision gives is computed through the description, so at a description in hand it
 reduces to the meaning of its checks and of its computations, which is what an author reasons
@@ -62,16 +65,16 @@ def isRow : Local → Bool
   | .loop _ [] [] (.mk (first :: others) []) => (first :: others).all isChallenge
   | _ => false
 
-/-- A step of a round that commits to nothing and has no row of challenges: a value heard, a
-challenge given, a computation of everyone, or a told check. -/
+/-- A step of a round that commits to nothing: a value heard, a challenge given, a row of
+challenges, a computation of everyone, or a told check. -/
 def isPlainStep : Local → Bool
   | .hear _ | .given _ | .shared _ | .check _ _ _ => true
-  | _ => false
+  | step => isRow step
 
-/-- **A step of a round**: a plain one, a committed message, or a row of challenges. -/
+/-- **A step of a round**: a plain one, or a committed message. -/
 def isStep : Local → Bool
   | .hearHandle _ _ => true
-  | step => isPlainStep step || isRow step
+  | step => isPlainStep step
 
 /-- Whether steps commit to a message of a kind. -/
 def commits (steps : List Local) (kind : Key) : Bool :=
@@ -108,21 +111,17 @@ def isRound (root : ResolvedDescription) : Bool :=
       (verifiersView root).body.steps.all readsNothing
   | .error _ => false
 
-/-- **A round that commits to nothing and has no row of challenges.** Its decision performs
-nothing. -/
-def isPlain (root : ResolvedDescription) : Bool :=
-  match root.source.view [] with
-  | .ok view => view.body.steps.all isPlainStep &&
-      root.source.signature.decisionInterface.keys.isEmpty &&
-      root.source.signature.decisionInterface.parameters.isEmpty
-  | .error _ => false
-
 /-- What everyone sees of a description: its view of no role. The empty one where it has none,
 which is outside the class. -/
 def publicView (root : ResolvedDescription) : View :=
   match root.source.view [] with
   | .ok view => view
   | .error _ => ⟨[], .mk [] []⟩
+
+/-- **A round that commits to nothing.** Its decision may ask only the kinds that the round commits
+to, so it performs nothing. -/
+def isPlain (root : ResolvedDescription) : Bool :=
+  isRound root && (publicView root).body.steps.all isPlainStep
 
 /-! ## The wire -/
 
@@ -458,7 +457,8 @@ theorem isStep_of_isChallenge {step : Local} (challenge : isChallenge step = tru
   | given => rfl
   | _ => cases challenge
 
-/-- **A step of a round** is a plain one, a committed message or a row of challenges. -/
+/-- **The forms of a step of a round**: a value heard, a challenge given, a computation of everyone,
+a told check, a committed message, or a row of challenges. -/
 theorem step_cases {step : Local} (inClass : isStep step = true) :
     (∃ type, step = .hear type) ∨ (∃ type, step = .given type) ∨ (∃ action, step = .shared action) ∨
       (∃ slot naturals arguments, step = .check slot naturals arguments) ∨

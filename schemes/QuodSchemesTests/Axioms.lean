@@ -60,6 +60,7 @@ import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Completeness
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
+import QuodSchemes.OpenedEntry.Instance
 import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.EqualRatioLine.Verdict
 import QuodSchemesTests.OpenedEntry.Instance

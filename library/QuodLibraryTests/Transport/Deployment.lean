@@ -97,7 +97,9 @@ example : coinReduces (fun _ => none) 64 .bytes = false := by decide +kernel
 Of the three rounds, at every purpose, profile, width and capacity: the verifier is the wrapper
 around the hearer and the decision that projection gives, and the prover the sender around the
 program of the one role that speaks. The controls: at slots of another width the verifier is
-another, and of a scheme with a setup stage neither program is made. -/
+another, and of a scheme with a setup stage neither program is made. Nor is one made by the
+deployment with commitments at no use (`committedDeployment`): where nothing is committed to, this
+is the one deployment over the line. -/
 
 /-- The three rounds. -/
 def three : CheckedScheme := schemeOf rounds [3]
@@ -126,6 +128,10 @@ example : three.verifier (vocabulary 1 1) (overLine 2 1) ≠
 example : let setup := { three with stages := alone rounds :: three.stages }
     setup.verifier (vocabulary 1 1) (overLine 1 1) = none ∧
       setup.prover (vocabulary 1 1) (overLine 1 1) = none := by decide +kernel
+example : [overLine 1 1, committedDeployment (vocabulary 1 1) [] [] 0 1 1 fun _ => none].map
+    (fun deployment => ((three.verifier (vocabulary 1 1) deployment).isSome,
+      (three.prover (vocabulary 1 1) deployment).isSome)) = [(true, true), (false, false)] := by
+  decide +kernel
 
 /-! ## The deployment that choices ask for -/
 

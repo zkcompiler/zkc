@@ -70,7 +70,12 @@ seed, where a primitive type has as many values as `sizes` says. Of a stage with
 the wrapper of the line around the hearer and the decision, at the stage's naturals and its types of
 claim, transcript and output, the decision asking nothing besides; and the sender at the same root
 around the speaking group's program (`lineProver`). It draws at most `capacity` coins to a block, of
-the types that a slot of its width reduces to (`Demonstrandum.coinReduces`). -/
+the types that a slot of its width reduces to (`Demonstrandum.coinReduces`).
+
+The admission of a scheme takes `sizes` as they are given: at other numbers than those of the model
+that a goal is stated at, it can permit a coin that the slot does not give there. The two programs
+are the same at any numbers. The instance of a scheme is made at the numbers of the assembly that
+its choices mean (`Demonstrandum.CheckedScheme.deployedAt`). -/
 def lineDeployment (purpose : List UInt8) (profile width capacity : Nat)
     (sizes : Key → Option Nat) : Deployment where
   verifier context programs :=

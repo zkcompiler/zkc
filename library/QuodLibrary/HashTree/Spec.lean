@@ -11,7 +11,7 @@ public import Demonstrandum.Statement.Ideal.RandomOracle
 The unit of the tree at the key of a use (`entry`) declares under that key the two hashes and the
 type of a digest that is said with its two functions, whose meanings are those of
 `QuodLibrary.Digest.functionsAt`. Two uses of the tree are two units, each named by the key of its
-use. A deployment names the tree's hash by `hashKey`.
+use.
 
 The two hashes are asked at the bytes of a leaf or at two digests (`Asked`). Each is a port of the
 operation it projects (`leafAsked`, `nodeAsked`), and the two joined are one random function from
@@ -29,9 +29,6 @@ open Quod.Datum Demonstrandum
 open QuodLibrary.Digest (digest_values functionsAt)
 
 /-! ## The unit at a use -/
-
-/-- The name by which a deployment names the tree's hash. -/
-def hashKey : Key := key% "tree.hash"
 
 /-- The record of the unit at the key of a use, over carriers that hold the digests at the key of
 the type of one that is said. -/

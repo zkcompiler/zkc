@@ -14,8 +14,8 @@ decision gives what the decision fold of the opening gives (`deciding_same`, fro
 `Demonstrandum.Source.roleDecision_code`). So what the interaction at names hears at a place is
 fixed by the values heard before it (`kinds`), and it hears at most one commitment
 (`handlesAtMost`). It hears at most one value, by the opening's tally of the values heard
-(`heardAtMost`, from `Demonstrandum.Source.StageHears.heard`). What the prover's program means is in
-`QuodSchemes.OpenedEntry.Speaker`, beside what it says at names.
+(`heardAtMost`, from `Demonstrandum.Source.StageHears.heard`). What the prover's program does at
+names is in `QuodSchemes.OpenedEntry.Speaker`.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -34,7 +34,7 @@ theorem hearing_same (profile : Nat) (stated : El I.carrier .bool) :
     (namesOf I profile hearer decision [] .bool).hearing stated =
       openingHearing (heardChunk I profile) := by
   show hearingOfBy I (heardChunk I profile) (meaning I hearer [] _) = _
-  exact (hearing_code (heardChunk I profile) stagePrograms.heard (sizes := []) rfl _).trans
+  exact (hearing_code (heardChunk I profile) stagePrograms.heard _).trans
     (opening_hearing _ _)
 
 /-- Read as deciding, the decision of the scheme gives what the decision fold of the opening

@@ -180,10 +180,17 @@ def Provers.decodes (provers : Provers) (choices : DeploymentChoices) (capacity 
     ((provers.place capacity transport).bind (·.proves)).any (·.decodes sizes type)
   | .transcript | .channel => false
 
-/-- **The deployment that choices mean** at a catalogue and what makes provers beside it, as the
-statement of a goal reads one (`Demonstrandum.Deployment`), at a capacity and at the number of
-values of each primitive type. The kinds that are committed to are those of the choices. It makes no
-program of a stage that a setup comes before: no transport takes the output of a setup. -/
+/-- **The deployment that choices over a line mean** at a catalogue and what makes provers beside
+it, as the statement of a goal reads one (`Demonstrandum.Deployment`), at a capacity and at the
+number of values of each primitive type. These numbers are taken as they are given, and an instance
+is made at those of the assembly that its choices mean (`Demonstrandum.CheckedScheme.deployedAt`).
+The kinds that are committed to are those of the choices. It makes no program of a stage that a
+setup comes before: no transport takes the output of a setup.
+
+Where the choices give the transcript whole or are over a channel, it makes no program and draws no
+coin, and it does not say that the two programs run together. A goal is stated there at
+`Demonstrandum.Deployment.transcript` or at `Demonstrandum.Deployment.channel`, which use no
+unit. -/
 def Catalogue.deployment (catalogue : Catalogue) (provers : Provers) (choices : DeploymentChoices)
     (capacity : Nat) (sizes : Key → Option Nat) : Deployment where
   verifier context programs :=

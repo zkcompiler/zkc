@@ -141,7 +141,8 @@ theorem deployment_of_commitments {provers : Provers}
     rfl
   simp only [Catalogue.deployment, committedDeployment, Catalogue.verifier, Catalogue.prover,
     decodes, carrier, here, checked, found, at_, runs, placed, wraps, wrapped, proves,
-    wrappedProver, empty, empty', served, both, keys, Option.bind_some, Bool.and_true]
+    wrappedProver, empty, empty', served, both, keys, Option.bind_some, Bool.not_false,
+    Bool.and_true]
   rfl
 
 end

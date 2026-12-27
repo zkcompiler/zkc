@@ -301,6 +301,11 @@ theorem runs_paired {d : Description} {verifiers : Nat → Bool}
     have here := (allPassive_append [_] passive).1
     simp only [Local.allPassive, Local.passive] at here
     cases here
+  | pledged kind statics allowed payload position checked viewed _ _ =>
+    intro passive
+    have here := (allPassive_append [_] passive).1
+    simp only [Local.allPassive, Local.passive] at here
+    cases here
   | given type grounded _ _ =>
     intro passive
     have here := (allPassive_append [_] passive).1
