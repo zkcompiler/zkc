@@ -4,7 +4,6 @@ public import QuodLibrary.HashTree.Check
 public import QuodLibrary.Transport.Spec
 public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Spec.Eval
-public import DemonstrandumTests.Support.Unwritten
 public import QuodLibraryTests.Support.FixedRun
 
 /-! A stage at a kind of vectors, and a run of a process with no probability.
@@ -19,7 +18,8 @@ kind's oracle message, hears the coin and gives the transcript (`speakerAt`).
 A run with no probability (`runNoted`, and `runFixed` for its outcome alone) is that of
 `QuodLibraryTests.FixedRun` at these widths: the fixed functions of the tests are in place of the
 line's hash and of the tree's two hashes under the key of the use. The library of the run
-(`library`, at the kind of three) is that of the line's unit. -/
+(`library`, at the kind of three) has the line's unit and the tree's, whose digests are the one type
+that it supplies (`digests`). -/
 
 namespace QuodLibraryTests.VectorStage
 
@@ -46,7 +46,8 @@ def vectorUse : Key := key% "vector"
 /-- The declarations of the line's unit, of the tree's unit at one byte under the key of the use of
 the kind, and the kind. -/
 def jointAt (length : Nat) : Vocabulary :=
-  ⟨[], [QuodLibrary.Transport.slot, QuodLibrary.Transport.chunked],
+  ⟨[(names vectorUse).declared],
+    QuodLibrary.Transport.slot :: QuodLibrary.Transport.chunked :: (names vectorUse).functions 1,
     [QuodLibrary.Transport.hash 1 1, leafHash vectorUse 1, nodeHash vectorUse 1],
     [vectorOf length]⟩
 
@@ -113,13 +114,17 @@ def speakerAt (length : Nat) : Resolved :=
 
 /-! ## A run with no probability -/
 
-/-- The library of the line's unit, at the kind of three. -/
+/-- The digests of one byte that the tree's unit supplies under the key of the use. -/
+def digests : SuppliedType := QuodLibrary.Digest.supplied (names vectorUse) 1
+
+/-- The library of the line's unit and of the tree's, at the kind of three. -/
 def library : Library (jointAt 3) where
   checked := by decide +kernel
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := [QuodLibrary.Transport.entry _ 1 1]
-  formats := DemonstrandumTests.unwritten _
+  carrier := SuppliedType.carriers [digests]
+  inhabited := SuppliedType.inhabited_carriers [digests]
+  units := [QuodLibrary.Transport.entry _ 1 1, entry _ vectorUse 1 rfl]
+  equal := SuppliedType.equals [digests]
+  formats := SuppliedType.formats [digests]
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
 

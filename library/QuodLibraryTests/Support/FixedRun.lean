@@ -30,7 +30,9 @@ as the commitment of a kind (`commitmentHashes`) takes the key of the use, the w
 namespace QuodLibraryTests.FixedRun
 
 open Quod.Datum Demonstrandum OracleSpec OracleComp
-open QuodLibrary.HashTree (Digest leafHash nodeHash digest_values)
+open QuodLibrary (Digest)
+open QuodLibrary.Digest (digest_values)
+open QuodLibrary.HashTree (leafHash nodeHash)
 open QuodLibrary.Transport (Seed seed_values)
 
 @[expose] public section
@@ -129,7 +131,7 @@ def lineHash (width capacity : Nat) (seed : List UInt8 → Seed width capacity) 
 /-- The handler of a hash that takes bytes and gives a digest, noted by a name. -/
 def bytesHash (width : Nat) (key : OperationKey) (name : String)
     (digest : List UInt8 → Digest width) : Handler J :=
-  .at ⟨key, ⟨0, []⟩, [.bytes], QuodLibrary.HashTree.digest width⟩ fun statics arguments =>
+  .at ⟨key, ⟨0, []⟩, [.bytes], QuodLibrary.Digest.digest width⟩ fun statics arguments =>
     (.named name, cast (digest_values J.carrier width _ statics.families)
       (digest (show ByteArray × Unit from arguments).1.data.toList))
 
