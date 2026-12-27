@@ -80,8 +80,9 @@ inductive Bound (naturals : Nat) (counted : Key → Prop) : Error → Prop
 records of units. -/
 structure SchemeDefinition.Checked (vocabulary : Vocabulary) (units : List UnitName)
     (records : List UnitRecord) (scheme : SchemeDefinition) : Prop where
-  /-- A stage passes the check of a description in hand. -/
-  stages : ∀ stage ∈ scheme.stages, stage.checked vocabulary = true
+  /-- A stage passes the check of a description in hand, and declares what it mentions and nothing
+  else. -/
+  stages : ∀ stage ∈ scheme.stages, ProtocolInHand vocabulary stage
   relation : InHand vocabulary scheme.relation
   /-- The uses stand in the order of their keys, and no two have one key. -/
   ordered : scheme.deployment.ordered = true
@@ -736,7 +737,7 @@ holds of the protocols and the relations. -/
 theorem of_assemble {environment : Environment} {item : SchemeItem} {made : SchemeDefinition}
     (accepted : assemble environment item = .ok made) :
     item.Says environment.records made ∧ made.Of environment.protocols environment.relations ∧
-      ((∀ stage ∈ made.stages, stage.checked environment.vocabulary = true) →
+      ((∀ stage ∈ made.stages, ProtocolInHand environment.vocabulary stage) →
         InHand environment.vocabulary made.relation →
           made.Checked environment.vocabulary environment.units environment.records) := by
   unfold assemble at accepted

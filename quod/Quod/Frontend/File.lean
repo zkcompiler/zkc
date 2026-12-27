@@ -19,17 +19,18 @@ before its carrier. The vocabulary of the text is what the units in its lines wi
 the declarations that stand before it. Two declarations have two names, and neither is the name of a
 declaration of a unit.
 
-The code of a definition and the description of a protocol hold the whole vocabulary of the text.
-What the units of a text declare passes the check of a vocabulary (`vocabulary_of_elaborateWith`). A
-vocabulary that `elaborate` is given is checked with the code of each definition and protocol, and
-not by itself.
+The code of a definition and the description of a protocol declare what they mention, and what one
+of these declarations mentions, and nothing else of the vocabulary of the text (`Def.least`,
+`Description.least`). What the units of a text declare passes the check of a vocabulary
+(`vocabulary_of_elaborateWith`). A vocabulary that `elaborate` is given is not checked by itself:
+the part that a definition or a protocol declares is checked with it.
 
 **What an accepted text gives is checked** (`checked_of_elaborateWith`): the code of a definition
 or of a relation has passed `Def.check` and the description of a protocol `Description.check`, and
 where one is linked with everything that it calls, the whole passes `Resolved.checked` or
-`ResolvedDescription.checked`. A scheme holds the protocol and the relation of the text that it
-names. The schemes are those that the text says, with each setting of a deployment under its name
-(`said_of_elaborateWith`).
+`ResolvedDescription.checked`. Each is its own `least`. A scheme holds the protocol and the relation
+of the text that it names. The schemes are those that the text says, with each setting of a
+deployment under its name (`said_of_elaborateWith`).
 -/
 
 namespace Quod.Frontend
@@ -128,17 +129,19 @@ theorem checked_of_checkedDefinition {environment : Environment} {head : Head} {
     (accepted : checkedDefinition environment head code calls = .ok made) :
     made.Checked environment.vocabulary := by
   unfold checkedDefinition at accepted
+  dsimp only at accepted
   split at accepted
   · nomatch accepted
   next passes =>
-    cases linking : environment.link head.name.position code calls with
+    cases linking : environment.link head.name.position code.least calls with
     | error => rw [linking] at accepted; nomatch accepted
     | ok linked =>
       rw [linking] at accepted
       cases accepted
-      have whole := Environment.inHand_of_link passes before.definitions linking
+      have whole := Environment.inHand_of_link passes code.least_least before.definitions linking
       exact {
         code := fun other same => by cases same; exact passes
+        least := fun other same => by cases same; exact code.least_least
         source := fun other same => by rw [(whole other same).1]
         linked := fun other same => (whole other same).2 }
 
@@ -165,7 +168,7 @@ theorem checked_of_define {environment : Environment} {item : DefItem} {made : D
   split at accepted
   · cases accepted
     exact ⟨fun _ same => (nomatch same), fun _ same => (nomatch same),
-      fun _ same => (nomatch same)⟩
+      fun _ same => (nomatch same), fun _ same => (nomatch same)⟩
   · exact checked_of_defineBody before accepted
 
 theorem checked_of_checkedProtocol {environment : Environment} {item : ProtocolItem}
@@ -173,20 +176,23 @@ theorem checked_of_checkedProtocol {environment : Environment} {item : ProtocolI
     (accepted : checkedProtocol environment item body = .ok made) :
     made.Checked environment.vocabulary := by
   unfold checkedProtocol at accepted
+  dsimp only at accepted
   split at accepted
   · nomatch accepted
   · nomatch accepted
   next passes written =>
     have inPlace := check_of_passes written
-    cases linking : environment.linkProtocol item.name.position body.code body.slots body.calls with
+    cases linking : environment.linkProtocol item.name.position body.code.least
+        (body.slots.map Called.least) body.calls with
     | error => rw [linking] at accepted; nomatch accepted
     | ok linked =>
       rw [linking] at accepted
       cases accepted
-      have whole := Environment.checked_of_linkProtocol passes inPlace before.definitions
-        before.protocols linking
+      have whole := Environment.checked_of_linkProtocol passes body.code.least_least inPlace
+        before.definitions before.protocols linking
       exact {
         code := passes
+        least := body.code.least_least
         made := inPlace
         source := fun other same => (whole other same).1
         linked := fun other same => (whole other same).2 }
@@ -426,6 +432,7 @@ text uses:
 - where the text gives the code of everything that a definition, a relation or a protocol calls,
   `linked` is that code or description with what it calls, and it passes `Resolved.checked` or
   `ResolvedDescription.checked` in the vocabulary of the text;
+- each of these declares what it mentions and nothing else: it is its own `least`;
 - a scheme holds such a description and such code, those of the protocol and of the relation that it
   names (`SchemeDefinition.Of`). Its deployment has the keys of its uses in order, has each unit in
   the part that its record says, and gives it as many numbers as the record names and an
