@@ -143,9 +143,10 @@ The record of a unit is in the folder's `Datum`: what a text names and a deploym
 of the folder is that record with its meaning, and with a proof of what is asked of what the unit
 supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
 records of the library and `Catalogue` (a module) the units with their meanings, and the records of
-the second list are the first list by definition. `Provers` (a module) lists, for each transport of
-the catalogue, what makes its provers. This is in no digest of a unit or of an instance: a prover
-that is made in another way has another digest itself, and a statement of completeness names it.
+the second list are the first list by definition. `Provers` (a module) lists what a prover runs of
+the units: what makes the provers of a transport, and the programs that commit and present of a
+commitment. This is in no digest of a unit or of an instance: a prover that is made in another way
+has another digest itself, and a statement of completeness names it.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are

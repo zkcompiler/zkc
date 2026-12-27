@@ -43,10 +43,17 @@ def uses : List Use := checkedUses committed
 
 /-- What a prover runs of a use of these: of a layer the programs of the flat hash, of the matrix
 those of the tree. -/
-def runs : Use → CommittingCode := runsOf committed
+def runs (use : Use) : CommittingCode :=
+  if use.kind.key = layer.key then Flat.committing layer.key 0 1 [] [] layer
+  else HashTree.committing matrix.key 0 1 [] matrix layout
 
-theorem committed_eq : committingUses runs uses = committed :=
-  committingUses_runsOf (by decide +kernel)
+theorem committed_eq : committingUses runs uses = committed := by
+  have first : runs ⟨layer, Flat.code layer.key 0 1 [] [] layer⟩ =
+      Flat.committing layer.key 0 1 [] [] layer := ite_eq_left rfl
+  have second : runs ⟨matrix, HashTree.code matrix.key 0 1 [] matrix layout⟩ =
+      HashTree.committing matrix.key 0 1 [] matrix layout := ite_eq_right (by decide +kernel)
+  simp only [committingUses, uses, checkedUses, committed, List.map_cons, List.map_nil, first,
+    second]
 
 /-- The hearer of the description. -/
 def hearer : Resolved := (foldingLinked.hearer? vocabulary).get (by decide +kernel)

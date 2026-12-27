@@ -27,11 +27,11 @@ digests and the tree's hashes under its own key, the vocabulary is one of units 
 pass their checks. Under one key the two declare each twice and the vocabulary is refused.
 
 The list of the three as a prover has them is their uses with a function of what a prover runs of
-each (`runsOf`).
+each.
 
 The controls: the code of a tree at the layout of one length does not serve a kind of another, and
-what a prover runs of the flat hash does not serve beside the code of the tree; of two uses with one
-key that function gives the programs of the first at both (`twice`); a package is refused whose
+what a prover runs of the flat hash does not serve beside the code of the tree; one use with the
+programs of two commitments is no such list (`twice`); a package is refused whose
 bodies hold a kind that it does not declare held, that declares another type held, that holds the
 kind twice, or whose state holds a handle; and the slot of the decision does not take a decision
 that hears by itself. -/
@@ -139,21 +139,22 @@ example : (committingPackage lineVocabulary exampleUses).check = .ok () := by de
 example : verifierChecks lineVocabulary (checkedUses exampleUses) = true := by decide +kernel
 example : senderChecks lineVocabulary exampleUses = true := by decide +kernel
 -- The uses as a prover has them are the uses with a function of what it runs of each.
-example : committingUses (runsOf exampleUses) (checkedUses exampleUses) = exampleUses :=
-  committingUses_runsOf (by decide +kernel)
+example : ∃ runs, committingUses runs (checkedUses exampleUses) = exampleUses :=
+  exists_committingUses (by decide +kernel)
 
-/-- One kind under two commitments, the flat hash and the payload in the clear. -/
+/-- One use twice, first with what a prover runs of the flat hash and then with what it runs of the
+payload in the clear. -/
 def twice : List CommittingUse :=
   [⟨⟨maskKind, Flat.code maskKind.key 0 32 [] [] maskKind⟩,
       Flat.committing maskKind.key 0 32 [] [] maskKind⟩,
-    ⟨⟨maskKind, Clear.code [] [] maskKind⟩, Clear.committing [] [] maskKind⟩]
+    ⟨⟨maskKind, Flat.code maskKind.key 0 32 [] [] maskKind⟩, Clear.committing [] [] maskKind⟩]
 
--- Control: at two uses with one key a function of the kind's key gives the programs of the first at
--- both, so it does not give the list.
-example : (runsOf twice (checkedUses twice)[1]).commit.signature.interface.keys ≠
-    twice[1].committing.commit.signature.interface.keys := by decide +kernel
-example : committingUses (runsOf twice) (checkedUses twice) ≠ twice := fun same =>
-  absurd (congrArg (·.map (·.committing.commit.signature.interface.keys)) same) (by decide +kernel)
+-- Control: the two have one key, and no function of a use gives both.
+example : ¬ ∃ runs, committingUses runs (checkedUses twice) = twice := fun ⟨runs, same⟩ => by
+  have asked := congrArg (·.map (·.committing.commit.signature.interface.keys)) same
+  simp only [committingUses, checkedUses, twice, List.map_cons, List.map_nil, List.cons.injEq]
+    at asked
+  exact absurd (asked.1.symm.trans asked.2.1) (by decide +kernel)
 
 -- With no use the packages hold nothing and the wrappers are those of the line alone.
 example : verifierChecks (vocabulary 32 4) [] = true := by decide +kernel
