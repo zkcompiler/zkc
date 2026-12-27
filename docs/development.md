@@ -313,6 +313,7 @@ that instance.
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
+| `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, and no theorem of a goal |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
@@ -341,8 +342,8 @@ checked scheme and the assembly. The template of unforgeability prepares the goa
 reduction names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-The three schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
-programs in one form. `Generated` defines the hearer, the decision and the program of the roles that
+Three of the schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
+programs in Lean, in one form. `Generated` defines the hearer, the decision and the program of the roles that
 speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
 and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
 says what the programs mean; in `OpenedEntry` the meaning of the prover's program is in `Speaker`.
@@ -904,7 +905,7 @@ module of them.
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again. It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
-| `just test-path` | runs `just path` on the texts of the three schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
+| `just test-path` | runs `just path` on the texts of the four schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, and asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |

@@ -265,7 +265,7 @@ The gate of a release has a layer in the table and no module: tests and scripts 
 text. The frontend reads a text of [the language](language.md) at the units that the text uses and
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
-beside the text, but for the names of the types, and the kernel ties the two. The data of the five
+beside the text, but for the names of the types, and the kernel ties the two. The data of the six
 schemes is printed so. What is published of the repeated round and of equal ratio over the line is
 about the programs that are generated from this data. Of the properties, the two of zero knowledge
 and strong unforgeability have no template. Of the protocols, the library holds no sumcheck and no
