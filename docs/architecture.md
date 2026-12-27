@@ -147,6 +147,8 @@ has the same two statements at every slot of at most `2 ^ 37` bytes where the ch
 sizes are decided, over every field of prime order that the slot reduces to, and at one digest over
 the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that
 the primitive type is the integers modulo it.
+[`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) has the two
+statements at one digest, in the group of 4,096 bits that its text deploys.
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
@@ -277,8 +279,8 @@ text. The frontend reads a text of [the language](language.md) at the units that
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
 beside the text, but for the names of the types, and the kernel ties the two. The data of the six
-schemes is printed so. What is published of the repeated round and of equal ratio over the line is
-about the programs that are generated from this data. Of the properties, the two of zero knowledge
+schemes is printed so. What is published of the repeated round, of equal ratio over the line and of
+the equality of two logarithms is about the programs that are generated from this data. Of the properties, the two of zero knowledge
 and strong unforgeability have no template. Of the protocols, the library holds no sumcheck and no
 proximity test: the schemes are small ones that exercise the parts. The [list of holes](holes.md)
 names the parts that have no declaration.
