@@ -22,8 +22,8 @@ public meta import QuodSchemesTests.Support.RunGroups
   (`Demonstrandum.HashRule.answerAll`);
 * `deployments.txt`: records of deployments, each with its stored bytes, whether it is closed at the
   records of the units (`records`), whether the functions that it names answer all that its units
-  declare, and its words. Beside the units of the library stand two of these cases (`overLine` and
-  `ofKind`);
+  declare, and its words. Beside the units of the library stand three of these cases (`overLine`,
+  `ofCore` and `ofKind`);
 * `declarations.txt`: what is hashed of the declarations that the pins of these deployments name
   (`Quod.Datum.ClosedDeployment.items`), as a release has it. A record that is not closed is so for
   more than something that is not there: each pin has its item, but where a pin is changed to be the
@@ -82,6 +82,19 @@ def overLine : UnitRecord where
     some ⟨⟨use, 1⟩, QuodLibrary.Transport.vocabulary 1 capacity, ⟨[], [], [], []⟩⟩
   meaning := 0
 
+/-- The record of a unit that declares the hash of the line under the name of an operation of the
+core. No unit may declare such a name, so no deployment with this one is closed. -/
+def ofCore : UnitRecord where
+  name := ⟨key% "of-core", 1⟩
+  part := .protocol
+  opens := [.bytes]
+  settings := []
+  classes := [key% "queries"]
+  declares := fun use _ capacity =>
+    let coin := { QuodLibrary.Transport.hash 1 capacity with key := Core.coin.key }
+    some ⟨⟨use, 1⟩, ⟨[], [], [coin], []⟩, ⟨[], [], [coin], []⟩⟩
+  meaning := 0
+
 /-- The record of a unit that declares the kind of the opened entry, as no unit may. -/
 def ofKind : UnitRecord where
   name := ⟨key% "of-kind", 1⟩
@@ -94,9 +107,9 @@ def ofKind : UnitRecord where
     some ⟨⟨use, 1⟩, own, own⟩
   meaning := 0
 
-/-- **The records at which the deployments are closed**: those of the library, `overLine` and
-`ofKind`. -/
-def records : List UnitRecord := overLine :: ofKind :: QuodLibrary.records
+/-- **The records at which the deployments are closed**: those of the library, `overLine`, `ofCore`
+and `ofKind`. -/
+def records : List UnitRecord := overLine :: ofCore :: ofKind :: QuodLibrary.records
 
 /-- The choices of the repeated round with another use of the transport. -/
 def over (line : UnitUse) : DeploymentChoices :=
@@ -215,13 +228,14 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
         uses := [other key% "a", other key% "b"] } 4)]
 
 /-- Choices of the opened entry that are not closed, though each use fits its unit: two commitments
-to one kind, two out of the order of their keys, a commitment under the key of a unit beside it, and
-a unit that declares a kind. -/
+to one kind, two out of the order of their keys, a commitment under the key of a unit beside it, a
+unit that declares a kind, and one that declares a name of the core. -/
 def unserved : List (String × DeploymentChoices) :=
   [("kind-twice", committing [treeUse, treeUse] []),
     ("kinds-reversed", committing [second, treeUse] []),
     ("key-of-both", committing [treeUse] [{ fieldUse 256 1 with key := treeUse.kind.key }]),
-    ("kind-of-a-unit", committing [] [⟨key% "messages", ofKind.name, [], []⟩])]
+    ("kind-of-a-unit", committing [] [⟨key% "messages", ofKind.name, [], []⟩]),
+    ("name-of-core", committing [treeUse] [⟨key% "coins_again", ofCore.name, [], [sha]⟩])]
 
 /-- Choices of the opened entry that are not closed for what they say of a kind: a reader that
 nothing declares, a reader at other static arguments, another payload, index or answer than the

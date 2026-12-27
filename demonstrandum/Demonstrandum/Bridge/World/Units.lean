@@ -71,9 +71,9 @@ theorem exactly_of_increasing {α β : Type} [DecidableEq β] (name : α → β)
   rw [← List.map_flatMap, exactly_perm _ (same.symm.map name)]
   simp only [exactly, distinct, within, decide_true, Bool.and_true]
 
-/-- **Units own the vocabulary that they declare together exactly where they stand together**, beside
-any kinds: what closing a deployment asks of its uses is what a valid assembly asks of the units of
-its library. -/
+/-- **Units own the vocabulary that they declare together exactly where they stand together**,
+beside any kinds: what closing a deployment asks of its uses is what a valid assembly asks of the
+units of its library. -/
 theorem valid_vocabulary (kinds : List KindDecl) (units : List UnitData) :
     valid (UnitData.vocabulary kinds units) units = UnitData.together kinds units := by
   unfold valid UnitData.together

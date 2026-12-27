@@ -1,9 +1,9 @@
 module
 
-public meta import QuodSchemes.OpenedEntry.Generated
-public meta import QuodSchemes.RepeatedRound.Installation
 public meta import QuodLibrary.Catalogue
+public meta import QuodSchemesTests.OpenedEntry.Programs
 public meta import QuodSchemesTests.OpenedEntry.Speakers
+public meta import QuodSchemesTests.RepeatedRound.Programs
 public meta import QuodSchemesTests.Support.RunCases
 
 /-!
@@ -93,7 +93,7 @@ def schemeLines (name : String) (deployment : Deployed) (prover verifier : Progr
 
 namespace RepeatedRound
 
-open QuodSchemes.RepeatedRound
+open QuodSchemes.RepeatedRound QuodSchemesTests.RepeatedRound
 
 /-- The counts of rounds, the top values of a challenge, and the values that the prover is
 given. The last count is a proof of some length. -/
@@ -102,8 +102,8 @@ def parameters : List (Nat × Nat × Nat) :=
 
 def lines : Except String (List String) := do
   let deployment ← closed QuodLibrary.catalogue.records 1 Rounds.choices
-  let prover : Program := ⟨"repeated-round.prover", proverCode⟩
-  let verifier : Program := ⟨"repeated-round.verifier", verifierCode⟩
+  let prover : Program := ⟨"repeated-round.prover", Programs.prover⟩
+  let verifier : Program := ⟨"repeated-round.verifier", Programs.verifier⟩
   schemeLines "repeated-round" deployment prover verifier <|
     parameters.flatMap fun (count, top, said) => [true, false].map fun claim =>
       proveAndVerify library.interpretation deployment prover verifier
@@ -116,7 +116,7 @@ end RepeatedRound
 
 namespace OpenedEntry
 
-open QuodSchemes.OpenedEntry
+open QuodSchemes.OpenedEntry QuodSchemesTests.OpenedEntry
 open QuodSchemesTests.OpenedEntry.Speakers (around speakerSwapped)
 
 /-- The vectors that are committed. Each run is at an input of its own, so each has positions of
@@ -129,8 +129,8 @@ def vectors : List (List Nat) :=
 /-- The runs of the scheme's programs, at the deployment that its text chooses. -/
 def lines : Except String (List String) := do
   let deployment ← closed QuodLibrary.records 3 choices
-  let prover : Program := ⟨"opened-entry.prover", proverCode⟩
-  let verifier : Program := ⟨"opened-entry.verifier", verifierCode⟩
+  let prover : Program := ⟨"opened-entry.prover", Programs.prover⟩
+  let verifier : Program := ⟨"opened-entry.verifier", Programs.verifier⟩
   let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat)
       (each : Nat) =>
     proveAndVerify library.interpretation deployment prover verifier name [] tag (.bool true)
