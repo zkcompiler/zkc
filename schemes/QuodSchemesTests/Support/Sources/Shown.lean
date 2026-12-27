@@ -6,6 +6,8 @@ That instance is `partial`, and no term names what is here. -/
 
 namespace QuodSchemesTests.Support.Sources.Shown
 
-public scoped instance : Repr Nat := ⟨fun count _ => count.repr⟩
+@[noinline] public def shown (count : Nat) : Std.Format := count.repr
+
+public scoped instance : Repr Nat := ⟨fun count _ => shown count⟩
 
 end QuodSchemesTests.Support.Sources.Shown

@@ -1026,17 +1026,26 @@ Lean says which modules these are, and no list is kept by hand. The command that
 goes through the terms that it is made of, and writes the module of each definition that it finds
 there (`QuodSchemesTests.Support.Sources`). Where Lean compiles a function as another one, it goes
 through that one as well, and it refuses a function of this package with no term that says what it
-computes. A macro and a coercion leave no name in a term, so it also takes the modules that Lean
-recorded as used where it made these terms. So no definition that a case is computed with is left
-out. A module comes to the list by a change of one that is there, and that change asks for the cases,
-which bring the new list.
+computes. So no definition that a case is computed with is left out when the cases are written. The
+test `QuodSchemesTests.Support.Sources.Compiled` asks that the list has the module of each function
+that the compiled code of the command calls. A macro and a coercion leave no name in a term, so the
+modules that Lean recorded as used where it made these terms are taken too. The record is of more
+than these, so some modules are there in vain.
 
-The index is of the texts of the definitions and not of the terms. Lean may make another term of a
-text that is as it was: where a module that it imports has an instance, a notation or a name more,
-where it imports one more, or where a type has changed that Lean unfolds as it reads the text and
-that no term names. The index does not tell that, and `just cases` writes what Lean makes then. Of
-the declarations that a verdict goes through, the build of `QuodSchemesTests.Axioms` tells it, since
-the digest that it pins is of their terms.
+The index is of texts and not of terms. Lean may make another term of a text that is as it was, since
+it reads the text with things of other modules that the term need not name. For example:
+
+- an instance, a notation or a name that an imported module has more or fewer, or another priority
+  of an instance;
+- an import more or fewer;
+- a type or a pattern that Lean unfolds, a notation that a coercion is written with, or code that
+  makes a term, where one of them has changed.
+
+`just check` tells such a change only where it is one of a definition in a module of the list, and
+the new term may name a definition of a module that is not there. `just cases` writes what Lean makes
+then, and it changes no file where the cases are right. Of the declarations that a verdict goes
+through, the build of `QuodSchemesTests.Axioms` tells a term that is another, since the digest that
+it pins is of their terms.
 
 The last line of the index is the digest of the others. So two branches that each wrote the cases do
 not merge without a conflict there, since no tree had the definitions of both when the cases were

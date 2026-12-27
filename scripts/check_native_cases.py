@@ -8,23 +8,16 @@ build: the index of the cases, `erat/cases/sources.txt`, holds the SHA-256 of th
 each module that the cases rest on, of the files of the package, and of each file of cases, and the
 check computes them again.
 
-Lean says which modules these are, and no list is kept by hand. The command that writes the cases
-finds the modules that it rests on itself in the terms that it is made of
-(`QuodSchemesTests.Support.Sources`). So no definition that a case is computed with is left out. A
-module that would come to the list or leave it does so by a change of a definition of one that is
-there, so the list is right for as long as the index is.
+The command that writes the cases says which modules these are, and no list is kept by hand
+(`QuodSchemesTests.Support.Sources`). The index is of texts and not of terms, and Lean may make
+another term of a text that is as it was. How the modules are found, and what the index does not
+tell, stands in the guide (`docs/development.md`, "Tests of the native side").
 
 The files of the package are the version of Lean, which derives the text of a tree from the
 definitions, the options under which Lean reads them, and the versions of the libraries from
-elsewhere, whose functions some definitions take.
-
-The index is of texts and not of terms, and Lean may make another term of a text that is as it was:
-where a module that it imports has an instance, a notation or a name more, where it imports one
-more, or where a type has changed that Lean unfolds as it reads the text and that no term names.
-That is not seen here, and `just cases` writes what Lean makes then. Of the declarations that the
-verdict of an instance goes through, the build of the audit of the schemes tells it, since the
-digest of the language that the audit pins is of their terms. The index holds that digest as well,
-so where the pin moves the cases are asked for again.
+elsewhere, whose functions some definitions take. The index also holds the digest of the language
+that the audit of the schemes pins. It is of the terms of the declarations that the verdict of an
+instance goes through, so where it moves the cases are asked for again.
 
 The digest of a program says whether it is the scheme's: the check asks that the verifier and the
 prover of each scheme are among the cases with the digests that the tests of the scheme pin. It asks
@@ -35,7 +28,9 @@ one digest of another thing that stands there is that of a text, in the module o
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
-of these counts, so a mistake about it asks for the cases once too often and not too seldom.
+of these counts, so a mistake about it asks for the cases once too often and not too seldom. So do
+the blanks in a line and the ends of the lines, since some are in strings, and Lean reads from
+others where a block ends.
 
 `just cases` runs this script with `--write`: it builds the command that writes the cases, puts the
 files that the command writes in the place of those that are there, and writes the index of them.
@@ -95,6 +90,8 @@ GOES_ON = re.compile(r"termination_by\b|decreasing_by\b|where\b|[|·)\]}]")
 
 
 def without_comments(text: str) -> str:
+    """The text with a blank for each comment between marks, with no other comment, and with each
+    string on one line."""
     kept: list[str] = []
     at = 0
     while found := LITERAL_OR_COMMENT.search(text, at):
@@ -107,15 +104,16 @@ def without_comments(text: str) -> str:
                 at = mark.end()
             kept.append(" ")
         elif not found["line"]:
-            kept.append(found[0])
+            kept.append(found[0].replace("\n", "\0"))
     return "".join([*kept, text[at:]])
 
 
 def definitions(text: str) -> list[str]:
-    """The commands of a source that count, each with one space between two words."""
+    """The commands of a source that count, each without the blank lines in it and the blanks at
+    the ends of its lines."""
     commands: list[str] = []
     unfinished = False  # whether the last command is as yet attributes and modifiers alone
-    for line in without_comments(text).splitlines():
+    for line in without_comments(text).split("\n"):
         inside = not line.strip() or line[0].isspace() or GOES_ON.match(line)
         if commands and (inside or unfinished):
             commands[-1] += "\n" + line
@@ -132,7 +130,8 @@ def definitions(text: str) -> list[str]:
         while found := BEFORE.match(rest):
             rest = rest[found.end():]
         if not NOT_DEFINING.match(rest):
-            kept.append(" ".join(command.split()))
+            kept.append("\n".join(
+                line.rstrip() for line in command.split("\n") if line.strip()))
     return kept
 
 
@@ -262,7 +261,7 @@ def in_no_case(asked: Iterable[str], cases: str) -> list[str]:
 # Two sources, and whether the index tells them apart.
 SAME, OTHER = False, True
 OWN_CASES: tuple[tuple[str, str, bool], ...] = (
-    ("def a : Nat := 1\n", "/-- One. -/\ndef a : Nat :=\n  1 -- one\n", SAME),
+    ("def a : Nat :=\n  1\n", "/-- One. -/\ndef a : Nat :=\n\n  -- One.\n  1  -- one\n", SAME),
     ("def a : Nat := 1\n", "def a : Nat := 2\n", OTHER),
     ("def a : Nat := 1\n", "import B\n\ndef a : Nat := 1\n\ntheorem b : a = 1 := by\n  rfl\n",
      SAME),
@@ -272,6 +271,10 @@ OWN_CASES: tuple[tuple[str, str, bool], ...] = (
     ("theorem b : p := by\n  exact q\ntermination_by n\n", "", SAME),
     ("def a : Nat := 1\n", "@[simp]\ndef a : Nat := 1\n", OTHER),
     ("def a := \"a tag\"\n", "def a := \"another tag\"\n", OTHER),
+    ("def a := \"b c\"\n", "def a := \"b  c\"\n", OTHER),
+    ("def a := \"b\n\"\n", "def a := \"b \n\"\n", OTHER),
+    ("def a := \"\ntheorem b\"\n", "def a := \"\ntheorem c\"\n", OTHER),
+    ("def a := do\n  if b then\n    c\n  d\n", "def a := do\n  if b then\n    c\n    d\n", OTHER),
     ("def a := \"--\" ++ x\n", "def a := \"--\" ++ y\n", OTHER),
     ("def a := '\"' -- \"\ndef b := 1\n", "def a := '\"' -- \"\ndef b := 2\n", OTHER),
     ("def a := 1\n/- /- -/ def b := 1 -/\n", "def a := 1\n", SAME),

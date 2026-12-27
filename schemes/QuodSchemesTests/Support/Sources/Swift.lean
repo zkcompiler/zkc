@@ -5,6 +5,6 @@ is in `QuodSchemesTests.Support.Sources.Replaced`. No term names what is here. -
 
 namespace QuodSchemesTests.Support.Sources.Swift
 
-@[expose] public def swift (count : Nat) : Nat := count
+@[noinline, expose] public def swift (count : Nat) : Nat := count
 
 end QuodSchemesTests.Support.Sources.Swift
