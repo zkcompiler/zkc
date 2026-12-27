@@ -193,6 +193,46 @@ example : { proper with relation := wrongResult }.admitted vocabulary properAt =
 example : { proper with relation := yes [.bytes, .bool] }.admitted vocabulary properAt = false := by
   decide +kernel
 
+/-- The check of a relation, with its claim compared with the claim of the stage at the naturals of
+the scheme, however the two are written. -/
+def shapedAt (v : Vocabulary) (scheme : CheckedScheme) : Bool :=
+  match scheme.claimStage, scheme.relation.signature.parameters with
+  | some stage, [claim, _] =>
+    scheme.relation.checked v true &&
+      scheme.relation.signature.naturals == scheme.naturals.length &&
+      scheme.relation.signature.interface.keys.isEmpty &&
+      (claim.eval scheme.naturals [] []).same
+        (stage.source.signature.claim.eval scheme.naturals [] []) &&
+      (scheme.relation.signature.result.eval scheme.naturals [] []).same .bool
+  | _, _ => false
+
+/-- **Which relations are taken is decided by the claims at the naturals of the scheme**: that two
+claims written alike are taken without a look at them there takes no other scheme. -/
+theorem relationShaped_eq (v : Vocabulary) (scheme : CheckedScheme) :
+    scheme.relationShaped v = shapedAt v scheme := by
+  have alike (first second : Ty) : (first == second ||
+      (first.eval scheme.naturals [] []).same (second.eval scheme.naturals [] [])) =
+        (first.eval scheme.naturals [] []).same (second.eval scheme.naturals [] []) := by
+    by_cases same : first = second
+    · rw [same, beq_self_eq_true, Bool.true_or, GroundTy.same_self]
+    · rw [beq_false_of_ne same, Bool.false_or]
+  unfold CheckedScheme.relationShaped shapedAt
+  rcases scheme.claimStage, scheme.relation.signature.parameters with
+    ⟨_ | stage, _ | ⟨claim, _ | ⟨_, _ | _⟩⟩⟩ <;> simp only [alike]
+
+/-- A scheme with one natural, whose claim is as many Booleans, with a relation at a claim. -/
+def countedAt (count : Nat) (claim : Ty) : CheckedScheme :=
+  fixedScheme vocabulary (.sequence .bool (.parameter 0))
+    (.mk { vocabulary, families := [], interfaces := [], slots := [], packages := []
+           signature := ⟨1, [claim, .bool], .bool, ⟨[], []⟩⟩
+           body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []) [count] [soundGoal]
+
+-- The relation's claim is written alike; written otherwise, and the same at the natural two; and
+-- not the same at three.
+example : [countedAt 3 (.sequence .bool (.parameter 0)), countedAt 2 (.sequence .bool (.literal 2)),
+    countedAt 3 (.sequence .bool (.literal 2))].map (·.relationShaped vocabulary) =
+      [true, true, false] := by decide +kernel
+
 -- Sampling is available to ordinary code. A relation may not expose the port, even when it
 -- never uses the permission.
 def withSampling (args : List Ty) (result : Ty) (ask : Bool) : Resolved :=

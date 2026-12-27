@@ -19,9 +19,9 @@ commitment gives the kind under its key, with the code that its unit gives for t
 and no other (`Catalogue.carries_iff`). The programs are read out of the verifier (`Wraps.inside`),
 so this is decided of code in hand. A verifier made at another purpose or in another format, or with
 the check of another commitment, is not carried, though it may run at the same assembly: two
-deployments over one transport that carry one verifier have these in common
-(`Catalogue.carries_told`). Which programs they are is not asked: that is what the statement about
-the verifier is about.
+deployments at one capacity, over one use of a transport, that carry one verifier have these in
+common (`Catalogue.carries_told`). Which programs they are is not asked: that is what the statement
+about the verifier is about.
 
 The statement of a goal reads a deployment through a registry (`Demonstrandum.Deployments`), and
 `Catalogue.registry` is that of a deployment at a catalogue.
@@ -184,8 +184,9 @@ def checks (catalogue : Catalogue) (choices : DeploymentChoices) (capacity : Nat
   (choices.all.mapM (catalogue.place capacity)).bind fun placed =>
     (catalogue.uses (PlacedUnit.vocabulary placed) choices capacity).map (·.map (·.code.check))
 
-/-- **Two deployments over one transport that carry one verifier have the same purpose, the same
-format and the same checks of their commitments.** -/
+/-- **Two deployments at one capacity, over one use of a transport, that carry one verifier have the
+same purpose, the same format and the same checks of their commitments.** Of two capacities nothing
+is said, since a unit is asked for this at each by itself (`PlacedUnit.Lawful.told`). -/
 theorem carries_told {other : DeploymentChoices} {purpose purpose' : List UInt8}
     {transport : UnitUse} (over : choices.carrier = .line purpose transport)
     (over' : other.carrier = .line purpose' transport) {made : Resolved}
