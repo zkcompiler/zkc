@@ -268,7 +268,7 @@ theorem computes :
       fun ((g, h, u, v, ()) : ZMod modulus × ZMod modulus × ZMod modulus × ZMod modulus × Unit)
         (x : ZMod modulus) => u = x * g ∧ v = x * h :=
   let _ := uniform modulus
-  ⟨rfl, fun (g, h, u, v, ()) x =>
+  ⟨⟨rfl, rfl, rfl, rfl, trivial⟩, rfl, fun (g, h, u, v, ()) x =>
     relates_iff decided.checked (ZMod modulus) (presented modulus bytes takes) g h u v x⟩
 
 end Prime

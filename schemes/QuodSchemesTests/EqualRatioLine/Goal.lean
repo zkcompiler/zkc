@@ -126,9 +126,9 @@ theorem always_computes :
     Computes (deployedAssembly takes_p25519 decided_wide).model.interpretation always []
       (types := carrier (ZMod Primes.p25519)) (claim := four) (witness := one)
       fun _ _ => True :=
-  ⟨rfl, fun stated known => iff_of_true (show meaning
+  (Computes.iff_of_same rfl).mpr fun stated known => iff_of_true (show meaning
     (deployedAssembly takes_p25519 decided_wide).model.interpretation always []
-      [encode _ four stated, encode _ one known] = pure (.bool true) by kernel_rfl) trivial⟩
+      [encode _ four stated, encode _ one known] = pure (.bool true) by kernel_rfl) trivial
 
 /-- **With a relation that every claim has a witness in, the goal of soundness is not
 published.** -/

@@ -93,10 +93,10 @@ fn doubled(name: &str) -> Resolved {
     doing(field(), 0, vec![compute(field(), value)])
 }
 
-/// The limit of a run is asked of the greatest rank of a primitive type, so the lowest element is
-/// refused where the highest is; and of the format of an element, in all of its bytes. It is not
-/// asked of a sum or a product before it is reduced, nor of the number of the elements, which the
-/// deployment gives.
+/// The limit of a run is asked of the number of the elements, which is an argument of the unit, so
+/// the lowest element is refused where the highest is; and of the format of an element, in all of
+/// its bytes. It is not asked of a sum or a product before it is reduced, nor of the bytes of an
+/// element that is read.
 #[test]
 fn an_element_above_the_limit_is_refused() {
     let two = BigUint::from(2_u8);
@@ -113,31 +113,86 @@ fn an_element_above_the_limit_is_refused() {
     let format = called("format.write", vec![literal(0)], vec![field()], &[0]);
     let format = doing(field(), 0, vec![compute(Ty::Bytes, format)]);
     // The size, the bytes of an element, the program, its argument, and the least limit.
-    let (long, byte) = (two.pow(800), two.pow(8));
+    let greatest = |bytes: u32| two.pow(8 * bytes) - 1_u8;
+    let (long, byte) = (greatest(100), greatest(1));
     let cases = [
         (
             "the highest",
             long.clone(),
             100,
             nothing(),
-            vec![255; 100],
+            [&[254][..], &[255; 99]].concat(),
             100,
         ),
         ("the lowest", long, 100, nothing(), vec![0; 100], 100),
-        ("one element", 1_u8.into(), 0, nothing(), vec![], 0),
+        ("one element", 1_u8.into(), 0, nothing(), vec![], 1),
         ("more bytes", byte.clone(), 100, nothing(), vec![0; 100], 1),
         ("a format", byte.clone(), 100, format, vec![0; 100], 100),
-        ("a sum", byte.clone(), 1, doubled("field.add"), vec![255], 1),
-        ("a product", byte, 1, doubled("field.mul"), vec![255], 1),
-        ("a coin", two.pow(64), 8, coin(8).0, coin(8).1, 8),
-        ("a longer coin", two.pow(64), 8, coin(9).0, coin(9).1, 9),
+        ("a sum", byte.clone(), 1, doubled("field.add"), vec![254], 1),
+        ("a product", byte, 1, doubled("field.mul"), vec![254], 1),
+        ("a coin", greatest(8), 8, coin(8).0, coin(8).1, 8),
+        ("a longer coin", greatest(8), 8, coin(9).0, coin(9).1, 9),
     ];
     for (name, size, width, code, argument, least) in cases {
         let elements = Elements::new(size, width);
         let at = |limit| elements.run(code.clone(), &argument, limit);
         assert_eq!(at(least), Ok(vec![]), "{name}");
-        if let Some(less) = least.checked_sub(1) {
-            assert_eq!(at(less), Err(End::Refused(Refused::Limit)), "{name}");
+        let refused = Err(End::Refused(Refused::Limit));
+        assert_eq!(at(least - 1), refused, "{name}");
+    }
+}
+
+/// A unit with two primitive types whose size no argument says, each of a hundred bytes: the values
+/// of one are ranks, and those of the other pass a test.
+static LONG: Unit = Unit {
+    name: "long",
+    version: 1,
+    part: Part::Protocol,
+    meaning: None,
+    types: |arguments| {
+        let long = |name, values| Primitive {
+            key: key(name),
+            size: BigUint::from(2_u8).pow(800),
+            width: 100,
+            values,
+        };
+        let tested = Values::Tested(|_, _| true, vec![]);
+        let types = || vec![long("ranked", Values::Ranked), long("tested", tested)];
+        arguments.is_empty().then(types)
+    },
+    function: |_| None,
+};
+
+/// The limit is asked of the greatest natural below the size of a type, so the lowest value is
+/// refused where the highest is, and so for a type whose values pass a test. It is not asked of the
+/// size, which has a byte more here.
+#[test]
+fn a_type_above_the_limit_is_refused() {
+    let vocabulary = Vocabulary {
+        types: [("ranked", true), ("tested", false)]
+            .map(|(name, coin)| TypeDecl {
+                key: key(name),
+                coin,
+            })
+            .into(),
+        functions: vec![],
+        operations: vec![],
+        kinds: vec![],
+    };
+    let unit = UnitName {
+        key: key("long"),
+        version: 1_u8.into(),
+    };
+    let declared = Declared::alone(vocabulary.clone());
+    let one = Use::new(&[&LONG], key("long"), unit, vec![], declared);
+    let units = Units::new(vec![one.expect("a use")]).expect("one unit");
+    for name in ["ranked", "tested"] {
+        let mut code = doing(Ty::Primitive { key: key(name) }, 0, vec![]);
+        code.code.header.vocabulary = vocabulary.clone();
+        for value in [[0; 100], [255; 100]] {
+            let at = |limit| run_with(&units, &code, &[], &[&value], Limit(limit));
+            assert_eq!(at(100), Ok(vec![]), "{name}");
+            assert_eq!(at(99), Err(End::Refused(Refused::Limit)), "{name}");
         }
     }
 }
@@ -489,25 +544,35 @@ fn a_natural_that_does_not_pass_the_test_is_none() {
     assert_eq!(found, [1, 2, 3, 4, 6, 8, 9, 12, 13, 16, 18]);
 }
 
-/// The limit is asked of the greatest residue, so one, which is in each group, is refused with it.
-/// It is not asked of a power before that is reduced.
+/// The limit is asked of each argument of a unit, of a program that takes nothing from the unit
+/// too, and before an argument of the run is read: of the modulus of a group, and of the order, by
+/// which each read of an element takes a power. It is not asked of a power before that is reduced.
 #[test]
-fn an_element_of_a_group_above_the_limit_is_refused() {
+fn the_arguments_of_a_unit_are_within_the_limit() {
     let units = |numbers: &[BigUint]| {
         let one = group(numbers).expect("a use that the unit takes");
         Units::new(vec![one]).expect("one unit")
     };
-    let element = || Ty::Primitive { key: key("group") };
-    let declared = UseLine::first("groups.txt", "prime_group").declared;
-    let long = BigUint::from(2_u8).pow(800);
-    let wide = units(&[long, 11_u8.into(), 100_u8.into(), 1_u8.into()]);
-    let mut echo = program(element(), 0, vec![]);
-    echo.code.header.vocabulary = declared.clone();
-    let one = [&[1][..], &[0; 99]].concat();
-    let at = |limit| run_with(&wide, &echo, &[], &[&one], Limit(limit));
-    assert_eq!(at(100), Ok(one.clone()));
-    assert_eq!(at(99), Err(End::Refused(Refused::Limit)));
+    // A residue and a scalar have a hundred bytes at the most, and the long number has one more.
+    let long = || BigUint::from(2_u8).pow(800);
+    let small = |number: u8| BigUint::from(number);
+    for arguments in [
+        [long(), small(11), small(100), small(1)],
+        [small(23), long(), small(1), small(100)],
+    ] {
+        let code = doing(Ty::Bool, 0, vec![]);
+        let units = units(&arguments);
+        let at = |bytes: &[u8], limit| run_with(&units, &code, &[], &[bytes], Limit(limit));
+        assert_eq!(at(&[0], 101), Ok(vec![]), "{arguments:?}");
+        let none = Err(End::Refused(Refused::Argument(0)));
+        assert_eq!(at(&[7], 101), none, "{arguments:?}");
+        for bytes in [0, 7] {
+            let above = Err(End::Refused(Refused::Limit));
+            assert_eq!(at(&[bytes], 100), above, "{arguments:?}");
+        }
+    }
 
+    let element = || Ty::Primitive { key: key("group") };
     let short = units(&numbers([23, 11, 1, 1]));
     let pair = Ty::Tuple {
         items: vec![field(), element()],
@@ -527,7 +592,7 @@ fn an_element_of_a_group_above_the_limit_is_refused() {
         ],
     );
     code.code.signature.result = element();
-    code.code.header.vocabulary = declared;
+    code.code.header.vocabulary = UseLine::first("groups.txt", "prime_group").declared;
     // The tenth power of eighteen is the element that is nine modulo 23.
     let power = run_with(&short, &code, &[], &[&[10, 18]], Limit(1));
     assert_eq!(power, Ok(vec![9]));

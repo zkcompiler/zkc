@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Statement.Catalogue.Agree
 public import Demonstrandum.Statement.Published
 
 /-!
@@ -12,12 +13,26 @@ public import Demonstrandum.Statement.Published
 - What is said of an instance is said at the one assembly that the catalogue gives its deployment
   (`Instance.Sound.at_meant`, `Instance.Complete.at_meant`). Nothing is said of an instance that is
   not well formed (`Instance.not_sound_of_refused`, `Instance.not_complete_of_refused`).
+- A statement about an instance is of the units that its deployment names, and of no other of the
+  catalogue. It holds at every catalogue that has the same units under these names
+  (`Instance.Sound.at_units`, `Instance.Complete.at_units`, over `Catalogue.Agree`), so whoever
+  reads one may read it at these units alone.
 - The pins of an instance are of the units of that assembly (`Instance.pinned`): the digest
   of declarations in each is that of what the unit at its place declares there. So whoever knows
   what a pin is the digest of knows what that unit declares, or two sequences of bytes collide
   (`UnitData.eq_or_collide`).
 - Which code computes the relation does not matter (`Computes.sound_eq`, `Computes.complete_eq`),
-  and code computes one relation (`Computes.unique`).
+  and code computes one relation of the values of a claim and a witness (`Computes.unique`). So a
+  statement for one that it computes is a statement for every other (`Instance.Sound.of_computes`,
+  `Instance.Complete.of_computes`).
+- What a statement takes a primitive type for says something of the model where the claim or the
+  witness names this type, and there alone: with one relation of their values it holds at every
+  reading that agrees on these two (`Instance.Sound.at_types`, `Instance.Complete.at_types`). What
+  the model takes another type for, it does not say.
+- At types that are the model's at every key code computes a relation exactly where it gives the
+  value true of the claims and the witnesses that are related, and of no others
+  (`Computes.iff_of_same`). At any types it computes one exactly where it computes, of the same
+  values, a relation at such types (`Computes.iff_everywhere`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
   is complete at none (`Instance.not_complete_of_refuses`).
@@ -108,6 +123,48 @@ theorem _root_.Quod.Datum.Instance.not_complete_of_refused
   rintro ⟨-, -, _, _, runs, -⟩
   exact Bool.false_ne_true (refused.symm.trans runs.formed)
 
+/-! ## At the units that a deployment names -/
+
+section Agree
+
+variable {other : Catalogue} (agree : catalogue.Agree other deployed.deployment.choices.all)
+include agree
+
+/-- An instance is well formed at both of two catalogues that agree at the uses of its deployment,
+or at neither. -/
+private theorem wellFormed_of_agree :
+    deployed.wellFormed catalogue = deployed.wellFormed other := by
+  have owned : catalogue.owned deployed.deployment = other.owned deployed.deployment :=
+    List.filterMap_congr fun use inside => by rw [agree.place _ inside]
+  simp only [Quod.Datum.Instance.wellFormed, ClosedDeployment.closed, DeploymentChoices.close,
+    agree.found, owned, agree.carries]
+
+/-- An instance that runs at a catalogue runs at every one that agrees with it at the uses of its
+deployment, at the same assembly. -/
+theorem _root_.Quod.Datum.Instance.RunsAt.at_units (runs : deployed.RunsAt catalogue claim a) :
+    deployed.RunsAt other claim a :=
+  ⟨wellFormed_of_agree agree ▸ runs.formed, agree.assembly _ ▸ runs.meant, runs.verifies,
+    runs.total⟩
+
+/-- **Soundness of an instance is a statement about the units that its deployment names**: it holds
+at every catalogue that has the same units under their names. -/
+theorem _root_.Quod.Datum.Instance.Sound.at_units
+    (sound : deployed.Sound catalogue types claim witness relation bound) :
+    deployed.Sound other types claim witness relation bound :=
+  ⟨sound.unrelated, sound.below,
+    let ⟨v, a, runs, bounded⟩ := sound.bounded
+    ⟨v, a, runs.at_units agree, bounded⟩⟩
+
+/-- **So is completeness.** -/
+theorem _root_.Quod.Datum.Instance.Complete.at_units
+    (complete : deployed.Complete catalogue prover types claim witness relation bound) :
+    deployed.Complete other prover types claim witness relation bound :=
+  ⟨complete.related, complete.below,
+    let ⟨v, a, runs, bounded⟩ := complete.bounded
+    ⟨v, a, runs.at_units agree, bounded⟩⟩
+
+end Agree
+
 /-! ## The pins -/
 
 /-- **The pins of an instance are of the units of its model.** The digest of declarations in the pin
@@ -127,14 +184,20 @@ theorem _root_.Quod.Datum.Instance.pinned (formed : deployed.wellFormed catalogu
 
 variable {naturals : List Nat} {first second : Resolved} {model : Model v}
 
+/-- What the code of a relation says of a claim and a witness of the model's types. -/
+theorem Computes.iff {I : Interpretation v} (computes : Computes I first naturals relation)
+    (stated : El I.carrier claim) (known : El I.carrier witness) :
+    inRelation I first naturals claim witness stated known ↔
+      relation (cast computes.1.el_eq.symm stated) (cast computes.2.1.el_eq.symm known) := by
+  simpa only [cast_cast, cast_eq] using computes.2.2 (cast computes.1.el_eq.symm stated)
+    (cast computes.2.1.el_eq.symm known)
+
 /-- Two pieces of code that compute one relation hold of the same claims and witnesses. -/
 theorem Computes.inRelation_eq {I : Interpretation v} (one : Computes I first naturals relation)
     (other : Computes I second naturals relation) :
-    inRelation I first naturals claim witness = inRelation I second naturals claim witness := by
-  obtain ⟨rfl, one⟩ := one
-  obtain ⟨_, other⟩ := other
-  exact funext fun stated => funext fun known =>
-    propext ((one stated known).trans (other stated known).symm)
+    inRelation I first naturals claim witness = inRelation I second naturals claim witness :=
+  funext fun stated => funext fun known =>
+    propext ((one.iff stated known).trans (other.iff stated known).symm)
 
 /-- **The game of soundness is one, whichever code computes the relation.** -/
 theorem Computes.sound_eq (one : Computes model.interpretation first naturals relation)
@@ -154,16 +217,156 @@ theorem Computes.complete_eq (one : Computes model.interpretation first naturals
   unfold Model.complete
   rw [one.inRelation_eq other]
 
-/-- Code computes one relation at the types of a claim and of a witness. -/
-theorem Computes.unique {I : Interpretation v} {code : Resolved} {naturals : List Nat}
-    {claim witness : GroundTy} {types others : Carriers} {relation : Relates types claim witness}
-    {other : Relates others claim witness} (one : Computes I code naturals relation)
-    (two : Computes I code naturals other) :
-    (⟨types, relation⟩ : (types : Carriers) × Relates types claim witness) = ⟨others, other⟩ := by
-  obtain ⟨rfl, one⟩ := one
-  obtain ⟨rfl, two⟩ := two
-  exact congrArg _ (funext fun stated => funext fun known =>
-    propext ((one stated known).symm.trans (two stated known)))
+/-! ## The types of a claim and a witness -/
+
+variable {others : Carriers} {other : Relates others claim witness}
+
+mutual
+
+/-- Two readings of the primitive types agree on a ground type where a third agrees with both. -/
+theorem AgreeOn.of_both {one two : Carriers} : ∀ {type : GroundTy}, AgreeOn types one type →
+    AgreeOn types two type → AgreeOn one two type
+  | .bool, _, _ | .nat, _, _ | .bounded _, _, _ | .bytes, _, _ => trivial
+  | .primitive _, same, same' => same.symm.trans same'
+  | .sequence _ _, same, same' => fun position => (same position).of_both (same' position)
+  | .tuple _, same, same' => AgreeOnAll.of_both same same'
+  | .variant _, same, same' => AgreeOnAll.of_both same same'
+  | .handle _ _ _, same, same' => AgreeOnAll.of_both same same'
+termination_by structural type => type
+
+/-- The same of a list of ground types. -/
+theorem AgreeOnAll.of_both {one two : Carriers} : ∀ {items : List GroundTy},
+    AgreeOnAll types one items → AgreeOnAll types two items → AgreeOnAll one two items
+  | [], _, _ => trivial
+  | _ :: _, same, same' => ⟨same.1.of_both same'.1, same.2.of_both same'.2⟩
+termination_by structural items => items
+
+end
+
+mutual
+
+/-- A reading of the primitive types agrees with itself on every ground type. -/
+theorem AgreeOn.refl (types : Carriers) : ∀ type : GroundTy, AgreeOn types types type
+  | .bool | .nat | .bounded _ | .bytes => trivial
+  | .primitive _ => rfl
+  | .sequence _ item => fun position => AgreeOn.refl types (item position)
+  | .tuple items => AgreeOnAll.refl types items
+  | .variant cases => AgreeOnAll.refl types cases
+  | .handle _ _ held => AgreeOnAll.refl types held
+termination_by structural type => type
+
+/-- The same of a list of ground types. -/
+theorem AgreeOnAll.refl (types : Carriers) : ∀ items : List GroundTy, AgreeOnAll types types items
+  | [] => trivial
+  | type :: rest => ⟨AgreeOn.refl types type, AgreeOnAll.refl types rest⟩
+termination_by structural items => items
+
+end
+
+/-- Two readings agree in both directions. -/
+theorem AgreeOn.symm {type : GroundTy} (same : AgreeOn types others type) :
+    AgreeOn others types type :=
+  same.of_both (.refl types type)
+
+/-- **Code computes one relation**: two that it computes, at whatever types each is written, are of
+the same types where the claim and the witness name one, and hold of the same claims and
+witnesses. -/
+theorem Computes.unique {I : Interpretation v} (one : Computes I first naturals relation)
+    (two : Computes I first naturals other) :
+    ∃ (stating : AgreeOn types others claim) (knowing : AgreeOn types others witness),
+      ∀ stated known, relation stated known ↔
+        other (cast stating.el_eq stated) (cast knowing.el_eq known) :=
+  ⟨one.1.symm.of_both two.1.symm, one.2.1.symm.of_both two.2.1.symm, fun stated known => by
+    rw [← one.2.2, two.iff]
+    simp only [cast_cast]⟩
+
+/-- So a statement of soundness for a relation that the code computes is one for every other that it
+computes. -/
+theorem _root_.Quod.Datum.Instance.Sound.of_computes
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, a⟩)
+    (one : Computes a.model.interpretation first deployed.naturals relation)
+    (two : Computes a.model.interpretation first deployed.naturals other)
+    (sound : deployed.Sound catalogue types claim witness relation bound) :
+    deployed.Sound catalogue others claim witness other bound := by
+  obtain ⟨runs, code, computes, bounded⟩ := sound.at_meant meant
+  obtain ⟨stated, none⟩ := sound.unrelated
+  obtain ⟨stating, knowing, both⟩ := one.unique two
+  exact ⟨⟨cast stating.el_eq stated, fun known related => none (cast knowing.el_eq.symm known)
+      ((both _ _).mpr (by simpa only [cast_cast, cast_eq] using related))⟩, sound.below,
+    v, a, runs, first, two, one.sound_eq computes deployed.verifier .bytes ▸ bounded⟩
+
+/-- **The same of completeness.** -/
+theorem _root_.Quod.Datum.Instance.Complete.of_computes
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, a⟩)
+    (one : Computes a.model.interpretation first deployed.naturals relation)
+    (two : Computes a.model.interpretation first deployed.naturals other)
+    (complete : deployed.Complete catalogue prover types claim witness relation bound) :
+    deployed.Complete catalogue prover others claim witness other bound := by
+  obtain ⟨runs, proves, code, computes, bounded⟩ := complete.at_meant meant
+  obtain ⟨stated, known, related⟩ := complete.related
+  obtain ⟨stating, knowing, both⟩ := one.unique two
+  exact ⟨⟨cast stating.el_eq stated, cast knowing.el_eq known, (both _ _).mp related⟩,
+    complete.below, v, a, runs, proves, first, two,
+    one.complete_eq computes deployed.verifier prover .bytes ▸ bounded⟩
+
+/-- **At types that are the model's at every key** code computes a relation where it gives the value
+true of a claim and a witness that are related, and of no others. -/
+theorem Computes.iff_of_same {I : Interpretation v} (same : types = I.carrier) :
+    Computes I first naturals relation ↔ ∀ stated known,
+      inRelation I first naturals claim witness (same ▸ stated) (same ▸ known) ↔
+        relation stated known := by
+  subst same
+  exact ⟨Computes.iff, fun both => ⟨.refl _ _, .refl _ _, both⟩⟩
+
+/-- **Code computes a relation exactly where it computes it at types that are the model's at every
+key**: where, at some reading of the primitive types that agrees with that of the relation on the
+claim and on the witness and is the model's at every key, it gives the value true of a claim and a
+witness where the relation holds of the same two, and of no others. -/
+theorem Computes.iff_everywhere {I : Interpretation v} :
+    Computes I first naturals relation ↔
+      ∃ (whole : Carriers) (stating : AgreeOn types whole claim)
+        (knowing : AgreeOn types whole witness) (same : whole = I.carrier), ∀ stated known,
+        inRelation I first naturals claim witness (same ▸ stated) (same ▸ known) ↔
+          relation (cast stating.el_eq.symm stated) (cast knowing.el_eq.symm known) := by
+  constructor
+  · exact fun computes => ⟨_, computes.1, computes.2.1, rfl, computes.iff⟩
+  · rintro ⟨_, stating, knowing, rfl, both⟩
+    exact ⟨stating, knowing, fun stated known => by
+      simpa only [cast_cast, cast_eq] using both (cast stating.el_eq stated)
+        (cast knowing.el_eq known)⟩
+
+/-- Code that computes a relation computes it at every other reading of the primitive types that
+agrees on the claim and on the witness. -/
+theorem Computes.at_types {I : Interpretation v} (computes : Computes I first naturals relation)
+    (stating : AgreeOn types others claim) (knowing : AgreeOn types others witness) :
+    Computes I first naturals (types := others) fun stated known =>
+      relation (cast stating.el_eq.symm stated) (cast knowing.el_eq.symm known) :=
+  ⟨stating.of_both computes.1, knowing.of_both computes.2.1, fun stated known => by
+    simpa only [cast_cast] using computes.2.2 (cast stating.el_eq.symm stated)
+      (cast knowing.el_eq.symm known)⟩
+
+/-- **What a statement of soundness takes a primitive type for matters where the claim or the
+witness names it**: the statement holds at every reading that agrees with its own on these two. -/
+theorem _root_.Quod.Datum.Instance.Sound.at_types
+    (sound : deployed.Sound catalogue types claim witness relation bound)
+    (stating : AgreeOn types others claim) (knowing : AgreeOn types others witness) :
+    deployed.Sound catalogue others claim witness
+      (fun stated known => relation (cast stating.el_eq.symm stated)
+        (cast knowing.el_eq.symm known)) bound :=
+  let ⟨_, _, runs, _, computes, _⟩ := sound.bounded
+  sound.of_computes runs.meant computes (computes.at_types stating knowing)
+
+/-- **The same of completeness.** -/
+theorem _root_.Quod.Datum.Instance.Complete.at_types
+    (complete : deployed.Complete catalogue prover types claim witness relation bound)
+    (stating : AgreeOn types others claim) (knowing : AgreeOn types others witness) :
+    deployed.Complete catalogue prover others claim witness
+      (fun stated known => relation (cast stating.el_eq.symm stated)
+        (cast knowing.el_eq.symm known)) bound :=
+  let ⟨_, _, runs, _, _, computes, _⟩ := complete.bounded
+  complete.of_computes runs.meant computes (computes.at_types stating knowing)
 
 /-! ## Trivial programs -/
 
@@ -196,16 +399,18 @@ theorem _root_.Quod.Datum.Instance.not_sound_of_accepts
         accepts ended.1 = true) :
     ¬ deployed.Sound catalogue types claim witness relation bound := by
   intro holds
-  obtain ⟨-, code, ⟨rfl, computed⟩, bounded⟩ := holds.at_meant meant
+  obtain ⟨-, code, computed, bounded⟩ := holds.at_meant meant
   obtain ⟨stated, none⟩ := holds.unrelated
-  obtain ⟨tag, proof, accepted⟩ := accepted stated
-  refine Model.not_boundedBy_of_always (tag, stated, proof, ()) ?_ holds.below bounded
+  obtain ⟨tag, proof, accepted⟩ := accepted (cast computed.1.el_eq stated)
+  refine Model.not_boundedBy_of_always (tag, cast computed.1.el_eq stated, proof, ()) ?_
+    holds.below bounded
   intro ended member
   simp only [StateT.run_bind, StateT.run_pure, support_bind, support_pure, Set.mem_iUnion,
     Set.mem_singleton_iff] at member
   obtain ⟨outcome, ran, rfl⟩ := member
   simp only [accepted outcome ran, Bool.true_and, decide_eq_true_eq]
-  exact fun ⟨known, held⟩ => none known ((computed stated known).mp held)
+  exact fun ⟨known, held⟩ => none (cast computed.2.1.el_eq.symm known)
+    (by simpa only [cast_cast, cast_eq] using (computed.iff _ known).mp held)
 
 /-- **An instance is not complete with a prover whose proofs its verifier refuses**, whatever
 relation and bound are claimed of the two. -/
@@ -221,16 +426,17 @@ theorem _root_.Quod.Datum.Instance.not_complete_of_refuses
         ended.1 = false) :
     ¬ deployed.Complete catalogue prover types claim witness relation bound := by
   intro holds
-  obtain ⟨-, -, code, ⟨rfl, computed⟩, bounded⟩ := holds.at_meant meant
+  obtain ⟨-, -, code, computed, bounded⟩ := holds.at_meant meant
   obtain ⟨stated, known, related⟩ := holds.related
-  obtain ⟨tag, refused⟩ := refused stated known
-  refine Model.not_boundedBy_of_always (tag, stated, known, ()) ?_ holds.below bounded
+  obtain ⟨tag, refused⟩ := refused (cast computed.1.el_eq stated) (cast computed.2.1.el_eq known)
+  refine Model.not_boundedBy_of_always
+    (tag, cast computed.1.el_eq stated, cast computed.2.1.el_eq known, ()) ?_ holds.below bounded
   intro ended member
   simp only [StateT.run_bind, StateT.run_pure, support_bind, support_pure, Set.mem_iUnion,
     Set.mem_singleton_iff] at member
   obtain ⟨outcome, ran, rfl⟩ := member
   simp only [refused outcome ran, Bool.not_false, Bool.and_true, decide_eq_true_eq]
-  exact (computed stated known).mpr related
+  exact (computed.2.2 stated known).mpr related
 
 end
 

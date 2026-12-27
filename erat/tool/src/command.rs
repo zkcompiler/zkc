@@ -50,9 +50,10 @@ and of the samples: the arithmetic here does not take the same time for each val
 product nor for a power by a secret scalar. Run it where nobody else can measure the one or read
 the other.
 
-The limit bounds the numbers and the strings of a run, and is 1 MiB where none is given. How long a
-run takes, and how much memory, rests on what the digest leads to. The digests that `check` starts
-from are those that the release names.",
+The limit bounds each natural of an instance and each argument of its units, and the numbers and the
+strings of a run. It is 1 MiB where none is given. How long an instance takes to open and to run,
+and how much memory, rests on what its digest leads to. The digests that `check` starts from are
+those that the release names.",
 ];
 
 /// What `check` says before [`UNASKED`].
@@ -70,7 +71,7 @@ const UNASKED: &str = "\
 - that what the units declare is one vocabulary, and that Lean's library gives it a model;
 - that each run of the verifier ends with an acceptance or a rejection.";
 
-/// The limit of a run where the command names none: 1 MiB.
+/// The limit of an instance and its runs where the command names none: 1 MiB.
 const LIMIT: Limit = Limit(1 << 20);
 
 /// The options of a command, each with its value.
@@ -178,9 +179,9 @@ fn verify(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     let needs = ["release", "instance", "claim", "proof"];
     let options = Options::read(words, &needs, &["limit"])?;
     let (digest, limit) = (options.digest("instance")?, options.limit()?);
-    let instance = Instance::open(&options.release()?, digest)?;
+    let instance = Instance::open(&options.release()?, digest, limit)?;
     let (claim, proof) = (options.file("claim", limit)?, options.file("proof", limit)?);
-    let verdict = instance.verify(&claim, &proof, limit);
+    let verdict = instance.verify(&claim, &proof);
     verdict.map_err(Outcome::of_run)?;
     say(out, format_args!("accepted\ninstance {digest}"))
 }
@@ -193,18 +194,18 @@ fn prove(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     let path = Path::new(options.value("proof")?);
     file::can_be_made(path)?;
     let release = options.release()?;
-    let instance = Instance::open(&release, digest)?;
+    let instance = Instance::open(&release, digest, limit)?;
     let code = instance.prover(&release, &prover)?;
     let (claim, witness) = (
         options.file("claim", limit)?,
         options.file("witness", limit)?,
     );
     let proof = instance
-        .prove(&code, &mut System, [&claim, &witness], limit)
+        .prove(&code, &mut System, [&claim, &witness])
         .map_err(Outcome::of_run)?;
     // A proof that the verifier does not accept is not given out: the prover makes one of a claim
     // that is false as well.
-    let verdict = instance.verify(&claim, &proof, limit);
+    let verdict = instance.verify(&claim, &proof);
     verdict.map_err(Outcome::of_run)?;
     file::write(path, &proof)?;
     let proved = format!("proved\ninstance {digest}\nprover {prover}");
@@ -214,7 +215,7 @@ fn prove(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
 fn shown(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
     let options = Options::read(words, &["release", "instance"], &[])?;
     let digest = options.digest("instance")?;
-    let instance = Instance::open(&options.release()?, digest)?;
+    let instance = Instance::open(&options.release()?, digest, LIMIT)?;
     let theorems = options.theorems()?;
     say(out, show::instance(&instance, &theorems)?)
 }
@@ -226,7 +227,7 @@ fn check(words: &[String], out: &mut dyn Write) -> Result<(), Outcome> {
         return Err(Refusal::NoTheorem.into());
     }
     for theorem in &theorems {
-        let instance = Instance::open(&release, theorem.instance)?;
+        let instance = Instance::open(&release, theorem.instance, LIMIT)?;
         if let Goal::Complete(prover) = &theorem.goal {
             instance.prover(&release, prover)?;
         }
