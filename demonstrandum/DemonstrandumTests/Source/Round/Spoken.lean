@@ -262,14 +262,8 @@ noncomputable def always (value : Z) : (type : CoinTypeOf vocabulary) → CoinOf
 /-- Whether the run of the prover of either round is taken by the hearing and the decision of its
 round, at the claim that two is the factor of one and two, the nonce two and the challenge one. -/
 noncomputable def ran (added : Nat) : Bool :=
-  takes (Round.hears (Round.Reading.names (decode I.carrier)) Round.byName
-      (benchOf I (answered added) []) (Round.scaleOf (answered added) [])
-      (Round.publicView (answered added)).body.steps [] [.tuple [value 1, value 2]])
-    (fun values => (Round.gives (.names (Round.nothingKnown I)) (answered added) []
-      ((1, 2, ()) : Z × Z × Unit) values).isSome) (always 1)
-    (simulateQ (classify I) (resolved I (fun _ => always 2)
-      ((answered added).run I (Round.speakers (answered added)) [0, 1]
-        [.tuple [value 1, value 2], value 2])))
+  takesRound (.values I) (answered added) [] [0, 1] (fun _ => always 2) (always 1)
+    ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit)
 
 /-- The kernel takes the right response, `2 + 1 * 2`, and refuses the wrong one, `2 + 1`. -/
 theorem ran_right : ran 0 = true := by kernel_rfl
@@ -279,9 +273,8 @@ theorem ran_wrong : ran 1 = false := by kernel_rfl
 theorem wrong_fails (holds : El I.carrier (Round.outputType wrong.description []) →
       ElAll I.carrier (Round.resultTypes wrong.description []) → Prop) :
     ¬ Round.Passes (.values I) wrong [] [0, 1] (fixedly ⟨fun _ => none⟩) (fun _ => always 2)
-      ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) holds := fun passes =>
-  Bool.false_ne_true (ran_wrong.symm.trans (takes_of_passes passes.values
-    (fun _ _ ⟨_, _, _, gave, _⟩ => congrArg Option.isSome gave) (always 1)))
+      ((1, 2, ()) : Z × Z × Unit) ((2, ()) : Z × Unit) holds :=
+  not_passes (exported := wrong) ran_wrong holds
 
 /-- **The author's part of the wrong round cannot be given**, whatever is asked of what the prover
 returns: by the library it would pass. -/
