@@ -22,6 +22,11 @@ of the instance with the bound that a user reads (`says_sound`, `says_complete`)
 - a relation that holds of every claim and every witness (`always_refused`);
 - a prover that says nothing (`muted_refused`);
 - the error one, a property with no published form, and a goal that names an algorithm.
+
+**The primitive types.** Of the code of the relation that holds of everything a statement asks that
+each primitive type which the claim or the witness names is to the model what the statement says,
+and nothing else (`always_computes`). It is refused where this fails at the claim alone, and where
+it fails at the witness alone.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Goal
@@ -30,6 +35,7 @@ open Demonstrandum Quod.Datum
 open QuodSchemes.RepeatedRound
 open QuodSchemes.RepeatedRound.Published (sound_goal complete_goal sound_bytes_goal
   complete_bytes_goal errorAt_sound)
+open QuodSchemesTests.RepeatedRound.Published (onlyAt apart)
 
 public section
 
@@ -106,19 +112,45 @@ theorem forgetful_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.cat
 def always : Resolved :=
   .mk { Valid.code with body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
 
-/-- It computes that relation. -/
-theorem always_computes : Computes deployedAssembly.model.interpretation always [2, 255]
-    (types := plainCarriers) (claim := .bool) (witness := .bounded 256) fun _ _ => True :=
-  ⟨rfl, fun stated known => iff_of_true (show meaning deployedAssembly.model.interpretation always
-    [2, 255] [encode _ .bool stated, encode _ (.bounded 256) known] = pure (.bool true)
-    by kernel_rfl) trivial⟩
+/-- **What a statement asks of the primitive types is that they are to the model, on the claim and
+on the witness, what it says that they are, and no more**: at any types of the two that code
+computes this relation, which looks at neither, exactly where this holds. -/
+theorem always_computes {types : Carriers} {claim witness : GroundTy} :
+    Computes deployedAssembly.model.interpretation always [2, 255] (types := types)
+        (claim := claim) (witness := witness) (fun _ _ => True) ↔
+      AgreeOn types plainCarriers claim ∧ AgreeOn types plainCarriers witness :=
+  ⟨fun computes => ⟨computes.1, computes.2.1⟩, fun ⟨stating, knowing⟩ => ⟨stating, knowing,
+    fun stated known => iff_of_true (show meaning deployedAssembly.model.interpretation always
+      [2, 255] [encode plainCarriers claim (cast stating.el_eq stated),
+        encode plainCarriers witness (cast knowing.el_eq known)] = pure (.bool true)
+      by kernel_rfl) trivial⟩⟩
+
+-- Where the claim names one primitive type and the witness names another, the relation is computed
+-- at the reading that differs from the model's at a third. It is not at the one that differs at the
+-- key of the claim alone, nor at the one that differs at the key of the witness alone.
+example : [key% "neither", key% "stated", key% "known"].map (fun key =>
+    ((onlyAt key) key% "stated", (onlyAt key) key% "known")) =
+      [(Unit, Unit), (Bool, Unit), (Unit, Bool)] := rfl
+example : Computes deployedAssembly.model.interpretation always [2, 255]
+    (types := onlyAt key% "neither") (claim := .primitive key% "stated")
+    (witness := .primitive key% "known") fun _ _ => True := always_computes.mpr ⟨rfl, rfl⟩
+example : ¬ Computes deployedAssembly.model.interpretation always [2, 255]
+    (types := onlyAt key% "stated") (claim := .primitive key% "stated")
+    (witness := .primitive key% "known") fun _ _ => True :=
+  fun computes => apart (always_computes.mp computes).1
+example : ¬ Computes deployedAssembly.model.interpretation always [2, 255]
+    (types := onlyAt key% "known") (claim := .primitive key% "stated")
+    (witness := .primitive key% "known") fun _ _ => True :=
+  fun computes => apart (always_computes.mp computes).2
 
 /-- **With a relation that every claim has a witness in, the goal of soundness is not
 published.** -/
 theorem always_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.catalogue (deployed 2 255)
     prover always goal := by
   intro published
-  have holds := (GoalPublished.sound_iff rfl rfl meant rfl always_computes
+  have computes := always_computes (types := plainCarriers) (claim := .bool)
+    (witness := .bounded 256) |>.mpr ⟨trivial, trivial⟩
+  have holds := (GoalPublished.sound_iff rfl rfl meant rfl computes
     (errorAt_sound 2 255)).mp published
   exact holds.unrelated.elim fun _ none => none (0 : Fin 256) trivial
 

@@ -11,10 +11,11 @@ the type of the group, of whose bytes a reader tests whether they are an element
 model that the library's catalogue means by a deployment with the unit beside a line, and a value is
 given by its bytes in the formats of that model.
 
-The unit is used at five moduli, each with an order:
+The unit is used at six moduli, each with an order:
 
 * 23 and 11, of which each string of one byte is read, and each sum and each multiple is taken;
 * 15 and 2, which has four elements, more than its order, in more bytes than they need;
+* 7 and 12, an order above the modulus, with scalars above every residue;
 * 256 and 2, where one byte holds the residues and no greater number;
 * 2 and 1, with one element and one scalar;
 * a modulus of 4,096 bits and an order of 256, the group in which an election system encrypts votes:
@@ -91,6 +92,14 @@ def called (name : String) (declaration : FunctionDecl) (naturals : List Nat) (f
       (.function declaration.key statics (List.range parameters.length).reverse)],
     arguments.map (([], ·))⟩
 
+/-- Bytes that the reader of a scalar is given: the least scalars, the numbers beside the order, the
+greatest number of these bytes, a byte less than a scalar has, no byte, and a scalar with bytes
+after it. -/
+def scalarStrings : List (List UInt8) :=
+  ([0, 1, numbers.order - 1, numbers.order, numbers.order + 1, 256 ^ numbers.scalarBytes - 1].map
+    (naturalBytes numbers.scalarBytes)) ++
+    [List.replicate (numbers.scalarBytes - 1) 1, [], naturalBytes numbers.scalarBytes 0 ++ [7, 7]]
+
 /-- What is tried at some numbers: residues of the group, scalars, and strings of bytes that the
 reader of an element is given. -/
 structure Tried where
@@ -124,6 +133,7 @@ def functions (tried : Tried) : Except String (List (Runs I)) := do
     called I "read" Core.formatRead [0] [group] (tried.strings.map given),
     called I "read.row" Core.formatRead [0] [row]
       ((tried.strings.take 24).map fun raw => given (front ++ raw)),
+    called I "scalar.read" Core.formatRead [0] [field] ((scalarStrings numbers).map given),
     called I "write.mixed" Core.formatWrite [0] [mixed] [[kept]],
     called I "scalar.coin" Core.coinDecode [] [field]
       ([numbers.scalarBytes, 2 * numbers.scalarBytes].map fun length =>
@@ -206,7 +216,7 @@ def lines : Except String (List String) := do
   let small := fun (name : String) (numbers : Numbers) (most : Nat) =>
     functionLines name numbers (small numbers most)
   let made ← [small "23-11" ⟨23, 11, 1, 1⟩ 256, small "15-2" ⟨15, 2, 2, 3⟩ 32,
-    small "256-2" ⟨256, 2, 1, 1⟩ 256, small "2-1" ⟨2, 1, 1, 1⟩ 4,
+    small "7-12" ⟨7, 12, 1, 1⟩ 256, small "256-2" ⟨256, 2, 1, 1⟩ 256, small "2-1" ⟨2, 1, 1, 1⟩ 4,
     functionLines "election" ⟨modulus, order, 512, 32⟩ large].mapM id
   return made.flatten
 

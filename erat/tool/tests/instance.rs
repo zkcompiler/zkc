@@ -202,10 +202,12 @@ fn a_verdict_is_that_of_lean() {
 /// What nothing answers of what a program may ask, by the name of its interface, with what Lean
 /// says of the program: whether the check of code takes it, whether the model of the deployment
 /// answers all that it may ask, and whether none of this is of an interaction. Of two programs of
-/// one shape the one that may ask a sample in the place of a coin is not here.
+/// one shape the one that may ask a sample in the place of a coin is not here. A program that may
+/// ask something of a kind declares the kind, and is refused for the kind alone where no commitment
+/// serves it: such a row has the kind.
 ///
 /// The last two are so of two that are refused here. The model answers a query of a kind that a
-/// unit in use declares out of the messages that were sent, and a program that runs alone sends
+/// commitment in use serves out of the messages that were sent, and a program that runs alone sends
 /// none (`query-entries`). What a program is to hear and is no send is not among what it may ask as
 /// Lean reads it, and the check does not take the program (`hears-a-receive`).
 const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
@@ -215,14 +217,10 @@ const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
     ("get-coin", "getCoin", [true, false, false]),
     ("send-to", "sendTo", [true, false, false]),
     ("receive-from", "receiveFrom", [true, false, false]),
-    ("send-kind", "Send of the kind flag", [false; 3]),
-    ("receive-kind", "Receive of the kind flag", [false; 3]),
-    ("query-kind", "Query of the kind flag", [false, false, true]),
-    (
-        "query-sample",
-        "Query of the kind sample",
-        [false, false, true],
-    ),
+    ("send-kind", "kind flag", [false; 3]),
+    ("receive-kind", "kind flag", [false; 3]),
+    ("query-kind", "kind flag", [false, false, true]),
+    ("query-sample", "kind sample", [false, false, true]),
     ("unknown", "unknown", [false, false, true]),
     ("samples", "samples", [false, false, true]),
     ("coin-first", "coin", [true, true, false]),
@@ -232,7 +230,7 @@ const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
     ("second-filled", "coin", [true, true, false]),
     ("other-of-two", "coin", [true, true, false]),
     ("hears-a-send", "send", [true, false, false]),
-    ("hears-a-kind", "Send of the kind flag", [false; 3]),
+    ("hears-a-kind", "kind flag", [false; 3]),
     ("hears-a-receive", "receive", [false, true, true]),
     (
         "send-entries",
@@ -299,8 +297,14 @@ fn a_program_that_may_ask_what_nothing_answers_is_refused() {
                 let (_, interface) = case.name.split_once('.').expect("a name of two parts");
                 let known = UNANSWERED.iter().find(|(name, ..)| *name == interface);
                 let (_, asked, says) = known.unwrap_or_else(|| panic!("{}: {why}", case.name));
+                let refusal = if asked.starts_with("kind ") {
+                    let whose = "that the program or a unit is written over";
+                    format!("no commitment in use serves the {asked} {whose}")
+                } else {
+                    format!("nothing answers {asked}")
+                };
                 let said = why.to_string().replace('"', "");
-                assert_eq!(said, format!("nothing answers {asked}"), "{}", case.name);
+                assert_eq!(said, refusal, "{}", case.name);
                 assert_eq!(leans, *says, "{}", case.name);
                 refused += 1;
             }

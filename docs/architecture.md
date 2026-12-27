@@ -100,7 +100,10 @@ instance. Nor is it asked that they hash the tag of a run, which no statement sa
 Of a catalogue nothing matters to a deployment but the units that it names. What is said of an
 instance at one catalogue holds at every other that has the same units under these names
 ([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
-so whoever reads a statement of an instance may read it at these units alone.
+so whoever reads a statement of an instance may read it at these units alone. And of the primitive
+types of a deployment a statement says what those stand for that its claim or its witness names. Of
+any other, such as the digest that a commitment says, it says nothing, and what it gives this type
+makes no difference (`Instance.Sound.at_types`, `Instance.Complete.at_types`).
 
 What makes a prover stands beside a catalogue, in a list of its own
 ([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version

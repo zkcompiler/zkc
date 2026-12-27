@@ -59,7 +59,8 @@ def operators : List (UnitOperator × Key) :=
 
 /-- Whether the unit takes a modulus, an order, the bytes of an element and those of a scalar: the
 modulus is above one, the order above zero, and every residue and every scalar is written in the
-bytes given. That the order is a prime, or that it divides the modulus less one, is not asked. -/
+bytes given. That the modulus or the order is a prime, or that the order divides the modulus less
+one, is not asked. -/
 abbrev Takes (modulus order bytes scalarBytes : Nat) : Prop :=
   1 < modulus ∧ modulus ≤ 256 ^ bytes ∧ 0 < order ∧ order ≤ 256 ^ scalarBytes
 

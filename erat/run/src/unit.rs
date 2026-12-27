@@ -402,9 +402,9 @@ pub static ARITHMETIC: Unit = Unit {
 };
 
 /// The unit of a group of residues with its scalars. Its arguments are a modulus, an order, and the
-/// numbers of bytes that an element and a scalar are written in. An element is a residue whose power
-/// by the order is one; the sum of two elements is the product of the residues, and the multiple by
-/// a scalar is the power. A scalar is an integer modulo the order.
+/// numbers of bytes that an element and a scalar are written in. An element is a residue whose
+/// power by the order is one; the sum of two elements is the product of the residues, and the
+/// multiple by a scalar is the power. A scalar is an integer modulo the order.
 ///
 /// Not asked, here or in Lean's library: whether the modulus and the order are primes, and whether
 /// the order divides the modulus less one. A theorem over the group proves it of the numbers that
@@ -470,8 +470,8 @@ fn multiple(call: Call<'_>) -> Run<Value> {
 fn elements(call: &Call<'_>, give: fn(&Natural, &Natural, &BigUint) -> Run<Natural>) -> Run<Value> {
     match call.arguments.as_slice() {
         [Value::Primitive(ty, left), Value::Primitive(other, right)] if ty == other => {
-            let rank = give(left, right, &ty.size)?;
-            Ok(Value::Primitive(ty.clone(), rank))
+            let natural = give(left, right, &ty.size)?;
+            Ok(Value::Primitive(ty.clone(), natural))
         }
         _ => Err(ARGUMENTS),
     }

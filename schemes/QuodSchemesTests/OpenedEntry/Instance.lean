@@ -258,7 +258,7 @@ theorem publishes : Publishes assembly scheme catalogue placed
   alone := by decide +kernel
   rightly := by decide +kernel
   naturals := rfl
-  computes := ⟨rfl, Relation.relates_iff⟩
+  computes := ⟨trivial, fun _ => trivial, Relation.relates_iff⟩
 
 /-- **Soundness of the instance**, at the goal's error: the guess at each line hashed, and the loss
 of the tree. -/
