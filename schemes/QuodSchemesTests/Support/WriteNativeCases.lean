@@ -25,7 +25,8 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
   long input, each by the front of its SHA-256;
 * `schemes.txt`: provers and verifiers of schemes;
 * `fields.txt`: the functions of the arithmetic unit, and a scheme over a field;
-* `groups.txt`: the functions of a group of residues, and the reader of its elements;
+* `groups.txt`: the functions of a group of residues, the reader of its elements, and a scheme over
+  two such groups;
 * `digests.txt`: the digests of a tree and of a flat hash, their two functions and their format.
 
 `QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on, a release with
