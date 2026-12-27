@@ -7,8 +7,8 @@ public import QuodLibrary.Clear.Datum
 
 The kind and the programs are those of `QuodLibraryTests.Transport.Opening.ItemFormat`: vectors of
 two items of a primitive type. Here the type has 128 values, each written as the byte of its number
-(`formatsAt`). At one format a byte from 128 on is refused, and at the other it is read by its low
-seven bits.
+(`items`). At one format a byte from 128 on is refused, and at the other it is read by its low
+seven bits (`formatsAt`).
 
 **What the laws of the wrappers ask of the formats.** The first format accepts nothing but what it
 writes (`canonical`), and it reads bytes. Both read back what they write (`readsBack`), so at both,
@@ -27,7 +27,7 @@ namespace QuodLibraryTests.Transport.Opening.ByteFormat
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening
 open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
-open QuodLibraryTests.VectorStage (runFixed)
+open QuodLibraryTests.VectorStage (digests vectorUse runFixed)
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open QuodLibraryTests.Commitment.Premises (unserved_types)
 open QuodLibraryTests.Transport.Opening.ItemFormat (atom item pair joint hearer decision speaker
@@ -37,26 +37,51 @@ open QuodLibraryTests.Transport.Opening.ItemFormat (atom item pair joint hearer 
 
 /-! ## The two formats -/
 
-/-- The values of the primitive: the naturals below 128. -/
-abbrev carrier : Carriers := fun _ => Fin 128
+/-- The items: the naturals below 128, each the byte of its number. A byte from 128 on is no
+item. -/
+def items : SuppliedType :=
+  .ofLists atom.key (Fin 128) (inhabited := ⟨0⟩) (fun value => [UInt8.ofNat value.val])
+    (fun
+      | first :: rest => if small : first.toNat < 128 then some (⟨first.toNat, small⟩, rest) else none
+      | [] => none)
+    (fun value rest => by
+      have same : (UInt8.ofNat value.val).toNat = value.val := by
+        simp [Nat.mod_eq_of_lt (Nat.lt_trans value.isLt (by decide : 128 < 256))]
+      simp [same])
+    (fun bytes value rest found => by
+      cases bytes with
+      | nil => cases found
+      | cons first others =>
+        simp only at found
+        split at found
+        · cases found
+          simp
+        · cases found)
+    none
 
-/-- The formats of the primitive: a value is the byte of its number, and the first byte is read by
-its low seven bits, leaving what follows; a byte from 128 on is refused, unless `low` is set. -/
-def formatsAt (low : Bool) : Formats carrier where
-  write _ _ value := ⟨#[UInt8.ofNat value.val]⟩
-  read _ _ bytes := match bytes.data.toList with
-    | first :: rest =>
-      if low || first.toNat < 128 then
-        some (⟨first.toNat % 128, Nat.mod_lt _ (by decide)⟩, ⟨rest.toArray⟩)
-      else none
-    | [] => none
+/-- The types that the units of the stage supply: the items, and the digests of the tree. -/
+def types : List SuppliedType := [items, digests]
 
-/-- The library of the line's unit at the formats. -/
+/-- Bytes with the high bit of the first cleared. -/
+def lowered (bytes : ByteArray) : ByteArray := match bytes.data.toList with
+  | first :: rest => ⟨(UInt8.ofNat (first.toNat % 128) :: rest).toArray⟩
+  | [] => bytes
+
+/-- The formats of the types of the stage. Where `low` is set, an item is read by the low seven bits
+of its byte. -/
+def formatsAt (low : Bool) : Formats (SuppliedType.carriers types) :=
+  { SuppliedType.formats types with
+    read := fun profile key bytes =>
+      (SuppliedType.formats types).read profile key
+        (if low && key = atom.key then lowered bytes else bytes) }
+
+/-- The library of the line's unit and of the tree's at the formats. -/
 def libraryAt (low : Bool) : Library joint where
   checked := by decide +kernel
-  carrier := carrier
-  inhabited := fun _ => ⟨0⟩
-  units := [QuodLibrary.Transport.entry _ 1 1]
+  carrier := SuppliedType.carriers types
+  inhabited := SuppliedType.inhabited_carriers types
+  units := [QuodLibrary.Transport.entry _ 1 1, HashTree.entry _ vectorUse 1 rfl]
+  equal := SuppliedType.equals types
   formats := formatsAt low
   readers := ReadersAligned.of_check (by decide +kernel)
   supplied := by decide +kernel
@@ -65,35 +90,24 @@ def libraryAt (low : Bool) : Library joint where
 abbrev J (low : Bool) := (libraryAt low).interpretation
 
 /-- **The first format accepts nothing but what it writes.** -/
-theorem canonical : (J false).formats.canonical 0 := by
-  intro key bytes value rest found
-  change (formatsAt false).read 0 key bytes = some (value, rest) at found
-  obtain ⟨⟨list⟩⟩ := bytes
-  cases list with
-  | nil => cases found
-  | cons first others =>
-    simp only [formatsAt, Bool.false_or, decide_eq_true_eq] at found
-    split at found
-    · rename_i small
-      cases found
-      apply ByteArray.ext
-      change (⟨first :: others⟩ : Array UInt8) =
-        (⟨#[UInt8.ofNat (first.toNat % 128)]⟩ ++ ⟨others.toArray⟩ : ByteArray).data
-      simp [Nat.mod_eq_of_lt small]
-    · cases found
+theorem canonical : (J false).formats.canonical 0 := SuppliedType.formats_canonical types 0
 
 /-- **Both formats read back what they write.** -/
 theorem readsBack (low : Bool) : (J low).formats.readsBack 0 := by
   intro key value rest
-  change (formatsAt low).read 0 key (⟨#[UInt8.ofNat value.val]⟩ ++ rest) = some (value, rest)
-  obtain ⟨number, small⟩ := value
-  have whole : (⟨#[UInt8.ofNat number]⟩ ++ rest : ByteArray).data.toList =
-      UInt8.ofNat number :: rest.data.toList := by simp
-  have same : (UInt8.ofNat number).toNat = number := by
-    simp [Nat.mod_eq_of_lt (Nat.lt_trans small (by decide : 128 < 256))]
-  simp only [formatsAt, whole, same, small, decide_true, Bool.or_true, ↓reduceIte,
-    Nat.mod_eq_of_lt small]
-  rfl
+  have back := SuppliedType.formats_readsBack types 0 key value rest
+  change (SuppliedType.formats types).read 0 key (if low && key = atom.key then _ else _) = _
+  split
+  · next both =>
+    obtain rfl := of_decide_eq_true (Bool.and_eq_true_iff.mp both).2
+    obtain ⟨number, small⟩ := (value : Fin 128)
+    have kept : lowered (⟨#[UInt8.ofNat number]⟩ ++ rest) = ⟨#[UInt8.ofNat number]⟩ ++ rest := by
+      have same : (UInt8.ofNat number).toNat = number := by
+        simp [Nat.mod_eq_of_lt (Nat.lt_trans small (by decide : 128 < 256))]
+      apply ByteArray.ext
+      simp [lowered, same, Nat.mod_eq_of_lt small, ← Array.toList_inj]
+    exact (congrArg ((SuppliedType.formats types).read 0 atom.key) kept).trans back
+  · exact back
 
 /-- **Control**: the second format reads the byte 128 as the item zero, which it writes as the byte
 zero. -/

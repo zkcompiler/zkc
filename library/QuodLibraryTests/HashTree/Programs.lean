@@ -91,7 +91,7 @@ def programs : Programs J g where
 
 /-- Whether two digests are equal, by the interpretation's equality of values. -/
 def sameDigest (a b : Word) : Bool :=
-  @decide (a = b) (El.decEq J.carrier J.equal (HashTree.digestType 1) a b)
+  @decide (a = b) (El.decEq J.carrier J.equal (Digest.digestType 1) a b)
 
 /-- Whether a root is the root recomputed at a position from an answer and two siblings: the hash of
 the leaf of the answer's bytes, then of a node with the first sibling and of a node with the second,
@@ -186,7 +186,7 @@ theorem testsAt : Tests J g test (fixedAt f) (valid (extend f)) := by
     apply Bool.eq_iff_iff.mpr
     unfold sameDigest
     simp only [decide_eq_true_eq, criterion]
-    exact @decide_eq_true_iff _ (El.decEq J.carrier J.equal (QuodLibrary.HashTree.digestType 1) _ _)
+    exact @decide_eq_true_iff _ (El.decEq J.carrier J.equal (Digest.digestType 1) _ _)
   exact (recomputes f c p.val r e).trans (congrArg pure (eq c p.val r e))
 
 /-- The test decides validity at the test functions. -/
