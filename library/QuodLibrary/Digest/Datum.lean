@@ -46,7 +46,8 @@ structure Names where
 
 namespace Names
 
-/-- Three keys under the key of a use. -/
+/-- Three keys under the key of a use. None of them tells the width of the digests, so neither does
+a signature with the type. -/
 def within (use type pack unpack : Key) : Names :=
   ⟨Key.within use type, Key.within use pack, Key.within use unpack⟩
 
