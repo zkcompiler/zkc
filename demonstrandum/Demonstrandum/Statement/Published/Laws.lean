@@ -30,8 +30,8 @@ public import Demonstrandum.Statement.Published
   reading that agrees on these two (`Instance.Sound.at_types`, `Instance.Complete.at_types`). What
   the model takes another type for, it does not say. Of a relation nothing is lost by that: at types
   that are the model's at every key code computes it exactly where it is true of the claims and the
-  witnesses that are related (`Computes.iff_of_same`), and at any types exactly where it computes, of
-  the same values, a relation at such types (`Computes.iff_everywhere`).
+  witnesses that are related (`Computes.iff_of_same`), and at any types exactly where it computes,
+  of the same values, a relation at such types (`Computes.iff_everywhere`).
 - A verifier that accepts something of every claim is sound at no relation and no bound
   (`Instance.not_sound_of_accepts`), and with a prover whose proofs the verifier refuses an instance
   is complete at none (`Instance.not_complete_of_refuses`).
