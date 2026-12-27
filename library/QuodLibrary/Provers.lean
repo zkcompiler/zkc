@@ -44,8 +44,7 @@ private theorem wraps_of_catalogue {entry : CatalogueUnit} (inside : entry ∈ c
   · exact absurd rfl other
   · obtain ⟨_, _, _, _, -, rfl⟩ := Arithmetic.placed_of_meaning (capacity := capacity) means
     rfl
-  · obtain ⟨_, _, _, _, _, _, _, -, rfl⟩ :=
-      PrimeGroup.placed_of_meaning (capacity := capacity) means
+  · obtain ⟨_, _, _, _, _, _, _, -, rfl⟩ := PrimeGroup.placed_of_meaning (capacity := capacity) means
     rfl
   · obtain ⟨_, -, -, rfl⟩ := HashTree.placed_of_meaning (capacity := capacity) means
     rfl

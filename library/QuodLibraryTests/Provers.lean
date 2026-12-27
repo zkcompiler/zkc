@@ -15,8 +15,9 @@ speaks of this thing is false of it:
 - `asks`: it stands beside the record of a unit that declares nothing, and its provers ask the hash
   of a line.
 
-**A prover that a deployment makes** speaks to nobody (`Catalogue.alone_of_prover`): of a program that
-says a message and draws a sample it asks the hash of the line and the sample, and nothing else.
+**A prover that a deployment makes** speaks to nobody (`Catalogue.alone_of_prover`): of a program
+that says a message and draws a sample it asks the hash of the line and the sample, and nothing
+else.
 
 **The list and the catalogue make provers and verifiers at the same uses** (`proves_iff`). With no
 list, and with one that has a second version of the transport alone (`second`), the catalogue makes
