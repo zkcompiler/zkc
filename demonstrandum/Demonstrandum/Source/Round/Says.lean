@@ -101,8 +101,8 @@ theorem ofValues_decoded {key : OperationKey} {declaration : OperationDecl}
   rw [dite_eq_left_of_eq_true (eq_true admitted), decoded]
 
 /-- **A checked operation is its node performed**, at values that read at the types in scope:
-the node of the declaration of its key, with a reply of the type of the statement, and it holds
-the values at the arguments. -/
+the node of the declaration of its key at the static arguments of the statement, with a reply of
+the type of the statement, and its arguments are what the values at the positions read as. -/
 theorem operation_stands {place : Place} {bindings : List (List OperationKey)}
     {environment : Environment I} {naturals : List Nat}
     (fits : Fits I place bindings environment naturals) {allowed : Interface}
@@ -111,13 +111,21 @@ theorem operation_stands {place : Place} {bindings : List (List OperationKey)}
     (checked : place.checkStatement allowed indices.length context
       (.op type key statics arguments) = .ok ())
     (typed : ReadsAll I (groundAll naturals environment.families indices context) values) :
-    ∃ (operation : Operation I) (found : List (Val I.carrier)),
+    ∃ (declaration : OperationDecl)
+      (admitted : admits v declaration (statics.naturals.map (·.eval naturals indices))
+        (statics.families.map (·.eval naturals environment.families indices)) = true)
+      (given : Arguments I.carrier
+        (Statics.ofTypes (statics.naturals.map (·.eval naturals indices))
+          (statics.families.map (·.eval naturals environment.families indices)))
+        declaration.parameters)
+      (found : List (Val I.carrier)),
+      v.operationInScope? key = some declaration ∧
       evalOperation I environment naturals indices values key statics arguments =
-        encode I.carrier _ <$> perform operation ∧
-      v.operationInScope? key = some operation.declaration ∧
-      operation.reply = type.eval naturals environment.families indices ∧
+        encode I.carrier _ <$> perform (⟨declaration, _, _, admitted, given⟩ : Operation I) ∧
+      (⟨declaration, _, _, admitted, given⟩ : Operation I).reply =
+        type.eval naturals environment.families indices ∧
       valuesAt values arguments = some found ∧
-      encodeAll I.carrier _ operation.arguments = found := by
+      decodeAll I.carrier _ found = some given := by
   obtain ⟨declaration, whole, admitted⟩ := admits_of_check I fits checked
   simp only [Place.checkStatement] at checked
   split at checked
@@ -142,8 +150,7 @@ theorem operation_stands {place : Place} {bindings : List (List OperationKey)}
   rw [groundAll_instantiate_node _ statics declaration.statics.types written.2 familyCount]
     at foundReads
   obtain ⟨given, decoded⟩ := Option.isSome_iff_exists.mp foundReads
-  refine ⟨⟨declaration, _, _, admitted, given⟩, found, ?_, whole, ?_, located,
-    encodeAll_of_decodeAll I.carrier _ found given decoded⟩
+  refine ⟨declaration, admitted, given, found, whole, ?_, ?_, located, decoded⟩
   · unfold evalOperation
     simp only [sizesAre, bind, Except.bind, located, inScope]
     rw [ofValues_decoded whole admitted decoded]
@@ -176,6 +183,126 @@ theorem operation_node {environment : Environment I} {naturals indices : List Na
     cases node
     rfl
   | error which => cases node
+
+/-! ## A tape and the wire, through a change of the result -/
+
+/-- A program whose result goes through a function, at a tape. -/
+theorem resolved_map {α β : Type} (tape : Tape I) (change : α → β) (process : Process I α) :
+    resolved I tape (change <$> process) = change <$> resolved I tape process := by
+  unfold resolved
+  simp only [simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
+
+/-- **A send at a tape, read at the wire**: the value said, and then what follows the reply. -/
+theorem send_wire (operation : Operation I) (sends : operation.declaration.key = Core.send.key)
+    {value : Val I.carrier} {reply : El I.carrier operation.reply}
+    (sent : sentValue I operation = some value)
+    (replied : decode I.carrier operation.reply (.tuple []) = some reply) {α : Type}
+    (next : (signature I).Range (.inl operation) → Process I α) (tape : Tape I) :
+    simulateQ (classify I)
+        (resolved I tape (liftM ((signature I).query (.inl operation)) >>= next)) =
+      ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query (.inl (.say value))) :
+        LineSpeaking I Unit) >>= fun _ => simulateQ (classify I) (resolved I tape (next reply))) := by
+  have other : operation.declaration.key ≠ Core.sample.key := by
+    rw [sends]
+    decide
+  have wire : simulateQ (classify I) (liftM ((signature I).query (.inl operation))) =
+      ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query (.inl (.say value))) :
+        LineSpeaking I Unit) >>= fun _ => pure reply) :=
+    (simulateQ_query (classify I) ((signature I).query (.inl operation))).trans
+      ((id_map _).trans (classify_send operation sends sent replied))
+  rw [resolved_other operation other, simulateQ_bind, wire]
+  exact (bind_assoc _ _ _).trans (bind_congr fun _ => pure_bind _ _)
+
+/-- **A coin awaited at a tape, read at the wire**: the coin of the type of the reply, and then
+what follows it. -/
+theorem getCoin_wire (operation : Operation I)
+    (hears : operation.declaration.key = Core.getCoin.key)
+    (coin : GroundTy.isCoin v.coinType operation.reply = true) {α : Type}
+    (next : (signature I).Range (.inl operation) → Process I α) (tape : Tape I) :
+    simulateQ (classify I)
+        (resolved I tape (liftM ((signature I).query (.inl operation)) >>= next)) =
+      ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
+        (.inl (.coin ⟨operation.reply, coin⟩))) : LineSpeaking I _) >>= fun value =>
+          simulateQ (classify I) (resolved I tape (next value))) := by
+  have other : operation.declaration.key ≠ Core.sample.key := by
+    rw [hears]
+    decide
+  have wire : simulateQ (classify I) (liftM ((signature I).query (.inl operation))) =
+      (liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
+        (.inl (.coin ⟨operation.reply, coin⟩))) : LineSpeaking I _) :=
+    (simulateQ_query (classify I) ((signature I).query (.inl operation))).trans
+      ((id_map _).trans (classify_getCoin operation hears coin))
+  rw [resolved_other operation other, simulateQ_bind, wire]
+  rfl
+
+/-! ## A value said -/
+
+/-- **A value said** is a value of the type of the step, which the group holds at the position of
+the step, and the run of the steps that begin with the step says it and goes on with it held. -/
+theorem said_run {d : Description} {place : LocalPlace I} {bench : Bench I}
+    (environment : place.environment = bench.environment)
+    (naturals : place.naturals = bench.naturals) {bindings : List (List OperationKey)}
+    (fits : Fits I d.place bindings bench.environment bench.naturals)
+    {context : List Bound} {names : GroupLevels} {types : List Ty} {held : List (Val I.carrier)}
+    {type : Ty} {allowed : Interface} {joint position : Nat}
+    (checked : d.place.checkStatement allowed 0 (context.map (·.type))
+      (.op Core.unit Core.send.key ⟨[], [type]⟩ [joint]) = .ok ())
+    (viewed : names.position joint = .ok position)
+    (aligned : Aligned (wholeLevels (context.map (·.type)).length) (context.map (·.type)) names
+      types)
+    (reads : ReadsAll I (groundAll bench.naturals bench.environment.families [] types) held) :
+    ∃ value : El I.carrier (type.eval bench.naturals bench.environment.families []),
+      held[position]? = some (encode I.carrier _ value) ∧
+      ∀ (rest : List Local) (tape : Tape I),
+        simulateQ (classify I) (resolved I tape
+            (Local.runs place (.say type position :: rest) [] held)) =
+          ((liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
+            (.inl (.say (encode I.carrier _ value)))) : LineSpeaking I Unit) >>= fun _ =>
+              simulateQ (classify I) (resolved I tape
+                ((fun others : Held I => (others.1, encode I.carrier _ value :: others.2)) <$>
+                  Local.runs place rest [] (encode I.carrier _ value :: held)))) := by
+  have renamed := operation_checked (names := names) (own := [position]) checked
+    (fun _ _ found => aligned.wholePosition found) (by rw [List.mapM_cons, viewed]; rfl)
+  obtain ⟨declaration, admitted, given, found, declared, run, -, located, decoded⟩ :=
+    operation_stands fits [] renamed reads
+  have isSend : Core.send = declaration := Option.some.inj declared
+  subst isSend
+  cases present : held[position]? with
+  | none => simp [valuesAt, present] at located
+  | some said =>
+    have foundIs : [said] = found := by
+      simp only [valuesAt, present] at located
+      exact Option.some.inj located
+    subst foundIs
+    cases read : decode I.carrier (type.eval bench.naturals bench.environment.families []) said with
+    | none =>
+      have absent : decodeAll I.carrier [type.eval bench.naturals bench.environment.families []]
+          [said] = none := by
+        rw [decodeAll, read]
+      exact nomatch absent.symm.trans decoded
+    | some value =>
+      have present' : decodeAll I.carrier [type.eval bench.naturals bench.environment.families []]
+          [said] = some (value, ()) := by
+        rw [decodeAll, read]
+        rfl
+      have givenIs : (value, ()) = given := Option.some.inj (present'.symm.trans decoded)
+      subst givenIs
+      have written := encode_of_decode I.carrier _ said value read
+      subst written
+      refine ⟨value, rfl, fun rest tape => ?_⟩
+      have step : Local.runs place (.say type position :: rest) [] held =
+          liftM ((signature I).query (.inl ⟨Core.send, _, _, admitted, (value, ())⟩)) >>= fun _ =>
+            (fun others : Held I => (others.1, encode I.carrier _ value :: others.2)) <$>
+              Local.runs place rest [] (encode I.carrier _ value :: held) := by
+        show (place.operation [] held Core.send.key ⟨[], [type]⟩ [position] >>= fun _ =>
+            (fun said => (said :: held, [said])) <$> orEnd (inScope held[position]?)) >>= _ = _
+        rw [show place.operation [] held Core.send.key ⟨[], [type]⟩ [position] =
+          evalOperation I bench.environment bench.naturals [] held Core.send.key ⟨[], [type]⟩
+            [position] from by rw [← environment, ← naturals]; rfl, run, present]
+        simp only [perform, map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_apply]
+        rfl
+      rw [step]
+      exact send_wire ⟨Core.send, _, _, admitted, (value, ())⟩ rfl rfl rfl _ tape
 
 end
 
