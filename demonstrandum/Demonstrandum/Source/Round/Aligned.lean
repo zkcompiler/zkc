@@ -7,9 +7,9 @@ public import Quod.Description.Local
 
 The projection of a description gives each group its own positions: a group names a value of
 the joint environment by its place among the values that the group holds
-(`Quod.Datum.GroupLevels`). So the view of the public verifiers and the view of no role write
-the same computation with different positions, and what makes them the same computation is that
-the two groups hold the same value wherever both hold one.
+(`Quod.Datum.GroupLevels`). So the view of a group of roles and the view of no role write the same
+computation with different positions, and what makes them the same computation is that the two
+groups hold the same value wherever both hold one.
 
 `Round.Aligned` says this of two groups with the values that they hold, of every value that the
 second group holds. It is kept by a value that both come to hold (`Aligned.push`), by one that
@@ -35,10 +35,10 @@ def valueAt {α : Type} (names : GroupLevels) (held : List α) (joint : Nat) : O
   | some (some level) => held.reverse[level]?
   | _ => none
 
-/-- **The verifiers hold what everyone holds.** `held` are the values of the group of the
-verifiers where the projection of its view stands at `names`, and `shown` those of the view of no
-role where its projection stands at `everyone`. Each has as many values as its projection counts,
-and of every value of the joint environment that everyone holds, the two hold the same value. -/
+/-- **A group holds what everyone holds.** `held` are the values of a group of roles where the
+projection of its view stands at `names`, and `shown` those of the view of no role where its
+projection stands at `everyone`. Each has as many values as its projection counts, and of every
+value of the joint environment that everyone holds, the two hold the same value. -/
 structure Aligned {α : Type} (names : GroupLevels) (held : List α) (everyone : GroupLevels)
     (shown : List α) : Prop where
   deep : held.length = names.depth
@@ -265,16 +265,6 @@ theorem Aligned.keepEach (aligned : Aligned names held everyone shown) (has : Na
       | nil => cases counted
       | cons value values =>
         exact (Aligned.keepEach aligned has rest values (Nat.succ.inj counted) unseen).keep value
-
-/-- The same value for each. So the public verifiers start with the empty witness of each of their
-roles, and no role with none. -/
-theorem Aligned.keepSome (aligned : Aligned names held everyone shown) (has : Nat → Bool)
-    (value : α) (bounds : List Bound)
-    (theirs : ∀ bound ∈ bounds, bound.holders.heldBy ([] : List Nat).contains = false) :
-    Aligned (names.bindAll has bounds)
-      (List.replicate (bounds.filter (·.holders.heldBy has)).length value ++ held)
-      (everyone.bindAll ([] : List Nat).contains bounds) shown :=
-  aligned.keepEach has bounds _ List.length_replicate theirs
 
 /-! ## A position that both groups have -/
 

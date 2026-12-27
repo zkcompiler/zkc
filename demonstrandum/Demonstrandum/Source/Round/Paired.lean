@@ -14,13 +14,13 @@ speak. `Round.Paired` is the list of the ways a step of a description can appear
 group of roles and in the view of no role.
 
 Of a step of a round the pairing takes what a group does with it, unless the group commits to a
-message, sends one in private, or branches among roles (`Round.isTaken`). That leaves seven ways for
-a group that only hears:
+message, has a part in a private one, or branches among roles (`Round.isTaken`). That leaves seven
+ways for a group that only hears:
 
 - a step of roles outside the group, which neither view has, and whose values neither holds
   (`hidden`): a step of a role's own, a private send, a branch among such roles;
-- a value said (`said`), a committed message (`committed`), a challenge, which the group draws
-  and no role is given (`drawn`);
+- a value said (`said`), a committed message (`committed`), a challenge, which the group draws and
+  the view of no role is given (`drawn`);
 - a computation of everyone, written in each view in the positions of that view (`computed`), and
   a told check (`told`);
 - a row of challenges (`row`), with the node of its loop: the loop binds the sequence of its rounds
@@ -28,8 +28,8 @@ a group that only hears:
 
 A group that speaks has four more:
 
-- a value that a role of the group says, which no role hears (`spoken`), and a challenge that the
-  group is given as no role is (`given`);
+- a value that a role of the group says and the view of no role hears (`spoken`), and a challenge
+  that both are given (`given`);
 - a step of a role of the group's own, which the view of no role does not have, and whose value
   the group alone holds: an action (`kept`) or an operation (`performed`).
 

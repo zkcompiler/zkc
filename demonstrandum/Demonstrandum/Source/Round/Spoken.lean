@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Source.Round.Prover
 public import Demonstrandum.Source.Round.Says
+import Demonstrandum.Bridge.Line.Sampled
 
 /-!
 # The speaking roles of a plain round are its prover
@@ -20,8 +21,8 @@ induction on the pairing of the two views (`Round.Paired`):
 - a value said is heard, a challenge awaited is given, and a computation of everyone gives where
   the round computes it the value that the author says;
 - a step of a role's own puts nothing on the wire, and the round has no step there;
-- a told check is no step of the group, and what the author says of it is what the decision of the
-  round finds.
+- at a told check the run of the group does nothing, and what the author says of the check is what
+  the decision of the round finds.
 
 The induction carries that the group holds what everyone holds (`Round.Aligned`), and that what
 the group holds reads at the types that the check of the description gave it. At the start the
@@ -136,11 +137,6 @@ theorem own_quiet {bench : Bench I} {slots : List Signature}
         simp_all
       exact quiet_call (quiet slot declared found silent) _ _ _ _ _
 
-/-- What is said is the value that it is written from. -/
-theorem names_said (type : GroundTy) (value : El I.carrier type) :
-    (Reading.names (decode I.carrier)).said type (encode I.carrier type value) = some value :=
-  decode_encode I.carrier type value
-
 /-! ## A change of what a run returns -/
 
 variable [∀ type, SampleableType (CoinOf I type)]
@@ -254,8 +250,8 @@ theorem says_paired {d : Description} {speaking : Nat → Bool} {place : LocalPl
     obtain ⟨value, there, run⟩ := said_run environment naturals fits checked viewed typed reads
     simp only [completesFrom, there] at owed
     rw [run mine tape]
-    refine speaks_hear (names_said (Scale.type ⟨bench.naturals, bench.environment.families⟩ []
-      type) value) ?_
+    refine speaks_hear (decode_encode I.carrier
+      (Scale.type ⟨bench.naturals, bench.environment.families⟩ [] type) value) ?_
     refine says_map ((ih spoken.2 plain.2 (type :: types) (encode I.carrier _ value :: held)
       (encode I.carrier _ value :: shown) before tape (aligned.push _) (typed.wholePush type)
       ((readsAll_cons I).mpr ⟨reads_encode I _ value, reads⟩) owed).mono ?_ le_rfl)
@@ -426,7 +422,7 @@ theorem passes_of_completes {exported : Exported v} {sizes : List Nat}
   unfold Passes
   rw [run_of_view _ _ _ _ viewed (runsAt_speakers exported.supported.1 sized counted _ witnessed)]
   unfold View.run
-  rw [resolved_seq tape _ fun ended later => ?_, simulateQ_bind, resultsMine]
+  rw [resolved_then _ (fun ended => ?_) tape, simulateQ_bind, resultsMine]
   · refine bound.andThen fun path values ended reached good => ?_
     obtain ⟨said, ⟨output, found, here, there, related⟩, final, alignedFinal, settled⟩ := good
     rw [resultsMine] at here there
@@ -451,7 +447,7 @@ theorem passes_of_completes {exported : Exported v} {sizes : List Nat}
         (fields byName (wire exported.description sizes) [] values)).run.join.bind _ = _
       rw [settles]
       exact decode_encode I.carrier _ output
-  · refine resolved_of_only (keys := []) (by simp) ?_ later
+  · refine Untaken.of_only (keys := []) (by simp) ?_
     split
     · exact .exit
     · exact .orEnd
@@ -514,7 +510,9 @@ theorem run_only {keys : List OperationKey} {root : ResolvedDescription} {group 
     · exact .exit
   · exact .exit
 
-/-- **The speaking roles of a plain round are its prover.** -/
+/-- **The speaking roles of a plain round, where what they do is of the class, are its prover**, at
+every size: from the author's part their run passes the round (`Round.passes_of_completes`), and
+where they ask no sample it is itself at every tape. -/
 theorem Prover.of_spoken (exported : Exported v) {sizes : List Nat}
     (sized : sizes.length = naturalsOf exported.description)
     (plain : isPlain exported.description = true)

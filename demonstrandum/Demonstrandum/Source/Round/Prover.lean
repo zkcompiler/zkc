@@ -15,8 +15,8 @@ public import Demonstrandum.Bridge.Program.Samples
 The roles of a description outside its public verifiers speak (`Round.speakers`), each with a
 witness of its own, and what they do is read off their view of the description
 (`Round.speakingView`). In a round of the class (`Round.isSpoken`) they say values that they hold,
-are given the challenges, compute, and sample. A told check is no step of theirs: the decision
-runs it.
+are given the challenges, compute, and sample. At a told check their run does nothing, since the
+decision runs it.
 
 **The statement** is one, on the run of that group (`Round.Passes`): at a tape of samples and at
 the addresses that a caller gives, the run passes the hearing of the round that is read off the
@@ -34,7 +34,8 @@ the checks and nothing of a program, a node, a view, an environment or a tape.
 author's part into the statement: at every tape, at every list of addresses as long as the roles
 and whatever answers an operation of the group's own. It says as well that a group which asks no
 sample is itself at every tape. It holds of every plain round whose speaking roles are of the
-class, at every size (`Round.Prover.of_spoken`, in `Demonstrandum.Source.Round.Spoken`).
+class, at every size (`Round.Prover.of_spoken`, in `Demonstrandum.Source.Round.Spoken`). Of a round
+with a wrong response it holds too, and there the author's part is what cannot be given.
 
 Both places that use a prover's side follow from the statement, with no word of the run:
 
@@ -79,8 +80,10 @@ def isSample : Local → Bool
 
 /-- **A step of the speaking roles of a plain round**: a value said, a challenge given, a
 computation of everyone or of a role, a told check, or a sample. A call of a role's own is of a
-slot that performs nothing. Every other operation of a role's own is outside, and so is a value
-heard, a message committed, a private send, a branch, a loop and a call of a protocol. -/
+slot that performs nothing. That a call of everyone is so too is the check of the description, and
+is not asked here. Every other operation of a role's own is outside, and so is a value heard, a
+challenge drawn, a message committed, a private send, a branch, a loop and a call of a
+protocol. -/
 def isSpokenStep (slots : List Signature) : Local → Bool
   | .say _ _ | .given _ | .shared _ | .check _ _ _ | .own (.compute _ _) => true
   | .own (.call _ slot _ _) =>
@@ -115,12 +118,12 @@ def resultTypes (root : ResolvedDescription) (sizes : List Nat) : List GroundTy 
 
 /-! ## The statement -/
 
-/-- **The one statement of the prover of a round.** At a tape of samples and at the addresses
-that a caller gives, the run of the speaking roles from a claim of its type and a witness of each
-role, written, passes the hearing of the round that is read off the description, whatever answers
-an operation of the group's own. It returns the entries of the wire, the output claim that the
-round gives and the result of each speaking role, a value of its type, and `holds` relates the
-output claim and the results. -/
+/-- **The one statement of the prover of a round.** At a tape of samples, at the addresses that a
+caller gives and with `answer` to the operations of the group's own, the run of the speaking roles
+from a claim of its type and a witness of each role, written, passes the hearing of the round that
+is read off the description. It returns the entries of the wire, the output claim that the round
+gives and the result of each speaking role, a value of its type, and `holds` relates the output
+claim and the results. -/
 def Passes (I : Interpretation v) [∀ type, SampleableType (CoinOf I type)]
     (exported : Exported v) (sizes addresses : List Nat)
     (answer : QueryImpl (signature I) (OptionT ProbComp)) (tape : Tape I)
@@ -147,7 +150,9 @@ def Passes (I : Interpretation v) [∀ type, SampleableType (CoinOf I type)]
 first, to what `ends` says of the values that they hold at the end.
 
 - A value said is one that the roles hold, and they hold it again.
-- A challenge and a sample are any value of the type of the step.
+- A challenge is any value of the type of the step, and so is the reply of an operation of a role's
+  own. In the class that operation is a sample. What answers another one may give no reply, which
+  is not owed here, so the class leaves it out.
 - A computation of a value is computed where it stands, and owes that it gives a value.
 - A call owes the value that the meaning which fills its slot gives.
 - A told check owes that the meaning which fills its slot gives true.
@@ -211,7 +216,9 @@ structure Completes (I : Interpretation v) (exported : Exported v) (sizes : List
 - `passes`: where the round completes at a claim and witnesses, the run of the speaking roles
   passes the round there (`Round.Passes`), at every list of addresses as long as the roles, at
   every tape and whatever answers an operation of the group's own.
-- `untaken`: where the speaking roles ask no sample, their run is itself at every tape. -/
+- `untaken`: where the speaking roles ask no sample, their run is itself at every tape.
+
+The first is an implication, and says nothing of a round that does not complete. -/
 structure Prover (I : Interpretation v) [∀ type, SampleableType (CoinOf I type)]
     (exported : Exported v) (sizes : List Nat) : Prop where
   passes : ∀ {claim : El I.carrier (claimType exported.description sizes)}
@@ -240,23 +247,6 @@ theorem valueOf_of_holds {known : Known I} {process : Process I (Val I.carrier)}
     (means : process = pure (.bool passes)) (holds : passes = true) :
     valueOf I known process = some (.bool true) :=
   holds ▸ valueOf_of_pure means
-
-/-- **The decision that projection gives of a plain round performs nothing.** -/
-theorem decision_only {root : ResolvedDescription} (plain : isPlain root = true)
-    {decision : Resolved} (decides : root.roleProgram? v .decide = some decision)
-    (sizes : List Nat) (values : List (Val I.carrier)) :
-    Effects.Only [] (meaning I decision sizes values) := by
-  have only := ResolvedDescription.roleProgram_only I decides sizes values
-  have keys : decision.signature.interface.keys = [] := by
-    obtain ⟨full, found, rfl⟩ := ResolvedDescription.roleProgram_spec.mp decides
-    have none := silent_of_isPlain plain
-    cases root with
-    | mk source own families bindings slots packages protocols =>
-      rw [Resolved.signature_restrict, ResolvedDescription.program_signature found]
-      change (source.signature.decisionInterface.at bindings).keys = []
-      rw [show source.signature.decisionInterface = ⟨[], []⟩ from none]
-      rfl
-  rwa [keys] at only
 
 /-- **The author's part, at the steps of the speaking roles as they are computed.** The view of
 the speaking roles is a computation on the description, and `viewed` is closed by computing it
@@ -343,11 +333,6 @@ theorem Passes.called (sized : sizes.length = naturalsOf exported.description)
     (decision_of_gives exported sized plain _ claim values gave)).trans (answeredBy_pure _)
 
 /-! ## From the author's part -/
-
-/-- There is a tape of samples: every coin type has a value. -/
-theorem tape_nonempty (I : Interpretation v) [∀ type, SampleableType (CoinOf I type)] :
-    Nonempty (Tape I) :=
-  ⟨fun _ type => Classical.choice (SampleableType.nonempty (CoinOf I type))⟩
 
 /-- **The prover of a scheme deployed over the line, from the author's part.** Where the round
 completes at a claim and a witness of each speaking role, the program that projection gives of

@@ -4,6 +4,7 @@ public import Demonstrandum.Source.Round.Reads
 public import Demonstrandum.Source.Round.Speaks
 public import Demonstrandum.Bridge.Program.Samples
 public import Demonstrandum.Bridge.Program.Speaking
+import Demonstrandum.Semantics.Kind
 
 /-!
 # The steps of a group that speaks
@@ -38,16 +39,6 @@ open Quod.Datum OracleSpec OracleComp
 public section
 
 variable {v : Vocabulary} {I : Interpretation v}
-
-/-! ## A value at an equal type -/
-
-/-- A value of a type is a value of an equal type, written the same. -/
-theorem encode_cast {first second : GroundTy} (same : first = second)
-    (value : El I.carrier first) :
-    ∃ other : El I.carrier second,
-      encode I.carrier first value = encode I.carrier second other := by
-  subst same
-  exact ⟨value, rfl⟩
 
 /-! ## A checked operation -/
 
@@ -168,21 +159,7 @@ theorem operation_node {environment : Environment I} {naturals indices : List Na
     rfl
   | error which => cases node
 
-/-! ## A tape and the wire, through a change of the result -/
-
-/-- A program whose result goes through a function, at a tape. -/
-theorem resolved_map {α β : Type} (tape : Tape I) (change : α → β) (process : Process I α) :
-    resolved I tape (change <$> process) = change <$> resolved I tape process := by
-  unfold resolved
-  simp only [simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
-
-/-- A program at a tape, and then what asks no sample. -/
-theorem resolved_seq {α β : Type} (tape : Tape I) (process : Process I α) {next : α → Process I β}
-    (quiet : ∀ value (later : Tape I), resolved I later (next value) = next value) :
-    resolved I tape (process >>= next) = resolved I tape process >>= next := by
-  unfold resolved at quiet ⊢
-  simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind, bind_map_left] at quiet ⊢
-  exact bind_congr fun ended => quiet ended.1 ended.2
+/-! ## A send and a coin at a tape, read at the wire -/
 
 /-- **A send at a tape, read at the wire**: the value said, and then what follows the reply. -/
 theorem send_wire (operation : Operation I) (sends : operation.declaration.key = Core.send.key)
@@ -356,8 +333,7 @@ theorem sampled_run {d : Description} {place : LocalPlace I} {bench : Bench I}
   have isSample : Core.sample = declaration := Option.some.inj declared
   subst isSample
   have coin := sample_isCoin (I := I) ⟨Core.sample, _, _, admitted, given⟩ rfl
-  obtain ⟨value, written⟩ := encode_cast replies (tape 0 ⟨_, coin⟩)
-  refine ⟨value, ?_⟩
+  refine ⟨cast (congrArg (El I.carrier) replies) (tape 0 ⟨_, coin⟩), ?_⟩
   have step : Local.runs place (.perform type Core.sample.key statics own :: rest) [] held =
       liftM ((signature I).query (.inl ⟨Core.sample, _, _, admitted, given⟩)) >>= fun reply =>
         (fun others : Held I => (others.1, others.2)) <$>
@@ -369,7 +345,7 @@ theorem sampled_run {d : Description} {place : LocalPlace I} {bench : Bench I}
         rw [← environment, ← naturals]; rfl, run]
     simp only [perform, map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_apply]
     rfl
-  rw [step, resolved_sample _ rfl coin, written]
+  rw [step, resolved_sample _ rfl coin, encode_cast replies]
 
 /-! ## A computation and a call -/
 

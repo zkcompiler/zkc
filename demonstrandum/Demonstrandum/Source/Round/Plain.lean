@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Source.Round.Steps
 public import Demonstrandum.Source.Round.Quiet
+import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # A round that commits to nothing
@@ -15,7 +16,8 @@ nothing here takes either as a premise.
 Its decision asks nothing (`Round.settled_of_plain`), so a caller has what it asks of it at every
 claim (`Round.callableAt_of_plain`).
 
-Its decision performs nothing, so as a process it is a value or an end (`Round.decision_orEnd`).
+Its decision performs nothing, so as a process it is a value or an end (`Round.decision_orEnd`),
+and the program that projection gives of it asks no operation (`Round.decision_only`).
 Where the round gives an output claim, the decision that the code computes is that value
 (`Round.decision_of_output`, and `Round.decision_of_gives` of values of the types of the
 description): what an author says of the decision read off the description is an equation of the
@@ -180,6 +182,23 @@ theorem decision_orEnd (exported : Exported v) {sizes : List Nat}
   cases view.body.results with
   | nil => exact ⟨.error .fault, rfl⟩
   | cons output _ => exact ⟨_, rfl⟩
+
+/-- **The decision that projection gives of a plain round performs nothing.** -/
+theorem decision_only {root : ResolvedDescription} (plain : isPlain root = true)
+    {decision : Resolved} (decides : root.roleProgram? v .decide = some decision)
+    (sizes : List Nat) (values : List (Val I.carrier)) :
+    Effects.Only [] (meaning I decision sizes values) := by
+  have only := ResolvedDescription.roleProgram_only I decides sizes values
+  have keys : decision.signature.interface.keys = [] := by
+    obtain ⟨full, found, rfl⟩ := ResolvedDescription.roleProgram_spec.mp decides
+    have none := silent_of_isPlain plain
+    cases root with
+    | mk source own families bindings slots packages protocols =>
+      rw [Resolved.signature_restrict, ResolvedDescription.program_signature found]
+      change (source.signature.decisionInterface.at bindings).keys = []
+      rw [show source.signature.decisionInterface = ⟨[], []⟩ from none]
+      rfl
+  rwa [keys] at only
 
 /-- **Where the round gives an output claim, the decision of the code is that value**, as a
 process, whatever answers a query: the decision asks none. -/
