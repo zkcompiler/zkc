@@ -74,13 +74,13 @@ abbrev units (fits : modulus ≤ 256 ^ bytes) (scalarFits : order ≤ 256 ^ scal
     QuodLibrary.PrimeGroup.placed modulus order bytes scalarBytes fits scalarFits]
 
 /-- The type of a scalar. -/
-abbrev scalarT : GroundTy := .primitive key% "field"
+abbrev scalarType : GroundTy := .primitive key% "field"
 
 /-- The type of an element of the group. -/
-abbrev elementT : GroundTy := .primitive key% "group"
+abbrev elementType : GroundTy := .primitive key% "group"
 
 /-- The type of a claim: two bases and their two multiples. -/
-abbrev claimT : GroundTy := .tuple [elementT, elementT, elementT, elementT]
+abbrev claimType : GroundTy := .tuple [elementType, elementType, elementType, elementType]
 
 /-- **The relation**: the witness `x` of a claim `(g, h, u, w)` multiplies `g` to `u` and `h` to
 `w`. In the group of residues, where the multiple is the power, it is the logarithm of `u` to the
@@ -96,7 +96,7 @@ abbrev interpretation : Interpretation (PlacedUnit.vocabulary [] (units fits sca
   (PlacedUnit.library together).interpretation
 
 /-- A claim at its type, by its parts. -/
-def claimAt (g h u w : Element modulus order) : El (interpretation together).carrier claimT :=
+def claimAt (g h u w : Element modulus order) : El (interpretation together).carrier claimType :=
   ((g, h, u, w, ()) : Element modulus order × Element modulus order × Element modulus order ×
     Element modulus order × Unit)
 
@@ -107,9 +107,9 @@ def Passes (stated : Element modulus order × Element modulus order × Element m
   z • stated.1 = commit.1 + c • stated.2.2.1 ∧ z • stated.2.1 = commit.2.1 + c • stated.2.2.2.1
 
 /-- The claims that have a witness. -/
-def Valid (stated : El (interpretation together).carrier claimT) : Prop :=
+def Valid (stated : El (interpretation together).carrier claimType) : Prop :=
   ∃ x : ZMod order, relates (interpretation together) SameLogarithm.linked []
-    [encode (interpretation together).carrier claimT stated, .primitive key% "field" x]
+    [encode (interpretation together).carrier claimType stated, .primitive key% "field" x]
 
 end
 
@@ -132,10 +132,10 @@ theorem check_meaning (g h u w a b : Element modulus order) (c z : ZMod order) :
 /-- **What the relation means**: the witness is the multiple of both pairs. -/
 theorem relates_iff (g h u w : Element modulus order) (x : ZMod order) :
     relates (interpretation together) SameLogarithm.linked []
-        [encode (interpretation together).carrier claimT (claimAt together g h u w),
+        [encode (interpretation together).carrier claimType (claimAt together g h u w),
           .primitive key% "field" x] ↔ u = x • g ∧ w = x • h := by
   have computed : meaning (interpretation together) SameLogarithm.linked []
-      [encode (interpretation together).carrier claimT (claimAt together g h u w),
+      [encode (interpretation together).carrier claimType (claimAt together g h u w),
         .primitive key% "field" x] =
         pure (.bool (decide (u = x • g) && decide (w = x • h))) := rfl
   rw [relates, computed, OracleComp.pure_inj]
@@ -143,7 +143,7 @@ theorem relates_iff (g h u w : Element modulus order) (x : ZMod order) :
 
 /-- **The relation of the text computes the multiple of both pairs.** -/
 theorem computes : Computes (interpretation together) SameLogarithm.linked []
-    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimT) (witness := scalarT)
+    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimType) (witness := scalarType)
     (Multiple (ZMod order) (Element modulus order)) :=
   ⟨⟨rfl, rfl, rfl, rfl, trivial⟩, rfl, fun (g, h, u, w, ()) x => relates_iff together g h u w x⟩
 
@@ -226,18 +226,18 @@ variable (together : PlacedUnit.Together [] (units fits scalarFits width capacit
 /-- **At most one scalar has a response that passes**, where the claim has no witness. -/
 theorem one_coin
     (coin : GroundTy.isCoin (PlacedUnit.vocabulary [] (units fits scalarFits width capacity
-      line)).coinType scalarT = true)
+      line)).coinType scalarType = true)
     {stated : Element modulus order × Element modulus order × Element modulus order ×
       Element modulus order × Unit} (unrelated : ¬ Valid together stated)
     (commit : Element modulus order × Element modulus order × Unit) :
-    Pr{let c ← $ᵗ (CoinOf (interpretation together) ⟨scalarT, coin⟩)}[
+    Pr{let c ← $ᵗ (CoinOf (interpretation together) ⟨scalarType, coin⟩)}[
       Valid together stated ∨ ∃ z, Passes stated commit c z] ≤ 1 / (order : ENNReal) := by
   obtain ⟨g, h, u, w, ⟨⟩⟩ := stated
   obtain ⟨a, b, ⟨⟩⟩ := commit
   by_cases one : ∃ c z, Passes (g, h, u, w, ()) (a, b, ()) c z
   · obtain ⟨one, z, passes⟩ := one
     refine (prEvent_mono _ _ _ fun c event => ?_).trans_eq
-      (@Ranked.drawn_one (ZMod order) _ (samplers ⟨scalarT, coin⟩)
+      (@Ranked.drawn_one (ZMod order) _ (samplers ⟨scalarType, coin⟩)
         (QuodLibrary.Arithmetic.residues order) one)
     obtain ⟨z', passes'⟩ := event.resolve_left unrelated
     by_contra different

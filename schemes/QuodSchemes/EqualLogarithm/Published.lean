@@ -115,15 +115,15 @@ include means
 
 /-- **The argument for soundness.** -/
 noncomputable def argued : Argues Line.scheme [] a.model
-    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimT)
-    (witness := scalarT) (Multiple (ZMod order) (Element modulus order))
+    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimType)
+    (witness := scalarType) (Multiple (ZMod order) (Element modulus order))
     (1 / (order : ENNReal)) :=
   ofPlaced means placed
     (motive := fun v a => QuodLibrary.catalogue.assembly Line.scheme.choices
         (Line.scheme.capacity []) = some ⟨v, a⟩ →
       [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
       Argues Line.scheme [] a.model (types := QuodLibrary.PrimeGroup.carrier modulus order)
-        (claim := claimT) (witness := scalarT) (Multiple (ZMod order) (Element modulus order))
+        (claim := claimType) (witness := scalarType) (Multiple (ZMod order) (Element modulus order))
         (1 / (order : ENNReal)))
     (by
       intro together services means samplers
@@ -136,14 +136,14 @@ noncomputable def argued : Argues Line.scheme [] a.model
 
 /-- **The argument for completeness.** -/
 theorem honest : Honest Line.scheme [] a.model
-    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimT)
-    (witness := scalarT) (Multiple (ZMod order) (Element modulus order)) :=
+    (types := QuodLibrary.PrimeGroup.carrier modulus order) (claim := claimType)
+    (witness := scalarType) (Multiple (ZMod order) (Element modulus order)) :=
   ofPlaced means placed
     (motive := fun v a => QuodLibrary.catalogue.assembly Line.scheme.choices
         (Line.scheme.capacity []) = some ⟨v, a⟩ →
       [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
       Honest Line.scheme [] a.model (types := QuodLibrary.PrimeGroup.carrier modulus order)
-        (claim := claimT) (witness := scalarT) (Multiple (ZMod order) (Element modulus order)))
+        (claim := claimType) (witness := scalarType) (Multiple (ZMod order) (Element modulus order)))
     (by
       intro together services means samplers
       let : ∀ type, SampleableType (CoinOf (interpretation together) type) := samplers
@@ -157,6 +157,126 @@ theorem honest : Honest Line.scheme [] a.model
     means
 
 end
+
+/-! ## The premises about the numbers -/
+
+/-- **An element of the group that is not its zero**: the power of two by the modulus less one over
+the order. That its power by the order is one is computed. -/
+def other : Element modulus order where
+  residue := power modulus 2 ((modulus - 1) / order)
+  below := by decide +kernel
+  member := by
+    rw [← power_eq]
+    decide +kernel
+
+theorem other_ne : other ≠ 0 := by decide +kernel
+
+/-- The claim of the zero twice, of this element and of the zero has no witness. -/
+theorem unrelated : ∃ stated : Element modulus order × Element modulus order ×
+    Element modulus order × Element modulus order × Unit,
+    ∀ x : ZMod order, ¬ Multiple (ZMod order) (Element modulus order) stated x :=
+  ⟨(0, 0, other, 0, ()), fun x related => other_ne (related.1.trans (smul_zero x))⟩
+
+/-- The claim of the zero four times has the witness zero. -/
+theorem related : ∃ (stated : Element modulus order × Element modulus order ×
+    Element modulus order × Element modulus order × Unit) (x : ZMod order),
+    Multiple (ZMod order) (Element modulus order) stated x :=
+  ⟨(0, 0, 0, 0, ()), 0, (smul_zero 0).symm, (smul_zero 0).symm⟩
+
+/-- **The bound of soundness**, as the text writes it: one more than the queries of the hash, times
+the ratio of a slot of 64 bytes, over the order. -/
+noncomputable def bound (budget : Budget) : ENNReal :=
+  (budget key% "line.queries" + 1) *
+    ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * (1 / (2 ^ 256 - 189 : Nat)))
+
+/-- The ratio of a slot of 64 bytes, as the text writes it. -/
+theorem slot : slotRatio 64 = ((2 ^ 256 + 1 : Nat) : ENNReal) / ((2 ^ 256 : Nat) : ENNReal) := by
+  rw [slotRatio, show (16 : Nat) ^ 64 = 2 ^ 256 by norm_num]
+
+/-- **The error of soundness of the text** at a budget is the bound. -/
+theorem error_sound (budget : Budget) :
+    errorAt [] budget []
+        Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)].error =
+      some (bound budget) := by
+  rw [show Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)].error =
+    .mul (.add (.count key% "line.queries") (.ratio (.literal 1) (.literal 1)))
+      (.mul (.ratio (.add (.pow (.literal 2) (.literal 256)) (.literal 1))
+          (.pow (.literal 2) (.literal 256)))
+        (.ratio (.literal 1) (.literal order))) by decide +kernel]
+  simp [errorAt, ratioTerms, NatExpr.eval?, QuodLibrary.Arithmetic.Primes.below256, bound]
+
+/-- The error of completeness of the text is zero at every budget. -/
+theorem error_complete (budget : Budget) :
+    errorAt [] budget []
+        Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)].error =
+      some 0 := by
+  rw [show Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)].error =
+    .ratio (.literal 0) (.literal 1) by decide +kernel]
+  simp [errorAt, ratioTerms, NatExpr.eval?]
+
+/-- The bound of the text is at least what the line gives of one block of one coin. -/
+theorem enough (budget : Budget) :
+    ((budget (queriesOf Line.scheme.choices) + blocks Line.scheme [] : Nat) : ENNReal) *
+        (slotRatio (slotOf Line.scheme.choices) ^ Line.scheme.capacity [] *
+          (1 / (order : ENNReal))) ≤ bound budget := by
+  have numbers : blocks Line.scheme [] = 1 ∧ slotOf Line.scheme.choices = 64 ∧
+      queriesOf Line.scheme.choices = key% "line.queries" ∧ Line.scheme.capacity [] = 1 := by
+    decide +kernel
+  rw [numbers.1, numbers.2.1, numbers.2.2.1, numbers.2.2.2, pow_one, slot, Nat.cast_add,
+    Nat.cast_one]
+  exact le_refl _
+
+/-- The bound of the text for a player that hashes nothing is below one. -/
+theorem guess : bound (fun _ => 0) < 1 := by
+  rw [bound, ← slot]
+  exact guess_below (width := 64) (size := order) (by decide) (by decide +kernel)
+
+/-! ## What is published -/
+
+/-- The digest of the instance. -/
+theorem digest : deployed.1.digest =
+    0xbc98dfb8276024fec1d9c61621fda02761ffd7ca788d596373d66e556f341b4f := by decide +kernel
+
+/-- The digest of the prover. -/
+theorem prover_number : deployed.2.number =
+    0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273 := by decide +kernel
+
+/-- **Soundness of the equality of two logarithms over the line, as it is published**, in the group
+of the residues modulo the number of the text whose power by `2 ^ 256 - 189` is one: a player that
+hashes `q` lines makes the verifier accept a claim with no witness with a chance of at most
+`(q + 1) * (1 + 1 / 2 ^ 256) / (2 ^ 256 - 189)`. -/
+theorem sound : Sound QuodLibrary.catalogue
+    0xbc98dfb8276024fec1d9c61621fda02761ffd7ca788d596373d66e556f341b4f
+    (QuodLibrary.PrimeGroup.carrier modulus (2 ^ 256 - 189)) claimType scalarType
+    (Multiple (ZMod (2 ^ 256 - 189)) (Element modulus (2 ^ 256 - 189)))
+    fun budget => (budget key% "line.queries" + 1) *
+      ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * (1 / (2 ^ 256 - 189 : Nat))) :=
+  ⟨deployed.1, digest,
+    sound_of_record (text := Line.scheme) QuodLibrary.catalogue_line ⟨0, Nat.zero_lt_two⟩ ready
+      made rfl argued error_sound enough unrelated guess⟩
+
+/-- **Completeness of the equality of two logarithms over the line, as it is published**: the
+verifier always accepts what the prover gives of a claim and its witness. -/
+theorem complete : Complete QuodLibrary.catalogue
+    0xbc98dfb8276024fec1d9c61621fda02761ffd7ca788d596373d66e556f341b4f
+    0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273
+    (QuodLibrary.PrimeGroup.carrier modulus (2 ^ 256 - 189)) claimType scalarType
+    (Multiple (ZMod (2 ^ 256 - 189)) (Element modulus (2 ^ 256 - 189))) fun _ => 0 :=
+  ⟨deployed.1, deployed.2, digest, prover_number,
+    complete_of_record (text := Line.scheme) QuodLibrary.catalogue_line rfl ⟨1, Nat.one_lt_two⟩
+      proves made rfl honest error_complete related zero_lt_one⟩
+
+/-- `sound` is the goal of soundness that the text states, whatever the prover is. -/
+theorem sound_goal (prover : Resolved) : GoalPublished QuodLibrary.catalogue deployed.1 prover
+    Line.scheme.relation Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)] :=
+  published_sound (text := Line.scheme) QuodLibrary.catalogue_line ⟨0, Nat.zero_lt_two⟩ ready made
+    rfl argued error_sound enough unrelated guess prover
+
+/-- `complete` is the goal of completeness that the text states. -/
+theorem complete_goal : GoalPublished QuodLibrary.catalogue deployed.1 deployed.2
+    Line.scheme.relation Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)] :=
+  published_complete (text := Line.scheme) QuodLibrary.catalogue_line rfl ⟨1, Nat.one_lt_two⟩
+    proves made rfl honest error_complete related zero_lt_one
 
 end
 
