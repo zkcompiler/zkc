@@ -11,35 +11,38 @@ import Demonstrandum.Bridge.Line.Speaker
 A model covers a goal only where the template's preparation gives the game's pieces and the
 code that the game runs is code that the model runs at its naturals: checked, at as many
 naturals as it takes, with its operations among the model's services (`Model.covers_iff`).
+Each fact below is stated from the parts of coverage that it reads, and `Model.covers_iff` gives
+these of a covered goal.
 
-**A covered goal has a game at every budget, and a player within it** (`Model.game_of_covers`):
-the preparation gives the pieces, the game is a total function of them, and what a player of
-it gives has a value (`Template.inhabited`), so no bound holds because no player exists.
-Coverage does not fix that a reduction's solver exists: where a generic part applies between
-the face of the goal's game and the face of a problem is an equality of faces, which no check
-of data decides, so a covered goal with a reduction may build no solver, and then its statement
-is false.
+**A covered goal has a game at every budget, and a player within it**
+(`Template.game_of_prepared`): the preparation gives the pieces, the game is a total function of
+them, and what a player of it gives has a value (`Template.inhabited`), so no bound holds because
+no player exists. Coverage does not fix that a reduction's solver exists: where a generic part
+applies between the face of the goal's game and the face of a problem is an equality of faces, which
+no check of data decides, so a covered goal with a reduction may build no solver, and then its
+statement is false.
 
 **What a covered goal states of counts has a value at every budget**
-(`Model.counts_of_covers`): the names of the game's classes are the model's and the game's own
-(`Template.named`), no two classes have one name, and each count of a constructed algorithm and
-of a solver reads the budget at those names only, where a player's budget is read
-(`Game.within_names`). A covered count does not fall where the budget does not fall at the
-game's classes (`Model.countAt_of_covers`), and the counts of a solver are a budget of the
-problem's game: the value of each stated count at its class, and nothing at every other name
-(`Model.countsAt_of_covers`). Without the check a goal may state a count at a name that no game
-has, or one class twice, where the order of the two would change what is claimed.
+(`Model.counts_of_coversConstructed`, `Model.counts_of_coversReduction`): the names of the game's
+classes are the model's and the game's own (`Template.named`), no two classes have one name, and
+each count of a constructed algorithm and of a solver reads the budget at those names only, where a
+player's budget is read (`Game.within_names`). A covered count does not fall where the budget does
+not fall at the game's classes (`Model.countAt_of_covers`), and the counts of a solver are a budget
+of the problem's game: the value of each stated count at its class, and nothing at every other name
+(`Model.countsAt_of_covers`). Without the check a goal may state a count at a name that no game has,
+or one class twice, where the order of the two would change what is claimed.
 
 So, where the generated verifier reads the world's table rightly (`Execution.readsRightly`: it
 makes no handle, or its operations hold no query of a kind), no run of it at values that read
-at its parameters ends with a fault, and the generated prover, where the goal runs it and it
-reads the table rightly, never faults and gives a value of its result type: the player owes no
-proof of access, and the honest prover none of its result. Coverage does not fix the condition:
-it keeps the model's own services off the operations of a kind, but it routes the code's
-queries of a kind to the table, and a verifier that runs a stage under a package that makes
-handles of a kind may also ask the world's table at another. The generated prover of a covered
-goal of completeness is checked code (`Model.prover_checked_of_covered`), so a law that asks the
-check of the prover that it takes asks nothing more of such a goal.
+at its parameters ends with a fault (`Model.verifier_safe_of_prepared`), and the generated prover,
+where the goal runs it and it reads the table rightly, never faults and gives a value of its result
+type (`Model.honest_safe_of_prepared`): the player owes no proof of access, and the honest prover
+none of its result. Coverage does not fix the condition: it keeps the model's own services off the
+operations of a kind, but it routes the code's queries of a kind to the table, and a verifier that
+runs a stage under a package that makes handles of a kind may also ask the world's table at another.
+The generated prover of a covered goal of completeness is checked code
+(`Model.prover_checked_of_prepared`), so a law that asks the check of the prover that it takes asks
+nothing more of such a goal.
 
 **The typed run is the run** at code that the model runs and that reads the table rightly
 (`Model.runsAt_of_runsCode`): every value that it gives reads at its result type, so reading
@@ -144,16 +147,15 @@ theorem Model.covers_prepared (m : Model v) {template : Template v} {pieces : te
   unfold Model.covers
   simp only [found, prepared]
 
-/-- **A covered goal has a game at every budget, and a player within it**: the template's
-preparation gives the pieces, the game is played at them, and a player that gives a value of the
-game's output at once is within every budget. -/
-theorem Model.game_of_covers (m : Model v)
-    (covered : m.covers deployment scheme position = true) :
-    ∃ template, property scheme.goals[position].property = some template ∧ ∀ budget, ∃ game,
-      template.play deployment m scheme scheme.goals[position].construction budget =
-        some game ∧ ∃ player : game.Player, game.within budget player := by
-  obtain ⟨template, pieces, found, prepared, -, -, -, -, -⟩ := m.covers_iff.mp covered
-  refine ⟨template, found, fun budget => ⟨template.game pieces m budget, ?_, ?_⟩⟩
+/-- **A template that prepares has a game at every budget, and a player within it**: the game is
+played at the pieces that the preparation gives, and a player that gives a value of the game's
+output at once is within every budget. -/
+theorem Template.game_of_prepared {template : Template v} {pieces : template.Pieces}
+    {construction : Option (Constructed Resolved)} (m : Model v)
+    (prepared : template.prepare deployment scheme construction = some pieces) (budget : Budget) :
+    ∃ game, template.play deployment m scheme construction budget = some game ∧
+      ∃ player : game.Player, game.within budget player := by
+  refine ⟨template.game pieces m budget, ?_, ?_⟩
   · rw [Template.play, prepared]
     rfl
   · obtain ⟨given⟩ := template.inhabited deployment scheme _ pieces prepared m budget
@@ -241,29 +243,33 @@ theorem completeness_prover_of_prepared {construction : Option (Constructed Reso
       obtain ⟨setup, -, rfl⟩ := Option.map_eq_some_iff.mp prepared
       exact ⟨prove, proving, by simp⟩
 
-/-- **The verifier of a covered goal does not fault**: the generated verifier is code that the
-model runs, so where it reads the world's table rightly, no run of it at values that read at
-its parameters and hold no handle ends with a fault, in any state of the world. -/
-theorem Model.verifier_safe_of_covered (m : Model v)
-    (covered : m.covers deployment scheme position = true) :
+/-- **The verifier does not fault where the model runs the code of a goal's game**: where the
+generated verifier reads the world's table rightly, no run of it at values that read at its
+parameters and hold no handle ends with a fault, in any state of the world. -/
+theorem Model.verifier_safe_of_prepared (m : Model v) {template : Template v} {key : Key}
+    {construction : Option (Constructed Resolved)} {pieces : template.Pieces}
+    (found : property key = some template)
+    (prepared : template.prepare deployment scheme construction = some pieces)
+    (running : (template.code pieces).all
+      (fun code => m.runsCode code.statement code.naturals code.code) = true) :
     ∃ verify, scheme.verifier v deployment = some verify ∧
       (Execution.readsRightly verify = true → ∀ (args : List (Val m.interpretation.carrier)),
         ReadsAll m.interpretation (parametersAt verify scheme.naturals) args →
         Val.anyHoldsHandle args = false → ∀ initial final : m.world.State,
         (.error .fault, final) ∉ support ((m.runs verify scheme.naturals args).run initial)) := by
-  obtain ⟨template, pieces, found, prepared, running, -, -, -, -⟩ := m.covers_iff.mp covered
   obtain ⟨verify, generated, member⟩ := Template.verifier_of_prepared found prepared
   have runs := List.all_eq_true.mp running _ member
   exact ⟨verify, generated, fun rightly args types plain initial final =>
     m.no_fault_of_runsCode runs rightly args types plain initial final⟩
 
-/-- **The prover of a covered goal of completeness does not fault**: the generated prover is
-code that the model runs, so where it reads the world's table rightly, a run of it at values
-that read at its parameters and hold no handle ends with a value of its result type or a
-verdict. -/
-theorem Model.honest_safe_of_covered (m : Model v)
-    (covered : m.covers deployment scheme position = true)
-    (complete : scheme.goals[position].property = Property.completeness) :
+/-- **The prover does not fault where the model runs the code of the game of completeness**: where
+the generated prover reads the world's table rightly, a run of it at values that read at its
+parameters and hold no handle ends with a value of its result type or a verdict. -/
+theorem Model.honest_safe_of_prepared (m : Model v) {construction : Option (Constructed Resolved)}
+    {pieces : (completeness (vocabulary := v)).Pieces}
+    (prepared : completeness.prepare deployment scheme construction = some pieces)
+    (running : (completeness.code pieces).all
+      (fun code => m.runsCode code.statement code.naturals code.code) = true) :
     ∃ prove, scheme.prover v deployment = some prove ∧
       (Execution.readsRightly prove = true → ∀ (args : List (Val m.interpretation.carrier)),
         ReadsAll m.interpretation (parametersAt prove scheme.naturals) args →
@@ -272,28 +278,21 @@ theorem Model.honest_safe_of_covered (m : Model v)
         (result, next) ∈ support ((m.runs prove scheme.naturals args).run initial) →
         Execution.ValidResult
           (Reads m.interpretation (prove.signature.result.eval scheme.naturals [] [])) result) := by
-  obtain ⟨template, pieces, found, prepared, running, -, -, -, -⟩ := m.covers_iff.mp covered
-  rw [complete] at found
-  have same : template = completeness := by
-    simpa [property, Property.completeness] using found.symm
-  subst same
   obtain ⟨prove, proving, member⟩ := completeness_prover_of_prepared prepared
   have runs := List.all_eq_true.mp running _ member
   exact ⟨prove, proving, fun rightly args types plain initial next result hit =>
     m.valid_of_runsCode runs rightly args types plain initial hit⟩
 
-/-- **The prover of a covered goal of completeness is checked code**: the generated prover is
-code that the model runs, which is checked against the vocabulary. A law of the prover that the
-generated prover takes may ask the check, and a goal that a model covers owes no proof of it. -/
-theorem Model.prover_checked_of_covered (m : Model v)
-    (covered : m.covers deployment scheme position = true)
-    (complete : scheme.goals[position].property = Property.completeness) {prove : Resolved}
+/-- **The prover is checked code where the model runs the code of the game of completeness**: code
+that a model runs is checked against the vocabulary. A law of the prover that the generated prover
+takes may ask the check, and a goal that a model covers owes no proof of it. -/
+theorem Model.prover_checked_of_prepared (m : Model v)
+    {construction : Option (Constructed Resolved)}
+    {pieces : (completeness (vocabulary := v)).Pieces}
+    (prepared : completeness.prepare deployment scheme construction = some pieces)
+    (running : (completeness.code pieces).all
+      (fun code => m.runsCode code.statement code.naturals code.code) = true) {prove : Resolved}
     (generated : scheme.prover v deployment = some prove) : prove.checked v = true := by
-  obtain ⟨template, pieces, found, prepared, running, -, -, -, -⟩ := m.covers_iff.mp covered
-  rw [complete] at found
-  have same : template = completeness := by
-    simpa [property, Property.completeness] using found.symm
-  subst same
   obtain ⟨other, proving, member⟩ := completeness_prover_of_prepared prepared
   obtain rfl := Option.some.inj (generated.symm.trans proving)
   have runs := List.all_eq_true.mp running _ member
@@ -480,54 +479,40 @@ theorem Model.countsAt_of_covers {naturals : List Nat} {source target : List Key
         exact (outside (same ▸ member)).elim
       · exact othersOutside budget name outside
 
-/-- **What a covered goal states of counts has a value at every budget.** The classes of the
-goal's game at every budget are named by the model's classes and the game's own, no two by one
-name; the counts of the goal's constructed algorithm have values; and each reduction's problem
-is the model's, no two classes of its game have one name, the counts of the reduction's
-algorithm have values, and the counts of its solver are a budget that is nothing at every name
-that is not a class of the problem's game. -/
-theorem Model.counts_of_covers (m : Model v)
-    (covered : m.covers deployment scheme position = true) :
-    ∃ template, property scheme.goals[position].property = some template ∧
-      (∀ pieces budget, (template.game pieces m budget).names = m.names template) ∧
-      (m.names template).Nodup ∧
-      (∀ constructed ∈ scheme.goals[position].construction, ∀ budget,
-        (countAt scheme.naturals budget constructed.runs).isSome = true ∧
-          (countAt scheme.naturals budget constructed.calls).isSome = true) ∧
-      ∀ reduction ∈ scheme.goals[position].reductions, ∃ problem,
-        m.problem reduction.problem = some problem ∧ problem.names.Nodup ∧ ∀ budget,
-          (countAt scheme.naturals budget reduction.construction.runs).isSome = true ∧
-          (countAt scheme.naturals budget reduction.construction.calls).isSome = true ∧
-          ∃ counts, countsAt scheme.naturals budget reduction.counts = some counts ∧
+/-- **The counts of a covered algorithm have values at every budget**: its runs of the adversary
+and its calls of the code part. -/
+theorem Model.counts_of_coversConstructed {naturals : List Nat} {classes : List Key}
+    {constructed : Constructed Resolved}
+    (covered : Model.coversConstructed naturals classes constructed = true) (budget : Budget) :
+    (countAt naturals budget constructed.runs).isSome = true ∧
+      (countAt naturals budget constructed.calls).isSome = true := by
+  obtain ⟨runs, calls⟩ := Bool.and_eq_true_iff.mp covered
+  obtain ⟨_, runsValued, -⟩ := Model.countAt_of_covers runs
+  obtain ⟨_, callsValued, -⟩ := Model.countAt_of_covers calls
+  simp [runsValued, callsValued]
+
+/-- **What a covered reduction states of counts has a value at every budget.** Its problem is the
+model's, no two classes of the problem's game have one name, the counts of its algorithm have
+values, and the counts of its solver are a budget that is nothing at every name that is not a class
+of the problem's game. -/
+theorem Model.counts_of_coversReduction (m : Model v) {naturals : List Nat} {classes : List Key}
+    {reduction : Reduction Resolved}
+    (covered : m.coversReduction naturals classes reduction = true) :
+    ∃ problem, m.problem reduction.problem = some problem ∧ problem.names.Nodup ∧ ∀ budget,
+      (countAt naturals budget reduction.construction.runs).isSome = true ∧
+        (countAt naturals budget reduction.construction.calls).isSome = true ∧
+          ∃ counts, countsAt naturals budget reduction.counts = some counts ∧
             ∀ counted, counted ∉ problem.names → counts counted = 0 := by
-  obtain ⟨template, pieces, found, prepared, -, apart, constructing, reducing, -⟩ :=
-    m.covers_iff.mp covered
-  have valued : ∀ constructed : Constructed Resolved,
-      Model.coversConstructed scheme.naturals (m.names template) constructed = true →
-      ∀ budget, (countAt scheme.naturals budget constructed.runs).isSome = true ∧
-        (countAt scheme.naturals budget constructed.calls).isSome = true := by
-    intro constructed stated budget
-    obtain ⟨runs, calls⟩ := Bool.and_eq_true_iff.mp stated
-    obtain ⟨_, runsValued, -⟩ := Model.countAt_of_covers runs
-    obtain ⟨_, callsValued, -⟩ := Model.countAt_of_covers calls
-    simp [runsValued, callsValued]
-  refine ⟨template, found, fun pieces budget => template.named pieces m budget, apart, ?_, ?_⟩
-  · intro constructed member
-    exact valued constructed (by
-      rw [show scheme.goals[position].construction = some constructed from member] at constructing
-      exact constructing)
-  · intro reduction member
-    have stated := List.all_eq_true.mp reducing reduction member
-    simp only [Model.coversReduction, Bool.and_eq_true] at stated
-    cases held : m.problem reduction.problem with
-    | none => simp [held] at stated
-    | some problem =>
-      simp only [held, Option.any_some, Bool.and_eq_true, decide_eq_true_eq] at stated
-      obtain ⟨-, ⟨distinct, constructed⟩, counts⟩ := stated
-      refine ⟨problem, rfl, distinct, fun budget => ?_⟩
-      obtain ⟨value, total, -, -, -, outside⟩ := Model.countsAt_of_covers counts
-      exact ⟨(valued _ constructed budget).1, (valued _ constructed budget).2,
-        value budget, total budget, outside budget⟩
+  simp only [Model.coversReduction, Bool.and_eq_true] at covered
+  cases held : m.problem reduction.problem with
+  | none => simp [held] at covered
+  | some problem =>
+    simp only [held, Option.any_some, Bool.and_eq_true, decide_eq_true_eq] at covered
+    obtain ⟨-, ⟨distinct, constructed⟩, counts⟩ := covered
+    refine ⟨problem, rfl, distinct, fun budget => ?_⟩
+    obtain ⟨runs, calls⟩ := Model.counts_of_coversConstructed constructed budget
+    obtain ⟨value, total, -, -, -, outside⟩ := Model.countsAt_of_covers counts
+    exact ⟨runs, calls, value budget, total budget, outside budget⟩
 
 end
 

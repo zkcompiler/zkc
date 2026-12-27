@@ -105,11 +105,11 @@ an oracle handler as a parameter.
    bound has a value, where a count may name a class of the game; and when the
    deployment draws every type of coin of the claim's hearer, where a primitive
    type has as many values as the model gives it (over the line, a number that
-   the bytes of a slot reduce to). A covered
-   goal has a game at every budget (`Model.game_of_covers`), and every count
-   that it states has a value at every budget (`Model.counts_of_covers`); of a
-   class of the problem's game that a reduction does not state, its solver
-   asks nothing. Coverage does not fix that a
+   the bytes of a slot reduce to). A covered goal has a game at every budget
+   (`Template.game_of_prepared`), and every count that it states has a value at
+   every budget (`Model.counts_of_coversConstructed`,
+   `Model.counts_of_coversReduction`); of a class of the problem's game that a
+   reduction does not state, its solver asks nothing. Coverage does not fix that a
    reduction's part builds a solver: whether a part applies between the face
    of the game and the face of a problem is an equality of faces that no check
    of data decides, so a covered goal with a reduction may build none, and then
@@ -159,8 +159,9 @@ strict counts of the runs, the calls and the solver's queries. A part reaches
 the adversary only by runs and the code part only by calls.
 
 The [safety results](../demonstrandum/Demonstrandum/Bridge/World/Coverage.lean)
-apply to every submitted value, even an unrelated claim and witness.
-`Model.verifier_safe_of_covered` excludes a fault in the generated verifier
+apply to every submitted value, even an unrelated claim and witness. They read
+of the coverage of a goal that the model runs the code of its game.
+`Model.verifier_safe_of_prepared` excludes a fault in the generated verifier
 on any value of its parameters in any starting state, where the verifier
 reads the world's table rightly (`Execution.readsRightly`, decided on the
 code): it makes no handle, or its operations hold no query of a kind, so the
@@ -168,7 +169,7 @@ queries of a kind that it runs are answered by its own packages. Coverage does
 not fix it: a deployment may put the verifier under a package that makes
 handles, and coverage routes the verifier's queries of a kind to the
 table. For completeness,
-`Model.honest_safe_of_covered` also excludes a fault in the generated prover
+`Model.honest_safe_of_prepared` also excludes a fault in the generated prover
 that reads the table rightly: when it returns, its value reads at its result type,
 and the equal-ratio
 [entries](../schemes/QuodSchemesTests/EqualRatio/Entries.lean) run the

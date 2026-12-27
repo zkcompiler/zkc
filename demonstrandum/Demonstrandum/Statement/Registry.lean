@@ -192,8 +192,9 @@ classes and names classes of the problem's game, each once; the goal's error has
 the game's classes; and the deployment draws every type of coin that the claim's hearer draws, where
 each primitive type has as many values as the model ranks (`CheckedScheme.coinsDrawn`). A covered
 goal has a game at every budget, played by a player within it
-(`Demonstrandum.Model.game_of_covers`), and each count that it states has a value at every budget,
-which a budget changes at the game's classes only (`Demonstrandum.Model.counts_of_covers`).
+(`Demonstrandum.Template.game_of_prepared`), and each count that it states has a value at every
+budget, which a budget changes at the game's classes only
+(`Demonstrandum.Model.counts_of_coversConstructed`, `Demonstrandum.Model.counts_of_coversReduction`).
 
 The coins are asked of the model and not of the scheme alone, since the number of values of a type
 is the model's: two models of one set can rank a type differently, and each is asked at its own
