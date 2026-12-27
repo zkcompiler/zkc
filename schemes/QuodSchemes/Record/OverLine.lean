@@ -49,15 +49,15 @@ def blocks (text : Scheme) (naturals : List Nat) : Nat :=
   ((text.stages.getLast?.bind fun stage =>
     stage.tally Source.blockTally naturals (0, false)).map Source.blocksOf).getD 0
 
-/-- **What is decided of the protocol and the relation of a record**, at the vocabulary that the
-catalogue gives, by their form alone: no natural is read but their number. -/
-def stageShape (v : Vocabulary) (text : Scheme) (naturals : List Nat) : Bool :=
+/-- **What is decided of the protocol and the relation of a record**, by their form alone: no
+natural is read but their number, and no vocabulary. That the hearer and the decision of the record
+are the programs of the protocol at the vocabulary that the catalogue means is not decided here: it
+follows from making the instance (`Quod.Datum.Scheme.programs_of_made`). -/
+def stageShape (text : Scheme) (naturals : List Nat) : Bool :=
   match text.stages, text.relation.signature.parameters with
   | [stage], [claim, witness] =>
     decide (stage.source.signature.naturals = naturals.length) &&
     decide (naturalsOf stage = naturals.length) &&
-    decide (stage.hearer? v = some text.hearer) &&
-    decide (stage.roleProgram? v .decide = some text.decision) &&
     decide (claim = stage.source.signature.claim) &&
     decide (stage.source.signature.output = .tuple []) &&
     decide (text.relation.signature.result = .bool) &&
@@ -88,9 +88,9 @@ noncomputable def lineReady (catalogue : Catalogue) (provers : Provers) (text : 
   overLine catalogue text.choices &&
   match text.made naturals catalogue provers,
       catalogue.assembly text.choices (text.capacity naturals) with
-  | some (whole, _), some ⟨v, a⟩ =>
+  | some (whole, _), some ⟨_, a⟩ =>
     whole.verifier.alone && Execution.readsRightly whole.verifier &&
-    a.model.runsCode false naturals whole.verifier && stageShape v text naturals &&
+    a.model.runsCode false naturals whole.verifier && stageShape text naturals &&
     numbersFit a.model.interpretation.ranks.sizes text naturals (slotOf text.choices)
       (text.capacity naturals)
   | _, _ => false
@@ -103,9 +103,8 @@ noncomputable def lineProves (catalogue : Catalogue) (provers : Provers) (text :
     (naturals : List Nat) : Bool :=
   match text.made naturals catalogue provers,
       catalogue.assembly text.choices (text.capacity naturals) with
-  | some (_, prover), some ⟨v, a⟩ =>
+  | some (_, prover), some ⟨_, a⟩ =>
     prover.alone && a.model.runsCode false naturals prover &&
-    decide ((text.checkedAt naturals).speaker v = some text.speaker) &&
     match text.relation.signature.parameters, text.speaker.signature.parameters with
     | [_, witness], [_, known] =>
       decide (witness = known) && valuedAt naturals witness &&
@@ -239,8 +238,11 @@ theorem facts_of_lineReady
   next stage claimTy witnessTy stages parameters =>
   simp only [stages, parameters] at fits
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.contains_iff_mem] at shape
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨counted, sized⟩, heard⟩, decided⟩, alike⟩, output⟩, boolean⟩, data⟩, dataW⟩,
-    hears⟩, silent⟩ := shape
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨counted, sized⟩, alike⟩, output⟩, boolean⟩, data⟩, dataW⟩, hears⟩, silent⟩ :=
+    shape
+  obtain ⟨final, ending, heard, decided, -⟩ := Scheme.programs_of_made made means
+  rw [stages, List.getLast?_singleton] at ending
+  obtain rfl := Option.some.inj ending
   simp only [Bool.and_eq_true] at fits
   obtain ⟨⟨blocked, coined⟩, valued⟩ := fits
   have last : (text.checkedAt naturals).claimStage = some stage := by
@@ -312,6 +314,15 @@ theorem facts_of_lineReady
     rw [counts]
     exact stageHears.blocks _ folded _
 
+/-- **The program of the roles that speak of a record that makes an instance** is what the scheme
+at the naturals has at the vocabulary that the catalogue means. -/
+theorem speaker_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩) :
+    (text.checkedAt naturals).speaker v = some text.speaker := by
+  obtain ⟨stage, ending, -, -, spoke⟩ := Scheme.programs_of_made made means
+  rw [CheckedScheme.speaker, show (text.checkedAt naturals).claimStage = some stage from ending]
+  exact spoke
+
 /-- **Soundness of the instance of a record's scheme over the line alone.** The record passes the
 check, its goal is one of soundness with no algorithm, the author argues at whatever assembly the
 catalogue means, and the bound, which is the value of the goal's error, is at least the chance at
@@ -365,9 +376,8 @@ theorem resolved_of_lineProves (proving : lineProves catalogue provers text natu
   | none => simp [lineProves, made] at proving
   | some pair =>
     obtain ⟨whole, prover⟩ := pair
-    rw [lineProves, made, means] at proving
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at proving
-    exact resolved_of_only quiet (CheckedScheme.speaker_only I proving.1.2 given arguments) tape
+    exact resolved_of_only quiet
+      (CheckedScheme.speaker_only I (speaker_of_made made means) given arguments) tape
 
 /-- **Completeness of the instance of a record's scheme over the line alone, with its prover.** The
 record passes both checks, its goal is one of completeness with no algorithm, and the author argues
@@ -399,8 +409,9 @@ theorem complete_of_record
   have readsBack := (Catalogue.formats_of_assembly means text.choices.format).1
   unfold lineProves at proving
   rw [made, means] at proving
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at proving
-  obtain ⟨⟨⟨apart, running⟩, spoke⟩, shape⟩ := proving
+  simp only [Bool.and_eq_true] at proving
+  obtain ⟨⟨apart, running⟩, shape⟩ := proving
+  have spoke := speaker_of_made made means
   obtain ⟨table, stage, rfl, charge, stages, line, data, runs, generated, sender, -, permitted⟩ :=
     facts_of_lineReady carried shut made means typed
   split at shape
