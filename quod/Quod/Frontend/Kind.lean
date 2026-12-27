@@ -76,9 +76,9 @@ def declaredKind (environment : Environment) (item : KindItem) : Except Refusal 
       | _ => refuse name.position .reader
   | other => refuse other.position .reader
 
-/-- The declarations around a text with one more kind of its own. Neither the kind nor its query has
-a name that is in use. The vocabulary with the kind passes the check, or the text is refused at the
-reader. -/
+/-- The declarations around a text with one more kind of its own. Its name is not in use, and its
+query has the name of no operation of a unit. The vocabulary with the kind passes the check, or the
+text is refused at the reader. -/
 def Environment.withKind (environment : Environment) (item : KindItem) :
     Except Refusal Environment :=
   if environment.names.contains item.name.key then refuse item.name.position .used
