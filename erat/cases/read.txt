@@ -9224,6 +9224,128 @@ turned:4 648 truncated
 turned:128 648 unknownTag type 129
 dropped 648 truncated
 cut 648 truncated
+program EqualLogarithm.verifier
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 337 read c4ef87b50042a77d 4d82f5fe49e6152e
+turned:2 337 unknownTag atom_of_a_size 114
+turned:4 337 unknownTag atom_of_a_size 102
+turned:128 337 truncated
+dropped 337 unknownTag atom_of_a_size 102
+cut 337 truncated
+turned:1 674 unknownTag atom_of_a_size 8
+turned:2 674 unknownTag atom_of_a_size 8
+turned:4 674 unknownTag Boolean 3
+turned:128 674 unknownTag statement 1028
+dropped 674 unknownTag statement 8
+cut 674 truncated
+turned:1 1011 unknownTag atom_of_a_size 5
+turned:2 1011 unknownTag atom_of_a_size 5
+turned:4 1011 unknownTag atom_of_a_size 5
+turned:128 1011 unknownTag atom_of_a_size 6
+dropped 1011 unknownTag atom_of_a_size 6
+cut 1011 truncated
+turned:1 1348 read 0808b1679778ba71 8e10670a918e09ae
+turned:2 1348 read 4504ff4248a644a8 a202163a5ac24ec7
+turned:4 1348 read 288794da2823eab5 f4544b899bf9f023
+turned:128 1348 read 55f2ee259fc278c2 290a2b8a59db3eaf
+dropped 1348 read b3a9a98602c9b9d8 0624e666a51a12e3
+cut 1348 truncated
+turned:1 1685 read 0ed46af0a37a6bae 9e8da1caf80504db
+turned:2 1685 read 2abe3d9b27a1b93d e7d0fc09e7728b9c
+turned:4 1685 read 8a7d0a17cd1e25de c7d2098ef1c16171
+turned:128 1685 read 90172aa5ca6e0ccf 21e0f05783cc17cf
+dropped 1685 unknownTag type 103
+cut 1685 truncated
+turned:1 2022 read 4403f7a2db0fc825 af3dfd2cb6e2a469
+turned:2 2022 read 8383a114665ee734 e32da69dfb3b3c99
+turned:4 2022 read cc1c6dbe80031a01 266b4c313e4aba5b
+turned:128 2022 read bbafde10eb6bdcb8 b0dfc781df25035d
+dropped 2022 unknownTag atom_of_a_size 114
+cut 2022 truncated
+turned:1 2359 unknownTag expression 11
+turned:2 2359 read dbe11a35bbe96d23 1658b9f623488294
+turned:4 2359 unknownTag expression 11
+turned:128 2359 longNatural
+dropped 2359 unknownTag expression 11
+cut 2359 truncated
+turned:1 2696 unknownTag expression 12
+turned:2 2696 read d9c2d78d4d4ccebd d9e17cfba9190511
+turned:4 2696 unknownTag expression 12
+turned:128 2696 longNatural
+dropped 2696 unknownTag expression 12
+cut 2696 truncated
+turned:1 3033 unknownTag atom_of_a_size 6
+turned:2 3033 unknownTag atom_of_a_size 6
+turned:4 3033 unknownTag atom_of_a_size 6
+turned:128 3033 longNatural
+dropped 3033 unknownTag exit 3
+cut 3033 truncated
+program EqualLogarithm.prover
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 228 read 39a0cfeec12328e0 13be99e20e38955c
+turned:2 228 unknownTag use_of_an_interface 2
+turned:4 228 unknownTag use_of_an_interface 4
+turned:128 228 longNatural
+dropped 228 unknownTag atom_of_a_size 102
+cut 228 truncated
+turned:1 456 unknownTag name_of_an_operation 4
+turned:2 456 unknownTag name_of_an_operation 4
+turned:4 456 unknownTag type 256
+turned:128 456 unknownTag type 130
+dropped 456 unknownTag atom_of_a_size 8
+cut 456 truncated
+turned:1 684 unknownTag Boolean 100
+turned:2 684 unknownTag Boolean 103
+turned:4 684 unknownTag Boolean 105
+turned:128 684 truncated
+dropped 684 unknownTag Boolean 102
+cut 684 truncated
+turned:1 912 read 3915cbaeb176ca61 31df3729dd8bf81f
+turned:2 912 read 2aefcc06e26b400c df49f5f83adf77af
+turned:4 912 read f349e60d694b937d 4a569e8966cf22c5
+turned:128 912 read 17111b31a7781b09 c1360704960202f0
+dropped 912 unknownTag use_of_an_interface 2
+cut 912 truncated
+turned:1 1140 unknownTag atom_of_a_size 110
+turned:2 1140 unknownTag atom_of_a_size 101
+turned:4 1140 unknownTag atom_of_a_size 101
+turned:128 1140 longNatural
+dropped 1140 unknownTag atom_of_a_size 110
+cut 1140 truncated
+turned:1 1368 unknownTag class_of_a_type 3
+turned:2 1368 unknownTag class_of_a_type 3
+turned:4 1368 unknownTag atom_of_a_size 9
+turned:128 1368 unknownTag atom_of_a_size 101
+dropped 1368 unknownTag name_of_an_operation 3
+cut 1368 truncated
+turned:1 1596 read a9cd28f3f088057e c490c566b6a7d6ca
+turned:2 1596 read 1f8579ef140c596c 5a91b84423bc7114
+turned:4 1596 read 02ce32b60a816253 ad47e21d73171af9
+turned:128 1596 read a553b4b7f4d0fd0c b5cd643d6b8df57e
+dropped 1596 unknownTag atom_of_a_size 116
+cut 1596 truncated
+turned:1 1824 unknownTag atom_of_a_size 5
+turned:2 1824 unknownTag atom_of_a_size 5
+turned:4 1824 unknownTag atom_of_a_size 5
+turned:128 1824 unknownTag atom_of_a_size 64
+dropped 1824 unknownTag atom_of_a_size 5
+cut 1824 truncated
+turned:1 2052 unknownTag atom_of_a_size 6
+turned:2 2052 unknownTag atom_of_a_size 8
+turned:4 2052 unknownTag exit 3
+turned:128 2052 truncated
+dropped 2052 truncated
+cut 2052 truncated
 program EqualRatio.verifier
 turned:1 0 version 1
 turned:2 0 version 2

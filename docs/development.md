@@ -313,6 +313,7 @@ that instance.
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
+| `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, and no theorem |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
@@ -341,8 +342,8 @@ checked scheme and the assembly. The template of unforgeability prepares the goa
 reduction names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-The three schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
-programs in one form. `Generated` defines the hearer, the decision and the program of the roles that
+Three of the schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
+programs in Lean, in one form. `Generated` defines the hearer, the decision and the program of the roles that
 speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
 and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
 says what the programs mean; in `OpenedEntry` the meaning of the prover's program is in `Speaker`.
