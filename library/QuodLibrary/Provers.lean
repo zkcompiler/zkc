@@ -10,9 +10,11 @@ The transports of the library, each with what it makes of the program that speak
 (`Demonstrandum.Provers`). A published statement goes through the library's catalogue and names no
 declaration of this module.
 
-**The two cannot drift apart.** The unit of each version here is the one that the catalogue has
-under its name (`provers_beside`), and at every use and every capacity the catalogue makes verifiers
-exactly where this list makes provers (`proves_iff`).
+**What ties the two.** The unit of each version here is the one that the catalogue has under its
+name (`provers_beside`), and at every use and every capacity the catalogue makes verifiers exactly
+where this list makes provers (`proves_iff`). So no version has one and not the other. That a prover
+is one of its verifier, at the same slot, purpose and format, neither says: a statement of
+completeness says it of an instance and of the prover that it names.
 -/
 
 namespace QuodLibrary

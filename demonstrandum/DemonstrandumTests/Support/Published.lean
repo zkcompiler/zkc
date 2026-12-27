@@ -211,6 +211,16 @@ elab "#published_theorems " root:ident " at " catalogue:ident : command => do
     publishedUnder root.getId catalogue
   logInfo (MessageData.joinSep (found.map fun stated => m!"{stated.line}") "\n")
 
+/-- Asks of the published theorems of the modules under a root at a catalogue, all of them, what
+`#shares_only` asks of the theorems that it is given: what they share with what a declaration is
+made of stands under the declarations that are given first. -/
+elab "#published_share_only " shared:ident* " with " maker:ident " in " root:ident " at "
+    catalogue:ident : command => Command.liftTermElabM do
+  let found ← publishedUnder root.getId (← realizeGlobalConstNoOverloadWithInfo catalogue)
+  if found.isEmpty then throwError "nothing is published under {root.getId}"
+  sharesOnly (← shared.mapM (realizeGlobalConstNoOverloadWithInfo ·))
+    (← realizeGlobalConstNoOverloadWithInfo maker) (found.map (·.name.toName)).toArray
+
 end
 
 end DemonstrandumTests.Support

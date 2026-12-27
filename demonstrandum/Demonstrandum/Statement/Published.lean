@@ -45,8 +45,10 @@ code, so the statement asks that some code computes the relation (`Computes`), a
 primitive types that the claim and the witness name are to the model what the statement says that
 they are. It does not matter which code: any two that compute one relation give one game
 (`Computes.sound_eq`, in `Demonstrandum.Statement.Published.Laws`). Of a primitive type that
-neither names, such as the one in which a commitment says its root, a statement says nothing, and
-what it gives such a type makes no difference (`Instance.Sound.at_types`).
+neither names, such as the one in which a commitment says its root, a statement says nothing: for
+one relation of the values of the two it holds whatever it gives such a type
+(`Instance.Sound.at_types`). A relation that speaks of such a type by itself speaks of what the
+statement gives it, and not of the model's.
 
 **What makes a statement empty** is refused. Soundness asks for a claim with no witness, and
 completeness for a claim with one. Each asks that the bound is below one for a player that asks
@@ -146,13 +148,15 @@ abbrev Relates (types : Carriers) (claim witness : GroundTy) :=
 mutual
 
 /-- Two readings of the primitive types agree on a ground type: each one that it names stands for
-the same type of Lean in both. -/
+the same type of Lean in both. A handle names the types that it is of, though its values have none
+of them, as a written type does (`Quod.Datum.Ty.mentions`). A sequence with no item names none. -/
 def AgreeOn (types others : Carriers) : GroundTy → Prop
   | .primitive key => types key = others key
   | .sequence length item => ∀ position : Fin length, AgreeOn types others (item position)
   | .tuple items => AgreeOnAll types others items
   | .variant cases => AgreeOnAll types others cases
-  | .bool | .nat | .bounded _ | .bytes | .handle .. => True
+  | .handle _ _ held => AgreeOnAll types others held
+  | .bool | .nat | .bounded _ | .bytes => True
 termination_by structural type => type
 
 /-- Two readings of the primitive types agree on each ground type of a list. -/
