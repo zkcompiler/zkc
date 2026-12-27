@@ -74,7 +74,7 @@ The folders of `Demonstrandum`:
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model and its verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
-| `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
+| `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
 | `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, that a goal as it is written is published (`Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`) and that each of them is installed in what the deployment means (`Installed`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
@@ -115,6 +115,23 @@ that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of 
 refuses something. A bound that is not here is a tally with the rules of the theorem, not a proof
 about one description. What the kind of an oracle message says is not among them: how many answers
 the decision asks and what each costs speak of a commitment, and stay with the scheme.
+
+A description of one round has its round read off it (`Source/Round`). Its steps are a value
+heard, a committed message, a challenge given, a row of challenges, a computation of everyone and a
+told check, and the class is a test of the datum (`Round.isRound`, and `Round.isPlain` where the
+round commits to no message and draws no row). The wire, the hearing and the decision are folds
+over the view of no role, so an author writes none of them. That the code of a description is this
+round is one statement (`Round.Code`), and one induction over the steps proves it of every plain
+round at every size (`Round.Code.of_plain`, in `Source/Round/Plain`). Of a round that commits to a
+message or draws a row the same induction takes what that step owes as a premise
+(`Round.Code.of_cases`, in `Source/Round/Steps`), and no module proves the premise of a class. Over
+the round an author says what each computation and each told check gives where it stands, and gives
+a condition before each message, before each block of challenges and at the end, with an error for
+each block (`Round.Argument`). The library gives the record of the round, the export of the code
+and what the code of a caller asks of it. The hearer and the decision that are generated from a
+description, of any number of rounds, are inside the interaction of its export
+(`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one
+over its two programs, which is what the goal of a scheme over the line takes.
 
 A unit's record supplies the readers of its deployments, and a reader gives the wrapper of the
 unit at the root of its deployment, which is the deployment's purpose. The module that holds a
@@ -359,18 +376,25 @@ claim that the round before outputs and at the top value, its second natural, wi
 the last claim. It chooses the line, and it states the two goals.
 `Spec` takes these from the data, and fixes the checked scheme at every count of rounds and top
 value, the library of the transport unit alone and the assembly, and the statement over the
-assembly's registry. `Protocol` gives the round's interaction and its record of soundness from its
-folds, and the relation of completeness. `Loop` composes the protocol from its round by the
+assembly's registry. `Protocol` names what the scheme exports, the round and the loop of rounds,
+proves what the check of a round means, and gives the relations of the two goals. `Round` is the
+author's part of the round. Its wire, its hearing and its decision are read off its description
+(`Source/Round` of `Demonstrandum`), so the module says what the decision gives, from what the
+check means, and gives two conditions with one error. That the code is this round, and what the
+loop asks of it, are the library's theorems for a plain round. `Loop` composes the protocol from
+its round by the
 rules of what a run follows, at answers fixed beforehand since the decision asks no message: the
 loop of calls follows the rounds of the round by the rule of a
 loop at the rule of a linked call, the protocol follows its part, the rounds, the told check of
 the last claim and the shared output, and its interaction agrees with that part by the rule of
-the root. It carries the round's export across the loop and the root, with the error of a round,
+the root. It carries the round's export, the author's part as an export of the code, across the
+loop and the root, with the error of a round,
 and gives the protocol's tallies from its round's, at every count: as many blocks as rounds, one
 coin a block, and naturals below the size alone heard. It shows that a value is heard first.
 `Speaks` proves that the protocol's prover passes the protocol's detailed interaction with no
 error at a true claim, at every count and top value, from the description alone: a round's
-prover is a value said and a coin awaited at the wire, and the loop of calls passes the rounds
+prover is a value said and a coin awaited at the wire, which pass the round by the rules of a
+speaker against a round (`Source/Round/Speaks`), and the loop of calls passes the rounds
 by the rules of a loop and of a call of a speaking group.
 `Code` has what the programs mean from the laws of descriptions, since the count of rounds is open.
 `Installation` proves the installation of the assembly, the admission of the scheme at every count
@@ -379,7 +403,9 @@ goals at every count and every top value.
 `Soundness` and `Completeness` prove the two goals separately, at every table of the line, at
 every count and every top value whose size the slot reduces to, through the line's theorems, and their
 statements at the scheme's assembly; neither imports the other. `Soundness` reads the record of
-soundness; `Completeness` reads the bound of `Speaks`: the program of the speaking group means
+soundness, which the library's theorem for the two generated programs of a description carries
+from the protocol's export (`Exported.programsSound`); `Completeness` reads the bound of
+`Speaks`: the program of the speaking group means
 the run of the protocol's prover, so read at the wire it fails the hearer and the decision with
 no chance at a related claim, and the hearer hears only naturals below the size on the way to
 an end, which read back from their chunks. The line's reader gives the scheme a sender, whose

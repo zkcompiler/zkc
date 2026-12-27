@@ -1,7 +1,7 @@
 module
 
 public import Quod.Description.Demand
-public import QuodSchemes.RepeatedRound.Protocol
+public import QuodSchemes.RepeatedRound.Round
 public import Demonstrandum.Source.Follows.Fixed
 public import Demonstrandum.Source.Follows.CallLoop
 public import Demonstrandum.Source.Follows.Steps
@@ -20,18 +20,23 @@ The protocol's decision asks nothing that it heard as a message, so its answers 
 beforehand and nothing is kept (`Demonstrandum.Source.Follows.Fixed`). This module composes the
 protocol from its round by the rules of what a run follows, at a symbolic count of rounds:
 
-- what a round gives to a caller: the output claim that it accepts is the one of its packet
-  (`round_selects`) and its packet has the shape of a call's (`round_shaped`);
 - the loop follows the rounds of the round called, by the rule of a loop at the rule of a linked
-  call (`repeated_loop`), and the protocol follows its part, the rounds, the told check of the
-  last claim and the empty tuple (`repeated_follows`, `repeatedPart`);
+  call (`repeated_loop`), which takes of the round what a caller asks of a description that it
+  calls (`Protocol.round_callable`, an `Exported.CallableAt`): nothing of the round is written
+  here;
+- the protocol follows its part, the rounds, the told check of the last claim and the empty tuple
+  (`repeated_follows`, `repeatedPart`);
 - the root: the protocol's interaction agrees with its part (`repeated_root`,
   `repeated_agree`).
 
-The export of the protocol is the round's, carried across the loop and the root, with the error
-of a round (`repeatedEvidence`, `repeatedEvidence_error_le`). The bounds of the protocol's hearing
-are read off its description by one fold (`Quod.Description.Tally`): a tally of the protocol is
-the round's over the rounds (`repeated_tally`), so the blocks are as many as rounds
+The export of the protocol is the round's, the author's part of the round as an export of its
+code (`Protocol.roundArgument`), carried across the loop and the root, with the error of a round
+(`repeatedEvidence`, `repeatedEvidence_error_le`). Its relation is that the claim, read as a
+Boolean, is true (`Round.reads`); a claim that is no Boolean owes nothing.
+
+The bounds of the protocol's hearing are read off its description by one fold
+(`Quod.Description.Tally`): a tally of the protocol is the round's over the rounds
+(`repeated_tally`), so the blocks are as many as rounds
 (`blocks_tally`), a block holds one coin, below the size (`coins_tally`), the demand of coins that
 admission reads is one such run a round (`demand_tally`), and only naturals below
 the size are heard (`types_tally`). The protocol hears a value first at a round or more
@@ -78,89 +83,9 @@ def decisionView : View := ⟨[.bool], .mk
 theorem repeated_decided : Repeated.description.view [] = .ok decisionView :=
   rfl
 
-/-! ## What a round gives the protocol -/
+/-! ## The loop follows its rounds -/
 
 variable {Message : Type} (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
-
-/-- An end of a round heard, and what follows it: two values below the size, the value that the
-round's check gives of the claim and the two, and an end of what follows. -/
-theorem roundThen_done {α : Type} {top : Nat} {claim : Val I.carrier}
-    {after : Val I.carrier → Val I.carrier →
-      Hearing Message (CoinTypeOf vocabulary) (CoinOf I) α}
-    {path : Path Message (CoinTypeOf vocabulary) (CoinOf I)} {ended : α}
-    (found : (roundThen top read claim after).advance path = some (.done ended)) :
-    ∃ (said drawn : Fin (challengeSize top)) (next : Val I.carrier)
-      (rest : Path Message (CoinTypeOf vocabulary) (CoinOf I)),
-      passed top claim (.nat said.val) (.nat drawn.val) = some next ∧
-        (after next (.tuple [.nat said.val, .nat drawn.val])).advance rest =
-          some (.done ended) := by
-  rcases path with _ | ⟨_ | ⟨_, _⟩, rest⟩
-  · cases found
-  · rename_i message
-    simp only [roundThen, Hearing.advance] at found
-    split at found
-    · rcases rest with _ | ⟨_, _⟩ <;> cases found
-    · rename_i said reads
-      rcases rest with _ | ⟨_ | ⟨type, drawn⟩, rest⟩
-      · cases found
-      · cases found
-      · simp only [Hearing.advance] at found
-        split at found
-        · rename_i same
-          subst same
-          cases gives : passed top claim (.nat said.val) (.nat drawn.val) with
-          | none =>
-            simp only [gives] at found
-            rcases rest with _ | ⟨_, _⟩ <;> cases found
-          | some next =>
-            simp only [gives] at found
-            exact ⟨said, drawn, next, rest, gives, found⟩
-        · cases found
-  · cases found
-
-/-- The detailed interaction of a round hears the round, and then its packet: the transcript,
-the value of its check as its output claim, and the empty result of its role. -/
-theorem roundDetailed_heard (top : Nat) (claim : Val I.carrier) :
-    (roundExport.detailed I read answers [top]).hearing claim =
-      roundThen top read claim fun next transcript =>
-        .done (.tuple [transcript, next, .tuple [.tuple []]]) :=
-  roundRun_heard top read claim
-
-/-- **What the run of a round returns**, at every end that a path reaches: the two values of its
-transcript, the value that its check gives of the claim and the two, and the empty result. -/
-theorem round_ends {top : Nat} {claim packet : Val I.carrier}
-    {path : Path Message (CoinTypeOf vocabulary) (CoinOf I)}
-    (reached : ((roundExport.detailed I read answers [top]).hearing claim).advance path =
-      some (.done packet)) :
-    ∃ said drawn next, passed top claim said drawn = some next ∧
-      packet = .tuple [.tuple [said, drawn], next, .tuple [.tuple []]] := by
-  rw [roundDetailed_heard] at reached
-  obtain ⟨said, drawn, next, rest, gives, ended⟩ := roundThen_done read reached
-  rcases rest with _ | ⟨_, _⟩
-  · cases ended
-    exact ⟨_, _, next, gives, rfl⟩
-  · cases ended
-
-/-- **The output claim that a round's decision accepts is the one that its run returned.** -/
-theorem round_selects (top : Nat) :
-    (roundExport.detailed I read answers [top]).Selects fun _ packet => outputOf packet := by
-  intro claim path packet result reached accepted
-  obtain ⟨said, drawn, next, gives, rfl⟩ := round_ends read answers reached
-  have decided : answeredBy I answers (linkedDecision I Round.linked [top] claim
-      (.tuple [said, drawn])) = some result := accepted
-  rw [round_decision, passes_answered, gives] at decided
-  exact Option.some.inj decided
-
-/-- What the run of a round returns has one result. -/
-theorem round_shaped (top : Nat) (claim : Val I.carrier)
-    (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) (packet : Val I.carrier)
-    (reached : ((roundExport.detailed I read answers [top]).hearing claim).advance path =
-      some (.done packet)) :
-    ∃ fields returned kept, packet = .tuple [fields, returned, .tuple kept] ∧ kept.length = 1 := by
-  obtain ⟨said, drawn, next, -, rfl⟩ := round_ends read answers reached
-  exact ⟨_, _, _, rfl, rfl⟩
-
-/-! ## The loop follows its rounds -/
 
 /-- The round at answers fixed beforehand. -/
 abbrev roundAt (top : Nat) : Part I Message (AtKept I Unit) (AtKept I Unit) (AtKept I Unit) :=
@@ -212,10 +137,9 @@ theorem repeated_loop (claim : AtKept I Unit) :
           .ok [top]
         simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
       rfl rfl rfl rfl rfl
-      (Exported.selects_fixed read answers roundExport [top] (round_selects read answers top) held)
-      (Exported.settledAt_fixed read answers roundExport [top] held)
-      fun path packet reached => round_shaped read answers top held.1 path packet.1
-        (Exported.reached_fixed read answers roundExport [top] reached).1
+      (round_callable read (fixedAnswers Message answers) top held).selects
+      (round_callable read (fixedAnswers Message answers) top held).settled
+      (round_callable read (fixedAnswers Message answers) top held).shaped
   · intro round held path packet _ _ _
     exact ⟨claimAfter packet, rfl, rfl, rfl, rfl, trivial⟩
 
@@ -305,28 +229,30 @@ section Soundness
 
 variable [∀ type, SampleableType (CoinOf I type)]
 
-/-- The export of a round over its detailed interaction: the round's, carried by agreement. -/
-noncomputable def roundDetailedEvidence :
-    Export (roundExport.detailed I (decode I.carrier) answers [top]) holdsTrue holdsTrue :=
-  (roundEvidence answers top).ofInside
-    (Exported.interaction_agree_detailed (decode I.carrier) answers roundExport [top]).2
+/-- What is owed of a claim: read as a Boolean, it is true. -/
+abbrev holds (claim : Val I.carrier) (known : Unit) : Prop :=
+  Round.reads I .bool (fun held : Bool => held = true) claim known
 
-/-- The export of the rounds, from the round's at every round, at the relation that the claim
-carried is true. -/
+/-- The export of the rounds, from the author's part of the round at every round, at the relation
+that the claim carried is true. -/
 noncomputable def roundsExport :
-    Export (roundsPart (decode I.carrier) answers count top) (fun claim => holdsTrue claim.1)
-      (fun after (known : Unit) => holdsTrue after.1.2.1 known) :=
+    Export (roundsPart (decode I.carrier) answers count top) (fun claim => holds claim.1)
+      (fun after => holds after.1.2.1) :=
   calledRoundsExport (fun _ => roundAt (decode I.carrier) answers top) id count
-    (fun _ claim => holdsTrue claim.1)
-    (fun _ => Exported.selects_fixed _ _ _ _ (round_selects (decode I.carrier) answers top))
-    fun _ => Exported.exportFixed _ _ _ _ (roundDetailedEvidence answers top)
+    (fun _ claim => holds claim.1)
+    (fun _ claim => (round_callable (decode I.carrier) (fixedAnswers _ answers) top claim).selects)
+    fun _ => Exported.exportFixed _ _ _ _
+      ((roundArgument (.fixed answers) top).detailed (decode I.carrier) answers (round_code top)
+        rfl)
 
 /-- The told check: where it accepts, the last claim is true. -/
 noncomputable def checkedExport :
     Export (checkPart (I := I) (Message := Val I.carrier)
         fun after : (AtKept I Unit × AtKept I Unit) × Val I.carrier => after.1.2.1 = .bool true)
-      (fun after (known : Unit) => holdsTrue after.1.2.1 known) (fun _ (_ : Unit) => True) :=
-  Export.ofAccepts (fun _ _ known => known) fun _ _ _ _ _ _ accepted _ => accepted.1
+      (fun after => holds after.1.2.1) (fun _ (_ : Unit) => True) :=
+  Export.ofAccepts (fun _ _ known => known) fun _ _ _ _ _ _ accepted _ value read => by
+    rw [accepted.1] at read
+    exact (Option.some.inj read).symm
 
 /-- The computation after the check hears nothing and decides nothing. -/
 noncomputable def computedExport :
@@ -338,14 +264,14 @@ noncomputable def computedExport :
 
 /-- The export of the protocol's part. -/
 noncomputable def partExport :
-    Export (repeatedPart (decode I.carrier) answers count top) (fun claim => holdsTrue claim.1)
+    Export (repeatedPart (decode I.carrier) answers count top) (fun claim => holds claim.1)
       (fun _ (_ : Unit) => True) :=
   Export.seq _ (Export.seq _ (roundsExport answers count top) checkedExport) computedExport
 
 /-- **The export of the protocol**, from the round's at every round: where the protocol accepts,
-its claim is true. -/
+its claim, read as a Boolean, is true. -/
 noncomputable def repeatedEvidence :
-    Export (repeatedExport.interaction I (decode I.carrier) answers [count, top]) holdsTrue
+    Export (repeatedExport.interaction I (decode I.carrier) answers [count, top]) holds
       (fun _ (_ : Unit) => True) :=
   ((partExport answers count top).observed (repeatedNext count) (fun after => after.2)
     (fun _ (_ : Unit) => True) (fun _ known => known) fun _ _ _ => trivial).unkept.ofInside
@@ -357,11 +283,19 @@ theorem repeatedEvidence_error_le (claim : Val I.carrier)
     (path : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I)) :
     (repeatedEvidence answers count top).error claim path ≤
       1 / (challengeSize top : ENNReal) := by
+  have round : ∀ (claim : Val I.carrier) path,
+      ((roundArgument (.fixed answers) top).detailed (decode I.carrier) answers (round_code top)
+        rfl).error claim path ≤ 1 / (challengeSize top : ENNReal) := fun claim path =>
+    Round.Argument.detailed_error_le _ _ _ (round_code top) rfl (roundArgument_within _ top) claim
+      path
   have rounds : ∀ claim path, (roundsExport answers count top).error claim path ≤
       1 / (challengeSize top : ENNReal) :=
-    calledRoundsExport_error_le _ id count (fun _ claim => holdsTrue claim.1) _ _ _
-      (fun _ _ _ => le_rfl)
-      fun _ claim => by rw [Exported.hearing_fixed, roundDetailed_heard]; rfl
+    calledRoundsExport_error_le _ id count (fun _ claim => holds claim.1) _ _ _
+      (fun _ claim path => round claim.1 path)
+      fun _ claim => by
+        obtain ⟨next, heard⟩ := round_hears (decode I.carrier) (fixedAnswers _ answers) top claim
+        rw [heard]
+        rfl
   have checked : ∀ claim path, (Export.seq (loopNext callFrame callWires callKeep id count)
       (roundsExport answers count top) checkedExport).error claim path ≤
       1 / (challengeSize top : ENNReal) :=
@@ -387,12 +321,11 @@ variable {S : Type} (tally : Tally S)
 theorem round_tally (before : S) :
     Round.linked.tally tally [top] before = (tally.hear (.bounded (challengeSize top)) before).bind
       (tally.draw (.bounded (challengeSize top))) := by
-  have quiet : ([(passes.linked, ([] : List Size))].map
-      (·.1.signature.interface.keys.isEmpty))[0]? = some true := by decide +kernel
-  have typed : Ty.eval [top] [] [] (challenge 0) = .bounded (challengeSize top) := rfl
-  rw [Round.linked, ResolvedDescription.tally_of_view tally round_view ⟨Nat.zero_le _, rfl⟩]
-  simp only [LocalBlock.steps, Local.tallies, Local.tally, List.drop_zero, List.map_nil, typed,
-    quiet, ↓reduceIte, Option.bind_eq_bind, Option.bind_fun_some]
+  have folded : Round.linked.tally tally [top] before =
+      (tally.hear (.bounded (challengeSize top)) before).bind fun heard =>
+        (tally.draw (.bounded (challengeSize top)) heard).bind some := rfl
+  rw [folded]
+  simp only [Option.bind_fun_some]
 
 /-- **The tally of the protocol**: the round's, over the rounds. -/
 theorem repeated_tally (before : S) :
@@ -470,7 +403,9 @@ theorem repeatedPart_hears (claim : AtKept I Unit) :
   unfold repeatedPart roundsPart
   rw [calledRounds_eq]
   dsimp only [calledInFrame, Interaction.seq, Interaction.inFrame, Interaction.iterate]
-  rw [Exported.hearing_fixed, roundDetailed_heard]
+  obtain ⟨next, heard⟩ : ∃ next, (roundAt read answers top).hearing (id claim) = .hear next :=
+    round_hears read (fixedAnswers Message answers) top claim
+  rw [heard]
   exact ⟨_, rfl⟩
 
 /-- **At a round or more the protocol hears a value first**: the first round's. -/
