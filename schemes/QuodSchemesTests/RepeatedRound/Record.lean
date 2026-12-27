@@ -158,7 +158,9 @@ model) have no record here that fails one of them: no text of this tree gives on
 three predicates refuses a program in a test of its own: a program of a role does not run alone
 and one that asks an operation with no answer is not run by the model
 (`QuodSchemesTests.RepeatedRound.Published`), and one that reads by a name that was not issued does
-not read rightly (`DemonstrandumTests.Bridge.World.UnderProvider`). -/
+not read rightly (`DemonstrandumTests.Bridge.World.UnderProvider`). Each part of the form, of the
+numbers and of the program that speaks stands in a list in `QuodSchemesTests.Record.Checks`, with a
+record that fails it. -/
 
 -- The deployment: over the line alone here, and not where the text commits to a vector.
 example : overLine QuodLibrary.catalogue Rounds.scheme.choices = true := by decide +kernel
@@ -170,13 +172,12 @@ example : lineReady QuodLibrary.catalogue QuodLibrary.provers
 
 -- The form of the protocol and of the relation: one protocol, the relation over the claim of that
 -- protocol, and as many static naturals as the protocol takes.
-example : stageShape vocabulary Rounds.scheme [2, 255] = true := by decide +kernel
-example : stageShape vocabulary Rounds.scheme [2] = false := by decide +kernel
-example : stageShape vocabulary { Rounds.scheme with stages := Rounds.stages ++ Rounds.stages }
+example : stageShape Rounds.scheme [2, 255] = true := by decide +kernel
+example : stageShape Rounds.scheme [2] = false := by decide +kernel
+example : stageShape { Rounds.scheme with stages := Rounds.stages ++ Rounds.stages } [2, 255] =
+    false := by decide +kernel
+example : stageShape { Rounds.scheme with relation := QuodSchemes.EqualRatioLine.Line.relation }
     [2, 255] = false := by decide +kernel
-example : stageShape vocabulary
-    { Rounds.scheme with relation := QuodSchemes.EqualRatioLine.Line.relation } [2, 255] =
-      false := by decide +kernel
 
 -- The numbers: a slot of one byte has room for a coin below 256 and not for one below 251, a
 -- block of one coin does not fit a capacity of none, and at one static natural the blocks are not

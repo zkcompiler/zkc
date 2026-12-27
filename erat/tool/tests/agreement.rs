@@ -51,9 +51,9 @@ impl erat_run::World for Checked<'_> {
     }
 }
 
-/// Run each program of a file, and give the number of the hashes that were compared.
-fn agrees(file: &str) -> usize {
-    let mut hashes = 0;
+/// Run each program of a file, and give the names of those that ask a hash. Each hash is compared.
+fn agrees(file: &str) -> Vec<String> {
+    let mut asking = vec![];
     for case in deployments(file) {
         let uses = case.uses.iter().map(use_of);
         let deployment = Deployment::new(case.kinds.clone(), uses.collect())
@@ -63,6 +63,7 @@ fn agrees(file: &str) -> usize {
             let ours = deployment
                 .program(&code)
                 .unwrap_or_else(|why| panic!("{}: refused: {why}", program.name));
+            let mut hashes = 0;
             for run in &program.runs {
                 let arguments = run.argument_slices();
                 let mut world = Checked {
@@ -81,9 +82,12 @@ fn agrees(file: &str) -> usize {
                     assert!(refused, "{}: what no hash computes: {plain:?}", run.name);
                 }
             }
+            if hashes > 0 {
+                asking.push(program.name.clone());
+            }
         }
     }
-    hashes
+    asking
 }
 
 /// A name that Lean does not know is of no hash here, and each that it knows is, with as many bytes
@@ -129,24 +133,36 @@ fn a_hash_answers_what_it_answers_in_lean() {
 
 #[test]
 fn the_rule_makes_the_inputs_that_it_makes_in_lean() {
-    assert!(agrees("hashes.txt") > 0);
+    assert!(!agrees("hashes.txt").is_empty());
 }
 
-/// A scheme over a field among them. The case tells what its prover samples.
+/// The functions of a field, its formats and its samples ask no hash, though each deployment has
+/// one. The programs of a scheme over two of the fields do. The case tells what a program samples.
 #[test]
 fn deployed_programs_over_a_field_run_as_in_lean() {
-    assert!(agrees("fields.txt") > 0);
+    let scheme = [
+        "equal-ratio-31-bits.prover",
+        "equal-ratio-31-bits.verifier",
+        "equal-ratio-255-bits.prover",
+        "equal-ratio-255-bits.verifier",
+    ];
+    assert_eq!(agrees("fields.txt"), scheme, "the programs that ask a hash");
 }
 
+/// The functions of a group and the reader of its elements ask no hash, though each deployment has
+/// one. The programs of a scheme over two of the groups do.
 #[test]
 fn deployed_programs_over_a_group_run_as_in_lean() {
-    assert!(
-        agrees("groups.txt") == 0,
-        "a program over a group asks a hash"
-    );
+    let scheme = [
+        "equal-logarithm-23-11.prover",
+        "equal-logarithm-23-11.verifier",
+        "equal-logarithm-election.prover",
+        "equal-logarithm-election.verifier",
+    ];
+    assert_eq!(agrees("groups.txt"), scheme, "the programs that ask a hash");
 }
 
 #[test]
 fn deployed_schemes_run_as_in_lean() {
-    assert!(agrees("schemes.txt") > 0);
+    assert!(!agrees("schemes.txt").is_empty());
 }
