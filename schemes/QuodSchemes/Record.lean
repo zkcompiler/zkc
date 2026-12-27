@@ -157,12 +157,13 @@ theorem programs_of_made (made : text.made naturals catalogue provers = some (wh
     · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.ite_none_right_eq_some,
         Option.some.injEq] at heard
       obtain ⟨live, projected, code, over, -, rfl⟩ := heard
-      rw [Scheme.hearer, here, Option.bind_some, emitted_of_roleProgram projected, Option.bind_some, over,
-        Option.getD_some]
+      rw [Scheme.hearer, here, Option.bind_some, emitted_of_roleProgram projected,
+        Option.bind_some, over, Option.getD_some]
     · cases heard
   · rw [decided, Scheme.decision, here, Option.bind_some, emitted_of_roleProgram decided,
       Option.getD_some]
-  · rw [spoke, Scheme.speaker, here, Option.bind_some, emitted_of_roleProgram spoke, Option.getD_some]
+  · rw [spoke, Scheme.speaker, here, Option.bind_some, emitted_of_roleProgram spoke,
+      Option.getD_some]
 
 end
 
