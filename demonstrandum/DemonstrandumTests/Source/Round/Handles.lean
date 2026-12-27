@@ -27,9 +27,10 @@ apart (`asking_isRound`, `asking_isSpoken`). What does:
 - The author's part of the right round is given, with what the prover returns: the handle of the
   second message and the witness (`right_completes`). It has no word of how a message is written, so
   it is given at all formats of the numbers.
-- That of the wrong round cannot be, whatever is asked of what the prover returns
-  (`wrong_incomplete`): at names over chunks its run is refused, by the kernel at one sample and one
-  place (`wrong_fails`).
+- That of the wrong round cannot be, at all formats and at every witness, whatever is asked of what
+  the prover returns (`wrong_incomplete`): its check compares the sample with the witness. At names
+  over chunks its run is refused as well, by the kernel at one sample and one place (`wrong_fails`),
+  and it is taken there where the sample is the witness (`ran_alike`).
 
 **What the round asks of a deployment** is met by one here, whose commitments serve the label and
 whose formats read back a number (`asking_writes`). So the run of the right round passes there
@@ -179,6 +180,30 @@ theorem right_completes (known : Fin 3) :
       ((asks_means sampled known known drawn 1).trans (by simp)))
     (Exists.intro ⟨1⟩ (Exists.intro (known, ()) ⟨rfl, rfl, rfl, rfl⟩))
 
+/-- The payload that an author names of a message is the one that the prover holds. -/
+theorem payload_eq {held named : PayloadOf (written formats) label}
+    (same : some (encode (written formats).carrier (label.payload vocabulary) held) =
+      some (encode (written formats).carrier (label.payload vocabulary) named)) : held = named :=
+  Option.some.inj ((decode_encode _ _ held).symm.trans
+    ((congrArg (decode _ _) (Option.some.inj same)).trans (decode_encode _ _ named)))
+
+/-- **The author's part of the wrong round cannot be given**, at all formats and at every witness,
+whatever is asked of what the prover returns: where the sample is not the witness, the check of the
+first message fails. -/
+theorem wrong_incomplete (known : Fin 3)
+    (holds : El (written formats).carrier (Round.outputType (asking 4) []) →
+      ElAll (written formats).carrier (Round.resultTypes (asking 4) []) → Prop) :
+    ¬ Round.Completes (written formats) wrong [] () ((known, ()) : Fin 3 × Unit) holds := by
+  intro completes
+  obtain ⟨sampled, other⟩ : ∃ sampled : Fin 3, sampled ≠ known := exists_ne known
+  obtain ⟨first, firstIs, second, secondIs, owed⟩ := completes.owed sampled
+  obtain rfl : copies sampled = first := payload_eq firstIs
+  obtain rfl : copies known = second := payload_eq secondIs
+  have passed := (Round.valueOf_eq_some.mp (owed (0 : Fin 2)).1).symm.trans
+    (asks_means sampled known known 0 0)
+  exact other (of_decide_eq_true (Val.bool.inj (Option.some.inj (Option.some.inj
+    (congrArg OptionT.run passed)))).symm)
+
 /-! ## At a deployment that gives both conditions -/
 
 /-- What a deployment has at each label: its commitments serve the label of the messages, or
@@ -254,30 +279,34 @@ theorem right_sent (known : Fin 3) (profile : Nat)
 def numbers : CoinTypeOf vocabulary := ⟨.primitive key% "number", by decide +kernel⟩
 def places : CoinTypeOf vocabulary := ⟨.bounded 2, by decide +kernel⟩
 
-/-- Whether the run of the prover at names, with the sample zero, its witness one and the first
-place, is taken by the hearing and the decision of its round: at formats of the numbers, at a
-deployment whose commitments serve the label or not, and with the check at `asked`. -/
-noncomputable def ran (formats : Formats fun _ => Fin 3) (served : Bool) (asked : Nat) : Bool :=
+/-- Whether the run of the prover at names, with its witness one and the first place, is taken by
+the hearing and the decision of its round: at formats of the numbers, at a deployment whose
+commitments serve the label or not, with the check at `asked`, and at a sample. -/
+noncomputable def ran (formats : Formats fun _ => Fin 3) (served : Bool) (asked : Nat)
+    (sampled : Fin 3) : Bool :=
   let writing := Round.Writing.sent (written formats) (serving served) 0
   takes (Round.hears writing.reading writing.behind.name
       (benchOf (written formats) (asking asked) []) (Round.scaleOf (asking asked) [])
       (Round.publicView (asking asked)).body.steps [] [.tuple []])
     (fun values => (Round.gives writing.behind (asking asked) [] () values).isSome)
     (choosing (coin := places) (⟨0, by decide⟩ : Fin 2))
-    ((·.1) <$> writing.run (fun _ => choosing (coin := numbers) (0 : Fin 3))
+    ((·.1) <$> writing.run (fun _ => choosing (coin := numbers) sampled)
       ((asking asked).run (written formats) (Round.speakers (asking asked)) [0, 1]
         [.tuple [], value 1]) 0)
 
 /-- The kernel takes the right round where both conditions are met, -/
-theorem ran_right : ran trits true 2 = true := by kernel_rfl
+theorem ran_right : ran trits true 2 0 = true := by kernel_rfl
 /-- and refuses the wrong round there, -/
-theorem ran_wrong : ran trits true 4 = false := by kernel_rfl
-/-- the right one where no commitment serves the label, -/
-theorem ran_unserved : ran trits false 2 = false := by kernel_rfl
-/-- and the right one where a number is written as no bytes. -/
-theorem ran_unread : ran (unwritten _) true 2 = false := by kernel_rfl
+theorem ran_wrong : ran trits true 4 0 = false := by kernel_rfl
+/-- which it takes where the sample is the witness: the check asks the copies of the sample. -/
+theorem ran_alike : ran trits true 4 1 = true := by kernel_rfl
+/-- It refuses the right round where no commitment serves the label, -/
+theorem ran_unserved : ran trits false 2 0 = false := by kernel_rfl
+/-- and where a number is written as no bytes. -/
+theorem ran_unread : ran (unwritten _) true 2 0 = false := by kernel_rfl
 
-/-- That this run passes the round, with some relation of what the prover returns. -/
+/-- That this run passes the round at the sample zero, with some relation of what the prover
+returns. -/
 def Passing (formats : Formats fun _ => Fin 3) (served : Bool) {asked : Nat}
     (supported : Supported vocabulary (asking asked)) : Prop :=
   ∃ holds, Round.Passes (.sent (written formats) (serving served) 0) ⟨asking asked, supported⟩ []
@@ -286,7 +315,7 @@ def Passing (formats : Formats fun _ => Fin 3) (served : Bool) {asked : Nat}
 
 /-- A run that the kernel refuses does not pass. -/
 theorem not_passing {served : Bool} {asked : Nat} (supported : Supported vocabulary (asking asked))
-    (refused : ran formats served asked = false) : ¬ Passing formats served supported :=
+    (refused : ran formats served asked 0 = false) : ¬ Passing formats served supported :=
   fun ⟨_, passes⟩ => Bool.false_ne_true (refused.symm.trans (takes_of_passes passes
     (fun _ _ ⟨_, _, _, gave, _⟩ => congrArg Option.isSome gave) _))
 
@@ -296,15 +325,6 @@ theorem right_passing : Passing trits true right.supported :=
 
 /-- **and the wrong round does not**: its check asks the copies of the sample. -/
 theorem wrong_fails : ¬ Passing trits true wrong.supported := not_passing _ ran_wrong
-
-/-- **The author's part of the wrong round cannot be given**, whatever is asked of what the prover
-returns: by the library it would pass. -/
-theorem wrong_incomplete (holds : El (written trits).carrier (Round.outputType (asking 4) []) →
-      ElAll (written trits).carrier (Round.resultTypes (asking 4) []) → Prop) :
-    ¬ Round.Completes (written trits) wrong [] () ((1, ()) : Fin 3 × Unit) holds :=
-  fun completes => wrong_fails ⟨holds, (Round.Prover.of_round wrong rfl
-    (asking_isRound 4 (by decide)) (asking_isSpoken 4 (by decide))).passes completes _
-      (asking_writes (.inr rfl) 0) [0, 1] rfl _ _⟩
 
 /-- **That a commitment serves the label is needed.** Where none does, the right round does not
 pass, though its author's part is given (`right_completes`). -/
