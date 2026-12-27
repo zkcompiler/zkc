@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.KernelRfl
+import QuodLibraryTests.Provers
 import QuodSchemes.RepeatedRound.Instance
 meta import QuodSchemes.RepeatedRound.Instance
 
@@ -79,8 +80,8 @@ example : closable { Rounds.choices with uses := [{ lineUse with key := key% "se
 
 /-- What the scheme's code and its choices give is the instance and the prover that the published
 statements are about: the capacity is the one coin of a round. -/
-theorem deployed_two : (scheme 2 255).deployed QuodLibrary.catalogue Rounds.choices =
-    some (deployed 2 255, proverCode) := by kernel_rfl
+theorem deployed_two : (scheme 2 255).deployed QuodLibrary.catalogue QuodLibrary.provers
+    Rounds.choices = some (deployed 2 255, proverCode) := by kernel_rfl
 
 -- So a statement can be about the instance, and it is at the choices of the text.
 example : (deployed 2 255).wellFormed QuodLibrary.catalogue = true ∧
@@ -90,21 +91,23 @@ example : (deployed 2 255).wellFormed QuodLibrary.catalogue = true ∧
 /-- Whether the scheme has an instance at choices of its deployment, at one round and challenges
 below four. -/
 def made (choices : DeploymentChoices) : Bool :=
-  ((scheme 1 3).deployed QuodLibrary.catalogue choices).isSome
+  ((scheme 1 3).deployed QuodLibrary.catalogue QuodLibrary.provers choices).isSome
 
 example : made Rounds.choices = true := by decide +kernel
 -- At another purpose and at slots of two bytes the scheme has another instance: the deployment
 -- makes its verifier there, and nothing of the deployment that the scheme itself names is read.
 example : [Rounds.choices, { Rounds.choices with carrier := .line [3] lineUse },
       over { lineUse with arguments := [2] }].map (fun choices =>
-        ((scheme 1 3).deployed QuodLibrary.catalogue choices).map (·.1.verifier == verifierCode)) =
-    [some true, some false, some false] := by decide +kernel
+        ((scheme 1 3).deployed QuodLibrary.catalogue QuodLibrary.provers choices).map
+          (·.1.verifier == verifierCode)) = [some true, some false, some false] := by
+  decide +kernel
 -- Choices that close and at which no verifier is made: a transcript.
 example : closable { Rounds.choices with carrier := .transcript } = true ∧
     made { Rounds.choices with carrier := .transcript } = false := by decide +kernel
 -- A hundred challenges, to which a slot of one byte does not reduce and one of two bytes does.
-example : [1, 2].map (fun width => ((scheme 1 99).deployed QuodLibrary.catalogue
-    (over { lineUse with arguments := [width] })).isSome) = [false, true] := by decide +kernel
+example : [1, 2].map (fun width =>
+    ((scheme 1 99).deployed QuodLibrary.catalogue QuodLibrary.provers
+      (over { lineUse with arguments := [width] })).isSome) = [false, true] := by decide +kernel
 -- Choices that name a function that is not known, and close.
 example : closable (over { lineUse with implementations := [.named key% "sha3"] }) = true ∧
     made (over { lineUse with implementations := [.named key% "sha3"] }) = false := by
@@ -112,23 +115,32 @@ example : closable (over { lineUse with implementations := [.named key% "sha3"] 
 -- Choices that do not close.
 example : made { Rounds.choices with format := 1 } = false := by decide +kernel
 
+-- **Where nothing makes the provers of its transport a scheme has no instance**, though the choices
+-- close and the verifier is made: with no list of provers, and with one that has another version of
+-- the transport.
+example : [[], [QuodLibraryTests.Provers.second], QuodLibrary.provers].map (fun provers =>
+    ((scheme 1 3).deployed QuodLibrary.catalogue provers Rounds.choices).isSome) =
+      [false, false, true] := by decide +kernel
+example : closable Rounds.choices = true ∧ (QuodLibrary.catalogue.verifier Rounds.choices 1
+    (.ofStage Repeated.description.signature hearer decision)).isSome = true := by decide +kernel
+
 /-- The scheme with the decision of its verifier in the place of its relation. -/
 def unrelated : CheckedScheme := { scheme 1 3 with relation := decision }
 
 -- Both programs are generated from it, and it is not admitted: its relation gives no Boolean.
 example : unrelated.verifier vocabulary assembly.deployments = some verifierCode ∧
     unrelated.prover vocabulary assembly.deployments = some proverCode ∧
-    unrelated.deployed QuodLibrary.catalogue Rounds.choices = none :=
+    unrelated.deployed QuodLibrary.catalogue QuodLibrary.provers Rounds.choices = none :=
   ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-! ## The digests -/
 
 /--
 info: declared 0xff1201ced24af9591bf3acb4afc6d40f79885ebb4f73a6171dd450da427d096c
-1 2 0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035
-1 3 0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4
-2 3 0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb
-2 255 0x3e3a2dca45b644a4705173160edc7d09344cb4a2a861242198c5b66ae1d0b878
+1 2 0xe8a6481d62c020ad7cb01244d37a1e97876cd122d6780cb311ccfba5951315d6
+1 3 0x534450754cf646eace3c28cf5de28dd3b63dffa1fcea268ffee29ad0a041b230
+2 3 0x567c8e7b7495bc54b2626db395bdbe81966c9862d128c56c8445beeeab052774
+2 255 0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
 -/
 #guard_msgs in
 #eval show IO Unit from do

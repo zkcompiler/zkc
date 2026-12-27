@@ -2,6 +2,7 @@ module
 
 public meta import Demonstrandum.Statement.Published.Scheme
 public meta import DemonstrandumTests.Support.Published
+public meta import QuodLibrary.Provers
 public meta import QuodSchemes.EqualRatioLine.Published
 public meta import QuodSchemes.RepeatedRound.Published
 import QuodSchemesTests.EqualRatioLine.Published
@@ -57,7 +58,7 @@ def published : List Published := published_theorems% QuodSchemes at QuodLibrary
 prover that it names. -/
 def about (theorems : List Published) (scheme : CheckedScheme) (choices : DeploymentChoices) :
     Except String (List (Published × List (List UInt8))) := do
-  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue choices
+  let some (whole, prover) := scheme.deployed QuodLibrary.catalogue QuodLibrary.provers choices
     | throw "a scheme has no instance at the choices of its deployment"
   let own := theorems.filter (·.whole == whole.digest.val)
   if own.isEmpty then

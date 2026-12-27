@@ -7,6 +7,7 @@ import Demonstrandum.Semantics.Signature
 import Demonstrandum.Statement.Published.Laws
 import Demonstrandum.Statement.Published.Scheme
 import DemonstrandumTests.Support.KernelRfl
+import QuodLibrary.Provers
 
 /-!
 # What is published of the repeated round, and what is not
@@ -54,54 +55,54 @@ open QuodSchemes.RepeatedRound.Protocol (challenge)
 
 /-- The instance at one round and challenges below three. -/
 theorem digest_threes : (deployed 1 2).digest =
-    0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035 := by
+    0xe8a6481d62c020ad7cb01244d37a1e97876cd122d6780cb311ccfba5951315d6 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_fours : (deployed 1 3).digest =
-    0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4 := by
+    0x534450754cf646eace3c28cf5de28dd3b63dffa1fcea268ffee29ad0a041b230 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges below four. -/
 theorem digest_twice : (deployed 2 3).digest =
-    0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb := by
+    0x567c8e7b7495bc54b2626db395bdbe81966c9862d128c56c8445beeeab052774 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 theorem sound_threes : Sound QuodLibrary.catalogue
-    0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035
+    0xe8a6481d62c020ad7cb01244d37a1e97876cd122d6780cb311ccfba5951315d6
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 3)) :=
   ⟨deployed 1 2, digest_threes, by simpa using sound 1 (top := 2) (by decide) (by decide)⟩
 
 theorem sound_fours : Sound QuodLibrary.catalogue
-    0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4
+    0x534450754cf646eace3c28cf5de28dd3b63dffa1fcea268ffee29ad0a041b230
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 1 3, digest_fours, by simpa using sound 1 (top := 3) (by decide) (by decide)⟩
 
 theorem sound_twice : Sound QuodLibrary.catalogue
-    0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb
+    0x567c8e7b7495bc54b2626db395bdbe81966c9862d128c56c8445beeeab052774
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 2 3, digest_twice, sound 2 (top := 3) (by decide) (by decide)⟩
 
 theorem complete_threes : Complete QuodLibrary.catalogue
-    0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035
+    0xe8a6481d62c020ad7cb01244d37a1e97876cd122d6780cb311ccfba5951315d6
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 2, proverCode, digest_threes, prover_number, complete 1 (top := 2) (by decide)⟩
 
 theorem complete_fours : Complete QuodLibrary.catalogue
-    0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4
+    0x534450754cf646eace3c28cf5de28dd3b63dffa1fcea268ffee29ad0a041b230
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 3, proverCode, digest_fours, prover_number, complete 1 (top := 3) (by decide)⟩
 
 theorem complete_twice : Complete QuodLibrary.catalogue
-    0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb
+    0x567c8e7b7495bc54b2626db395bdbe81966c9862d128c56c8445beeeab052774
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 3, proverCode, digest_twice, prover_number, complete 2 (top := 3) (by decide)⟩
@@ -294,7 +295,7 @@ theorem doubled_means_nothing : (doubled.assembly answeredTwice.deployment.choic
     answeredTwice.deployment.capacity).isSome = false := by decide +kernel
 -- The choices close, and the scheme has no instance at them.
 example : (twofold.close doubled.records 1).isSome = true ∧
-    ((scheme 1 3).deployed doubled twofold).isSome = false := by decide +kernel
+    ((scheme 1 3).deployed doubled QuodLibrary.provers twofold).isSome = false := by decide +kernel
 
 example (types : Carriers) (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) :

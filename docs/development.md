@@ -71,7 +71,7 @@ The folders of `Demonstrandum`:
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
-| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model, its verifier and its prover; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
+| `Statement` | the worlds, the model, the games of the properties over a scheme's code, the statement of a goal, and a catalogue of units with their meanings and the primitive types that they supply, which gives a deployment its vocabulary, its model and its verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, and the bounds of the hearing, each a fold of the description; the schemes and the tests import it |
@@ -132,7 +132,7 @@ codec, the laws, the theory or the bridges.
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
 | `PrimeGroup` | the unit of a group of residues with its scalars, in the catalogue at a modulus, an order and the bytes of an element and of a scalar: the residues whose power by the order is one, the group that they are over the integers modulo the order, and their format and its two laws |
-| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
+| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, what the line makes of the program that speaks (`Proving`), and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
 | `Flat` | a hash of the whole payload as a commitment: its code, its unit at a use with the hash as a random function, what its three programs give under fixed functions, and, at the labels that a use serves, the side of the theory's flat hash with its test, its bound and its honest prover |
@@ -142,7 +142,9 @@ The record of a unit is in the folder's `Datum`: what a text names and a deploym
 of the folder is that record with its meaning, and with a proof of what is asked of what the unit
 supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
 records of the library and `Catalogue` (a module) the units with their meanings, and the records of
-the second list are the first list by definition.
+the second list are the first list by definition. `Provers` (a module) lists, for each transport of
+the catalogue, what makes its provers. This is in no digest of a unit or of an instance: a prover
+that is made in another way has another digest itself, and a statement of completeness names it.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
@@ -894,15 +896,16 @@ repository; a release says which programs it is about.
 `QuodSchemesTests.Support.Releases` names the released schemes, each at its naturals and at the
 choices of its deployment. The rest is computed: `CheckedScheme.deployed`
 (`Demonstrandum.Statement.Published.Scheme`) gives the instance of a scheme and its prover from the
-scheme and the choices, and closes the deployment at the widest block of coins that the verifier
-draws. The theorems are those of the schemes (`#published_theorems`): every theorem whose statement
-is `Sound` or `Complete`, whatever its name is. The command that lists them refuses one at another
-catalogue than the library's, with a digest that is no numeral, over an axiom beside the three, or
-with a name that a line of the release cannot carry. It refuses as well what has one of the two
-forms in its type and is no theorem of it, as a statement with a premise, or one that names a form
-through a definition or a structure. And it refuses a statement over a definition whose body it does
-not see, whatever else it says, since that body may name a form: what a scheme's theorem names
-stands in an exposed section.
+scheme and the choices, at the library's catalogue and with the library's list of what makes
+provers, and closes the deployment at the widest block of coins that the verifier draws. The
+theorems are those of the schemes (`#published_theorems`): every theorem whose statement is `Sound`
+or `Complete`, whatever its name is. The command that lists them refuses one at another catalogue
+than the library's, with a digest that is no numeral, over an axiom beside the three, or with a name
+that a line of the release cannot carry. It refuses as well what has one of the two forms in its
+type and is no theorem of it, as a statement with a premise, or one that names a form through a
+definition or a structure. And it refuses a statement over a definition whose body it does not see,
+whatever else it says, since that body may name a form: what a scheme's theorem names stands in an
+exposed section.
 
 **What a release does not say.** The theorems that it lists are published. That no other theorem
 speaks of the instance is not said. A theorem that names neither form, over bodies that are all
@@ -962,7 +965,8 @@ of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
-final goal theorems.
+final goal theorems, and asks that no published statement is stated over what makes a prover beside
+the catalogue (`#stated_without`).
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
 which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a

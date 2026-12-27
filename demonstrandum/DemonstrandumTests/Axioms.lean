@@ -88,6 +88,8 @@ import Demonstrandum.Statement.Rule
 import Demonstrandum.Statement.Rule.Answer
 import Demonstrandum.Statement.Assembly
 import Demonstrandum.Statement.Catalogue
+import Demonstrandum.Statement.Catalogue.Agree
+import Demonstrandum.Statement.Catalogue.Prover
 import Demonstrandum.Statement.Catalogue.Verifier
 import Demonstrandum.Statement.Published
 import Demonstrandum.Statement.Published.Laws

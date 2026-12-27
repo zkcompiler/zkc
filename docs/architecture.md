@@ -85,8 +85,8 @@ declares, and the digest of its meaning.
 What a deployment means, and which verifier it makes, are computed from its uses alone at a
 [catalogue of units](../demonstrandum/Demonstrandum/Statement/Catalogue.lean). Each unit says what it
 supplies at a use: its declarations with their functions, its hashes as random functions, the code
-that it is as a commitment to a kind, and, of a transport, the verifier and the prover that it makes
-of the programs of a scheme at the commitments of the deployment
+that it is as a commitment to a kind, and, of a transport, the verifier that it makes of the
+programs of a scheme at the commitments of the deployment
 ([`Catalogue/Verifier`](../demonstrandum/Demonstrandum/Statement/Catalogue/Verifier.lean)). What is
 asked of a unit beside its record is proved once, where the unit is written (`PlacedUnit.Lawful`).
 So what a theorem takes of the hashes and of the verifier of a deployment holds at every catalogue,
@@ -96,6 +96,21 @@ commitments (`Catalogue.carries_told`), and the classes under which the queries 
 counted are the names that closing keeps apart (`Catalogue.charges_of_assembly`). What its verifiers
 do with the claim and the proof is not asked of a transport, since soundness is proved of each
 instance. Nor is it asked that they hash the tag of a run, which no statement says.
+
+Of a catalogue nothing matters to a deployment but the units that it names. What is said of an
+instance at one catalogue holds at every other that has the same units under these names
+([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
+so whoever reads a statement of an instance may read it at these units alone.
+
+What makes a prover stands beside a catalogue, in a list of its own
+([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version
+of a transport, what the transport makes of the program that speaks, and the types of which it draws
+a coin. No published statement is stated over this list, and no digest of a unit covers it. A
+statement of completeness names its prover by the digest of the whole program. The making of an
+instance reads the list, so a scheme whose transport is not in it has no instance
+(`CheckedScheme.deployed`). [The library's list](../library/QuodLibrary/Provers.lean) makes provers
+at the uses and the capacities at which the library's catalogue makes verifiers, and at no other
+(`QuodLibrary.proves_iff`).
 
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So
