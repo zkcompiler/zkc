@@ -11,13 +11,17 @@ With `--every`, each two neighbouring tags of each table of the canonical bytes 
 neighbouring parts of one type are exchanged as well. Other arguments are parts of names: of the
 mistakes, only those with such a part are tried.
 
-The copies and what is built from them lie in the target directory of Cargo.
+The copies and what is built from them lie in the target directory of Cargo. So does the name of the
+test that found each mistake, which is run first and alone the next time. Where it does not fail,
+the tests are run as if nothing were known. One that is known so is run alone on the copy with no
+change too, where it is to pass.
 """
 
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from functools import cache
+import json
 import os
 from pathlib import Path
 from queue import SimpleQueue
@@ -32,6 +36,8 @@ import native_tool_mistakes
 
 ERAT = Path(__file__).resolve().parent.parent / "erat"
 WORK = Path(os.environ.get("CARGO_TARGET_DIR", ERAT / "target")).resolve() / "mistakes"
+# Which test found each mistake.
+FOUND = WORK / "found.json"
 WORKERS = 8
 # What a run of tests may take: more memory, in KiB, and more time than any does with no mistake.
 MEMORY = 4 << 20
@@ -41,6 +47,8 @@ if native_mistakes.MISTAKES.keys() & native_tool_mistakes.MISTAKES.keys():
     raise SystemExit("native tests: a source has mistakes in both files")
 # What a mistake is, its source, the text there and the text that is put for it.
 Mistake = tuple[str, str, str, str]
+# The package of some tests, their file and, of one that is run alone, its name.
+Test = tuple[str, ...]
 # The tests of the sources whose paths begin so, by the time they take: the next is run where the
 # ones before it find nothing. A mistake in one package is looked for by the tests of that package
 # and of those that rest on it, its own first; one in the digest, which no other source of the
@@ -160,24 +168,49 @@ def tests_of(source: str) -> tuple[tuple[str, str], ...]:
     return TESTS[max((start for start in TESTS if source.startswith(start)), key=len)]
 
 
-def found_by(folder: Path, mistake: Mistake | None) -> tuple[bool, str]:
-    """Whether the tests do what they should of a copy with a mistake, or with none, and what
-    they did."""
+def found_before() -> dict[str, Test]:
+    """What `FOUND` holds, and nothing where it is not there or not whole."""
+    try:
+        return {what: tuple(test) for what, test in json.loads(FOUND.read_bytes()).items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def key_of(mistake: Mistake) -> str:
+    """What a mistake is known by from one time to the next."""
+    return f"{mistake[1]}: {mistake[0]}"
+
+
+def found_by(
+        folder: Path, mistake: Mistake | None, known: dict[str, Test]) -> tuple[bool, str, Test]:
+    """Whether the tests do what they should of a copy with a mistake, or with none, what they
+    did, and which of them found the mistake. The one that is known for it is run first, alone."""
     try:
         lay(folder, mistake)
     except ValueError as error:
-        return False, str(error)
-    for package, test in EVERY_TEST if mistake is None else tests_of(mistake[1]):
+        return False, str(error), ()
+    if mistake is None:
+        # One of those that are known too: were a run of one test to fail by itself, each mistake
+        # would be found.
+        tried = [*EVERY_TEST, *[test for test in known.values() if test[:2] in EVERY_TEST][:1]]
+    else:
+        tests = tests_of(mistake[1])
+        first = known.get(key_of(mistake), ())
+        tried = [first, *tests] if first[:2] in tests else [*tests]
+    for package, test, *name in tried:
         chosen = ("--package", package, "--test", test)
         code, _, errors = cargo(folder, "--no-run", *chosen)
         if code != 0:
-            return False, "does not compile:\n" + errors[-1500:]
+            if name:
+                continue
+            return False, "does not compile:\n" + errors[-1500:], ()
+        chosen += ("--", "--exact", *name) if name else ()
         code, out, _ = cargo(folder, *chosen, limited=True)
         if code != 0:
             failed = sorted(re.findall(r"^test (\w+) \.\.\. FAILED", out, re.M))
             how = f"{test} takes too long" if code is None else f"{test} ends with no result"
-            return mistake is not None, ", ".join(failed) or how
-    return mistake is None, "no test fails"
+            return mistake is not None, ", ".join(failed) or how, (package, test, *failed[:1])
+    return mistake is None, "no test fails", ()
 
 
 def main() -> int:
@@ -189,6 +222,8 @@ def main() -> int:
     if parts:
         mistakes = [
             one for one in mistakes if any(part in one[0] or part in one[1] for part in parts)]
+    known = found_before()
+    found = dict(known)
     folders: SimpleQueue[Path] = SimpleQueue()
     for number in range(WORKERS):
         folder = WORK / str(number)
@@ -197,11 +232,11 @@ def main() -> int:
         folder.mkdir(parents=True, exist_ok=True)
         folders.put(folder)
 
-    def work(tried: list[Mistake | None]) -> list[tuple[Mistake | None, bool, str]]:
+    def work(tried: list[Mistake | None]) -> list[tuple[Mistake | None, bool, str, Test]]:
         """Try some copies one after the other in one folder."""
         folder = folders.get()
         try:
-            return [(mistake, *found_by(folder, mistake)) for mistake in tried]
+            return [(mistake, *found_by(folder, mistake, known)) for mistake in tried]
         finally:
             folders.put(folder)
 
@@ -211,10 +246,13 @@ def main() -> int:
     wrong = 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for results in pool.map(work, work_of):
-            for mistake, right, what in results:
+            for mistake, right, what, test in results:
                 wrong += not right
+                if mistake and len(test) == 3:
+                    found[key_of(mistake)] = test
                 name = mistake[0] if mistake else "no change"
                 print(f"{'ok   ' if right else 'WRONG'} {name}: {what}")
+    FOUND.write_text(json.dumps(found, indent=1, sort_keys=True), encoding="utf-8")
     print(f"native tests: {len(mistakes)} seeded mistakes, {wrong} results that should not be")
     return 1 if wrong else 0
 
