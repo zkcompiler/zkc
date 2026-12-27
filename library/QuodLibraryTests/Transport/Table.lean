@@ -9,9 +9,9 @@ import Quod.Datum.Check.Code
 /-! The table of the line in the tests of schemes deployed over it, shared by the scheme of
 programs written by hand and those generated: the library of the transport unit alone, one slot
 of one byte (`wide`, of the test of the meanings), with the uniform sampler of every coin type
-and the hash as its one random function; the relation of a Boolean claim with a witness of the
-unit type, which holds of the claim `true`; and the fact about bytes that the goal over the
-line asks: a Boolean claim written injectively. -/
+and the hash as its one random function; the deployment over the line at that slot (`overLine`); the
+relation of a Boolean claim with a witness of the unit type, which holds of the claim `true`; and
+the fact about bytes that the goal over the line asks: a Boolean claim written injectively. -/
 
 namespace QuodLibraryTests.Transport.Table
 
@@ -94,6 +94,14 @@ theorem related (stated : El L.carrier .bool) :
 
 /-- The purpose of the scheme, the root of its line. -/
 def purpose : List UInt8 := [1]
+
+/-- The deployment over the line at the purpose, in the first format, at a width and a capacity of
+the seed. No primitive type has a number of values, as in the library of the table. -/
+abbrev overLineAt (width capacity : Nat) : Deployment :=
+  lineDeployment purpose 0 width capacity fun _ => none
+
+/-- The deployment over the line of the table: one slot of one byte. -/
+abbrev overLine : Deployment := overLineAt 1 1
 
 /-- The coin type of a Boolean. -/
 def boolCoin : Coins := ⟨.bool, rfl⟩

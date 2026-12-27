@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Equality
+public import Quod.Datum.Least
 public import Demonstrandum.Statement.Catalogue
 public import Demonstrandum.Statement.Deployment
 

@@ -2,7 +2,6 @@ module
 
 import Demonstrandum.Semantics.Checked.HandleValues
 import QuodLibraryTests.Transport.Table
-import QuodLibraryTests.Transport.Programs
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Complete
 import DemonstrandumTests.Support.KernelRfl
@@ -16,9 +15,8 @@ import Quod.Datum.Check.Code
 import Quod.Datum.Equality
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
-/-! The goals of schemes whose programs are generated, deployed over the line, at the registry
-of the table of the line, whose units supply the reader of the line, from `goal_of_line` and
-`complete_of_line` with every hypothesis discharged.
+/-! The goals of schemes whose programs are generated, at the deployment over the line of the table
+(`overLine`), from `goal_of_line` and `complete_of_line` with every hypothesis discharged.
 
 The first is the silent protocol: its hearer hears nothing and draws nothing, so the record
 has no error. The second guesses a coin: the prover says a bit, the verifier draws a Boolean
@@ -35,10 +33,10 @@ a coin awaited, fails the hearer and the decision with no chance at a true claim
 of a value said, a coin awaited and a return; and the one value that the hearer hears on the
 way to an end is a bit, which reads back from its chunk.
 
-The controls: the guess over a seed of no slot, or over slots of no byte, is refused, and so
-is the guess at the statement layer's readers alone, which read no line; at the false claim the
-decision rejects where the bit is not the coin and accepts where it is; the stated error at no
-query is one half; and at the false claim the speaking group's program does not pass with no
+The controls: the guess is refused at the deployment over a seed of no slot, at the one over slots
+of no byte, and at the one whose proof is the transcript, which has no coin to give; at the false
+claim the decision rejects where the bit is not the coin and accepts where it is; the stated error
+at no query is one half; and at the false claim the speaking group's program does not pass with no
 chance, since the decision rejects where the coin is not its bit.
 
 Last, the fields of the two records that say types: at types at which one of them fails, a scheme
@@ -48,7 +46,6 @@ namespace QuodLibraryTests.Transport.Generated
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibraryTests.Transport.Table
-open QuodLibraryTests.Transport.Programs (lineDeployments)
 open DemonstrandumTests (silent silentStage)
 
 /-! ## The silent protocol
@@ -76,9 +73,8 @@ def silentGoal : Goal Resolved := ⟨Property.soundness, none, [], .ratio (.lite
 /-- The silent protocol at a Boolean claim. -/
 def silentClaim : ResolvedDescription := silentStage (vocabulary 1 1) 0 .bool
 
-/-- The silent protocol deployed over the line. -/
-def lined : CheckedScheme :=
-  ⟨[silentClaim], everythingR, lineDeployment purpose 0 1 1, [], [silentGoal]⟩
+/-- The scheme of the silent protocol. -/
+def lined : CheckedScheme := ⟨[silentClaim], everythingR, [], [silentGoal]⟩
 
 /-- The live program of the verifier that projection gives: of the claim and no witness, at the
 address of its one role, it hears nothing, and gives the empty transcript, the output and the
@@ -121,8 +117,7 @@ def silentListenerR : Resolved := .mk silentListener 0 [] [] [] []
 def silentHearerR : Resolved := .mk silentHearer 0 [] [] [(silentListenerR, [])] []
 def silentDecisionR : Resolved := .mk silentDecision 0 [] [] [] []
 
-theorem lined_admitted : lined.admitted (vocabulary 1 1) (lineDeployments 1 1) = true := by
-  decide +kernel
+theorem lined_admitted : lined.admitted (vocabulary 1 1) overLine = true := by decide +kernel
 theorem lined_listens :
     silentClaim.roleProgram? (vocabulary 1 1) (.live [0]) = some silentListenerR := by
   decide +kernel
@@ -150,11 +145,10 @@ noncomputable def silentRecord :
 /-- **The silent protocol deployed over the line at the table**: the record of data that the
 proof of its goal starts from. The keys of the two interfaces are decided by the kernel. -/
 theorem lined_deployed :
-    LineDeployed table.assembly.deployments table lined purpose 0 silentClaim silentHearerR
-      silentDecisionR .bool (.tuple []) :=
-  ⟨lineInstalled, rfl, rfl, rfl,
-    generated_lineVerifier lined rfl rfl rfl rfl lined_decided lined_heard, lined_heard,
-    lined_decided, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
+    LineDeployed overLine table lined purpose 0 silentClaim silentHearerR silentDecisionR .bool
+      (.tuple []) :=
+  ⟨lineInstalled, rfl, rfl, rfl, generated_lineVerifier lined rfl rfl lined_decided lined_heard,
+    lined_heard, lined_decided, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
 
 -- The hearer only hears and draws and the decision is how it ends, from the record, at every
 -- naturals and arguments.
@@ -178,8 +172,7 @@ theorem silent_related (stated : El L.carrier .bool) :
         encode L.carrier (.tuple []) witnessed] :=
   ⟨fun _ => ⟨(), rfl⟩, fun _ => trivial⟩
 
-theorem lined_holds :
-    GoalStatement (lineDeployments 1 1) table.model lined ⟨0, Nat.zero_lt_one⟩ := by
+theorem lined_holds : GoalStatement overLine table.model lined ⟨0, Nat.zero_lt_one⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table lined ⟨0, Nat.zero_lt_one⟩ rfl rfl rfl lined_deployed written
     (fun _ => True) silentRecord 0 silent_atMost
@@ -187,7 +180,7 @@ theorem lined_holds :
     (fun _ => ⟨0, by simp [lined, silentGoal, errorAt, ratioTerms, NatExpr.eval?], by simp⟩)
 
 -- The verifier is the line's wrapper over the generated programs, by construction.
-example : lined.verifier (vocabulary 1 1) (lineDeployments 1 1) = some (lineEntry purpose 0 1 1
+example : lined.verifier (vocabulary 1 1) overLine = some (lineEntry purpose 0 1 1
     silentHearerR silentDecisionR 0 [.bool, .tuple [], .tuple []] []) := by
   unfold CheckedScheme.verifier
   rw [lined_heard, lined_decided]
@@ -197,15 +190,13 @@ example : lined.verifier (vocabulary 1 1) (lineDeployments 1 1) = some (lineEntr
 -- wrapper has no frame for the setup's output.
 example :
     { lined with stages := [silentStage (vocabulary 1 1) 0 (.tuple []), silentClaim] }.verifier
-      (vocabulary 1 1) (lineDeployments 1 1) = none := by decide +kernel
+      (vocabulary 1 1) overLine = none := by decide +kernel
 
--- The registry of the table's assembly is the statement layer's readers and the line's.
-example : table.assembly.deployments = (lineDeployments 1 1) := rfl
-
--- The control: the statement layer's readers alone do not read the line, so the scheme has no
--- verifier there and is not admitted.
-example : lined.verifier (vocabulary 1 1) .transcriptAndChannel = none := by decide +kernel
-example : lined.admitted (vocabulary 1 1) .transcriptAndChannel = false := by decide +kernel
+-- The control: what a goal is about is in the deployment that it is stated at. The one whose proof
+-- is the transcript makes a verifier of the same scheme too, and it is another.
+example : lined.admitted (vocabulary 1 1) .transcript = true ∧
+    lined.verifier (vocabulary 1 1) .transcript ≠ lined.verifier (vocabulary 1 1) overLine := by
+  decide +kernel
 
 /-! ## A guess of a coin
 
@@ -275,13 +266,8 @@ def guessGoal : Goal Resolved where
 def guessComplete : Goal Resolved :=
   ⟨Property.completeness, none, [], .ratio (.literal 0) (.literal 1)⟩
 
-/-- The guess deployed over the line, at a width of slot and a capacity of the seed. -/
-def guessedAt (width capacity : Nat) : CheckedScheme :=
-  ⟨[guessingLinked], guessRelationR, lineDeployment purpose 0 width capacity, [],
-    [guessGoal, guessComplete]⟩
-
-/-- The guess deployed over the line of the table: one slot of one byte. -/
-abbrev guessed : CheckedScheme := guessedAt 1 1
+/-- The scheme of the guess, with its two goals. -/
+def guessed : CheckedScheme := ⟨[guessingLinked], guessRelationR, [], [guessGoal, guessComplete]⟩
 
 /-- The live program of the verifier that projection gives: of the claim and no witness, at the
 addresses of the two roles, it receives the bit, draws the coin, and gives the transcript of
@@ -336,8 +322,7 @@ def guessListenerR : Resolved := .mk guessListener 0 [] [] [] []
 def guessHearerR : Resolved := .mk guessHearer 0 [] [] [(guessListenerR, [])] []
 def guessDecisionR : Resolved := .mk guessDecision 0 [] [] [(.mk passes 0 [] [] [] [], [])] []
 
-theorem guessed_admitted : guessed.admitted (vocabulary 1 1) (lineDeployments 1 1) = true := by
-  decide +kernel
+theorem guessed_admitted : guessed.admitted (vocabulary 1 1) overLine = true := by decide +kernel
 theorem guessed_listens :
     guessingLinked.roleProgram? (vocabulary 1 1) (.live [1]) = some guessListenerR := by
   decide +kernel
@@ -345,17 +330,14 @@ theorem guessed_heard : guessed.hearer (vocabulary 1 1) = some guessHearerR := b
 theorem guessed_decided : guessed.decision (vocabulary 1 1) = some guessDecisionR := by
   decide +kernel
 theorem guessed_inputs :
-    guessed.inputs (vocabulary 1 1) (lineDeployments 1 1) = some ⟨.bool, .bytes, .bool⟩ := by
-  decide +kernel
+    guessed.inputs (vocabulary 1 1) overLine = some ⟨.bool, .bytes, .bool⟩ := by decide +kernel
 
 -- The controls of admission: a seed of no slot has no room for the one coin of the block, and
 -- a slot of no byte none for a Boolean coin.
-example : (guessedAt 1 0).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by
-  decide +kernel
-example : (guessedAt 1 0).coinsPermitted (lineDeployments 1 1) = false := by decide +kernel
-example : (guessedAt 0 1).admitted (vocabulary 1 1) (lineDeployments 1 1) = false := by
-  decide +kernel
-example : (guessedAt 0 1).coinsPermitted (lineDeployments 1 1) = false := by decide +kernel
+example : guessed.admitted (vocabulary 1 1) (overLineAt 1 0) = false := by decide +kernel
+example : guessed.coinsPermitted (overLineAt 1 0) = false := by decide +kernel
+example : guessed.admitted (vocabulary 1 1) (overLineAt 0 1) = false := by decide +kernel
+example : guessed.coinsPermitted (overLineAt 0 1) = false := by decide +kernel
 
 /-! ### The hearer at any reader, in closed form -/
 
@@ -569,21 +551,20 @@ noncomputable def guessRecord :
 /-- **The guess deployed over the line at the table**: the record of data that the proofs of
 its two goals start from. -/
 theorem guessed_deployed :
-    LineDeployed table.assembly.deployments table guessed purpose 0 guessingLinked guessHearerR
-      guessDecisionR .bool .bool :=
+    LineDeployed overLine table guessed purpose 0 guessingLinked guessHearerR guessDecisionR .bool
+      .bool :=
   ⟨lineInstalled, rfl, rfl, rfl,
-    generated_lineVerifier guessed rfl rfl rfl rfl guessed_decided guessed_heard, guessed_heard,
+    generated_lineVerifier guessed rfl rfl guessed_decided guessed_heard, guessed_heard,
     guessed_decided, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩, by decide +kernel, rfl⟩
 
--- The controls of the record. The guess at a slot of two bytes is not deployed over the line
--- of the table, whose slots have one: the registry of the table reads no such deployment, and
--- generates no verifier of it.
-example : ¬ LineDeployed table.assembly.deployments table (guessedAt 2 1) purpose 0 guessingLinked
-    guessHearerR guessDecisionR .bool .bool :=
+-- The controls of the record. The deployment over slots of two bytes does not make of the guess the
+-- verifier of the table's line, whose slots have one.
+example : ¬ LineDeployed (overLineAt 2 1) table guessed purpose 0 guessingLinked guessHearerR
+    guessDecisionR .bool .bool :=
   fun line => absurd line.generated (by decide +kernel)
 -- The convention of the games is the scheme's: a record at another witness is refused.
-example : ¬ LineDeployed table.assembly.deployments table guessed purpose 0 guessingLinked
-    guessHearerR guessDecisionR .bool .nat :=
+example : ¬ LineDeployed overLine table guessed purpose 0 guessingLinked guessHearerR guessDecisionR
+    .bool .nat :=
   fun line => absurd (line.inputs.symm.trans guessed_inputs) (by decide)
 
 /-- The hearing over values has one block. -/
@@ -598,52 +579,51 @@ theorem guess_stated (budget : Budget) :
     ∃ bound, errorAt guessed.naturals budget [] guessGoal.error = some bound ∧
       ((budget table.charge + 1 : Nat) : ENNReal) * (slotRatio 1 ^ 1 * (1 / 2)) ≤ bound :=
   ⟨((budget queries : ENNReal) + (1 : ENNReal) / 1) * ((17 : ENNReal) / 16 * ((1 : ENNReal) / 2)),
-    by simp [guessed, guessedAt, guessGoal, errorAt, ratioTerms, NatExpr.eval?, queries], by
+    by simp [guessed, guessGoal, errorAt, ratioTerms, NatExpr.eval?, queries], by
       show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
       simp [slotRatio_one]⟩
 
-/-- **The goal of soundness of the guess deployed over the line**, at the registry of the table
-of the line, from the record of its generated programs. -/
-theorem guessed_holds :
-    GoalStatement (lineDeployments 1 1) table.model guessed ⟨0, Nat.zero_lt_two⟩ := by
+/-- **The goal of soundness of the guess deployed over the line**, at the table of the line, from
+the record of its generated programs. -/
+theorem guessed_holds : GoalStatement overLine table.model guessed ⟨0, Nat.zero_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact goal_of_line table guessed ⟨0, Nat.zero_lt_two⟩ rfl rfl rfl guessed_deployed written
     (fun stated => stated = true) guessRecord 1
     guess_atMost (1 / 2) (fun _ _ => le_rfl) guess_related guess_stated
 
 /-- The goal stated at the assembly of the table: the statement with admission, at the registry
-of its one model, whose registry of deployments reads the line. -/
+of its one model. -/
 theorem guessed_stated :
-    table.assembly.statement table.assembly.names guessed ⟨0, Nat.zero_lt_two⟩ :=
+    table.assembly.statement overLine table.assembly.names guessed ⟨0, Nat.zero_lt_two⟩ :=
   (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
     ⟨rfl, installed, guessed_admitted, by decide +kernel, guessed_holds⟩
 
--- The controls of the statement: the statement layer's readers alone read no line, so the guess
--- has no verifier there and is not admitted.
-example : guessed.verifier (vocabulary 1 1) .transcriptAndChannel = none := by decide +kernel
-example : guessed.admitted (vocabulary 1 1) .transcriptAndChannel = false := by decide +kernel
+-- The controls of the statement: at the deployment whose proof is the transcript, which has no coin
+-- to give, the guess has no verifier and is not admitted.
+example : guessed.verifier (vocabulary 1 1) .transcript = none := by decide +kernel
+example : guessed.admitted (vocabulary 1 1) .transcript = false := by decide +kernel
 
 -- The stated error at no query is one half, the chance of a guess of the coin, times the ratio
 -- of a slot of one byte.
 example : errorAt guessed.naturals (fun _ => 0) [] guessGoal.error =
     some (17 / 16 * (1 / 2)) := by
-  simp [guessed, guessedAt, guessGoal, errorAt, ratioTerms, NatExpr.eval?]
+  simp [guessed, guessGoal, errorAt, ratioTerms, NatExpr.eval?]
 
 /-! ## The sender
 
-The line's reader gives the guess a prover: the sender at the root of the guess's verifier,
-around the speaking group's program, which takes the claim and the prover's witness, a bit. It
-is checked code, and it takes a tag, the claim and the witness and gives the bytes of a proof.
-The relation's witness is that bit, so the calling convention of the prover holds. Its law
+The deployment over the line gives the guess a prover: the sender at the root of the guess's
+verifier, around the speaking group's program, which takes the claim and the prover's witness, a
+bit. It is checked code, and it takes a tag, the claim and the witness and gives the bytes of a
+proof. The relation's witness is that bit, so the calling convention of the prover holds. Its law
 (`senderInstance_process`) holds at the installation of the table's unit, at the root of the
-guess's verifier, at every speaker and every tag, claim and witness. The controls: the reader
+guess's verifier, at every speaker and every tag, claim and witness. The controls: the deployment
 gives no sender of a speaking group of no witness, nor over a context. -/
 
-example : (guessed.prover (vocabulary 1 1) (lineDeployments 1 1)).any
+example : (guessed.prover (vocabulary 1 1) overLine).any
     (·.checked (vocabulary 1 1) false) = true := by decide +kernel
-example : guessed.proverInputs (vocabulary 1 1) (lineDeployments 1 1) =
-    some ⟨.bool, .bytes, .bool⟩ := by decide +kernel
-example : (guessed.prover (vocabulary 1 1) (lineDeployments 1 1)).map
+example : guessed.proverInputs (vocabulary 1 1) overLine = some ⟨.bool, .bytes, .bool⟩ := by
+  decide +kernel
+example : (guessed.prover (vocabulary 1 1) overLine).map
     (parametersAt · guessed.naturals) = some [.bytes, .bool, .bool] := by decide +kernel
 
 /-- The root of the guess's verifier, at which its sender starts the line. -/
@@ -662,12 +642,9 @@ example (speaker : Resolved) (spokenType : Ty)
   senderInstance_process lineInstalled.installation guessRoot 0 speaker [] 2 .bool .bool
     spokenType [] .bool .bool rfl values
 
--- The controls: a speaking group that takes no witness, or two, has no sender, and a stage over
--- a context has none.
+-- The control: a program that takes the claim alone, here the hearer, has no sender.
 example (purpose : List UInt8) (signature : DescriptionSignature) :
     lineProver purpose 0 1 1 signature guessHearerR = none := rfl
-example : (lineReader 1 1).prover (vocabulary 1 1) (lineDeployment purpose 0 1 1) [.bool]
-    guessingLinked.source.signature guessDecisionR guessHearerR = none := rfl
 
 /-! ## The goal of completeness
 
@@ -702,6 +679,10 @@ def guessSpeakerR : Resolved := .mk guessSpeaker 0 [] [] [] []
 
 theorem guessed_spoke : guessed.speaker (vocabulary 1 1) = some guessSpeakerR := by
   decide +kernel
+
+-- The control of the sender: over a context, a setup's output, the same program has none.
+example : [[], [.bool]].map (fun context => (overLine.prover context
+    guessingLinked.source.signature guessDecisionR guessSpeakerR).isSome) = [true, false] := rfl
 
 /-- At the true claim the decision accepts every bit and coin. -/
 theorem guess_accepts (guess coin : Bool) :
@@ -827,28 +808,26 @@ theorem guess_permitted (stated : El L.carrier .bool) :
 claim and the prover's bit, says and hears coins, and the convention of the prover is the
 games'. -/
 theorem guessed_proved :
-    LineProved table.assembly.deployments table guessed purpose 0 guessingLinked guessHearerR
-      guessDecisionR guessSpeakerR .bool .bool .bool .bool :=
+    LineProved overLine table guessed purpose 0 guessingLinked guessHearerR guessDecisionR
+      guessSpeakerR .bool .bool .bool .bool :=
   ⟨guessed_deployed, guessed_spoke,
-    generated_lineProver guessed rfl rfl rfl rfl guessed_decided guessed_spoke, nofun, rfl, rfl,
-    rfl, by decide +kernel⟩
+    generated_lineProver guessed rfl rfl guessed_decided guessed_spoke, rfl, rfl, rfl, rfl,
+    by decide +kernel⟩
 
 -- The control of the keys: the speaking group's program says, so its interface is not within
 -- the keys of a hearer, and the record with it in the hearer's place is refused.
-example : ¬ LineDeployed table.assembly.deployments table guessed purpose 0 guessingLinked
-    guessSpeakerR guessDecisionR .bool .bool :=
+example : ¬ LineDeployed overLine table guessed purpose 0 guessingLinked guessSpeakerR
+    guessDecisionR .bool .bool :=
   fun line => absurd line.hears (by decide +kernel)
 
 /-- The error of the goal of completeness is zero at every budget. -/
 theorem guess_complete_stated (budget : Budget) :
     ∃ bound, errorAt guessed.naturals budget [] guessComplete.error = some bound :=
-  ⟨0, by simp [guessed, guessedAt, guessComplete, errorAt, ratioTerms, NatExpr.eval?]⟩
+  ⟨0, by simp [guessed, guessComplete, errorAt, ratioTerms, NatExpr.eval?]⟩
 
-/-- **The goal of completeness of the guess deployed over the line**, with no error, at the
-registry of the table of the line, from the bound of its speaking group's program against its
-hearer and decision. -/
-theorem guessed_complete :
-    GoalStatement (lineDeployments 1 1) table.model guessed ⟨1, Nat.one_lt_two⟩ := by
+/-- **The goal of completeness of the guess deployed over the line**, with no error, at the table
+of the line, from the bound of its speaking group's program against its hearer and decision. -/
+theorem guessed_complete : GoalStatement overLine table.model guessed ⟨1, Nat.one_lt_two⟩ := by
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := coins
   exact complete_of_line table guessed ⟨1, Nat.one_lt_two⟩ rfl rfl rfl guessed_proved
     (fun stated known related tape => by
@@ -858,7 +837,7 @@ theorem guessed_complete :
 
 /-- The goal of completeness stated at the assembly of the table. -/
 theorem guessed_complete_stated :
-    table.assembly.statement table.assembly.names guessed ⟨1, Nat.one_lt_two⟩ :=
+    table.assembly.statement overLine table.assembly.names guessed ⟨1, Nat.one_lt_two⟩ :=
   (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
     ⟨rfl, installed, guessed_admitted, by decide +kernel, guessed_complete⟩
 
@@ -899,13 +878,12 @@ def stage : ResolvedDescription :=
       .shared (.compute (.tuple []) (.tuple []))] (1 :: 0 :: 0 :: types.others.map fun _ => 0) }
     0 [] [] [] [] []
 
-/-- The protocol deployed over the line, with a relation that does not read what it takes. -/
+/-- The scheme of the protocol, with a relation that does not read what it takes. -/
 def scheme : CheckedScheme where
   stages := [types.stage]
   relation := .mk { everything with
     signature := ⟨0, types.takes, types.gives, ⟨[], []⟩⟩
     body := .mk [.compute types.gives (value types.gives)] 0 } 0 [] [] [] []
-  deployment := lineDeployment purpose 0 1 1
   naturals := []
   goals := []
 
@@ -927,9 +905,9 @@ def proved (witness : GroundTy) : List Bool :=
 
 /-- Whether the scheme has its verifier, the convention of the games and that of the prover. -/
 def has : List Bool :=
-  [(types.scheme.verifier (vocabulary 1 1) (lineDeployments 1 1)).isSome,
-    (types.scheme.inputs (vocabulary 1 1) (lineDeployments 1 1)).isSome,
-    (types.scheme.proverInputs (vocabulary 1 1) (lineDeployments 1 1)).isSome]
+  [(types.scheme.verifier (vocabulary 1 1) overLine).isSome,
+    (types.scheme.inputs (vocabulary 1 1) overLine).isSome,
+    (types.scheme.proverInputs (vocabulary 1 1) overLine).isSome]
 
 end Types
 
@@ -972,19 +950,19 @@ example : unproved.map (fun (types, claim, witness) => types.deployed claim witn
 -- So none of them is deployed over the line as the records say, at any types and programs.
 example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ undeployed)
     {stage : ResolvedDescription} {hearer decision : Resolved} {claim witness : GroundTy} :
-    ¬ LineDeployed table.assembly.deployments table types.scheme purpose 0 stage hearer decision
-      claim witness := fun line =>
+    ¬ LineDeployed overLine table types.scheme purpose 0 stage hearer decision claim witness :=
+  fun line =>
   have none : ∀ entry ∈ undeployed,
-      (entry.1.scheme.inputs (vocabulary 1 1) (lineDeployments 1 1)).isSome = false := by
+      (entry.1.scheme.inputs (vocabulary 1 1) overLine).isSome = false := by
     decide +kernel
   Bool.false_ne_true ((none _ member).symm.trans (congrArg Option.isSome line.inputs))
 example {types : Types} {asked : GroundTy × GroundTy} (member : (types, asked) ∈ unproved)
     {stage : ResolvedDescription} {hearer decision speaker : Resolved} {claimSlot witnessSlot : Ty}
     {claim witness : GroundTy} :
-    ¬ LineProved table.assembly.deployments table types.scheme purpose 0 stage hearer decision
-      speaker claimSlot witnessSlot claim witness := fun line =>
+    ¬ LineProved overLine table types.scheme purpose 0 stage hearer decision speaker claimSlot
+      witnessSlot claim witness := fun line =>
   have none : ∀ entry ∈ unproved,
-      (entry.1.scheme.proverInputs (vocabulary 1 1) (lineDeployments 1 1)).isSome = false := by
+      (entry.1.scheme.proverInputs (vocabulary 1 1) overLine).isSome = false := by
     decide +kernel
   Bool.false_ne_true ((none _ member).symm.trans (congrArg Option.isSome line.convention))
 

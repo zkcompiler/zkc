@@ -3,13 +3,13 @@ module
 import QuodLibrary.Arithmetic.Format
 import QuodLibraryTests.Support.Primes
 import QuodLibrary.Transport.Spec
-import Demonstrandum.Statement.Assembly
+import QuodLibrary.Transport.Wrapper
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
 
 /-! The coin of a field from the bytes of a slot, at the integers modulo a number of 255 bits and at
 those modulo one of 31 bits, each ranked by its residue: the bytes that a slot needs, the coin
-that bytes give, and what the registry of an assembly answers where the library ranks the field
+that bytes give, and which coins the deployment over the line draws where a library ranks the field
 and where it does not. -/
 
 namespace QuodLibraryTests.Arithmetic.Ranks
@@ -64,7 +64,7 @@ example : residue largeField (List.replicate 63 255) = none := by decide +kernel
 example : residue smallField (List.replicate 8 255) = some ((2 ^ 64 - 1) % small) := by
   decide +kernel
 
-/-! ## The registry of an assembly -/
+/-! ## The deployment over the line at the sizes of a library -/
 
 /-- The declarations of the arithmetic unit and of the line's, at one slot of a width. -/
 def vocabulary (width : Nat) : Vocabulary :=
@@ -87,23 +87,22 @@ def library (width : Nat) (checked : (vocabulary width).check = .ok ())
   readers := ReadersAligned.empty rfl
   supplied := rfl
 
-/-- **The registry of an assembly takes the sizes from the ranks of its library**: over the line
-at one slot of 64 bytes, it draws a coin of the field where the slot reduces to the number of the
-field's values that the library ranks. -/
-theorem drawn (checked) (ranks : Ranks (carrier F)) (sampling) :
-    (Assembly.mk (library F 64 checked ranks) sampling []).deployments.decodes
-      (Transport.lineDeployment [1] 0 64 1) field = coinReduces ranks.sizes 64 field := by
+/-- **The deployment over the line at the sizes that a library ranks**: at one slot of 64 bytes it
+draws a coin of the field where the slot reduces to the number of the field's values that the
+library ranks. -/
+theorem drawn (checked) (ranks : Ranks (carrier F)) :
+    (Transport.lineDeployment [1] 0 64 1
+      (library F 64 checked ranks).interpretation.ranks.sizes).decodes field =
+        coinReduces ranks.sizes 64 field := by
   kernel_rfl
 
 -- So it draws one of the field of 31 bits ranked, and none where the library ranks nothing.
-example (checked) (sampling) :
-    (Assembly.mk (library (ZMod small) 64 checked (ranks _ smallField)) sampling
-      []).deployments.decodes (Transport.lineDeployment [1] 0 64 1) field = true :=
-  (drawn _ checked _ sampling).trans (by decide +kernel)
-example (checked) (sampling) :
-    (Assembly.mk (library (ZMod small) 64 checked (Ranks.none _)) sampling
-      []).deployments.decodes (Transport.lineDeployment [1] 0 64 1) field = false :=
-  (drawn _ checked _ sampling).trans (by decide +kernel)
+example (checked) : (Transport.lineDeployment [1] 0 64 1 (library (ZMod small) 64 checked
+    (ranks _ smallField)).interpretation.ranks.sizes).decodes field = true :=
+  (drawn _ checked _).trans (by decide +kernel)
+example (checked) : (Transport.lineDeployment [1] 0 64 1 (library (ZMod small) 64 checked
+    (Ranks.none _)).interpretation.ranks.sizes).decodes field = false :=
+  (drawn _ checked _).trans (by decide +kernel)
 -- The vocabulary of the two units is checked, so there is such a library.
 example : (vocabulary 64).check = .ok () := by decide +kernel
 

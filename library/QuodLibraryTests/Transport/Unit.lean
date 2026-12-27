@@ -13,8 +13,9 @@ import Quod.Datum.Check.Total
 A deployment over a line that commits to nothing carries the wrapper of the line around two
 programs, at the purpose, the format, the slot and the capacity that it was made at and at no other.
 It carries neither the sender, nor a program alone, nor checked code around the same two programs
-that accepts at once and hashes nothing. The registry of a deployment gives a scheme with a setup no
-program, and beside no list of provers it gives a scheme its verifier and no prover.
+that accepts at once and hashes nothing. Of a scheme with a setup a deployment makes no program, and
+with nothing that makes provers beside the catalogue it makes of a scheme its verifier and no
+prover.
 
 The unit takes one number, the bytes of a slot, and slots of no bytes it does not take: there it
 declares nothing and means nothing.
@@ -115,17 +116,17 @@ example : [Carrier.line [7] (use 1), .transcript, .channel].map (fun carrier =>
 
 /-! ## The programs of a scheme -/
 
-/-- Three rounds of a message and a coin. What it says of a deployment is not read. -/
+/-- Three rounds of a message and a coin. -/
 def three : CheckedScheme :=
   ⟨[DemonstrandumTests.Sources.alone DemonstrandumTests.Sources.rounds],
-    .mk DemonstrandumTests.Sources.equal 0 [] [] [] [], .direct, [3], []⟩
+    .mk DemonstrandumTests.Sources.equal 0 [] [] [] [], [3], []⟩
 
-/-- Whether the registry of a deployment over a line, beside a list of provers, gives a scheme a
-verifier and a prover. -/
+/-- Whether a deployment over a line, with a list of provers beside the catalogue, makes of a scheme
+a verifier and a prover. -/
 def generates (provers : Provers) (scheme : CheckedScheme) : Bool × Bool :=
-  let deployments := catalogue.registry provers (over [7] 0 1) 1 fun _ => none
-  ((scheme.verifier (vocabulary 1 1) deployments).isSome,
-    (scheme.prover (vocabulary 1 1) deployments).isSome)
+  let deployment := catalogue.deployment provers (over [7] 0 1) 1 fun _ => none
+  ((scheme.verifier (vocabulary 1 1) deployment).isSome,
+    (scheme.prover (vocabulary 1 1) deployment).isSome)
 
 -- The rounds, and the rounds after a setup of the same rounds.
 example : [three, { three with stages := three.stages ++ three.stages }].map (generates provers) =
