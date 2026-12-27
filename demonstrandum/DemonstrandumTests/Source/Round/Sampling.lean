@@ -17,8 +17,8 @@ another natural and one, so both are symbols here.
 
 A false claim is accepted where no position is zero: with the bound `n` and `t` positions that is
 `((n - 1) / n) ^ t`. With an error for each challenge that bound is out of reach, for some one
-position would have to carry an error of `(n - 1) / n`. With one error for the row the author's
-part states it.
+position would have to carry an error of `(n - 1) / n`. With one error for the row it is proved
+here, at every bound and every positive number of positions.
 
 - **In the class, by the kernel**, and not plain: it has a row.
 - **Read off**: the wire is one row, and it is one block.
@@ -26,12 +26,14 @@ part states it.
   rule of a loop over a list. So what the decision gives is known at every row (`sampling_gives`).
 - **The author's part of the verifiers**: the conditions (`samplingPoints`) and the one error of the
   row (`samplingErrors`). An accepted run ends where the last condition holds, by the meaning of the
-  check. What is left to the author (`SamplingOwes`) is one bound on a probability over the whole
-  row, which the kernel spells out (`sampling_owes_iff`). It holds at no row of no position, where
-  no challenge is drawn, so the number of positions is positive there.
+  check. What is left (`SamplingOwes`) is one bound on a probability over the whole row, which the
+  kernel spells out (`sampling_owes_iff`). The rounds draw their positions apart, so it is the
+  power of the bound of one (`sampling_owes`, by
+  `Demonstrandum.Source.Round.prEvent_drawRow_le`). It holds at no row of no position, where no
+  challenge is drawn, so the number of positions is positive there.
 - **From the author's part to the code** (`samplingSound`): the export of the description, with
-  the author's error. The code of the description is its round by the theorem for the class
-  (`Demonstrandum.Source.Round.Code.of_round`), so the author's part is the one premise.
+  the error of the row and no premise. The code of the description is its round by the theorem for
+  the class (`Demonstrandum.Source.Round.Code.of_round`).
 - **The prover of the round** (`sampling_prover`), at every number of positions and every bound, by
   the theorem for its class (`Demonstrandum.Source.Round.Prover.of_round`). Its author says that the
   round completes at a true claim (`sampling_completes`), and the run of the speaking role passes
@@ -329,40 +331,73 @@ example (top : Nat) (claim : Bool) :
   rintro ⟨⟨round, -⟩, -⟩
   exact Nat.not_lt_zero _ (round.isLt.trans_eq (Size.value_eq [0, top] count).symm)
 
-/-- **The author's part of the sampling**, from what its author owes. That an accepted run ends
+/-- A uniform position below a positive bound is not zero with the error of one round. -/
+theorem prEvent_position (limit top : Nat) [SampleableType (Fin limit)]
+    (bounded : limit = top + 1) :
+    Pr{let value ← $ᵗ (Fin limit)}[value.val ≠ 0] = (top : ENNReal) / (top + 1) := by
+  classical
+  subst bounded
+  have others : (Finset.univ.filter fun value : Fin (top + 1) => value.val ≠ 0) =
+      Finset.univ.erase 0 := by
+    ext value
+    rw [Finset.mem_filter_univ, Finset.mem_erase, and_iff_left (Finset.mem_univ _),
+      ← Fin.val_ne_zero_iff]
+  rw [SampleableType.prEvent_uniformSample, others, Finset.card_erase_of_mem (Finset.mem_univ _),
+    Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+
+/-- **What the author of the sampling owes holds** where there is a position, at every bound: the
+positions are drawn apart, so the error of the row is the power of the error of one. -/
+theorem sampling_owes (positions top : Nat) : SamplingOwes I At (positions + 1) top := by
+  intro claim
+  rw [sampling_owes_iff]
+  refine ⟨⟨⟨0, count_pos _ _⟩, List.cons_ne_nil _ _⟩, fun coins false => ?_, fun _ => trivial⟩
+  refine (prEvent_mono _ _ (fun row => ∀ round, (row round).1.val ≠ 0)
+    fun row held => held.resolve_left false).trans ?_
+  refine (Round.prEvent_drawRow_le _ _ coins.1 (fun round values => values.1.val ≠ 0)
+    (fun _ => (top : ENNReal) / (top + 1)) fun round => ?_).trans_eq ?_
+  · have limited : Size.eval [positions + 1, top] [round.val,
+        (Round.scaleOf samplingLinked [positions + 1, top]).size count - round.val - 1] bound =
+          top + 1 := by
+      simp only [bound, Size.eval_add, Size.eval_parameter, Size.eval_literal]
+      rfl
+    exact ((Round.prEvent_drawAll_one (coins.1 round) fun value => value.val ≠ 0).trans
+      (@prEvent_position _ top (_) limited)).le
+  · rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    exact congrArg _ (show Size.eval [positions + 1, top] [] count = _ from by
+      rw [Size.eval_parameter]
+      rfl)
+
+/-- **The author's part of the sampling**, where there is a position. That an accepted run ends
 where the last condition holds is the meaning of the check. -/
-noncomputable def samplingArgument (behind : Round.Behind I At) (positions top : Nat)
-    (owes : SamplingOwes I At positions top) :
-    Round.Argument behind samplingLinked [positions, top] (fun claim : Bool => claim = true)
+noncomputable def samplingArgument (behind : Round.Behind I At) (positions top : Nat) :
+    Round.Argument behind samplingLinked [positions + 1, top] (fun claim : Bool => claim = true)
       (fun _ => True) where
-  points := samplingPoints positions top
-  errors := samplingErrors positions top
+  points := samplingPoints (positions + 1) top
+  errors := samplingErrors (positions + 1) top
   start _ held := held
-  sound := owes
+  sound := sampling_owes positions top
   finish claim := fun (row, ()) output accepted _ => by
-    have given := (sampling_gives behind positions top claim row).symm.trans accepted
+    have given := (sampling_gives behind (positions + 1) top claim row).symm.trans accepted
     split at given
     · assumption
     · cases given
 
 /-- The error of the block is that of the row. -/
-example (behind : Round.Behind I At) (positions top : Nat)
-    (owes : SamplingOwes I At positions top) :
-    (samplingArgument behind positions top owes).errors.at 0 =
-      ((top : ENNReal) / (top + 1)) ^ positions := rfl
+example (behind : Round.Behind I At) (positions top : Nat) :
+    (samplingArgument behind positions top).errors.at 0 =
+      ((top : ENNReal) / (top + 1)) ^ (positions + 1) := rfl
 
 /-! ## From the author's part to the code -/
 
 variable {Message : Type} (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
 
-/-- **The export of the sampling, with the error of the row**, from what its author owes. The code
+/-- **The export of the sampling, with the error of the row**, where there is a position. The code
 of the description is its round by the theorem for the class. -/
-noncomputable def samplingSound (positions top : Nat)
-    (owes : SamplingOwes I (Name OracleLabel) positions top) :
-    Export (samplingExport.interaction I read answers [positions, top])
+noncomputable def samplingSound (positions top : Nat) :
+    Export (samplingExport.interaction I read answers [positions + 1, top])
       (Round.reads I .bool (fun claim : Bool => claim = true))
       (Round.reads I (.tuple []) fun _ => True) :=
-  (samplingArgument (.fixed answers) positions top owes).interaction read answers
+  (samplingArgument (.fixed answers) positions top).interaction read answers
     (.of_round samplingExport rfl sampling_isRound) rfl
 
 /-! ## The prover of the round -/
