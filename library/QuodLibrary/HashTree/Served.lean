@@ -100,19 +100,6 @@ theorem evidence_type : (groundsOf uses).evidence label.val =
   simp only [groundsOf, label.property, serves.coded]
   rfl
 
-/-- What is kept at a served label: the digests of each level but the root, the leaves' first, a
-level at `after` levels below the last kept one with two to `after + 1` digests. -/
-theorem kept_type : (groundsOf uses).kept label.val =
-    .sequence (depthAt layout label.val) fun level =>
-      .sequence (2 ^ (depthAt layout label.val - level.val - 1 + 1)) fun _ => digestType width := by
-  simp only [groundsOf, label.property, serves.coded]
-  change (GroundTy.sequence _ _) = _
-  congr 1
-  funext level
-  refine sequence_congr ?_ fun position => digest_eval width _ _ _
-  rw [Size.eval_two, Size.eval_add, Size.eval_index, Size.eval_literal]
-  rfl
-
 /-- **The sizes of the layout are in scope at a served label**: the check of the vocabulary asks
 it of the kind's index, whose bound is the layout's length, and a served label has as many naturals
 as the kind. -/

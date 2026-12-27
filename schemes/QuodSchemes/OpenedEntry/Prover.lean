@@ -100,11 +100,11 @@ theorem permits (stated : El L.carrier .bool) :
       fun _ => trivial⟩⟩⟩
 
 /-- The programs of the use declare no sample. -/
-theorem unsampled : Core.sample.key ∉ proversAsk uses := by decide +kernel
+theorem unsampled : Core.sample.key ∉ proversAsk (committingUses runs uses) := by decide +kernel
 
 /-- **At every table the programs of the use are the theory's prover of the tree.** -/
 theorem commits (answers : Answers) :
-    Commits L grounds (programsOf L setups) Tree.prover Tree.keptAs (table.fixedAt answers)
+    Commits L grounds (programsOf L setups runs) Tree.prover Tree.keptAs (table.fixedAt answers)
       (side answers) :=
   Tree.commits setups (side answers) (agrees answers) (table.fixedAt_quiet services_apart answers)
 
@@ -131,8 +131,8 @@ theorem accepts (given : ElAll table.model.interpretation.carrier [.bytes, .bool
   unfold verifierCode at checked covered ⊢
   unfold proverCode at proved provided ⊢
   exact @accepts_of_inHand _ slot 3 table coins assembly_valid services_apart lineInstalled
-    vocabulary uses Tree.sent Tree.prover Tree.keptAs Tree.opens
-    (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said serves
+    vocabulary uses runs Tree.sent Tree.prover Tree.keptAs Tree.opens
+    (fun _ _ _ => rfl) 0 Stage.exact Stage.canonical said serves fits
     unsampled setups (lineRoot purpose)
     hearer decision speaker setupsReader [] [0, 1] [.bool, transcript, unit]
     [.bool, vector, transcript, unit, .tuple [unit]] .bool witnessType typed taking rfl [] rfl

@@ -390,7 +390,7 @@ pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
     part: Part::Commitment,
-    meaning: Digest::named("0x98d4c0e907769cc8cbbb5f46c277651fa67f67745d23dc09b9a1cb34d9f1853d"),
+    meaning: Digest::named("0x84bf8d062a850f2aab8391a1683c8bf1fad2c34a0593b987bde7c4ffa6448b1f"),
     types: |key, arguments| digest(within(key, "tree.digest"), arguments),
     function: |key, name| match under(key, name)? {
         b"tree.pack" => Some(packed),
@@ -402,7 +402,7 @@ pub static TREE: Unit = Unit {
 /// The unit of a hash of the whole payload as a commitment, whose digest is as that of the tree.
 pub static FLAT: Unit = Unit {
     name: "flat",
-    meaning: Digest::named("0x53efaad87f15087195e0673d6e5b8cdef76290b5fcc4d3b4d8db67b9059d4b5e"),
+    meaning: Digest::named("0x06e880b204e2cfba38667f66cbc642c299608f7ba3addbadca1ed3e4de93aabb"),
     types: |key, arguments| digest(within(key, "flat.digest"), arguments),
     function: |key, name| match under(key, name)? {
         b"flat.pack" => Some(packed),

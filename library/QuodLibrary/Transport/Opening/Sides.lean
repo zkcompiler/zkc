@@ -108,18 +108,18 @@ theorem verifier_returns {width capacity : Nat} {ι : Type} {prim : OracleSpec.{
 /-- **The verifier's wrapper returns a value on what the sender's wrapper writes**, at one
 table, under the premise of the author and the slots. -/
 theorem sides_return {width capacity : Nat} [∀ type, SampleableType (CoinOf I type)]
-    {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds}
+    {ι : Type} {prim : OracleSpec.{0, 0} ι} {g : Grounds} {keeps : OracleLabel → GroundTy}
     (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
       (EvidenceOf I g))
     (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I g label)
+    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
     (opens : Opening.Opens P A)
     (reads : ∀ label payload index, P.read label payload index = I.read label payload.val index)
     (profile : Nat)
     (exact : ∀ label (value : El I.carrier (g.occurrence (v := v) label)),
       chunkReader I profile _ (writeValue I.formats profile _ value) = some value)
     (canonical : I.formats.canonical profile) (said : g.Said I profile)
-    (test : Occurrence I g → Process I Bool) (programs : Programs I g)
+    (test : Occurrence I g → Process I Bool) (programs : Programs I g keeps)
     (fixed : (op : Operation I) → Option (El I.carrier op.reply))
     (answers : QueryImpl prim Id) (valid : Occurrence I g → Prop) [DecidablePred valid]
     (tests : Tests I g test fixed valid) (separate : Opening.Separate P answers valid)
@@ -271,7 +271,8 @@ theorem honest_of_sides (model : Model v) (profile : Nat)
 handler that commits, read at a tape, is the sender over the speaker read at the tape, where the
 programs of the commitments ask no sample and the decision takes none. -/
 theorem sender_resolved (profile : Nat) (admitted : admits v (hash width capacity) [] [] = true)
-    (root input : List UInt8) (g : Grounds) (programs : Programs I g)
+    (root input : List UInt8) (g : Grounds) {keeps : OracleLabel → GroundTy}
+    (programs : Programs I g keeps)
     (keys : List OperationKey) (apart : Core.sample.key ∉ keys)
     (commits : ∀ label payload, Effects.Only keys (programs.commit label payload))
     (presents : ∀ label payload kept index,
@@ -287,9 +288,9 @@ theorem sender_resolved (profile : Nat) (admitted : admits v (hash width capacit
   rw [lineWriter_resolved profile _ _ QuodLibrary.Transport.sample_apart
     (fun said => (only_perform _).map _) _ ⟨[], none⟩ tape]
   congr 2
-  have lifted : ∀ value : Val I.carrier × Handles OracleLabel (SavedOf I g),
-      Untaken ((pure ∘ fun x : Val I.carrier × Handles OracleLabel (SavedOf I g) => x.1) value :
-        Process I (Val I.carrier)) :=
+  have lifted : ∀ value : Val I.carrier × Handles OracleLabel (SavedOf I g keeps),
+      Untaken ((pure ∘ fun x : Val I.carrier × Handles OracleLabel (SavedOf I g keeps) => x.1)
+        value : Process I (Val I.carrier)) :=
     fun _ => Untaken.of_only (keys := []) (by simp) .done
   rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp, resolved_then _ lifted tape,
     committing_resolved g programs apart commits presents _ [] tape,

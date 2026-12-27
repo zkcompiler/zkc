@@ -8,7 +8,7 @@ public import Demonstrandum.Statement.Catalogue
 
 The meaning of the unit of the payload in the clear at a use of its record
 (`QuodLibrary.Clear.record`). There the unit supplies no function and no service. To each kind with
-no type parameter it is the payload as its own commitment (`QuodLibrary.Clear.commitmentUnit`),
+no type parameter it is the payload as its own commitment (`QuodLibrary.Clear.code?`),
 whose check asks nothing.
 -/
 
@@ -23,7 +23,7 @@ def placed (key : Key) : PlacedUnit where
   declarations := declarations key
   functions _ _ := ()
   services _ := some []
-  commits format := commitmentUnit.code? key format []
+  commits format := code? key format []
 
 /-- **The meaning of the unit** at a use. -/
 def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
@@ -44,7 +44,7 @@ theorem asks_of_commits {format : Nat} {key : Key} {types : List TypeDecl}
     {functions : List FunctionDecl} {kind : KindDecl} {code : CommitmentCode}
     (gives : (placed key).commits format types functions kind = some code) :
     code.check.signature.interface.keys = [] := by
-  simp only [placed, commitmentUnit] at gives
+  simp only [placed, code?] at gives
   split at gives <;> cases gives
   rfl
 

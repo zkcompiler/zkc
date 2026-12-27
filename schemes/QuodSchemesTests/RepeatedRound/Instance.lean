@@ -124,6 +124,17 @@ example : [[], [QuodLibraryTests.Provers.second], QuodLibrary.provers].map (fun 
 example : closable Rounds.choices = true ∧ (QuodLibrary.catalogue.verifier Rounds.choices 1
     (.ofStage Repeated.description.signature hearer decision)).isSome = true := by decide +kernel
 
+-- **The instance and the prover are of the unit that the choices name.** With the transport alone,
+-- and what a prover runs of it alone, the scheme has the same two. Without it, and with every other
+-- unit of the library, it has none.
+example : (scheme 2 255).deployed [QuodLibrary.Transport.unit] [QuodLibrary.Transport.proving]
+    Rounds.choices = some (deployed 2 255, proverCode) := by
+  refine (CheckedScheme.deployed_at_units _ ?_ ?_).symm.trans deployed_two <;> intro use inside <;>
+    (obtain rfl := List.mem_singleton.mp (show use ∈ [_] from inside); rfl)
+example : (scheme 2 255).deployed
+    (QuodLibrary.catalogue.filter (·.record.name != lineUse.unit)) QuodLibrary.provers
+      Rounds.choices = none := by kernel_rfl
+
 /-- The scheme with the decision of its verifier in the place of its relation. -/
 def unrelated : CheckedScheme := { scheme 1 3 with relation := decision }
 

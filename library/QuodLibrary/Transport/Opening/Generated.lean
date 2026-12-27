@@ -9,9 +9,9 @@ public import Demonstrandum.Statement.Scheme
 Where the reader that a registry gives for a scheme's deployment is the reader of the line with
 commitments (`commitmentReader`), and the scheme has no setup stage, the scheme's verifier is the
 verifier in hand at the uses of its deployment (`generated_committedVerifier`), and its prover is
-the sender in hand at the same uses (`generated_committedProver`), around the programs that
-projection gives of its last stage. The laws are at a registry with any sizes of ranked primitive
-types, which the reader's programs do not read.
+the sender in hand at the uses as a prover has them (`generated_committedProver`), around the
+programs that projection gives of its last stage. The laws are at a registry with any sizes of
+ranked primitive types, which the reader's programs do not read.
 
 The deployment that an author's choices ask for (`commitmentDeployment?`) is one that this reader
 reads, and it gives each kind the unit of its use at the arguments of its use
@@ -33,8 +33,7 @@ variable {v : Vocabulary} (scheme : CheckedScheme) (readers : List DeploymentRea
     some (commitmentReader width capacity served))
   (bare : scheme.setupStage = none) {stage : ResolvedDescription}
   (last : scheme.claimStage = some stage) {decision : Resolved}
-  (decided : scheme.decision v = some decision) {uses : List Use}
-  (chosen : usesOf served v profile providers = some uses)
+  (decided : scheme.decision v = some decision)
 
 include deployed found in
 /-- The registry's reader of the scheme's deployment is the reader of commitments. -/
@@ -45,11 +44,13 @@ theorem reader_committed :
   rw [Deployments.reader?_ofReaders _ _ (by simp [deployed, commitmentDeployment,
     Deployment.direct]) (by simp [deployed, commitmentDeployment, Deployment.channel]), found]
 
-include deployed found bare last decided chosen in
+include deployed found bare last decided in
 /-- **The verifier that a registry generates at the reader of commitments is the verifier in hand
 at the uses of the deployment**, where the reader serves each kind that the deployment gives a
 provider. -/
-theorem generated_committedVerifier {hearer : Resolved} (heard : scheme.hearer v = some hearer)
+theorem generated_committedVerifier {uses : List Use}
+    (chosen : usesOf served v profile providers = some uses) {hearer : Resolved}
+    (heard : scheme.hearer v = some hearer)
     (serves : (providers.all fun choice =>
       (v.kind? choice.kind).any
         ((commitmentReader width capacity served).serves
@@ -66,10 +67,12 @@ theorem generated_committedVerifier {hearer : Resolved} (heard : scheme.hearer v
     from rfl, ite_eq_left serves]
   simp [commitmentDeployment, commitmentReader, chosen]
 
-include deployed found bare last decided chosen in
+include deployed found bare last decided in
 /-- **The prover that a registry generates at the reader of commitments is the sender in hand at
-the uses of the deployment.** -/
-theorem generated_committedProver {speaker : Resolved} (spoke : scheme.speaker v = some speaker) :
+the uses of the deployment**, as a prover has them. -/
+theorem generated_committedProver {uses : List CommittingUse}
+    (chosen : committingUsesOf served v profile providers = some uses) {speaker : Resolved}
+    (spoke : scheme.speaker v = some speaker) :
     scheme.prover v (.ofReaders readers sizes) =
       committedProver v uses purpose profile width capacity stage.source.signature decision
         speaker := by

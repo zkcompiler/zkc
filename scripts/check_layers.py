@@ -310,7 +310,7 @@ APPROVED = {
         "QuodLibrary.Transport.Opening.Wrapper", "QuodLibrary.Transport.Opening.Spec",
         "QuodLibrary.Commitment.Datum", "QuodLibrary.Digest.Datum", "QuodLibrary.Digest.Spec",
         "QuodLibrary.Digest.Spec.Supplied", "QuodLibrary.HashTree.Datum",
-        "QuodLibrary.HashTree.Spec",
+        "QuodLibrary.HashTree.Prover.Datum", "QuodLibrary.HashTree.Spec",
     }),
 }
 STATEMENTS = {STATEMENT: frozenset(), **APPROVED}

@@ -173,12 +173,8 @@ theorem prover_made : catalogue.prover provers choices 3 Opening.description.sig
 /-- What the services of the deployment answer. -/
 def served : List OperationKey := meaning.model.ideals.flatMap (·.provides)
 
-/-- **The prover asks** these services, what the programs of the tree ask to commit and to present,
-and what the program that speaks asks. -/
+/-- **The prover asks** these services, and beside them what the program that speaks asks. -/
 theorem prover_asks : ∀ key ∈ Programs.prover.signature.interface.keys, key ∈ served ∨
-    (∃ uses, catalogue.uses vocabulary choices 3 = some uses ∧ ∃ use ∈ uses,
-      key ∈ use.code.commit.signature.interface.keys ∨
-        key ∈ use.code.present.signature.interface.keys) ∨
     key ∈ speaker.signature.interface.keys :=
   Catalogue.asks_of_prover QuodLibrary.provers_beside meant prover_made
 
@@ -188,7 +184,7 @@ example : Programs.prover.signature.interface.keys.all served.contains = true �
     speaker.signature.interface.keys.any served.contains = false := by decide +kernel
 
 -- Its digest, by compiled code.
-/-- info: 0x0d11b82643d46206f81f49d38ad5f8ec944b37d6c198c78c50b73abba4a3da32 -/
+/-- info: 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694 -/
 #guard_msgs in
 #eval show IO Unit from IO.println ("0x" ++ Bytes.hex ⟨placed.digest.write.toArray⟩)
 
@@ -295,6 +291,74 @@ theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carri
     (.sequence 4 fun _ => .nat) Zeros fun _ => 0 :=
   publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
+
+/-! **Soundness is stated over nothing that only a prover runs.** These are the programs that it
+shares with what the provers of the library are made of (`QuodLibrary.provers`), and a verifier runs
+each. The control: completeness, which names the prover, shares the programs of the tree too. -/
+
+/--
+info: [Quod.Datum.ending,
+ QuodLibrary.Flat.hashCode,
+ QuodLibrary.Transport.closedState,
+ QuodLibrary.Transport.coinBody,
+ QuodLibrary.Transport.frameStatements,
+ QuodLibrary.Transport.lineStart,
+ QuodLibrary.Transport.naturalsCode,
+ QuodLibrary.Transport.partCode,
+ QuodLibrary.Transport.plainSetups,
+ QuodLibrary.Transport.setupsDef?,
+ QuodLibrary.Transport.startCode,
+ Quod.Datum.Def.body,
+ Quod.Datum.Package.operations,
+ Quod.Datum.Resolved.closed,
+ Quod.Datum.Use.code,
+ Quod.Datum.Binders.Code.body,
+ Quod.Datum.Binders.Code.each,
+ Quod.Datum.Binders.Code.statements]
+-/
+#guard_msgs (whitespace := lax) in
+#shared_programs with QuodLibrary.provers in sound
+
+/-- QuodLibrary.HashTree.commitCode, QuodLibrary.HashTree.committing, -/
+#guard_msgs (whitespace := lax, substring := true) in
+#shared_programs with QuodLibrary.provers in complete
+
+/-! So say the places at which a program can stand under the two. Completeness has two more than
+soundness: what a prover runs of a commitment, to commit and to present. The places that no
+published theorem has are of a program that is read off a description, since the verifier in hand is
+one. -/
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.Instance.verifier,
+ Quod.Datum.Projection.code,
+ Quod.Datum.ResolvedDescription.packages,
+ Quod.Datum.ResolvedDescription.slots]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code sound
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.CommittingCode.commit,
+ Quod.Datum.CommittingCode.present,
+ Quod.Datum.Instance.verifier,
+ Quod.Datum.Projection.code,
+ Quod.Datum.ResolvedDescription.packages,
+ Quod.Datum.ResolvedDescription.slots]
+-/
+#guard_msgs (whitespace := lax) in
+#places_of_code complete
 
 /-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/
 theorem verdict_iff (bytes proof : List UInt8) :

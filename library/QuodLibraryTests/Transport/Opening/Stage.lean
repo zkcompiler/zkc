@@ -153,7 +153,7 @@ def choose (p : Fin 3) : Choose := fun _ t =>
 /-- What the speaker and then the decision say, from the empty path and the empty table: run
 through the handler that commits at `programs` and said as chunks at the profile 0, with their own
 operations answered by `fixed` and their coins chosen by `d`; the result and the path, or none. -/
-def spoken (g : Grounds) (programs : Programs J g)
+def spoken (g : Grounds) {keeps : OracleLabel → GroundTy} (programs : Programs J g keeps)
     (fixed : (op : Operation J) → Option (El J.carrier op.reply)) (d : Choose) :=
   Speaking.said (fixedAll J fixed) d (simulateQ (speakingChunks J 0)
     ((simulateQ (committing J g programs) (say >>= ask)).run [])) []
@@ -172,7 +172,7 @@ namespace Tree
 
 /-- The table held after speaking at the tree: at the label served, `readKnown` and the rows of the
 leaves 6, 10, 5 and 1 and of the nodes 35 and 23. -/
-def recorded : Handles OracleLabel (SavedOf J g) :=
+def recorded : Handles OracleLabel (SavedOf J g keeps) :=
   [⟨served, ⟨readKnown, by decide +kernel⟩, rows (digestOf 6) (digestOf 10) (digestOf 5)
     (digestOf 1) (digestOf 35) (digestOf 23)⟩]
 
@@ -194,7 +194,7 @@ namespace Clear
 
 /-- The table held after speaking at the payload in the clear: at the label served, `readKnown`
 and the empty tuple kept. -/
-def recorded : Handles OracleLabel (SavedOf J g) :=
+def recorded : Handles OracleLabel (SavedOf J g keeps) :=
   [⟨served, ⟨readKnown, by decide +kernel⟩, ()⟩]
 
 /-- The path at the payload in the clear: the chunk `[5, 9, 4]`, the coin 0, and the chunk `[5]`

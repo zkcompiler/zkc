@@ -160,9 +160,10 @@ The record of a unit is in the folder's `Datum`: what a text names and a deploym
 of the folder is that record with its meaning, and with a proof of what is asked of what the unit
 supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
 records of the library and `Catalogue` (a module) the units with their meanings, and the records of
-the second list are the first list by definition. `Provers` (a module) lists, for each transport of
-the catalogue, what makes its provers. This is in no digest of a unit or of an instance: a prover
-that is made in another way has another digest itself, and a statement of completeness names it.
+the second list are the first list by definition. `Provers` (a module) lists what a prover runs of
+the units: what makes the provers of a transport, and the programs that commit and present of a
+commitment. This is in no digest of a unit or of an instance: a prover that is made in another way
+has another digest itself, and a statement of completeness names it.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
@@ -1022,18 +1023,18 @@ of the interpreter's recursion: a proof rewrites by one step of it
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
 final goal theorems. Two of its audits ask of every published theorem which programs it is stated
-over, so whoever publishes a scheme is asked the same. The theorems share nothing with what makes the
-provers of the library (`QuodLibrary.provers`) but what the first lists (`#published_share_only`): so no
-program stands under them that this list of provers names and that a verifier does not run. The second
-lists the places at which a program can stand under them, by the fields of the types that they are
-stated over (`#published_places_of_code`): so a unit that is given a place for a prover's program is
-seen there, whatever the program is called. What a commitment runs to commit and to present is not of
-the list of provers. It stands under the published theorems, at two of these places.
+over, so whoever publishes a scheme is asked the same. The first reports, by their names, the
+programs that the theorems share with what the provers of the library are made of
+(`#published_shared_programs`, `QuodLibrary.provers`). What a prover runs of a commitment is of that,
+as what makes the prover of a transport is. A verifier runs each program of the report, and whoever
+adds a name to it answers for the same. The second lists the places at which a program can stand
+under the theorems, by the fields of the types that they are stated over
+(`#published_places_of_code`): so a unit that is given a place for a prover's program is seen there,
+whatever the program is called.
 
-The two audits do not see everything. The first does not ask what stands under a name that it lists.
-The second sees no place whose type is code under another name, by a definition, or bytes. Neither
-tells a program that a unit names inside a place that a verifier has, as a copy of a prover's
-program that is made there and dropped: the digest of the unit's meaning is another then.
+What the two audits do not see is a copy: a program of a prover that is written again under another
+name, and that a unit makes and drops. Under the meaning of the unit the digest of the meaning is
+another then. Under its record nothing tells it.
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
 which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a

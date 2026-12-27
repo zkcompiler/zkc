@@ -101,7 +101,7 @@ theorem programs {readers : List DeploymentReader} {sizes : Key → Option Nat}
       used (stagePrograms.scheme_hearer rfl) (by decide +kernel)).trans verifierCode_inHand)
     rfl rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl).prover
     ((generated_committedProver scheme _ rfl found rfl rfl (stagePrograms.scheme_decision rfl)
-      used (stagePrograms.scheme_speaker rfl)).trans proverCode_inHand)
+      ran (stagePrograms.scheme_speaker rfl)).trans proverCode_inHand)
     nofun rfl rfl rfl
 
 /-! ## Admission and coverage -/

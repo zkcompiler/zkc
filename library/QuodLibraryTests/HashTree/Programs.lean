@@ -23,8 +23,11 @@ open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorU
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 
+/-- The types of what a prover keeps of the tree. -/
+abbrev keeps : OracleLabel → GroundTy := keptOf Run.uses Run.runs
+
 /-- What the prover keeps at the label served: the rows of the tree, the leaves first. -/
-abbrev Rows := KeptOf J g served
+abbrev Rows := KeptOf J keeps served
 
 /-- The rows of the leaves `a`, `b`, `c` and `d` and of the nodes `x` and `y` above them. -/
 def rows (a b c d x y : Word) : Rows := by
@@ -53,7 +56,7 @@ def retained : Full → Rows
   | .node _ (.node x (.leaf a) (.leaf b)) (.node y (.leaf c) (.leaf d)) => rows a b c d x y
 
 /-- What `prover` keeps at a served label, as the rows of the tree. -/
-def keptAs (l : OracleLabel) (h : g.serves l = true) (k : prover.Kept l) : KeptOf J g l := by
+def keptAs (l : OracleLabel) (h : g.serves l = true) (k : prover.Kept l) : KeptOf J keeps l := by
   obtain rfl := only_served Run.uses One.one h
   exact retained k
 
@@ -81,7 +84,7 @@ def make (v : Vector) : Process J (Word × Rows) := do
 
 /-- The two programs of the tree: the commit is `make`, and the present reads the siblings off the
 rows. -/
-def programs : Programs J g where
+def programs : Programs J g keeps where
   commit l y := by
     obtain rfl := sent_label y
     exact make y.val
