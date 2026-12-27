@@ -69,7 +69,9 @@ completeness at the same digest. The bound is asked to be below one for a player
 and for no other: it may reach one at the first query, so it is read at the budget that a reader
 cares for. The digest binds more than a statement shows: the naturals of a run, the purpose, what
 commits to each kind of message and at which settings, and the names of the functions that run.
-Whoever holds the instance reads them there. The catalogue is a part of the statement. Of a
+Whoever holds the instance reads them there. The catalogue is a part of the statement, as far as the
+deployment names its units: what is said of an instance holds at every catalogue that has the same
+units under these names (`Instance.Sound.at_units`), so it may be read at these units alone. Of a
 primitive type the statement shows the type of Lean alone: which bytes are which value, and which
 value a uniform rank gives a coin, the catalogue says (`Demonstrandum.SuppliedType`), and the laws
 of a supplied type hold at any such reading. No theorem says that the digest of a meaning in a

@@ -95,6 +95,11 @@ verifier have the same purpose, the same format and the same checks of their com
 (`Catalogue.carries_told`), and the classes under which the queries of a player are counted are the
 names that closing keeps apart (`Catalogue.charges_of_assembly`).
 
+Of a catalogue nothing matters to a deployment but the units that it names. What is said of an
+instance at one catalogue holds at every other that has the same units under these names
+([`Instance.Sound.at_units` and `Instance.Complete.at_units`](../demonstrandum/Demonstrandum/Statement/Published/Laws.lean)),
+so whoever reads a statement of an instance may read it at these units alone.
+
 No unit of [the library's catalogue](../library/QuodLibrary/Catalogue.lean) declares a kind of
 oracle message. A deployment commits to the kinds that its units declare and to no other, so an
 instance of that catalogue commits to nothing, and none is published of a scheme with a commitment.

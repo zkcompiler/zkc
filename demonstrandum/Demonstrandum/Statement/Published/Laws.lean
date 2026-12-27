@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Statement.Catalogue.Agree
 public import Demonstrandum.Statement.Published
 
 /-!
@@ -12,6 +13,10 @@ public import Demonstrandum.Statement.Published
 - What is said of an instance is said at the one assembly that the catalogue gives its deployment
   (`Instance.Sound.at_meant`, `Instance.Complete.at_meant`). Nothing is said of an instance that is
   not well formed (`Instance.not_sound_of_refused`, `Instance.not_complete_of_refused`).
+- A statement about an instance is of the units that its deployment names, and of no other of the
+  catalogue. It holds at every catalogue that has the same units under these names
+  (`Instance.Sound.at_units`, `Instance.Complete.at_units`, over `Catalogue.Agree`), so whoever
+  reads one may read it at these units alone.
 - The pins of an instance are of the units of that assembly (`Instance.pinned`): the digest
   of declarations in each is that of what the unit at its place declares there. So whoever knows
   what a pin is the digest of knows what that unit declares, or two sequences of bytes collide
@@ -107,6 +112,48 @@ theorem _root_.Quod.Datum.Instance.not_complete_of_refused
     ¬ deployed.Complete catalogue prover types claim witness relation bound := by
   rintro ⟨-, -, _, _, runs, -⟩
   exact Bool.false_ne_true (refused.symm.trans runs.formed)
+
+/-! ## At the units that a deployment names -/
+
+section Agree
+
+variable {other : Catalogue} (agree : catalogue.Agree other deployed.deployment.choices.all)
+include agree
+
+/-- An instance is well formed at both of two catalogues that agree at the uses of its deployment,
+or at neither. -/
+private theorem wellFormed_of_agree :
+    deployed.wellFormed catalogue = deployed.wellFormed other := by
+  have owned : catalogue.owned deployed.deployment = other.owned deployed.deployment :=
+    List.filterMap_congr fun use inside => by rw [agree.place _ inside]
+  simp only [Quod.Datum.Instance.wellFormed, ClosedDeployment.closed, DeploymentChoices.close,
+    agree.found, owned, agree.carries]
+
+/-- An instance that runs at a catalogue runs at every one that agrees with it at the uses of its
+deployment, at the same assembly. -/
+theorem _root_.Quod.Datum.Instance.RunsAt.at_units (runs : deployed.RunsAt catalogue claim a) :
+    deployed.RunsAt other claim a :=
+  ⟨wellFormed_of_agree agree ▸ runs.formed, agree.assembly _ ▸ runs.meant, runs.verifies,
+    runs.total⟩
+
+/-- **Soundness of an instance is a statement about the units that its deployment names**: it holds
+at every catalogue that has the same units under their names. -/
+theorem _root_.Quod.Datum.Instance.Sound.at_units
+    (sound : deployed.Sound catalogue types claim witness relation bound) :
+    deployed.Sound other types claim witness relation bound :=
+  ⟨sound.unrelated, sound.below,
+    let ⟨v, a, runs, bounded⟩ := sound.bounded
+    ⟨v, a, runs.at_units agree, bounded⟩⟩
+
+/-- **So is completeness.** -/
+theorem _root_.Quod.Datum.Instance.Complete.at_units
+    (complete : deployed.Complete catalogue prover types claim witness relation bound) :
+    deployed.Complete other prover types claim witness relation bound :=
+  ⟨complete.related, complete.below,
+    let ⟨v, a, runs, bounded⟩ := complete.bounded
+    ⟨v, a, runs.at_units agree, bounded⟩⟩
+
+end Agree
 
 /-! ## The pins -/
 
