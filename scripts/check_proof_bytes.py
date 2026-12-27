@@ -1,0 +1,575 @@
+#!/usr/bin/env python3
+"""Run the Python of `docs/proof-bytes.md` on the examples of each release, with no build.
+
+The page says the bytes of a proof in words, and those of the line in Python too. This script takes
+the Python out of the page and runs it. This Python may take the names of `PLAIN` and the module
+`hashlib` (`foreign`), so the page leans on nothing of this project. Beside the page the script
+reads the files of `releases/` alone.
+
+**At each release** Lean writes `examples.txt`: claims with proofs, what the hash of the line is
+asked at in the run of the verifier, what it replies, which coins are read, and the verdict. The
+Python of the page is to say the same:
+
+* the purpose, the use, the coins and the naturals of an instance are what the page reads in its
+  record, and the page refuses other bytes for a record. It reads no record of a deployment with
+  commitments, so at the releases of `UNREAD` the front of the record is compared. The coins are the
+  most of a block;
+* the tag, each question, its reply and its coins are those of the page. A question is asked at the
+  line up to its block, and a proof that is accepted has one for each block;
+* a proof that is not frames to its end is not accepted, and nothing is asked;
+* the verifier that the page writes out gives each verdict of its release, `WHOLE`.
+
+Each instance that a theorem names has examples, each of another name, and one of them is accepted
+and asks a question. Two more places of the page are compared: the table of naturals, and the bytes
+that are drawn one under the other, which are the first question of the example `DRAWN`. And each
+name of the form `NAME` that stands in the page as code is that of an example of some release.
+
+**Each run also checks that the examples tell.** `WRONG` holds wrong readings of the page, each a
+change of its Python, such as two fields exchanged or a length in one byte. Each is refused at the
+place that stands beside it. So is a file with one digit changed, at the front, in the middle and at
+the end of each line that a question rests on, and of a proof in its first message (`changed`). And
+so is Python that takes something else (`FOREIGN`), also where nothing runs it.
+
+**What is not checked.**
+
+* The words of the page: no sentence, no other table and no number in them, also where the Python
+  says the same.
+* The verdicts of a release that the page has no verifier for. `just test-native` compares each with
+  that of the command `erat`.
+* How far a proof that is rejected is read: a question that is left out at its end is not missed.
+* Which examples there are, but for those that the page names and those that a wrong reading is
+  refused at.
+* What no example shows, such as a slot that is read past its end: each coin here has a number of
+  values that divides that of its slot, or is the last of the reply.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass, replace
+from pathlib import Path
+from symtable import SymbolTable, symtable
+from types import SimpleNamespace
+import ast
+import hashlib
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = ROOT / "docs" / "proof-bytes.md"
+RELEASES = ROOT / "releases"
+
+# What the Python of the page may name of the language itself, beside the module `hashlib`, and some
+# Python that it may not have.
+PLAIN = {"ValueError", "any", "bytes", "int", "len", "range"}
+FOREIGN = ("import os", "from pathlib import Path", "open", "def unused():\n    return open",
+           "def other(open):\n    return open\n\n\nopen")
+
+# The name of an example, which tells it on the page from other code.
+NAME = "[a-z]+(?:-[a-z0-9]+)+"
+
+# The releases of which the page reads no record, since the deployment has commitments.
+UNREAD = {"opened-entry"}
+# The release whose verifier the page writes out, and the example whose first question it draws.
+WHOLE = "equal-ratio-line"
+DRAWN = ("repeated-round", "true-claim")
+
+# Wrong readings: what is misread, the Python of the page, what stands in its place, and where it is
+# refused: at an example, at a line of an instance, or at the table of naturals.
+WRONG = (
+    ("a natural with its highest digit first",
+     "[digit + 128 for digit in digits[:-1]] + digits[-1:]",
+     "[digit + 128 for digit in digits[:0:-1]] + digits[:1]", "equal-ratio-line/true-claim"),
+    ("the lowest digit of a natural for the whole",
+     "while value := value // 128:", "while value := 0:", "equal-ratio-line/true-claim"),
+    ("a natural of three digits, written by another base",
+     "digits.append(value % 128)", "digits.append(value % 127)", "naturals/100000"),
+    ("a natural of three digits, read as one of two",
+     "unit * 128", "128", "naturals/100000"),
+    ("a frame with the number after the bytes",
+     "return natural(len(data)) + data", "return data + natural(len(data))",
+     "repeated-round/true-claim"),
+    ("a list without the number of its items",
+     "return natural(len(items)) + ", "return ", "repeated-round/true-claim"),
+    ("a natural in a longer form",
+     "if digit == 0 and unit > 1:", "if digit < 0:", "equal-ratio-line/length-in-long-form"),
+    ("a length that is taken modulo 2^64",
+     "return value + digit * unit", "return (value + digit * unit) % 2 ** 64",
+     "equal-ratio-line/length-past-a-word"),
+    ("bytes that end within a frame",
+     "if count > len(self.rest):", "if count < 0:", "equal-ratio-line/length-too-large"),
+    ("a record that is taken at any digest",
+     "if sha256(item).digest() != instance:", "if not item:", "repeated-round/record"),
+    ("a record with one digest for each unit",
+     "reader.take(64)", "reader.take(32)", "repeated-round/record"),
+    ("a tag without the two bytes before the digest",
+     "sha256(bytes([0, 6]) + instance)", "sha256(instance)", "repeated-round/tag"),
+    ("a tag without its frame",
+     "given = frame(run_tag(instance))", "given = run_tag(instance)", "repeated-round/true-claim"),
+    ("the naturals before the tag",
+     "frame(run_tag(instance)) + frame(numbers)", "frame(numbers) + frame(run_tag(instance))",
+     "repeated-round/true-claim"),
+    ("the naturals without a frame for each",
+     "frame(natural(value)) for value", "natural(value) for value", "repeated-round/true-claim"),
+    ("the naturals without a frame for all",
+     "frame(numbers)", "numbers", "repeated-round/true-claim"),
+    ("a claim without its frame", "+ frame(claim)", "+ claim", "repeated-round/true-claim"),
+    ("the tag, the naturals and the claim without the frame of the three",
+     "frame(given) + ", "given + ", "repeated-round/true-claim"),
+    ("a purpose without its frame",
+     "return frame(purpose)", "return purpose", "repeated-round/true-claim"),
+    ("the chunks without their frames",
+     "frame(chunk) for chunk", "chunk for chunk", "repeated-round/true-claim"),
+    ("the unit before the key of its use",
+     "frame(key) + frame(unit)", "frame(unit) + frame(key)", "repeated-round/true-claim"),
+    ("the arguments without their number",
+     "listed([natural(argument) for argument in arguments])", "natural(arguments[0])",
+     "repeated-round/true-claim"),
+    ("an operation without the byte before its name",
+     'natural(0) + frame(b"line.hash")', 'frame(b"line.hash")', "repeated-round/true-claim"),
+    ("an operation without its frame",
+     "return (frame(operation)", "return (operation", "repeated-round/true-claim"),
+    ("a question without one of the two numbers that are 0",
+     "natural(0) + natural(0) + ", "natural(0) + ", "repeated-round/true-claim"),
+    ("the number of the coins for that of the bytes",
+     "natural(arguments[0] * coins)", "natural(coins)", "equal-ratio-line/true-claim"),
+    ("the line in one frame", "frame(frame(said))", "frame(said)", "repeated-round/true-claim"),
+    ("a counter with its lowest byte first", '"big"', '"little"', "equal-ratio-line/true-claim"),
+    ("a counter that begins at 1",
+     "asked + at.to_bytes", "asked + (at + 1).to_bytes", "repeated-round/true-claim"),
+    ("a counter of eight bytes", "at.to_bytes(4", "at.to_bytes(8", "repeated-round/true-claim"),
+    ("a counter before the question",
+     'asked + at.to_bytes(4, "big")', 'at.to_bytes(4, "big") + asked',
+     "repeated-round/true-claim"),
+    ("a slot with its highest byte first",
+     '"little") % size', '"big") % size', "equal-ratio-line/true-claim"),
+    ("the first 32 bytes for the whole slot",
+     "slot * (place + 1)", "slot * place + 32", "equal-ratio-line/true-claim"),
+    ("each coin from the first slot",
+     "slot * place:slot * (place + 1)", ":slot", "opened-entry/zero-at-0"),
+    ("each coin from the slot after its own", "slot * place:slot * (place + 1)",
+     "slot * (place + 1):slot * (place + 2)", "opened-entry/zero-at-0"),
+    ("a coin drawn before the message",
+     "claim, [said])", "claim, [])", "equal-ratio-line/true-claim"),
+    ("an element with its highest byte first",
+     '32], "little")', '32], "big")', "equal-ratio-line/true-claim"),
+    ("a residue that is not below the modulus",
+     "any(value >= PRIME for value in values)", "any([])", "equal-ratio-line/residue-too-large"),
+    ("the modulus for a residue",
+     "value >= PRIME", "value > PRIME", "equal-ratio-line/claim-residue-too-large"),
+    ("a byte that is left after a value",
+     "len(data) != 32 * count", "len(data) < 32 * count", "equal-ratio-line/value-byte-added"),
+    ("a value without its last byte",
+     "len(data) != 32 * count", "len(data) > 32 * count", "equal-ratio-line/claim-byte-cut"),
+    ("a chunk that is left at the end",
+     "said, answered = chunks(proof)", "said, answered = chunks(proof)[:2]",
+     "equal-ratio-line/chunk-added"),
+)
+
+
+class Refused(Exception):
+    """Why a file does not have the form that the page says."""
+
+
+@dataclass(frozen=True)
+class Example:
+    """An example, with a question, its reply and the coins for each block that it comes to."""
+    name: str
+    claim: bytes
+    proof: bytes
+    asked: list[tuple[bytes, bytes, list[int]]]
+    verdict: str
+
+
+@dataclass(frozen=True)
+class Instance:
+    """The lines of an instance. A block is the number of the messages before it, and that of the
+    values of each of its coins."""
+    digest: bytes
+    purpose: bytes
+    use: tuple
+    coins: int
+    naturals: list[int]
+    tag: bytes
+    blocks: list[tuple[int, list[int]]]
+    examples: list[Example]
+
+    @property
+    def slot(self) -> int:
+        return self.use[3][0]
+
+
+@dataclass(frozen=True)
+class Release:
+    name: str
+    theorems: str
+    items: str
+    examples: str
+
+
+# ----------------------------------------------------------------------------------------- the page
+
+def scopes(table: SymbolTable) -> Iterator[SymbolTable]:
+    """Some Python and each function and class in it, at any depth."""
+    yield table
+    for inner in table.get_children():
+        yield from scopes(inner)
+
+
+def foreign(code: str) -> list[str]:
+    """What some Python takes beside `hashlib` and `PLAIN`: the modules that it imports, and the
+    names that it uses and gives no meaning."""
+    imports = [node for node in ast.walk(ast.parse(code))
+               if isinstance(node, (ast.Import, ast.ImportFrom))]
+    modules = {getattr(node, "module", None) or alias.name
+               for node in imports for alias in node.names}
+    page = symtable(code, str(PAGE), "exec")
+    own = {name.get_name() for name in page.get_symbols()
+           if name.is_assigned() or name.is_imported()}
+    taken = {name.get_name() for scope in scopes(page) for name in scope.get_symbols()
+             if name.is_global()}
+    return sorted(modules - {"hashlib"} | taken - own - PLAIN)
+
+
+def rules(code: str) -> SimpleNamespace:
+    """The functions that some Python defines, which takes `hashlib` and `PLAIN` alone."""
+    if taken := foreign(code):
+        raise Refused(f"the page takes {', '.join(taken)}")
+    names = {"__name__": "page"}
+    exec(compile(code, str(PAGE), "exec"), names)
+    return SimpleNamespace(**names)
+
+
+def blocks(page: str, language: str) -> list[str]:
+    """The blocks of the page that are written in a language."""
+    found = re.findall(rf"^```{language}\n(.*?)^```$", page, re.M | re.S)
+    if not found:
+        raise Refused(f"the page has nothing in {language}")
+    return found
+
+
+def naturals(page: str) -> list[tuple[int, bytes]]:
+    """The rows of the table of naturals of the page."""
+    found = re.findall(r"^\| ([0-9]+) \| `([0-9a-f ]+)` \|$", page, re.M)
+    if not found:
+        raise Refused("the page has no table of naturals")
+    return [(int(value), bytes.fromhex(written)) for value, written in found]
+
+
+def drawn(block: str, tag: bytes) -> bytes:
+    """The bytes that a block draws at the front of its lines, each with words after two spaces or
+    more, and `…` in the place of the tag."""
+    rows = [re.split(" {2,}", line.strip())[0] for line in block.splitlines()]
+    return b"".join(tag if word == "…" else data(word) for row in rows for word in row.split(" "))
+
+
+# ---------------------------------------------------------------------------------------- the files
+
+def data(text: str) -> bytes:
+    """Bytes in lower-case hexadecimal, or `-` for none."""
+    if not re.fullmatch("-|([0-9a-f]{2})+", text):
+        raise Refused(f"{text[:20]} is not bytes")
+    return b"" if text == "-" else bytes.fromhex(text)
+
+
+def digest(text: str) -> bytes:
+    if not re.fullmatch("0x[0-9a-f]{64}", text):
+        raise Refused(f"{text[:20]} is no digest")
+    return bytes.fromhex(text[2:])
+
+
+def number(text: str) -> int:
+    if not re.fullmatch("0|[1-9][0-9]*", text):
+        raise Refused(f"{text[:20]} is no natural")
+    return int(text)
+
+
+def numbers(text: str) -> list[int]:
+    return [] if text == "-" else [number(word) for word in text.split(",")]
+
+
+def used(text: str) -> tuple:
+    """A use with one argument and one function, as the page's `read_use` gives it."""
+    if len(words := text.split(" ")) != 5:
+        raise Refused(f"{text} is no use of a line")
+    key, unit, version, slot, function = words
+    return key.encode(), unit.encode(), number(version), [number(slot)], [(0, function.encode())]
+
+
+class Lines:
+    """The lines of a file of examples, each a word and what it says, taken from the front."""
+
+    def __init__(self, text: str) -> None:
+        self.lines, self.place = [line.partition(" ") for line in text.splitlines()], 0
+        if text != "".join(f"{word} {rest}\n" for word, _, rest in self.lines):
+            raise Refused("a line is not a word and what it says")
+
+    def next_is(self, word: str) -> bool:
+        return self.place < len(self.lines) and self.lines[self.place][0] == word
+
+    def take(self, word: str) -> str:
+        if not self.next_is(word):
+            raise Refused(f"no {word} on line {self.place + 1}")
+        self.place += 1
+        return self.lines[self.place - 1][2]
+
+    def end(self) -> None:
+        if self.place < len(self.lines):
+            raise Refused(f"a line that is none of an instance or an example: {self.place + 1}")
+
+
+def read_example(lines: Lines) -> Example:
+    name, claim, proof = lines.take("example"), data(lines.take("claim")), data(lines.take("proof"))
+    if not re.fullmatch(NAME, name):
+        raise Refused(f"{name} is no name of an example")
+    asked = []
+    while lines.next_is("asked"):
+        asked.append((data(lines.take("asked")), data(lines.take("reply")),
+                      numbers(lines.take("drawn"))))
+    if (verdict := lines.take("verdict")) not in ("accepted", "rejected", "none"):
+        raise Refused(f"{verdict} is no verdict")
+    return Example(name, claim, proof, asked, verdict)
+
+
+def read_examples(text: str) -> list[Instance]:
+    """The instances of a file of examples, which has no line but those that the page says."""
+    lines, instances = Lines(text), []
+    while lines.next_is("instance"):
+        instance = Instance(
+            digest(lines.take("instance")), data(lines.take("purpose")), used(lines.take("use")),
+            number(lines.take("coins")), numbers(lines.take("naturals")), digest(lines.take("tag")),
+            [], [])
+        while lines.next_is("block"):
+            heard, _, sizes = lines.take("block").partition(" ")
+            instance.blocks.append((number(heard), numbers(sizes)))
+        while lines.next_is("example"):
+            instance.examples.append(read_example(lines))
+        instances.append(instance)
+    lines.end()
+    return instances
+
+
+def releases() -> list[Release]:
+    return [Release(folder.name, *((folder / name).read_bytes().decode("ascii")
+                                   for name in ("theorems.txt", "items.txt", "examples.txt")))
+            for folder in sorted(RELEASES.iterdir())]
+
+
+# ----------------------------------------------------------------------------------- the comparison
+
+def refuses(read, *arguments: object) -> bool:
+    """Whether a function of the page refuses what it is given."""
+    try:
+        read(*arguments)
+    except ValueError:
+        return True
+    return False
+
+
+def record_differs(page: SimpleNamespace, instance: Instance, item: bytes, read: bool) -> str:
+    """What is wrong between the record of an instance and the lines that its examples begin with.
+    Whether the page is to read the record is given."""
+    key, unit, version, arguments, functions = instance.use
+    front = (bytes([0, 4, 0, 0, 2]) + page.frame(instance.purpose) + page.frame(key) +
+             page.frame(unit) + page.natural(version) +
+             page.listed([page.natural(argument) for argument in arguments]) +
+             page.listed([page.natural(kind) + page.frame(name) for kind, name in functions]))
+    if not item.startswith(front):
+        return "the record begins in another way"
+    if instance.coins != max((len(sizes) for _, sizes in instance.blocks), default=0):
+        return "the coins are not the most of a block"
+    if not refuses(page.read_record, instance.digest, item + bytes(1)):
+        return "the page takes other bytes for the record"
+    try:
+        found = page.read_record(instance.digest, item)
+    except ValueError as error:
+        return f"the page does not read the record: {error}" if read else ""
+    if not read:
+        return "the page reads the record, and the release is in UNREAD"
+    said = (instance.purpose, instance.use, instance.coins, instance.naturals)
+    return "" if found == said else "the record says something else"
+
+
+def questions_differ(page: SimpleNamespace, instance: Instance, example: Example) -> str:
+    """What is wrong between the questions of an example, with their replies and coins, and those of
+    the page."""
+    accepted = example.verdict == "accepted"
+    try:
+        heard = page.chunks(example.proof)
+    except ValueError:
+        return "it is not frames" if example.asked or accepted else ""
+    if len(example.asked) > len(instance.blocks):
+        return "it has a question more than the instance has blocks"
+    if accepted and len(example.asked) < len(instance.blocks):
+        return "it is accepted, and a block has no question"
+    for (before, sizes), (asked, reply, drawn) in zip(instance.blocks, example.asked):
+        if before > len(heard):
+            return "a question is asked before its message"
+        if asked != page.question(instance.use, instance.coins, page.line(
+                instance.digest, instance.purpose, instance.naturals, example.claim,
+                heard[:before])):
+            return "a question is another one"
+        if reply != page.reply(asked, instance.slot * instance.coins):
+            return "a reply is another one"
+        try:
+            coins = [page.coin(reply, instance.slot, place, size)
+                     for place, size in enumerate(sizes)]
+        except (ValueError, ZeroDivisionError):
+            return "a coin has no number of values that a slot gives"
+        if drawn != coins:
+            return "a coin is another one"
+    return ""
+
+
+def verdict(page: SimpleNamespace, instance: Instance, item: bytes, example: Example) -> str:
+    """What the verifier that the page writes out says of an example."""
+    try:
+        accepted = page.accepts(instance.digest, item, example.claim, example.proof)
+    except ValueError:
+        return "none"
+    return "accepted" if accepted else "rejected"
+
+
+def differences(page: SimpleNamespace, release: Release) -> Iterator[tuple[str, str]]:
+    """What differs between the page and a release, each after the place where it does."""
+    items = {hashlib.sha256(item).digest(): item
+             for item in map(bytes.fromhex, release.items.splitlines())}
+    instances = read_examples(release.examples)
+    named = [digest(line.split(" ")[2]) for line in release.theorems.splitlines()]
+    if sorted(instance.digest for instance in instances) != sorted(set(named)):
+        yield "instances", "the examples are not at the instances that the theorems name"
+    for instance in instances:
+        item = items.get(instance.digest, b"")
+        if what := record_differs(page, instance, item, release.name not in UNREAD):
+            yield "record", what
+        if page.run_tag(instance.digest) != instance.tag:
+            yield "tag", "the tag is another one"
+        if not any(one.asked and one.verdict == "accepted" for one in instance.examples):
+            yield "examples", "no proof is accepted after a question"
+        if len({one.name for one in instance.examples}) < len(instance.examples):
+            yield "examples", "two have one name"
+        for one in instance.examples:
+            if what := questions_differ(page, instance, one):
+                yield one.name, what
+            elif release.name == WHOLE and one.verdict != verdict(page, instance, item, one):
+                yield one.name, "the verdict is another one"
+
+
+def naturals_differ(page: SimpleNamespace, table: list[tuple[int, bytes]]) -> dict[str, str]:
+    """What is wrong between the table of naturals of the page and its Python."""
+    findings = {}
+    for value, written in table:
+        reader = page.Reader(written)
+        if page.natural(value) != written:
+            findings[f"naturals/{value}"] = "the page writes other bytes"
+        elif refuses(reader.natural) or reader.rest or page.Reader(written).natural() != value:
+            findings[f"naturals/{value}"] = "the page reads another natural"
+    return findings
+
+
+def compare(page: SimpleNamespace, release: Release) -> dict[str, str]:
+    return {f"{release.name}/{place}": what for place, what in differences(page, release)}
+
+
+def text_differs(text: str, given: list[Release]) -> list[str]:
+    """What is wrong with the question that the page draws, and with the examples that it names."""
+    examples = {(release.name, one.name): (one.asked, instance.tag) for release in given
+                for instance in read_examples(release.examples) for one in instance.examples}
+    findings = [f"the page names an example that is not there: {name}"
+                for name in dict.fromkeys(re.findall(f"`({NAME})`", text))
+                if name not in {name for _, name in examples}]
+    asked, tag = examples.get(DRAWN, ([], b""))
+    if not asked:
+        findings.append(f"{'/'.join(DRAWN)}: no question there, and the page draws it")
+    elif drawn(blocks(text, "text")[0], tag) != asked[0][0]:
+        findings.append(f"{'/'.join(DRAWN)}: the first question is another one than the page draws")
+    return findings
+
+
+# ---------------------------------------------------------------------------- whether examples tell
+
+def misreadings(code: str, table: list[tuple[int, bytes]], given: list[Release]) -> list[str]:
+    """The wrong readings of the page that are not refused where they are to be, and Python that the
+    page may not have and that is taken."""
+    findings = []
+    for what, written, wrong, place in WRONG:
+        if code.count(written) != 1:
+            findings.append(f"{what}: the page has {code.count(written)} times `{written}`")
+            continue
+        page = rules(code.replace(written, wrong))
+        if place not in naturals_differ(page, table) and not any(
+                place in compare(page, release) for release in given):
+            findings.append(f"{what}: not refused at {place}")
+    for other in FOREIGN:
+        try:
+            rules(other)
+        except Refused:
+            continue
+        findings.append(f"the page may say `{other}`")
+    return findings
+
+
+def changed(release: Release) -> Iterator[tuple[int, Release]]:
+    """A release with one digit of its examples changed, at the front, in the middle and at the end
+    of each line that a question rests on, after the number of the line. These are the lines of an
+    instance, and of an example with a question the claim, the first chunk of the proof, and each
+    question with its reply and its coins."""
+    lines = release.examples.splitlines()
+    starts = [place for place, line in enumerate(lines) if line.startswith("example ")]
+    silent = {place for start, end in zip(starts, [*starts[1:], len(lines)])
+              if not any(line.startswith("asked ") for line in lines[start:end])
+              for place in range(start, end)}
+    for place, line in enumerate(lines):
+        word, _, rest = line.partition(" ")
+        if place in silent or word in ("example", "verdict"):
+            continue
+        end = 2 + 2 * int(rest[:2], 16) if word == "proof" else len(rest)
+        for at in sorted({0, end // 2, end - 1}):
+            other = rest[:at] + ("2" if rest[at] == "1" else "1") + rest[at + 1:]
+            text = "\n".join([*lines[:place], f"{word} {other}", *lines[place + 1:]]) + "\n"
+            yield place + 1, replace(release, examples=text)
+
+
+def untold(page: SimpleNamespace, release: Release) -> list[str]:
+    """The lines of a release's examples that are taken with a digit changed."""
+    findings = []
+    for number_of_line, other in changed(release):
+        try:
+            differs = compare(page, other)
+        except Refused:
+            continue
+        if not differs:
+            findings.append(f"{release.name}/examples.txt:{number_of_line}: taken with a digit "
+                            "changed")
+    return findings
+
+
+def main() -> int:
+    findings = []
+    try:
+        text = PAGE.read_text(encoding="utf-8")
+        code, table = "\n\n".join(blocks(text, "python")), naturals(text)
+        page, given = rules(code), releases()
+        findings += text_differs(text, given)
+        for differ in (naturals_differ(page, table), *(compare(page, one) for one in given)):
+            findings += [f"{place}: {what}" for place, what in differ.items()]
+        if not findings:
+            findings += misreadings(code, table, given)
+            findings += [finding for release in given for finding in untold(page, release)]
+    except (NameError, OSError, Refused) as error:
+        findings.append(str(error))
+    if findings:
+        print("\n".join(findings), file=sys.stderr)
+        return 1
+    for release in given:
+        every = [one for instance in read_examples(release.examples) for one in instance.examples]
+        print(f"releases/{release.name}/examples.txt: {len(every)} examples, "
+              f"{sum(len(one.asked) for one in every)} questions with their coins"
+              f"{', and each verdict' if release.name == WHOLE else ''}")
+    print("the Python of docs/proof-bytes.md: as the examples say, and "
+          f"{len(WRONG)} wrong readings of it are refused")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

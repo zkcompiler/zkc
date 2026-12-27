@@ -168,13 +168,17 @@ structure Program where
   name : String
   code : Resolved
 
+/-- The line of a use: its key, its unit with the version, its arguments, and the names of the
+functions that it gives. -/
+def useLine (use : UnitUse) : String :=
+  s!"use {keyName use.key} {keyName use.unit.key} {use.unit.version} " ++
+    s!"{commas (use.arguments.map toString)} " ++
+    commas (use.implementations.map fun (.named name) => keyName name)
+
 /-- The line of a deployment and of each use, with what its unit declares there itself. -/
 def deploymentLines (name : String) (deployment : Deployed) : List String :=
   let uses := deployment.uses.map fun (use, declared) =>
-    s!"use {keyName use.key} {keyName use.unit.key} {use.unit.version} " ++
-      s!"{commas (use.arguments.map toString)} " ++
-      s!"{commas (use.implementations.map fun (.named name) => keyName name)} " ++
-      hex declared.owned.write
+    s!"{useLine use} {hex declared.owned.write}"
   s!"deployment {name}" :: uses ++ deployment.kinds.map (s!"kind {hex ·.write}")
 
 def programLines (program : Program) : List String :=

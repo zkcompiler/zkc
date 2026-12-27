@@ -68,12 +68,13 @@ data:
     python3 scripts/run_main.py QuodSchemesTests.Support.WriteData schemes/QuodSchemes
     python3 scripts/check_texts.py
 
-# Write the releases again: for each released scheme the published theorems, and what is hashed for their digests and for what its units declare.
+# Write the releases again: for each released scheme the published theorems, what is hashed for their digests and for what its units declare, and proofs as examples.
 releases:
     python3 scripts/run_main.py QuodSchemesTests.Support.WriteReleases releases
     python3 scripts/check_digests.py
+    python3 scripts/check_proof_bytes.py
 
-# Check the public tree, documents, Lean sources, holes, layers, digests, native cases and the data of texts without a build.
+# Check the public tree, documents, Lean sources, holes, layers, digests, the rules for the bytes of a proof, native cases and the data of texts without a build.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
@@ -81,6 +82,7 @@ check:
     python3 scripts/check_holes.py
     python3 scripts/check_layers.py
     python3 scripts/check_digests.py
+    python3 scripts/check_proof_bytes.py
     python3 scripts/check_native_cases.py
     python3 scripts/check_texts.py
 

@@ -1,9 +1,9 @@
 //! A release: the sequences of bytes that were hashed for published digests.
 //!
-//! A release is a folder with two files of text. `items.txt` has one sequence of bytes on a line,
-//! in hexadecimal: the record of an instance, what a unit declares at a use of its deployment, a
-//! node, a definition or a package, each once. `theorems.txt` names the theorems that speak of the
-//! digests.
+//! A release is a folder, and two of its files are read here, both of text. `items.txt` has one
+//! sequence of bytes on a line, in hexadecimal: the record of an instance, what a unit declares at
+//! a use of its deployment, a node, a definition or a package, each once. `theorems.txt` names the
+//! theorems that speak of the digests.
 //!
 //! Neither file is trusted. An item is taken only by its SHA-256, and only where a digest names it
 //! that the caller asks for or that stands inside an item so taken. So what a digest leads to is

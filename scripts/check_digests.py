@@ -11,7 +11,8 @@ items stand in the order in which the digests lead to them, as Lean lists them
 (`Quod.Datum.Resolved.inputs`): of a part first its definition or package, then its node, then what
 fills it.
 
-**A release** (`releases/<scheme>/`) holds what is needed to run what a scheme publishes.
+**A release** (`releases/<scheme>/`) holds what is needed to run what a scheme publishes, and proofs
+as examples (`examples.txt`), which no digest covers and `scripts/check_proof_bytes.py` reads.
 `theorems.txt` has a line for each published theorem, its form, its name and the digests that its
 statement names: `sound NAME INSTANCE` or `complete NAME INSTANCE PROVER`. `items.txt` holds what
 those digests lead to: beside the items of the programs, the record of an instance, which names its
@@ -57,6 +58,7 @@ EVERY_RECORD = "Record"
 TESTS = ROOT / "schemes" / "QuodSchemesTests"
 AUDIT = TESTS / "Axioms.lean"
 RELEASES = ROOT / "releases"
+RELEASED = ["examples.txt", "items.txt", "theorems.txt"]
 ITEMS = "digest-items.txt"
 PROGRAMS = ("verifier", "prover")
 
@@ -534,11 +536,11 @@ def listed_in(folder: str, text: str) -> list[Theorem]:
 
 
 def check_release(folder: Path) -> tuple[list[str], list[Theorem]]:
-    """A release is the theorems that it lists with the items of their digests, and nothing else."""
+    """A release is the theorems that it lists with the items of their digests, and examples."""
     where = folder.relative_to(ROOT)
     names = sorted(path.name for path in folder.iterdir()) if folder.is_dir() else "a file"
-    if names != ["items.txt", "theorems.txt"]:
-        return [f"{where}: a release has items.txt and theorems.txt, and here is {names}"], []
+    if names != RELEASED:
+        return [f"{where}: a release has {', '.join(RELEASED)}, and here is {names}"], []
     try:
         listed = listed_in(folder.name, text_of(folder / "theorems.txt"))
     except (Refused, ValueError) as error:

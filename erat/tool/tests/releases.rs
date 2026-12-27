@@ -1,11 +1,11 @@
 //! What is released, read by the command `erat`: each folder of `releases/` is whole, its theorems
 //! are about an instance and a prover that the cases have too, and from its items the command makes
-//! and verifies the proofs that the cases have there, and gives each verdict that they have. The
-//! folder stands beside this workspace, so these tests are not among those that are run on copies
-//! of the workspace with a mistake.
+//! and verifies the proofs that the cases have there, and gives each verdict that they have and that
+//! of each example of the release. The folder stands beside this workspace, so these tests are not
+//! among those that are run on copies of the workspace with a mistake.
 
 use erat_cases::command::{Files, Of, as_in_lean, ran};
-use erat_cases::{Instance, file, instances, verdicts};
+use erat_cases::{Instance, file, instances, unhex, verdicts};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -34,6 +34,16 @@ fn of_scheme(line: &str) -> Vec<&str> {
     let mut words: Vec<_> = line.split(' ').collect();
     words[1] = words[1].split('.').nth(1).expect("the name of a scheme");
     words
+}
+
+/// What the command says of a claim and a proof at the verdict of Lean. Where there is none, the
+/// claim is refused.
+fn at_verdict(instance: &str, accepted: Option<bool>) -> (i32, String) {
+    match accepted {
+        Some(true) => (0, format!("accepted\ninstance {instance}\n")),
+        Some(false) => (1, "rejected\n".into()),
+        None => (2, "refused: the claim is no value of its type\n".into()),
+    }
 }
 
 /// Each theorem of a release names an instance and a prover that the cases have of its scheme. Lean
@@ -113,15 +123,52 @@ fn each_release_has_the_verdicts_of_lean() {
                     claim: &files.with("claim", &case.claim),
                     proof: &files.with("proof", &case.proof),
                 };
-                let said = match case.accepted {
-                    Some(true) => (0, format!("accepted\ninstance {instance}\n")),
-                    Some(false) => (1, "rejected\n".into()),
-                    None => (2, "refused: the claim is no value of its type\n".into()),
-                };
+                let said = at_verdict(instance, case.accepted);
                 assert_eq!(erat(&of.verify()), said, "{folder}: verdict {place}");
                 verdicts.insert(case.accepted);
             }
             assert_eq!(verdicts.len(), 3, "{folder}: {instance}: {verdicts:?}");
         }
+    }
+}
+
+/// The command gives the verdict of each example of a release: a claim that is no value has none. A
+/// line is a word and what it says, and the verdict stands after the claim and the proof.
+#[test]
+fn each_example_has_its_verdict() {
+    for (folder, _) in releases() {
+        let examples = Path::new(&folder).join("examples.txt");
+        let examples = fs::read_to_string(examples).expect("the examples");
+        let files = Files::new(env!("CARGO_TARGET_TMPDIR"), "examples");
+        let (claim, proof) = (files.at("claim"), files.at("proof"));
+        let (mut instance, mut example, mut accepted) = ("", "", 0);
+        for line in examples.lines() {
+            match line.split_once(' ').expect("a word and what it says") {
+                ("instance", digest) => instance = digest,
+                ("example", name) => example = name,
+                (word @ ("claim" | "proof"), bytes) => {
+                    files.with(word, &unhex(bytes));
+                }
+                ("verdict", verdict) => {
+                    let of = Of {
+                        release: &folder,
+                        instance,
+                        claim: &claim,
+                        proof: &proof,
+                    };
+                    let verdict = match verdict {
+                        "accepted" => Some(true),
+                        "rejected" => Some(false),
+                        "none" => None,
+                        other => panic!("{folder}: {example}: no such verdict: {other}"),
+                    };
+                    let said = at_verdict(instance, verdict);
+                    assert_eq!(erat(&of.verify()), said, "{folder}: {example}");
+                    accepted += usize::from(verdict == Some(true));
+                }
+                _ => {}
+            }
+        }
+        assert!(accepted > 0, "{folder}: no example is accepted");
     }
 }
