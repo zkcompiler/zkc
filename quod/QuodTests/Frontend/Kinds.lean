@@ -137,6 +137,15 @@ example : refused .tree .newName
 example : refused .tree .twice
     (characters% "kind rows<k: nat, ¶k: nat> = sequence::item<k, nat>") := by kernel_rfl
 
+/-- A unit that declares an operation under the name of the query of a kind `rows`. -/
+def asked : UnitData :=
+  let declared : Vocabulary := ⟨[], [], [⟨.declared key% "rows.query", ⟨0, []⟩, [], .bool⟩], []⟩
+  ⟨⟨key% "asked", 1⟩, declared, declared⟩
+
+-- The query of a kind has the name of no operation of a unit in use.
+example : refusedIn (elaborateWith [asked]) .name .twoOperations (characters% "use asked 1
+kind ¶rows = sequence::item<4, nat>") := by kernel_rfl
+
 -- The reader is a function of the language or of a unit in use, and no other name.
 example : refused .name (.unknown .function) (characters% "kind entries = ¶read") := by kernel_rfl
 
@@ -180,28 +189,48 @@ kind raised<k: nat> = nat::power<k>
 example : refusedIn (elaborateWith [powers]) .type .constant (characters% "use powers 1
 kind raised<¶k: nat> = nat::power<4>") := by kernel_rfl
 
+-- The check of a vocabulary does not ask this of a kind that is written in Lean.
+example : ({ whole with kinds := [{ entries with statics := ⟨1, []⟩ }] } : Vocabulary).check =
+    .ok () := by kernel_rfl
+
 -- The types that the text names stand after the kinds, so a line does not have them.
 example : refused .name (.unknown .type) (characters% "kind rows = sequence::item<4, ¶Row>
 type Row = [field; 2]") := by kernel_rfl
 
 -- The type of an answer has a value whatever the static naturals are.
-example : refused .code (.check (.type "answer"))
+example : refused .type .emptyAnswer
     (characters% "kind rows<n: nat> = ¶sequence::item<4, index<n>>") := by kernel_rfl
 
 -- A message holds no oracle message, and its reader has a value at each question.
-example : refused .code (.check (.type "kind")) (characters% "kind entries = sequence::item<4, nat>
+example : refused .type .oracleInside (characters% "kind entries = sequence::item<4, nat>
 kind deep = ¶sequence::item<4, Oracle<entries>>") := by kernel_rfl
 
-example : refused .code (.check (.type "read")) (characters% "use guarded 1
+example : refused .type .declines (characters% "use guarded 1
 kind less = ¶field::less") := by kernel_rfl
 
 /-- A unit with a function that nothing implements. -/
 def stated : UnitData :=
   single key% "stated" ⟨key% "field.sum", ⟨0, []⟩, [field, field], field, false, true⟩
 
-example : refusedIn (elaborateWith [stated]) .code (.check (.type "read"))
+example : refusedIn (elaborateWith [stated]) .type .statementsAlone
     (characters% "use stated 1
 kind sums = ¶field::sum") := by kernel_rfl
+
+/-- A unit with a function that takes a type whose values a verifier can draw. -/
+def drawn : UnitData :=
+  single key% "drawn" ⟨key% "coin.at", ⟨1, [⟨0, .coin⟩]⟩,
+    [.sequence (.parameter 0 []) (.parameter 0), .bounded (.parameter 0)], .parameter 0 [],
+    false, false⟩
+
+-- The reader takes the static arguments that the line gives it.
+example : refusedIn (elaborateWith [drawn]) .type .readerType (characters% "use drawn 1
+kind numbers = ¶coin::at<4, nat>") := by kernel_rfl
+
+example : valueOf (·.kinds.map fun kind => (kind.payload, kind.answer))
+    (elaborateWith [drawn] (characters% "module m
+use drawn 1
+kind bits = coin::at<4, bool>
+")) = some [(.sequence .bool (.literal 4), .bool)] := by kernel_rfl
 
 -- The lines stand after those with `use` and before every declaration, and a kind has no `pub`.
 example : refused .tree .declaration (characters% "type T = bool
@@ -226,24 +255,31 @@ def f(x: Oracle<kind>) -> bool: true")) = some [key% "kind"] := by kernel_rfl
 
 /-! ## What holds of the kinds of every accepted text -/
 
-/-- `kinds_of_elaborateWith` and `vocabulary_of_elaborateWith` read at one kind of a text: a line
-says it, and its reader is a function in scope that takes and gives what the kind says. -/
+/-- `kinds_of_elaborateWith` and `vocabulary_of_elaborateWith` read at one place among the kinds of
+a text: the line in that place says the kind, and the reader of the kind is a function in scope that
+takes and gives what the kind says. -/
 theorem read_of_accepted {units : List UnitData} {text : List Nat} {records : List UnitRecord}
-    {made : Module} (accepted : elaborateWith units text records = .ok made) {kind : KindDecl}
-    (member : kind ∈ made.kinds) :
-    ∃ file, parse text = .ok file ∧ (∃ line ∈ file.kinds, line.Says kind) ∧
+    {made : Module} (accepted : elaborateWith units text records = .ok made) {place : Nat}
+    {kind : KindDecl} (there : made.kinds[place]? = some kind) :
+    ∃ file line, parse text = .ok file ∧ file.kinds[place]? = some line ∧ line.Says kind ∧
       made.vocabulary.reads kind = true := by
-  obtain ⟨file, tree, -, each⟩ := kinds_of_elaborateWith accepted
-  obtain ⟨said, found⟩ := each kind member
-  exact ⟨file, tree, said, Vocabulary.reads_of_check (vocabulary_of_elaborateWith accepted) found⟩
+  obtain ⟨file, tree, many, says, found⟩ := kinds_of_elaborateWith accepted
+  obtain ⟨inside, -⟩ := List.getElem?_eq_some_iff.mp there
+  have line := List.getElem?_eq_getElem (l := file.kinds) (many ▸ inside)
+  exact ⟨file, _, tree, line,
+    says (_, kind) (List.mem_of_getElem? (List.getElem?_zip_eq_some.mpr ⟨line, there⟩)),
+    Vocabulary.reads_of_check (vocabulary_of_elaborateWith accepted)
+      (found kind (List.mem_of_getElem? there))⟩
 
 /-- At the kinds of the lines: each is one of the text, so the vocabulary reads it. -/
 example : ∃ vocabulary : Vocabulary, ∀ kind ∈ [scaled, entries, rows],
     vocabulary.reads kind = true := by
   obtain ⟨made, accepted, kinds⟩ := exists_of_valueOf (result := after lines) (read := (·.kinds))
     (value := [scaled, entries, rows]) (by kernel_rfl)
-  exact ⟨made.vocabulary, fun kind member =>
-    (read_of_accepted accepted (kinds ▸ member)).choose_spec.2.2⟩
+  refine ⟨made.vocabulary, fun kind member => ?_⟩
+  obtain ⟨place, there⟩ := List.mem_iff_getElem?.mp (kinds ▸ member)
+  obtain ⟨-, -, -, -, -, reads⟩ := read_of_accepted accepted there
+  exact reads
 
 /-- A kind with another answer than its reader gives, or read by a function of another message, is
 none of an accepted text, whatever the text declares. -/
@@ -256,30 +292,73 @@ def readerOf (line : KindItem) : Option Key :=
   | .use name _ _ => some name.key
   | _ => none
 
-/-- The kinds are those of the lines: a text with one line has one kind, which has the name of the
-line and is read by the function that the line names. -/
-example {made : Module}
-    (accepted : after (characters% "kind entries = sequence::item<4, nat>") = .ok made) :
-    made.kinds.map (fun kind => (kind.key, kind.read)) =
-      [(key% "entries", Core.sequenceItem.key)] := by
-  obtain ⟨file, tree, names, each⟩ := kinds_of_elaborateWith accepted
-  obtain ⟨read, there, lines⟩ := exists_of_valueOf
-    (result := parse ((characters% "module m
+/-- Two lists of one length give one list where they do so at each place. -/
+theorem map_eq_of_zip {α β γ : Type} {f : α → γ} {g : β → γ} :
+    ∀ {lines : List α} {kinds : List β}, kinds.length = lines.length →
+      (∀ entry ∈ lines.zip kinds, g entry.2 = f entry.1) → kinds.map g = lines.map f
+  | [], [], _, _ => rfl
+  | line :: lines, kind :: kinds, many, same => by
+    rw [List.map_cons, List.map_cons, same (line, kind) List.mem_cons_self,
+      map_eq_of_zip (Nat.succ.inj many) fun entry later =>
+        same entry (List.mem_cons_of_mem _ later)]
+
+/-- Kinds of which each is what the line in its place says have the names and the readers of the
+lines, in their order. -/
+theorem readers_of_says {lines : List KindItem} {kinds : List KindDecl}
+    (many : kinds.length = lines.length)
+    (says : ∀ entry ∈ lines.zip kinds, entry.1.Says entry.2) :
+    kinds.map (fun kind => (kind.key, some kind.read)) =
+      lines.map fun line => (line.name.key, readerOf line) :=
+  map_eq_of_zip many fun entry member => by
+    obtain ⟨name, statics, reader, same⟩ := (says entry member).read
+    rw [(says entry member).key, same, readerOf, reader]
+
+/-- Two lines with `kind`. -/
+abbrev twoLines : List Nat := characters% "kind entries = sequence::item<4, nat>
+kind scaled = group::scale"
+
+/-- What the two lines name. -/
+def named : List (Key × Option Key) :=
+  [(key% "entries", some Core.sequenceItem.key), (key% "scaled", some key% "group.scale")]
+
+theorem named_of_twoLines : ∃ file, parse ((characters% "module m
 use arithmetic 1
 use group 2
-") ++ characters% "kind entries = sequence::item<4, nat>"))
-    (read := (·.kinds.map fun line => (line.name.key, readerOf line)))
-    (value := [(key% "entries", some Core.sequenceItem.key)]) (by kernel_rfl)
+") ++ twoLines) = .ok file ∧
+      file.kinds.map (fun line => (line.name.key, readerOf line)) = named :=
+  exists_of_valueOf (by kernel_rfl)
+
+/-- `kinds_of_elaborateWith` read at a text of the two lines: its kinds have the names and the
+readers of the lines, the first those of the first. -/
+example {made : Module} (accepted : after twoLines = .ok made) :
+    made.kinds.map (fun kind => (kind.key, some kind.read)) = named := by
+  obtain ⟨file, tree, many, says, -⟩ := kinds_of_elaborateWith accepted
+  obtain ⟨read, there, lines⟩ := named_of_twoLines
   cases there.symm.trans tree
-  obtain ⟨line, only, reads⟩ := List.map_eq_singleton_iff.mp lines
-  rw [only] at names each
-  obtain ⟨kind, alone, -⟩ := List.map_eq_singleton_iff.mp names
-  obtain ⟨⟨_, member, says⟩, -⟩ := each kind (alone ▸ List.mem_singleton_self kind)
-  cases List.mem_singleton.mp member
-  obtain ⟨name, statics, reader, same⟩ := says.read
-  rw [readerOf, reader] at reads
-  obtain ⟨key, function⟩ := Prod.mk.inj reads
-  rw [alone, List.map_singleton, says.key, same, key, Option.some.inj function]
+  exact (readers_of_says many says).trans lines
+
+/-- What this law says of the lines and the kinds of a text is false of the two kinds in the other
+order, and of the first of them twice. -/
+example : ∃ file, parse ((characters% "module m
+use arithmetic 1
+use group 2
+") ++ twoLines) = .ok file ∧ ∀ kinds ∈ [[scaled, entries], [entries, entries]],
+      kinds.length = file.kinds.length ∧
+        ¬∀ entry ∈ file.kinds.zip kinds, entry.1.Says entry.2 := by
+  obtain ⟨file, tree, lines⟩ := named_of_twoLines
+  have two : file.kinds.length = 2 := by simpa [named] using congrArg List.length lines
+  refine ⟨file, tree, fun kinds either => ?_⟩
+  have many : kinds.length = file.kinds.length := by
+    rcases List.mem_cons.mp either with rfl | other
+    · exact two.symm
+    · cases List.mem_singleton.mp other
+      exact two.symm
+  refine ⟨many, fun says => ?_⟩
+  have same := (readers_of_says many says).trans lines
+  rcases List.mem_cons.mp either with rfl | other
+  · exact absurd same (by decide +kernel)
+  · cases List.mem_singleton.mp other
+    exact absurd same (by decide +kernel)
 
 /-- `vocabulary_of_elaborate` read at one function: the kinds that a text declares change nothing of
 what the given vocabulary has under its key. -/
