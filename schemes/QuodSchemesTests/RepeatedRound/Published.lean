@@ -289,7 +289,7 @@ def answeredTwice : Quod.Datum.Instance :=
 -- one operation. So the deployment means nothing.
 example : answeredTwice.wellFormed doubled = true := by decide +kernel
 example : ((twofold.all.mapM (doubled.place 1)).bind fun placed =>
-    (PlacedUnit.assembly? placed).map (·.valid)) = some false := by decide +kernel
+    (PlacedUnit.assembly? twofold.kinds placed).map (·.valid)) = some false := by decide +kernel
 theorem doubled_means_nothing : (doubled.assembly answeredTwice.deployment.choices
     answeredTwice.deployment.capacity).isSome = false := by decide +kernel
 -- The choices close, and the scheme has no instance at them.
