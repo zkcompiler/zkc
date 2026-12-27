@@ -340,6 +340,10 @@ example : closes [committed (kind key% "left") key% "tree",
     committed (kind key% "left") key% "hash"] [] = false := by decide +kernel
 example : closes [committed (kind key% "right") key% "hash",
     committed (kind key% "left") key% "tree"] [] = false := by decide +kernel
+-- The choices tell the order of two kinds by themselves, before a unit is looked up.
+example : ([[key% "left", key% "right"], [key% "right", key% "left"]].map fun keys =>
+    (beside (keys.map fun key => committed (kind key) key% "tree") []).ordered) =
+      [true, false] := by decide +kernel
 example : closes [committed (kind key% "a") key% "tree"] [] = false := by decide +kernel
 -- A unit where another part stands: a transport as a commitment, and a commitment as a unit of the
 -- protocol.

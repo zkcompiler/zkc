@@ -372,8 +372,9 @@ def relation(use: bool, of: bool, oracle: bool) -> bool: use and of and oracle")
 example : refused .name (.twoDeclarations key% "field.mul") (characters% "use arithmetic 1
 use ¶other 1") := by kernel_rfl
 
-/-- A unit of this name that declares these alone. -/
-def declaring (name : Key) (declared : Vocabulary) : UnitData := ⟨⟨name, 1⟩, declared, declared⟩
+/-- A unit of this name that declares these alone, and owns them but for a kind, which it names. -/
+def declaring (name : Key) (declared : Vocabulary) : UnitData :=
+  ⟨⟨name, 1⟩, declared, { declared with kinds := [] }⟩
 
 /-- Whether the second of two units is refused, for what the two declare in two ways. -/
 def clash (key : Key) (first second : Vocabulary) : Bool :=
@@ -516,7 +517,7 @@ def strays (declared owned : Vocabulary) (key : Key := key% "a") : Bool :=
   refusedIn (elaborateWith [⟨⟨key% "one", 1⟩, declared, owned⟩]) .name (.owned key)
     (characters% "use ¶one 1")
 
--- What a unit owns it declares, and alike: a type, a function, an operation and a kind.
+-- What a unit owns it declares, and alike: a type, a function and an operation.
 example : (strays ⟨[⟨key% "a", true⟩], [], [], []⟩ ⟨[⟨key% "a", false⟩], [], [], []⟩ &&
     strays .none ⟨[⟨key% "a", true⟩], [], [], []⟩) = true := by kernel_rfl
 
@@ -527,8 +528,12 @@ example : (strays ⟨[], [function key% "a" [.nat] .nat], [], []⟩
 example : (strays ⟨[], [], [draw .nat], []⟩ ⟨[], [], [draw .bool], []⟩ &&
     strays .none ⟨[], [], [draw .nat], []⟩) = true := by kernel_rfl
 
-example : (strays ⟨[], [], [], [bits (.literal 2)]⟩ ⟨[], [], [], [bits (.literal 3)]⟩ &&
-    strays .none ⟨[], [], [], [bits (.literal 2)]⟩) = true := by kernel_rfl
+-- A unit owns no kind, though it declares it alike, and that is said of it where it declares the kind
+-- otherwise or not at all. One that a unit names and does not own stands in the texts above.
+example : [⟨[], [], [], [bits (.literal 2)]⟩, ⟨[], [], [], [bits (.literal 3)]⟩, .none].all
+    (fun declared => refusedIn
+      (elaborateWith [⟨⟨key% "one", 1⟩, declared, ⟨[], [], [], [bits (.literal 2)]⟩⟩]) .name
+      (.ownKind key% "a") (characters% "use ¶one 1")) = true := by kernel_rfl
 
 -- The refusal names the first that the unit lacks, and not one that it declares alike.
 example : strays ⟨[⟨key% "a", true⟩, ⟨key% "b", true⟩], [], [], []⟩

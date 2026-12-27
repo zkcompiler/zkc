@@ -151,7 +151,9 @@ def stageClosed : ResolvedDescription → Bool
 
 /-- A stage is checked, its public verifiers only hear, and it takes no argument of an
 instance: the description, its programs and what it links are checked, and the public verifiers
-of every description of its tree only hear. -/
+of every description of its tree only hear. The check compares what each description declares with
+the vocabulary, the kinds of oracle message too. That of a program does so again, but only for the
+descriptions that the program is emitted from. -/
 def stageAdmitted (stage : ResolvedDescription) : Bool :=
   stage.checked v && stage.passive && stageClosed stage
 

@@ -125,7 +125,9 @@ def DeploymentChoices.all (choices : DeploymentChoices) : List UnitUse :=
   choices.parts.map (·.2)
 
 /-- Whether the keys of the uses are in order: those of the commitments in increasing order, those
-of the protocol's units too, no two uses under one key, and none under the empty key. -/
+of the protocol's units too, no two uses under one key, and none under the empty key. This is asked
+of the choices alone, as a text gives them before a unit is looked up. Closing asks the order of the
+kinds again, since every vocabulary is asked it (`UnitData.together`). -/
 def DeploymentChoices.ordered (choices : DeploymentChoices) : Bool :=
   decide ((choices.kinds.map (·.key.code)).Pairwise (· < ·)) &&
     decide ((choices.uses.map (·.key.code)).Pairwise (· < ·)) &&
