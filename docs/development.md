@@ -134,6 +134,7 @@ codec, the laws, the theory or the bridges.
 | `PrimeGroup` | the unit of a group of residues with its scalars, in the catalogue at a modulus, an order and the bytes of an element and of a scalar: the residues whose power by the order is one, the group that they are over the integers modulo the order, and their format and its two laws |
 | `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments, their reader and their laws; and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
+| `Digest` | the type of a digest that a hash of the library says: its declarations under the key of a use, its values and its format, which are the bytes of the digest, and the laws of the two functions between a digest that is said and the bytes that a hash replies |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
 | `Flat` | a hash of the whole payload as a commitment: its code, its unit at a use with the hash as a random function, what its three programs give under fixed functions, and, at the labels that a use serves, the side of the theory's flat hash with its test, its bound and its honest prover |
 | `Clear` | the payload in the clear as a commitment |
@@ -191,6 +192,12 @@ it as a premise. The primes that schemes are deployed at are proved to be ones i
 `QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
 same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
 scalars of a curve and its base field, has no deployment with this version of the unit.
+
+The tree of hashes and the flat hash supply the type of a digest that they say, under the key of
+their use (`QuodLibrary.Digest`). Its values and its format are the bytes of a digest, so a root and
+each sibling of an opening take a byte of a proof for each byte of the digest. The hash itself is
+over bytes: the code packs a digest where it says one, and unpacks it where it hears one, by two
+functions that the unit declares. No coin is drawn of the type, so it has no ranks.
 
 A group stands in a deployment with its scalars, as one unit that supplies both types
 (`QuodLibrary.PrimeGroup`): the functions of a unit are given at the types that it supplies itself,

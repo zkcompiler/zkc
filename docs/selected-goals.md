@@ -291,15 +291,15 @@ that hashes `q` lines makes the verifier accept the false claim with a chance of
 `(q + 2) * (17 / 16) / 256`, and the proof that the prover gives of the true claim is always
 accepted.
 
-No goal of a scheme with a kind of oracle message is selected. A deployment over the line gives
-each kind a commitment: a unit whose code commits to a payload, presents the answer at a position
-with its evidence, and checks an answer and its evidence against the commitment. The library has
-three such units, a binary hash tree, a hash of the whole payload and the payload in the clear,
-and the hashes of a use are declared under the key of the kind. The reader of these deployments
-(`QuodLibrary.Transport.commitmentReader`) gives the verifier and the prover as two wrappers of
-the line in hand around the generated programs. The prover says a commitment where the speaking
-group sends an oracle message, and the answer with its evidence where the decision asks it; the
-verifier hears both, so no number of commitments or of queries is part of a deployment.
+No goal of a scheme with a kind of oracle message is selected. A deployment over the line gives each
+kind a commitment: a unit whose code commits to a payload, presents the answer at a position with
+its evidence, and checks an answer and its evidence against the commitment. The library has three
+such units, a binary hash tree, a hash of the whole payload and the payload in the clear, and the
+hashes of a use and the type of its digests are declared under the key of the kind. The reader of
+these deployments (`QuodLibrary.Transport.commitmentReader`) gives the verifier and the prover as
+two wrappers of the line in hand around the generated programs. The prover says a commitment where
+the speaking group sends an oracle message, and the answer with its evidence where the decision asks
+it; the verifier hears both, so no number of commitments or of queries is part of a deployment.
 
 The goal of soundness of a scheme so deployed follows from four routes
 (`Demonstrandum.Opening.goal_of_deployed`). The first enters at the game over wire messages, the
