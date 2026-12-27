@@ -249,8 +249,8 @@ next value. Where it says the same in other words, the digest alone moves here. 
 release is given out where every published statement says of its instance at least what it said. -/
 
 /--
-info: language 0: 0xddf1e72a6a15aaf9564cef974ffd33e5ba56156ecc09c5a479630791ded19f04,
-over 2739 declarations
+info: language 0: 0xe3a58cbdd4f74bc0a72871f088ac3b7bf6faf209ad4707e638e15025a36077f6,
+over 2730 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
@@ -300,7 +300,7 @@ commitment runs to commit and to present, of which a statement has the check alo
   QuodSchemes.EqualRatioLine.Published.complete_p25519
 
 -- The control: that a scheme has an instance is stated over them.
-/-- error: Demonstrandum.CheckedScheme.of_deployed is stated over [Demonstrandum.Provers, -/
+/-- error: Demonstrandum.CheckedScheme.of_deployed is stated over [Demonstrandum.DeclaredBy, -/
 #guard_msgs (substring := true) in
 #stated_without Demonstrandum.Statement.Catalogue.Prover in Demonstrandum.CheckedScheme.of_deployed
 

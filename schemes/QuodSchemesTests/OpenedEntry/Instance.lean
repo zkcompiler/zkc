@@ -282,7 +282,7 @@ completeness, which names the prover, is stated over the programs of the tree. -
     QuodLibrary.Commitment.committingPackage Quod.Datum.CommittingCode Quod.Datum.CommittingUse
     QuodLibrary.HashTree.Prover.Datum QuodLibrary.HashTree.Proving in sound
 
-/-- error: QuodSchemesTests.OpenedEntry.Instance.complete is stated over [Quod.Datum.CommittingCode, -/
+/-- error: QuodSchemesTests.OpenedEntry.Instance.complete is stated over [Quod.Datum.Committing -/
 #guard_msgs (substring := true) in
 #stated_without Quod.Datum.CommittingCode QuodLibrary.HashTree.Prover.Datum in complete
 
