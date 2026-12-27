@@ -37,8 +37,7 @@ theorem checking : (checkingInHand vocabulary uses).checked vocabulary false = t
     (by decide +kernel)
 
 /-- The package that commits is checked, as a part of the sender in hand. -/
-theorem committing :
-    (committingInHand vocabulary (committingUses runs uses)).checked vocabulary false = true :=
+theorem committing : (committingInHand vocabulary committed).checked vocabulary false = true :=
   committing_checked vocabulary [] root 0 1 4 speaker decision reader 3 [0, 1]
     [unit, witness, transcript, unit, .tuple [unit]] (by decide +kernel)
 
@@ -50,7 +49,7 @@ theorem checkShares : ∀ entry ∈ withSetups J setups,
 /-- The prover's shares of the two commitments, at every list of naturals. -/
 theorem commitShares : ∀ entry ∈ withSetups J setups,
     CommitShare J (groundsOf uses) (programsOf J setups runs) ⟨entry.1, runs entry.1⟩ entry.2 :=
-  commitShares_inHand J vocabulary runs serves fits setups committing
+  commitShares_inHand J vocabulary runs serves fits setups (committed_eq.symm ▸ committing)
 
 -- The keys of the two kinds are apart, from either package.
 example : (uses.map (·.kind.key)).Nodup := apart_of_checking vocabulary checking

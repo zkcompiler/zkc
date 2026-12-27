@@ -89,7 +89,8 @@ theorem unserved (label : { label : { label : OracleLabel // ¬ Tree label } // 
   | none => exact congrArg Option.isSome found
   | some other =>
     have among := List.mem_of_find?_eq_some found
-    simp only [uses, List.mem_cons, List.not_mem_nil, or_false] at among
+    simp only [uses, Transport.Opening.Folding.committed, checkedUses, List.map_cons, List.map_nil,
+    List.mem_cons, List.not_mem_nil, or_false] at among
     rcases among with rfl | rfl
     · exact (label.property found).elim
     · exact (label.val.property found).elim

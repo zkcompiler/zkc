@@ -32,16 +32,21 @@ def vocabulary : Vocabulary :=
 /-- The shape of the matrix's tree. -/
 def layout : HashTree.Layout := (HashTree.shape? matrix).get (by decide +kernel)
 
-/-- The commitments: a flat hash for a layer, a hash tree for the matrix. -/
-def uses : List Use :=
-  [⟨layer, Flat.code layer.key 0 1 [] [] layer⟩,
-    ⟨matrix, HashTree.code matrix.key 0 1 [] matrix layout⟩]
+/-- The commitments as a prover has them: a flat hash for a layer, a hash tree for the matrix. -/
+def committed : List CommittingUse :=
+  [⟨⟨layer, Flat.code layer.key 0 1 [] [] layer⟩, Flat.committing layer.key 0 1 [] [] layer⟩,
+    ⟨⟨matrix, HashTree.code matrix.key 0 1 [] matrix layout⟩,
+      HashTree.committing matrix.key 0 1 [] matrix layout⟩]
 
-/-- What a prover runs of a use: of the matrix the programs of the tree, of a layer those of the
-flat hash. -/
-def runs (use : Use) : CommittingCode :=
-  if use.kind.key = matrix.key then HashTree.committing matrix.key 0 1 [] matrix layout
-  else Flat.committing layer.key 0 1 [] [] layer
+/-- The commitments as a verifier has them. -/
+def uses : List Use := checkedUses committed
+
+/-- What a prover runs of a use of these: of a layer the programs of the flat hash, of the matrix
+those of the tree. -/
+def runs : Use → CommittingCode := runsOf committed
+
+theorem committed_eq : committingUses runs uses = committed :=
+  committingUses_runsOf (by decide +kernel)
 
 /-- The hearer of the description. -/
 def hearer : Resolved := (foldingLinked.hearer? vocabulary).get (by decide +kernel)
@@ -65,7 +70,7 @@ def verifierCode : Resolved :=
 
 /-- The sender in hand. -/
 def senderCode : Resolved :=
-  senderInHand vocabulary (committingUses runs uses) [] root 0 1 4 speaker decision reader 3 [0, 1]
+  senderInHand vocabulary committed [] root 0 1 4 speaker decision reader 3 [0, 1]
     [unit, witness, transcript, unit, .tuple [unit]]
 
 example : uses.map (fun use => use.code.serves vocabulary use.kind) = [true, true] := by
