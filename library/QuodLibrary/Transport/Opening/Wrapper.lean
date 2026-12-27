@@ -19,9 +19,10 @@ with a context.
 **What it asks of the uses.** It makes a verifier where the code of each use serves its kind in the
 vocabulary (`Quod.Datum.CommitmentCode.serves`), and a prover where what a prover runs of each
 serves the kind beside the code (`Quod.Datum.CommittingCode.serves`). So no wrapper is made of code
-that does not fit its kind. The kinds that it says are committed to are those of the uses; that each
-kind of the protocol is one of them is asked of the scheme
-(`Demonstrandum.CheckedScheme.kindsProvided`).
+that does not fit its kind. At no use it makes neither program: where nothing is committed to, the
+deployment over the line is `QuodLibrary.Transport.lineDeployment`, whose verifier is another
+program. The kinds that it says are committed to are those of the uses; that each kind of the
+protocol is one of them is asked of the scheme (`Demonstrandum.CheckedScheme.kindsProvided`).
 
 An author writes a deployment as other data, with the names of the units
 (`Quod.Datum.DeploymentChoices`). What a catalogue that holds the line's unit makes of choices over
@@ -130,19 +131,19 @@ def committedProver (whole : Vocabulary) (uses : List CommittingUse) (purpose : 
 
 /-- **The deployment over the line with commitments** at the uses of a vocabulary, a purpose, a
 profile and the width and the capacity of a seed, where a primitive type has as many values as
-`sizes` says. Of a stage with no context it makes the verifier in hand at the uses, where the code
-of each use serves its kind in the vocabulary, and the sender in hand at them, where also what a
-prover runs of each use goes with the code. The two choose their headers out of the vocabulary. It
-draws the coins that the deployment with no commitment draws
+`sizes` says. Of a stage with no context it makes the verifier in hand at the uses, where there is
+one and the code of each serves its kind in the vocabulary, and the sender in hand at them, where
+also what a prover runs of each use goes with the code. The two choose their headers out of the
+vocabulary. It draws the coins that the deployment with no commitment draws at the same `sizes`
 (`QuodLibrary.Transport.lineDeployment`). -/
 def committedDeployment (whole : Vocabulary) (uses : List CommittingUse) (purpose : List UInt8)
     (profile width capacity : Nat) (sizes : Key → Option Nat) : Deployment where
   verifier context programs :=
-    if context.isEmpty && uses.all (fun use => use.code.serves whole use.kind) then
+    if context.isEmpty && !uses.isEmpty && uses.all (fun use => use.code.serves whole use.kind) then
       committedVerifier whole (checkedUses uses) purpose profile width capacity programs
     else none
   prover context signature decision speaker :=
-    if context.isEmpty && uses.all (fun use => use.code.serves whole use.kind &&
+    if context.isEmpty && !uses.isEmpty && uses.all (fun use => use.code.serves whole use.kind &&
         use.committing.serves use.code whole use.kind) then
       committedProver whole uses purpose profile width capacity signature decision speaker
     else none

@@ -562,11 +562,13 @@ loss of the tree's hash, the honest proof of the generated prover accepted by th
 verifier at fixed functions, the honest run from full caches an acceptance with certainty, and two
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
-premise of the speaking group fails. In `QuodSchemesTests.OpenedEntry.Instance` the deployment that
-the text chooses is closed at the library's catalogue, which makes of the choices the deployment of
-the goals, the instance is made of the scheme's programs and these choices alone, and its soundness
-and its completeness follow from the two goals, as those
-of the schemes with no commitment do. Nothing is published of it yet.
+premise of the speaking group fails.
+
+`Instance` shows that the library's catalogue makes of the choices of the text the deployment of the
+goals (`overLine_chosen`). In `QuodSchemesTests.OpenedEntry.Instance` these choices are closed at
+the catalogue, the instance is made of the scheme's programs and the choices alone, and its
+soundness and its completeness follow from the two goals, as those of the schemes with no commitment
+do. Nothing is published of it yet.
 
 ### The native side
 
