@@ -7,7 +7,9 @@ public import Demonstrandum.Source.Round.Runs
 
 The third fact of `Round.Code`: at a claim of its type the round of a description gives an output
 claim of its type. It is one induction on the pairing of the two views (`Round.Paired`), which
-carries that what everyone holds reads at the types that the check gave it.
+carries that what everyone holds reads at the types that the check gave it. Where a description
+starts, the types of what any group holds are there too (`Round.aligned_types`): that of the claim,
+and that of the witness of each of its roles.
 
 The check of a description types its steps in the joint environment, and the round is the view of
 no role, which holds some of those values. `Round.Aligned` at the group that holds every value
@@ -50,7 +52,7 @@ variable {v : Vocabulary} {I : Interpretation v}
 
 /-- **What everyone holds after the steps of a round reads at its types**, over paired steps, from
 values that read at the types of the joint environment which the view of no role holds. -/
-theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench I} {scale : Scale}
+theorem reads_paired {d : Description} {has : Nat → Bool} {bench : Bench I} {scale : Scale}
     (scaled : scale = ⟨bench.naturals, bench.environment.families⟩)
     {bindings : List (List OperationKey)}
     (fits : Fits I d.place bindings bench.environment bench.naturals)
@@ -59,7 +61,7 @@ theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench
       ∀ sizes values, ∃ outcome, filler sizes values = orEnd outcome)
     (known : Known I) {context last : List Bound} {names everyone after later : GroupLevels}
     {mine theirs : List Local}
-    (paired : Paired d verifiers context names everyone mine theirs last after later) :
+    (paired : Paired d has context names everyone mine theirs last after later) :
     (∀ count body, .loop count [] [] (.mk body []) ∈ theirs →
       isRow (.loop count [] [] (.mk body [])) = true → RowTyped d scale count body) →
     ∀ (types : List Ty) (shown : List (Val I.carrier))
@@ -80,7 +82,7 @@ theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench
     intro rows types shown before values final aligned reads given
     refine ih rows types shown before values final ?_ reads given
     rw [List.map_append]
-    exact aligned.wholeKeep (·.type) binds unseen
+    exact aligned.wholeSkip _ (·.type) binds unseen
   | @said context last names everyone after later mine theirs type grounded _ ih =>
     intro rows types shown before values final aligned reads given
     exact ih (fun count body member => rows count body (List.mem_cons_of_mem _ member))
@@ -118,7 +120,7 @@ theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench
       | compute type value => exact ⟨_, rfl⟩
       | call type slot sizes arguments =>
         obtain ⟨declared, found, silent⟩ :=
-          shared_reads (has := verifiers) task typed shownView
+          shared_reads (has := has) task typed shownView
         exact quiet_call (quiet slot declared found silent) _ _ _ _ _
     rw [quietly] at safe judged
     cases outcome with
@@ -134,7 +136,8 @@ theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench
       exact ih (fun count body member => rows count body (List.mem_cons_of_mem _ member))
         (type :: types) (found :: shown) before values final (aligned.wholePush type)
         ((readsAll_cons I).mpr ⟨typeEq ▸ safe, reads⟩) later
-  | @told context last names everyone after later mine theirs check sizes own shownAs _ ih =>
+  | @told context last names everyone after later mine theirs check sizes joint own shownAs
+      viewed shownView _ ih =>
     intro rows types shown before values final aligned reads given
     have unfolded : (judgedBy I known (callMeaning bench.environment bench.naturals [] shown check
         sizes shownAs >>= checked) >>= fun _ =>
@@ -151,37 +154,81 @@ theorem reads_paired {d : Description} {verifiers : Nat → Bool} {bench : Bench
       (type :: types) (encode I.carrier (rowType _ _) values.1 :: shown) before values.2 final
       ?_ ((readsAll_cons I).mpr ⟨?_, reads⟩) given
     · rw [binds, stands, List.cons_append, List.map_cons, List.map_append]
-      exact (aligned.wholeKeep (·.type) carried unseen).wholePush type
+      exact (aligned.wholeSkip _ (·.type) carried unseen).wholePush type
     · show Demonstrandum.Reads I
         ((⟨bench.naturals, bench.environment.families⟩ : Scale).type [] type) _
       rw [typeEq]
       exact reads_encode I (rowType _ _) values.1
+  | @spoken context last names everyone after later mine theirs type allowed joint position
+      checked viewed _ ih =>
+    intro rows types shown before values final aligned reads given
+    exact ih (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+      (type :: types) (encode I.carrier _ values.1 :: shown) before values.2 final
+      (aligned.wholePush type) ((readsAll_cons I).mpr ⟨reads_encode I _ values.1, reads⟩) given
+  | @given context last names everyone after later mine theirs type grounded _ ih =>
+    intro rows types shown before values final aligned reads given
+    exact ih (fun count body member => rows count body (List.mem_cons_of_mem _ member))
+      (type :: types) (encode I.carrier _ values.1 :: shown) before values.2 final
+      (aligned.wholePush type) ((readsAll_cons I).mpr ⟨reads_encode I _ values.1, reads⟩) given
+  | @kept context last names everyone after later mine theirs role effects task own type typed
+      viewed _ ih =>
+    intro rows types shown before values final aligned reads given
+    refine ih rows types shown before values final ?_ reads given
+    rw [List.map_cons, List.length_cons, ← wholeLevels_bind]
+    exact aligned.keep type
+  | @performed context last names everyone after later mine theirs role allowed type key statics
+      joint own checked viewed _ ih =>
+    intro rows types shown before values final aligned reads given
+    refine ih rows types shown before values final ?_ reads given
+    rw [List.map_cons, List.length_cons, ← wholeLevels_bind]
+    exact aligned.keep type
 
 /-! ## The two ends of a view -/
 
+/-- **The types of what a group starts with**: that of the claim, under that of the witness of each
+of its roles. -/
+theorem aligned_types (signature : DescriptionSignature) (has : Nat → Bool) :
+    Aligned (wholeLevels ((startOf signature).map (·.type)).length)
+      ((startOf signature).map (·.type))
+      (GroupLevels.bindAll ⟨[], 0⟩ has (startOf signature))
+      (signature.claim ::
+        ((signature.roles.zipIdx.filter (has ·.2)).map (·.1)).map (·.witness)).reverse := by
+  have first : Aligned (wholeLevels ([] : List Ty).length) [] ⟨[], 0⟩ ([] : List Ty) :=
+    Aligned.nil
+  have start := (first.wholePush signature.claim).wholeEach has (·.type)
+    (signature.roles.zipIdx.map fun (entry, role) =>
+      (⟨.roles [role], entry.witness⟩ : Bound)).reverse
+  rw [bindAll_startOf]
+  have types : (startOf signature).map (·.type) =
+      (signature.roles.zipIdx.map fun (entry, role) =>
+        (⟨.roles [role], entry.witness⟩ : Bound)).reverse.map (·.type) ++ [signature.claim] := by
+    simp only [startOf, List.map_append, List.map_cons, List.map_nil]
+  have held : (signature.claim ::
+      ((signature.roles.zipIdx.filter (has ·.2)).map (·.1)).map (·.witness)).reverse =
+      ((signature.roles.zipIdx.map fun (entry, role) =>
+        (⟨.roles [role], entry.witness⟩ : Bound)).reverse.filter
+          (·.holders.heldBy has)).map (·.type) ++ [signature.claim] := by
+    rw [List.reverse_cons, List.filter_reverse, List.map_reverse, List.filter_map, List.map_map,
+      List.map_map]
+    refine congrArg (fun entries => List.reverse (List.map _ entries) ++ _)
+      (List.filter_congr fun entry _ => ?_)
+    simp [Holders.heldBy]
+  rw [types, held]
+  exact start
+
 /-- **Where a description starts, everyone holds the claim**, of the type of the claim in the
 joint environment. -/
-theorem aligned_types (signature : DescriptionSignature) :
+theorem aligned_claim (signature : DescriptionSignature) :
     Aligned (wholeLevels ((startOf signature).map (·.type)).length)
       ((startOf signature).map (·.type))
       (GroupLevels.bindAll ⟨[], 0⟩ ([] : List Nat).contains (startOf signature))
       [signature.claim] := by
-  have unseen : ∀ bound ∈ (signature.roles.zipIdx.map fun (entry, role) =>
-      (⟨.roles [role], entry.witness⟩ : Bound)).reverse,
-      bound.holders.heldBy ([] : List Nat).contains = false := by
-    intro bound member
-    obtain ⟨entry, -, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp member)
-    rfl
-  have first : Aligned (wholeLevels ([] : List Ty).length) [] ⟨[], 0⟩ ([] : List Ty) :=
-    Aligned.nil
-  have start := (first.wholePush signature.claim).wholeKeep (·.type) _ unseen
-  rw [bindAll_startOf]
-  simp only [startOf, List.map_append, List.map_cons, List.map_nil]
-  exact start
+  have start := aligned_types signature ([] : List Nat).contains
+  rwa [List.filter_eq_nil_iff.mpr fun entry _ => by simp] at start
 
 /-- **The output claim that the decision of a round settles on is of its type**, where the steps
 of the two views are paired from the start of the description, at a claim of its type. -/
-theorem reads_view {d : Description} {verifiers : Nat → Bool} {bench : Bench I} {scale : Scale}
+theorem reads_view {d : Description} {has : Nat → Bool} {bench : Bench I} {scale : Scale}
     (scaled : scale = ⟨bench.naturals, bench.environment.families⟩)
     {bindings : List (List OperationKey)}
     (fits : Fits I d.place bindings bench.environment bench.naturals)
@@ -190,7 +237,7 @@ theorem reads_view {d : Description} {verifiers : Nat → Bool} {bench : Bench I
       ∀ sizes values, ∃ outcome, filler sizes values = orEnd outcome)
     (known : Known I) {mine theirs : List Local} {last : List Bound}
     {names after later : GroupLevels} {joint shown : Nat}
-    (paired : Paired d verifiers (startOf d.signature) names
+    (paired : Paired d has (startOf d.signature) names
       (GroupLevels.bindAll ⟨[], 0⟩ ([] : List Nat).contains (startOf d.signature))
       mine theirs last after later)
     (positionTheirs : later.position joint = .ok shown)
@@ -210,7 +257,7 @@ theorem reads_view {d : Description} {verifiers : Nat → Bool} {bench : Bench I
     subst scaled
     exact (readsAll_cons I).mpr ⟨reads_encode I _ claim, rfl⟩
   obtain ⟨finalTypes, aligned, reads⟩ := reads_paired scaled fits quiet known paired rows
-    [d.signature.claim] _ [] values final (aligned_types d.signature) start settled
+    [d.signature.claim] _ [] values final (aligned_claim d.signature) start settled
   have typed : (last.map (·.type))[joint]? = some d.signature.output := by
     unfold Joint.matchesAt at output
     split at output
