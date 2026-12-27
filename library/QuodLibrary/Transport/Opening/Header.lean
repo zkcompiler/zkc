@@ -67,7 +67,7 @@ variable {whole : Vocabulary} {uses : List Use} {purpose : List UInt8}
   {statement : Bool}
 
 /-- **The header refuses no verifier**: where the verifier in hand is checked code with the whole
-vocabulary in the header of its wrapper, the one that the reader gives is. -/
+vocabulary in the header of its wrapper, the one that a deployment makes is. -/
 theorem committedVerifier_checked {programs : Programs} {verifier : Resolved} {reader : Def}
     (plain : plainSetups programs.naturals programs.claim uses = some reader)
     (checked : (committedVerifierIn whole uses purpose profile width capacity programs
@@ -93,7 +93,7 @@ theorem committedVerifier_checked {programs : Programs} {verifier : Resolved} {r
       keeperSlots⟩, keeperPackages⟩, ended⟩
 
 /-- **The header refuses no prover**: where the sender in hand is checked code with the whole
-vocabulary in the header of its wrapper, the one that the reader gives is. -/
+vocabulary in the header of its wrapper, the one that a deployment makes is. -/
 theorem committedProver_checked {uses : List CommittingUse} {speaker sender prover : Resolved}
     {reader : Def}
     (plain : plainSetups signature.naturals signature.claim (checkedUses uses) = some reader)
