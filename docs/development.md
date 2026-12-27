@@ -197,9 +197,11 @@ scalars of a curve and its base field, has no deployment with this version of th
 
 The tree of hashes and the flat hash supply the type of a digest that they say, under the key of
 their use (`QuodLibrary.Digest`). Its values and its format are the bytes of a digest, so a root and
-each sibling of an opening take a byte of a proof for each byte of the digest. The hash itself is
-over bytes: the code packs a digest where it says one, and unpacks it where it hears one, by two
-functions that the unit declares. No coin is drawn of the type, so it has no ranks.
+each sibling of an opening take a byte of a proof for each byte of the digest. The hash answers with
+a sequence of bytes, and is asked at such: the code packs a digest where it says one, and unpacks it
+where it hears one, by two functions that the unit declares. So a node of the tree is hashed at the
+format of two sequences, in which a byte from 128 up takes two (`QuodLibrary.HashTree.nodeHash`). No
+coin is drawn of the type, so it has no ranks.
 
 A group stands in a deployment with its scalars, as one unit that supplies both types
 (`QuodLibrary.PrimeGroup`): the functions of a unit are given at the types that it supplies itself,
@@ -762,7 +764,7 @@ and no theorem is about it.
 | that the hash of a use is known and answers every operation of its unit (`Demonstrandum.HashRule.answerAll`) | the same | nothing |
 | that the library has the unit of a use, for the part in which it stands, at these arguments, and with the meaning that its pin names | the same of a unit that declares a function or a primitive type, which has a row here; nothing of another | a unit that the library has not, one that is for another part, the commitment in the clear with an argument, and one whose pin names another meaning |
 | that a pin names what the unit declares at its key, its arguments and the number of the coins | that the release has what the pin names, since the programs are run with that | pins for another number of coins, and a unit that declares what another one does |
-| that what the units declare is a vocabulary together with the kinds of the commitments (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares, that has other types than this function takes and gives, that has a type which nothing declares, or that holds a handle |
+| that what the units declare is a vocabulary together with the kinds of the commitments (`Quod.Datum.UnitData.together`), and that the catalogue gives it a model | that none declares a name of the core and no two declare one name, and that each declares in the same words what another is written over | a kind that is read by a function which no unit declares, that has other types than this function takes and gives, that has a type which nothing declares or one over a number or a type which the kind has not, whose answer has no value, or that holds a handle |
 | that the deployment carries the verifier (`Demonstrandum.Catalogue.carries`): that it is what the line makes of some programs, with the purpose, the format and the checks of the commitments that the record names | nothing; `show` says beside the purpose that it is not compared with what the verifier hashes | each other verifier, one that accepts everything among them |
 | that the programs are code which Lean's check takes (`Quod.Datum.Resolved.checked`) | how many naturals they take, and that the units declare alike each type, function and operation that they say they use | a program with a value of a wrong type |
 | that a program may ask nothing but what the model answers, and nothing of an interaction (`Quod.Datum.Resolved.alone`) | the same of code that the check takes, when an instance or a prover is opened | nothing |
@@ -770,7 +772,7 @@ and no theorem is about it.
 | that each run of the verifier ends with an acceptance or a rejection (`Demonstrandum.Model.total`) | nothing; a run that ends otherwise gives no verdict | a verifier that stops at some proof |
 | what a claim says, and how often a false one is accepted at the most | nothing | each instance that no theorem of soundness names |
 
-Thirteen of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
+Fifteen of the deployments of [the cases](#tests-of-the-native-side) are served and not closed by
 Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks that no other is.
 `erat` also refuses what a theorem may be about:
 
@@ -981,8 +983,9 @@ of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
 libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
 `QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
-final goal theorems, and asks that no published statement is stated over what makes a prover beside
-the catalogue (`#stated_without`).
+final goal theorems. It asks that the published theorems share nothing with what makes the provers of
+the library but what it lists, which a verifier runs too (`#published_share_only`): so a program that
+only a prover runs stands under none of them, and whoever publishes a scheme is asked the same.
 
 The sandboxed check imports the modules of the libraries and of their tests into one environment,
 which holds a name once. No suite does so, and `just check-together` does. `just check` refuses a

@@ -271,20 +271,24 @@ theorem complete : placed.Complete catalogue Programs.prover (SuppliedType.carri
   publishes.complete Prover.complete_holds rfl (programs found) (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
-/-! **Soundness is stated over nothing that only a prover runs**: over no declaration of what makes
-provers beside a catalogue, over neither sender of the line, and over nothing that the tree runs to
-commit to a vector and to present an entry, of which the statement has the check alone. The control:
-completeness, which names the prover, is stated over the programs of the tree. -/
+/-! **Soundness is stated over nothing that only a prover runs.** Of what the provers of the library
+are made of (`QuodLibrary.provers`) it has what is listed here, with what stands under it, and nothing
+else, as each published theorem has. The control: completeness, which names the prover, is stated over
+the programs of the tree. -/
 
-#stated_without Demonstrandum.Statement.Catalogue.Prover QuodLibrary.Provers
-    QuodLibrary.Transport.Proving QuodLibrary.Transport.senderDef
-    QuodLibrary.Transport.senderInHand QuodLibrary.Transport.committingInHand
-    QuodLibrary.Commitment.committingPackage Quod.Datum.CommittingCode Quod.Datum.CommittingUse
-    QuodLibrary.HashTree.Prover.Datum QuodLibrary.HashTree.Proving in sound
+#shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
+    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record QuodLibrary.Clear.code?
+    Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in sound
 
-/-- error: QuodSchemesTests.OpenedEntry.Instance.complete is stated over [Quod.Datum.Committing -/
+/-- error: QuodSchemesTests.OpenedEntry.Instance.complete shares [Quod.Datum.CommittingCode, -/
 #guard_msgs (substring := true) in
-#stated_without Quod.Datum.CommittingCode QuodLibrary.HashTree.Prover.Datum in complete
+#shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
+    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record QuodLibrary.Clear.code?
+    Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in complete
 
 /-- **The bytes of a claim have a verdict with every proof, and no other bytes have one.** -/
 theorem verdict_iff (bytes proof : List UInt8) :
