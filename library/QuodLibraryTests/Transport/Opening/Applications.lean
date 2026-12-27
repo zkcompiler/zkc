@@ -171,7 +171,8 @@ theorem commit_rows :
         (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).commit []
           [.tuple [], .sequence (([5, 9, 4] : List Nat).map
             (encode J.carrier (Run.kind.answer.eval [] [] []))).toArray]) =
-      some (.tuple [tree_packs.written built.digest, HashTree.writtenRows J (rowsOf built)]) :=
+      some (.tuple [tree_packs.written built.digest,
+        HashTree.writtenRows (width := 1) J (Commitment.rowsOf built)]) :=
   HashTree.treeCommit_law J vectorUse 0 1 [] Run.kind sizes [] shaped fixed functions
     (agrees functions) holding tree_packs counted scope ([5, 9, 4] : List Nat) rfl
 
@@ -185,8 +186,8 @@ the stage's witness, the rows of `witnessTree` and the position 2, the presentat
 of the position in the theory's tree, turned round. -/
 theorem present_siblings :
     meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).present []
-        [.tuple [], encode J.carrier witness known, HashTree.writtenRows J (rowsOf witnessTree),
-          .nat 2] =
+        [.tuple [], encode J.carrier witness known,
+          HashTree.writtenRows (width := 1) J (Commitment.rowsOf witnessTree), .nat 2] =
       pure (tree_packs.sequence (witnessTree.siblings 2).reverse) :=
   HashTree.treePresent_law J vectorUse 0 1 [] Run.kind sizes [] shaped holding tree_packs counted
     scope (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
