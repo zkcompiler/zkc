@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Statement.Catalogue.Agree
 public import QuodSchemes.OpenedEntry.Published
 import Demonstrandum.Statement.Published.Laws
 import DemonstrandumTests.Support.KernelRfl
@@ -23,6 +24,10 @@ instance is sound, or complete, with the bound that a user reads (`says_sound`, 
 at every reading of the primitive types, since neither the claim nor the witness names one: what the
 type is in which the tree says a digest, no statement says. The same verifier in a deployment that
 commits otherwise, or commits to nothing, is sound at no relation and no bound (`refused`).
+
+**The statements are of the two units that the deployment names**, the transport of the line and the
+tree. Each is stated here at these two alone (`sound_units`, `complete_units`). With one of the two
+alone the deployment does not close, so nothing is said of the instance there.
 
 **What soundness is stated over** is the check of the tree, and nothing that a prover alone runs of
 a commitment, of the line or of what makes provers beside a catalogue. The control is completeness,
@@ -124,6 +129,38 @@ theorem refused {commitments : List CommitmentUse} (other : commitments ∈ trie
   have all : ∀ commitments ∈ tried.tail, ((committing commitments).map
       (·.wellFormed catalogue)) = some false := by decide +kernel
   simpa [made] using all commitments other
+
+/-! ## The two units alone -/
+
+/-- The transport of the line, and the tree of hashes. -/
+def lineWithTree : Demonstrandum.Catalogue := [QuodLibrary.Transport.unit, QuodLibrary.HashTree.unit]
+
+/-- The library has these two units under the names that the deployment has. -/
+theorem agree : Catalogue.Agree catalogue lineWithTree deployed.deployment.choices.all := by
+  rw [show deployed.deployment.choices.all = [lineUse, treeUse.use] by decide +kernel,
+    Catalogue.Agree, List.forall_mem_cons, List.forall_mem_singleton]
+  exact ⟨rfl, rfl⟩
+
+/-- **The statement of soundness, at these two units alone.** -/
+theorem sound_units : Sound lineWithTree
+    0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+    plainCarriers .bool vectorOf Zeros bound :=
+  ⟨deployed, digest_opening, Published.sound.at_units agree⟩
+
+/-- **The statement of completeness, at these two units alone.** -/
+theorem complete_units : Complete lineWithTree
+    0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+    0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
+    plainCarriers .bool vectorOf Zeros fun _ => 0 :=
+  ⟨deployed, proverCode, digest_opening, prover_number, Published.complete.at_units agree⟩
+
+-- With one of the two alone the deployment does not close.
+example (unit : CatalogueUnit) (one : unit ∈ lineWithTree) (types : Carriers)
+    (claim witness : GroundTy) (relation : Relates types claim witness) (bound : Budget → ENNReal) :
+    ¬ deployed.Sound [unit] types claim witness relation bound := by
+  have refused : deployed.wellFormed [unit] = false := by
+    rcases List.mem_pair.mp one with rfl | rfl <;> decide +kernel
+  exact Instance.not_sound_of_refused refused
 
 /-! ## Relations and bounds that are refused -/
 
