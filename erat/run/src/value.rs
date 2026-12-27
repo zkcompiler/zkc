@@ -251,7 +251,8 @@ impl Value {
         Self::Inject(1, Rc::new(value))
     }
 
-    /// Whether two values are one, which is not known where [`Label::same`] does not say.
+    /// Whether two values of one type of data are one. No data has a handle, so two handles are not
+    /// compared.
     pub(crate) fn same(&self, other: &Self) -> Run<bool> {
         match (self, other) {
             (Self::Bool(left), Self::Bool(right)) => Ok(left == right),
@@ -265,10 +266,7 @@ impl Value {
             (Self::Primitive(ty, left), Self::Primitive(other, right)) => {
                 Ok(left == right && ty == other)
             }
-            (Self::Handle(at, left), Self::Handle(label, right)) => {
-                Ok(left == right && at.same(label)?)
-            }
-            _ => Ok(false),
+            _ => Err(End::Fault("a comparison of values of no one type")),
         }
     }
 }

@@ -175,6 +175,7 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a reply of bytes is filled from its last byte",
          "bytes.by_ref().take(types.len()).collect();",
          "bytes.by_ref().take(types.len()).collect::<Vec<_>>().into_iter().rev().collect();"),
+        ("a byte by itself is two", "ty if ty.is_byte() => Ok(1),", "ty if ty.is_byte() => Ok(2),"),
     ),
     "tool/src/sample.rs": (
         ("a coin is sampled and a sample is not", 'key.0.0 == b"sample"', 'key.0.0 == b"coin"'),
@@ -469,6 +470,10 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the prover of a theorem is not told",
          'write!(f, "complete {name} {instance} {prover}")',
          'write!(f, "complete {name} {instance}{:.0}", prover.to_string())'),
+        ("a commitment is not told", "lines.extend(commitments.map(",
+         "lines.extend(commitments.take(0).map("),
+        ("zero is told by its length", "0..=4096 => value.to_string(),",
+         "1..=4096 => value.to_string(),"),
     ),
     "tool/src/outcome.rs": (
         ("a rejection has the code of a proof that is accepted", "Self::Rejected(_) => 1,",

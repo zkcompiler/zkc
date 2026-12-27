@@ -142,6 +142,11 @@ fn nested(
     program(empty(), 0, statements)
 }
 
+/// Some statements in a loop, after another loop that has ended.
+fn after_another(inner: Vec<Statement>) -> Vec<Statement> {
+    [looped(vec![]), looped(inner)].concat()
+}
+
 /// A chain of definitions, each of which calls the next.
 fn chained(levels: usize) -> Resolved {
     let mut code = program(empty(), 0, vec![]);
@@ -292,14 +297,20 @@ fn the_largest_run_has_a_place_on_the_stack() {
     on_a_thread(move || assert_eq!(run(&code, &[], &[&[0]], LIMIT), Ok(vec![0])));
 }
 
-/// Bodies count to the limit and no further, in whatever form one stands in the other.
+/// Bodies count to the limit and no further, in whatever form one stands in the other. A body that
+/// has ended counts no more, and takes no other with it.
 #[test]
 fn a_run_is_refused_where_it_is_too_deep() {
     type Form = (fn(usize) -> Resolved, usize, &'static [u8]);
-    let forms: [Form; 5] = [
+    let forms: [Form; 6] = [
         (|levels| nested(levels, branched, least()), DEPTH - 1, &[]),
         (|levels| nested(levels, looped, least()), DEPTH - 1, &[]),
         (|levels| nested(levels, searched, least()), DEPTH - 1, &[]),
+        (
+            |levels| nested(levels, after_another, least()),
+            DEPTH - 1,
+            &[],
+        ),
         (chained, DEPTH - 1, &[]),
         // The program, the bodies around the `send`, and then the body of each package's operation.
         (
