@@ -12,7 +12,8 @@ use erat_code::{
     decode,
 };
 use erat_run::{
-    Declared, End, LIBRARY, Operation, Part, Primitive, Refused, Run, TRANSPORT, Unit, Value, World,
+    Declared, End, LIBRARY, Operation, Part, Primitive, Refused, Run, TRANSPORT, Unit, Value,
+    Values, World,
 };
 
 const MEANING: Digest = Digest([7; 32]);
@@ -107,6 +108,7 @@ static TYPED: Unit = Unit {
             key: key("point"),
             size: 2_u8.into(),
             width: 1,
+            values: Values::Ranked,
         }])
     },
     ..KINDS

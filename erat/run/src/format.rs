@@ -100,8 +100,8 @@ impl Written {
                 self.value(ty?, payload)
             }
             (Ground::Handle(label), Value::Handle(other, _)) if label.same(other)? => Ok(()),
-            (Ground::Primitive(ty), Value::Primitive(other, rank)) if ty == other => {
-                self.padded(rank, ty.width)
+            (Ground::Primitive(ty), Value::Primitive(other, natural)) if ty == other => {
+                self.padded(natural, ty.width)
             }
             _ => Err(End::Fault("a value of another type")),
         }
@@ -177,7 +177,7 @@ impl Reading<'_> {
             Ground::Tuple(types) => Ok(self.values(types.iter().map(Ok))?.map(Value::tuple)),
             Ground::Variant(cases) => self.case(cases),
             Ground::Handle(_) => Ok(None),
-            Ground::Primitive(ty) => self.ranked(ty),
+            Ground::Primitive(ty) => self.primitive(ty),
         }
     }
 
@@ -218,18 +218,19 @@ impl Reading<'_> {
         }
     }
 
-    /// The value of a primitive type: the one whose rank the first bytes are, the low byte first.
-    /// Bytes of a natural that is no rank are none.
-    fn ranked(&mut self, ty: &Rc<Primitive>) -> Run<Option<Value>> {
+    /// The value of a primitive type: the one whose natural the first bytes are, the low byte
+    /// first. Bytes of a natural that no value has are no value.
+    fn primitive(&mut self, ty: &Rc<Primitive>) -> Run<Option<Value>> {
         let Some((bytes, rest)) = self.bytes.split_at_checked(ty.width) else {
             return Ok(None);
         };
-        let rank = BigUint::from_bytes_le(bytes);
-        if rank >= ty.size {
+        let natural = BigUint::from_bytes_le(bytes);
+        if !ty.has(&natural) {
             return Ok(None);
         }
         self.bytes = rest;
-        Value::ranked(ty, rank, self.limit).map(Some)
+        let natural = Natural::new(natural, self.limit)?;
+        Ok(Some(Value::Primitive(ty.clone(), natural)))
     }
 
     /// The values of some types, one after the other.
@@ -275,7 +276,7 @@ pub(crate) fn read_text(ty: &Ground, text: &Text, limit: Limit) -> Run<Value> {
 
 /// A coin of a type from bytes: they are one natural, the low byte first, reduced by the size of
 /// the type. Only where that is uniform enough: the size divides the number of strings of this
-/// length, or its square is at most that number.
+/// length, or its square is at most that number. A primitive type without ranks has no coins.
 pub(crate) fn reduced_coin(ty: &Ground, bytes: &[u8], limit: Limit) -> Run<Option<Value>> {
     match ty {
         Ground::Bool => {
@@ -283,7 +284,7 @@ pub(crate) fn reduced_coin(ty: &Ground, bytes: &[u8], limit: Limit) -> Run<Optio
             Ok(drawn.map(|drawn| Value::Bool(!drawn.is_zero())))
         }
         Ground::Bounded(bound) => Ok(reduced(bytes, bound, limit)?.map(Value::Nat)),
-        Ground::Primitive(ty) => {
+        Ground::Primitive(ty) if ty.is_ranked() => {
             let drawn = reduced(bytes, &ty.size, limit)?;
             Ok(drawn.map(|rank| Value::Primitive(ty.clone(), rank)))
         }

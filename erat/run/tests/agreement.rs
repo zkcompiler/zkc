@@ -75,6 +75,12 @@ fn programs_over_a_field_run_as_in_lean() {
     agrees("fields.txt");
 }
 
+/// The functions of a group of residues, and the reader of its elements at strings that are none.
+#[test]
+fn programs_over_a_group_run_as_in_lean() {
+    agrees("groups.txt");
+}
+
 /// A limit refuses a run and changes nothing else: what cannot be made or known within it is taken
 /// for no other answer. Where a run ends within a limit, it does so within each higher one.
 #[test]
