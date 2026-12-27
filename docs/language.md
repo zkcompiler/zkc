@@ -550,7 +550,7 @@ ratio over the line takes them from there in its module
 [`Generated`](../schemes/QuodSchemes/EqualRatioLine/Generated.lean), and the proofs of the scheme say what they do.
 
 **The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of
-[`row`](../quod/QuodTests/Cli/Row/Text.lean), of the
+[`row`](../quod/QuodTests/Cli/Row/Text.lean), of [`shapes`](../quod/QuodTests/Cli/Shapes/Text.lean), of the
 [repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean), of the
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the

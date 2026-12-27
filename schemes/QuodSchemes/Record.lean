@@ -125,6 +125,44 @@ theorem supported_of_made (made : text.made naturals catalogue provers = some (w
   simp only [CheckedScheme.stageAdmitted, Bool.and_eq_true] at one
   exact .of_checked one.1.1 one.1.2
 
+/-- **The programs of a record that makes an instance are what projection gives** at the vocabulary
+that the catalogue means by the choices. The generated verifier is made of the hearer and the
+decision of the last protocol there, and the generated prover of the decision and the program of
+the roles that speak. So each of the three is there, and it is the record's: nothing is decided of
+them beside making the instance. -/
+theorem programs_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩) :
+    ∃ stage, text.stages.getLast? = some stage ∧ stage.hearer? v = some text.hearer ∧
+      stage.roleProgram? v .decide = some text.decision ∧
+      stage.roleProgram? v (.live (CheckedScheme.speakers stage.source.signature)) =
+        some text.speaker := by
+  obtain ⟨-, -, -, -, v', a', means', verifies, proves, -⟩ := of_made made
+  obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
+  simp only [CheckedScheme.verifier, CheckedScheme.prover, CheckedScheme.hearer,
+    CheckedScheme.decision, CheckedScheme.speaker, Option.bind_eq_bind,
+    Option.bind_eq_some_iff] at verifies proves
+  obtain ⟨stage, last, _, ⟨_, same, heard⟩, _, ⟨_, same', decided⟩, -⟩ := verifies
+  obtain ⟨_, -, _, -, _, ⟨_, same'', spoke⟩, -⟩ := proves
+  obtain rfl := Option.some.inj (last.symm.trans same)
+  obtain rfl := Option.some.inj (last.symm.trans same')
+  obtain rfl := Option.some.inj (last.symm.trans same'')
+  have here : text.stages.getLast? = some stage := last
+  refine ⟨stage, here, ?_, ?_, ?_⟩
+  · rw [heard]
+    unfold ResolvedDescription.hearer? at heard
+    split at heard
+    · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.ite_none_right_eq_some,
+        Option.some.injEq] at heard
+      obtain ⟨live, projected, code, over, -, rfl⟩ := heard
+      rw [Scheme.hearer, here, Option.bind_some, emitted_of_roleProgram projected,
+        Option.bind_some, over, Option.getD_some]
+    · cases heard
+  · rw [decided, Scheme.decision, here, Option.bind_some, emitted_of_roleProgram decided,
+      Option.getD_some]
+  · rw [spoke, Scheme.speaker, here, Option.bind_some, emitted_of_roleProgram spoke,
+      Option.getD_some]
+
 end
 
 end Quod.Datum.Scheme
