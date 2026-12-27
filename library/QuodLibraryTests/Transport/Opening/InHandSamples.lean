@@ -70,7 +70,7 @@ def repeating : Resolved := sampler [
 
 /-- The sender in hand at the tree around a speaking group that may draw a sample. -/
 def senderOf (speaker : Resolved) : Resolved :=
-  senderInHand (jointAt 3) Run.uses [Core.sample.key] Run.root 0 1 1 speaker (decisionAt 3 2) reader
+  senderInHand (jointAt 3) Run.committed [Core.sample.key] Run.root 0 1 1 speaker (decisionAt 3 2) reader
     0 [] senderTypes
 
 -- The sender around `repeating` performs the sample, which no service of the table serves.
@@ -102,8 +102,8 @@ theorem repeating_triple (stated : El J.carrier claim) (known : El J.carrier wit
 /-! ## The programs of the tree at a tape -/
 
 /-- The package of the tree that commits is checked, as a part of the sender around `repeating`. -/
-theorem committing_checked : (committingInHand (jointAt 3) Run.uses).checked (jointAt 3) = true :=
-  QuodLibrary.Transport.committing_checked (uses := Run.uses) (jointAt 3) [Core.sample.key]
+theorem committing_checked : (committingInHand (jointAt 3) Run.committed).checked (jointAt 3) = true :=
+  QuodLibrary.Transport.committing_checked (uses := Run.committed) (jointAt 3) [Core.sample.key]
     Run.root 0 1 1 repeating (decisionAt 3 2) reader 0 [] senderTypes (by decide +kernel)
 
 /-- **The programs of the tree are the same at every tape**: they ask only the tree's two hashes. -/
@@ -113,7 +113,7 @@ theorem programs_resolved (tape : Tape J) (label : OracleLabel) (payload : SentO
         programs.present label payload kept index :=
   have ⟨commits, presents⟩ := programs_only programs setups commitShares (jointAt 3)
     committing_checked
-  have apart : Core.sample.key ∉ proversAsk Run.uses := by decide +kernel
+  have apart : Core.sample.key ∉ proversAsk Run.committed := by decide +kernel
   ⟨resolved_of_only apart (commits label payload) tape,
     fun kept index => resolved_of_only apart (presents label payload kept index) tape⟩
 
@@ -181,15 +181,15 @@ theorem repeating_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc
       ended.1 = true := by
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) Run.uses provider prover keptAs opens reads
-    0 exact canonical said serves ?unsampled setups
+    serviceInstalled ?apart install (jointAt 3) Run.uses Run.runs provider prover keptAs opens
+    reads 0 exact canonical said serves fits ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) repeating reader [] [] verifierTypes senderTypes claim
     witness typedInHand typedSenderInHand rfl [Core.sample.key] ?own ?hears ?asks repeating_speaks
     repeating_triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved
     ?provided given ?passes ?permits lc cache
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
-    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
+    exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case own => decide +kernel

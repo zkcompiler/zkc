@@ -63,13 +63,13 @@ def only (tag : List UInt8) (blocks : List (List (List UInt8))) :
 
 /-- The cells of an honest run around the stage's programs. -/
 def stage : Nat → List UInt8 → List Nat → Option (List (List UInt8) × List (List UInt8)) :=
-  asked (senderAt Run.uses Tree.reader) (verifierAt Run.uses Tree.reader)
+  asked (senderAt Run.committed Tree.reader) (verifierAt Run.uses Tree.reader)
 
 -- At three offsets, the one cell of the chunk of the root 135.
 example : (List.range 3).map (stage · [] [5, 9, 4]) =
     List.replicate 3 (only [] [[[135]]]) := by decide +kernel
 -- Around the programs that draw before they hear, the one cell of no chunk.
-example : (List.range 3).map (asked (CoinFirst.sender Run.uses Tree.reader)
+example : (List.range 3).map (asked (CoinFirst.sender Run.committed Tree.reader)
     (CoinFirst.verifier Run.uses Tree.reader) · [] [5, 9, 4]) =
       List.replicate 3 (only [] [[]]) := by decide +kernel
 
@@ -116,7 +116,7 @@ def verifierTwo : Resolved :=
 
 /-- The sender in hand at the tree, around the speaking group of two blocks. -/
 def senderTwo : Resolved :=
-  senderInHand (jointAt 3) Run.uses [] Run.root 0 1 1 speakerTwo (decisionAt 3 2) Tree.reader 0 []
+  senderInHand (jointAt 3) Run.committed [] Run.root 0 1 1 speakerTwo (decisionAt 3 2) Tree.reader 0 []
     senderTypes
 
 example : [verifierTwo, senderTwo].map (·.checked (jointAt 3)) = [true, true] := by decide +kernel

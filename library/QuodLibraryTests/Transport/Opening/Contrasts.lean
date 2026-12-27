@@ -200,7 +200,7 @@ theorem all_answers : ¬Opening.Separate Clear.provider Clear.answers (fun _ => 
 
 /-- The programs that commit the vector of zeros, and present as the programs of the payload in the
 clear. -/
-def discard : Programs J Clear.g where
+def discard : Programs J Clear.g Clear.keeps where
   commit l y := pure (by obtain rfl := sent_label y; exact ((fun _ : Fin 3 => (0 : Nat)), ()))
   present := clearPrograms.present
 
@@ -215,9 +215,9 @@ theorem different_commit :
   have eq := congrArg (fun v => v.map fun x => (show Vector from x.1) 0) bad
   cases eq
 
-/-- `discard` is not the commitment code of the use `clear` at its setup. -/
+/-- `discard` is not what a prover runs of the use `clear` at its setup. -/
 theorem different_code : ¬ ∀ entry ∈ withSetups J (uses := Run.clear) Clear.setups,
-    CommitShare J Clear.g discard entry.1 entry.2 := by
+    CommitShare J Clear.g discard ⟨entry.1, Run.clearRuns entry.1⟩ entry.2 := by
   intro ok
   have bad := (ok _ (List.mem_singleton_self _)).commit served sent rfl
   rw [(Clear.commitShares _ (List.mem_singleton_self _)).commit served sent rfl] at bad

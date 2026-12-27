@@ -47,7 +47,7 @@ def verifierAt (uses : List Use) (reader : Resolved) : Resolved :=
     verifierTypes
 
 /-- The sender in hand at uses and a reader of their setups. -/
-def senderAt (uses : List Use) (reader : Resolved) : Resolved :=
+def senderAt (uses : List CommittingUse) (reader : Resolved) : Resolved :=
   senderInHand (jointAt 3) uses [] Run.root 0 1 1 (speakerAt 3) (decisionAt 3 2) reader 0 []
     senderTypes
 
@@ -76,9 +76,9 @@ def withPackages : Resolved → List (ResolvedPackage × List Size) → Resolved
 /-! ## Checked, with the wrapper's interface -/
 
 example : (verifierAt Run.uses Tree.reader).checked (jointAt 3) = true := by decide +kernel
-example : (senderAt Run.uses Tree.reader).checked (jointAt 3) = true := by decide +kernel
+example : (senderAt Run.committed Tree.reader).checked (jointAt 3) = true := by decide +kernel
 example : (verifierAt Run.clear Clear.reader).checked (jointAt 3) = true := by decide +kernel
-example : (senderAt Run.clear Clear.reader).checked (jointAt 3) = true := by decide +kernel
+example : (senderAt Run.clearCommitted Clear.reader).checked (jointAt 3) = true := by decide +kernel
 
 /-- The keys that the wrappers in hand at the tree ask: the line's hash and the tree's two. -/
 def treeKeys : List OperationKey := [(QuodLibrary.Transport.hash 1 1).key,
@@ -91,34 +91,34 @@ def clearKeys : List OperationKey := [(QuodLibrary.Transport.hash 1 1).key]
 -- the wrapper's.
 example : (verifierAt Run.uses Tree.reader).signature =
     ⟨0, [.bytes, Core.unit, .bytes], Core.unit, ⟨treeKeys, []⟩⟩ := by decide +kernel
-example : (senderAt Run.uses Tree.reader).signature =
+example : (senderAt Run.committed Tree.reader).signature =
     ⟨0, [.bytes, Core.unit, vectorAt 3], .bytes, ⟨treeKeys, []⟩⟩ := by decide +kernel
 example : (verifierAt Run.clear Clear.reader).signature =
     ⟨0, [.bytes, Core.unit, .bytes], Core.unit, ⟨clearKeys, []⟩⟩ := by decide +kernel
-example : (senderAt Run.clear Clear.reader).signature =
+example : (senderAt Run.clearCommitted Clear.reader).signature =
     ⟨0, [.bytes, Core.unit, vectorAt 3], .bytes, ⟨clearKeys, []⟩⟩ := by decide +kernel
 example : (verifierDef (jointAt 3) (Run.uses.map (·.kind)) (setupsType Run.uses)
       (checkingPackage (jointAt 3) Run.uses).signature Run.root 0 1 1).signature.interface =
     ⟨treeKeys, []⟩ := by decide +kernel
 example : (senderDef (jointAt 3) (Run.uses.map (·.kind)) (setupsType Run.uses) []
-      (committingPackage (jointAt 3) Run.uses).signature Run.root 0 1 1).signature.interface =
+      (committingPackage (jointAt 3) Run.committed).signature Run.root 0 1 1).signature.interface =
     ⟨treeKeys, []⟩ := by decide +kernel
 example : (verifierDef (jointAt 3) (Run.clear.map (·.kind)) (setupsType Run.clear)
       (checkingPackage (jointAt 3) Run.clear).signature Run.root 0 1 1).signature.interface =
     ⟨clearKeys, []⟩ := by decide +kernel
 example : (senderDef (jointAt 3) (Run.clear.map (·.kind)) (setupsType Run.clear) []
-      (committingPackage (jointAt 3) Run.clear).signature Run.root 0 1 1).signature.interface =
+      (committingPackage (jointAt 3) Run.clearCommitted).signature Run.root 0 1 1).signature.interface =
     ⟨clearKeys, []⟩ := by decide +kernel
 
 /-! ## Run: the bytes of `Run`, accepted -/
 
-example : proofOf (senderAt Run.uses Tree.reader) 2 [5, 9, 4] =
+example : proofOf (senderAt Run.committed Tree.reader) 2 [5, 9, 4] =
     some [1, 135, 3, 9, 6, 23, 3, 9, 6, 23] := by decide +kernel
 example : verdictOf (verifierAt Run.uses Tree.reader) 2 [1, 135, 3, 9, 6, 23, 3, 9, 6, 23] =
     some true := by decide +kernel
 example : verdictOf (verifierAt Run.uses Tree.reader) 2 [1, 135, 3, 9, 6, 23, 3, 9, 5, 23] =
     some false := by decide +kernel
-example : proofOf (senderAt Run.clear Clear.reader) 2 [5, 9, 4] =
+example : proofOf (senderAt Run.clearCommitted Clear.reader) 2 [5, 9, 4] =
     some [3, 5, 9, 4, 1, 5, 1, 5] := by decide +kernel
 example : verdictOf (verifierAt Run.clear Clear.reader) 2 [3, 5, 9, 4, 1, 5, 1, 5] =
     some true := by decide +kernel
@@ -153,14 +153,14 @@ theorem verifier_process :
 /-- **The sender in hand at the tree** is the line's sender at the speaking group under the
 handler that commits. -/
 theorem sender_process :
-    meaning J (senderAt Run.uses reader) [] (encodeAll J.carrier _ toProve) =
+    meaning J (senderAt Run.committed reader) [] (encodeAll J.carrier _ toProve) =
       senderProcess J 0 install.admitted Run.root.data.toList
         (lineInput J 0 [] claim toProve.1 toProve.2.1)
         ((·.1) <$> (simulateQ (committing J (groundsOf Run.uses) programs)
           (meaning J (speakerAt 3) [] [encode J.carrier claim (), encode J.carrier witness known]
             >>= fun result => meaning J (decisionAt 3 2) []
               [encode J.carrier claim (), givenView J result])).run []) :=
-  senderInHand_process J install (jointAt 3) holds Run.uses programs serves setups
+  senderInHand_process J install (jointAt 3) holds Run.uses Run.runs programs serves setups
     commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] [] senderTypes claim witness
     typedSenderInHand rfl [] local_ speaks triple decision_only toProve reader (carried ())
 
@@ -172,15 +172,15 @@ example : (withPackages (verifierAt Run.uses Tree.reader)
     [(checkingInHand (jointAt 3) Run.uses, []),
       (.mk (linePackage 1 1) 0 [] [] [] [], [])]).checked (jointAt 3) = false := by
   decide +kernel
-example : (withPackages (senderAt Run.uses Tree.reader)
-    [(committingInHand (jointAt 3) Run.uses, []),
+example : (withPackages (senderAt Run.committed Tree.reader)
+    [(committingInHand (jointAt 3) Run.committed, []),
       (.mk (senderPackage 1 1) 0 [] [] [] [], [])]).checked (jointAt 3) = false := by
   decide +kernel
 example : (withPackages (verifierAt Run.uses Tree.reader)
     [(.mk (linePackage 1 1) 0 [] [] [] [], []),
       (checkingInHand (jointAt 3) [], [])]).checked (jointAt 3) = false := by
   decide +kernel
-example : (withPackages (senderAt Run.uses Tree.reader)
+example : (withPackages (senderAt Run.committed Tree.reader)
     [(.mk (senderPackage 1 1) 0 [] [] [] [], []),
       (committingInHand (jointAt 3) [], [])]).checked (jointAt 3) = false := by
   decide +kernel

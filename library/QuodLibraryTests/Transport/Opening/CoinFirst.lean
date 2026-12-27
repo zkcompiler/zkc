@@ -65,30 +65,30 @@ def verifier (uses : List Use) (reader : Resolved) : Resolved :=
   verifierInHand (jointAt 3) uses Run.root 0 1 1 hearer (decisionAt 3 2) reader 0 verifierTypes
 
 /-- The sender in hand at uses and a reader of their setups. -/
-def sender (uses : List Use) (reader : Resolved) : Resolved :=
+def sender (uses : List CommittingUse) (reader : Resolved) : Resolved :=
   senderInHand (jointAt 3) uses [] Run.root 0 1 1 speaker (decisionAt 3 2) reader 0 [] senderTypes
 
-example : [verifier Run.uses Tree.reader, sender Run.uses Tree.reader,
-    verifier Run.clear Clear.reader, sender Run.clear Clear.reader].map (·.checked (jointAt 3)) =
+example : [verifier Run.uses Tree.reader, sender Run.committed Tree.reader,
+    verifier Run.clear Clear.reader, sender Run.clearCommitted Clear.reader].map (·.checked (jointAt 3)) =
       List.replicate 4 true := by decide +kernel
 
 /-! ## Run -/
 
 -- At three offsets, the honest bytes of the vector 5, 9, 4: the positions are 2, 0 and 1. The
 -- verifier accepts each.
-example : (List.range 3).map (proofOf (sender Run.uses Tree.reader) · [5, 9, 4]) =
+example : (List.range 3).map (proofOf (sender Run.committed Tree.reader) · [5, 9, 4]) =
     [some [1, 135, 3, 4, 1, 35, 3, 4, 1, 35], some [1, 135, 3, 5, 10, 23, 3, 5, 10, 23],
       some [1, 135, 3, 9, 6, 23, 3, 9, 6, 23]] := by decide +kernel
-example : (List.range 3).map (fun offset => (proofOf (sender Run.uses Tree.reader) offset
+example : (List.range 3).map (fun offset => (proofOf (sender Run.committed Tree.reader) offset
     [5, 9, 4]).bind (verdictOf (verifier Run.uses Tree.reader) offset)) =
       List.replicate 3 (some true) := by decide +kernel
 
 -- At the offset 1 the position is 0 at three vectors. The sender of the stage, whose position is
 -- drawn after the vector, opens them at 0, at 2 and at 1.
-example : [[5, 9, 4], [30, 9, 4], [50, 9, 4]].map (proofOf (sender Run.uses Tree.reader) 1) =
+example : [[5, 9, 4], [30, 9, 4], [50, 9, 4]].map (proofOf (sender Run.committed Tree.reader) 1) =
     [some [1, 135, 3, 5, 10, 23, 3, 5, 10, 23], some [1, 104, 3, 30, 10, 23, 3, 30, 10, 23],
       some [1, 28, 3, 50, 10, 23, 3, 50, 10, 23]] := by decide +kernel
-example : [[5, 9, 4], [30, 9, 4], [50, 9, 4]].map (proofOf (senderAt Run.uses Tree.reader) 1) =
+example : [[5, 9, 4], [30, 9, 4], [50, 9, 4]].map (proofOf (senderAt Run.committed Tree.reader) 1) =
     [some [1, 135, 3, 5, 10, 23, 3, 5, 10, 23], some [1, 104, 3, 4, 1, 110, 3, 4, 1, 110],
       some [1, 28, 3, 9, 51, 23, 3, 9, 51, 23]] := by decide +kernel
 
@@ -100,23 +100,23 @@ def verdicts (verifier sender : Resolved) (vector : List Nat) : List (Option Boo
 -- What the sender of the stage writes is refused where its position is another, and so is what this
 -- sender writes by the verifier of the stage. Where the two positions are the same, each is
 -- accepted.
-example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.uses Tree.reader) [30, 9, 4] =
+example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.committed Tree.reader) [30, 9, 4] =
       List.replicate 3 (some false) ∧
-    verdicts (verifierAt Run.uses Tree.reader) (sender Run.uses Tree.reader) [30, 9, 4] =
+    verdicts (verifierAt Run.uses Tree.reader) (sender Run.committed Tree.reader) [30, 9, 4] =
       List.replicate 3 (some false) := by decide +kernel
-example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.uses Tree.reader) [5, 9, 4] =
+example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.committed Tree.reader) [5, 9, 4] =
       List.replicate 3 (some true) ∧
-    verdicts (verifierAt Run.uses Tree.reader) (sender Run.uses Tree.reader) [5, 9, 4] =
+    verdicts (verifierAt Run.uses Tree.reader) (sender Run.committed Tree.reader) [5, 9, 4] =
       List.replicate 3 (some true) := by decide +kernel
 
 -- The payload in the clear: the honest bytes, accepted, and the bytes of the stage's sender,
 -- refused.
-example : (List.range 3).map (proofOf (sender Run.clear Clear.reader) · [5, 9, 4]) =
+example : (List.range 3).map (proofOf (sender Run.clearCommitted Clear.reader) · [5, 9, 4]) =
     [some [3, 5, 9, 4, 1, 4, 1, 4], some [3, 5, 9, 4, 1, 5, 1, 5],
       some [3, 5, 9, 4, 1, 9, 1, 9]] := by decide +kernel
-example : verdicts (verifier Run.clear Clear.reader) (sender Run.clear Clear.reader) [5, 9, 4] =
+example : verdicts (verifier Run.clear Clear.reader) (sender Run.clearCommitted Clear.reader) [5, 9, 4] =
       List.replicate 3 (some true) ∧
-    verdicts (verifier Run.clear Clear.reader) (senderAt Run.clear Clear.reader) [5, 9, 4] =
+    verdicts (verifier Run.clear Clear.reader) (senderAt Run.clearCommitted Clear.reader) [5, 9, 4] =
       List.replicate 3 (some false) := by decide +kernel
 
 /-! ## The interaction at names -/
@@ -305,21 +305,21 @@ writes**, of every tag and every vector and from every two caches. -/
 theorem accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
     (cache : services.prim.QueryCache) :
     ∀ ended ∈ support ((services.model.honest (verifier Run.uses Tree.reader)
-        (sender Run.uses Tree.reader) [] .bytes
+        (sender Run.committed Tree.reader) [] .bytes
         [encode J.carrier .bytes given.1, encode J.carrier claim given.2.1]
         (encode J.carrier witness given.2.2.1)).run (services.state lc cache)),
       ended.1 = true := by
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) Run.uses provider prover keptAs opens
-    Tree.reads 0 Tree.exact canonical Tree.said serves ?unsampled setups
+    serviceInstalled ?apart install (jointAt 3) Run.uses Run.runs provider prover keptAs opens
+    Tree.reads 0 Tree.exact canonical Tree.said serves Tree.fits ?unsampled setups
     Run.root hearer (decisionAt 3 2) speaker Tree.reader [] [] verifierTypes
     senderTypes claim witness typedInHand typedSenderInHand rfl [] rfl ?hears ?asks speaks triple
     ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided given ?passes
     ?permits lc cache
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
-    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
+    exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case hears => exact fun stated => hears stated

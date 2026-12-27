@@ -19,14 +19,13 @@ asks the payload twice at the position and compares nothing, gives the unit ther
 **Acceptance** (`Tree.inHand_accepts`, `Clear.inHand_accepts`): `accepts_of_inHand` at the stage,
 with every premise had from the stage's own facts.
 
-**Control** (`zeros`): the payload in the clear with a commit that gives three zeros. Of the
-premises of `accepts_of_inHand` one fails at it, `commits`: the programs of that code are `discard`
-(`zeros_shares`), which at no table are the prover's (`zeros_commits`). Every other premise holds:
-those on the rules, the prover, the test, the programs and the speaking group by `zeros_rest`, over
-the grounds of the payload in the clear (`zeros_grounds`), and the others where
-`zeros_accepts_of_commits` gives them. The conclusion is false of it: from the cache of the line's
-hash `fixedLine`, the honest run of the vector `5, 9, 4` ends in a refusal with certainty
-(`zeros_refused`, `zeros_unaccepted`). -/
+**Control** (`zeros`): the payload in the clear, of which a prover runs a commit that gives three
+zeros. The verifier in hand is the one of the payload in the clear, and what the prover runs serves
+beside the same code. Of the premises of `accepts_of_inHand` one fails, `commits`: the programs are
+`discard` (`zeros_shares`), which at no table are the theory's prover (`zeros_commits`). Every other
+premise holds, and `zeros_accepts_of_commits` gives each. The conclusion is false of it: from the
+cache of the line's hash `fixedLine`, the honest run of the vector `5, 9, 4` ends in a refusal with
+certainty (`zeros_refused`, `zeros_unaccepted`). -/
 
 @[expose] public section
 
@@ -230,21 +229,21 @@ every vector and from every two caches. -/
 theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
     (cache : services.prim.QueryCache) :
     ∀ ended ∈ support ((services.model.honest (verifierAt Run.uses reader)
-        (senderAt Run.uses reader) [] .bytes
+        (senderAt Run.committed reader) [] .bytes
         [encode J.carrier .bytes given.1, encode J.carrier claim given.2.1]
         (encode J.carrier witness given.2.2.1)).run (services.state lc cache)),
       ended.1 = true := by
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) Run.uses provider prover keptAs opens reads
-    0 exact canonical said serves ?unsampled setups
+    serviceInstalled ?apart install (jointAt 3) Run.uses Run.runs provider prover keptAs opens
+    reads 0 exact canonical said serves fits ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes senderTypes
     claim witness typedInHand typedSenderInHand rfl [] local_ ?hears ?asks speaks triple ?carried
     ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided given ?passes
     ?permits lc cache
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
-    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
+    exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case hears => exact fun stated => hears stated
@@ -293,21 +292,21 @@ every tag and every vector and from every two caches. -/
 theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
     (cache : services.prim.QueryCache) :
     ∀ ended ∈ support ((services.model.honest (verifierAt Run.clear reader)
-        (senderAt Run.clear reader) [] .bytes
+        (senderAt Run.clearCommitted reader) [] .bytes
         [encode J.carrier .bytes given.1, encode J.carrier claim given.2.1]
         (encode J.carrier witness given.2.2.1)).run (services.state lc cache)),
       ended.1 = true := by
   refine @accepts_of_inHand _ 1 1 services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    serviceInstalled ?apart install (jointAt 3) Run.clear provider prover keptAs opens
-    reads 0 exact canonical said serves ?unsampled setups
+    serviceInstalled ?apart install (jointAt 3) Run.clear Run.clearRuns provider prover keptAs opens
+    reads 0 exact canonical said serves fits ?unsampled setups
     Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) reader [] [] verifierTypes
     senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_ ?hears ?asks
     speaks triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered ?proved ?provided
     given ?passes ?permits lc cache
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
-    exact programsOf_of_shares setups (by decide +kernel) commitShares ▸ commitsTable
+    exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
   case apart => decide +kernel
   case unsampled => decide +kernel
   case hears => exact fun stated => hears stated
@@ -338,34 +337,29 @@ open QuodLibraryTests.Commitment.Premises.Finite (LC)
 open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine)
 open scoped Classical
 
-/-- The payload in the clear with a commit that gives three zeros, whatever the payload. -/
-def zeros : Use := ⟨Run.kind, { Clear.code [] [] Run.kind with
+/-- What a prover runs of the payload in the clear, but for the commit, which gives three zeros
+whatever the payload. -/
+def zeros (_ : Use) : CommittingCode := { Clear.committing [] [] Run.kind with
   commit := Resolved.closed ⟨[], [], [], []⟩ 0 [Core.unit, Run.kind.payload]
     (.tuple [Run.kind.payload, Core.unit]) ⟨[], []⟩
     ((Binders.Code.compute (V := Nat) .nat (.natural (.literal 0)) fun entry =>
       .compute Run.kind.payload (.sequence [entry, entry, entry]) fun vector =>
       .compute Core.unit (.tuple []) fun nothing =>
-      .compute (.tuple [Run.kind.payload, Core.unit]) (.tuple [vector, nothing]) .ret).body 2) }⟩
+      .compute (.tuple [Run.kind.payload, Core.unit]) (.tuple [vector, nothing]) .ret).body 2) }
 
--- The two wrappers in hand at `zeros` are checked code.
-example : (verifierAt [zeros] Clear.reader).checked (jointAt 3) = true ∧
-    (senderAt [zeros] Clear.reader).checked (jointAt 3) = true := by decide +kernel
+/-- The use of the payload in the clear with these programs. -/
+abbrev zerosCommitted : List CommittingUse := committingUses zeros Run.clear
 
-/-- The grounds of `zeros` are those of the payload in the clear. -/
-theorem zeros_grounds : groundsOf [zeros] = Clear.g := by
-  have at_ (label : OracleLabel) : useAt? [zeros] label = none ∧ useAt? Run.clear label = none ∨
-      useAt? [zeros] label = some zeros ∧
-        useAt? Run.clear label = some ⟨Run.kind, Clear.code [] [] Run.kind⟩ := by
-    cases here : decide (Run.kind.key = label.kind) && label.types.isEmpty &&
-        label.naturals.length == Run.kind.statics.naturals with
-    | true => exact .inr ⟨List.find?_cons_of_pos here, List.find?_cons_of_pos here⟩
-    | false => exact .inl ⟨by simp [useAt?, zeros, here], by simp [useAt?, Run.clear, here]⟩
-  show Grounds.mk _ _ _ _ = Grounds.mk _ _ _ _
-  congr 1 <;> funext label <;> rcases at_ label with ⟨one, two⟩ | ⟨one, two⟩ <;>
-    simp only [one, two] <;> rfl
+-- They serve the kind beside the code that the verifier in hand has, and the sender in hand around
+-- them is checked code.
+example : (∀ use ∈ Run.clear, (zeros use).serves use.code (jointAt 3) use.kind = true) ∧
+    (senderAt zerosCommitted Clear.reader).checked (jointAt 3) = true := by decide +kernel
 
 /-- The commit and the present of `zeros` are the programs `discard`. -/
-theorem zeros_shares : CommitShare J Clear.g discard zeros (.tuple []) := by
+theorem zeros_shares : ∀ entry ∈ withSetups J (uses := Run.clear) Clear.setups,
+    CommitShare J Clear.g discard ⟨entry.1, zeros entry.1⟩ entry.2 := by
+  intro entry member
+  obtain rfl := List.mem_singleton.mp member
   constructor
   · intro label payload _
     obtain rfl := sent_label payload
@@ -387,40 +381,6 @@ theorem zeros_commits (cells : Cells) : ¬ Commits J Clear.g discard Clear.prove
   have eq := congrArg (fun made => made.map fun x => (show Vector from x.1) 0) bad
   cases eq
 
-/-- What `accepts_of_inHand` asks at `zeros`, over the grounds `g`, of the rules, the prover, the
-test, the programs and the speaking group, but `commits`. The law asks it of the test and the
-programs that the code gives; here they are named by their equations with the code, which make
-them those (`testOf_of_shares`, `programsOf_of_shares`). The premise `commits` is had where the
-programs `discard` are the prover of the payload in the clear at every table. -/
-def Rest (g : Grounds) : Prop :=
-  ∃ (P : Opening.Rules Clear.services.prim (ComOf J g) (SentOf J g) (QueryPosition J) (AnswerOf J)
-      (EvidenceOf J g))
-    (A : Opening.Prover Clear.services.prim (ComOf J g) (SentOf J g) (QueryPosition J)
-      (EvidenceOf J g))
-    (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf J g label)
-    (test : Occurrence J g → Process J Bool) (programs : Programs J g),
-    Opening.Opens P A ∧
-    (∀ label payload index, P.read label payload index = J.read label payload.val index) ∧
-    (∀ label (value : El J.carrier (g.occurrence (v := jointAt 3) label)),
-      chunkReader J 0 _ (writeValue J.formats 0 _ value) = some value) ∧
-    g.Said J 0 ∧
-    CheckShare J g test zeros (.tuple []) ∧ CommitShare J g programs zeros (.tuple []) ∧
-    (∀ cells : Cells, ∃ (valid : Occurrence J g → Prop) (_ : DecidablePred valid),
-      Tests J g test (Clear.services.fixedAt cells) valid ∧
-        Opening.Separate P ⟨fun q => cells (.inr q)⟩ valid) ∧
-    (∀ vector tape, EndsAt (hashes := []) P A (speakerAt 3) vector tape) ∧
-    ((∀ cells : Cells, Commits J Clear.g discard Clear.prover Clear.keptAs
-        (Clear.services.fixedAt cells) ⟨fun q => cells (.inr q)⟩) →
-      ∀ cells : Cells, Commits J g programs A keptAs (Clear.services.fixedAt cells)
-        ⟨fun q => cells (.inr q)⟩)
-
-/-- **Every premise that `Rest` names holds at `zeros`**, as at the payload in the clear. -/
-theorem zeros_rest : Rest (groundsOf [zeros]) := by
-  rw [zeros_grounds]
-  exact ⟨Clear.provider, Clear.prover, Clear.keptAs, Clear.test, discard, Clear.opens, Clear.reads,
-    Clear.exact, Clear.said, Clear.shares _ (List.mem_singleton_self _), zeros_shares,
-    Clear.decides, fun vector tape => endsAt_of_told (clear_names vector tape), id⟩
-
 /-- **`zeros` has every premise of `accepts_of_inHand` but `commits`**: were its programs the
 prover's at every table, which they are at none (`zeros_commits`), the verifier would accept what
 its sender writes. -/
@@ -429,34 +389,26 @@ theorem zeros_accepts_of_commits
       (Clear.services.fixedAt cells) ⟨fun q => cells (.inr q)⟩)
     (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
     (cache : Clear.services.prim.QueryCache) :
-    ∀ ended ∈ support ((Clear.services.model.honest (verifierAt [zeros] Clear.reader)
-        (senderAt [zeros] Clear.reader) [] .bytes
+    ∀ ended ∈ support ((Clear.services.model.honest (verifierAt Run.clear Clear.reader)
+        (senderAt zerosCommitted Clear.reader) [] .bytes
         [encode J.carrier .bytes given.1, encode J.carrier claim given.2.1]
         (encode J.carrier witness given.2.2.1)).run (Clear.services.state lc cache)),
       ended.1 = true := by
-  obtain ⟨P, A, keptAs, test, programs, opens, reads, exact_, said, checkShare, commitShare,
-    decides, passes, same⟩ := zeros_rest
   refine @accepts_of_inHand _ 1 1 Clear.services
     (fun type => inferInstanceAs (SampleableType (CoinOf J type)))
-    Clear.serviceInstalled ?apart install (jointAt 3) [zeros] P A keptAs opens reads
-    0 exact_ canonical said ?serves ?unsampled ((), ())
-    Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) Clear.reader [] []
+    Clear.serviceInstalled ?apart install (jointAt 3) Run.clear zeros Clear.provider Clear.prover
+    Clear.keptAs Clear.opens Clear.reads 0 Clear.exact canonical Clear.said Clear.serves ?fits
+    ?unsampled Clear.setups Run.root (hearerAt 3) (decisionAt 3 2) (speakerAt 3) Clear.reader [] []
     verifierTypes senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_
     ?hears ?asks speaks triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered
     ?proved ?provided given ?passes ?permits lc cache
   case apart => decide +kernel
-  case serves => decide +kernel
+  case fits => decide +kernel
   case unsampled => decide +kernel
   case decides =>
-    have shares : ∀ entry ∈ withSetups J (uses := [zeros]) ((), ()),
-        CheckShare J (groundsOf [zeros]) test entry.1 entry.2 :=
-      fun _ member => List.mem_singleton.mp member ▸ checkShare
-    exact testOf_of_shares _ (by decide +kernel) shares ▸ decides
+    exact testOf_of_shares Clear.setups (by decide +kernel) Clear.shares ▸ Clear.decides
   case commits =>
-    have shares : ∀ entry ∈ withSetups J (uses := [zeros]) ((), ()),
-        CommitShare J (groundsOf [zeros]) programs entry.1 entry.2 :=
-      fun _ member => List.mem_singleton.mp member ▸ commitShare
-    exact programsOf_of_shares _ (by decide +kernel) shares ▸ same commits
+    exact programsOf_of_shares Clear.setups zeros (by decide +kernel) zeros_shares ▸ commits
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => Clear.carried stated
@@ -466,29 +418,30 @@ theorem zeros_accepts_of_commits
   case covered => decide +kernel
   case proved => decide +kernel
   case provided => decide +kernel
-  case passes => exact fun cells choose tape => passes given.2.2.1 tape cells choose
+  case passes =>
+    exact fun cells choose tape => endsAt_of_told (clear_names given.2.2.1 tape) cells choose
   case permits => exact permitted given.2.1
 
 -- At the test functions the proof of `5, 9, 4` opens the answer 4 against a commitment of zeros,
 -- and the verifier rejects it. The proof of three zeros is accepted.
-example : proofOf (senderAt [zeros] Clear.reader) 2 [5, 9, 4] =
+example : proofOf (senderAt zerosCommitted Clear.reader) 2 [5, 9, 4] =
     some [3, 0, 0, 0, 1, 4, 1, 4] := by decide +kernel
-example : verdictOf (verifierAt [zeros] Clear.reader) 2 [3, 0, 0, 0, 1, 4, 1, 4] =
+example : verdictOf (verifierAt Run.clear Clear.reader) 2 [3, 0, 0, 0, 1, 4, 1, 4] =
     some false := by decide +kernel
-example : (proofOf (senderAt [zeros] Clear.reader) 2 [0, 0, 0]).bind
-    (verdictOf (verifierAt [zeros] Clear.reader) 2) = some true := by decide +kernel
+example : (proofOf (senderAt zerosCommitted Clear.reader) 2 [0, 0, 0]).bind
+    (verdictOf (verifierAt Run.clear Clear.reader) 2) = some true := by decide +kernel
 
 /-- The honest run of `zeros` at the vector `5, 9, 4`, from the cache `fixedLine` of the line's
 hash, is a refusal with certainty. -/
-theorem zeros_refused : (Clear.services.model.honest (verifierAt [zeros] Clear.reader)
-    (senderAt [zeros] Clear.reader) [] .bytes [.bytes ⟨#[]⟩, .tuple []]
+theorem zeros_refused : (Clear.services.model.honest (verifierAt Run.clear Clear.reader)
+    (senderAt zerosCommitted Clear.reader) [] .bytes [.bytes ⟨#[]⟩, .tuple []]
       (.sequence #[.nat 5, .nat 9, .nat 4])).run (Clear.services.state fixedLine ∅) =
     pure (false, Clear.services.state fixedLine ∅) := by
   kernel_rfl
 
 /-- **Control**: at `zeros`, not every outcome of the honest run is an acceptance. -/
 theorem zeros_unaccepted : ¬ ∀ ended ∈ support ((Clear.services.model.honest
-    (verifierAt [zeros] Clear.reader) (senderAt [zeros] Clear.reader) [] .bytes
+    (verifierAt Run.clear Clear.reader) (senderAt zerosCommitted Clear.reader) [] .bytes
       [.bytes ⟨#[]⟩, .tuple []] (.sequence #[.nat 5, .nat 9, .nat 4])).run
         (Clear.services.state fixedLine ∅)), ended.1 = true := by
   rw [zeros_refused]

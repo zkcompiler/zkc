@@ -68,13 +68,13 @@ theorem checking_simulated :
 that is not of the kind's receive, the committing handler's step at a table is the installed
 package's step at the table held as a value. -/
 theorem committing_simulated :
-    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.uses))),
+    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.uses) keeps)),
       (∀ kind action, operation.declaration.key = .ofKind kind action → kind ∈ [Tag] ∧
         action ≠ .receive) →
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
           (committing J (groundsOf Run.uses) programs (.inl operation)).run table =
         (Classical.choose commits_installed operation).run (.tuple [], heldTable J table) :=
-  committingPackage_simulates J (jointAt 3) Run.uses programs serves setups commitShares
+  committingPackage_simulates J (jointAt 3) Run.uses Run.runs programs serves setups commitShares
     (Classical.choose_spec commits_installed) [Tag] all
 
 /-- **The stage's reader reads the hearing at names of the tree's stage off the wire**: the
@@ -168,7 +168,7 @@ theorem commit_rows :
       (leavesOf J (item := Run.kind.answer.eval [] [] []) 0 ([5, 9, 4] : List Nat)
         (sizes.depth.eval [] [])))).run
     simulateQ (fixedAll J fixed)
-        (meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).commit []
+        (meaning J (HashTree.committing vectorUse 0 1 [] Run.kind sizes).commit []
           [.tuple [], .sequence (([5, 9, 4] : List Nat).map
             (encode J.carrier (Run.kind.answer.eval [] [] []))).toArray]) =
       some (.tuple [tree_packs.written built.digest,
@@ -185,7 +185,7 @@ def witnessTree : Full := built (digestOf 135) (digestOf 35) (digestOf 23)
 the stage's witness, the rows of `witnessTree` and the position 2, the presentation is the siblings
 of the position in the theory's tree, turned round. -/
 theorem present_siblings :
-    meaning J (HashTree.code vectorUse 0 1 [] Run.kind sizes).present []
+    meaning J (HashTree.committing vectorUse 0 1 [] Run.kind sizes).present []
         [.tuple [], encode J.carrier witness known,
           HashTree.writtenRows (width := 1) J (Commitment.rowsOf witnessTree), .nat 2] =
       pure (tree_packs.sequence (witnessTree.siblings 2).reverse) :=
@@ -262,7 +262,7 @@ def endStage : Wire := [.heard [9,6,23], .heard [9,6,23]]
   [] local_ view_only (decision_only _) stated recorded wire runs
 
 #guard_msgs (drop info) in
-#check senderDef_process J install (jointAt 3) holds Run.uses programs
+#check senderDef_process J install (jointAt 3) holds Run.uses Run.runs programs
   serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
@@ -374,7 +374,7 @@ def endStage : Wire := [.heard [5], .heard [5]]
   [] local_ view_only (decision_only _) stated recorded wire runs
 
 #guard_msgs (drop info) in
-#check senderDef_process J install (jointAt 3) holds Run.clear clearPrograms
+#check senderDef_process J install (jointAt 3) holds Run.clear Run.clearRuns clearPrograms
   serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
@@ -407,13 +407,13 @@ theorem checking_simulated :
 an operation that is not of the kind's receive, the committing handler's step at a table is the
 installed package's step at the table held as a value. -/
 theorem committing_simulated :
-    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.clear))),
+    ∀ (operation : Operation J) (table : Handles OracleLabel (SavedOf J (groundsOf Run.clear) keeps)),
       (∀ kind action, operation.declaration.key = .ofKind kind action → kind ∈ [Tag] ∧
         action ≠ .receive) →
       Prod.map id (fun next => (Val.tuple [], heldTable J next)) <$>
           (committing J (groundsOf Run.clear) clearPrograms (.inl operation)).run table =
         (Classical.choose commits_installed operation).run (.tuple [], heldTable J table) :=
-  committingPackage_simulates J (jointAt 3) Run.clear clearPrograms serves setups
+  committingPackage_simulates J (jointAt 3) Run.clear Run.clearRuns clearPrograms serves setups
     commitShares (Classical.choose_spec commits_installed) [Tag] all
 
 /-- **The stage's reader reads the hearing at names of the clear stage off the wire**: the hearing
