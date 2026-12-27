@@ -25,8 +25,8 @@ of the instance with the bound that a user reads (`says_sound`, `says_complete`)
 
 **The primitive types.** Of the code of the relation that holds of everything a statement asks that
 each primitive type which the claim or the witness names is to the model what the statement says,
-and nothing else (`always_computes`). It is refused where this fails at the claim alone, and where it
-fails at the witness alone.
+and nothing else (`always_computes`). It is refused where this fails at the claim alone, and where
+it fails at the witness alone.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Goal
@@ -112,9 +112,9 @@ theorem forgetful_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.cat
 def always : Resolved :=
   .mk { Valid.code with body := .mk [.compute .bool (.boolean true)] 0 } 0 [] [] [] []
 
-/-- **What a statement asks of the primitive types is that they are to the model, on the claim and on
-the witness, what it says that they are, and no more**: at any types of the two that code computes
-this relation, which looks at neither, exactly where this holds. -/
+/-- **What a statement asks of the primitive types is that they are to the model, on the claim and
+on the witness, what it says that they are, and no more**: at any types of the two that code
+computes this relation, which looks at neither, exactly where this holds. -/
 theorem always_computes {types : Carriers} {claim witness : GroundTy} :
     Computes deployedAssembly.model.interpretation always [2, 255] (types := types)
         (claim := claim) (witness := witness) (fun _ _ => True) ↔
@@ -126,8 +126,8 @@ theorem always_computes {types : Carriers} {claim witness : GroundTy} :
       by kernel_rfl) trivial⟩⟩
 
 -- Where the claim names one primitive type and the witness names another, the relation is computed
--- at the reading that is another than the model's elsewhere. It is not at the one that is another at
--- the key of the claim alone, nor at the one that is another at the key of the witness alone.
+-- at the reading that differs from the model's at a third. It is not at the one that differs at the
+-- key of the claim alone, nor at the one that differs at the key of the witness alone.
 example : [key% "neither", key% "stated", key% "known"].map (fun key =>
     ((onlyAt key) key% "stated", (onlyAt key) key% "known")) =
       [(Unit, Unit), (Bool, Unit), (Unit, Bool)] := rfl
@@ -148,9 +148,10 @@ published.** -/
 theorem always_refused (prover : Resolved) : ¬ GoalPublished QuodLibrary.catalogue (deployed 2 255)
     prover always goal := by
   intro published
-  have holds := (GoalPublished.sound_iff rfl rfl meant rfl
-    (always_computes.mpr ⟨trivial, trivial⟩ : Computes _ _ _ (types := plainCarriers) (claim := .bool)
-      (witness := .bounded 256) _) (errorAt_sound 2 255)).mp published
+  have computes := always_computes (types := plainCarriers) (claim := .bool)
+    (witness := .bounded 256) |>.mpr ⟨trivial, trivial⟩
+  have holds := (GoalPublished.sound_iff rfl rfl meant rfl computes
+    (errorAt_sound 2 255)).mp published
   exact holds.unrelated.elim fun _ none => none (0 : Fin 256) trivial
 
 /-- **With a prover that says nothing, the goal of completeness is not published.** -/
