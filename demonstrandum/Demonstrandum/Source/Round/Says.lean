@@ -39,24 +39,7 @@ public section
 
 variable {v : Vocabulary} {I : Interpretation v}
 
-/-! ## The types of what a group holds -/
-
-/-- Values of the joint environment of which a group comes to hold none. -/
-theorem Aligned.wholeSkip {α : Type} {context : List α} {names : GroupLevels} {held : List α}
-    (aligned : Aligned (wholeLevels context.length) context names held) (has : Nat → Bool)
-    (read : Bound → α) : (bounds : List Bound) →
-    (∀ bound ∈ bounds, bound.holders.heldBy has = false) →
-    Aligned (wholeLevels (bounds.map read ++ context).length) (bounds.map read ++ context)
-      (names.bindAll has bounds) held
-  | [], _ => aligned
-  | bound :: rest, unheld => by
-    have others := Aligned.wholeSkip aligned has read rest
-      (fun other member => unheld other (List.mem_cons_of_mem _ member))
-    change Aligned (wholeLevels (read bound :: (rest.map read ++ context)).length)
-      (read bound :: (rest.map read ++ context))
-      ((names.bindAll has rest).bind (bound.holders.heldBy has)) held
-    rw [unheld bound (.head _), List.length_cons, ← wholeLevels_bind]
-    exact others.keep (read bound)
+/-! ## A value at an equal type -/
 
 /-- A value of a type is a value of an equal type, written the same. -/
 theorem encode_cast {first second : GroundTy} (same : first = second)
@@ -192,6 +175,14 @@ theorem resolved_map {α β : Type} (tape : Tape I) (change : α → β) (proces
     resolved I tape (change <$> process) = change <$> resolved I tape process := by
   unfold resolved
   simp only [simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
+
+/-- A program at a tape, and then what asks no sample. -/
+theorem resolved_seq {α β : Type} (tape : Tape I) (process : Process I α) {next : α → Process I β}
+    (quiet : ∀ value (later : Tape I), resolved I later (next value) = next value) :
+    resolved I tape (process >>= next) = resolved I tape process >>= next := by
+  unfold resolved at quiet ⊢
+  simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind, bind_map_left] at quiet ⊢
+  exact bind_congr fun ended => quiet ended.1 ended.2
 
 /-- **A send at a tape, read at the wire**: the value said, and then what follows the reply. -/
 theorem send_wire (operation : Operation I) (sends : operation.declaration.key = Core.send.key)

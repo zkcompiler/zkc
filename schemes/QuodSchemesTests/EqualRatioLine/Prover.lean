@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Source.Round.Prover
+import Demonstrandum.Source.Round.Spoken
 import QuodSchemes.EqualRatioLine.Completeness
 
 /-!
@@ -15,10 +15,9 @@ the told check holds of the commitment and the response that the description com
 (`exchange_completes`). It is the two equations of the response, and it names no program, node,
 view, environment or tape.
 
-**What follows from it by the library**: the bound on the prover that the completeness of the
-scheme over the line asks, as the scheme states it (`speaker_passes`, the statement of
-`QuodSchemes.EqualRatioLine.speaker_passes`). That the speaking roles of a plain round of the
-class are its prover (`Demonstrandum.Source.Round.Prover.OfSpoken`) is a premise here.
+**What follows from it by the library** (`Demonstrandum.Source.Round.Prover.of_spoken`): the bound
+on the prover that the completeness of the scheme over the line asks, as the scheme states it
+(`speaker_passes`, the statement of `QuodSchemes.EqualRatioLine.speaker_passes`).
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Prover
@@ -78,14 +77,12 @@ theorem exchange_completes (g h x : F) :
 variable [∀ type, SampleableType (CoinOf (interpretation width checked F presented) type)]
 
 /-- **The prover passes**, as the scheme states it, from the author's part. -/
-theorem speaker_passes (owed : Round.Prover.OfSpoken (vocabulary width))
+theorem speaker_passes
     (answer : QueryImpl (signature (interpretation width checked F presented)) (OptionT ProbComp))
     (g h x : F) (tape : Tape (interpretation width checked F presented)) :
     type_of% (QuodSchemes.EqualRatioLine.speaker_passes checked F presented answer g h x tape) :=
-  (owed _ (exchange width) [] rfl exchange_isPlain exchange_isSpoken).accepts rfl exchange_isPlain
-    (stagePrograms width).heard (stagePrograms width).decided
-    (fun values => decision_keys ▸ ResolvedDescription.roleProgram_only _
-      (stagePrograms width).decided [] values)
+  (Round.Prover.of_spoken (exchange width) rfl exchange_isPlain exchange_isSpoken).accepts rfl
+    exchange_isPlain (stagePrograms width).heard (stagePrograms width).decided
     (stagePrograms width).spoke ⟨fun _ => ()⟩ (exchange_completes checked F presented g h x)
     answer tape
 

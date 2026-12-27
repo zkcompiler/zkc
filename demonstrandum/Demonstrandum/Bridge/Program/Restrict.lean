@@ -4,7 +4,9 @@ public import Quod.Description.Role
 public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Least
 public import Demonstrandum.Semantics.Steps
+public import Demonstrandum.Semantics.Checked.Effects
 import Demonstrandum.Semantics.PackageStep
+import Demonstrandum.Semantics.Checked.EffectBound
 
 /-!
 # The meaning of a program restricted to what it reaches
@@ -30,6 +32,10 @@ slot and package that the code reaches, at its new position, what the other envi
 gives at the old one, and then the two runs are one (`Environment.Renamed`); the meanings of
 the fillers kept are the meanings of the fillers, by the law at each filler. A proof rewrites
 by one step of the interpreter (`Demonstrandum.Semantics.Steps`) and does not unfold it.
+
+A role's program then performs only the operations of its interface, at every interpretation,
+naturals and arguments (`Demonstrandum.ResolvedDescription.roleProgram_only`), as the projected
+program does.
 -/
 
 namespace Demonstrandum
@@ -499,6 +505,25 @@ termination_by structural packages => packages
 end
 
 end
+
+end
+
+public section
+
+variable {v : Vocabulary}
+
+/-! ## What the program of a role performs -/
+
+/-- The program of a role performs only the operations of its interface: it is the restriction
+of checked code, which has the code's meaning and its signature. -/
+theorem ResolvedDescription.roleProgram_only (I : Interpretation v) {stage : ResolvedDescription}
+    {request : Request} {role : Resolved} (found : stage.roleProgram? v request = some role)
+    (naturals : List Nat) (arguments : List (Val I.carrier)) :
+    Effects.Only role.signature.interface.keys (meaning I role naturals arguments) := by
+  obtain ⟨projected, projects, rfl⟩ := ResolvedDescription.roleProgram_spec.mp found
+  have checked := (ResolvedDescription.program_spec.mp projects).2
+  rw [meaning_restrict I checked, Resolved.signature_restrict]
+  exact Effects.of_checked I false projected checked naturals arguments
 
 end
 

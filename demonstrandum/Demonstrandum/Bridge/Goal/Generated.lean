@@ -2,8 +2,8 @@ module
 
 public import Demonstrandum.Statement.Template
 public import Demonstrandum.Semantics.Checked.Effects
+public import Demonstrandum.Bridge.Program.Restrict
 import Demonstrandum.Semantics.Checked.EffectBound
-import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # The generated programs of a scheme, as the proof of a goal takes them
@@ -176,17 +176,6 @@ theorem GeneratedVerifier.prover {scheme : CheckedScheme} {deployments : Deploym
     GroundTy.same_self, valued, Bool.and_self, ↓reduceIte]
 
 end CheckedScheme
-
-/-- The program of a role performs only the operations of its interface: it is the restriction
-of checked code, which has the code's meaning and its signature. -/
-theorem ResolvedDescription.roleProgram_only (I : Interpretation v) {stage : ResolvedDescription}
-    {request : Request} {role : Resolved} (found : stage.roleProgram? v request = some role)
-    (naturals : List Nat) (arguments : List (Val I.carrier)) :
-    Effects.Only role.signature.interface.keys (meaning I role naturals arguments) := by
-  obtain ⟨projected, projects, rfl⟩ := ResolvedDescription.roleProgram_spec.mp found
-  have checked := (ResolvedDescription.program_spec.mp projects).2
-  rw [meaning_restrict I checked, Resolved.signature_restrict]
-  exact Effects.of_checked I false projected checked naturals arguments
 
 namespace CheckedScheme
 

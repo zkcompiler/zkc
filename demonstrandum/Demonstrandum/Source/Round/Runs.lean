@@ -25,7 +25,8 @@ At each step the two sides are compared where they stand:
 The induction ends with what the round needs of the run (`Round.RunEnds`): the wire of the run is
 the entries of the round's values, and whatever the decision of the round settles on is what the
 verifiers hold. `Round.runs_view` adds the two ends of a view: where it starts, with the claim and
-no witness, and the packet that it returns.
+no witness, and the packet that it returns. That a group holds what everyone holds where it starts
+is stated of any group (`Round.aligned_start`), with a witness of each of its roles.
 -/
 
 namespace Demonstrandum.Source.Round
@@ -406,11 +407,12 @@ theorem bindAll_startOf (has : Nat → Bool) (signature : DescriptionSignature) 
   simp only [startOf, GroupLevels.bindAll, List.foldr_append]
   rfl
 
-/-- **Where the verifiers start they hold what everyone holds**: the claim, under a witness of
-each verifier, which no one else holds. -/
-theorem aligned_start {α : Type} (signature : DescriptionSignature) (claim witness : α) :
-    Aligned (GroupLevels.bindAll ⟨[], 0⟩ signature.verifiers.contains (startOf signature))
-      (claim :: signature.verifiers.map fun _ => witness).reverse
+/-- **Where a group starts it holds what everyone holds**: the claim, under a witness of each of its
+roles, which no one else holds. -/
+theorem aligned_start {α : Type} (signature : DescriptionSignature) (has : Nat → Bool) (claim : α)
+    (witnesses : List α)
+    (counted : witnesses.length = (signature.roles.zipIdx.filter (has ·.2)).length) :
+    Aligned (GroupLevels.bindAll ⟨[], 0⟩ has (startOf signature)) (claim :: witnesses).reverse
       (GroupLevels.bindAll ⟨[], 0⟩ ([] : List Nat).contains (startOf signature)) [claim] := by
   have unseen : ∀ bound ∈ (signature.roles.zipIdx.map fun (entry, role) =>
       (⟨.roles [role], entry.witness⟩ : Bound)).reverse,
@@ -418,19 +420,22 @@ theorem aligned_start {α : Type} (signature : DescriptionSignature) (claim witn
     intro bound member
     obtain ⟨entry, -, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp member)
     rfl
-  have start := ((Aligned.nil (α := α)).push claim).keepSome signature.verifiers.contains
-    witness _ unseen
-  have counted : ((signature.roles.zipIdx.map fun (entry, role) =>
-      (⟨.roles [role], entry.witness⟩ : Bound)).reverse.filter
-        (·.holders.heldBy signature.verifiers.contains)).length = signature.verifiers.length := by
-    have each := zipIdx_filter_length (signature.verifiers.contains ·) signature.roles 0
-    rw [← List.range_eq_range', filter_verifiers] at each
-    rw [List.filter_reverse, List.length_reverse, List.filter_map, List.length_map, ← each]
-    refine congrArg List.length (List.filter_congr fun entry _ => ?_)
-    simp [Holders.heldBy]
-  rw [counted] at start
-  rw [bindAll_startOf, bindAll_startOf, List.reverse_cons, List.map_const', List.reverse_replicate]
-  exact start
+  rw [bindAll_startOf, bindAll_startOf, List.reverse_cons]
+  refine ((Aligned.nil (α := α)).push claim).keepEach has _ witnesses.reverse ?_ unseen
+  rw [List.length_reverse, counted, List.filter_reverse, List.length_reverse, List.filter_map,
+    List.length_map]
+  refine congrArg List.length (List.filter_congr fun entry _ => ?_)
+  simp [Holders.heldBy]
+
+/-- The verifiers start with a witness of each. -/
+theorem aligned_verifiers {α : Type} (signature : DescriptionSignature) (claim witness : α) :
+    Aligned (GroupLevels.bindAll ⟨[], 0⟩ signature.verifiers.contains (startOf signature))
+      (claim :: signature.verifiers.map fun _ => witness).reverse
+      (GroupLevels.bindAll ⟨[], 0⟩ ([] : List Nat).contains (startOf signature)) [claim] := by
+  refine aligned_start signature _ claim _ ?_
+  have each := zipIdx_filter_length (signature.verifiers.contains ·) signature.roles 0
+  rw [← List.range_eq_range', filter_verifiers] at each
+  rw [List.length_map, each]
 
 /-- **The run of the view of the verifiers is in step with the hearing of the round**, where the
 steps of the two views are paired from the start of the description. The run returns the entries
@@ -475,7 +480,7 @@ theorem runs_view {d : Description} {protocols : List DescriptionSignature}
   unfold View.run
   rw [hearingOfBy_bind, resultsMine, ← Hearing.bind_done (hears _ _ _ _ _ _ _)]
   refine (runs_paired environment naturals scaled fits quiet read paired handles rows passive _ _ []
-    (aligned_start d.signature claim (.tuple []))).bind fun ended values ends => ?_
+    (aligned_verifiers d.signature claim (.tuple []))).bind fun ended values ends => ?_
   obtain ⟨wire, final, alignedFinal, decided⟩ := ends
   have ownInside := alignedFinal.found positionMine
   obtain ⟨counted, each⟩ := marked_ok _ _ keptMine

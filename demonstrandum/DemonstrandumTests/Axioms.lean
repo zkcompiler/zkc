@@ -120,6 +120,7 @@ import Demonstrandum.Source.Round.Renamed
 import Demonstrandum.Source.Round.Runs
 import Demonstrandum.Source.Round.Says
 import Demonstrandum.Source.Round.Speaks
+import Demonstrandum.Source.Round.Spoken
 import Demonstrandum.Source.Round.Stands
 import Demonstrandum.Source.Round.Steps
 import Demonstrandum.Source.Round.Winning

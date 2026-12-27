@@ -239,30 +239,42 @@ theorem Aligned.skipAll (aligned : Aligned names held everyone shown) (has : Nat
     exact others.skip
 
 /-- **Values of which the second group comes to hold none**: the first comes to hold those that
-it has a role of, each with the same value. So the public verifiers start with the empty witness
-of each of their roles, and no role with none. -/
-theorem Aligned.keepSome (aligned : Aligned names held everyone shown) (has : Nat → Bool)
-    (value : α) : (bounds : List Bound) →
+it has a role of, each its own. So the roles that speak start with a witness each. -/
+theorem Aligned.keepEach (aligned : Aligned names held everyone shown) (has : Nat → Bool) :
+    (bounds : List Bound) → (values : List α) →
+    values.length = (bounds.filter (·.holders.heldBy has)).length →
     (∀ bound ∈ bounds, bound.holders.heldBy ([] : List Nat).contains = false) →
-    Aligned (names.bindAll has bounds)
-      (List.replicate (bounds.filter (·.holders.heldBy has)).length value ++ held)
+    Aligned (names.bindAll has bounds) (values ++ held)
       (everyone.bindAll ([] : List Nat).contains bounds) shown
-  | [], _ => aligned
-  | bound :: rest, theirs => by
-    have others := Aligned.keepSome aligned has value rest
-      (fun other member => theirs other (List.mem_cons_of_mem _ member))
+  | [], values, counted, _ => by
+    obtain rfl := List.eq_nil_of_length_eq_zero counted
+    exact aligned
+  | bound :: rest, values, counted, theirs => by
+    have unseen := fun other member => theirs other (List.mem_cons_of_mem _ member)
     change Aligned ((names.bindAll has rest).bind (bound.holders.heldBy has)) _
       ((everyone.bindAll ([] : List Nat).contains rest).bind
         (bound.holders.heldBy ([] : List Nat).contains)) shown
     rw [theirs bound (.head _)]
     cases own : bound.holders.heldBy has with
     | false =>
-      rw [List.filter_cons_of_neg (by simp [own])]
-      exact others.skip
+      rw [List.filter_cons_of_neg (by simp [own])] at counted
+      exact (Aligned.keepEach aligned has rest values counted unseen).skip
     | true =>
-      rw [List.filter_cons_of_pos (by simp [own]), List.length_cons, List.replicate_succ,
-        List.cons_append]
-      exact others.keep value
+      rw [List.filter_cons_of_pos (by simp [own]), List.length_cons] at counted
+      cases values with
+      | nil => cases counted
+      | cons value values =>
+        exact (Aligned.keepEach aligned has rest values (Nat.succ.inj counted) unseen).keep value
+
+/-- The same value for each. So the public verifiers start with the empty witness of each of their
+roles, and no role with none. -/
+theorem Aligned.keepSome (aligned : Aligned names held everyone shown) (has : Nat → Bool)
+    (value : α) (bounds : List Bound)
+    (theirs : ∀ bound ∈ bounds, bound.holders.heldBy ([] : List Nat).contains = false) :
+    Aligned (names.bindAll has bounds)
+      (List.replicate (bounds.filter (·.holders.heldBy has)).length value ++ held)
+      (everyone.bindAll ([] : List Nat).contains bounds) shown :=
+  aligned.keepEach has bounds _ List.length_replicate theirs
 
 /-! ## A position that both groups have -/
 
@@ -310,23 +322,38 @@ theorem Aligned.wholePush {context : List α}
   rw [List.length_cons, ← wholeLevels_bind]
   exact aligned.push value
 
-/-- Values of the joint environment of which the second group comes to hold none. -/
-theorem Aligned.wholeKeep {context : List α}
-    (aligned : Aligned (wholeLevels context.length) context everyone shown) (read : Bound → α) :
-    (bounds : List Bound) →
-    (∀ bound ∈ bounds, bound.holders.heldBy ([] : List Nat).contains = false) →
+/-- **Values of the joint environment**, of which a group comes to hold those that it has a role
+of. -/
+theorem Aligned.wholeEach {context : List α}
+    (aligned : Aligned (wholeLevels context.length) context everyone shown) (has : Nat → Bool)
+    (read : Bound → α) : (bounds : List Bound) →
     Aligned (wholeLevels (bounds.map read ++ context).length) (bounds.map read ++ context)
-      (everyone.bindAll ([] : List Nat).contains bounds) shown
-  | [], _ => aligned
-  | bound :: rest, theirs => by
-    have others := Aligned.wholeKeep aligned read rest
-      (fun other member => theirs other (List.mem_cons_of_mem _ member))
+      (everyone.bindAll has bounds)
+      ((bounds.filter (·.holders.heldBy has)).map read ++ shown)
+  | [] => aligned
+  | bound :: rest => by
+    have others := Aligned.wholeEach aligned has read rest
     change Aligned (wholeLevels (read bound :: (rest.map read ++ context)).length)
       (read bound :: (rest.map read ++ context))
-      ((everyone.bindAll ([] : List Nat).contains rest).bind
-        (bound.holders.heldBy ([] : List Nat).contains)) shown
-    rw [theirs bound (.head _), List.length_cons, ← wholeLevels_bind]
-    exact others.keep (read bound)
+      ((everyone.bindAll has rest).bind (bound.holders.heldBy has)) _
+    cases own : bound.holders.heldBy has with
+    | false =>
+      rw [List.filter_cons_of_neg (by simp [own]), List.length_cons, ← wholeLevels_bind]
+      exact others.keep (read bound)
+    | true =>
+      rw [List.filter_cons_of_pos (by simp [own])]
+      exact others.wholePush (read bound)
+
+/-- Values of the joint environment of which a group comes to hold none. -/
+theorem Aligned.wholeSkip {context : List α}
+    (aligned : Aligned (wholeLevels context.length) context everyone shown) (has : Nat → Bool)
+    (read : Bound → α) (bounds : List Bound)
+    (unheld : ∀ bound ∈ bounds, bound.holders.heldBy has = false) :
+    Aligned (wholeLevels (bounds.map read ++ context).length) (bounds.map read ++ context)
+      (everyone.bindAll has bounds) shown := by
+  have none : bounds.filter (·.holders.heldBy has) = [] :=
+    List.filter_eq_nil_iff.mpr fun bound member => by simp [unheld bound member]
+  simpa only [none, List.map_nil, List.nil_append] using aligned.wholeEach has read bounds
 
 /-- **A position of the second group is of the value of the joint environment that it names.** -/
 theorem Aligned.wholePosition {context : List α}

@@ -33,9 +33,8 @@ the checks and nothing of a program, a node, a view, an environment or a tape.
 **That the speaking roles are the prover of the round** (`Round.Prover`) is what turns the
 author's part into the statement: at every tape, at every list of addresses as long as the roles
 and whatever answers an operation of the group's own. It says as well that a group which asks no
-sample is itself at every tape. That it holds of every plain round whose speaking roles are of the
-class is the theorem that is owed (`Round.Prover.OfSpoken`). No module proves it: a theorem on a
-scheme takes it as a premise, by that name.
+sample is itself at every tape. It holds of every plain round whose speaking roles are of the
+class, at every size (`Round.Prover.of_spoken`, in `Demonstrandum.Source.Round.Spoken`).
 
 Both places that use a prover's side follow from the statement, with no word of the run:
 
@@ -43,6 +42,11 @@ Both places that use a prover's side follow from the statement, with no word of 
   scheme deployed over the line asks (`Round.Passes.accepts`, `Round.Prover.accepts`);
 - in a loop, the bound on the run of a round that the loop calls, which the rule of a call takes
   (`Round.Passes.called`, `Round.Prover.called`).
+
+**A round that samples is outside the second**: `Round.Prover.called` is of speaking roles that ask
+no sample. The rules of a call and of a loop (`Demonstrandum.Source.speaks_call`,
+`Demonstrandum.Source.speaks_loop`) are of a run with no tape, and a loop at a tape reads each
+round's samples from what the rounds before it left, which no rule here says.
 -/
 
 namespace Demonstrandum.Source.Round
@@ -180,14 +184,18 @@ def completesFrom (I : Interpretation v) (bench : Bench I) (scale : Scale) :
 /-- **The author's part: the round completes** at a claim of its type and a witness of each
 speaking role. At every value of each sample and of each challenge, each call of the speaking
 roles gives a value, each told check holds, and at the end the roles hold an output claim and a
-result of each, values of their types, of which `holds` holds. -/
-def Completes (I : Interpretation v) (exported : Exported v) (sizes : List Nat)
+result of each, values of their types, of which `holds` holds.
+
+It is a structure and not the statement of its one field: what the steps owe is a computation on
+the description, and Lean would run it wherever it looks at the form of what is to be proved. -/
+structure Completes (I : Interpretation v) (exported : Exported v) (sizes : List Nat)
     (claim : El I.carrier (claimType exported.description sizes))
     (witnesses : ElAll I.carrier (witnessTypes exported.description sizes))
     (holds : El I.carrier (outputType exported.description sizes) →
-      ElAll I.carrier (resultTypes exported.description sizes) → Prop) : Prop :=
-  completesFrom I (benchOf I exported.description sizes) (scaleOf exported.description sizes)
-    (speakingView exported.description).body.steps
+      ElAll I.carrier (resultTypes exported.description sizes) → Prop) : Prop where
+  /-- What the steps of the speaking roles owe, from the claim and the witnesses. -/
+  owed : completesFrom I (benchOf I exported.description sizes)
+    (scaleOf exported.description sizes) (speakingView exported.description).body.steps
     (encode I.carrier _ claim :: encodeAll I.carrier _ witnesses).reverse
     fun held => ∃ output results,
       (speakingView exported.description).body.results.head?.bind (held[·]?) =
@@ -221,16 +229,6 @@ structure Prover (I : Interpretation v) [∀ type, SampleableType (CoinOf I type
           (sizes ++ addresses) values) =
         exported.description.run I (speakers exported.description) (sizes ++ addresses) values
 
-/-- **The theorem that is owed**, of a vocabulary: the speaking roles of an export are the prover
-of its round, at every interpretation and at sizes as many as the description has, where the round
-is plain (`Round.isPlain`) and its speaking roles are of the class (`Round.isSpoken`). No module
-proves it. A theorem on a scheme takes it as a premise, by this name. -/
-def Prover.OfSpoken (v : Vocabulary) : Prop :=
-  ∀ (I : Interpretation v) [∀ type, SampleableType (CoinOf I type)] (exported : Exported v)
-    (sizes : List Nat), sizes.length = naturalsOf exported.description →
-    isPlain exported.description = true → isSpoken exported.description = true →
-    Prover I exported sizes
-
 end
 
 public section
@@ -242,6 +240,23 @@ theorem valueOf_of_holds {known : Known I} {process : Process I (Val I.carrier)}
     (means : process = pure (.bool passes)) (holds : passes = true) :
     valueOf I known process = some (.bool true) :=
   holds ▸ valueOf_of_pure means
+
+/-- **The decision that projection gives of a plain round performs nothing.** -/
+theorem decision_only {root : ResolvedDescription} (plain : isPlain root = true)
+    {decision : Resolved} (decides : root.roleProgram? v .decide = some decision)
+    (sizes : List Nat) (values : List (Val I.carrier)) :
+    Effects.Only [] (meaning I decision sizes values) := by
+  have only := ResolvedDescription.roleProgram_only I decides sizes values
+  have keys : decision.signature.interface.keys = [] := by
+    obtain ⟨full, found, rfl⟩ := ResolvedDescription.roleProgram_spec.mp decides
+    have none := silent_of_isPlain plain
+    cases root with
+    | mk source own families bindings slots packages protocols =>
+      rw [Resolved.signature_restrict, ResolvedDescription.program_signature found]
+      change (source.signature.decisionInterface.at bindings).keys = []
+      rw [show source.signature.decisionInterface = ⟨[], []⟩ from none]
+      rfl
+  rwa [keys] at only
 
 /-- **The author's part, at the steps of the speaking roles as they are computed.** The view of
 the speaking roles is a computation on the description, and `viewed` is closed by computing it
@@ -261,7 +276,7 @@ theorem Completes.of_steps {exported : Exported v} {sizes : List Nat}
         holds output results) :
     Completes I exported sizes claim witnesses holds := by
   subst viewed
-  exact owed
+  exact ⟨owed⟩
 
 variable [∀ type, SampleableType (CoinOf I type)]
   {exported : Exported v} {sizes addresses : List Nat}
@@ -280,7 +295,6 @@ theorem Passes.accepts (sized : sizes.length = naturalsOf exported.description)
     (plain : isPlain exported.description = true) {hearing decision speaker : Resolved}
     (heard : exported.description.hearer? v = some hearing)
     (decides : exported.description.roleProgram? v .decide = some decision)
-    (silent : ∀ values, Effects.Only [] (meaning I decision sizes values))
     (spoke : exported.description.roleProgram? v (.live (speakers exported.description)) =
       some speaker)
     (answers : QueryImpl (Asks I) Id)
@@ -297,7 +311,7 @@ theorem Passes.accepts (sized : sizes.length = naturalsOf exported.description)
     (decode I.carrier) (encode I.carrier _ claim)).swap core).mono ?_ le_rfl
   rintro path transcript mine reached ⟨values, rfl, output, results, rfl, gave, -⟩
   refine ⟨encode I.carrier _ output, returns_of_answeredBy
-    (answers := answers) (silent _) ?_⟩
+    (answers := answers) (decision_only plain decides _ _) ?_⟩
   unfold answeredBy
   rw [roleDecision_code decides]
   exact (congrArg (answeredBy I _)
@@ -348,7 +362,6 @@ theorem Prover.accepts (prover : Prover I exported sizes)
     (plain : isPlain exported.description = true) {hearing decision speaker : Resolved}
     (heard : exported.description.hearer? v = some hearing)
     (decides : exported.description.roleProgram? v .decide = some decision)
-    (silent : ∀ values, Effects.Only [] (meaning I decision sizes values))
     (spoke : exported.description.roleProgram? v (.live (speakers exported.description)) =
       some speaker)
     (answers : QueryImpl (Asks I) Id)
@@ -363,7 +376,7 @@ theorem Prover.accepts (prover : Prover I exported sizes)
       (fun transcript _ => (valueInteraction I hearing decision sizes
         (claimType exported.description sizes)).accepts claim transcript ()) 0 :=
   (prover.passes completes _ List.length_range answer tape).accepts sized plain heard decides
-    silent spoke answers
+    spoke answers
 
 /-- **The prover of a round that a loop calls, from the author's part**, where the speaking roles
 ask no sample. Where the round completes at a claim and a witness of each speaking role, the run
