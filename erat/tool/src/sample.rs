@@ -75,8 +75,9 @@ impl Sample<'_> {
         Ok(match ty {
             Ground::Bool => Value::Bool(self.below(&2_u8.into())?.bit(0)),
             Ground::Bounded(bound) => Value::natural(self.below(bound)?, limit)?,
-            Ground::Primitive(ty) if ty.is_ranked() => {
-                Value::primitive(ty, self.below(&ty.size)?, limit)?
+            Ground::Primitive(ty) => {
+                let ranks = ty.ranks().ok_or_else(|| self.refused())?;
+                Value::primitive(ty, self.below(ranks)?, limit)?
             }
             Ground::Sequence(..) => {
                 let types = ty.items_within(&mut self.left)?;

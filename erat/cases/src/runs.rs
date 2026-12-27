@@ -10,9 +10,10 @@ use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
 
 /// The files of runs.
-pub const FILES: [&str; 5] = [
+pub const FILES: [&str; 6] = [
     "fields.txt",
     "groups.txt",
+    "digests.txt",
     "runs.txt",
     "hashes.txt",
     "schemes.txt",
@@ -219,8 +220,8 @@ pub static TESTS: Unit = Unit {
     version: 1,
     part: Part::Protocol,
     meaning: None,
-    types: |_| Some(vec![]),
-    function: |name| {
+    types: |_, _| Some(vec![]),
+    function: |_, name| {
         let found: Function = match name {
             b"flag.read" => |call| match call.arguments.as_slice() {
                 [Value::Bool(payload), Value::Tuple(_)] => Ok(Value::Bool(*payload)),

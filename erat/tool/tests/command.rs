@@ -573,23 +573,31 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
 }
 
 /// Each commitment is told under the key of the kind that it serves, after the transport, with the
-/// version of its unit, whichever that is.
+/// version of its unit, whichever that is. One that nothing here computes may have any.
 #[test]
 fn a_commitment_is_shown_under_the_key_of_its_kind() {
-    let mut cases = deployments().into_iter();
-    let two = cases.find(|case| case.name == "two-kinds");
-    let two = two.expect("a deployment with two commitments").bytes;
-    let said = shown(&files("commitments"), Ty::Bool, |record| {
-        record.deployment = decode(&two).expect("a deployment");
-        record.deployment.choices.commitments[1].unit.version = 2_u8.into();
-    });
-    let uses: Vec<_> = said.lines().skip(4).take(3).collect();
-    let lines = [
-        r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#,
+    let uses = |name: &str, version: u8| {
+        let mut cases = deployments().into_iter();
+        let case = cases.find(|case| case.name == name).expect("a deployment");
+        let said = shown(&files("commitments"), Ty::Bool, |record| {
+            record.deployment = decode(&case.bytes).expect("a deployment");
+            let last = record.deployment.choices.commitments.last_mut();
+            last.expect("a commitment").unit.version = version.into();
+        });
+        let told = said.lines().skip(4);
+        told.take_while(|line| !line.starts_with("coins "))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let line = r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#;
+    let two = [
+        line,
         r#"commitment "entries": "flat" 1 at (32) with ("sha2-256.mgf1"), its kind not told"#,
-        r#"commitment "entries_second": "tree" 2 at (32) with ("sha2-256.mgf1"), its kind not told"#,
+        r#"commitment "entries_second": "tree" 1 at (32) with ("sha2-256.mgf1"), its kind not told"#,
     ];
-    assert_eq!(uses, lines);
+    assert_eq!(uses("two-kinds", 1), two);
+    let clear = r#"commitment "entries": "clear" 2 at () with (), its kind not told"#;
+    assert_eq!(uses("clear", 2), [line, clear]);
 }
 
 /// The type of a claim in the text of an instance.

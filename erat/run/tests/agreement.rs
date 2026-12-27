@@ -77,6 +77,13 @@ fn programs_over_a_group_run_as_in_lean() {
     agrees("groups.txt");
 }
 
+/// The digests of a tree and of a flat hash, their two functions and their format at strings that are
+/// none.
+#[test]
+fn programs_over_digests_run_as_in_lean() {
+    agrees("digests.txt");
+}
+
 /// A limit refuses a run and changes nothing else: what cannot be made or known within it is taken
 /// for no other answer. Where a run ends within a limit, it does so within each higher one.
 #[test]
