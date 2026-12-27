@@ -683,6 +683,10 @@ fn a_key_and_a_purpose_are_told() {
 #[test]
 fn a_natural_is_told() {
     let files = files("natural");
+    let none = shown(&files, Ty::Bool, |record| {
+        record.naturals = vec![BigUint::default()];
+    });
+    assert!(none.lines().any(|line| line == "naturals 0"), "{none}");
     let said = shown(&files, Ty::Bool, |record| {
         record.naturals = vec![(BigUint::from(1_u8) << 4096) - 1_u8];
     });

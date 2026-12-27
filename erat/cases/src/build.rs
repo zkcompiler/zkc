@@ -32,6 +32,13 @@ pub fn parameter(position: u8) -> Atom {
     }
 }
 
+/// The index of so many scopes further out, as an atom of a size.
+pub fn index(depth: u8) -> Atom {
+    Atom::Index {
+        depth: depth.into(),
+    }
+}
+
 /// Some positions.
 pub fn positions(values: &[u8]) -> Vec<BigUint> {
     values.iter().map(|value| (*value).into()).collect()
