@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Scheme
+public import Quod.Datum.Goal
 public import Quod.Datum.Check.Code
 public import Quod.Datum.Check.Total
 public import Quod.Description.Role
@@ -296,12 +296,6 @@ theorem kindsServed_of_admitted {deployments : Deployments}
   simp only [admitted, Bool.and_eq_true] at admits
   obtain ⟨verify, generated, -⟩ := (Option.any_eq_true _ _).mp admits.2
   exact scheme.kindsServed_of_verifier v generated
-
-/-- The entries of the scheme, in hand: the generated programs, its naturals and its goals; none
-where the verifier or the prover is not generated. -/
-def entries (deployments : Deployments) : Option (Scheme Resolved) := do
-  pure ⟨← scheme.verifier v deployments, ← scheme.prover v deployments, scheme.keys v,
-    scheme.naturals, scheme.goals⟩
 
 end CheckedScheme
 

@@ -8,7 +8,9 @@ public import Quod.Printer.Scheme
 A module of data (`Source`) is declarations in their order, each a value under a name
 (`Declaration`), below a text that says what they are. `Source.text` gives the source. Where a value
 holds another that is declared above it, or a field of one, the name stands in its place: code in
-hand holds the definition by its name, and a slot the signature of what fills it.
+hand names its definition, and a slot a definition that has its signature. Where more than one name
+has the value, a name that begins as that of the declaration is taken before the others
+(`ownFirst`). So of two schemes with equal parts the record of each names its own.
 
 The names are given with the declarations, and are written as they are. A name with two parts may
 begin with any word, also with one of Lean as `end`: Lean reads the whole as one name, and finds it
@@ -32,6 +34,7 @@ inductive Datum where
   | choices (value : DeploymentChoices)
   | numbers (value : List Number)
   | goals (value : List (Goal Resolved))
+  | scheme (value : Scheme)
   /-- A digest of 32 bytes as one natural, written in hexadecimal. -/
   | digest (value : Nat)
 
@@ -51,6 +54,7 @@ def Datum.written : Datum → String × Written
   | .choices value => ("DeploymentChoices", Prints.written value)
   | .numbers value => ("List Number", Prints.written value)
   | .goals value => ("List (Goal Resolved)", Prints.written value)
+  | .scheme value => ("Scheme", Prints.written value)
   | .digest value => ("Nat", .word (hexadecimal value))
 
 /-- The fields of a value that the name of its declaration gives a name to: the signature of a
@@ -85,6 +89,12 @@ structure Declared where
   type : String
   value : Written
 
+/-- The names in the order in which a declaration takes them: first those that begin as its own,
+and then the others, each in the order given. -/
+def ownFirst (name : Lean.Name) (names : List Known) : List Known :=
+  let (own, others) := names.partition (·.name.getRoot == name.getRoot)
+  own ++ others
+
 /-- The declarations as they are written, with the names of those above in the place of their
 values. -/
 def declared (names : List Known) : List Declaration → List Declared
@@ -93,7 +103,7 @@ def declared (names : List Known) : List Declaration → List Declared
     let (type, whole) := value.written
     let fields := value.fields.map fun (field, part) =>
       (⟨.str name field, part.type, part.bare⟩ : Known)
-    ⟨name, text, type, (whole.naming names).bare⟩ ::
+    ⟨name, text, type, (whole.naming (ownFirst name names)).bare⟩ ::
       declared (names ++ ⟨name, type, whole.bare⟩ :: fields) rest
 
 namespace Written.Page
