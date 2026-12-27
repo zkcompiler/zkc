@@ -29,8 +29,9 @@ deployment has a meaning, and closing refuses it (`unnamed_means`).
 payload in the clear or a tree of other digests in the place of the tree the deployment closes and
 means something. The scheme has another verifier there, and this one is not carried. With no
 commitment, or with one to another kind under the key, it closes, and the scheme has no instance:
-the stage that asks the kind is not admitted there, though the keys are the same (`asked_of_kinds`). At
-blocks of fewer coins than the scheme draws in one it closes, and the scheme is not admitted.
+the stage that asks the kind is not admitted there, though the keys are the same
+(`asked_of_kinds`). At blocks of fewer coins than the scheme draws in one it closes, and the scheme
+is not admitted.
 
 **One rule for the kinds of messages** (`closed_and_admitted`): those of a deployment are the ones
 that its commitments hold, and a scheme is admitted where they are the ones that its stages ask. So

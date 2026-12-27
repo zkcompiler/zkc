@@ -154,7 +154,8 @@ does ([Schemes](#schemes)), and the reader does not compare its numbers with tho
 
 A second line with `use` for one unit is refused. So is a unit that is not given, or is given at other versions alone,
 and a name and version under which two units are given. A unit by itself declares whatever its declarations name, also
-what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. Two units are refused that
+what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. A unit that owns a kind of
+oracle message is refused: no deployment takes one, and a text declares its kinds itself. Two units are refused that
 declare one type, one function, one operation or one kind in two ways. One name may stand for one of each, and the
 place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and refuses
 a line with `use`.
@@ -232,9 +233,9 @@ A type of [another class](#sizes-and-types) than the reader takes is refused whe
 
 The lines stand after those with `use` and before every other declaration, so all declarations of a text have one
 vocabulary. A line does not have the types that the text names, and writes them out. A kind has its name like any other
-declaration ([Names](#names)), and no `pub`. A text that uses a unit with a kind has this kind, and declares no other
-one of the name. Nor does it declare a kind `entries` where a unit in use has an operation `entries::query`: `ask` could
-not say which is meant.
+declaration ([Names](#names)), and no `pub`. A text that uses a unit which names a kind has this kind, and declares no
+other one of the name. Nor does it declare a kind `entries` where a unit in use has an operation `entries::query`: `ask`
+could not say which is meant.
 
 A kind has no meaning of its own: what an answer is, its reader says. This is why a text can declare one, and no
 primitive type, primitive function or operation, whose meanings are given in Lean. The kinds of an accepted text are
