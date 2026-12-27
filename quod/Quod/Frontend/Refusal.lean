@@ -133,7 +133,8 @@ inductive Rule where
   /-- An operator of a unit stands for a function that the unit owns, of two values and with no
   static argument. -/
   | operatorOf (function : Key)
-  /-- An operation and the query of a kind have this name. -/
+  /-- An operation of a unit and the query of a kind have one name, where a question is asked or
+  where a text declares the kind. -/
   | twoOperations
   /-- `:=` is of a name that is declared with `mut`. -/
   | fixed
@@ -164,6 +165,16 @@ inductive Rule where
   /-- The reader of a kind of oracle message is a function of two values, of a message and of what
   it is asked at, by its name and its static arguments. -/
   | reader
+  /-- The reader of a kind has an answer at each question, and this function may decline. -/
+  | declines
+  /-- A program asks the reader of a kind, and this function is for statements alone. -/
+  | statementsAlone
+  /-- What a kind sends, is asked at and answers is data, with no oracle message in it. -/
+  | oracleInside
+  /-- The type of an answer shows by its form that it has a value. -/
+  | emptyAnswer
+  /-- The reader of a kind takes other types as its static arguments. -/
+  | readerType
   /-- A type or a kind of oracle message does not depend on one of its static naturals. -/
   | constant
   | value
@@ -287,8 +298,9 @@ def Rule.stage : Rule → Stage
   | .twoMeanings _ | .twoSettings | .owned _ | .operatorOf _ | .twoOperations | .fixed
   | .neverUpdated | .idle | .asks => .name
   | .size | .difference | .base | .below => .size
-  | .type | .statics _ | .arguments _ | .argument | .kind | .reader | .constant | .value
-  | .operator | .alike | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
+  | .type | .statics _ | .arguments _ | .argument | .kind | .reader | .declines | .statementsAlone
+  | .oracleInside | .emptyAnswer | .readerType | .constant | .value | .operator | .alike | .truth
+  | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
   | .ofProtocol | .noRoles | .returnLast | .noReturn | .notCarried | .oneCollected | .idleLoop
   | .changing | .between | .valueAsks | .valueGiven | .check _ => .code
   | .notPublic | .notHeld | .someHold | .actor | .otherResult | .whose | .twoHolders
@@ -441,7 +453,8 @@ def Rule.message : Rule → String
   | .operatorOf function => s!"this unit gives an operator for {written function}: " ++
       "`+`, `-`, `*` and `^` stand for functions that the unit owns, of two values and with no " ++
       "static argument"
-  | .twoOperations => "an operation and the query of a kind have this name"
+  | .twoOperations => "an operation of a unit and the query of a kind have one name, and `ask` " ++
+      "could not say which is meant"
   | .fixed => "only a name that is declared with `mut` is updated"
   | .neverUpdated => "this name is never updated, so it is not `mut`"
   | .idle => "nothing reads this name, and nothing else would say so: write `_` for a part of a " ++
@@ -458,6 +471,13 @@ def Rule.message : Rule → String
   | .kind => "a kind of oracle message is expected"
   | .reader => "the reader of a kind is expected: the name of a function of two values, a " ++
       "message and what it is asked at, with its static arguments"
+  | .declines => "the reader of a kind has an answer at each question, and this function may " ++
+      "decline"
+  | .statementsAlone => "a program asks the reader of a kind, and this function is for " ++
+      "statements alone"
+  | .oracleInside => "a message, a question and an answer of a kind hold no oracle message"
+  | .emptyAnswer => "the type of an answer does not show by its form that it has a value"
+  | .readerType => "the reader does not take these types as its static arguments"
   | .constant => "what is declared does not depend on this natural"
   | .value => "a value is expected"
   | .operator => "no unit in use gives this operator a meaning on values of these types: a " ++
