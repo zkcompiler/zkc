@@ -38,21 +38,29 @@ its instance; zero where the hearer does not stand at them. -/
 def capacity (text : Scheme) (naturals : List Nat) : Nat :=
   ((text.checkedAt naturals).needs.map (·.1)).getD 0
 
-/-- The hearer of the last protocol of a record, as projection gives it at the vocabulary of the
-protocol; the relation where there is none, so that it is a program in every case. -/
+/-- The program of a group of roles or the decision of a protocol as projection writes it, with no
+check: what `Quod.Datum.ResolvedDescription.roleProgram?` gives at each vocabulary where it gives
+one (`emitted_of_roleProgram`). A protocol does not name the vocabulary at which the code that it
+calls is checked: its own holds what its lines mention, and a definition that it calls can mention
+more. -/
+def emitted (stage : ResolvedDescription) (request : Request) : Option Resolved :=
+  (stage.emit request).toOption.map Resolved.restrict
+
+/-- The hearer of the last protocol of a record, over the program that projection writes for its
+public verifiers; the relation where there is none, so that it is a program in every case. -/
 @[irreducible] def hearer (text : Scheme) : Resolved :=
-  (text.stages.getLast?.bind fun stage => stage.hearer? stage.source.vocabulary).getD text.relation
+  (text.stages.getLast?.bind fun stage =>
+    (emitted stage (.live stage.source.signature.verifiers)).bind
+      (hearerOver stage.source.signature.roles.length)).getD text.relation
 
 /-- The decision of the last protocol of a record, in the same way. -/
 @[irreducible] def decision (text : Scheme) : Resolved :=
-  (text.stages.getLast?.bind fun stage =>
-    stage.roleProgram? stage.source.vocabulary .decide).getD text.relation
+  (text.stages.getLast?.bind fun stage => emitted stage .decide).getD text.relation
 
 /-- The program of the roles that speak in the last protocol of a record, in the same way. -/
 @[irreducible] def speaker (text : Scheme) : Resolved :=
   (text.stages.getLast?.bind fun stage =>
-    stage.roleProgram? stage.source.vocabulary
-      (.live (CheckedScheme.speakers stage.source.signature))).getD text.relation
+    emitted stage (.live (CheckedScheme.speakers stage.source.signature))).getD text.relation
 
 /-- The number of roles of the last protocol of a record. -/
 def roles (text : Scheme) : Nat :=
@@ -64,6 +72,15 @@ public section
 
 variable {text : Scheme} {naturals : List Nat} {catalogue : Catalogue} {provers : Provers}
   {whole : Instance} {prover : Resolved}
+
+/-- The program of a role at a vocabulary, where projection gives one, is the one that it writes:
+the vocabulary decides whether there is a program, and nothing of it. -/
+theorem emitted_of_roleProgram {v : Vocabulary} {request : Request} {stage : ResolvedDescription}
+    {program : Resolved} (given : stage.roleProgram? v request = some program) :
+    emitted stage request = some program := by
+  obtain ⟨full, projected, rfl⟩ := ResolvedDescription.roleProgram_spec.mp given
+  rw [emitted, (ResolvedDescription.program_spec.mp projected).1]
+  rfl
 
 /-- **What the instance of a record is made of.** A statement can be about it; its choices and its
 naturals are the record's, and its capacity is the most coins of a block. The choices mean an

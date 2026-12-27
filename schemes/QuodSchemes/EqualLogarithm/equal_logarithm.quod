@@ -1,0 +1,56 @@
+// The equality of two logarithms in a group. A claim is four elements (g, h, u, v) of the group, and
+// its witness is one scalar x with u = x * g and v = x * h: the logarithm of u at the base g is the
+// one of v at the base h. The prover says a commitment to a nonce, the verifier draws a coin, and
+// the prover says a response, which the verifier checks with two equations.
+module equal_logarithm
+
+use prime_group 1
+
+type Claim = (group, group, group, group)
+type Commitment = (group, group)
+
+// The check of a response z at a coin c: z * g = a + c * u and z * h = b + c * v.
+def check(claim: Claim, commitment: Commitment, c: field, z: field) -> bool:
+    a = commitment.0
+    b = commitment.1
+    g = claim.0
+    h = claim.1
+    u = claim.2
+    v = claim.3
+    return bool::and(z * g == a + c * u, z * h == b + c * v)
+
+pub protocol Exchange roles(P, public V)(claim: Claim @(P, V), x: field @P):
+    r @P <- sample field
+    g @P = claim.0
+    h @P = claim.1
+    commitment <- send (r * g, r * h) to V
+    c <- draw field from V to P
+    z <- send r + c * x to V
+    guard @V check(claim, commitment, c, z)
+
+relation SameLogarithm of Exchange:
+    g = claim.0
+    h = claim.1
+    u = claim.2
+    v = claim.3
+    return bool::and(u == x * g, v == x * h)
+
+// The group is written with a sum, and is the residues modulo a prime of 4,096 bits whose power by
+// the prime 2 ^ 256 - 189 is one: the sum of two elements is the product of their residues. The two
+// numbers are the standard baseline parameters of the ElectionGuard Design Specification, version
+// 2.1.0, section 3.1.1. Soundness: each line that a player hashes, and the one that the verifier
+// hashes, is a guess of the coin. The coin is the residue of a slot of 64 bytes, so a scalar has at
+// most 1 + 2 ^ -256 of its share.
+scheme Line of Exchange:
+    relation = SameLogarithm
+    deployment = line(purpose = "\x05", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        group = prime_group 1 (
+            modulus = 1044388881413152506691752710716624382579964249047383780384233483283953907971554689184170579166539704691881019663837197140217361114146723078754834534656525633291113589407344556549098480068936786803379598338380727584910447181760835031087865574739054269862991188086426315733975412403341350893958972471328686818897447338272969090785338864136357985009498814361294184808657222507496189134901203984222936798535022400887557924141331647441277803114005771934064661840757388048423681387301597921000504512037831382695616106445374893019338757864722828943155987067429237178869178362427412950018773816785882476003377634946256910625070454012083019739874046161938071766711206188456456422552198463055650423588614853212156140918949139266942663425865731087487980072199602233453673626354218126816061494335260105761685449844035456773787117986627637510389838832758435505322105493967251891704386807025428359190427344117527722735840785697845796078258916839316656892260807924850940146012000852837056980065585951088508317366888890096122256101316819838659149307146144288550674519425150908416372321113441906993219845413558226926998460573448662430704949779283368430321708408068617230093762499580082551951725356469116663021459092921540839415290073411192548510138367,
+            order = 115792089237316195423570985008687907853269984665640564039457584007913129639747,
+            bytes = 512,
+            scalar_bytes = 32)
+    goal soundness <= (line::queries + 1) * (
+        (2 ^ 256 + 1) / 2 ^ 256
+        * (1 / 115792089237316195423570985008687907853269984665640564039457584007913129639747))
+    goal completeness <= 0

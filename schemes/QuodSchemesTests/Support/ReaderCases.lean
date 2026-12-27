@@ -2,6 +2,7 @@ module
 
 public meta import Quod.Codec.Digest
 public meta import QuodSchemes.Schnorr.Datum
+public meta import QuodSchemesTests.EqualLogarithm.Programs
 public meta import QuodSchemesTests.EqualRatio.Programs
 public meta import QuodSchemesTests.EqualRatioLine.Programs
 public meta import QuodSchemesTests.OpenedEntry.Programs
@@ -42,6 +43,8 @@ public meta section
 /-- The programs by name: the small ones, the verifier and the prover of each scheme, and two more
 functions of the scheme of signatures. -/
 def programs : List (String × Resolved) := Forms.programs ++ [
+  ("EqualLogarithm.verifier", EqualLogarithm.Programs.verifier),
+  ("EqualLogarithm.prover", EqualLogarithm.Programs.prover),
   ("EqualRatio.verifier", EqualRatio.Programs.verifier),
   ("EqualRatio.prover", EqualRatio.Programs.prover),
   ("EqualRatioLine.verifier", EqualRatioLine.Programs.verifier),
