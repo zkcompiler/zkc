@@ -13,7 +13,9 @@ after it, the two public naturals that a sequence binds.
 
 Two ground types are compared position by position (`GroundTy.same`), which is equality: a
 value that holds a ground type is read by it, and so is what a statement labels an oracle
-message with. Two written types are compared as data, and never at a run.
+message with. Two written types are compared as data, and never at a run. The one exception is
+in the reader of a text: where units write the operands of one operator in two ways, their ground
+types are compared (`Quod.Frontend.sameValues`).
 
 SKELETON: real.
 -/
@@ -134,8 +136,9 @@ Whether two ground types are the same is computed: a sequence's items are compar
 position below its length. A value that holds a ground type (a handle holds the types of its
 kind) is read by this comparison, and what the theory labels an oracle message with is
 compared by it. It goes through a sequence position by position, so it is for the types of a
-kind and of a coin, which are small; where a statement compares two types of the code it
-runs, it compares them as they are written. -/
+kind and of a coin, which are small, and for the operands of an operator that two units write in
+two ways; where a statement compares two types of the code it runs, it compares them as they are
+written. -/
 
 mutual
 

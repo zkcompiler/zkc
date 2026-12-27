@@ -195,6 +195,13 @@ example (use : UnitUse) : agrees provers use = true := beq_iff_eq.mpr (proves_if
 
 example : [[], [second]].map (agrees · (use 1)) = [false, false] := by decide +kernel
 
+/-- A use of the second version of the transport. -/
+def later : UnitUse := { use 1 with unit := second.record.name }
+
+-- There the list of that version makes provers, and the catalogue no verifier.
+example : ((Provers.place [second] 1 later).bind (·.proves)).isSome = true ∧
+    agrees [second] later = false := by decide +kernel
+
 /-- Whether a list gives a prover what it runs of a commitment to the masks at a use. -/
 def runsAt (provers : Provers) (use : UnitUse) : Bool :=
   ((provers.place 1 use).bind (·.commits 0 [] [] maskKind)).isSome

@@ -281,12 +281,15 @@ package: the goal of a scheme is stated over all four. -/
 #guard_msgs in
 #stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
 
-/-! **No published theorem is stated over anything that only a prover runs.** Of what the provers of
-the library are made of (`QuodLibrary.provers`) the published theorems have what is listed here and
-what stands under it, and nothing else: the game, the data of an instance, the records of the units,
-the verifier that the line makes of the programs of a scheme, and the check of each commitment. The
-last of the list is the signature of a description: a unit of a library may have readers of
-deployments, and the type of a reader names it, though no published theorem has a reader. -/
+/-! **No published theorem is stated over anything that only a prover runs.** Two audits say so of
+all of them.
+
+Of what the provers of the library are made of (`QuodLibrary.provers`), and what a prover runs of a
+commitment is among it, the published theorems have what is listed here, with what stands under it,
+and nothing else: the game, the data of an instance, the records of the units, the verifier that the
+line makes of the programs of a scheme, and the check of each commitment. The last of the list is
+the signature of a description: a unit of a library may have readers of deployments, and the type of
+a reader names it, though no published theorem has a reader. -/
 
 #published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
     QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
@@ -294,7 +297,21 @@ deployments, and the type of a reader names it, though no published theorem has 
     Quod.Datum.DescriptionSignature
   with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
 
--- The control: a theorem of completeness that has the prover, where the published one has a digest.
+-- The controls: with one name of the list left out each published theorem is refused, by its name.
+/--
+error: QuodSchemes.EqualRatioLine.Published.complete_p25519 shares [QuodLibrary.Clear.space]
+QuodSchemes.EqualRatioLine.Published.sound_p25519 shares [QuodLibrary.Clear.space]
+QuodSchemes.RepeatedRound.Published.complete_bytes shares [QuodLibrary.Clear.space]
+QuodSchemes.RepeatedRound.Published.sound_bytes shares [QuodLibrary.Clear.space]
+-/
+#guard_msgs (whitespace := lax) in
+#published_share_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
+    QuodLibrary.Transport.wrapped QuodLibrary.HashTree.record QuodLibrary.HashTree.code?
+    QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record
+    Quod.Datum.DescriptionSignature
+  with QuodLibrary.provers in QuodSchemes at QuodLibrary.catalogue
+
+-- And a theorem of completeness that has the prover, where the published one has a digest.
 /-- error: QuodSchemes.RepeatedRound.Published.complete shares [ -/
 #guard_msgs (substring := true) in
 #shares_only Demonstrandum.Model.sound Quod.Datum.Instance QuodLibrary.Transport.record
@@ -302,6 +319,24 @@ deployments, and the type of a reader names it, though no published theorem has 
     QuodLibrary.Flat.record QuodLibrary.Flat.code? QuodLibrary.Clear.record QuodLibrary.Clear.code?
     Quod.Datum.DescriptionSignature
   with QuodLibrary.provers in QuodSchemes.RepeatedRound.Published.complete
+
+/-! **The places at which a program can stand under a published theorem**: the verifier of an
+instance, the verifiers that a transport makes and the two programs that it reads back out of one,
+and the check of a commitment. None of these is a prover's. The type of a reader of deployments has
+a place for each side, and no published theorem has a reader. A unit that is given a place for
+another program is seen here, whatever the program is called. -/
+
+/--
+info: [Demonstrandum.DeploymentReader.prover,
+ Demonstrandum.DeploymentReader.verifier,
+ Demonstrandum.Programs.decision,
+ Demonstrandum.Programs.hearer,
+ Demonstrandum.Wraps.verifier,
+ Quod.Datum.CommitmentCode.check,
+ Quod.Datum.Instance.verifier]
+-/
+#guard_msgs (whitespace := lax) in
+#published_places_of_code QuodSchemes at QuodLibrary.catalogue
 
 /-! No module derives an equation of the interpreter's recursion. The interpreter is two
 recursions on the code (a statement, a body, statements and an arm; code in hand, a package in
