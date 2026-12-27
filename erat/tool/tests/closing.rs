@@ -1,7 +1,7 @@
 //! What the record of a deployment is refused for, on the records that Lean writes and on some that
 //! are made here, whose commitments serve kinds of messages.
 
-use erat::{Deployment, Refusal, Release};
+use erat::{Deployment, Refusal, Release, Use, hash_named};
 use erat_cases::build::{byte_string, empty, literal, no_statics, positions, program};
 use erat_cases::release::{self, HASH, Items, Placed};
 use erat_cases::runs::{LIMIT, key};
@@ -88,19 +88,18 @@ static READING: Unit = Unit {
     version: 1,
     part: Part::Protocol,
     meaning: Some(MEANING),
-    types: |_| Some(vec![]),
-    function: |name| (name == b"read").then_some(|_| Err(End::Fault("no case reads a kind"))),
+    types: |_, _| Some(vec![]),
+    function: |_, name| (name == b"read").then_some(|_| Err(End::Fault("no case reads a kind"))),
 };
 
 /// A unit that has the type of points, of which there are two.
 static TYPED: Unit = Unit {
     name: "typed",
-    types: |_| {
+    types: |_, _| {
         Some(vec![Primitive {
             key: key("point"),
-            size: 2_u8.into(),
             width: 1,
-            values: Values::Ranked,
+            values: Values::Ranked(2_u8.into()),
         }])
     },
     ..READING
@@ -110,7 +109,7 @@ static TYPED: Unit = Unit {
 static CARRIER: Unit = Unit {
     name: "carrier",
     part: Part::Transport,
-    function: |name| (TRANSPORT.function)(name),
+    function: |key, name| (TRANSPORT.function)(key, name),
     ..READING
 };
 
@@ -215,7 +214,7 @@ fn whole() -> Made {
 /// The records that are served here and that Lean does not close, each with what is not asked. The
 /// guide has a table of all that a theorem asks of an instance beside what is asked here
 /// (`docs/development.md`).
-const SERVED_AND_NOT_CLOSED: [&str; 14] = [
+const SERVED_AND_NOT_CLOSED: [&str; 13] = [
     // The pins are those of another number of coins.
     "capacity",
     // No unit declares the function that reads a kind, or the kind has other types than this
@@ -232,13 +231,12 @@ const SERVED_AND_NOT_CLOSED: [&str; 14] = [
     "unit-unknown",
     // The unit is for another part of a deployment.
     "reader-commits",
-    // The unit takes no such argument: one more than there are, and digests of no bytes.
-    "digest-and-more",
-    "no-digest",
+    // The unit takes no argument.
+    "clear-and-more",
     // The unit has another meaning than the pin names.
-    "tree-meaning",
+    "clear-meaning",
     // The unit declares what another one does.
-    "commitments-exchanged",
+    "reader-as-clear",
 ];
 
 /// The records whose pins are the digests of nothing.
@@ -246,7 +244,7 @@ const UNNAMED: [&str; 2] = ["declarations", "pin-exchanged"];
 
 /// A deployment is served at the units of the library where Lean closes it and the functions that
 /// it names answer there, but where the format or the carrier is not known here. Beside these
-/// fourteen records are served and no other. The release has what each pin names, so no record is
+/// thirteen records are served and no other. The release has what each pin names, so no record is
 /// refused for an item that is not there, but where a pin names nothing.
 #[test]
 fn a_deployment_is_served_where_lean_closes_it() {
@@ -552,29 +550,32 @@ impl World for Asked<'_> {
     }
 }
 
+/// What a deployment hashes where a program asks the operation of a commitment.
+fn hashed(deployment: &Deployment, one: &Placed<CommitmentUse>) -> Vec<u8> {
+    let vocabulary = one.declared.vocabulary.clone();
+    let operation = vocabulary.operations[0].clone();
+    let asked = Statement::Op {
+        r#type: operation.reply.clone(),
+        key: operation.key,
+        statics: no_statics(),
+        arguments: positions(&[0]),
+    };
+    let mut code = program(Ty::Bytes, 0, vec![asked]);
+    code.code.signature.result = operation.reply;
+    code.code.header.vocabulary = vocabulary;
+    let code = deployment.program(&code);
+    let code = code.expect("a program of the deployment");
+    let mut world = Asked(deployment, vec![]);
+    code.run(&mut world, &[], &[&[0]], LIMIT).expect("a hash");
+    world.1
+}
+
 /// Each use declares what its own pin names. So what a commitment asks is hashed under the key of
 /// that commitment, whether another stands beside it or not.
 #[test]
 fn a_use_declares_what_its_own_pin_names() {
     let hashed = |made: &Made, one: &Placed<CommitmentUse>| {
-        let deployment = made.at(&UNITS).expect("a deployment");
-        let vocabulary = one.declared.vocabulary.clone();
-        let operation = vocabulary.operations[0].clone();
-        let asked = Statement::Op {
-            r#type: operation.reply.clone(),
-            key: operation.key,
-            statics: no_statics(),
-            arguments: positions(&[0]),
-        };
-        let mut code = program(Ty::Bytes, 0, vec![asked]);
-        code.code.signature.result = operation.reply;
-        code.code.header.vocabulary = vocabulary;
-        let code = deployment
-            .program(&code)
-            .expect("a program of the deployment");
-        let mut world = Asked(&deployment, vec![]);
-        code.run(&mut world, &[], &[&[0]], LIMIT).expect("a hash");
-        world.1
+        hashed(&made.at(&UNITS).expect("a deployment"), one)
     };
     let [left, right] = ["left", "right"].map(|name| {
         let alone = hashed(&beside(line(), vec![locked(name)], vec![]), &locked(name));
@@ -582,6 +583,27 @@ fn a_use_declares_what_its_own_pin_names() {
         alone
     });
     assert_ne!(left, right);
+}
+
+/// What a unit that nothing here computes asks is hashed as its use in the record says: under the
+/// key, with the name, the version and the arguments of the unit.
+#[test]
+fn a_unit_without_a_row_is_asked_as_its_use_says() {
+    let mut one = locked("left");
+    one.record.unit.version = 3_u8.into();
+    one.record.arguments = positions(&[200, 7]);
+    let made = beside(line(), vec![one.clone()], vec![]);
+    let by_record = made.at(&UNITS).expect("a deployment");
+    let CommitmentUse {
+        unit, arguments, ..
+    } = one.record.clone();
+    let unit = erat_run::Use::new(&[], key("left"), unit, arguments, one.declared.clone());
+    let own = Use {
+        unit: unit.expect("a unit that computes nothing"),
+        hash: Some(hash_named(&key(HASH)).expect("a known hash")),
+    };
+    let by_hand = Deployment::new(vec![kind("left")], vec![own]).expect("a deployment");
+    assert_eq!(hashed(&by_record, &one), hashed(&by_hand, &one));
 }
 
 /// The item of a pin is one of its kind, read to its end.
