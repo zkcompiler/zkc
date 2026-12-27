@@ -263,7 +263,7 @@ pub fn run(
     arguments: &[&[u8]],
     limit: Limit,
 ) -> Run<Vec<u8>> {
-    let units = Units::new(vec![]).expect("no unit");
+    let units = Units::new(vec![], vec![]).expect("no unit");
     run_with(&units, code, naturals, arguments, limit)
 }
 

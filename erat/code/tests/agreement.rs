@@ -288,6 +288,7 @@ fn forms_of_a_deployment() -> Vec<String> {
     let tables = [
         code::Carrier::forms(),
         code::ClosedDeployment::forms(),
+        code::CommitmentUse::forms(),
         code::DeploymentChoices::forms(),
         code::Implementation::forms(),
         code::Pin::forms(),

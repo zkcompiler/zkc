@@ -53,34 +53,38 @@ def commas (words : List String) : String :=
 
 /-! ## A deployment -/
 
-/-- What a case has of a deployment: each use with what its unit declares there. -/
+/-- What a case has of a deployment: the kinds that its commitments serve, and each use with what its
+unit declares there. -/
 structure Deployed where
+  kinds : List KindDecl
   uses : List (UnitUse × UnitData)
 
 /-- The uses with what each declares itself. -/
 def Deployed.owned (deployment : Deployed) : List (UnitUse × Vocabulary) :=
   deployment.uses.map fun (use, declared) => (use, declared.owned)
 
-/-- A use of a unit that no record says, with what it declares there: under the key of the use, and
-over nothing else. -/
-def own (use : UnitUse) (declared : Vocabulary) : UnitUse × UnitData :=
-  (use, ⟨⟨use.key, 1⟩, declared, declared⟩)
+/-- One use of a unit that no record says. It declares what a vocabulary has, under the key of the use
+and over nothing else, and the kinds of the vocabulary stand beside it. -/
+def Deployed.one (use : UnitUse) (vocabulary : Vocabulary) : Deployed :=
+  let own := { vocabulary with kinds := [] }
+  ⟨vocabulary.kinds, [(use, ⟨⟨use.key, 1⟩, own, own⟩)]⟩
 
-/-- Uses of units at the records of the units and a capacity. An error where a unit has no record,
-or does not take its use. -/
-def deployed (records : List UnitRecord) (capacity : Nat) (uses : List UnitUse) :
-    Except String Deployed := do
+/-- Uses of units at the records of the units and a capacity, beside some kinds. An error where a unit
+has no record, or does not take its use. -/
+def deployed (records : List UnitRecord) (capacity : Nat) (kinds : List KindDecl)
+    (uses : List UnitUse) : Except String Deployed := do
   let placed ← uses.mapM fun use =>
     match (UnitRecord.find? records use.unit).bind (·.declares use.key use.arguments capacity) with
     | some unit => .ok (use, unit)
     | none => .error s!"no unit takes the use {keyName use.key}"
-  return ⟨placed⟩
+  return ⟨kinds, placed⟩
 
 /-- The uses of a deployment that closes. An error where the choices do not close at the records of
 the units and the capacity. -/
 def closed (records : List UnitRecord) (capacity : Nat) (choices : DeploymentChoices) :
     Except String Deployed :=
-  if (choices.close records capacity).isSome then deployed records capacity choices.all
+  if (choices.close records capacity).isSome then
+    deployed records capacity choices.kinds choices.all
   else .error "the choices of a deployment do not close"
 
 /-- The one hash that is known, by its name (`Demonstrandum.HashRule.named`). -/
@@ -167,11 +171,12 @@ structure Program where
 
 /-- The line of a deployment and of each use, with what its unit declares there itself. -/
 def deploymentLines (name : String) (deployment : Deployed) : List String :=
-  s!"deployment {name}" :: deployment.uses.map fun (use, declared) =>
+  let uses := deployment.uses.map fun (use, declared) =>
     s!"use {keyName use.key} {keyName use.unit.key} {use.unit.version} " ++
       s!"{commas (use.arguments.map toString)} " ++
       s!"{commas (use.implementations.map fun (.named name) => keyName name)} " ++
       hex declared.owned.write
+  s!"deployment {name}" :: uses ++ deployment.kinds.map (s!"kind {hex ·.write}")
 
 def programLines (program : Program) : List String :=
   [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}",

@@ -2,7 +2,7 @@
 //! `Quod.Datum.Instance` in Lean with the bytes of `Quod.Codec`, a table for each type.
 
 use crate::bytes::Bytes;
-use crate::code::Key;
+use crate::code::{Key, KindDecl};
 use crate::node::Digest;
 use crate::table::canonical;
 use alloc::vec::Vec;
@@ -43,6 +43,32 @@ canonical! {
 }
 
 canonical! {
+    /// A commitment in a deployment, with the kind of messages that it serves.
+    struct CommitmentUse {
+        /// The kind. Its key is the key of the use.
+        kind: KindDecl,
+        /// The unit.
+        unit: UnitName,
+        /// The arguments that the unit is used at.
+        arguments: Vec<BigUint>,
+        /// What answers each thing that the unit leaves open, in the unit's order.
+        implementations: Vec<Implementation>,
+    }
+}
+
+impl CommitmentUse {
+    /// The use of the unit of the commitment, under the key of the kind.
+    pub fn unit_use(&self) -> UnitUse {
+        UnitUse {
+            key: self.kind.key.clone(),
+            unit: self.unit.clone(),
+            arguments: self.arguments.clone(),
+            implementations: self.implementations.clone(),
+        }
+    }
+}
+
+canonical! {
     /// How a proof is carried and where the coins of the verifier come from.
     enum Carrier: "carrier of a proof" {
         /// The proof is the transcript, given whole.
@@ -61,9 +87,9 @@ canonical! {
         format: BigUint,
         /// How a proof is carried.
         carrier: Carrier,
-        /// The uses of commitments, each under the key of the kind that it serves, in increasing
-        /// order of the keys.
-        commitments: Vec<UnitUse>,
+        /// The commitments, each with the kind that it serves, in increasing order of the keys of
+        /// the kinds.
+        commitments: Vec<CommitmentUse>,
         /// The uses of the units of the protocol itself, in increasing order of their keys.
         uses: Vec<UnitUse>,
     }

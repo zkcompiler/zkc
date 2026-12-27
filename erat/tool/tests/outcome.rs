@@ -125,13 +125,6 @@ fn a_refusal_says_what_is_refused() {
             format!("the use {named} does not fit its unit"),
         ),
         (
-            Refusal::Kind(strange()),
-            format!(
-                "{named} is a kind with no commitment or with two declarations, \
-                 or a commitment to no kind"
-            ),
-        ),
-        (
             Refusal::Pins,
             "the deployment has another number of pins than uses".into(),
         ),

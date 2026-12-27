@@ -44,13 +44,13 @@ example : ¬ flat.Lawful Flat.record { use with arguments := [16] } 1 := fun law
 
 /-! ## Its services -/
 
-theorem together : PlacedUnit.Together [flat] := .of_found (by decide +kernel)
+theorem together : PlacedUnit.Together [] [flat] := .of_found (by decide +kernel)
 
 /-- The interpretation of the library of the unit alone, where its hash is found. -/
-abbrev I : Interpretation (PlacedUnit.vocabulary [flat]) :=
+abbrev I : Interpretation (PlacedUnit.vocabulary [] [flat]) :=
   (PlacedUnit.library together).interpretation
 
-theorem found : (PlacedUnit.vocabulary [flat]).operationInScope?
+theorem found : (PlacedUnit.vocabulary [] [flat]).operationInScope?
     (Flat.payloadHash use.key 32).key = some (Flat.payloadHash use.key 32) := by decide +kernel
 
 /-- The hash, its queries counted under another class of the use. -/

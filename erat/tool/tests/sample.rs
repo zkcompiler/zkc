@@ -56,14 +56,14 @@ fn field(modulus: u32, bytes: u32) -> Deployment {
     let one = UseLine::first("fields.txt", "arithmetic");
     let unit = UseLine { arguments, ..one }.supplied();
     let unit = unit.expect("a use that the unit takes");
-    Deployment::new(vec![Use { unit, hash: None }]).expect("one unit")
+    Deployment::new(vec![], vec![Use { unit, hash: None }]).expect("one unit")
 }
 
 /// The group of the eleven residues modulo 23 whose power by eleven is one.
 fn group() -> Deployment {
     let unit = UseLine::first("groups.txt", "prime_group").supplied();
     let unit = unit.expect("a use of the cases");
-    Deployment::new(vec![Use { unit, hash: None }]).expect("one unit")
+    Deployment::new(vec![], vec![Use { unit, hash: None }]).expect("one unit")
 }
 
 fn operation(name: &str) -> OperationKey {
@@ -300,7 +300,8 @@ fn a_proof_with_fresh_samples_is_accepted() {
         };
         schemes += 1;
         let uses = case.uses.iter().map(use_of);
-        let deployment = Deployment::new(uses.collect()).expect("the deployment of a scheme");
+        let deployment =
+            Deployment::new(vec![], uses.collect()).expect("the deployment of a scheme");
         let read = |bytes: &[u8]| decode::<Resolved>(bytes).expect("a program of the cases");
         let codes = [read(&prover.bytes), read(&verifier.bytes)];
         let [proves, verifies] = codes.each_ref().map(|code| {

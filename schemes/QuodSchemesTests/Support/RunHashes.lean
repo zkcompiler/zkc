@@ -60,7 +60,7 @@ def hashes : Interpretation words where
   functions := ()
 
 def hashesUse : Deployed :=
-  ⟨[own ⟨key% "tests", ⟨key% "hashes", 3⟩, [7, 300], [sha]⟩ words]⟩
+  .one ⟨key% "tests", ⟨key% "hashes", 3⟩, [7, 300], [sha]⟩ words
 
 /-- One operation with the parameters of the program as its arguments. -/
 def asking (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : List Nat)
@@ -101,8 +101,8 @@ def asked : List (Runs hashes) :=
 
 /-- The same uses, each with a name that no function has. -/
 def nameless : Deployed :=
-  ⟨hashesUse.uses.map fun (use, declared) =>
-    ({ use with implementations := [.named key% "sha2-256"] }, declared)⟩
+  { hashesUse with uses := hashesUse.uses.map fun (use, declared) =>
+      ({ use with implementations := [.named key% "sha2-256"] }, declared) }
 
 -- A case holds what a hash answers. Where the name of a use is not known there is no case: no value
 -- that a number chooses stands in the place of the answer.
@@ -144,7 +144,7 @@ def longUse (count : Nat) : UnitUse :=
 
 /-- The hash at each type that holds a handle, under a key of so many bytes. -/
 def tagged (count : Nat) : Except String (List String) := do
-  let deployment : Deployed := ⟨[own (longUse count) labelled]⟩
+  let deployment : Deployed := .one (longUse count) labelled
   let runs : List (Runs labels) := holding.map fun (name, type) =>
     ⟨s!"key-{count}.{name}", asking labelled beside [40] [type],
       [[], [1, 2, 3]].map fun raw => ([], [bytes raw])⟩
@@ -207,7 +207,7 @@ def line (width capacity : Nat) : Except String (List String) :=
     let I := lineAt width capacity checked
     let name := s!"line-{width}-{capacity}"
     let record := QuodLibrary.Transport.record
-    let deployment ← deployed [record] capacity [⟨key% "line", record.name, [width], [sha]⟩]
+    let deployment ← deployed [record] capacity [] [⟨key% "line", record.name, [width], [sha]⟩]
     let nat := fun value : Nat => (.nat value : Val I.carrier)
     let slot := fun place => ((List.range width).map fun byte => nat ((10 * place + byte) % 256))
     let seed : Val I.carrier :=

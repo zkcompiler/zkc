@@ -46,7 +46,7 @@ def sixes : PlacedUnit := placed (ZMod 6) (residuesIn 6 2 (by decide))
 example : unit.meaning (use [6, 2]) 1 = some sixes := rfl
 
 /-- The unit alone, as a library. -/
-abbrev I : Interpretation (PlacedUnit.vocabulary [sixes]) :=
+abbrev I : Interpretation (PlacedUnit.vocabulary [] [sixes]) :=
   (PlacedUnit.library (alone _ _)).interpretation
 
 /-- A residue as a value. -/

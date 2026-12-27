@@ -76,7 +76,7 @@ struct Elements(Units);
 impl Elements {
     fn new(size: BigUint, width: u32) -> Self {
         let one = used(vec![size, width.into()]).expect("a use that the unit takes");
-        Self(Units::new(vec![one]).expect("one unit"))
+        Self(Units::new(vec![], vec![one]).expect("one unit"))
     }
 
     /// The end of a run of a program over the unit on one argument, at a limit.
@@ -176,7 +176,7 @@ fn an_element_of_more_bytes_than_a_string_is_not_written() {
     let half = usize::MAX / 2;
     for width in [half + 1, usize::MAX] {
         let one = used(vec![2_u8.into(), width.into()]).expect("a use that the unit takes");
-        let elements = Elements(Units::new(vec![one]).expect("one unit"));
+        let elements = Elements(Units::new(vec![], vec![one]).expect("one unit"));
         let read = elements.run(program(field(), 0, vec![]), &[0; 8], usize::MAX);
         assert_eq!(read, Err(End::Refused(Refused::Argument(0))));
         let coin = Ty::Variant {
@@ -266,7 +266,7 @@ fn a_type_that_an_instance_names_is_one_of_a_unit() {
         arity: 0_u8.into(),
         bound: TypeClass::Data,
     }];
-    let units = |one| Units::new(vec![one]).expect("one unit");
+    let units = |one| Units::new(vec![], vec![one]).expect("one unit");
     let elements = used(vec![257_u16.into(), 2_u8.into()]).expect("a use that the unit takes");
     let points = points(257, 2).expect("a use that the unit takes");
     let (with, without) = (units(elements), units(points));
@@ -331,7 +331,7 @@ fn two_primitive_types_are_told_apart() {
         vec![points.clone(), elements.clone()],
         vec![elements, points],
     ] {
-        let units = Units::new(uses).expect("two units");
+        let units = Units::new(vec![], uses).expect("two units");
         let at = |bytes: &[u8]| run_with(&units, &code, &[], &[bytes], LIMIT);
         assert_eq!(at(&[2, 0, 1]), Ok(vec![2, 0, 1]));
         assert_eq!(at(&[3, 0, 1]), no_value);
@@ -405,7 +405,7 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
         tuple: tuple.into(),
         position: position.into(),
     };
-    let units = Units::new(vec![points, elements]).expect("two units");
+    let units = Units::new(vec![], vec![points, elements]).expect("two units");
     for (compared, same) in [([0, 1], 0), ([1, 1], 1)] {
         let equal = called("data.eq", vec![], vec![field()], &compared);
         let statements = vec![
@@ -495,7 +495,7 @@ fn a_natural_that_does_not_pass_the_test_is_none() {
 fn an_element_of_a_group_above_the_limit_is_refused() {
     let units = |numbers: &[BigUint]| {
         let one = group(numbers).expect("a use that the unit takes");
-        Units::new(vec![one]).expect("one unit")
+        Units::new(vec![], vec![one]).expect("one unit")
     };
     let element = || Ty::Primitive { key: key("group") };
     let declared = UseLine::first("groups.txt", "prime_group").declared;

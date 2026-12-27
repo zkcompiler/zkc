@@ -199,7 +199,7 @@ impl World for Measuring {
 /// of its arguments.
 #[test]
 fn an_operation_of_more_bytes_than_the_limit_is_refused() {
-    let units = Units::new(vec![]).expect("no unit");
+    let units = Units::new(vec![], vec![]).expect("no unit");
     let (many, repeating) = repeated(Ty::Bool);
     let text = Expression::Bytes {
         value: Bytes(vec![7; 1024]),
@@ -340,7 +340,7 @@ fn a_declaration_that_no_unit_has_is_refused() {
     let mut code: Resolved = decode(&framed.bytes).expect("a program of the cases");
     let alone = |one: UseLine| {
         let one = one.supplied().expect("a use of a unit of the library");
-        Units::new(vec![one]).expect("one unit")
+        Units::new(vec![], vec![one]).expect("one unit")
     };
     let line = |width, capacity| {
         let mut line = UseLine::first("hashes.txt", "transport");
@@ -353,7 +353,11 @@ fn a_declaration_that_no_unit_has_is_refused() {
         let why = Program::new(code, &units).expect_err("a declaration of no unit");
         assert_eq!(why, Refused::Declaration(key(name)));
     };
-    refused(&code, Units::new(vec![]).expect("no unit"), "seed.slot");
+    refused(
+        &code,
+        Units::new(vec![], vec![]).expect("no unit"),
+        "seed.slot",
+    );
     // The reply of the line's hash is of the width and the capacity.
     refused(&code, line(2, 4), "line.hash");
     refused(&code, line(3, 3), "line.hash");
@@ -460,7 +464,7 @@ fn an_argument_that_may_hold_a_handle_is_refused() {
         });
         let mut code = program(Ty::Bool, 0, statements);
         code.code.signature.result = empty();
-        let units = Units::new(vec![]).expect("no unit");
+        let units = Units::new(vec![], vec![]).expect("no unit");
         let program = Program::new(&code, &units).expect("a program of the core");
         let result = program.run(&mut Writing, &[], &[&[0]], LIMIT);
         let refused = Err(End::Refused(Refused::NotBytes(send())));

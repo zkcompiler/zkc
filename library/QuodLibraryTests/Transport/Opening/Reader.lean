@@ -198,18 +198,18 @@ example : (reader.decodes tree (fun _ => some 16) (.primitive (key% "scalar")),
 
 /-! ## The deployment that choices ask for -/
 
-/-- A use of a unit of commitments, under the key of the kind that it serves. -/
-def committed (unit : Key) (arguments : List Nat) (kind : Key := Run.kind.key) : UnitUse :=
+/-- A commitment of a unit to a kind. -/
+def committed (unit : Key) (arguments : List Nat) (kind : KindDecl := Run.kind) : CommitmentUse :=
   ⟨kind, ⟨unit, 1⟩, arguments, []⟩
 
 /-- Choices of the line in the format 3, with slots of two bytes and with these commitments. -/
-def asking (commitments : List UnitUse) : DeploymentChoices :=
+def asking (commitments : List CommitmentUse) : DeploymentChoices :=
   ⟨3, .line [7] ⟨key% "line", record.name, [2], []⟩, commitments, []⟩
 
 -- The purpose, the format, the bytes of a slot and the capacity, each in its place, and for each
 -- commitment the unit that is served, with the name of its hash, under the key of its kind.
 example : commitmentDeployment? served (asking [committed (key% "tree") [1],
-      committed (key% "clear") [] otherKind.key]) 5 =
+      committed (key% "clear") [] otherKind]) 5 =
     some (commitmentDeployment [7] 3 2 5 [⟨Run.kind.key, key% "tree", key% "nodes"⟩,
       ⟨otherKind.key, key% "clear", key% "none"⟩]) := by decide +kernel
 
@@ -241,9 +241,10 @@ example : [[1], [2]].map (taken (twice (key% "nodes"))) = [[(key% "nodes", [1])]
   decide +kernel
 example : ¬ ∃ hash entry, servedBy (twice (key% "nodes")) ⟨Run.kind.key, key% "tree", hash⟩ =
     some entry ∧ entry.arguments = [2] := fun found =>
-  absurd (providerOf?_isSome (use := committed (key% "tree") [2]).mpr found) (by decide +kernel)
+  absurd (providerOf?_isSome (use := (committed (key% "tree") [2]).use).mpr found)
+    (by decide +kernel)
 -- The reader reads what the choices give, whatever they commit to.
-example {commitments : List UnitUse} {deployment : Deployment}
+example {commitments : List CommitmentUse} {deployment : Deployment}
     (asked : commitmentDeployment? served (asking commitments) 5 = some deployment) :
     (commitmentReader 2 5 served).reads deployment = true := by
   obtain ⟨_, ⟨⟩, reads, -⟩ := commitmentDeployment?_reads asked
@@ -254,12 +255,12 @@ example {commitments : List UnitUse} {deployment : Deployment}
 example : (commitmentDeployment? served (asking [committed (key% "tree") [1]]) 5).map
     (fun deployment => [lineReader 2 5, commitmentReader 2 5 served].map (·.reads deployment)) =
       some [false, true] := by decide +kernel
-example : commitmentDeployment? served (asking [⟨Run.kind.key, ⟨key% "tree", 2⟩, [1], []⟩]) 5 =
+example : commitmentDeployment? served (asking [⟨Run.kind, ⟨key% "tree", 2⟩, [1], []⟩]) 5 =
     commitmentDeployment? served (asking [committed (key% "tree") [1]]) 5 := by decide +kernel
 
 -- A unit that is not served, alone and beside one that is; no commitment; and another carrier.
 example : [asking [committed (key% "flat") []],
-    asking [committed (key% "tree") [1], committed (key% "flat") [] otherKind.key], asking [],
+    asking [committed (key% "tree") [1], committed (key% "flat") [] otherKind], asking [],
     { asking [committed (key% "tree") [1]] with carrier := .channel },
     { asking [committed (key% "tree") [1]] with carrier := .transcript },
     { asking [committed (key% "tree") [1]] with

@@ -5,11 +5,12 @@ use crate::refusal::Refusal;
 use crate::release::Release;
 use crate::rule;
 use erat_code::{
-    Carrier, ClosedDeployment, Digest, Implementation, OperationKey, Pin, Resolved, UnitUse,
+    Carrier, ClosedDeployment, CommitmentUse, Digest, Implementation, KindDecl, OperationKey, Pin,
+    Resolved, UnitUse,
 };
 use erat_run::{Declared, Operation, Part, Program, Refused, Run, Unit, Units, Value};
 use std::collections::BTreeSet;
-use std::slice;
+use std::iter;
 
 /// The number of the format of values that is known.
 const FORMAT: u8 = 0;
@@ -30,43 +31,19 @@ pub struct Deployment {
     uses: Vec<Use>,
 }
 
-/// The parts of a deployment in their order, each with its uses.
-type Parts<'a> = [(Part, &'a [UnitUse]); 3];
-
 /// Whether the keys of each part are in increasing order, a shorter one before a longer one, no
-/// two uses have one key, and none has the empty key.
-fn ordered(parts: &Parts<'_>) -> Result<(), Refusal> {
+/// two uses have one key, and none has the empty key. The uses stand in the order of their parts.
+fn ordered(uses: &[(Part, UnitUse)]) -> Result<(), Refusal> {
     let mut seen = BTreeSet::new();
-    for (_, uses) in parts {
-        let mut before = None;
-        for UnitUse { key, .. } in *uses {
-            let here = Some((key.0.0.len(), key));
-            if key.0.0.is_empty() || here < before || !seen.insert(key) {
-                return Err(Refusal::Order(key.clone()));
-            }
-            before = here;
+    let mut before = None;
+    for (part, UnitUse { key, .. }) in uses {
+        let here = Some((part, key.0.0.len(), key));
+        if key.0.0.is_empty() || here < before || !seen.insert(key) {
+            return Err(Refusal::Order(key.clone()));
         }
+        before = here;
     }
     Ok(())
-}
-
-/// Whether each kind of messages that a use declares is declared once and has a commitment under
-/// its key, and each commitment such a kind.
-fn served(commitments: &[UnitUse], uses: &[Use]) -> Result<(), Refusal> {
-    let mut kinds = BTreeSet::new();
-    let declared = uses
-        .iter()
-        .flat_map(|one| &one.unit.declared.vocabulary.kinds);
-    for kind in declared {
-        if !kinds.insert(&kind.key) {
-            return Err(Refusal::Kind(kind.key.clone()));
-        }
-    }
-    let served = commitments.iter().map(|one| &one.key).collect();
-    match kinds.symmetric_difference(&served).next() {
-        Some(key) => Err(Refusal::Kind((*key).clone())),
-        None => Ok(()),
-    }
 }
 
 impl Use {
@@ -139,16 +116,17 @@ impl Deployment {
     /// - of a unit that nothing here computes, whether the library has it, whether it is for the
     ///   part in which it stands, takes the arguments and has the meaning that its pin names;
     /// - whether a unit declares, at its key, its arguments and the capacity, what its pin names;
-    /// - whether what the units declare together, and what each is written over, is a vocabulary,
-    ///   such as that the function which reads a kind is declared;
+    /// - whether what the units declare together beside the kinds, and what each is written over,
+    ///   is a vocabulary: a kind may name a reader that nothing declares, or give other types than
+    ///   its reader does;
     /// - whether two units are declared under one name, and whether two classes of queries are
     ///   counted under one.
     ///
     /// That its deployment is closed is a part of what a theorem says of an instance.
-    pub fn closed<'a>(
+    pub fn closed(
         units: &[&'static Unit],
         release: &Release,
-        record: &'a ClosedDeployment,
+        record: &ClosedDeployment,
     ) -> Result<Self, Refusal> {
         let choices = &record.choices;
         if choices.format != FORMAT.into() {
@@ -157,34 +135,33 @@ impl Deployment {
         let Carrier::Line { transport, .. } = &choices.carrier else {
             return Err(Refusal::Carrier);
         };
-        let parts: Parts<'_> = [
-            (Part::Transport, slice::from_ref(transport)),
-            (Part::Commitment, &choices.commitments),
-            (Part::Protocol, &choices.uses),
-        ];
-        ordered(&parts)?;
-        let uses = |(part, uses): (Part, &'a [UnitUse])| uses.iter().map(move |one| (part, one));
-        let all: Vec<_> = parts.into_iter().flat_map(uses).collect();
+        let commitments = choices.commitments.iter().map(CommitmentUse::unit_use);
+        let commitments = commitments.map(|one| (Part::Commitment, one));
+        let protocol = choices.uses.iter().map(|one| (Part::Protocol, one.clone()));
+        let transport = iter::once((Part::Transport, transport.clone()));
+        let all: Vec<_> = transport.chain(commitments).chain(protocol).collect();
+        ordered(&all)?;
         if all.len() != record.pins.len() {
             return Err(Refusal::Pins);
         }
         let declared = release.declared(&record.pins)?;
-        let pinned = |((part, one), (declared, pin)): (_, (_, &Pin))| {
-            Use::pinned(units, part, one, declared, pin.meaning)
+        let pinned = |((part, one), (declared, pin)): ((_, UnitUse), (_, &Pin))| {
+            Use::pinned(units, part, &one, declared, pin.meaning)
         };
         let uses: Vec<Use> = all
             .into_iter()
             .zip(declared.into_iter().zip(&record.pins))
             .map(pinned)
             .collect::<Result<_, _>>()?;
-        served(&choices.commitments, &uses)?;
-        Ok(Self::new(uses)?)
+        let kinds = choices.commitments.iter().map(|one| one.kind.clone());
+        Ok(Self::new(kinds.collect(), uses)?)
     }
 
-    /// The deployment of some uses, whose units are to stand together: a program takes what a unit
-    /// declares by its name, and does not say of which unit.
-    pub fn new(uses: Vec<Use>) -> Result<Self, Refused> {
-        let units = Units::new(uses.iter().map(|one| one.unit.clone()).collect())?;
+    /// The deployment of some uses, whose units are to stand together beside the kinds of messages
+    /// that their commitments serve: a program takes what a unit declares by its name, and does not
+    /// say of which unit.
+    pub fn new(kinds: Vec<KindDecl>, uses: Vec<Use>) -> Result<Self, Refused> {
+        let units = Units::new(kinds, uses.iter().map(|one| one.unit.clone()).collect())?;
         Ok(Self { units, uses })
     }
 

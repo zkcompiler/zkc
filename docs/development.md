@@ -542,20 +542,21 @@ code, in a build without optimisation too.
 The interpreter asks nothing of the check, so it is for code that Lean has checked: a run of code
 that the check refuses may end otherwise than its meaning, and may exhaust the stack.
 
-**The units** (`run/src/unit.rs`). What a unit declares at a use is data: its types, functions,
-operations and kinds, and all that they are written over. Its record in Lean gives them
+**The units** (`run/src/unit.rs`). What a unit declares at a use is data: its types, functions and
+operations, and all that they are written over. Its record in Lean gives them
 (`Quod.Datum.UnitRecord.declares`), and a [release](#releases) has them under the digest that the
-pin of the use names. So an operation needs nothing here but the hash that the use names, and a kind
-needs nothing. A unit that declares no function and no primitive type, as each of the library's
-three commitments and the unit of a kind, is run with no line of Rust that speaks of it: what a
-commitment computes is in the code of a program. What no data gives stands in a row of
-`erat_run::LIBRARY`, which is found by the name and the version of the unit: a function for each
-that the unit declares, and the primitive types at the arguments of a use, which are to be those
-that it declares there. A unit that declares a function or a primitive type and has no such row is
-refused. The row holds the digest of the meaning that its functions are written for, as the unit's
-record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin names another is
-refused. Where that digest changes, a test fails until the row has the new one: whoever writes it
-there reads whether the functions still have the meaning.
+pin of the use names. So an operation needs nothing here but the hash that the use names. A kind of
+messages is declared by no unit: the commitment that serves it holds it in the record of the
+deployment, and a program that takes a kind is to have it in the same words. A unit that declares no
+function and no primitive type, as each of the library's three commitments, is run with no line of
+Rust that speaks of it: what a commitment computes is in the code of a program. What no data gives
+stands in a row of `erat_run::LIBRARY`, which is found by the name and the version of the unit: a
+function for each that the unit declares, and the primitive types at the arguments of a use, which
+are to be those that it declares there. A unit that declares a function or a primitive type and has
+no such row is refused. The row holds the digest of the meaning that its functions are written for,
+as the unit's record in Lean has it (`Quod.Datum.UnitRecord.meaning`), and a use whose pin names
+another is refused. Where that digest changes, a test fails until the row has the new one: whoever
+writes it there reads whether the functions still have the meaning.
 
 **The values of a primitive type** are known by naturals (`erat_run::Primitive`). The row of the
 unit gives a size that they are below, the number of bytes in which each is written, the low byte
@@ -673,22 +674,25 @@ leads to an instance that is served, that each of completeness leads to a prover
 item is left. It runs no program, but it reads the types that the programs take at the naturals of
 the instance, so how long it takes rests on the release. What it does not see it says: whether the
 programs are well typed, whether a verifier hashes the purpose of its line, whether Lean's library
-has the units, with what they declare, and whether Lean has the theorems. It tells each instance
-that no theorem of soundness is named for, as `show` does.
+has the units, with what they declare, whether a kind of messages has the types of the function that
+reads it, and whether Lean has the theorems. It tells each instance that no theorem of soundness is
+named for, as `show` does.
 
 An **instance** (`tool/src/instance.rs`) is served where the release has all that its digest leads
 to, its language, its format of values, its hashes and the rows of its units are known here, and its
 proofs are carried by a line. Of what Lean asks of a closed deployment
 (`Quod.Datum.ClosedDeployment.closed`) `erat` asks again that the uses are in order, that each has a
-pin, that each kind has its commitment, that no two units declare one name, and that a unit declares
-in the same words what another is written over. It has no list of the units of Lean's library. Of a
-unit that needs no row it does not ask whether the library has it, whether it is for the part in
-which it stands, whether it takes its arguments, nor whether it has the meaning that its pin names.
-Of no unit does it ask whether it declares at its arguments what its pin names. So it may serve an
-instance that Lean refuses. No published theorem is about such an instance, since each says that the
-deployment of its instance is closed (`Quod.Datum.Instance.wellFormed`), and `just path` has Lean
-close a deployment before it runs `erat`. The text of `Deployment::closed`
-(`tool/src/deployment.rs`) has all that the two ask differently.
+pin, that no unit declares a kind and no two declare one name, and that what a unit is written over
+stands beside it in the same words. It has no list of the units of Lean's library. Of a unit that
+needs no row it does not ask whether the library has it, whether it is for the part in which it
+stands, whether it takes its arguments, nor whether it has the meaning that its pin names. Of no
+unit does it ask whether it declares at its arguments what its pin names. Of a kind it does not ask
+whether the function that reads it is declared, nor whether that function has the types that the
+kind says. So it may serve an instance that Lean refuses. No published theorem is about such an
+instance, since each says that the deployment of its instance is closed
+(`Quod.Datum.Instance.wellFormed`), and `just path` has Lean close a deployment before it runs
+`erat`. The text of `Deployment::closed` (`tool/src/deployment.rs`) has all that the two ask
+differently.
 
 The digest of an instance fixes its record. What a record names by a number is known here and is not
 in it. The number of the language stands for the meaning of code, for the rule by which an operation
@@ -946,8 +950,8 @@ kind of case, with bytes in hexadecimal:
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at three edges of the numbers: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
-| `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
-| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these seven alone: one whose pins are those of another capacity, and six for what is not asked of a unit without a row: whether it has a record, its part, how many arguments it takes and which, its meaning, and whether it declares what its pin names |
+| `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
+| `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside these thirteen alone: one whose pins are those of another capacity, six for what is not asked of a kind: whether the function that reads it is declared, and has the types that the kind says, and six for what is not asked of a unit without a row: whether it has a record, its part, how many arguments it takes and which, its meaning, and whether it declares what its pin names |
 | `release/` | a release of the repeated round at three instances and of equal ratio over the line at one, modulo `2 ^ 255 - 19`; the instances that the schemes publish are among them | what its digests lead to, whole |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
@@ -958,16 +962,16 @@ for another of the same shape writes every program back as it was; its words are
 `forms.txt` and the words hold the records of a deployment and of an instance too.
 
 A case of a run (`QuodSchemesTests.Support.RunCases`) holds all that the run is given: the bytes of
-the program with its digest, the units of its deployment with what each declares, the naturals, the
-arguments and the answer to each operation. The programs are code that the check accepts, but for
-some of `runs.txt` that show how a handle is found. No case ends in a fault, where the two sides are
-not to agree. A run that the interpreter refuses at its limits has no case either, since Lean's
-meaning has no limits. Tests of the crate ask for each refusal; that programs which make a longer
-value, by a function, by a form of the language, by a size or at a primitive type, are refused at a
-limit of one less than they need, and at no higher one; that every case of `runs.txt`, `hashes.txt`
-and `fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a mebibyte; and
-that the deepest run computes with the deepest code within three quarters of the stack that is said
-to hold it.
+the program with its digest, the units of its deployment with what each declares, the kinds that
+stand beside them, the naturals, the arguments and the answer to each operation. The programs are
+code that the check accepts, but for some of `runs.txt` that show how a handle is found. No case
+ends in a fault, where the two sides are not to agree. A run that the interpreter refuses at its
+limits has no case either, since Lean's meaning has no limits. Tests of the crate ask for each
+refusal; that programs which make a longer value, by a function, by a form of the language, by a
+size or at a primitive type, are refused at a limit of one less than they need, and at no higher
+one; that every case of `runs.txt`, `hashes.txt` and `fields.txt` ends as in Lean or is refused at
+each of 23 limits, from none to a mebibyte; and that the deepest run computes with the deepest code
+within three quarters of the stack that is said to hold it.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as

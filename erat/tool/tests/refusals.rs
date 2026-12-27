@@ -105,13 +105,13 @@ fn names_that_are_not_known_are_refused() {
 fn two_uses_of_one_declaration_are_refused() {
     let twice = |unit, name| {
         let uses = vec![library("first", unit), library("second", unit)];
-        let refused = Deployment::new(uses).expect_err("uses that do not stand together");
+        let refused = Deployment::new(vec![], uses).expect_err("uses that do not stand together");
         assert_eq!(refused, Refused::Twice(key(name)));
     };
     twice("transport", "seed.slot");
     twice("tree", "entries/tree.leaf");
     let both = vec![library("line", "transport"), library("tree", "tree")];
-    assert!(Deployment::new(both).is_ok());
+    assert!(Deployment::new(vec![], both).is_ok());
 }
 
 /// An operation has an input where it takes data and its reply is bytes, at the types that it is
@@ -169,7 +169,7 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
             reply.clone(),
             &one.unit.declared.vocabulary,
         );
-        let deployment = Deployment::new(vec![one]).expect("one unit");
+        let deployment = Deployment::new(vec![], vec![one]).expect("one unit");
         let program = deployment.program(&code).expect("a program of the unit");
         let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
         let refused = Err(End::Refused(Refused::NotBytes(note())));
@@ -201,7 +201,7 @@ fn a_reply_above_the_limit_is_refused() {
             reply,
             &one.unit.declared.vocabulary,
         );
-        let deployment = Deployment::new(vec![one]).expect("a hash that gives bytes");
+        let deployment = Deployment::new(vec![], vec![one]).expect("a hash that gives bytes");
         let program = deployment
             .program(&code)
             .expect("a program of a known unit");
@@ -274,7 +274,7 @@ fn performing(
 }
 
 /// A coin of the core and a message of a kind are answered by a package or by nothing: the world
-/// of a deployment has hashes alone.
+/// of a deployment has hashes alone. A program takes a kind that the deployment has, in its words.
 #[test]
 fn an_operation_that_is_no_hash_is_refused() {
     let core = Vocabulary {
@@ -308,11 +308,27 @@ fn an_operation_that_is_no_hash_is_refused() {
     let coin = OperationKey::Declared {
         key: Key(Bytes(b"coin".to_vec())),
     };
-    let deployment = Deployment::new(vec![library("line", "transport")]).expect("a line");
-    for (operation, reply, vocabulary) in [(coin, Ty::Bool, core), (received, handle(), flag)] {
-        let code = performing(operation.clone(), &Ty::Bool, None, reply, &vocabulary);
-        let program = deployment.program(&code).expect("a program of known units");
+    let beside =
+        |kinds| Deployment::new(kinds, vec![library("line", "transport")]).expect("a line");
+    let deployment = beside(flag.kinds.clone());
+    let asking = |operation: &OperationKey, reply, vocabulary: &Vocabulary| {
+        performing(operation.clone(), &Ty::Bool, None, reply, vocabulary)
+    };
+    for (operation, reply, vocabulary) in
+        [(coin, Ty::Bool, &core), (received.clone(), handle(), &flag)]
+    {
+        let code = asking(&operation, reply, vocabulary);
+        let program = deployment
+            .program(&code)
+            .expect("a program of the deployment");
         let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
         assert_eq!(result, Err(End::Refused(Refused::Operation(operation))));
+    }
+    let mut other = flag.kinds.clone();
+    other[0].answer = Ty::Nat;
+    let code = asking(&received, handle(), &flag);
+    for kinds in [vec![], other] {
+        let refused = beside(kinds).program(&code).map(drop);
+        assert_eq!(refused, Err(Refused::Declaration(key("flag"))));
     }
 }

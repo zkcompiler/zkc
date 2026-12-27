@@ -57,8 +57,8 @@ instance (priority := high) : Repr DigestNumber :=
 instance (priority := high) : Repr (List UInt8) :=
   ⟨fun bytes _ => "bytes:" ++ Bytes.hex bytes.toByteArray⟩
 
-deriving instance Repr for UnitName, Implementation, UnitUse, Carrier, DeploymentChoices, Pin,
-  ClosedDeployment, InstanceRecord
+deriving instance Repr for UnitName, Implementation, UnitUse, CommitmentUse, Carrier,
+  DeploymentChoices, Pin, ClosedDeployment, InstanceRecord
 
 /-- The derived text of a value as words. It has no round brackets, since a constructor has a
 fixed number of parts, and the header of a definition or of a package is named `header`. -/

@@ -1,7 +1,7 @@
 //! Uses of units: which rows compute them, at which arguments, and with which declarations.
 
-use erat_cases::runs::{UseLine, key};
-use erat_code::{Key, OperationKey, UnitName, Vocabulary};
+use erat_cases::runs::{UseLine, deployments, key};
+use erat_code::{Key, KindDecl, OperationKey, UnitName, Vocabulary};
 use erat_run::{Declared, LIBRARY, Refused, Units, Use};
 use num_bigint::BigUint;
 
@@ -24,6 +24,14 @@ fn declaring(unit: &str, declared: Declared) -> Result<Use, Refused> {
         version: one.version,
     };
     Use::new(&LIBRARY, one.key, name, one.arguments, declared)
+}
+
+/// The kinds of messages of the first deployment in the cases that has some.
+fn kinds() -> Vec<KindDecl> {
+    let mut kinds = deployments("runs.txt").into_iter().map(|one| one.kinds);
+    kinds
+        .find(|kinds| kinds.len() > 1)
+        .expect("a deployment with two kinds")
 }
 
 fn refusal(name: Key, version: impl Into<BigUint>) -> Refused {
@@ -81,7 +89,8 @@ fn a_unit_takes_its_arguments() {
 }
 
 /// Each function that a unit declares is computed here, and its types are those that are computed
-/// at its arguments, in their order. A unit may declare less than the functions that there are.
+/// at its arguments, in their order. A unit may declare less than the functions that there are. It
+/// declares no kind of messages.
 #[test]
 fn a_unit_declares_what_is_computed() {
     type Change = fn(&mut Vocabulary);
@@ -90,7 +99,7 @@ fn a_unit_declares_what_is_computed() {
         change(&mut declared);
         declaring(unit, Declared::alone(declared)).map(drop)
     };
-    let refused: [(&str, Change); 14] = [
+    let refused: [(&str, Change); 16] = [
         ("arithmetic", |own| own.types.clear()),
         ("arithmetic", |own| own.types[0].coin = false),
         ("arithmetic", |own| own.types[0].key = key("elements")),
@@ -113,6 +122,8 @@ fn a_unit_declares_what_is_computed() {
         ("tree", |own| {
             own.types = case("arithmetic").declared.types;
         }),
+        ("tree", |own| own.kinds = kinds()),
+        ("transport", |own| own.kinds = kinds()),
     ];
     for (unit, change) in refused {
         assert_eq!(with(unit, change), Err(refusal(key(unit), 1_u8)));
@@ -129,14 +140,14 @@ fn a_unit_declares_what_is_computed() {
 }
 
 /// What a unit declares stands in what it is written over, in the order there: each type, each
-/// function, each operation and each kind. Other things may stand there before it and after it.
+/// function and each operation. Other things may stand there before it and after it, and kinds of
+/// messages.
 #[test]
 fn what_is_declared_stands_in_what_it_is_written_over() {
-    // A type, two functions, an operation and two kinds, and the same of other names.
+    // A type, two functions and an operation, and the same of other names.
     let (tests, tree) = (case("tests").declared, case("tree").declared);
     let own = Vocabulary {
         operations: tests.operations,
-        kinds: tests.kinds,
         ..case("arithmetic").declared
     };
     let other = Vocabulary {
@@ -155,8 +166,9 @@ fn what_is_declared_stands_in_what_it_is_written_over() {
         };
         declaring("arithmetic", declared).map(drop)
     };
-    let taken: [&dyn Fn(&mut Vocabulary); 3] = [
+    let taken: [&dyn Fn(&mut Vocabulary); 4] = [
         &|_| (),
+        &|all| all.kinds = kinds(),
         &|all| {
             all.functions.extend(other.functions.clone());
             all.operations.extend(other.operations.clone());
@@ -170,7 +182,7 @@ fn what_is_declared_stands_in_what_it_is_written_over() {
     for change in taken {
         assert_eq!(over(change), Ok(()));
     }
-    let refused: [&dyn Fn(&mut Vocabulary); 9] = [
+    let refused: [&dyn Fn(&mut Vocabulary); 7] = [
         &|all| all.types.clear(),
         &|all| all.functions.truncate(1),
         &|all| all.functions.reverse(),
@@ -178,8 +190,6 @@ fn what_is_declared_stands_in_what_it_is_written_over() {
         &|all| all.functions[1].guarded = true,
         &|all| all.operations.clear(),
         &|all| all.operations = other.operations.clone(),
-        &|all| drop(all.kinds.remove(0)),
-        &|all| all.kinds.reverse(),
     ];
     for (place, change) in refused.into_iter().enumerate() {
         let refused = Err(refusal(key("arithmetic"), 1_u8));
@@ -188,8 +198,7 @@ fn what_is_declared_stands_in_what_it_is_written_over() {
 }
 
 /// No two units declare one type, one function or one operation, and the first that two declare is
-/// told. Things of two sorts may have one name. So may a kind of messages in two units: no unit
-/// computes one, and which commitment it has is asked of a deployment.
+/// told. Things of two sorts may have one name, and so may a kind of messages beside the units.
 #[test]
 fn a_name_is_declared_by_one_unit() {
     type Change = fn(&mut Vocabulary);
@@ -199,7 +208,9 @@ fn a_name_is_declared_by_one_unit() {
         change(&mut declared);
         declaring(unit, Declared::alone(declared)).expect("a use")
     };
-    let both = |uses: [(&str, Change); 2]| Units::new(uses.map(one).into()).map(drop);
+    let beside =
+        |kinds, uses: [(&str, Change); 2]| Units::new(kinds, uses.map(one).into()).map(drop);
+    let both = |uses| beside(vec![], uses);
     let twice = |unit, change, name| {
         let refused = Err(Refused::Twice(key(name)));
         assert_eq!(both([(unit, whole), (unit, change)]), refused);
@@ -219,13 +230,12 @@ fn a_name_is_declared_by_one_unit() {
         own.operations[0].key = OperationKey::Declared {
             key: key("seed.slot"),
         };
-        own.kinds = case("tests").declared.kinds;
         own.operations.truncate(1);
     };
-    assert_eq!(both([("transport", whole), ("tree", of_the_name)]), Ok(()));
-    let of_the_kind = |own: &mut Vocabulary| own.kinds = case("tests").declared.kinds;
-    assert_eq!(
-        both([("transport", of_the_kind), ("tree", of_the_name)]),
-        Ok(())
-    );
+    let mut named = kinds();
+    named[0].key = key("seed.slot");
+    for kinds in [vec![], named] {
+        let uses = [("transport", whole), ("tree", of_the_name)];
+        assert_eq!(beside(kinds, uses), Ok(()));
+    }
 }

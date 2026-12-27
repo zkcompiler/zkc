@@ -70,7 +70,7 @@ def placed : PlacedUnit where
 
 /-- The unit alone gives a library. -/
 theorem alone :
-    PlacedUnit.Together [placed modulus order bytes scalarBytes fits scalarFits] where
+    PlacedUnit.Together [] [placed modulus order bytes scalarBytes fits scalarFits] where
   distinct := by
     change ([key% "field", key% "group"] : List Key).Nodup
     decide

@@ -65,10 +65,10 @@ def counted {v : Vocabulary} (I : Interpretation v) (placed : List PlacedUnit) :
 def three : List PlacedUnit :=
   [HashTree.placed 32 key% "columns", HashTree.placed 16 key% "rows", Flat.placed 16 key% "mask"]
 
-theorem together : PlacedUnit.Together three := .of_found (by decide +kernel)
+theorem together : PlacedUnit.Together [] three := .of_found (by decide +kernel)
 
 /-- The interpretation of the library of the three. -/
-abbrev I : Interpretation (PlacedUnit.vocabulary three) :=
+abbrev I : Interpretation (PlacedUnit.vocabulary [] three) :=
   (PlacedUnit.library together).interpretation
 
 example : counted I three =
@@ -78,7 +78,7 @@ example : counted I [HashTree.placed 16 key% "columns"] = none ∧
     counted I [Flat.placed 16 key% "rows"] = none := by decide +kernel
 
 -- Under one key: the two trees declare each hash twice.
-example : (PlacedUnit.together?
+example : (PlacedUnit.together? []
     [HashTree.placed 32 key% "rows", HashTree.placed 16 key% "rows"]).isNone = true := by
   decide +kernel
 

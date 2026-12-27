@@ -4,8 +4,8 @@
 use erat_cases::build::{compute, empty, literal, program, rows, size, tuple};
 use erat_cases::command::{Files, Of, ran};
 use erat_cases::release::{Items, instance};
-use erat_cases::{Instance, file, instances, place};
-use erat_code::{Atom, Bytes, Carrier, InstanceRecord, Key, Ty};
+use erat_cases::{Instance, deployments, file, instances, place, unhex};
+use erat_code::{Atom, Bytes, Carrier, InstanceRecord, Key, Ty, decode};
 use num_bigint::BigUint;
 use std::fs;
 use std::process::Command;
@@ -41,8 +41,9 @@ const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 
 /// What is said of a release that is whole.
 const WHOLE: &str = "whole\nnot checked: that the programs are well typed, that a verifier hashes \
-                     the purpose of its line, and that Lean's library has the units, with what \
-                     they declare";
+                     the purpose of its line, that Lean's library has the units, with what they \
+                     declare, and that a kind of messages has the types of the function that reads \
+                     it";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
 /// is the one that Lean has, but where the prover samples. A proof that the verifier rejects is not
@@ -223,6 +224,7 @@ fn the_commands_are_told() {
         "that the deployment carries it",
         "that Lean's library has the units of the deployment",
         "with what the release says that they\ndeclare",
+        "that a kind of messages has a function that reads it, at the types that the kind says",
         "One that Lean refuses is run, and may accept anything",
         "How long `prove` runs and what stands in\nits memory tell of the witness",
         "nothing is done here against that",
@@ -515,7 +517,8 @@ fn an_instance_is_shown() {
 }
 
 /// What `show` says of an instance of a verifier that takes some claim, in a release that names no
-/// theorem, where the record of the instance is changed.
+/// theorem, where the record of the instance is changed. The release has what the units of the
+/// deployments in the cases declare.
 fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> String {
     let mut code = program(Ty::Bytes, 1, vec![compute(empty(), tuple(&[]))]);
     code.code.signature.parameters = vec![Ty::Bytes, claim, Ty::Bytes];
@@ -524,10 +527,31 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
     let mut record = instance(&[0], items.program(&code, vec![]));
     change(&mut record);
     let digest = items.instance(&record).to_string();
+    for item in file("declarations.txt").lines() {
+        items.bytes(unhex(item));
+    }
     let release = files.release("release", &items.text(), "");
     let (code, said) = erat(&["show", "--release", &release, "--instance", &digest]);
     assert!(code == 0 && !said.contains(NAMED), "{said}");
     said
+}
+
+/// Each commitment is told under the key of the kind that it serves, after the transport.
+#[test]
+fn a_commitment_is_shown_under_the_key_of_its_kind() {
+    let mut cases = deployments().into_iter();
+    let two = cases.find(|case| case.name == "two-kinds");
+    let two = two.expect("a deployment with two commitments").bytes;
+    let said = shown(&files("commitments"), Ty::Bool, |record| {
+        record.deployment = decode(&two).expect("a deployment");
+    });
+    let uses: Vec<_> = said.lines().skip(4).take(3).collect();
+    let lines = [
+        r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#,
+        r#"commitment "entries": "flat" 1 at (32) with ("sha2-256.mgf1")"#,
+        r#"commitment "entries_second": "tree" 1 at (32) with ("sha2-256.mgf1")"#,
+    ];
+    assert_eq!(uses, lines);
 }
 
 /// The type of a claim in the text of an instance.

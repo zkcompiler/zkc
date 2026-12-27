@@ -2,7 +2,7 @@ module
 
 public meta import QuodSchemes.OpenedEntry.Generated
 public meta import QuodSchemes.RepeatedRound.Installation
-public meta import QuodSchemesTests.OpenedEntry.Catalogue
+public meta import QuodLibrary.Catalogue
 public meta import QuodSchemesTests.OpenedEntry.Speakers
 public meta import QuodSchemesTests.Support.RunCases
 
@@ -117,7 +117,6 @@ end RepeatedRound
 namespace OpenedEntry
 
 open QuodSchemes.OpenedEntry
-open QuodSchemesTests.OpenedEntry.Catalogue (catalogue)
 open QuodSchemesTests.OpenedEntry.Speakers (around speakerSwapped)
 
 /-- The vectors that are committed. Each run is at an input of its own, so each has positions of
@@ -129,7 +128,7 @@ def vectors : List (List Nat) :=
 
 /-- The runs of the scheme's programs, at the deployment that its text chooses. -/
 def lines : Except String (List String) := do
-  let deployment ← closed catalogue.records 3 choices
+  let deployment ← closed QuodLibrary.records 3 choices
   let prover : Program := ⟨"opened-entry.prover", proverCode⟩
   let verifier : Program := ⟨"opened-entry.verifier", verifierCode⟩
   let run := fun (prover : Program) (name : String) (tag : List UInt8) (vector : List Nat)
@@ -147,10 +146,10 @@ def lines : Except String (List String) := do
     throw "no run shows a proof of the swapped speaking group that is refused"
   -- No program is run at these, but the declarations of the units are compared, among them those of
   -- the two commitments of the library that the scheme does not use.
-  let wider ← deployed catalogue.records 11
+  let wider ← deployed QuodLibrary.records 11 []
     [{ lineUse with arguments := [48] },
-      { treeUse with key := key% "codeword", arguments := [64] },
-      { treeUse with key := key% "mask", unit := QuodLibrary.Flat.record.name },
+      { treeUse.use with key := key% "codeword", arguments := [64] },
+      { treeUse.use with key := key% "mask", unit := QuodLibrary.Flat.record.name },
       ⟨key% "vector", QuodLibrary.Clear.record.name, [], []⟩]
   -- The lines of the honest runs end with the verifier's, so its runs on this proof come first.
   return honest ++ changed.verified ++ programLines swapped ++ changed.proved ++

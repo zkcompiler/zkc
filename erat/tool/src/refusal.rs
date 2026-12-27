@@ -38,8 +38,6 @@ pub enum Refusal {
     /// A use of a unit that is for something else, one that names two hashes, and one that names a
     /// hash which its unit asks nothing.
     Use(Key),
-    /// A kind of messages without a commitment, or a commitment to no kind.
-    Kind(Key),
     /// Another number of pins than there are uses.
     Pins,
     /// The unit of a use means something else here than the pin says.
@@ -81,13 +79,6 @@ impl fmt::Display for Refusal {
             Self::Carrier => f.write_str("the proofs of the instance are not carried by a line"),
             Self::Order(key) => write!(f, "the use {key} is not in its order"),
             Self::Use(key) => write!(f, "the use {key} does not fit its unit"),
-            Self::Kind(key) => {
-                write!(
-                    f,
-                    "{key} is a kind with no commitment or with two declarations, \
-                     or a commitment to no kind"
-                )
-            }
             Self::Pins => f.write_str("the deployment has another number of pins than uses"),
             Self::Meaning(key) => {
                 write!(

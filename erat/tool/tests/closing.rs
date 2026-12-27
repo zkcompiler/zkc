@@ -1,5 +1,5 @@
 //! What the record of a deployment is refused for, on the records that Lean writes and on some that
-//! are made here, whose units declare kinds of messages and commit to them.
+//! are made here, whose commitments serve kinds of messages.
 
 use erat::{Deployment, Refusal, Release};
 use erat_cases::build::{byte_string, empty, literal, no_statics, positions, program};
@@ -7,9 +7,9 @@ use erat_cases::release::{self, HASH, Items, Placed};
 use erat_cases::runs::{LIMIT, key};
 use erat_cases::{deployments, file};
 use erat_code::{
-    Carrier, ClosedDeployment, Digest, FunctionDecl, KindDecl, OperationDecl, OperationKey,
-    OperationStatics, ReadError, Statement, StaticSignature, Ty, TypeDecl, UnitUse, Vocabulary,
-    decode,
+    Carrier, ClosedDeployment, CommitmentUse, Digest, FunctionDecl, KindDecl, OperationDecl,
+    OperationKey, OperationStatics, ReadError, Statement, StaticSignature, Ty, TypeDecl, UnitUse,
+    Vocabulary, decode,
 };
 use erat_run::{
     Declared, End, LIBRARY, Operation, Part, Primitive, Refused, Run, TRANSPORT, Unit, Value,
@@ -59,10 +59,9 @@ fn vocabulary(functions: Vec<FunctionDecl>, kinds: Vec<KindDecl>) -> Vocabulary 
     }
 }
 
-/// Kinds and the function that reads them all.
-fn kinds_read(names: &[&str]) -> Vocabulary {
-    let kinds: Vec<_> = names.iter().map(|name| kind(name)).collect();
-    vocabulary(kinds.first().map(reader).into_iter().collect(), kinds)
+/// The function that reads the kinds, and nothing else.
+fn read() -> Vocabulary {
+    vocabulary(vec![reader(&kind("left"))], vec![])
 }
 
 /// A type of coins and an operation on it that a hash answers.
@@ -84,20 +83,13 @@ fn point() -> Vocabulary {
 }
 
 /// A unit of the protocol that has the function which reads the kinds.
-static KINDS: Unit = Unit {
-    name: "kinds",
+static READING: Unit = Unit {
+    name: "reading",
     version: 1,
     part: Part::Protocol,
     meaning: Some(MEANING),
     types: |_| Some(vec![]),
     function: |name| (name == b"read").then_some(|_| Err(End::Fault("no case reads a kind"))),
-};
-
-/// A transport that has that function.
-static CARRYING: Unit = Unit {
-    name: "carrying",
-    part: Part::Transport,
-    ..KINDS
 };
 
 /// A unit that has the type of points, of which there are two.
@@ -111,7 +103,7 @@ static TYPED: Unit = Unit {
             values: Values::Ranked,
         }])
     },
-    ..KINDS
+    ..READING
 };
 
 /// A transport that has the functions of the library's.
@@ -119,11 +111,11 @@ static CARRIER: Unit = Unit {
     name: "carrier",
     part: Part::Transport,
     function: |name| (TRANSPORT.function)(name),
-    ..KINDS
+    ..READING
 };
 
 /// What is computed here of the units of these tests. The others declare no function and no type.
-static UNITS: [&Unit; 5] = [&TRANSPORT, &KINDS, &CARRYING, &TYPED, &CARRIER];
+static UNITS: [&Unit; 4] = [&TRANSPORT, &READING, &TYPED, &CARRIER];
 
 /// A use of the first version of a unit, with the names of its hashes.
 fn used(name: &str, unit: &str, hashes: &[&str], declared: Declared) -> Placed {
@@ -139,18 +131,13 @@ fn line() -> Placed {
     release::line()
 }
 
-/// The unit of two kinds.
-fn kinds(name: &str) -> Placed {
-    used(
-        name,
-        "kinds",
-        &[],
-        Declared::alone(kinds_read(&["left", "right"])),
-    )
+/// The unit of the function that reads the kinds.
+fn reading(name: &str) -> Placed {
+    used(name, "reading", &[], Declared::alone(read()))
 }
 
-/// A commitment, which asks a hash.
-fn locked(name: &str) -> Placed {
+/// The commitment to a kind, which asks a hash.
+fn locked(name: &str) -> Placed<CommitmentUse> {
     let asking = Vocabulary {
         types: vec![],
         operations: vec![OperationDecl {
@@ -162,7 +149,7 @@ fn locked(name: &str) -> Placed {
         }],
         ..vocabulary(vec![], vec![])
     };
-    used(name, "locked", &[HASH], Declared::alone(asking))
+    used(name, "locked", &[HASH], Declared::alone(asking)).serving(kind(name))
 }
 
 /// A unit that declares nothing.
@@ -206,39 +193,48 @@ impl Made {
     }
 }
 
-fn beside(line: Placed, commitments: Vec<Placed>, uses: Vec<Placed>) -> Made {
+fn beside(line: Placed, commitments: Vec<Placed<CommitmentUse>>, uses: Vec<Placed>) -> Made {
     let mut items = Items::default();
     let record = items.deployment(line, commitments, uses);
     let items = items.text();
     Made { items, record }
 }
 
-/// A deployment of every part: two kinds, each with its commitment, and a unit beside them.
+/// A deployment of every part: two kinds, each with its commitment, the unit of the function that
+/// reads both, and another beside it.
 fn whole() -> Made {
     let commitments = vec![locked("left"), locked("right")];
-    beside(line(), commitments, vec![kinds("both"), loose("other")])
+    beside(line(), commitments, vec![reading("both"), loose("other")])
 }
 
-/// The records that are served here and that Lean does not close: one at another capacity than that
-/// of its pins, and six for something of a unit that declares neither a function nor a type. It has
-/// no record in Lean, stands in a part that is not its own, takes no such number of arguments or not
-/// this one, has another meaning, or declares what another unit does. Of a theorem's instance Lean
-/// says that its deployment is closed.
-const SERVED_AND_NOT_CLOSED: [&str; 7] = [
+/// The records that are served here and that Lean does not close. One is at another capacity than
+/// that of its pins. Six say of a kind what its reader does not give: the reader is declared by
+/// nothing, or is at other static arguments, or takes another payload or index, or gives another
+/// answer, or a type is declared by nothing. Six are for something of a unit that declares neither a
+/// function nor a type. It has no record in Lean, stands in a part that is not its own, takes no
+/// such number of arguments or not this one, has another meaning, or declares what another unit
+/// does. Of a theorem's instance Lean says that its deployment is closed.
+const SERVED_AND_NOT_CLOSED: [&str; 13] = [
     "capacity",
+    "kind-reader",
+    "kind-arguments",
+    "kind-payload",
+    "kind-index",
+    "kind-answer",
+    "kind-type",
     "unit-unknown",
-    "kind-commits",
+    "reader-commits",
     "digest-and-more",
     "no-digest",
     "tree-meaning",
-    "kind-exchanged",
+    "commitments-exchanged",
 ];
 
 /// The records whose pins are the digests of nothing.
 const UNNAMED: [&str; 2] = ["declarations", "pin-exchanged"];
 
 /// A deployment is served at the units of the library where Lean closes it and the functions that it
-/// names answer there, but where the format or the carrier is not known here. Beside these seven
+/// names answer there, but where the format or the carrier is not known here. Beside these thirteen
 /// records are served and no other. The release has what each pin names, so no record is refused for
 /// an item that is not there, but where a pin names nothing.
 #[test]
@@ -309,25 +305,18 @@ fn a_key_names_one_use_and_the_keys_are_in_order() {
         ("", beside(empty, vec![], vec![])),
         (
             "left",
-            beside(
-                line(),
-                vec![locked("right"), locked("left")],
-                vec![kinds("both")],
-            ),
+            beside(line(), vec![locked("right"), locked("left")], vec![]),
         ),
         (
             "left",
-            beside(
-                line(),
-                vec![locked("left"), locked("left")],
-                vec![kinds("both")],
-            ),
+            beside(line(), vec![locked("left"), locked("left")], vec![]),
         ),
         ("a", beside(line(), vec![], vec![loose("b"), loose("a")])),
         ("b", beside(line(), vec![], vec![loose("aa"), loose("b")])),
         ("a", beside(line(), vec![], vec![loose("a"), loose("a")])),
         ("line", beside(line(), vec![], vec![loose("line")])),
-        ("left", beside(line(), pair(), vec![kinds("left")])),
+        ("left", beside(line(), pair(), vec![reading("left")])),
+        ("line", beside(line(), vec![locked("line")], vec![])),
     ];
     for (name, made) in wrong {
         assert_eq!(made.refusal(), Refusal::Order(key(name)));
@@ -346,10 +335,11 @@ fn a_unit_stands_in_its_part() {
         },
         ..one
     };
+    let commitment = |one: Placed| beside(line(), vec![one.serving(kind("left"))], vec![]);
     let wrong = [
-        ("line", beside(kinds("line"), vec![], vec![])),
-        ("left", beside(line(), vec![kinds("left")], vec![])),
-        ("left", beside(line(), vec![named(line(), "left")], vec![])),
+        ("line", beside(reading("line"), vec![], vec![])),
+        ("left", commitment(reading("left"))),
+        ("left", commitment(line())),
         ("more", beside(line(), vec![], vec![named(line(), "more")])),
     ];
     for (name, made) in wrong {
@@ -415,34 +405,42 @@ fn a_unit_with_functions_is_known_here() {
     }
 }
 
+/// A kind is declared by the commitment that serves it, and by no unit in any part.
 #[test]
-fn each_kind_has_a_commitment_and_each_commitment_a_kind() {
-    let both = || vec![kinds("both")];
-    let pair = || vec![locked("left"), locked("right")];
-    let carrying = || {
-        used(
-            "line",
-            "carrying",
-            &[],
-            Declared::alone(kinds_read(&["left"])),
-        )
-    };
-    let three = vec![locked("left"), locked("other"), locked("right")];
-    let wrong = [
-        ("left", beside(carrying(), vec![], vec![])),
-        (
-            "left",
-            beside(line(), pair(), vec![kinds("both"), kinds("more")]),
-        ),
-        ("right", beside(line(), vec![locked("left")], both())),
-        ("left", beside(line(), vec![locked("right")], both())),
-        ("left", beside(line(), vec![locked("left")], vec![])),
-        ("other", beside(line(), three, both())),
-    ];
-    for (name, made) in wrong {
-        assert_eq!(made.refusal(), Refusal::Kind(key(name)));
+fn no_unit_declares_a_kind() {
+    fn declaring<R>(one: Placed<R>) -> Placed<R> {
+        let mut vocabulary = one.declared.vocabulary;
+        vocabulary.kinds.push(kind("left"));
+        let declared = Declared::alone(vocabulary);
+        Placed { declared, ..one }
     }
-    beside(carrying(), vec![locked("left")], vec![]).served();
+    let pair = |one| vec![one, locked("right")];
+    let made = [
+        (
+            "transport",
+            beside(declaring(line()), pair(locked("left")), vec![]),
+        ),
+        (
+            "locked",
+            beside(line(), pair(declaring(locked("left"))), vec![]),
+        ),
+        (
+            "loose",
+            beside(
+                line(),
+                pair(locked("left")),
+                vec![declaring(loose("other"))],
+            ),
+        ),
+        (
+            "loose",
+            beside(line(), vec![], vec![declaring(loose("other"))]),
+        ),
+    ];
+    for (name, made) in made {
+        let (name, version) = (key(name), 1_u8.into());
+        assert_eq!(made.refusal(), Refused::Unit { name, version }.into());
+    }
 }
 
 /// A unit of operations alone, one for each number. The reply to one has as many bytes as two to
@@ -515,7 +513,7 @@ fn a_unit_is_what_its_pin_says() {
     // What is computed and has no meaning in Lean is served under no pin.
     static UNMEANT: Unit = Unit {
         meaning: None,
-        ..KINDS
+        ..READING
     };
     let refused = whole().at(&[&TRANSPORT, &UNMEANT]).err();
     assert_eq!(refused, Some(Refusal::Meaning(key("both"))));
@@ -535,7 +533,7 @@ impl World for Asked<'_> {
 /// that commitment, whether another stands beside it or not.
 #[test]
 fn a_use_declares_what_its_own_pin_names() {
-    let hashed = |made: &Made, one: &Placed| {
+    let hashed = |made: &Made, one: &Placed<CommitmentUse>| {
         let deployment = made.at(&UNITS).expect("a deployment");
         let vocabulary = one.declared.vocabulary.clone();
         let operation = vocabulary.operations[0].clone();
@@ -556,9 +554,7 @@ fn a_use_declares_what_its_own_pin_names() {
         world.1
     };
     let [left, right] = ["left", "right"].map(|name| {
-        let kind = Declared::alone(kinds_read(&[name]));
-        let uses = vec![used("both", "kinds", &[], kind)];
-        let alone = hashed(&beside(line(), vec![locked(name)], uses), &locked(name));
+        let alone = hashed(&beside(line(), vec![locked(name)], vec![]), &locked(name));
         assert_eq!(hashed(&whole(), &locked(name)), alone, "{name}");
         alone
     });
@@ -651,10 +647,11 @@ fn a_name_is_declared_once() {
 }
 
 /// What a unit is written over beside its own declarations: a kind with the function that reads it,
-/// or a type with an operation on it. At 0 and at 4 each is said as the unit says it that declares
-/// it, and at each other number one thing is said in other words.
+/// or a type with an operation on it. At 0 and at 4 each is said as the deployment has it, and at
+/// each other number one thing is said in other words.
 fn over(number: u8) -> Vocabulary {
-    let (mut read, mut point) = (kinds_read(&["left"]), point());
+    let (mut read, mut point) = (read(), point());
+    read.kinds.push(kind("right"));
     match number {
         1 => read.functions[0].guarded = true,
         2 => read.kinds[0].payload = empty(),
@@ -666,8 +663,8 @@ fn over(number: u8) -> Vocabulary {
     if number < 4 { read } else { point }
 }
 
-/// A use whose unit is written over what another declares too.
-fn written_over(one: Placed, number: u8) -> Placed {
+/// A use whose unit is written over what stands beside it too.
+fn written_over<R>(one: Placed<R>, number: u8) -> Placed<R> {
     let (mut fragment, more) = (one.declared.vocabulary.clone(), over(number));
     fragment.types.extend(more.types);
     fragment.functions.extend(more.functions);
@@ -680,12 +677,13 @@ fn written_over(one: Placed, number: u8) -> Placed {
     Placed { declared, ..one }
 }
 
-/// What a unit is written over is declared by a unit of the deployment in the same words, whichever
-/// of the two stands first and whatever the part of the deployment is.
+/// What a unit is written over is declared by a unit of the deployment in the same words, or is a
+/// kind in the words of its commitment, whichever of the two stands first and whatever the part of
+/// the deployment is.
 #[test]
 fn a_unit_says_of_another_what_that_one_declares() {
     let words = |name: &str| Refusal::from(Refused::Over(key(name)));
-    let others = || vec![kinds("m"), typed("n")];
+    let others = || vec![reading("m"), typed("n")];
     let pair = || vec![locked("left"), locked("right")];
     // The unit that is written over the others stands before them, after them, as a commitment, and
     // as the transport, which is the first use of all.
@@ -705,8 +703,8 @@ fn a_unit_says_of_another_what_that_one_declares() {
     }
     let wrong = [
         (1, "read"),
-        (2, "left"),
-        (3, "left"),
+        (2, "right"),
+        (3, "right"),
         (5, "point"),
         (6, "ask"),
     ];
@@ -715,9 +713,12 @@ fn a_unit_says_of_another_what_that_one_declares() {
             assert_eq!(made.refusal(), words(name));
         }
     }
-    // With no other unit nothing declares it.
+    // With no other unit nothing declares it, and a kind is not there without its commitment.
     for (number, name) in [(0, "read"), (4, "point")] {
-        let alone = beside(line(), vec![], vec![written_over(loose("a"), number)]);
+        let alone = beside(line(), pair(), vec![written_over(loose("a"), number)]);
         assert_eq!(alone.refusal(), words(name));
     }
+    let uses = vec![written_over(loose("a"), 0), reading("m")];
+    let other = beside(line(), vec![locked("left")], uses);
+    assert_eq!(other.refusal(), words("right"));
 }

@@ -37,8 +37,8 @@ def cells : Interpretation words where
   functions := ((.total fun _ (payload, _, ()) => payload :
     FunctionMeaning DemonstrandumTests.Kinds.carrier cellRead), ())
 
-/-- The unit that declares the kind and its read. -/
-def deployment : Deployed := ⟨[own ⟨key% "tests", ⟨key% "tests", 1⟩, [], []⟩ words]⟩
+/-- The unit that declares the function which reads the kind, beside the kind. -/
+def deployment : Deployed := .one ⟨key% "tests", ⟨key% "tests", 1⟩, [], []⟩ words
 
 /-- What a cell is at: the number of its items and their type. -/
 structure At where
