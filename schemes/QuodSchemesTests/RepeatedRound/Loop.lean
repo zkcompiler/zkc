@@ -57,8 +57,9 @@ The scheme's hearer and decision are inside the interaction of the protocol's ex
 in step with the round read off its description
 (`Demonstrandum.Source.Round.Code.hearer_inStep`). The controls are of the premise that a program
 is the one that projection gives. With code that accepts everything in the place of the decision
-the two programs are not inside (`accepting_outside`), and code that hears nothing in the place of
-the round's hearer (`roundHearer`) is not in step with the round (`silent_apart`).
+the two programs are not inside (`accepting_outside`), nor are they with code that hears nothing in
+the place of the hearer (`silent_outside`), and that code in the place of the round's hearer
+(`roundHearer`) is not in step with the round (`silent_apart`).
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Loop
@@ -530,6 +531,37 @@ theorem accepting_outside : ¬ (valueInteraction L hearer accepting [0, 3] .bool
   obtain ⟨output, taken⟩ := carries () accepted
   exact none_false [] later output found taken
 
+/-- Code of some sizes and a claim that hears nothing. -/
+def hearsNothing (sizes : Nat) : Def where
+  vocabulary := ⟨[], [], [], []⟩
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨sizes, [.bool], .tuple [], ⟨[], []⟩⟩
+  body := .mk [.compute (.tuple []) (.tuple [])] 0
+/-- That code in hand. -/
+def silent (sizes : Nat) : Resolved := .mk (hearsNothing sizes) 0 [] [] [] []
+
+/-- **Control of the premise on the hearer** (`Exported.programs_inside`): with code that hears
+nothing in the place of the hearer that projection gives, the two programs are not inside the
+interaction of the protocol's export, which hears a value first at one round. -/
+theorem silent_outside : ¬ (valueInteraction L (silent 2) decision [1, 3] .bool).Inside
+    ((repeatedExport.interaction L (decode L.carrier) noAnswers [1, 3]).acceptance.comap
+      (encode L.carrier .bool)) := by
+  intro inside
+  have stepped := inside true
+  obtain ⟨next, hears⟩ :=
+    repeated_hears (decode L.carrier) noAnswers 0 3 (encode L.carrier .bool true)
+  have ends : (valueInteraction L (silent 2) decision [1, 3] .bool).hearing true =
+      .done (.tuple []) := by
+    kernel_rfl
+  have outer : ((repeatedExport.interaction L (decode L.carrier) noAnswers [1, 3]).acceptance.comap
+      (encode L.carrier .bool)).hearing true = .hear next := hears
+  unfold Interaction.InsideAt at stepped
+  rw [ends, outer] at stepped
+  cases stepped
+
 /-- The hearer that projection gives a round of the protocol. -/
 def roundHearer : Resolved := (Round.linked.hearer? vocabulary).get (by decide +kernel)
 
@@ -547,28 +579,16 @@ example (claim : Val L.carrier) :
         (Round.publicView Round.linked).body.steps [] [claim]) :=
   (round_code 3).hearer_inStep roundHearer_found rfl (decode L.carrier) claim
 
-/-- Code of one size and a claim that hears nothing. -/
-def hearsNothing : Def where
-  vocabulary := ⟨[], [], [], []⟩
-  families := []
-  interfaces := []
-  slots := []
-  packages := []
-  signature := ⟨1, [.bool], .tuple [], ⟨[], []⟩⟩
-  body := .mk [.compute (.tuple []) (.tuple [])] 0
-/-- That code in hand. -/
-def silent : Resolved := .mk hearsNothing 0 [] [] [] []
-
 /-- **Control of the premise on the hearer** (`Round.Code.hearer_inStep`): code that hears
 nothing, in the place of the hearer that projection gives, is not in step with the round, which
 hears a value first. -/
 theorem silent_apart : ¬ Hearing.InStep (fun transcript values =>
       transcript = Val.tuple (Round.fields Round.byName _ [] values))
-    (hearingOfBy L (decode L.carrier) (meaning L silent [3] [.bool false]))
+    (hearingOfBy L (decode L.carrier) (meaning L (silent 1) [3] [.bool false]))
     (Round.hears (Round.Reading.names (decode L.carrier)) Round.byName
       (benchOf L Round.linked [3]) (Round.scaleOf Round.linked [3])
       (Round.publicView Round.linked).body.steps [] [.bool false]) := by
-  rw [show hearingOfBy L (decode L.carrier) (meaning L silent [3] [.bool false]) =
+  rw [show hearingOfBy L (decode L.carrier) (meaning L (silent 1) [3] [.bool false]) =
     .done (.tuple []) by kernel_rfl]
   intro stepped
   cases stepped

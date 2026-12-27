@@ -117,6 +117,7 @@ import Demonstrandum.Source.Round.Quiet
 import Demonstrandum.Source.Round.Reads
 import Demonstrandum.Source.Round.Record
 import Demonstrandum.Source.Round.Renamed
+import Demonstrandum.Source.Round.Row
 import Demonstrandum.Source.Round.Runs
 import Demonstrandum.Source.Round.Says
 import Demonstrandum.Source.Round.Speaks

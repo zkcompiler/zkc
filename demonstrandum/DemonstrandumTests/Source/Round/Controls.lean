@@ -29,7 +29,7 @@ commits to a message of a kind, its claim is a handle of that kind, and its chec
 claim's handle. So its decision asks a kind of its wire, as the class says, and at a claim whose
 handle is not among the messages that stand behind the run it asks what has no answer. That a
 decision asks nothing without an answer is therefore said at a claim, and it is a premise of what
-a caller asks of a round of the class (`Demonstrandum.Source.Round.callableAt_of_cases`).
+a caller asks of a round of the class (`Demonstrandum.Source.Round.callableAt_of_round`).
 
 Last are the controls of the count of blocks along a path (`Demonstrandum.Hearing.blocks_along`),
 whose instances are the controls of the repeated round's bound of blocks

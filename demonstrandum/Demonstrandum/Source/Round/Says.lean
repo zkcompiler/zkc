@@ -299,7 +299,7 @@ theorem given_run {d : Description} {place : LocalPlace I} {bench : Bench I}
       (type.eval bench.naturals bench.environment.families []) = true :=
     isCoin_coinOf Core.getCoin [] [_] rfl admitted
   refine ⟨coin, fun rest tape => ?_⟩
-  rw [runs_operation environment naturals rest held rfl, operation_node held node, perform,
+  rw [runs_operation environment naturals rest [] held rfl, operation_node held node, perform,
     bind_map_left]
   exact getCoin_wire (coreNode Core.getCoin rfl _ admitted) rfl coin _ tape
 

@@ -311,6 +311,27 @@ theorem Round.isCoin_of_given (I : Interpretation v) (exported : Exported v) {si
     rw [Round.scaleOf_type (I := I)]
     exact isCoin_coinOf Core.coin _ _ rfl admitted
 
+/-- **The challenges of a row of a checked description are of coin types**, at every size and in
+every round. -/
+theorem Round.isCoin_of_row (I : Interpretation v) (exported : Exported v) {sizes : List Nat}
+    (sized : sizes.length = naturalsOf exported.description) {count : Size}
+    {held : List (Ty × Nat)} {read : List Nat} {body : List Local} {yields : List Nat}
+    (member : .loop count held read (.mk body yields) ∈
+      (Round.publicView exported.description).body.steps) :
+    ∀ round, ∀ type ∈ Round.rowTypes (Round.scaleOf exported.description sizes) count body round,
+      GroundTy.isCoin v.coinType type = true := by
+  unfold Round.publicView at member
+  cases viewed : exported.description.source.view [] with
+  | error _ => rw [viewed] at member; cases member
+  | ok view =>
+    rw [viewed] at member
+    intro round type inside
+    obtain ⟨written, given, rfl⟩ := Round.mem_challengeTypes inside
+    have admitted := (loops_stand (I := I) exported.supported.1 viewed sized member).2 written given
+      round.val ((Round.scaleOf exported.description sizes).size count - round.val - 1)
+    rw [Round.scaleOf_type (I := I)]
+    exact isCoin_coinOf Core.coin _ _ rfl admitted
+
 /-! ## With answers given beforehand -/
 
 namespace Round
