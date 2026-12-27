@@ -10,7 +10,8 @@ At the deployment over the line with commitments (`committedDeployment`), a sche
 stage has as its verifier the verifier in hand at the uses (`generated_committedVerifier`), where
 there is a use and the code of each serves its kind, and as its prover the sender in hand at the
 uses as a prover has them (`generated_committedProver`), where also what a prover runs of each goes
-with the code. Both are around the programs that projection gives of the scheme's last stage.
+with the code. Both are around the programs that projection gives of the scheme's last stage. At no
+use neither program is made, of any scheme (`not_generated_of_no_use`).
 -/
 
 namespace QuodLibrary.Transport
@@ -18,6 +19,14 @@ namespace QuodLibrary.Transport
 open Quod.Datum Demonstrandum
 
 public section
+
+/-- **At no use the deployment over the line with commitments makes neither program**, of any
+scheme. -/
+theorem not_generated_of_no_use (v whole : Vocabulary) (scheme : CheckedScheme)
+    (purpose : List UInt8) (profile width capacity : Nat) :
+    let deployment := committedDeployment whole [] purpose profile width capacity
+    scheme.verifier v deployment = none ∧ scheme.prover v deployment = none := by
+  simp [CheckedScheme.verifier, CheckedScheme.prover, committedDeployment]
 
 variable {v whole : Vocabulary} (scheme : CheckedScheme) {uses : List CommittingUse}
   {purpose : List UInt8} {profile width capacity : Nat}

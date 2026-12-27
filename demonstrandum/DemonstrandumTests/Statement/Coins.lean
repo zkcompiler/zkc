@@ -1,6 +1,8 @@
 module
 
 import Demonstrandum.Statement.Registry
+import Demonstrandum.Bridge.Goal.Route
+import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Unwritten
@@ -14,13 +16,15 @@ another 257. The deployment is written by hand and draws a coin of each type tha
 to, so it draws one of three values and none of 257.
 
 The scheme is admitted at the deployment, with no model in sight. The model of three values covers
-the goal, and the model of 257 does not. So a registry whose set holds the two states no goal of the
-scheme: each model is asked at its own numbers, and no list of numbers is given beside them.
+the goal, and the model of 257 does not. So a registry whose set holds the two does not state the
+goal, though it holds at both (`holds`) and is registered: each model is asked at its own numbers,
+and no list of numbers is given beside them. What is asked is that the coin is drawn, and not that
+the models rank the type alike: a model of three values and one of sixteen are admitted together.
 -/
 
 namespace DemonstrandumTests.Statement.Coins
 
-open Demonstrandum Quod.Datum
+open Demonstrandum Quod.Datum OracleSpec OracleComp
 
 /-! ## The scheme and its deployment -/
 
@@ -46,19 +50,23 @@ def drawing : Description where
     .tuple [], .tuple [.primitive trit], ⟨[], []⟩⟩
   body := .mk [.coin 0 (.primitive trit), .shared (.compute (.tuple []) (.tuple []))] [0, 0]
 
-/-- The scheme of the protocol, whose relation holds of every claim and witness. -/
+/-- The scheme of the protocol, whose relation holds of every claim and witness, with a goal of
+soundness of the bound one. -/
 def scheme : CheckedScheme :=
   ⟨[.mk drawing 0 [] [] [] [] []],
     code [.tuple [], .tuple []] .bool (.mk [.compute .bool (.boolean true)] 0), [],
-    [⟨Property.soundness, none, [], .ratio (.literal 0) (.literal 1)⟩]⟩
+    [⟨Property.soundness, none, [], .ratio (.literal 1) (.literal 1)⟩]⟩
 
 def position : Fin scheme.goals.length := ⟨0, Nat.zero_lt_one⟩
 
-/-- The deployment: a verifier that accepts every proof and a prover, written by hand, blocks of one
-coin, and a coin of each type that one byte reduces to. -/
+/-- A verifier that accepts every proof. -/
+def verify : Resolved :=
+  code [.bytes, .tuple [], .bytes] (.tuple []) (.mk [.compute (.tuple []) (.tuple [])] 0)
+
+/-- The deployment: that verifier and a prover, written by hand, blocks of one coin, and a coin of
+each type that one byte reduces to. -/
 def deployment : Deployment :=
-  { fixedDeployment (code [.bytes, .tuple [], .bytes] (.tuple []) (.mk [.compute (.tuple [])
-        (.tuple [])] 0)) (code [.bytes, .tuple [], .tuple []] .bytes (.mk [] 2)) with
+  { fixedDeployment verify (code [.bytes, .tuple [], .tuple []] .bytes (.mk [] 2)) with
     capacity := some 1
     decodes := (coinReduces · 1) }
 
@@ -93,7 +101,18 @@ example : [(model 3).covers, (model 257).covers].map
     (· { deployment with decodes := fun _ _ => true } scheme position) = [true, true] := by
   decide +kernel
 
-/-! ## A set of the two -/
+open Classical in
+/-- The goal holds at each of the models: it claims the bound one. -/
+theorem holds (values : Nat) [NeZero values] :
+    GoalStatement deployment (model values) scheme position := by
+  refine ⟨soundness, rfl, fun budget => ⟨_,
+    soundness_of_generated (model values) scheme (verify := verify) (by decide +kernel) rfl
+      (inputs := ⟨.tuple [], .bytes, .tuple []⟩) (by decide +kernel) budget,
+    (fun _ absent => nomatch absent), fun player _ => ⟨[], rfl, .nil, 1, ?_, ?_⟩⟩⟩
+  · simp [scheme, position, errorAt, ratioTerms, NatExpr.eval?]
+  · exact (Game.search_advantage _ _ _ _ _ player).trans_le (prEvent_le_one _)
+
+/-! ## A set of two models -/
 
 /-- The request of no name. -/
 def request : ArgumentRequest := ⟨[], [], []⟩
@@ -102,15 +121,17 @@ def request : ArgumentRequest := ⟨[], [], []⟩
 def registry (models : Set (Model vocabulary)) : Registry vocabulary :=
   ⟨fun _ => none, fun _ => some models⟩
 
-example : Admits (registry {model 3}) deployment request scheme position :=
-  ⟨by decide +kernel, _, rfl, ⟨_, rfl⟩, fun _ member => by rw [member]; exact covered⟩
-
-example : ¬ Admits (registry {model 3, model 257}) deployment request scheme position := by
-  rintro ⟨-, models, found, -, all⟩
-  obtain rfl := Option.some.inj found
-  exact absurd ((all _ (Or.inr rfl)).symm.trans uncovered) (by decide)
+example : Stated (registry {model 3, model 16}) deployment request scheme position :=
+  ⟨by decide +kernel, _, rfl, ⟨_, Or.inl rfl⟩, fun _ member => by
+    rcases member with same | same <;> rw [same]
+    exacts [⟨covered, holds 3⟩, ⟨by decide +kernel, holds 16⟩]⟩
 
 example : ¬ Stated (registry {model 3, model 257}) deployment request scheme position :=
   not_stated_of_uncovered rfl (Or.inr rfl) uncovered
+-- It is the coverage alone that refuses: the scheme is admitted, and the goal holds at both models.
+example : Registered (registry {model 3, model 257}) deployment request scheme position :=
+  ⟨_, rfl, ⟨_, Or.inl rfl⟩, fun _ member => by
+    rcases member with same | same <;> rw [same]
+    exacts [holds 3, holds 257]⟩
 
 end DemonstrandumTests.Statement.Coins

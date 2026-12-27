@@ -22,7 +22,8 @@ the top value, stated where it arises, in the coverage of a goal, as
 `reduces 1 (challengeSize top) = true`. Everything else reads the naturals only through their number
 and through the value of the error at them: it is decided at no natural and holds at every count and
 top value because it is the same term there. So the scheme is admitted at every count and top value,
-and coverage is what refuses a top value that a slot does not reduce to.
+and where there is a round, coverage is what refuses a top value whose size a slot does not reduce
+to.
 
 The table of the assembly is the line's table at the library (`table`), whose assembly is the
 scheme's: the proofs of the goals are stated at it. The line's unit is installed in it

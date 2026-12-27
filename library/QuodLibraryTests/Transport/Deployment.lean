@@ -4,6 +4,7 @@ import Quod.Datum.Equality
 import QuodLibrary.Provers
 import QuodLibrary.Transport.Chosen
 import QuodLibrary.Transport.Generated
+import QuodLibrary.Transport.Opening.Generated
 import QuodLibraryTests.Support.VectorStage
 import DemonstrandumTests.Support.Sources
 
@@ -107,8 +108,8 @@ Of the three rounds, at every purpose, profile, width and capacity: the verifier
 around the hearer and the decision that projection gives, and the prover the sender around the
 program of the one role that speaks. The controls: at slots of another width the verifier is
 another, and of a scheme with a setup stage neither program is made. Nor is one made by the
-deployment with commitments at no use (`committedDeployment`): where nothing is committed to, this
-is the one deployment over the line. -/
+deployment with commitments at no use (`not_generated_of_no_use`): where nothing is committed to,
+this is the one deployment over the line. -/
 
 /-- The three rounds. -/
 def three : CheckedScheme := schemeOf rounds [3]
@@ -137,10 +138,11 @@ example : three.verifier (vocabulary 1 1) (overLine 2 1) ≠
 example : let setup := { three with stages := alone rounds :: three.stages }
     setup.verifier (vocabulary 1 1) (overLine 1 1) = none ∧
       setup.prover (vocabulary 1 1) (overLine 1 1) = none := by decide +kernel
-example : [overLine 1 1, committedDeployment (vocabulary 1 1) [] [] 0 1 1].map
-    (fun deployment => ((three.verifier (vocabulary 1 1) deployment).isSome,
-      (three.prover (vocabulary 1 1) deployment).isSome)) = [(true, true), (false, false)] := by
-  decide +kernel
+example (purpose : List UInt8) (profile width capacity : Nat) :
+    let deployment := committedDeployment (vocabulary 1 1) [] purpose profile width capacity
+    three.verifier (vocabulary 1 1) deployment = none ∧
+      three.prover (vocabulary 1 1) deployment = none :=
+  not_generated_of_no_use _ _ three purpose profile width capacity
 
 /-! ## The deployment that choices ask for -/
 

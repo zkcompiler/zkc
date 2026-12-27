@@ -53,14 +53,15 @@ Lean. The protocol, the relation, the purpose, the units and the goal of complet
 The goals of a scheme are stated at a deployment, and `Spec` writes out the one of each of the three schemes over a line
 that have a statement (`overLine`): the purpose, the format and the slot of the line, how many coins a block has, and
 for the opened entry the tree as the commitment to its kind. It has no place for the key of the line's use, nor for the
-names of what computes the hashes. Beside the statement it is proved that the text chooses the same ([of the repeated
-round](../schemes/QuodSchemes/RepeatedRound/Spec.lean) `chosen`, [of the equal ratio over the
-line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`, [of the opened
-entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and those of a digest
-of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose that `Spec` writes
-of the opened entry is that of its text. That the library makes this deployment of the choices is proved in the module
-`Instance` of each of the three (`overLine_chosen`). The number of coins of a block is in `Spec` alone: one for the
-repeated round and for the equal ratio over the line, and three for the opened entry.
+names of what computes the hashes. How many values a type has is not said of a deployment either: a model says it of its
+own types, and covers a goal only where a slot gives the coins of the scheme at these numbers. Beside the statement it
+is proved that the text chooses the same ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean)
+`chosen`, [of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`, [of
+the opened entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and those
+of a digest of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose that
+`Spec` writes of the opened entry is that of its text. That the library makes this deployment of the choices is proved
+in the module `Instance` of each of the three (`overLine_chosen`). The number of coins of a block is in `Spec` alone:
+one for the repeated round and for the equal ratio over the line, and three for the opened entry.
 
 What a text cannot say is [listed last](#what-has-no-form-in-a-text).
 
