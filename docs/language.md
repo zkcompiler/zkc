@@ -448,8 +448,8 @@ instance only where these units have each declaration that its protocol, its rel
 text has it. A unit that the text uses and none of these mentions needs no line in the deployment.
 
 The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and a
-scheme has an instance only where its coins can be drawn from a slot of the line. Any string is taken as the name of what
-computes a function, by the reader and at the closing. The command `erat` refuses to run a deployment that names a
+scheme has an instance only where its coins can be drawn from a slot of the line. Any string is taken as the name of
+what computes a function, by the reader and at the closing. The command `erat` refuses to run a deployment that names a
 function which it does not have.
 
 A text does not say how many coins a block has: whoever closes the deployment gives that number. Nor does it say the
