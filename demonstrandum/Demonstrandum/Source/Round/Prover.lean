@@ -44,6 +44,13 @@ every round whose speaking roles are of the class, at every size (`Round.Prover.
 `Demonstrandum.Source.Round.Spoken`). Of a round with a wrong response it holds too, and there the
 author's part is what cannot be given.
 
+**The class refuses more than it must.** In a row the speaking roles are given the challenges and do
+nothing else, so a role that carries a value through the rounds, or reads a sequence of its own or
+computes in them, is outside, though none of that is in a message. The author's part has no rule for
+a row through which a role carries or reads something, and is false there.
+`DemonstrandumTests.Source.Round.Rows` has a prover that does no more in its row than read its
+witness, and whose run passes its round.
+
 Each place that uses a prover's side follows from the statement, with no word of the run:
 
 - over the line, the bound on the program that projection gives, which the completeness of a

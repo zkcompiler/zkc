@@ -1,20 +1,26 @@
 module
 
-import QuodSchemes.OpenedEntry.Completeness
+public import Demonstrandum.Bridge.Opening.Names
+public import QuodSchemes.OpenedEntry.Evidence
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Stage
 
-/-! The controls of completeness of the opened entry, at the ideal interaction and as a round.
+/-! Completeness of the opened entry at the ideal interaction and as a round, and its controls.
 
-At the scheme's library, the ideal decision accepts a related claim at its witness, at every two
-positions and natural drawn
-(`QuodSchemes.OpenedEntry.Completeness.ideal_accepts_related`); the vector of zeros with
-the true claim is the instance. The relation that some entry is zero would not do: zero and then
-five at each other position would be a witness of the true claim, and the honest prover that commits
-it is refused at the positions one and zero and the natural zero.
+**At the ideal interaction.** The honest prover commits to the payload that a map of witnesses
+gives. Where that payload answers each entry of the witness at its position (`ReadsBack`), the ideal
+decision of the scheme accepts a related claim at every two positions and natural drawn
+(`ideal_accepts_related`): a witness in the relation is the vector of zeros with a true claim, so
+the answer at the sum of any two positions is zero and the check passes, and the decision gives the
+empty tuple (`ideal_outputs_iff`). A payload of the kind is a vector, so the payload of a witness is
+the witness itself, which the interpretation reads back (`witness_readsBack`). The goal of
+completeness does not read this. The instance is the vector of zeros with the true claim, at the
+scheme's library. The relation that some entry is zero would not do: zero and then five at each
+other position would be a witness of the true claim, and the honest prover that commits it is
+refused at the positions one and zero and the natural zero.
 
-The same of the round, whose prover is the speaking group by the library's theorem on its class.
-What the scheme says of it is that the round completes at a related claim and witness
+**As a round.** The speaking group is the prover of the round by the library's theorem on its class,
+and what the scheme says is that the round completes at a related claim and witness
 (`QuodSchemes.OpenedEntry.Speaker.opening_completes`). Zero and then fives commits as well as the
 vector of zeros, and the round does not complete at it (`firstZero_incomplete`), whatever is asked
 of what the prover returns.
@@ -25,10 +31,67 @@ namespace QuodSchemesTests.OpenedEntry.Completeness
 open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 open QuodSchemes.OpenedEntry QuodSchemes.OpenedEntry.Protocol
 open QuodSchemes.OpenedEntry.Evidence QuodSchemes.OpenedEntry.Relation
-open QuodSchemes.OpenedEntry.Completeness QuodSchemes.OpenedEntry.Speaker
+open QuodSchemes.OpenedEntry.Speaker
 open QuodSchemes.OpenedEntry (L)
 
 /-! ## At the ideal interaction -/
+
+@[expose] public section
+
+variable {I : Interpretation vocabulary} {Payload : OracleLabel → Type}
+  (read : (label : OracleLabel) → Payload label → QueryPosition I label → AnswerOf I label)
+
+/-- **The ideal decision gives the empty tuple exactly where the answer passes the check.** -/
+theorem ideal_outputs_iff (profile : Nat)
+    (tagged : List UInt8 × El I.carrier .bool) (held : Unit × Payload entriesLabel)
+    (first second : Fin length) (drawn : Fin size) :
+    ((idealNames I profile).ideal (fun _ => Unit) read).accepts tagged
+        (openedView first second drawn, [⟨entriesLabel, held⟩]) (.tuple []) ↔
+      passes (answerNat (read entriesLabel held.2 (positionAt (first + second)))) drawn
+        tagged.2 = true := by
+  change (simulateQ (reads read) (decideWith
+    (byPosition ([⟨entriesLabel, held⟩] : Handles OracleLabel (Salted (fun _ => Unit) Payload)))
+    (decidingOf I
+      (meaning I decision [] [.bool tagged.2, openedView first second drawn]))).run).run =
+        some (.tuple []) ↔ _
+  rw [deciding_same, openedView,
+    opening_deciding (show Bool from tagged.2) ⟨0⟩ first second drawn,
+    decidingAt_queryNode (I := I) ⟨0⟩ (first + second)]
+  simp [decideWith, OptionT.run_bind, Option.elimM, byPosition, reads]
+  split
+  · rename_i passed
+    exact iff_of_true (by simp) passed
+  · rename_i failed
+    exact iff_of_false (by simp) failed
+
+/-- A map of witnesses to payloads reads back: the payload of a witness answers its entry at each
+position. -/
+def ReadsBack (commit : El I.carrier witnessType → Payload entriesLabel) : Prop :=
+  ∀ witness place, answerNat (read entriesLabel (commit witness) (positionAt place)) =
+    entryOf witness place
+
+/-- **The ideal decision accepts a related claim**, where the map of witnesses reads back: at the
+witness's payload, any two positions and any natural drawn, the decision gives the empty tuple,
+since a witness in the relation is zero at the sum of the positions and the claim is true. -/
+theorem ideal_accepts_related (profile : Nat)
+    (commit : El I.carrier witnessType → Payload entriesLabel) (readsBack : ReadsBack read commit)
+    (tagged : List UInt8 × El I.carrier .bool) (witness : El I.carrier witnessType)
+    (related : inRelation I Zero.linked [] .bool witnessType tagged.2 witness)
+    (first second : Fin length) (drawn : Fin size) :
+    ((idealNames I profile).ideal (fun _ => Unit) read).accepts tagged
+      (openedView first second drawn, [⟨entriesLabel, ((), commit witness)⟩]) (.tuple []) := by
+  obtain ⟨claimed, zero⟩ := (relates_iff _ _).mp related
+  exact (ideal_outputs_iff read profile tagged ((), commit witness) first second drawn).mpr
+    ((passes_iff _ _ _).mpr
+      (.inr ⟨claimed, (readsBack witness (Fin.add first second)).trans (zero _)⟩))
+
+/-- **The payload of a witness is the witness**: the interpretation reads each entry back at its
+position. -/
+theorem witness_readsBack (I : Interpretation vocabulary) :
+    ReadsBack I.read fun witness => (witness : PayloadOf I entriesLabel) :=
+  fun _ _ => rfl
+
+end
 
 /-- A vector as a payload of the kind: itself. -/
 noncomputable def held (witness : El L.carrier witnessType) : PayloadOf L entriesLabel := witness

@@ -370,12 +370,11 @@ at the scheme's assembly, whose extractor is code that performs no operation cal
 which holds the root and one opening and not the leaves.
 
 The ideal interaction accepts a related claim with no error
-([completeness](../schemes/QuodSchemes/OpenedEntry/Completeness.lean), `ideal_accepts_related`):
+([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean), `ideal_accepts_related`):
 where the payload committed answers each entry of the witness, the vector of zeros, the decision
 gives the empty tuple at every two positions and natural. It rests on no hole. The payload of a
 witness is the witness itself (`witness_readsBack`); the relation that some entry is zero would
-admit a witness that the ideal decision refuses
-([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean)).
+admit a witness that the ideal decision refuses.
 
 The goal of completeness of `QuodSchemes.OpenedEntry`, with the error zero, is not selected. Its
 [statement at the scheme's assembly](../schemes/QuodSchemes/OpenedEntry/Prover.lean)

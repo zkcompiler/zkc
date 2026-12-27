@@ -26,9 +26,10 @@ plain one, so it is where the statements on a round meet a committed message.
 - **It reaches the library.** The premise of the library's rule for a part, the number of blocks
   and the bound on an error come from the statements on a round (`route`), and the error is the
   one that the scheme's own proofs give.
-- **Against what the scheme proves by hand**: the hearing of the round at payloads is the
-  scheme's closed form (`round_idealHearing`), and the round accepts what the scheme's ideal
-  decision accepts (`round_accepts_iff`).
+- **Against what the scheme writes by hand.** The scheme's proofs of soundness and of knowledge are
+  over a hearing in closed form and its ideal decision (`QuodSchemes.OpenedEntry.Evidence`), not
+  over the round. The hearing of the round at payloads is that closed form (`round_idealHearing`),
+  and the round accepts what that decision accepts (`round_accepts_iff`).
 
 The prover's side is in the scheme (`QuodSchemes.OpenedEntry.Speaker`), and its controls are in
 `QuodSchemesTests.OpenedEntry.Completeness`.

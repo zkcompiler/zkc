@@ -146,7 +146,9 @@ its two programs, which is what the goal of a scheme over the line takes.
 The speaking roles of a round are read off their view of the description in the same way
 (`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test of
 the datum (`Round.isSpoken`): they say values that they hold, commit to messages, are given the
-challenges, one or a row of them at a time, compute and sample, and nothing else. An author says
+challenges, one or a row of them at a time, compute and sample, and nothing else. This refuses more
+than it must too: a prover that reads its witness round by round through a row is outside, and the
+tests hold one whose run passes its round (`DemonstrandumTests/Source/Round/Rows`). An author says
 that the round completes (`Round.Completes`), with the computations of the description computed
 where they stand: at every value of each sample and of each challenge, each call gives a value,
 each message committed is a payload of its kind, each told check holds with its queries answered by
@@ -550,13 +552,9 @@ and the state-restoration game of knowledge is bounded by the cells asked and on
 and at the scheme's table at that error times the ratio of the bias of a block of three slots.
 Knowledge at the game over wire messages is not stated, and the template of straight-line
 knowledge of the model is not instantiated: its extractor is code that performs no operation,
-called on the proof, which holds the root and one opening and not the leaves. `Completeness` states
-completeness of the ideal interaction by itself, and the goal does not read it: at a related claim,
-a witness that is the vector of zeros with a true claim, the ideal decision accepts at every two
-positions and natural drawn, where the payload committed answers each entry of the witness, and it
-gives the empty tuple; the payload of a witness is the witness itself. `Speaker` has the author's
-part of the prover: what the check means behind its handle, and that the round completes at a
-related claim, with the witness as the payload that the group commits. The speaking group is the
+called on the proof, which holds the root and one opening and not the leaves. `Speaker` has the
+author's part of the prover: what the check means behind its handle, and that the round completes at
+a related claim, with the witness as the payload that the group commits. The speaking group is the
 prover of the round by the library's theorem on its class (`Round.Prover.of_round`), so the program
 that projection gives of it ends the hearing at names where the ideal decision accepts, and nothing
 of that program or of its run is written by hand. `Prover` proves the goal of completeness, with the
@@ -576,6 +574,12 @@ verifier at fixed functions, the honest run from full caches an acceptance with 
 other speaking groups: one that commits another vector than its witness, at which that run is a
 refusal, and one that gives the second position for the first in its transcript, at which the
 premise of the speaking group fails.
+
+`QuodSchemesTests/OpenedEntry/Completeness` states completeness of the ideal interaction by itself,
+and the goal does not read it: at a related claim, a witness that is the vector of zeros with a true
+claim, the ideal decision accepts at every two positions and natural drawn, where the payload
+committed answers each entry of the witness, and it gives the empty tuple; the payload of a witness
+is the witness itself.
 
 `Instance` shows that the library's catalogue makes of the choices of the text the deployment of the
 goals (`overLine_chosen`). In `QuodSchemesTests.OpenedEntry.Instance` these choices are closed at
