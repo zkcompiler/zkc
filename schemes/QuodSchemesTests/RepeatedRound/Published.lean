@@ -27,7 +27,7 @@ lacks it and has the others:
 - a verifier of which a run stops;
 - a prover that asks what nothing answers, that may say something to a verifier or draw its coin, or
   that takes a witness of another type;
-- other primitive types than those of the catalogue;
+- a primitive type of the witness that the statement takes for another than the model does;
 - a relation that every claim has a witness in, or none, and a bound that is not below one where
   nothing is asked.
 
@@ -490,10 +490,22 @@ theorem unmatched {types : Carriers} (key : Key) (other : types key ≠ Unit) (c
   obtain ⟨-, _, ⟨-, same, -⟩, -⟩ := holds.at_meant meant
   exact other same
 
+/-- A reading of the primitive types that takes one of them for the truth values, and is that of the
+model at every other. -/
+def onlyAt (key : Key) : Carriers := fun other => if other = key then Bool else Unit
+
+/-- The truth values are not the type of one value. -/
+theorem apart : Bool ≠ Unit := fun same => Bool.false_ne_true
+  ((same ▸ (inferInstance : Subsingleton Unit) : Subsingleton Bool).elim false true)
+
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue
-    (fun _ => Bool) .bool (.primitive key% "field") (fun claim _ => claim = true) bound :=
-  unmatched key% "field" (fun same : Bool = Unit => Bool.false_ne_true
-    ((same ▸ (inferInstance : Subsingleton Unit) : Subsingleton Bool).elim false true)) _ _ _
+    (onlyAt key% "field") .bool (.primitive key% "field") (fun claim _ => claim = true) bound :=
+  unmatched key% "field" apart _ _ _
+-- The same statement at a reading that is another at a primitive type that nothing in it names.
+example : (deployed 2 255).Sound QuodLibrary.catalogue (onlyAt key% "digest") .bool
+    (.primitive key% "field") (fun claim _ => claim = true)
+    fun budget => (budget key% "line.queries" + (2 : Nat)) * (17 / 16 * (1 / (256 : Nat))) :=
+  (matched key% "field").at_types trivial rfl
 
 -- Where every claim has a witness no claim is false, and where none has one no claim is proved.
 example (bound : Budget → ENNReal) : ¬ (deployed 2 255).Sound QuodLibrary.catalogue plainCarriers
