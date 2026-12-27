@@ -46,10 +46,11 @@ theorem kinds_of_declares {record : UnitRecord} (inside : record ∈ catalogue.r
     (declares : record.declares use arguments capacity = some data) : data.owned.kinds = [] := by
   simp only [Demonstrandum.Catalogue.records, catalogue, List.map_cons, List.map_nil, List.mem_cons,
     List.not_mem_nil, or_false] at inside
-  rcases inside with rfl | rfl | rfl | rfl | rfl
+  rcases inside with rfl | rfl | rfl | rfl | rfl | rfl
   all_goals
-    dsimp only [Transport.unit, Transport.record, Arithmetic.unit, Arithmetic.record, HashTree.unit,
-      HashTree.record, Flat.unit, Flat.record, Clear.unit, Clear.record] at declares
+    dsimp only [Transport.unit, Transport.record, Arithmetic.unit, Arithmetic.record,
+      PrimeGroup.unit, PrimeGroup.record, HashTree.unit, HashTree.record, Flat.unit, Flat.record,
+      Clear.unit, Clear.record] at declares
     split at declares
     · try split at declares
       all_goals first | (cases declares; rfl) | cases declares
