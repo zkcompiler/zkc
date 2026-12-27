@@ -1,7 +1,7 @@
 module
 
 public import Quod.Description.Linked
-public import Quod.Datum.Scheme
+public import Quod.Datum.Goal
 public import Quod.Description.Hearer
 import QuodTests.Support.KernelRfl
 

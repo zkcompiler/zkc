@@ -68,7 +68,8 @@ scheme Rounds of Round:
   (`Rounds.stages, "The stages of the scheme `Rounds<n>`, the last of `Round`."),
   (`Rounds.relation, "The relation of the scheme `Rounds<n>`, `Same`."),
   (`Rounds.choices, "What is chosen of the deployment of the scheme `Rounds<n>`."),
-  (`Rounds.goals, "The goals of the scheme `Rounds<n>`.")]
+  (`Rounds.goals, "The goals of the scheme `Rounds<n>`."),
+  (`Rounds.scheme, "The scheme `Rounds<n>`.")]
 
 /-! ## A body that is left out -/
 
