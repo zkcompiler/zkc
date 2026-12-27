@@ -287,7 +287,7 @@ pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
     part: Part::Transport,
-    meaning: Digest::named("0x23dffe83e62e3d4d9049f10efd205e56c66053ecc7ebc85a1d18266a9fcb7f01"),
+    meaning: Digest::named("0x926b6116de5e00f35304fd2e5ee4e5c38aa86b343b3f58ca631d8555842de3cc"),
     types: |arguments| match arguments {
         [width] if width.bits() > 0 => Some(vec![]),
         _ => None,
@@ -352,7 +352,7 @@ pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,
     part: Part::Protocol,
-    meaning: Digest::named("0x911f3af6099abc4ab1a222bc01380f59a1705b1105ac3795febd4ded57fa230f"),
+    meaning: Digest::named("0x1a8f7e7728861c3d314af4a07322e877926e10ac8d704a06bfb2bbea6ef7e91f"),
     types: |arguments| {
         let [modulus, width] = arguments else {
             return None;

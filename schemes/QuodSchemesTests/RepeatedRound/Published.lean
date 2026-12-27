@@ -54,54 +54,54 @@ open QuodSchemes.RepeatedRound.Protocol (challenge)
 
 /-- The instance at one round and challenges below three. -/
 theorem digest_threes : (deployed 1 2).digest =
-    0xc4a48e9ba3e6539ffc29da8ce424acaf36e09e674f738ddb3d4e0f81a185cb27 := by
+    0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at one round and challenges below four. -/
 theorem digest_fours : (deployed 1 3).digest =
-    0xac30eda52c40c2ad8251fdd74c91bade924151381b9e475a8c1a3d83e93f1ab3 := by
+    0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4 := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 /-- The instance at two rounds and challenges below four. -/
 theorem digest_twice : (deployed 2 3).digest =
-    0x155571660026457d55361343343ddb5df741c8b116e4e39c0e6cb1f32d74b18c := by
+    0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
 theorem sound_threes : Sound QuodLibrary.catalogue
-    0xc4a48e9ba3e6539ffc29da8ce424acaf36e09e674f738ddb3d4e0f81a185cb27
+    0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 3)) :=
   ⟨deployed 1 2, digest_threes, by simpa using sound 1 (top := 2) (by decide) (by decide)⟩
 
 theorem sound_fours : Sound QuodLibrary.catalogue
-    0xac30eda52c40c2ad8251fdd74c91bade924151381b9e475a8c1a3d83e93f1ab3
+    0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 1) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 1 3, digest_fours, by simpa using sound 1 (top := 3) (by decide) (by decide)⟩
 
 theorem sound_twice : Sound QuodLibrary.catalogue
-    0x155571660026457d55361343343ddb5df741c8b116e4e39c0e6cb1f32d74b18c
+    0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 4)) :=
   ⟨deployed 2 3, digest_twice, sound 2 (top := 3) (by decide) (by decide)⟩
 
 theorem complete_threes : Complete QuodLibrary.catalogue
-    0xc4a48e9ba3e6539ffc29da8ce424acaf36e09e674f738ddb3d4e0f81a185cb27
+    0xcffcd69261a588db6c0ff3f390e2fa96d73319b4544dda3275773c891eecc035
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 3) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 2, proverCode, digest_threes, prover_number, complete 1 (top := 2) (by decide)⟩
 
 theorem complete_fours : Complete QuodLibrary.catalogue
-    0xac30eda52c40c2ad8251fdd74c91bade924151381b9e475a8c1a3d83e93f1ab3
+    0xf6745ae2d6d35759643dbd5e2c965588d54ec32e0d9c05cfd9b31d684bd427d4
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 1 3, proverCode, digest_fours, prover_number, complete 1 (top := 3) (by decide)⟩
 
 theorem complete_twice : Complete QuodLibrary.catalogue
-    0x155571660026457d55361343343ddb5df741c8b116e4e39c0e6cb1f32d74b18c
+    0xd9c5a2f756571e986c1efceb319ffc91410d00bc1a3406adf16c044ea49307fb
     0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
     plainCarriers .bool (.bounded 4) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨deployed 2 3, proverCode, digest_twice, prover_number, complete 2 (top := 3) (by decide)⟩
@@ -259,18 +259,20 @@ def doubling : CatalogueUnit where
   record := ⟨nothing.name, .protocol, [], [], [], [key% "queries"], fun _ _ _ => some nothing, 0⟩
   meaning := fun use _ => some {
     declarations := nothing
-    spec := fun _ _ => { declarations := nothing, functions := () }
-    aligned := fun _ => some ⟨fun _ inside => absurd inside (by simp [nothing])⟩
-    services := fun {v} I =>
-      if found : v.operationInScope? (Transport.hash 1 1).key = some (Transport.hash 1 1) then
-        some [Transport.oracle I found use.key (use.key.counted key% "queries")]
-      else none }
-  declared := by rintro _ _ _ ⟨⟩; rfl
-  counted := by
-    rintro _ _ _ ⟨⟩ _ _ _ served
-    simp only at served
-    split at served <;> cases served
-    rfl
+    functions := fun _ _ => ()
+    services := (Transport.placed 1 1 use.key).services }
+  lawful := by
+    rintro _ _ _ ⟨⟩
+    exact {
+      declared := rfl
+      counted := fun I _ served => by
+        obtain ⟨_, rfl⟩ := Transport.services_of_placed I served
+        rfl
+      provided := fun _ _ _ _ inside => absurd inside List.not_mem_nil
+      apart := fun I _ served _ inside => by
+        obtain ⟨found, rfl⟩ := Transport.services_of_placed I served
+        obtain rfl := List.mem_singleton.mp inside
+        exact Transport.linePort_apart I found }
 
 /-- The library's catalogue with that unit. -/
 def doubled : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [doubling]
@@ -326,7 +328,7 @@ def silent : Resolved := plain [.bool] Core.unit [] [.compute Core.unit (.tuple 
 statements, which asks the given operations. -/
 def deciding (result : Ty) (queries : List OperationKey) (statements : List Statement) : Resolved :=
   lineEntry purpose 0 1 1 silent (plain [.bool, Core.unit] result queries statements) 2
-    [.bool, Core.unit, result] queries
+    [.bool, Core.unit, result] []
 
 /-- What gives the empty tuple. -/
 def accept : List Statement := [.compute Core.unit (.tuple [])]
@@ -334,7 +336,7 @@ def accept : List Statement := [.compute Core.unit (.tuple [])]
 /-- A verifier that takes a claim of a type, at the scheme's deployment, and is no program of the
 scheme's model. -/
 def NoProgram (naturals : List Nat) (verifier : Resolved) (claim : GroundTy) : Prop :=
-  ¬ assembly.model.IsProgram verifier naturals [.bytes, claim, .bytes] (.tuple [])
+  ¬ deployedAssembly.model.IsProgram verifier naturals [.bytes, claim, .bytes] (.tuple [])
 
 /-- Nothing is published of an instance at the scheme's deployment, at claims of a type, whose
 verifier is no program of the scheme's model from them. -/
@@ -348,7 +350,7 @@ theorem unrun {whole : Quod.Datum.Instance} (same : whole.deployment = deploymen
 
 /-- A verifier that the model does not run is no program of it. -/
 theorem noProgram {naturals : List Nat} {verifier : Resolved} {claim : GroundTy}
-    (stands : assembly.model.runsCode false naturals verifier = false) :
+    (stands : deployedAssembly.model.runsCode false naturals verifier = false) :
     NoProgram naturals verifier claim :=
   fun program => Bool.false_ne_true (stands.symm.trans program.1)
 
@@ -378,38 +380,38 @@ example : NoProgram [2, 255] verifierCode .nat := fun program => nomatch program
 def answering : Resolved := deciding .bool []
   [.compute .bool (.function Core.dataEq.key ⟨[], [.bool]⟩ [1, 1])]
 
-example : assembly.model.runsCode false [2, 255] answering = true ∧
+example : deployedAssembly.model.runsCode false [2, 255] answering = true ∧
     parametersAt answering [2, 255] = [.bytes, .bool, .bytes] := by decide +kernel
 example : NoProgram [2, 255] answering .bool := fun program => nomatch program.2.2.2
 
-/-- The line around a decision that draws a coin in public. It does not run alone, and it is no
-checked code either: the line leaves no operation of an interaction to its two programs. -/
+/-- The line around a decision that draws a coin in public. It is no checked code: the line leaves
+no operation of an interaction to its two programs. -/
 def tossing : Resolved := deciding Core.unit [Core.coin.key]
   (.op .bool Core.coin.key ⟨[], [.bool]⟩ [] :: accept)
 
 example : shaped [2, 255] tossing = true ∧ tossing.checked vocabulary = false := by decide +kernel
-example : NoProgram [2, 255] tossing .bool := fun program => nomatch program.2.1
+example : NoProgram [2, 255] tossing .bool := noProgram (by decide +kernel)
 
 /-! ## A verifier that stops -/
 
 /-- The carriers of the scheme's model. -/
-abbrev carrier : Carriers := assembly.model.interpretation.carrier
+abbrev carrier : Carriers := deployedAssembly.model.interpretation.carrier
 
 /-- The scheme's line around a decision that stops. -/
 def stopping : Resolved := deciding Core.unit [] (.exit .stop :: accept)
 
 /-- Of the false claim and no proof it gives a stop. -/
-theorem stopping_stops : assembly.model.runs stopping [2, 255]
+theorem stopping_stops : deployedAssembly.model.runs stopping [2, 255]
     (encodeAll carrier [.bytes, .bool, .bytes] (ByteArray.empty, false, ByteArray.empty, ())) =
       pure (.error .stop) := by
-  rw [Model.runs, show meaning assembly.model.interpretation stopping [2, 255]
+  rw [Model.runs, show meaning deployedAssembly.model.interpretation stopping [2, 255]
     (encodeAll carrier [.bytes, .bool, .bytes] (ByteArray.empty, false, ByteArray.empty, ())) =
       exit .stop from eq_exit_of_exitAt (by kernel_rfl)]
   exact Execution.run_exit _ _
 
 -- It is well formed, and a program of the model.
 example : (running stopping).wellFormed QuodLibrary.catalogue = true := by decide +kernel
-example : assembly.model.IsProgram stopping [2, 255] [.bytes, .bool, .bytes] (.tuple []) :=
+example : deployedAssembly.model.IsProgram stopping [2, 255] [.bytes, .bool, .bytes] (.tuple []) :=
   ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
 
 /-- **Nothing is published of a verifier that stops**, as it is not total: it is sound at no types,
@@ -420,10 +422,12 @@ theorem stopping_refused (types : Carriers) (witness : GroundTy)
     ¬ (running stopping).Sound QuodLibrary.catalogue types .bool witness relation bound ∧
       ∀ prover, ¬ (running stopping).Complete QuodLibrary.catalogue prover types .bool witness
         relation bound := by
-  have never (runs : (running stopping).RunsAt QuodLibrary.catalogue .bool assembly) : False := by
-    refine runs.total (ByteArray.empty, false, ByteArray.empty, ()) assembly.model.world.initial
-      (.error .stop, assembly.model.world.initial) ?_ rfl
-    change _ ∈ support ((assembly.model.runs stopping [2, 255] _).run _)
+  have never (runs : (running stopping).RunsAt QuodLibrary.catalogue .bool deployedAssembly) :
+      False := by
+    refine runs.total (ByteArray.empty, false, ByteArray.empty, ())
+      deployedAssembly.model.world.initial
+      (.error .stop, deployedAssembly.model.world.initial) ?_ rfl
+    change _ ∈ support ((deployedAssembly.model.runs stopping [2, 255] _).run _)
     rw [stopping_stops]
     exact mem_support_pure_iff _ _ |>.mpr rfl
   exact ⟨fun holds => never (holds.at_meant meant).1, fun _ holds => never (holds.at_meant meant).1⟩
@@ -461,13 +465,13 @@ example : ¬ (deployed 2 255).Complete QuodLibrary.catalogue proverCode plainCar
 /-- **The bound is one of the players that hash too**: a player of at most one line makes the
 verifier accept the false claim with a chance of at most three guesses of a challenge, its own and
 those of the two rounds. -/
-theorem bounded_once : ∃ code, Computes assembly.model.interpretation code [2, 255]
+theorem bounded_once : ∃ code, Computes deployedAssembly.model.interpretation code [2, 255]
       (types := plainCarriers) (claim := .bool) (witness := .bounded 256)
       (fun claim _ => claim = true) ∧
-    ∀ player, (assembly.model.sound verifierCode code [2, 255] .bool .bytes (.bounded 256)).within
-        (fun _ => 1) player →
-      (assembly.model.sound verifierCode code [2, 255] .bool .bytes (.bounded 256)).advantage
-        player ≤ (1 + 2) * (17 / 16 * (1 / 256)) := by
+    ∀ player, (deployedAssembly.model.sound verifierCode code [2, 255] .bool .bytes
+        (.bounded 256)).within (fun _ => 1) player →
+      (deployedAssembly.model.sound verifierCode code [2, 255] .bool .bytes
+        (.bounded 256)).advantage player ≤ (1 + 2) * (17 / 16 * (1 / 256)) := by
   obtain ⟨-, code, computed, bounded⟩ :=
     (sound 2 (top := 255) (by decide) (by decide)).at_meant meant
   refine ⟨code, computed, fun player within => (bounded (fun _ => 1) player within).trans_eq ?_⟩
@@ -480,18 +484,19 @@ def accepting : Resolved := deciding Core.unit [] accept
 
 /-- Everything that is asked of an instance holds of it, at the scheme's own deployment, naturals
 and type of a claim, so the game alone refuses it. -/
-theorem accepting_runsAt : (running accepting).RunsAt QuodLibrary.catalogue .bool assembly where
+theorem accepting_runsAt :
+    (running accepting).RunsAt QuodLibrary.catalogue .bool deployedAssembly where
   formed := by decide +kernel
   meant := meant
   verifies := ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
-  total := assembly.model.total_of_stopFree accepting [2, 255] .bool .bytes (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) rfl rfl rfl (by decide +kernel)
+  total := deployedAssembly.model.total_of_stopFree accepting [2, 255] .bool .bytes
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) rfl rfl rfl (by decide +kernel)
 
 /-- It accepts no bytes for every claim. -/
-theorem accepting_accepts (stated : Bool) : assembly.model.runs accepting [2, 255]
+theorem accepting_accepts (stated : Bool) : deployedAssembly.model.runs accepting [2, 255]
     (encodeAll carrier [.bytes, .bool, .bytes] (ByteArray.empty, stated, ByteArray.empty, ())) =
       pure (.ok (.tuple [])) := by
-  rw [Model.runs, show meaning assembly.model.interpretation accepting [2, 255]
+  rw [Model.runs, show meaning deployedAssembly.model.interpretation accepting [2, 255]
     (encodeAll carrier [.bytes, .bool, .bytes] (ByteArray.empty, stated, ByteArray.empty, ())) =
       pure (.tuple []) by cases stated <;> kernel_rfl]
   rfl
@@ -502,9 +507,9 @@ theorem accepting_refuted (types : Carriers) (witness : GroundTy)
     ¬ (running accepting).Sound QuodLibrary.catalogue types .bool witness relation bound :=
   Instance.not_sound_of_accepts meant fun stated => ⟨ByteArray.empty, ByteArray.empty,
     fun ended member => by
-      change _ ∈ support ((assembly.model.runs accepting [2, 255] _).run _) at member
+      change _ ∈ support ((deployedAssembly.model.runs accepting [2, 255] _).run _) at member
       erw [accepting_accepts stated] at member
-      rw [show ended = (.ok (.tuple []), assembly.model.world.initial) from
+      rw [show ended = (.ok (.tuple []), deployedAssembly.model.world.initial) from
         (mem_support_pure_iff _ _).mp member]
       rfl⟩
 
@@ -549,26 +554,26 @@ def muted : Resolved :=
   plain [.bytes, .bool, challenge 1] .bytes [] [.compute .bytes (.bytes ByteArray.empty)]
 
 /-- It is a program of the scheme's model, with the types of the scheme's prover. -/
-theorem muted_proves : assembly.model.IsProgram muted [2, 255] [.bytes, .bool, .bounded 256]
+theorem muted_proves : deployedAssembly.model.IsProgram muted [2, 255] [.bytes, .bool, .bounded 256]
     .bytes := ⟨by decide +kernel, by decide +kernel, rfl, rfl⟩
 
 /-- The honest run ends in a rejection, at every claim and every witness: the verifier finds no
 value of the first round. -/
 theorem muted_rejected (stated : Bool) (known : Fin 256) :
-    assembly.model.honest verifierCode muted [2, 255] .bytes
+    deployedAssembly.model.honest verifierCode muted [2, 255] .bytes
       [encode carrier .bytes ByteArray.empty, encode carrier .bool stated]
       (encode carrier (.bounded 256) known) = pure false := by
-  have said : assembly.model.runsAt muted [2, 255]
+  have said : deployedAssembly.model.runsAt muted [2, 255]
       ([encode carrier .bytes ByteArray.empty, encode carrier .bool stated] ++
         [encode carrier (.bounded 256) known]) .bytes = pure (.ok ByteArray.empty) := by
-    rw [Model.runsAt, Model.runs, show meaning assembly.model.interpretation muted [2, 255]
+    rw [Model.runsAt, Model.runs, show meaning deployedAssembly.model.interpretation muted [2, 255]
       ([encode carrier .bytes ByteArray.empty, encode carrier .bool stated] ++
         [encode carrier (.bounded 256) known]) = pure (.bytes ByteArray.empty) from by kernel_rfl]
     rfl
-  have refused : assembly.model.runs verifierCode [2, 255]
+  have refused : deployedAssembly.model.runs verifierCode [2, 255]
       ([encode carrier .bytes ByteArray.empty, encode carrier .bool stated] ++
         [encode carrier .bytes ByteArray.empty]) = pure (.error .reject) := by
-    rw [Model.runs, show meaning assembly.model.interpretation verifierCode [2, 255]
+    rw [Model.runs, show meaning deployedAssembly.model.interpretation verifierCode [2, 255]
       ([encode carrier .bytes ByteArray.empty, encode carrier .bool stated] ++
         [encode carrier .bytes ByteArray.empty]) = exit .reject from
           eq_exit_of_exitAt (by cases stated <;> kernel_rfl)]
@@ -584,10 +589,11 @@ theorem muted_refuted (types : Carriers) (relation : Relates types .bool (.bound
       .bool (.bounded 256) relation bound :=
   Instance.not_complete_of_refuses meant fun stated known => ⟨ByteArray.empty,
     fun ended member => by
-      change _ ∈ support ((assembly.model.honest verifierCode muted [2, 255] .bytes _ _).run _)
-        at member
+      change _ ∈
+        support ((deployedAssembly.model.honest verifierCode muted [2, 255] .bytes _ _).run _)
+          at member
       erw [muted_rejected stated known] at member
-      rw [show ended = (false, assembly.model.world.initial) from
+      rw [show ended = (false, deployedAssembly.model.world.initial) from
         (mem_support_pure_iff _ _).mp member]⟩
 
 /-- The same at the digests: whoever proves a published statement of this prover has a collision,
@@ -603,7 +609,7 @@ theorem muted_published {types : Carriers} {relation : Relates types .bool (.bou
 def asking : Resolved := plain [.bytes, .bool, challenge 1] .bytes [Core.receive.key]
   [.compute .bytes (.bytes ByteArray.empty)]
 
-theorem asking_unanswered : assembly.model.runsCode false [2, 255] asking = false := by
+theorem asking_unanswered : deployedAssembly.model.runsCode false [2, 255] asking = false := by
   decide +kernel
 
 example : asking.checked vocabulary = true := by decide +kernel
@@ -628,8 +634,8 @@ theorem role_refused {prover : Resolved} (role : prover.alone = false) (types : 
   fun holds => Bool.false_ne_true (role.symm.trans (holds.at_meant meant).2.1.2.1)
 
 -- The model runs the two and answers what they ask, and neither runs alone.
-example : assembly.model.runsCode false [2, 255] drawing = true ∧
-    assembly.model.runsCode false [2, 255] saying = true := by decide +kernel
+example : deployedAssembly.model.runsCode false [2, 255] drawing = true ∧
+    deployedAssembly.model.runsCode false [2, 255] saying = true := by decide +kernel
 example : drawing.alone = false ∧ saying.alone = false := by decide +kernel
 
 -- The scheme's own prover, where the statement gives a witness another type than it takes.

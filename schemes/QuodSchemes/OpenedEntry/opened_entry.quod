@@ -39,7 +39,7 @@ relation Zero of Opening:
 scheme Entry of Opening:
     relation = Zero
     deployment = line(purpose = "\x03", format = 0):
-        line = transport::commitments 1 (slot = 32, hash = "sha2-256.mgf1")
+        line = transport 1 (slot = 32, hash = "sha2-256.mgf1")
         entries = tree 1 (digest = 32, hash = "sha2-256.mgf1")
         entry_kind = entries 1
     goal soundness <= (

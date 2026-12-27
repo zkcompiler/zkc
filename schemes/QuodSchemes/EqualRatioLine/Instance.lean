@@ -107,14 +107,6 @@ theorem closes (decided : Decided width) (wide : 0 < width) (takes : Takes modul
   simp only [List.map_cons, List.map_nil, together, Bool.true_and]
   rfl
 
-/-- The deployment carries the generated verifier: it is the line's, at the scheme's purpose. -/
-theorem carried (wide : 0 < width) : QuodLibrary.catalogue.carries (choices width modulus bytes) 1
-    (verifierCode width) = true := by
-  change (QuodLibrary.catalogue.place 1 (lineUse width)).any
-    (·.carries purpose 0 (verifierCode width)) = true
-  rw [line_placed wide]
-  exact QuodLibrary.Transport.isLine_lineEntry width 1 purpose 0 hearer decision _ _ _
-
 /-- The use of the field places the arithmetic, whose unit declares no operation. -/
 theorem field_placed (takes : Takes modulus bytes) :
     ∃ placed, QuodLibrary.catalogue.place 1 (fieldUse modulus bytes) = some placed ∧
@@ -148,21 +140,8 @@ theorem answered (wide : 0 < width) (room : width ≤ 2 ^ 37) (takes : Takes mod
     Option.any_some, QuodLibrary.Transport.vocabulary, fits, QuodLibrary.Arithmetic.vocabulary,
     List.isEmpty_nil, Bool.and_true]
 
-theorem formed (decided : Decided width) (wide : 0 < width) (room : width ≤ 2 ^ 37)
-    (takes : Takes modulus bytes) :
-    (deployed width modulus bytes).wellFormed QuodLibrary.catalogue = true := by
-  simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
-    DeploymentChoices.closed_of_close (closes decided wide takes), answered wide room takes]
-  exact carried wide
-
-/-! ## What the deployment means -/
-
-section
-
-variable [NeZero modulus] (takes : Takes modulus bytes)
-
 /-- **The deployment places the two units**, at every slot of some bytes. -/
-theorem placed (wide : 0 < width) :
+theorem placed [NeZero modulus] (takes : Takes modulus bytes) (wide : 0 < width) :
     (choices width modulus bytes).all.mapM (QuodLibrary.catalogue.place 1) =
     some (units width modulus bytes takes) := by
   have field : QuodLibrary.catalogue.place 1 (fieldUse modulus bytes) =
@@ -172,15 +151,31 @@ theorem placed (wide : 0 < width) :
   simp only [List.mapM_cons, List.mapM_nil, field, line_placed wide]
   rfl
 
+/-- **The deployment makes the generated verifier** of the scheme's programs. -/
+theorem carried (wide : 0 < width) (takes : Takes modulus bytes) :
+    QuodLibrary.catalogue.carries (choices width modulus bytes) 1 (verifierCode width) = true :=
+  haveI : NeZero modulus := ⟨Nat.pos_iff_ne_zero.mp takes.1⟩
+  Catalogue.carries_iff.mpr ⟨⟨0, claimTy, transcriptTy, unit, hearer, decision⟩,
+    Catalogue.verifier_of_placed rfl (placed takes wide) rfl (line_placed wide) rfl _⟩
+
+theorem formed (decided : Decided width) (wide : 0 < width) (room : width ≤ 2 ^ 37)
+    (takes : Takes modulus bytes) :
+    (deployed width modulus bytes).wellFormed QuodLibrary.catalogue = true := by
+  simp only [Quod.Datum.Instance.wellFormed, deployed, beq_self_eq_true, Bool.true_and,
+    DeploymentChoices.closed_of_close (closes decided wide takes), answered wide room takes]
+  exact carried wide takes
+
+/-! ## What the deployment means -/
+
+section
+
+variable [NeZero modulus] (takes : Takes modulus bytes)
+
 /-- The units give a library where the checks at the slot are decided. -/
 theorem together (decided : Decided width) :
     PlacedUnit.Together (units width modulus bytes takes) where
   distinct := List.nodup_singleton _
   checked := decided.checked
-  aligned := by
-    intro unit inside kind owned
-    simp only [units, List.mem_cons, List.not_mem_nil, or_false] at inside
-    rcases inside with rfl | rfl <;> exact absurd owned List.not_mem_nil
   whole := rfl
 
 /-- The assembly of the two units: the hash of the line is its one service. -/
@@ -194,7 +189,7 @@ theorem meant (decided : Decided width) (wide : 0 < width) :
     QuodLibrary.catalogue.assembly (closed width modulus bytes).choices
         (closed width modulus bytes).capacity =
       some ⟨vocabulary width, deployedAssembly takes decided⟩ :=
-  Catalogue.assembly_of_together (placed takes wide) (together takes decided) rfl
+  Catalogue.assembly_of_together (placed takes wide) (together takes decided)
     (PlacedUnit.allServices_cons
       (here := [QuodLibrary.Transport.oracle _ (found width) lineService queries]) (there := [])
       (dite_eq_left (found width))

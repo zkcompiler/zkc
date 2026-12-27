@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Bridge.World.Answers
 public import Demonstrandum.Publication.Services
 public import Demonstrandum.Statement.Published.Verdict
+import Demonstrandum.Bridge.Opening.Names
 import Demonstrandum.Bridge.World.Ownership
 
 /-!
@@ -27,14 +28,19 @@ run in which the verifier is given an answer of another function may end with an
 
 **Every claim and every proof has a verdict** (`Instance.RunsAt.verdict_isSome_iff`), and no other
 bytes in the place of a claim have one: every run of the verifier in the game ends with an
-acceptance or a rejection, and so does one in which the services answer as the named functions.
+acceptance or a rejection, and so does one in which the services answer as the named functions. The
+bytes of a claim are what the format of the deployment writes of a value
+(`Instance.isClaim_iff`), so each claim has one sequence of bytes.
 
-The last two laws have two premises, and a library proves both at its catalogue:
+These laws rest on some of the catalogue, which hold at every catalogue by the laws of its units:
 
-- the services of the catalogue remember what they answered, and are free where they answered
-  nothing (`Catalogue.Remembers`);
-- the verifier asks operations of the services alone. The named functions answer all of these, since
-  the instance is well formed (`Instance.answers`).
+- the services of a deployment remember what they answered, and are free where they answered nothing
+  (`Catalogue.remembers_of_assembly`);
+- a verifier that a deployment carries asks operations of the services alone
+  (`Catalogue.asks_services`). The named functions answer all of these, since the instance is well
+  formed (`Instance.answers`);
+- the formats of the primitive types read back what they write and accept nothing else
+  (`Catalogue.formats_of_assembly`).
 
 **What has a verdict is what a statement can be about** (`Instance.of_verdict`), but for one thing:
 a verdict on some bytes does not say that every run of the verifier ends with one.
@@ -116,18 +122,13 @@ variable (formed : deployed.wellFormed catalogue = true)
   (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
     some ⟨v, a⟩)
   (runs : a.model.runsCode false deployed.naturals deployed.verifier = true)
-  (remembers : catalogue.Remembers)
-  (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
-    key ∈ a.model.ideals.flatMap (·.provides))
   (values : List (Val a.model.interpretation.carrier))
 
-include formed meant runs remembers asks
+include formed meant runs
 
 /-- **There is a run of the verifier in the game in which each answer that it is given is that of
 the functions that the deployment names** from each state in which the services hold no other answer
-to what the verifier asks when it runs at these functions, and from no other state. The services of
-the catalogue remember what they answered and are free where they answered nothing, and the verifier
-asks them alone. -/
+to what the verifier asks when it runs at these functions, and from no other state. -/
 theorem _root_.Quod.Datum.Instance.exists_run_iff {first : a.model.world.State} :
     (∃ ended log last, (.ok (ended, log), last) ∈ support ((a.model.logged deployed.verifier
         deployed.naturals values).run first) ∧
@@ -138,8 +139,9 @@ theorem _root_.Quod.Datum.Instance.exists_run_iff {first : a.model.world.State} 
             some (.ok (ended, log)) →
         ∀ entry ∈ log, ∀ held, a.Holds entry.1 held first → held = entry.2 := by
   have valid := Catalogue.valid_of_assembly meant
-  have keeps := Catalogue.remembers_of_assembly remembers meant
-  have only := Assembly.asks_alone runs asks deployed.naturals values
+  have keeps := Catalogue.remembers_of_assembly meant
+  have only := Assembly.asks_alone runs
+    (Catalogue.asks_services meant (Bool.and_eq_true_iff.mp formed).2) deployed.naturals values
   constructor
   · rintro ⟨ended, log, last, possible, named⟩ _ _ goes
     cases (Execution.answered_of_logged a.model.services possible named).symm.trans goes
@@ -159,47 +161,81 @@ theorem _root_.Quod.Datum.Instance.exists_run :
         deployed.naturals values).run a.model.world.initial) ∧
       ∀ entry ∈ log, catalogue.answers deployed.deployment a.model.interpretation entry.1 =
         some entry.2 :=
-  (Quod.Datum.Instance.exists_run_iff formed meant runs remembers asks values).mpr
+  (Quod.Datum.Instance.exists_run_iff formed meant runs values).mpr
     fun _ _ _ _ _ _ holds => absurd holds (Assembly.not_holds_initial
-      (Catalogue.valid_of_assembly meant) (Catalogue.remembers_of_assembly remembers meant) _ _)
+      (Catalogue.valid_of_assembly meant) (Catalogue.remembers_of_assembly meant) _ _)
 
 end Runs
 
-/-- **Every claim and every proof has a verdict** at an instance that a statement can be about,
-where the services of the catalogue remember what they answered and are free where they answered
-nothing, and the verifier asks them alone. -/
+/-- **Every claim and every proof has a verdict** at an instance that a statement can be about. -/
 theorem _root_.Quod.Datum.Instance.RunsAt.exists_verdict (runs : deployed.RunsAt catalogue claim a)
-    (remembers : catalogue.Remembers)
-    (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
-      key ∈ a.model.ideals.flatMap (·.provides))
     {bytes : List UInt8} {stated : El a.model.interpretation.carrier claim}
     (read : readValue a.model.interpretation.formats deployed.deployment.choices.format claim
       bytes = some (stated, [])) (proof : List UInt8) :
     (deployed.verdict catalogue bytes proof).isSome := by
   obtain ⟨ended, log, last, possible, named⟩ := Quod.Datum.Instance.exists_run runs.formed
-    runs.meant runs.verifies.1 remembers asks
+    runs.meant runs.verifies.1
     (encodeAll a.model.interpretation.carrier _ (deployed.given stated proof))
   rw [Quod.Datum.Instance.verdict_of_run runs.formed runs.meant runs.verifies read possible named]
   exact Option.isSome_iff_ne_none.mpr (runs.total (deployed.given stated proof) _ (ended, last)
     (a.model.mem_support_runs _ _ _ possible))
 
-/-- **There is a verdict for the bytes of a claim and for no other bytes**, whatever is given as the
-proof, under the same premises. -/
-theorem _root_.Quod.Datum.Instance.RunsAt.verdict_isSome_iff
-    (runs : deployed.RunsAt catalogue claim a) (remembers : catalogue.Remembers)
-    (asks : ∀ key ∈ deployed.verifier.signature.interface.keys,
-      key ∈ a.model.ideals.flatMap (·.provides)) (bytes proof : List UInt8) :
-    (deployed.verdict catalogue bytes proof).isSome ↔
+/-- **Bytes are those of a claim of an instance**: the format of its deployment reads them as a
+value of the claim's type, at the formats that the catalogue gives the primitive types. -/
+@[expose] def _root_.Quod.Datum.Instance.IsClaim (catalogue : Catalogue) (deployed : Instance)
+    (claim : GroundTy) (bytes : List UInt8) : Prop :=
+  ∃ (v : Vocabulary) (a : Assembly v),
+    catalogue.assembly deployed.deployment.choices deployed.deployment.capacity = some ⟨v, a⟩ ∧
       ∃ stated : El a.model.interpretation.carrier claim,
         readValue a.model.interpretation.formats deployed.deployment.choices.format claim bytes =
-          some (stated, []) := by
-  refine ⟨fun given => ?_, fun ⟨_, read⟩ => runs.exists_verdict remembers asks read proof⟩
-  unfold Quod.Datum.Instance.verdict at given
-  rw [ite_eq_left runs.formed, runs.meant, runs.verifies.2.2.1] at given
-  simp only [ite_eq_left runs.verifies] at given
-  split at given
-  · next stated read => exact ⟨stated, read⟩
-  · cases given
+          some (stated, [])
+
+/-- **The bytes of a claim are what the format of the deployment writes of a value**, where the type
+of the claim is one of data. -/
+theorem _root_.Quod.Datum.Instance.isClaim_iff
+    (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+      some ⟨v, a⟩) (data : claim.isData = true) {bytes : List UInt8} :
+    deployed.IsClaim catalogue claim bytes ↔
+      ∃ stated : El a.model.interpretation.carrier claim, bytes =
+        writeValue a.model.interpretation.formats deployed.deployment.choices.format claim
+          stated := by
+  obtain ⟨back, canonical⟩ :=
+    Catalogue.formats_of_assembly meant deployed.deployment.choices.format
+  constructor
+  · rintro ⟨_, _, again, stated, read⟩
+    cases meant.symm.trans again
+    exact ⟨stated, (readValue_canonical _ _ canonical claim bytes stated [] read).trans
+      (List.append_nil _)⟩
+  · rintro ⟨stated, rfl⟩
+    have read := readValue_writeValue _ _ back claim data stated []
+    exact ⟨v, a, meant, stated, by rwa [List.append_nil] at read⟩
+
+/-- **There is a verdict for the bytes of a claim and for no other bytes**, whatever is given as the
+proof. -/
+theorem _root_.Quod.Datum.Instance.RunsAt.verdict_isSome_iff
+    (runs : deployed.RunsAt catalogue claim a) (bytes proof : List UInt8) :
+    (deployed.verdict catalogue bytes proof).isSome ↔ deployed.IsClaim catalogue claim bytes := by
+  constructor
+  · intro given
+    unfold Quod.Datum.Instance.verdict at given
+    rw [ite_eq_left runs.formed, runs.meant, runs.verifies.2.2.1] at given
+    simp only [ite_eq_left runs.verifies] at given
+    split at given
+    · next stated read => exact ⟨v, a, runs.meant, stated, read⟩
+    · cases given
+  · rintro ⟨_, _, meant, _, read⟩
+    cases runs.meant.symm.trans meant
+    exact runs.exists_verdict read proof
+
+/-- **What has a verdict at an instance of which soundness is published**: the bytes of a claim,
+with whatever bytes in the place of a proof, and nothing else. -/
+theorem _root_.Quod.Datum.Instance.Sound.verdict_isSome_iff {types : Carriers} {witness : GroundTy}
+    {relation : Relates types claim witness} {bound : Budget → ENNReal}
+    (sound : deployed.Sound catalogue types claim witness relation bound)
+    (bytes proof : List UInt8) :
+    (deployed.verdict catalogue bytes proof).isSome ↔ deployed.IsClaim catalogue claim bytes := by
+  obtain ⟨_, _, runs, -⟩ := sound.bounded
+  exact runs.verdict_isSome_iff bytes proof
 
 /-- **An instance that has a verdict on some bytes has what a statement asks of it, but for the end
 of every run**: it is well formed, its deployment has a model, and its verifier is a program of that

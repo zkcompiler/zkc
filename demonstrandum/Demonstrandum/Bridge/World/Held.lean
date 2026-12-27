@@ -23,9 +23,10 @@ A random function remembers where no two operations ask it at one input (`Ideal.
 and nowhere else (`Ideal.Port.remembers_iff`): where two do, the state after an answer to one of
 them holds it for the other too.
 
-- These of the library remember: the hash of a line (`QuodLibrary.Transport.linePort_apart`), and
-  the hash of a claim and a commitment, the hash of a group element and a message and the two hashes
-  of a tree on one function (`QuodLibraryTests.Hash.Remembers`).
+- The services of a unit in a catalogue remember, since it is asked of each unit that no two
+  operations of one service ask its function at one input (`PlacedUnit.Lawful`). So do two hashes of
+  the library that no catalogue has, that of a claim and a commitment and that of a group element
+  and a message (`QuodLibraryTests.Hash.Remembers`).
 - That of the assembly `QuodLibraryTests.Hash.Shared.shared` does not, since two operations ask it
   at one input. So there is no law that every service that can be installed (`Ideal.Recipe`)
   remembers, and a law that needs it of the services of an assembly has it as a premise.

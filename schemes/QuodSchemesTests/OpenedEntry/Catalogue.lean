@@ -1,159 +1,45 @@
 module
 
-public import QuodSchemes.OpenedEntry.Generated
-public import QuodSchemes.OpenedEntry.Installation
+public import QuodSchemes.OpenedEntry.Spec.Units
 public import QuodLibrary.Catalogue
 
 /-!
-# The units of the opened entry as a catalogue
+# The kind of the opened entry in a catalogue
 
-The meanings of the three units that the opened entry uses, each with the record that the scheme
-says: the line whose readers of deployments read one with a commitment for each kind, at the units
-that the scheme serves, and which carries the scheme's verifier and no other; the hash tree, which
-is used under the key of the kind that it commits; and the kind of the scheme's sequence of entries.
-With the units of the library they are the catalogue that its deployment is closed at
+The meaning of the unit that declares the kind of the opened entry, with the record that the scheme
+says: its declaration and nothing beside, since the kind is read by a function of the core. With the
+units of the library it is the catalogue that the deployment of the scheme is closed at
 (`QuodSchemesTests.OpenedEntry.Instance`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Catalogue
 
 open Quod.Datum Demonstrandum QuodSchemes.OpenedEntry
-open QuodLibrary
 
 @[expose] public section
 
-/-- What the line supplies at the key of a use, for slots of a number of bytes and seeds of a number
-of slots: what the library's transport supplies, with the reader of commitments at the units that
-the scheme serves. It carries the scheme's generated verifier alone, at the scheme's purpose. -/
-def linePlaced (width capacity : Nat) (key : Key) : PlacedUnit where
-  declarations := Transport.declarations width capacity
-  spec carrier _ := Transport.entryCommitted carrier width capacity served
-  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
-  services {v} I :=
-    if found : v.operationInScope? (Transport.hash width capacity).key =
-        some (Transport.hash width capacity) then
-      some [Transport.oracle I found key (key.counted Transport.hashClass)]
-    else none
-  carries start format verifier :=
-    decide (start = purpose ∧ format = 0 ∧ verifier = verifierCode)
-
-/-- The meaning of the line at a use. -/
-def lineMeaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
-  match use.arguments with
-  | [width] => if width = 0 then none else some (linePlaced width capacity use.key)
-  | _ => none
-
-/-- The unit of the line with commitments. It declares what the library's transport declares. -/
-def lineUnit : CatalogueUnit where
-  record := { lineRecord with
-    meaning := 0x21df98c2f08789786044a225edfeac2733fbf1295aa680a4c663c5ff91adc088 }
-  meaning := lineMeaning
-  declared := by
-    intro use capacity placed means
-    unfold lineMeaning at means
-    split at means
-    · rename_i width given
-      split at means <;> cases means
-      simp only [lineRecord, Transport.record, given]
-      rename_i positive
-      exact ite_eq_right positive
-    · cases means
-  counted := by
-    intro use capacity placed means v I services served
-    unfold lineMeaning at means
-    split at means
-    · split at means <;> cases means
-      simp only [linePlaced] at served
-      split at served <;> cases served
-      rfl
-    · cases means
-
-/-- What the tree supplies at the key of a use, for digests of a number of bytes: the hash of its
-leaves and nodes, which it declares under that key, as one random function, counted under it. -/
-def treePlaced (width : Nat) (key : Key) : PlacedUnit where
-  declarations := HashTree.declarations key width
-  spec carrier _ := HashTree.entry carrier key width
-  aligned _ := some ⟨fun _ inside => absurd inside List.not_mem_nil⟩
-  services {v} I :=
-    if found : v.operationInScope? (HashTree.leafHash key width).key =
-          some (HashTree.leafHash key width) ∧
-        v.operationInScope? (HashTree.nodeHash key width).key =
-          some (HashTree.nodeHash key width) then
-      some [HashTree.oracle I found.1 found.2 key (key.counted key% "queries")]
-    else none
-
-/-- The meaning of the tree at a use: none for digests of no bytes, which are all the same. -/
-def treeMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
-  match use.arguments with
-  | [width] => if width = 0 then none else some (treePlaced width use.key)
-  | _ => none
-
-/-- The unit of the tree. -/
-def treeUnit : CatalogueUnit where
-  record := { treeRecord with
-    meaning := 0xcc985ad9dc38faed16515272689ebebada9ef4372b25902944b201dd19a177fc }
-  meaning := treeMeaning
-  declared := by
-    intro use capacity placed means
-    unfold treeMeaning at means
-    split at means
-    · rename_i given
-      split at means <;> cases means
-      simp only [treeRecord, given]
-      rename_i positive
-      exact ite_eq_right positive
-    · cases means
-  counted := by
-    intro use capacity placed means v I services served
-    unfold treeMeaning at means
-    split at means
-    · split at means <;> cases means
-      simp only [treePlaced] at served
-      split at served <;> cases served
-      rfl
-    · cases means
-
-/-- The meaning of the kind of the entries: it is read by the reader of a sequence. -/
+/-- The meaning of the kind of the entries: what the unit declares. -/
 def kindMeaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
   match use.arguments with
   | [] => some {
       declarations := kindUnit.declarations
-      spec := fun _ _ => { declarations := kindUnit.declarations, functions := () }
-      aligned := fun v =>
-        if item : v.functionInScope? entries.read = some Core.sequenceItem then some ⟨by
-          intro kind inside declaration found
-          obtain rfl := List.mem_singleton.mp inside
-          exact readersAligned (by rfl : vocabulary.kind? entries.key = some entries)
-            (found.symm.trans item ▸ (by decide +kernel :
-              vocabulary.functionInScope? entries.read = some Core.sequenceItem))⟩
-        else none
+      functions := fun _ _ => ()
       services := fun _ => some [] }
   | _ => none
 
 /-- The unit of the kind of the entries. -/
 def kindEntry : CatalogueUnit where
   record := { kindRecord with
-    meaning := 0x46d16289ef5d1e8520b2d7bff72ec8deecc653b16d4f1909f78c97af365ace9b }
+    meaning := 0x64afc194867e1d59dfb783a56c9d1792a65aa5be17c480b04a9615413b7f4d5a }
   meaning := kindMeaning
-  declared := by
-    intro use capacity placed means
+  lawful use _ _ means := by
     unfold kindMeaning at means
-    split at means
-    · rename_i given
-      cases means
-      simp only [kindRecord, given]
-    · cases means
-  counted := by
-    intro use capacity placed means v I services served
-    unfold kindMeaning at means
-    split at means
-    · cases means
-      cases served
-      rfl
-    · cases means
+    split at means <;> cases means
+    next given =>
+      exact .of_functions (by simp only [kindRecord, given]) rfl rfl (fun _ => rfl) rfl rfl
 
-/-- The units of the library and the three of the opened entry. -/
-def catalogue : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [lineUnit, treeUnit, kindEntry]
+/-- The units of the library and the kind of the opened entry. -/
+def catalogue : Demonstrandum.Catalogue := QuodLibrary.catalogue ++ [kindEntry]
 
 end
 

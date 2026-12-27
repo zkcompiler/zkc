@@ -209,6 +209,28 @@ def channelVerifier (hearer decision : Resolved) : Resolved :=
 
 end Deployment
 
+/-- **The programs of a stage that a verifier is made of**: the number of their naturals, the types
+of the claim, of the transcript and of the output over these, the program that hears and draws, and
+the decision. -/
+structure Programs where
+  naturals : Nat
+  claim : Ty
+  transcript : Ty
+  output : Ty
+  hearer : Resolved
+  decision : Resolved
+
+/-- The hearer and the decision of a stage as such programs, at the naturals and the types of the
+stage's signature. -/
+def Programs.ofStage (signature : DescriptionSignature) (hearer decision : Resolved) :
+    Programs where
+  naturals := signature.naturals
+  claim := signature.claim
+  transcript := signature.transcript
+  output := signature.output
+  hearer := hearer
+  decision := decision
+
 /-- **A reader of deployments**: which deployments it reads, and of one that it reads, what it
 reads it into. -/
 structure DeploymentReader where

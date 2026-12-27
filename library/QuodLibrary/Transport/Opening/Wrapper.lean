@@ -111,21 +111,19 @@ def wrapperVocabulary (whole : Vocabulary) (width capacity : Nat) (uses : List U
 /-- The verifier in hand at uses, around the hearer and the decision of a stage, with a vocabulary
 in the header of its wrapper and the code of the reader of the setups. -/
 def committedVerifierIn (vocabulary : Vocabulary) (uses : List Use) (purpose : List UInt8)
-    (profile width capacity : Nat) (signature : DescriptionSignature)
-    (hearer decision : Resolved) (reader : Def) : Resolved :=
-  verifierInHand vocabulary uses (lineRoot purpose) profile width capacity hearer decision
-    (.mk { reader with vocabulary } 0 [] [] [] []) signature.naturals
-    [signature.claim, signature.transcript, signature.output]
+    (profile width capacity : Nat) (programs : Programs) (reader : Def) : Resolved :=
+  verifierInHand vocabulary uses (lineRoot purpose) profile width capacity programs.hearer
+    programs.decision (.mk { reader with vocabulary } 0 [] [] [] []) programs.naturals
+    [programs.claim, programs.transcript, programs.output]
 
 /-- The verifier in hand at uses, around the hearer and the decision of a stage, with the header
 that is chosen out of a vocabulary. -/
 def committedVerifier (whole : Vocabulary) (uses : List Use) (purpose : List UInt8)
-    (profile width capacity : Nat) (signature : DescriptionSignature)
-    (hearer decision : Resolved) : Option Resolved :=
-  (plainSetups signature.naturals signature.claim uses).map fun reader =>
+    (profile width capacity : Nat) (programs : Programs) : Option Resolved :=
+  (plainSetups programs.naturals programs.claim uses).map fun reader =>
     committedVerifierIn (wrapperVocabulary whole width capacity uses
         (verifierMentions uses (lineRoot purpose) profile width capacity reader))
-      uses purpose profile width capacity signature hearer decision reader
+      uses purpose profile width capacity programs reader
 
 /-- The operations of a speaking group's program that are no interaction: the sender leaves them to
 its caller. -/
@@ -205,7 +203,8 @@ def commitmentReader (width capacity : Nat) (served : List ServedUnit) : Deploym
     | ⟨.line purpose ⟨profile, _, _⟩, providers⟩ =>
       if context.isEmpty then
         (usesOf served vocabulary profile providers).bind fun uses =>
-          committedVerifier vocabulary uses purpose profile width capacity signature hearer decision
+          committedVerifier vocabulary uses purpose profile width capacity
+            (.ofStage signature hearer decision)
       else none
     | _ => none
   prover := fun vocabulary deployment context signature decision speaker =>
