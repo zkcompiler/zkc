@@ -67,7 +67,7 @@ def stage : Nat → List UInt8 → List Nat → Option (List (List UInt8) × Lis
 
 -- At three offsets, the one cell of the chunk of the root 135.
 example : (List.range 3).map (stage · [] [5, 9, 4]) =
-    List.replicate 3 (only [] [[[135, 1]]]) := by decide +kernel
+    List.replicate 3 (only [] [[[135]]]) := by decide +kernel
 -- Around the programs that draw before they hear, the one cell of no chunk.
 example : (List.range 3).map (asked (CoinFirst.sender Run.uses Tree.reader)
     (CoinFirst.verifier Run.uses Tree.reader) · [] [5, 9, 4]) =
@@ -75,10 +75,10 @@ example : (List.range 3).map (asked (CoinFirst.sender Run.uses Tree.reader)
 
 -- At another tag the cell is another, and so it is at the root 147. The vectors 5, 9, 4 and
 -- 4, 12, 4 have one root and ask one cell.
-example : stage 2 [1] [5, 9, 4] = only [1] [[[135, 1]]] ∧ cellOf [1] [[135, 1]] ≠
-    cellOf [] [[135, 1]] := by decide +kernel
-example : stage 2 [] [5, 9, 8] = only [] [[[147, 1]]] ∧ cellOf [] [[147, 1]] ≠
-    cellOf [] [[135, 1]] := by decide +kernel
+example : stage 2 [1] [5, 9, 4] = only [1] [[[135]]] ∧ cellOf [1] [[135]] ≠
+    cellOf [] [[135]] := by decide +kernel
+example : stage 2 [] [5, 9, 8] = only [] [[[147]]] ∧ cellOf [] [[147]] ≠
+    cellOf [] [[135]] := by decide +kernel
 example : stage 2 [] [4, 12, 4] = stage 2 [] [5, 9, 4] := by decide +kernel
 
 /-! ## Two blocks -/
@@ -124,10 +124,10 @@ example : [verifierTwo, senderTwo].map (·.checked (jointAt 3)) = [true, true] :
 -- The proof has the chunk of the natural after that of the root, and the position opened is that of
 -- the second block.
 example : proofOf senderTwo 2 [5, 9, 4] =
-    some [2, 135, 1, 1, 6, 3, 5, 10, 23, 3, 5, 10, 23] := by decide +kernel
+    some [1, 135, 1, 6, 3, 5, 10, 23, 3, 5, 10, 23] := by decide +kernel
 -- At three offsets, the two cells: that of the chunk of the root, and that of both chunks.
 example : (List.range 3).map (asked senderTwo verifierTwo · [] [5, 9, 4]) =
-    List.replicate 3 (only [] [[[135, 1]], [[135, 1], [6]]]) := by decide +kernel
+    List.replicate 3 (only [] [[[135]], [[135], [6]]]) := by decide +kernel
 
 end
 

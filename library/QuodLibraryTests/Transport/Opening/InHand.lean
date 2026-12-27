@@ -113,10 +113,10 @@ example : (senderDef (jointAt 3) (Run.clear.map (·.kind)) (setupsType Run.clear
 /-! ## Run: the bytes of `Run`, accepted -/
 
 example : proofOf (senderAt Run.uses Tree.reader) 2 [5, 9, 4] =
-    some [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35] := by decide +kernel
-example : verdictOf (verifierAt Run.uses Tree.reader) 2 [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35] =
+    some [1, 135, 3, 9, 6, 23, 3, 9, 6, 23] := by decide +kernel
+example : verdictOf (verifierAt Run.uses Tree.reader) 2 [1, 135, 3, 9, 6, 23, 3, 9, 6, 23] =
     some true := by decide +kernel
-example : verdictOf (verifierAt Run.uses Tree.reader) 2 [2, 135, 1, 3, 4, 1, 35, 3, 4, 2, 35] =
+example : verdictOf (verifierAt Run.uses Tree.reader) 2 [1, 135, 3, 9, 6, 23, 3, 9, 5, 23] =
     some false := by decide +kernel
 example : proofOf (senderAt Run.clear Clear.reader) 2 [5, 9, 4] =
     some [3, 5, 9, 4, 1, 5, 1, 5] := by decide +kernel

@@ -9,15 +9,15 @@ position, twice; the decision asks the first handle at the first position and th
 the second; the speaking group commits to the two vectors of its witness, in order. The runs are
 at the fixed functions of the tests and at the offset 2 of the line's hash.
 
-**Two roots.** At the vectors 5, 9, 4 and 5, 9, 8 both positions are 2. The prover opens each
+**Two roots.** At the vectors 5, 9, 4 and 5, 12, 88 both positions are 1. The prover opens each
 handle from the vector committed at it, and the verifier checks each occurrence against the root
 heard at the handle asked: it refuses the two occurrences in the other order, and the first one at
 both handles.
 
-**One root of two vectors.** Under the fixed functions the vectors 5, 9, 4 and 4, 12, 4 have one
-root, and the positions are 2 and 1. The prover opens the second handle to 12, the item of the
-vector committed there, where the first vector has 9: it finds what it keeps by the name of the
-handle, and not by the root. The verifier has the root alone, and takes the item 9 there too.
+**One root of two vectors.** Under the fixed functions the vectors 5, 9, 4 and 5, 8, 5 have one
+root, and the positions are 1 and 2. The prover opens the second handle to 5, the item of the
+vector committed there, where the first vector has 4: it finds what it keeps by the name of the
+handle, and not by the root. The verifier has the root alone, and takes the item 4 there too.
 
 **One vector committed twice.** Each handle is opened at the position asked at it, and the two
 occurrences in the other order are refused.
@@ -124,28 +124,28 @@ def treeVerdicts : List (List UInt8) → List (Option Bool) :=
 
 /-! ## Two roots -/
 
-example : treeProof [5, 9, 4] [5, 9, 8] =
-    some [2, 135, 1, 2, 147, 1, 3, 4, 1, 35, 3, 8, 1, 35] := by decide +kernel
+example : treeProof [5, 9, 4] [5, 12, 88] =
+    some [1, 135, 1, 140, 3, 9, 6, 23, 3, 12, 6, 19] := by decide +kernel
 -- The occurrences in the other order, and the first at both handles, are refused.
-example : treeVerdicts [[2, 135, 1, 2, 147, 1, 3, 4, 1, 35, 3, 8, 1, 35],
-    [2, 135, 1, 2, 147, 1, 3, 8, 1, 35, 3, 4, 1, 35],
-    [2, 135, 1, 2, 147, 1, 3, 4, 1, 35, 3, 4, 1, 35]] = [some true, some false, some false] := by
+example : treeVerdicts [[1, 135, 1, 140, 3, 9, 6, 23, 3, 12, 6, 19],
+    [1, 135, 1, 140, 3, 12, 6, 19, 3, 9, 6, 23],
+    [1, 135, 1, 140, 3, 9, 6, 23, 3, 9, 6, 23]] = [some true, some false, some false] := by
   decide +kernel
 
 /-! ## One root of two vectors -/
 
-example : treeProof [5, 9, 4] [4, 12, 4] =
-    some [2, 135, 1, 2, 135, 1, 3, 4, 1, 35, 3, 12, 5, 23] := by decide +kernel
+example : treeProof [5, 9, 4] [5, 8, 5] =
+    some [1, 135, 1, 135, 3, 9, 6, 23, 3, 5, 1, 34] := by decide +kernel
 -- Accepted, as is the first vector's item at the second handle.
-example : treeVerdicts [[2, 135, 1, 2, 135, 1, 3, 4, 1, 35, 3, 12, 5, 23],
-    [2, 135, 1, 2, 135, 1, 3, 4, 1, 35, 3, 9, 6, 23]] = [some true, some true] := by
+example : treeVerdicts [[1, 135, 1, 135, 3, 9, 6, 23, 3, 5, 1, 34],
+    [1, 135, 1, 135, 3, 9, 6, 23, 3, 4, 1, 35]] = [some true, some true] := by
   decide +kernel
 
 /-! ## One vector committed twice -/
 
 example : treeProof [5, 9, 4] [5, 9, 4] =
-    some [2, 135, 1, 2, 135, 1, 3, 4, 1, 35, 3, 9, 6, 23] := by decide +kernel
-example : treeVerdicts [[2, 135, 1, 2, 135, 1, 3, 9, 6, 23, 3, 4, 1, 35]] = [some false] := by
+    some [1, 135, 1, 135, 3, 9, 6, 23, 3, 4, 1, 35] := by decide +kernel
+example : treeVerdicts [[1, 135, 1, 135, 3, 4, 1, 35, 3, 9, 6, 23]] = [some false] := by
   decide +kernel
 
 /-! ## The payload in the clear -/

@@ -77,20 +77,20 @@ example : [verifier Run.uses Tree.reader, sender Run.uses Tree.reader,
 -- At three offsets, the honest bytes of the vector 5, 9, 4: the positions are 2, 0 and 1. The
 -- verifier accepts each.
 example : (List.range 3).map (proofOf (sender Run.uses Tree.reader) · [5, 9, 4]) =
-    [some [2, 135, 1, 3, 4, 1, 35, 3, 4, 1, 35], some [2, 135, 1, 3, 5, 10, 23, 3, 5, 10, 23],
-      some [2, 135, 1, 3, 9, 6, 23, 3, 9, 6, 23]] := by decide +kernel
+    [some [1, 135, 3, 4, 1, 35, 3, 4, 1, 35], some [1, 135, 3, 5, 10, 23, 3, 5, 10, 23],
+      some [1, 135, 3, 9, 6, 23, 3, 9, 6, 23]] := by decide +kernel
 example : (List.range 3).map (fun offset => (proofOf (sender Run.uses Tree.reader) offset
     [5, 9, 4]).bind (verdictOf (verifier Run.uses Tree.reader) offset)) =
       List.replicate 3 (some true) := by decide +kernel
 
 -- At the offset 1 the position is 0 at three vectors. The sender of the stage, whose position is
--- drawn after the vector, opens them at 1, at 2 and at 0.
-example : [[5, 9, 4], [30, 9, 4], [5, 9, 90]].map (proofOf (sender Run.uses Tree.reader) 1) =
-    [some [2, 135, 1, 3, 5, 10, 23, 3, 5, 10, 23], some [1, 104, 3, 30, 10, 23, 3, 30, 10, 23],
-      some [2, 137, 1, 3, 5, 10, 25, 3, 5, 10, 25]] := by decide +kernel
-example : [[5, 9, 4], [30, 9, 4], [5, 9, 90]].map (proofOf (senderAt Run.uses Tree.reader) 1) =
-    [some [2, 135, 1, 3, 9, 6, 23, 3, 9, 6, 23], some [1, 104, 3, 4, 1, 110, 3, 4, 1, 110],
-      some [2, 137, 1, 3, 5, 10, 25, 3, 5, 10, 25]] := by decide +kernel
+-- drawn after the vector, opens them at 0, at 2 and at 1.
+example : [[5, 9, 4], [30, 9, 4], [50, 9, 4]].map (proofOf (sender Run.uses Tree.reader) 1) =
+    [some [1, 135, 3, 5, 10, 23, 3, 5, 10, 23], some [1, 104, 3, 30, 10, 23, 3, 30, 10, 23],
+      some [1, 28, 3, 50, 10, 23, 3, 50, 10, 23]] := by decide +kernel
+example : [[5, 9, 4], [30, 9, 4], [50, 9, 4]].map (proofOf (senderAt Run.uses Tree.reader) 1) =
+    [some [1, 135, 3, 5, 10, 23, 3, 5, 10, 23], some [1, 104, 3, 4, 1, 110, 3, 4, 1, 110],
+      some [1, 28, 3, 9, 51, 23, 3, 9, 51, 23]] := by decide +kernel
 
 /-- The verdicts, at three offsets, of a verifier in hand on what a sender in hand writes of a
 vector. -/
@@ -100,13 +100,13 @@ def verdicts (verifier sender : Resolved) (vector : List Nat) : List (Option Boo
 -- What the sender of the stage writes is refused where its position is another, and so is what this
 -- sender writes by the verifier of the stage. Where the two positions are the same, each is
 -- accepted.
-example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.uses Tree.reader) [5, 9, 4] =
+example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.uses Tree.reader) [30, 9, 4] =
       List.replicate 3 (some false) ∧
-    verdicts (verifierAt Run.uses Tree.reader) (sender Run.uses Tree.reader) [5, 9, 4] =
+    verdicts (verifierAt Run.uses Tree.reader) (sender Run.uses Tree.reader) [30, 9, 4] =
       List.replicate 3 (some false) := by decide +kernel
-example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.uses Tree.reader) [5, 9, 90] =
+example : verdicts (verifier Run.uses Tree.reader) (senderAt Run.uses Tree.reader) [5, 9, 4] =
       List.replicate 3 (some true) ∧
-    verdicts (verifierAt Run.uses Tree.reader) (sender Run.uses Tree.reader) [5, 9, 90] =
+    verdicts (verifierAt Run.uses Tree.reader) (sender Run.uses Tree.reader) [5, 9, 4] =
       List.replicate 3 (some true) := by decide +kernel
 
 -- The payload in the clear: the honest bytes, accepted, and the bytes of the stage's sender,
