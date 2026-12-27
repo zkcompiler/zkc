@@ -330,7 +330,7 @@ fn a_sequence_is_a_list_of_its_items() {
 fn a_slot_is_read_however_it_is_held() {
     let line = UseLine::first("schemes.txt", "transport");
     let functions = line.declared.functions.clone();
-    let units = Units::new(vec![line.supplied().expect("the unit of the line")]);
+    let units = Units::new(vec![], vec![line.supplied().expect("the unit of the line")]);
     let units = units.expect("one unit");
     let slot = rows(Ty::Nat, 2);
     let read = Ty::Variant {
