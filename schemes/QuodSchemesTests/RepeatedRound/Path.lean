@@ -286,7 +286,7 @@ the text:36:16: name: no relation has this name here
 info: Rounds has no instance: the library has no function under the name sha2-257.mgf1 that answers
 for the use line
 Rounds has no instance: no unit of its deployment declares field as the text has it, and each unit
-that its protocol or its relation mentions needs a line there
+that its protocol, its relation or what they call mentions needs a line there
 -/
 #guard_msgs (whitespace := lax) in
 #eval show IO Unit from do

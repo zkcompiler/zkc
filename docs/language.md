@@ -376,8 +376,9 @@ The reader asks nothing of the units of a deployment together. Closing asks whet
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)). Two uses of one unit, at one version or at two, are refused
 where the unit declares under its own name, and stand together where it declares under the keys of its uses, as a tree
 does. The programs of a scheme are generated and checked in what the units of its deployment declare
-([`CheckedScheme.deployed`](../demonstrandum/Demonstrandum/Statement/Published/Scheme.lean)), so where a text is read
-with other declarations than its deployment has, the scheme has no instance.
+([`CheckedScheme.deployed`](../demonstrandum/Demonstrandum/Statement/Published/Scheme.lean)). So a scheme has an
+instance only where these units have each declaration that its protocol, its relation or what they call declares, as the
+text has it. A unit that the text uses and none of these mentions needs no line in the deployment.
 
 The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and the
 admission of a scheme whether its coins can be drawn from a slot of the line. Any string is taken as the name of what
@@ -438,9 +439,10 @@ in `1 / 0`, the bound has no value, and no model covers the goal
 ## What a description holds
 
 A description declares what it mentions, as the code of a definition does. So a scheme declares the kinds of oracle
-message of its own protocol, and those of another protocol of the text ask nothing of its deployment. A description has
-a slot for each definition that it calls and for each that is made of a check, a choice or a collected name, in the
-order in which the first calls of them are computed.
+message of its own protocol. Those of another protocol of the text ask nothing of its deployment, unless a unit of this
+deployment declares them: closing asks for a commitment to each kind that the units of a deployment declare. A
+description has a slot for each definition that it calls and for each that is made of a check, a choice or a collected
+name, in the order in which the first calls of them are computed.
 Statements are computed in the order of the text. The arguments of a call and the results are computed left to right,
 whoever holds them, and what an operation or a call is given before it. The definition that collects a name stands
 after what the body of its loop calls. The protocols called are numbered in the same way. The names of what fills the

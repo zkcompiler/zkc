@@ -312,7 +312,7 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
         (lacking? v) with
     | some key =>
       s!"no unit of its deployment declares {shown key} as the text has it, and each unit that " ++
-        "its protocol or its relation mentions needs a line there"
+        "its protocol, its relation or what they call mentions needs a line there"
     | none =>
       if scheme.coinsPermitted a.deployments then "it is not admitted over its deployment"
       else "its line does not give every coin that its verifier draws at these static naturals"
