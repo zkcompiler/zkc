@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check that the module of data beside each text was written from that text, with no build.
+"""Check that the module of data beside each text was written from that text, and that tests compare
+the module with the text, with no build.
 
 A text of the language is a file `NAME.quod`. The module of its data stands beside it as
 `Datum.lean`, and `just data` writes it. A test has the kernel compare the module with what the text
@@ -9,18 +10,35 @@ So the module holds the SHA-256 of the file (`fileDigest`), and this check compu
 comment or a private declaration that is written into the module by hand is not seen here: `just
 data` writes the module without it.
 
-Refused are a text with no module beside it, a text that no test compares, a module with the digest
-of another text or that names another file, and a module with such a digest and no text beside it.
+What the text gives is what the reader makes of it. That the code means what the text says is
+another test, a theorem of this form, where the text begins with `module NAME`:
+
+    theorem name (count : Nat) : Says NAME.vocabulary records (file_characters% "NAME.quod") lines
+      := by text_says
+
+It has these parts and no other. Its variables, if it has some, are naturals. The records and the
+lines are a name or stand in brackets, and nothing follows the lines, so nothing weakens the
+statement. The proof is the tactic alone. No error is expected of it. The rest is of the build: the
+statement asks for a line of each definition and each relation, and the tactic refuses other code
+than the data has. Which numbers a line has for static naturals is judged by neither.
+
+Refused are a text with no module beside it, a text that no test compares, a text with no theorem of
+this form, a module with the digest of another text or that names another file, and a module with
+such a digest and no text beside it.
 
 Each run also checks that damage is refused, at each text: a byte added to the text, another digit
-of the digest, a module with no digest, a module that names another file, no module, no test, and no
-text.
+of the digest, a module with no digest, a module that names another file, no module, no test of the
+module, no text, and in the place of the theorem another statement, one of other data or of another
+file, one with a premise, one with something after the lines, one with another proof, alone or
+beside the tactic, and one of which an error is expected.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass, replace
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 import os
@@ -28,7 +46,7 @@ import re
 import subprocess
 import sys
 
-from check_lean_hygiene import ROOT, lean_sources, tokenize
+from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
 
 SUFFIX = ".quod"
 MODULE = "Datum.lean"
@@ -36,6 +54,19 @@ MODULE = "Datum.lean"
 # The command of a test that compares the module beside a text with what the text gives.
 COMMAND = "file_gives_data"
 STRING = re.compile(r'"([^"\\]*)"')
+
+# The statement of a test that the code of a text means what the text says, what stands in it for
+# the characters of a file, and its proof.
+STATEMENT = "Says"
+CHARACTERS = "file_characters"
+PROOF = "text_says"
+# What closes a bracket.
+CLOSING = {"(": ")", "[": "]", "{": "}", "⟨": "⟩"}
+# The command that may expect an error of what stands under it.
+GUARD = "#guard_msgs"
+
+# The name of a text, which its data has in the name of the vocabulary.
+NAME = re.compile(rb"^module (\w+)", re.MULTILINE)
 
 # The declaration of a digest as `Quod.Cli.Write` prints it.
 DIGEST = re.compile(
@@ -50,8 +81,10 @@ class Tree:
     texts: dict[Path, bytes]
     # The files with the name of a module of data.
     modules: dict[Path, str]
-    # The texts that a test compares.
+    # The texts that a test compares with the module.
     compared: frozenset[Path]
+    # The modules that speak of the characters of a file.
+    speaking: dict[Path, str]
 
 
 def read_tree() -> Tree:
@@ -61,14 +94,22 @@ def read_tree() -> Tree:
          f"*{SUFFIX}"], cwd=ROOT, check=True, capture_output=True).stdout
     texts = {Path(name): (ROOT / name).read_bytes()
              for name in listed.decode().split("\0") if name and (ROOT / name).is_file()}
-    modules, compared = {}, set()
+    modules, compared, speaking = {}, set(), {}
     for path in lean_sources():
         source = path.read_text(encoding="utf-8")
         if path.name == MODULE:
             modules[path.relative_to(ROOT)] = source
         if COMMAND in source:
             compared.update(compared_in(path.relative_to(ROOT), source))
-    return Tree(texts, modules, frozenset(compared))
+        if CHARACTERS in source:
+            speaking[path.relative_to(ROOT)] = source
+    return Tree(texts, modules, frozenset(compared), speaking)
+
+
+def named(path: Path, lines: list[str], argument: Token) -> Iterator[Path]:
+    """The file that a string in a module names, from the folder of the module."""
+    if argument.kind == "LIT" and (file := STRING.match(lines[argument.line - 1], argument.col)):
+        yield Path(os.path.normpath(path.parent / file[1]))
 
 
 def compared_in(path: Path, source: str) -> Iterator[Path]:
@@ -76,14 +117,107 @@ def compared_in(path: Path, source: str) -> Iterator[Path]:
     tokens = tokenize(source)
     lines = source.split("\n")
     for command, argument in zip(tokens, tokens[1:]):
-        if (command.kind, command.text, argument.kind) == ("IDENT", COMMAND, "LIT"):
-            if file := STRING.match(lines[argument.line - 1], argument.col):
-                yield Path(os.path.normpath(path.parent / file[1]))
+        if (command.kind, command.text) == ("IDENT", COMMAND):
+            yield from named(path, lines, argument)
+
+
+class OtherForm(Exception):
+    """A theorem has another form than the one above."""
+
+
+@dataclass
+class Place:
+    """A place among the words of a source, for reading on from it."""
+
+    tokens: list[Token]
+    at: int
+
+    def sees(self, *piece: str) -> bool:
+        """Whether these words stand here."""
+        return tuple(token.text for token in self.tokens[self.at:self.at + len(piece)]) == piece
+
+    def skip(self, *piece: str) -> None:
+        """Reads these words, which are to stand here."""
+        if not self.sees(*piece):
+            raise OtherForm
+        self.at += len(piece)
+
+    def name(self) -> str:
+        """Reads a name, with the names after its full stops."""
+        begin = self.at
+        while self.at < len(self.tokens) and re.match(r"\w", self.tokens[self.at].text):
+            self.at += 1
+            if not self.sees("."):
+                return "".join(token.text for token in self.tokens[begin:self.at])
+            self.skip(".")
+        raise OtherForm
+
+    def term(self) -> None:
+        """Reads a name, or what stands in brackets."""
+        if not any(self.sees(bracket) for bracket in CLOSING):
+            self.name()
+            return
+        open_ = 0
+        for token in self.tokens[self.at:]:
+            open_ += (token.text in CLOSING) - (token.text in CLOSING.values())
+            self.at += 1
+            if open_ == 0:
+                return
+        raise OtherForm
+
+    def end(self) -> None:
+        """Nothing follows, or a command does: a word at the beginning of a line."""
+        for token in self.tokens[self.at:self.at + 1]:
+            if token.col != 0 or not re.match(r"[\w@#]", token.text):
+                raise OtherForm
+
+
+def said_by(tokens: list[Token], start: int) -> tuple[str, Token]:
+    """The vocabulary in the theorem that begins here, and the name of its file."""
+    place = Place(tokens, start)
+    place.skip("theorem")
+    place.name()
+    while place.sees("("):
+        place.skip("(")
+        while not place.sees(":"):
+            place.name()
+        place.skip(":", "Nat", ")")
+    place.skip(":", STATEMENT)
+    vocabulary = place.name()
+    place.term()
+    place.skip("(", CHARACTERS, "%", '""', ")")
+    file = tokens[place.at - 2]
+    place.term()
+    place.skip(":", "=", "by", PROOF)
+    place.end()
+    return vocabulary, file
+
+
+@cache
+def said_in(path: Path, source: str) -> frozenset[tuple[Path, str]]:
+    """The texts of which a module has a theorem of the form above, each with its vocabulary."""
+    tokens = tokenize(source)
+    lines = source.split("\n")
+    words = [token.text for token in tokens]
+    starts = [at for at, word in enumerate(words) if word in ("theorem", "example", "def")]
+    found: set[tuple[Path, str]] = set()
+    for before, start in zip([0, *starts], starts):
+        if GUARD not in words[before:start]:
+            with suppress(OtherForm):
+                vocabulary, file = said_by(tokens, start)
+                found.update((text, vocabulary) for text in named(path, lines, file))
+    return frozenset(found)
+
+
+def vocabulary_of(text: bytes) -> str:
+    """The vocabulary in the data of a text; a text without a name is refused by the reader."""
+    return f"{found[1].decode()}.vocabulary" if (found := NAME.search(text)) else ""
 
 
 def problems(tree: Tree) -> dict[Path, str]:
-    """Why a text has no module of its data, or why a module of data has no text."""
+    """Why a text has no module of its data or no test, or why a module of data has no text."""
     found = {}
+    said = {pair for path, source in tree.speaking.items() for pair in said_in(path, source)}
     for path, text in tree.texts.items():
         module = tree.modules.get(path.with_name(MODULE))
         written = DIGEST.findall(module or "")
@@ -97,6 +231,10 @@ def problems(tree: Tree) -> dict[Path, str]:
             found[path] = f"the {MODULE} beside it was written from another text"
         elif path not in tree.compared:
             found[path] = f"no test compares the {MODULE} beside it: `{COMMAND} \"{path.name}\"`"
+        elif (path, vocabulary_of(text)) not in said:
+            found[path] = (f"no test says that its code means what it says: `theorem name : "
+                           f"{STATEMENT} {vocabulary_of(text)} records "
+                           f"({CHARACTERS}% \"{path.name}\") lines := by {PROOF}`")
     for path, module in tree.modules.items():
         if (written := DIGEST.search(module)) and path.with_name(written["file"]) not in tree.texts:
             found[path] = f"there is no text {written['file']} beside it"
@@ -120,7 +258,19 @@ def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
         module.replace(f"`{path.name}`. -/", "`x`. -/"))
     yield "no module", replace(
         tree, modules={name: source for name, source in tree.modules.items() if name != beside})
-    yield "no test", replace(tree, compared=tree.compared - {path})
+    yield "no test of the module", replace(tree, compared=tree.compared - {path})
+    for kind, old, new in (
+            ("another statement", rf": {STATEMENT}\b", ": Holds"),
+            ("a statement of other data", re.escape(vocabulary_of(text)), "x.vocabulary"),
+            ("a statement of another file", re.escape(path.name), "x.quod"),
+            ("a statement with a premise", rf": {STATEMENT}\b", f"(never : False) : {STATEMENT}"),
+            ("a statement or another", rf":=\s+by\s+{PROOF}", f"∨ True := by {PROOF}"),
+            ("what follows from a statement", rf":=\s+by\s+{PROOF}", f"→ True := by {PROOF}"),
+            ("another proof", rf"\b{PROOF}\b", "exact proof"),
+            ("another proof beside this one", rf"\b{PROOF}\b", f"{PROOF} <|> exact proof"),
+            ("a statement of which an error is expected", r"\btheorem\b", f"{GUARD} in theorem")):
+        yield kind, replace(tree, speaking=tree.speaking | {
+            name: re.sub(old, new, source) for name, source in tree.speaking.items()})
     yield "no text", replace(
         tree, texts={name: bytes_ for name, bytes_ in tree.texts.items() if name != path})
 
@@ -138,7 +288,8 @@ def main() -> int:
         print("`just data` writes the module of data beside each text, and a test compares it.",
               file=sys.stderr)
         return 1
-    print(f"texts: {len(tree.texts)} with the module of its data beside it")
+    print(f"texts: {len(tree.texts)}, each with the module of its data beside it and with a test "
+          "that its code means what it says")
     return 0
 
 
