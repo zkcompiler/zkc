@@ -122,17 +122,36 @@ namespace Forms
 
 /-! ## Two sides that fail
 
-What is asked of a run alone would hold of any code where both sides end with a fault. The check of
-the code excludes it. -/
+Without the check of the code the statement would hold of any code where both sides end with a
+fault. -/
 
-/-- That the text and the code of a line do the same at every interpretation, which is what a line
-says of the runs alone. -/
-def SameRuns (vocabulary : Vocabulary) (text : List Nat) (line : Line) : Prop :=
-  ∃ file, parse text = .ok file ∧
-    ∀ (I : Interpretation vocabulary) (arguments : ElAll I.carrier (typesOf line)),
-      (Names.ofFile (I := I) records file).gives line.name line.sizes
-          (encodeAll I.carrier _ arguments) =
-        meaning I line.code line.sizes (encodeAll I.carrier _ arguments)
+/-- The statement of a text with one line, without the check of the code in the line. -/
+def SaysUnchecked (vocabulary : Vocabulary) (text : List Nat) (line : Line) : Prop :=
+  ∃ file, parse text = .ok file ∧ (∀ name ∈ defined file, name ∈ [line.name]) ∧
+    vocabulary.check = .ok () ∧ ∀ I : Interpretation vocabulary,
+      line.sizes.length = line.code.signature.naturals ∧
+      (Names.ofFile (I := I) records file).head line.name line.sizes =
+        some (typesOf line, line.code.signature.result.eval line.sizes [] []) ∧
+      GroundTy.hasValueAll (typesOf line) = true ∧
+      ∀ arguments : ElAll I.carrier (typesOf line),
+        (Names.ofFile (I := I) records file).gives line.name line.sizes
+            (encodeAll I.carrier _ arguments) =
+          meaning I line.code line.sizes (encodeAll I.carrier _ arguments)
+
+/-- The check of the code is all that it leaves out. -/
+theorem says_iff {vocabulary : Vocabulary} {text : List Nat} {line : Line} :
+    Says vocabulary records text [line] ↔
+      SaysUnchecked vocabulary text line ∧ line.code.checked vocabulary = true := by
+  constructor
+  · intro held
+    have ⟨I⟩ := interpreted held
+    obtain ⟨file, parsed, named, checked, holds⟩ := held
+    exact ⟨⟨file, parsed, named, checked, fun I => (holds I line (.head _)).2⟩,
+      (holds I line (.head _)).1⟩
+  · rintro ⟨⟨file, parsed, named, checked, holds⟩, passes⟩
+    refine ⟨file, parsed, named, checked, fun I other member => ?_⟩
+    obtain rfl := List.mem_singleton.mp member
+    exact ⟨passes, holds I⟩
 
 /-- A vocabulary that passes its check and has no function. -/
 def bare : Vocabulary := ⟨[⟨key% "field", true⟩], [], [], []⟩
@@ -149,11 +168,12 @@ def updates(x: field, y: field) -> (field, field): (x + y, x)
 def products : Line := ⟨key% "updates", Printed.updates.linked, []⟩
 
 /-- **The vocabulary is to have what the code calls.** Without the functions the sum and the
-products both fail. The code fails its check there, and the statement does not hold. -/
-example : bare.check = .ok () ∧ SameRuns bare sum products ∧
-    ∀ lines, products ∈ lines → ¬ Says bare records sum lines :=
-  ⟨by kernel_rfl, by text_tree; intro _ _; kernel_cases,
-    fun _ member => not_says_unchecked member (by kernel_rfl)⟩
+products both fail, and the check of the code refuses it. -/
+example : SaysUnchecked bare sum products ∧ ¬ Says bare records sum [products] := by
+  refine ⟨?_, not_says_unchecked (.head _) (by kernel_rfl)⟩
+  text_tree
+  exact ⟨by kernel_decides, by kernel_rfl, fun _ => ⟨by kernel_rfl, by kernel_cases,
+    by kernel_rfl, fun _ => by kernel_cases⟩⟩
 
 /-- A text in which a definition calls one whose body is elsewhere. -/
 def called : List Nat := characters% "module forms
@@ -178,11 +198,11 @@ def broken : Line where
         ⟨[], []⟩⟩
       body := .mk [] 7 } 0 [] [] [] []
 
-/-- What it says of `second` fails, and so does this code. -/
-example : SameRuns Printed.forms.vocabulary called broken := by
+/-- What the text says of `second` fails, and so does this code. -/
+example : SaysUnchecked Printed.forms.vocabulary called broken := by
   text_tree
-  intro _ _
-  kernel_cases
+  exact ⟨by kernel_decides, by kernel_rfl, fun _ => ⟨by kernel_rfl, by kernel_cases,
+    by kernel_rfl, fun _ => by kernel_cases⟩⟩
 
 /-- **A text that calls what it does not define has no theorem**, whatever the lines are. The reader
 accepts it. What it says of the caller fails, and code that passes its check does not. -/

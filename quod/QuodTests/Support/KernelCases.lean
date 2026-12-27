@@ -15,7 +15,9 @@ on, the outcome of a test or whether a function has a value, and then there is a
 constructor of that value.
 
 The tactics make a term, and the kernel checks it like any other. So a mistake here makes no false
-theorem: it makes a proof that is refused, or none.
+theorem: it makes a proof that is refused, or none. And `kernel_cases` can fail at a true equation.
+It has a proof for each constructor of a value, also for one that cannot be, as where a total
+function gives nothing.
 
 `kernel_cases` goes as follows. The kernel computes both sides. Where one stops at a value (`Stop`),
 the proof goes on with each constructor of the value and with the equation that says so, and this

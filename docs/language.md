@@ -642,7 +642,8 @@ stands in no size, and is any natural. But nothing asks of another text that its
 
 - How the characters become a tree is the parser's: that the tree has every token in order is proved of each accepted
   text (`tokens_of_parse`), and how an expression is cut into operands is compared in tests.
-- The theorem takes the vocabulary as the data has it, with the kinds of oracle message that the text declares.
+- The theorem takes the vocabulary as the data has it, with the kinds of oracle message that the text declares. And it
+  takes for an operator the function that the record of a unit gives: that the one of `+` is a sum is a law of the unit.
 - It does not say that the frontend accepts the text. What a definition lists after `asks` is not compared, and neither
   are the words `pub`, `mut` and `carry`: no value and no question depends on them.
 - It says nothing of what the players of a protocol do. A check that a protocol writes in its place has no line, and

@@ -179,7 +179,8 @@ def scaledBy (x g : Nat) : Numbered := group (weighted 29 31 x g)
 
 local macro "change% " old:str new:str : term => `((characters% $old, characters% $new))
 
-/-- Another form, or another order, in the place of what a passage has. -/
+/-- Another form, or another order, in the place of what a passage has. The reader refuses some of
+the changed texts, and what such a text says can end with a fault. -/
 def passages : List Passage := [
   { name := key% "constants"
     text := constants
