@@ -31,7 +31,7 @@ variable [Field (Element I)]
 
 /-- The two operations of the field of an interpretation. -/
 abbrev operations : FunctionMeanings I.carrier equal_ratio_line.vocabulary.functions :=
-  (QuodLibrary.Arithmetic.unitAt (carrier := I.carrier) rfl).functions
+  QuodLibrary.Arithmetic.functionsAt (carrier := I.carrier) rfl
 
 /-- An interpretation has the vocabulary of the text, with the operations of the field. -/
 structure Stands : Prop where
