@@ -1,5 +1,6 @@
 module
 
+public meta import QuodSchemesTests.Support.InterfaceCases
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.ReleaseCases
 public meta import QuodSchemesTests.Support.RunFields
@@ -22,8 +23,9 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
 * `schemes.txt`: provers and verifiers of schemes;
 * `fields.txt`: the functions of the arithmetic unit, and a scheme over a field.
 
-`QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on: a release with
-its instances and deployments.
+`QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on, a release with
+its instances and deployments, and `QuodSchemesTests.Support.InterfaceCases` programs that may ask
+one thing or another.
 -/
 
 namespace QuodSchemesTests.Support.WriteNativeCases
@@ -45,6 +47,7 @@ public meta def main (arguments : List String) : IO UInt32 := do
     ("fields.txt", Task.spawn fun _ => RunFields.lines)]
   ReaderCases.writeCases folder
   ReleaseCases.write folder
+  InterfaceCases.write folder
   for (name, lines) in runs do
     ReaderCases.writeLines (System.FilePath.mk folder / name) (← IO.ofExcept lines.get)
   return 0

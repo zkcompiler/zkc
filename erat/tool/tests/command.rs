@@ -39,10 +39,14 @@ fn over_a_field() -> Instance {
 /// The line under which the theorems of a release are told.
 const NAMED: &str = "theorems that the release names, not looked up in Lean:";
 
-/// What is said of a release that is whole.
-const WHOLE: &str = "whole\nnot checked: that the programs are well typed, that a verifier hashes \
-                     the purpose of its line, and that Lean's library has the units, with what \
-                     they declare";
+/// What is said of a release that is whole: what a theorem asks of an instance beside.
+const WHOLE: &str = "\
+whole
+not asked here of an instance:
+- that the programs are code which Lean's check takes;
+- that the verifier hashes the purpose of its line;
+- that Lean's library has the units, and that they declare what the release says;
+- that each run of the verifier ends with an acceptance or a rejection.";
 
 /// One call makes a proof from files and one verifies it, with the verdict that Lean has. The proof
 /// is the one that Lean has, but where the prover samples. A proof that the verifier rejects is not
@@ -202,11 +206,13 @@ fn a_refusal_is_no_verdict() {
     }
 }
 
-/// The commands are told, with their codes and with what a digest is trusted for.
+/// The commands are told, with their codes, with what a digest is trusted for, and with what no
+/// theorem says. What no command asks is told in the words of `check`.
 #[test]
 fn the_commands_are_told() {
     let (code, said) = erat(&["help"]);
     assert_eq!(code, 0);
+    let (_, unasked) = WHOLE.split_once(":\n").expect("a list");
     for told in [
         "erat verify ",
         "erat prove ",
@@ -218,12 +224,14 @@ fn the_commands_are_told() {
         "2 where nothing is decided",
         "3 where a file is not read",
         "the system gives no random bytes",
-        "Not all that a theorem asks of a verifier is asked here",
-        "its program is well typed",
-        "that the deployment carries it",
-        "that Lean's library has the units of the deployment",
-        "with what the release says that they\ndeclare",
-        "One that Lean refuses is run, and may accept anything",
+        "A theorem asks more of an instance than any command does",
+        &format!("Not\nasked here is\n\n{unasked}\n\n"),
+        "is run all the same, and may accept anything",
+        "as Lean means it is compared on cases and not proved",
+        "SHA-256 is as\ngood as the random function of a theorem is assumed",
+        "does not say\nwhat a proof tells of it",
+        "How long `prove` runs and what stands in its memory tell of the witness",
+        "nor for a power by a secret scalar",
     ] {
         assert!(said.contains(told), "{said}");
     }
@@ -398,7 +406,7 @@ fn an_instance_without_a_theorem_of_soundness_is_told() {
     }
 }
 
-/// It is not checked that the program of a verifier is well typed, nor that the deployment carries
+/// It is not asked that the program of a verifier is well typed, nor that the deployment carries
 /// it. One that Lean refuses for this is run, and may accept what it is given. What `check` says of
 /// its release holds no more.
 #[test]

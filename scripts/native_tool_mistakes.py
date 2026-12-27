@@ -222,6 +222,35 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "_ => Value::tuple(vec![]),"),
     ),
     "tool/src/deployment.rs": (
+        ("the first operation that a program may ask is looked at alone",
+         "interface.keys.iter().chain(", "interface.keys.iter().take(1).chain("),
+        ("what fills a parameter of an interface is not looked at",
+         ".chain(filled.flatten())", ".chain(filled.flatten().take(0))"),
+        ("the first of what fills a parameter is looked at alone",
+         "code.interfaces.get(usize::try_from(index).ok()?)",
+         "code.interfaces.get(usize::try_from(index).ok()?).and_then(|all| all.chunks(1).next())"),
+        ("the first parameter of an interface is looked at alone",
+         "interface.parameters.iter().filter_map(",
+         "interface.parameters.iter().take(1).filter_map("),
+        ("what a program is to hear is not looked at",
+         "let (InterfaceUse::Direct { index } | InterfaceUse::Hear { index }) = one;",
+         "let InterfaceUse::Direct { index } = one else {\n                return None;\n"
+         "            };"),
+        ("what fills any parameter of a program is looked at",
+         "let mut asked = interface.keys.iter().chain(filled.flatten());",
+         "drop(filled);\n        let mut asked = interface.keys.iter().chain("
+         "code.interfaces.iter().flatten());"),
+        ("a program that may draw a sample is refused", "!is_sample(key) && ", ""),
+        ("a program that may ask a hash is refused", " && self.serving(key).is_none()", ""),
+        ("a query of a kind that a unit declares is let through", "self.serving(key).is_none()",
+         "self.serving(key).is_none()\n                && !self.uses.iter().any(|one| {\n"
+         "                    let kinds = &one.unit.declared.vocabulary.kinds;\n"
+         "                    kinds.iter().any(|own| {\n"
+         "                        let operation = erat_code::KindOperation::Query;\n"
+         "                        let kind = own.key.clone();\n"
+         "                        **key == OperationKey::OfKind { kind, operation }\n"
+         "                    })\n"
+         "                })"),
         ("a reply has a limit of one less", "let mut left = operation.limit().0;",
          "let mut left = operation.limit().0.saturating_sub(1);"),
         ("the first use answers", "declared.any(|own| own.key == *key).then_some((self, hash))",
@@ -289,6 +318,7 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "(Part::Protocol, &choices.uses),\n            (Part::Commitment, &choices.commitments),"),
     ),
     "tool/src/instance.rs": (
+        ("a program may ask what nothing answers", "self.deployment.answers(code)?;", ""),
         ("the language is not looked at", "if record.language != LANGUAGE.into() {", "if false {"),
         ("types have twice the limit", "const TYPES: Limit = Limit(1 << 20);",
          "const TYPES: Limit = Limit(1 << 21);"),
@@ -552,17 +582,27 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          '    let said = "\\n";'),
         ("a proof stays where it is not said that there is one",
          ".inspect_err(|_| file::take_back(path))", ""),
-        ("a release is whole, and what is not checked is not said",
-         "whole\\n{UNCHECKED}\\n{named}", "whole\\n{named}"),
-        ("the help says that all is asked that a theorem asks", "Not all that a theorem asks",
-         "All that a theorem asks"),
-        ("the help does not say that a deployment is to carry the verifier",
-         ", nor that the deployment carries it, so that it hashes the purpose of its\nline,", ","),
-        ("the help does not say that the units are to be those of the library",
-         ", nor that Lean's library has the units of the deployment, with what the release says "
-         "that they\ndeclare.", "."),
-        ("a check does not say that the units are not looked up",
-         ", and \\\nthat Lean's library has the units, with what they declare", ""),
+        ("a release is whole, and what is not asked is not said",
+         "whole\\nnot asked here of an instance:\\n{UNASKED}\\n{named}", "whole\\n{named}"),
+        ("the help does not say what no command asks", "\\n\\n{UNASKED}\\n\\n{after}",
+         "\\n\\n{after}"),
+        ("it is not said that the types of a program are not asked",
+         "- that the programs are code which Lean's check takes;\n", ""),
+        ("it is not said that the purpose of a line is not asked",
+         "- that the verifier hashes the purpose of its line;\n", ""),
+        ("it is not said that the units are not looked up",
+         "- that Lean's library has the units, and that they declare what the release says;\n", ""),
+        ("it is not said that a run may have no verdict",
+         ";\n- that each run of the verifier ends with an acceptance or a rejection.", "."),
+        ("the help does not say that a run is compared with Lean on cases alone",
+         "That a program is run here as Lean means it is compared on cases and not proved. ", ""),
+        ("the help does not say what is assumed of the hash",
+         " That SHA-256 is as\ngood as the random function of a theorem is assumed.", ""),
+        ("the help does not say that a proof may tell of the witness",
+         " A theorem of completeness does not say\nwhat a proof tells of it.", ""),
+        ("the help does not say what the time of a prover tells",
+         " How long `prove` runs and what stands in its memory tell of the witness\n"
+         "and of the samples:…power by a secret scalar.", "…"),
         ("a proof that the verifier does not accept is written",
          "verdict.map_err(Outcome::of_run)?;\n    file::write(",
          "let _ = verdict;\n    file::write("),

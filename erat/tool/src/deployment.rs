@@ -4,8 +4,10 @@ use crate::hash::{Hash, hash_named};
 use crate::refusal::Refusal;
 use crate::release::Release;
 use crate::rule;
+use crate::sample::is_sample;
 use erat_code::{
-    Carrier, ClosedDeployment, Digest, Implementation, OperationKey, Pin, Resolved, UnitUse,
+    Carrier, ClosedDeployment, Digest, Implementation, InterfaceUse, OperationKey, Pin, Resolved,
+    UnitUse,
 };
 use erat_run::{Declared, Operation, Part, Program, Refused, Run, Unit, Units, Value};
 use std::collections::BTreeSet;
@@ -123,28 +125,10 @@ impl Deployment {
     /// each operation, and the functions and the primitive types that its units declare, each unit
     /// among some that compute them and with the meaning that its pin names.
     ///
-    /// Lean closes a deployment at the records of its library
-    /// (`Quod.Datum.ClosedDeployment.closed`). One that it closes is refused here:
-    ///
-    /// - where the release has not what a unit declares, and where no line carries the proof;
-    /// - where a use names two hashes, since no rule says which of them an operation asks, or one
-    ///   that is not known or does not answer all that its unit declares. No statement is about
-    ///   such an instance (`Demonstrandum.HashRule.answerAll`);
-    /// - where a use names a hash and its unit declares no operation;
-    /// - where a primitive type has no value, or has one that its bytes do not hold or that has
-    ///   more bytes than a `usize` counts.
-    ///
-    /// One that it does not close may be served, since this is not asked:
-    ///
-    /// - of a unit that nothing here computes, whether the library has it, whether it is for the
-    ///   part in which it stands, takes the arguments and has the meaning that its pin names;
-    /// - whether a unit declares, at its key, its arguments and the capacity, what its pin names;
-    /// - whether what the units declare together, and what each is written over, is a vocabulary,
-    ///   such as that the function which reads a kind is declared;
-    /// - whether two units are declared under one name, and whether two classes of queries are
-    ///   counted under one.
-    ///
-    /// That its deployment is closed is a part of what a theorem says of an instance.
+    /// A theorem asks more of the deployment of an instance: that Lean closes it at the records of
+    /// its library (`Quod.Datum.ClosedDeployment.closed`). What is not asked here, and what is
+    /// refused here though a theorem may be about it, stands in one table of the guide
+    /// (`docs/development.md`).
     pub fn closed<'a>(
         units: &[&'static Unit],
         release: &Release,
@@ -193,11 +177,36 @@ impl Deployment {
         Program::new(code, &self.units)
     }
 
+    /// The use whose hash computes an operation, with the hash.
+    fn serving(&self, key: &OperationKey) -> Option<(&Use, &'static Hash)> {
+        self.uses.iter().find_map(|one| one.serves(key))
+    }
+
+    /// That a program may ask nothing but what is answered here: an operation that a unit in use
+    /// declares, by its hash, and a sample, by the random bytes of a prover. What a program may ask
+    /// is what its interface names, with what fills each parameter that its interface has. One that
+    /// the program is to hear is filled by sends alone, and nothing here answers what hears them.
+    ///
+    /// Lean asks of a program that its model answers what it may ask
+    /// (`Demonstrandum.Execution.covers`), and that none of this is of an interaction
+    /// (`Quod.Datum.Resolved.alone`). A program that asks what its interface does not say is no
+    /// checked code, and is refused when it asks.
+    pub fn answers(&self, code: &Resolved) -> Result<(), Refused> {
+        let interface = &code.code.signature.interface;
+        let filled = interface.parameters.iter().filter_map(|one| {
+            let (InterfaceUse::Direct { index } | InterfaceUse::Hear { index }) = one;
+            code.interfaces.get(usize::try_from(index).ok()?)
+        });
+        let mut asked = interface.keys.iter().chain(filled.flatten());
+        let unanswered = asked.find(|key| !is_sample(key) && self.serving(key).is_none());
+        unanswered.map_or(Ok(()), |key| Err(Refused::Operation(key.clone())))
+    }
+
     /// The hash function that computes an operation, with the bytes that it is asked at and the
     /// number of bytes that it gives. An operation that takes what may hold a handle, or whose
     /// reply is not bytes, is refused at the types that it is asked at.
     pub fn asked(&self, operation: &Operation<'_>) -> Run<(&'static Hash, Vec<u8>, usize)> {
-        let serving = self.uses.iter().find_map(|one| one.serves(operation.key));
+        let serving = self.serving(operation.key);
         let (of, hash) = serving.ok_or_else(|| Refused::Operation(operation.key.clone()))?;
         let mut left = operation.limit().0;
         let count = rule::byte_count(&operation.reply()?, operation.key, &mut left)?;
