@@ -25,9 +25,9 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend
 /-- **The units beside which the text of a scheme is read**, with the records of `textRecords`.
 `just data` and `just path` read it beside the two lists, and so do the tests of its data. -/
 def textUnits : List UnitData :=
-  [QuodLibrary.Arithmetic.declarations, QuodLibrary.Group.declarations,
-    QuodLibrary.PrimeGroup.declarations, QuodLibrary.Hash.declarations,
-    QuodLibrary.MessageHash.declarations]
+  [QuodLibrary.Arithmetic.declarations, QuodLibrary.Arithmetic.Version2.declarations,
+    QuodLibrary.Group.declarations, QuodLibrary.PrimeGroup.declarations,
+    QuodLibrary.Hash.declarations, QuodLibrary.MessageHash.declarations]
 
 /-- A record of the group, with the operators that the library says. The library has no record of
 it. A text reads neither what a unit declares at a use nor the digest of its meaning, and this

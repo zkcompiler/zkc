@@ -380,8 +380,7 @@ def holds {v : Vocabulary} (I : Interpretation v) (relation : Resolved) (natural
 
 /-- **A value that is written beside a text**, at a type, and its canonical bytes in a format. The
 expression is read at the type. Where that refuses it, it is read at `bytes`, and what it gives is
-the canonical bytes. So a value is written that no expression gives, as a number below a bound or an
-element of a field. -/
+the canonical bytes. So a value is written that no expression gives, as a number below a bound. -/
 def valueOf {v : Vocabulary} (I : Interpretation v) (format : Nat) (environment : Environment)
     (type : Ty) (text : List Nat) : Except String (Val I.carrier × List UInt8) := do
   let ground := type.eval [] [] []

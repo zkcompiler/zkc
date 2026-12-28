@@ -90,9 +90,12 @@ private theorem agree_unlisted {use : UnitUse} (other : ∀ entry ∈ provers,
     have named : entry.record.name = use.unit := of_decide_eq_true found
     have inside := List.mem_of_find?_eq_some here
     simp only [catalogue, List.mem_cons, List.not_mem_nil, or_false] at inside
-    rcases inside with rfl | rfl | rfl | rfl | rfl | rfl
+    rcases inside with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact absurd named (other Transport.proving List.mem_cons_self)
     · obtain ⟨_, _, _, _, -, rfl⟩ := Arithmetic.placed_of_meaning (capacity := capacity) means
+      exact ⟨rfl, fun _ _ _ _ => rfl⟩
+    · obtain ⟨_, _, _, _, -, rfl⟩ :=
+        Arithmetic.Version2.placed_of_meaning (capacity := capacity) means
       exact ⟨rfl, fun _ _ _ _ => rfl⟩
     · obtain ⟨_, _, _, _, _, _, _, -, rfl⟩ :=
         PrimeGroup.placed_of_meaning (capacity := capacity) means

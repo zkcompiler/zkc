@@ -11,7 +11,8 @@ What `just path` decides without the native tool, at the text of the equal ratio
 text gives the instance and the prover of the published theorems over the integers modulo
 `2 ^ 255 - 19`, and each of its goals has a theorem. With a smaller bound, a relation of one pair or
 another prover its instance is the same, and it is not proved: with another prover its soundness has
-a theorem, and its completeness has none. With another purpose or slot it has another instance.
+a theorem, and its completeness has none. With another purpose or slot, or over the second version
+of the arithmetic, it has another instance.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Path
@@ -64,6 +65,13 @@ example : ((placed (changed% "send r + c * x to V" "send c * x + r to V") []).re
         [("QuodSchemes.EqualRatioLine.Published.sound_p25519_goal", [])]),
       (none, [("QuodSchemes.EqualRatioLine.Published.complete_p25519_goal", ["prover"])])] := by
   kernel_rfl
+
+/-- Over the second version of the arithmetic, which is another deployment: another instance, of the
+same prover. No theorem is about it. -/
+example : compared released
+    (changed_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod"
+      "use arithmetic 1" "use arithmetic 2" "= arithmetic 1 (" "= arithmetic 2 (") [] =
+    [some (false, true, false)] := by kernel_rfl
 
 /-- Another purpose. -/
 example : compared released (changed% "x04" "x05") [] = [some (false, false, false)] := by

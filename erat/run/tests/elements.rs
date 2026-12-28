@@ -9,15 +9,20 @@ use erat_code::{
     Vocabulary,
 };
 use erat_run::{
-    ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, PRIME_GROUP, Part, Primitive,
-    Program, Refused, Run, TREE, Unit, Units, Use, Value, Values, write_value,
+    ARITHMETIC, ARITHMETIC_2, Call, Declared, End, Ground, Label, Limit, Natural, PRIME_GROUP,
+    Part, Primitive, Program, Refused, Run, TREE, Unit, Units, Use, Value, Values, write_value,
 };
 use num_bigint::BigUint;
 use std::{rc::Rc, slice};
 
 /// The unit at a use with some arguments. It declares the same at all of them.
 fn used(arguments: Vec<BigUint>) -> Result<Use, Refused> {
-    let one = UseLine::first("fields.txt", "arithmetic");
+    used_at(1, arguments)
+}
+
+/// The same of a version of the unit.
+fn used_at(version: u32, arguments: Vec<BigUint>) -> Result<Use, Refused> {
+    let one = UseLine::first_at("fields.txt", "arithmetic", version);
     UseLine { arguments, ..one }.supplied()
 }
 
@@ -79,19 +84,32 @@ fn field() -> Ty {
 }
 
 /// The elements of a size in so many bytes, with a way to run a program over them.
-struct Elements(Units);
+struct Elements {
+    units: Units,
+    vocabulary: Vocabulary,
+}
 
 impl Elements {
     fn new(size: BigUint, width: u32) -> Self {
-        let one = used(vec![size, width.into()]).expect("a use that the unit takes");
-        Self(Units::new(vec![], vec![one]).expect("one unit"))
+        Self::at(1, size, width)
+    }
+
+    /// The elements at a version of the unit.
+    fn at(version: u32, size: BigUint, width: u32) -> Self {
+        Self::of(used_at(version, vec![size, width.into()]))
+    }
+
+    fn of(one: Result<Use, Refused>) -> Self {
+        let one = one.expect("a use that the unit takes");
+        let vocabulary = one.declared.vocabulary.clone();
+        let units = Units::new(vec![], vec![one]).expect("one unit");
+        Self { units, vocabulary }
     }
 
     /// The end of a run of a program over the unit on one argument, at a limit.
     fn run(&self, mut code: Resolved, argument: &[u8], limit: usize) -> Run<Vec<u8>> {
-        let one = used(vec![1_u8.into(), 0_u8.into()]).expect("a use that the unit takes");
-        code.code.header.vocabulary = one.declared.vocabulary;
-        run_with(&self.0, &code, &[], &[argument], Limit(limit))
+        code.code.header.vocabulary = self.vocabulary.clone();
+        run_with(&self.units, &code, &[], &[argument], Limit(limit))
     }
 }
 
@@ -103,8 +121,8 @@ fn doubled(name: &str) -> Resolved {
 
 /// The limit of a run is asked of the number of the elements, which is an argument of the unit, so
 /// the lowest element is refused where the highest is; and of the format of an element, in all of
-/// its bytes. It is not asked of a sum or a product before it is reduced, nor of the bytes of an
-/// element that is read.
+/// its bytes. It is not asked of a sum, a difference or a product before it is reduced, nor of the
+/// bytes of an element that is read.
 #[test]
 fn an_element_above_the_limit_is_refused() {
     let two = BigUint::from(2_u8);
@@ -141,12 +159,29 @@ fn an_element_above_the_limit_is_refused() {
         ("a coin", greatest(8), 8, coin(8).0, coin(8).1, 8),
         ("a longer coin", greatest(8), 8, coin(9).0, coin(9).1, 9),
     ];
-    for (name, size, width, code, argument, least) in cases {
-        let elements = Elements::new(size, width);
-        let at = |limit| elements.run(code.clone(), &argument, limit);
-        assert_eq!(at(least), Ok(vec![]), "{name}");
+    let asked = |version, name, (size, width), code: Resolved, argument: &[u8], least| {
+        let elements = Elements::at(version, size, width);
+        let at = |limit| elements.run(code.clone(), argument, limit);
+        assert_eq!(at(least), Ok(vec![]), "{name} at version {version}");
         let refused = Err(End::Refused(Refused::Limit));
-        assert_eq!(at(least - 1), refused, "{name}");
+        assert_eq!(at(least - 1), refused, "{name} at version {version}");
+    };
+    for (name, size, width, code, argument, least) in cases {
+        for version in [1, 2] {
+            let size = (size.clone(), width);
+            asked(version, name, size, code.clone(), &argument, least);
+        }
+    }
+    // What the second version has besides. The first of the two naturals has more bytes than an
+    // element, and the second has fewer.
+    let of = called("field.of", vec![], vec![], &[0]);
+    let of = doing(Ty::Nat, 0, vec![compute(field(), of)]);
+    for (name, width, code, argument, least) in [
+        ("a difference", 1, doubled("field.sub"), vec![254], 1),
+        ("a natural", 1, of.clone(), vec![128, 2], 2),
+        ("a short natural", 100, of, vec![7], 100),
+    ] {
+        asked(2, name, (greatest(width), width), code, &argument, least);
     }
 }
 
@@ -243,8 +278,7 @@ fn an_element_is_read_in_all_of_its_bytes() {
 fn an_element_of_more_bytes_than_a_string_is_not_written() {
     let half = usize::MAX / 2;
     for width in [half + 1, usize::MAX] {
-        let one = used(vec![2_u8.into(), width.into()]).expect("a use that the unit takes");
-        let elements = Elements(Units::new(vec![], vec![one]).expect("one unit"));
+        let elements = Elements::of(used(vec![2_u8.into(), width.into()]));
         let read = elements.run(program(field(), 0, vec![]), &[0; 8], usize::MAX);
         assert_eq!(read, Err(End::Refused(Refused::Argument(0))));
         let coin = Ty::Variant {
@@ -507,6 +541,11 @@ fn a_function_takes_values_of_the_types_of_its_unit() {
     for (unit, types, name, taken) in [
         (&ARITHMETIC, &field, "field.add", vec![0, 0]),
         (&ARITHMETIC, &field, "field.mul", vec![0, 0]),
+        (&ARITHMETIC_2, &field, "field.add", vec![0, 0]),
+        (&ARITHMETIC_2, &field, "field.mul", vec![0, 0]),
+        (&ARITHMETIC_2, &field, "field.sub", vec![0, 0]),
+        // It takes a natural, and no value of a primitive type.
+        (&ARITHMETIC_2, &field, "field.of", vec![]),
         (&PRIME_GROUP, &group, "field.add", vec![0, 0]),
         (&PRIME_GROUP, &group, "field.mul", vec![0, 0]),
         (&PRIME_GROUP, &group, "group.add", vec![1, 1]),

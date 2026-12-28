@@ -7,8 +7,8 @@ public import Quod.Frontend.Refusal
 
 /-!
 What the tests of the frontend share: a text as the list of the numbers of its characters, which
-the kernel reads as it reads any list, from a literal, from a file and from a file in which one
-passage is changed, and the question whether a text is refused at one place and for one reason. A
+the kernel reads as it reads any list, from a literal, from a file and from a file in which some
+passages are changed, and the question whether a text is refused at one place and for one reason. A
 text that is to be refused shows the place with the mark `¶`.
 -/
 
@@ -38,12 +38,16 @@ elab "file_characters% " file:str : term =>
   return QuodTests.Frontend.numerals (← QuodTests.Frontend.fileText file.getString)
 
 open Lean Elab Term in
-/-- The characters of a file in which the second passage stands in the place of the first. The first
-is to stand in the file once. -/
-elab "changed_characters% " file:str old:str new:str : term => do
-  match (← QuodTests.Frontend.fileText file.getString).splitOn old.getString with
-  | [before, after] => return QuodTests.Frontend.numerals (before ++ new.getString ++ after)
-  | parts => throwErrorAt old "this passage stands {parts.length - 1} times in the file"
+/-- The characters of a file in which the second passage of each pair stands in the place of the
+first. The first is to stand once in the text that the pairs before it give. -/
+elab "changed_characters% " file:str pairs:(ppSpace str str)+ : term => do
+  let mut text ← QuodTests.Frontend.fileText file.getString
+  for pair in pairs do
+    let (old, new) : StrLit × StrLit := (⟨pair.raw[0]⟩, ⟨pair.raw[1]⟩)
+    match text.splitOn old.getString with
+    | [before, after] => text := before ++ new.getString ++ after
+    | parts => throwErrorAt old "this passage stands {parts.length - 1} times in the file"
+  return QuodTests.Frontend.numerals text
 
 @[expose] public section
 

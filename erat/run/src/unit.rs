@@ -317,7 +317,14 @@ impl Units {
 }
 
 /// What computes the units of the library.
-pub static LIBRARY: [&Unit; 5] = [&ARITHMETIC, &FLAT, &PRIME_GROUP, &TRANSPORT, &TREE];
+pub static LIBRARY: [&Unit; 6] = [
+    &ARITHMETIC,
+    &ARITHMETIC_2,
+    &FLAT,
+    &PRIME_GROUP,
+    &TRANSPORT,
+    &TREE,
+];
 
 /// The unit of the line. Its argument is the width of a slot of a seed. It takes no slots of no
 /// bytes, of which every coin would be the same.
@@ -481,6 +488,37 @@ pub static ARITHMETIC: Unit = Unit {
         let found: Function = match name {
             b"field.add" => |call| elements(&call, 0, Natural::sum_modulo),
             b"field.mul" => |call| elements(&call, 0, Natural::product_modulo),
+            _ => return None,
+        };
+        Some(found)
+    },
+};
+
+/// The second version of that unit. Its arguments and its type are those of the first, and it has
+/// two functions more: the element that a natural is, which is its remainder, and the difference of
+/// two elements.
+pub static ARITHMETIC_2: Unit = Unit {
+    name: "arithmetic",
+    version: 2,
+    part: Part::Protocol,
+    meaning: Digest::named("0x0b068a45448c9efe7ff46f4ad4f8670f8aa90713555ddb2cf63e33c827fd274e"),
+    types: ARITHMETIC.types,
+    function: |_, name| {
+        let found: Function = match name {
+            b"field.of" => |call| {
+                let [Value::Nat(value)] = call.arguments.as_slice() else {
+                    return Err(ARGUMENTS);
+                };
+                let ty = call.types.first().ok_or(ARGUMENTS)?;
+                let size = ty.size().ok_or(ARGUMENTS)?;
+                Ok(Value::Primitive(
+                    ty.clone(),
+                    value.sum_modulo(&Natural::default(), size)?,
+                ))
+            },
+            b"field.add" => |call| elements(&call, 0, Natural::sum_modulo),
+            b"field.mul" => |call| elements(&call, 0, Natural::product_modulo),
+            b"field.sub" => |call| elements(&call, 0, Natural::difference_modulo),
             _ => return None,
         };
         Some(found)

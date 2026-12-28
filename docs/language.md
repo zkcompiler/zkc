@@ -190,9 +190,13 @@ type of an argument is compared with that of a parameter. Where a unit gives `+`
 values of the type `[index<2 ^ i> for i in 0..2]` have no `+`, though the two are one type of values: the operator is
 refused there, and so is the call of the function by its name.
 
-In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. Those of
+In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field, and at version 2 `-`
+is their difference ([`Arithmetic.Version2.operators`](../library/QuodLibrary/Arithmetic/Version2/Datum.lean)). Those of
 `prime_group` are the sum and the product of two scalars, the sum of two elements, and the multiple of an element by the
 scalar on its left ([`PrimeGroup.operators`](../library/QuodLibrary/PrimeGroup/Datum.lean)).
+
+A number in a text is a natural, and no unit of the library has an operator on a natural and a value of the field. At
+version 2 `arithmetic` has a function that gives the element of a natural, so twice `x` is `field::of(2) * x`.
 
 The unit `group` says `-` for the difference of two scalars, and `+` and `*` for the sum of two elements and the
 multiple of one ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). It is in no catalogue and has no record
@@ -208,8 +212,9 @@ others and asks for `just cases`, and it does not judge them. What refuses a wro
 
 | What is wrong | What refuses it |
 |---|---|
-| the record of `arithmetic` has its two functions exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, and the one under `*` the product |
+| the record of `arithmetic` at version 1 has its two functions exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, and the one under `*` the product |
 | the same, and the data of the texts is as it was | the test of the [data of a text](#the-data-of-a-text): the kernel finds that the text gives other values |
+| two of the three functions that the record of `arithmetic` at version 2 has under operators are exchanged | the law of that version, `operator_law` in [`Arithmetic.Version2`](../library/QuodLibrary/Arithmetic/Version2/Unit.lean), at every two values: the sum for `+`, the difference for `-` and the product for `*` |
 | two functions of `prime_group` are exchanged | the law of this unit, `operator_law` in [`PrimeGroup`](../library/QuodLibrary/PrimeGroup/Unit.lean), for its four operators, at every two scalars and two elements |
 | two functions of `group` are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
 | a record says an operator for a function that its unit does not own, or for one that is not of two values | the reader, at the use of the unit. A test of [the records](../schemes/QuodSchemesTests/Support/Units.lean) refuses it too (`operated`), whether a text uses the unit or not |
@@ -734,12 +739,15 @@ An expression gives what literals, the functions in use and the definitions of t
 
 - No literal is an element of `index<n>` or of a type of a unit. `bounded::of`, `coin::decode` and `format::read` make
   an index or an element of the field from values without one. Each gives it as a case of a variant, and no expression
-  opens a variant. The arithmetic and the group have no function that makes one.
+  opens a variant. Of the units of the library's catalogue, `arithmetic` at version 2 has a function that makes an
+  element of the field from a natural, `field::of`. No other has one that makes an element of a field or of a group from
+  values without one.
 - A sequence that is written out has an item: `[]` is no expression, and a value of the type `[t; 0]` is what a
   definition of the text gives, by a loop of no rounds. Its items have one type, so `[[1], [1, 2]]` is refused.
 
-So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. Neither
-has the claim or the witness of a protocol that takes elements of the field.
+So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. A claim of
+two elements of the field has one where the text uses `arithmetic 2`, such as `(field::of(3), field::of(5))`, and has
+none where it uses `arithmetic 1`.
 [`just path`](#from-a-text-to-a-verdict-and-its-theorems) reads a claim and a witness as such expressions, and takes the
 [canonical bytes](development.md#the-native-side) of a value that has none, as `erat` does of each.
 
@@ -760,10 +768,10 @@ Lean on the same claim and the same proof, and the two verdicts are compared. Th
 the name of the theorem that publishes it, which is that it states `GoalPublished` of it.
 
 The claim and the witness are [values beside the text](#a-value-beside-a-text). Where no expression gives a value, as
-is so of an index, of an element of the field and of what holds one, it is written as its canonical bytes, an expression
-of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with no words says how a value of
-each type is written. The words of a command can be read by others on the same computer, so the witness is to be no
-secret.
+is so of an index, of an element of the field of `arithmetic 1` and of what holds one of these, it is written as its
+canonical bytes, an expression of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with
+no words says how a value of each type is written. The words of a command can be read by others on the same computer, so
+the witness is to be no secret.
 
 | The code of the exit | Where |
 |---|---|

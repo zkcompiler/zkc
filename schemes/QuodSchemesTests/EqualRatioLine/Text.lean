@@ -150,4 +150,61 @@ example : refusedIn (elaborateWith textUnits · (operating [(.times, key% "field
 def response(r: field, c: field, x: field) -> field: r ¶+ c * x
 ") = true := by kernel_rfl
 
+/-! ## The second version of the arithmetic -/
+
+/-- **At the second version of the arithmetic the text says the same check, the same protocol and
+the same relation**, and another deployment. Code names the functions that it calls, and no unit
+that has them. -/
+example : agrees (changed_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod"
+    "use arithmetic 1" "use arithmetic 2" "= arithmetic 1 (" "= arithmetic 2 (") =
+    some (true, true, true, false, true) := by kernel_rfl
+
+/-- The deployment of a text has the version that the text uses. -/
+example : refusedText (elaborateWith textUnits · textRecords) .scheme
+    (.twoVersions key% "arithmetic" 1 2) (changed% "= arithmetic 1 (" "= ¶arithmetic 2 (") =
+    true := by kernel_rfl
+
+/-- What a text writes with the difference of two elements and with the element of a natural. -/
+def written : List Nat := characters% "
+def rest(z: field, g: field, c: field, u: field) -> field: z * g - c * u
+
+def twice(x: field) -> field: field::of(2) * x
+"
+
+open QuodLibrary.Arithmetic (field) in
+/-- **The second version has a function for each**: `field.sub` takes the second from the first, and
+`field.of` takes a natural. -/
+example : seen textRecords (·.definitions.map (·.code.map (·.body)))
+    ((characters% "module written\nuse arithmetic 2\n") ++ written) =
+    some [some (.mk [.compute field (.function key% "field.mul" ⟨[], []⟩ [3, 2]),
+        .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 1]),
+        .compute field (.function key% "field.sub" ⟨[], []⟩ [1, 0])] 0),
+      some (.mk [.compute .nat (.natural (.literal 2)),
+        .compute field (.function key% "field.of" ⟨[], []⟩ [0]),
+        .compute field (.function key% "field.mul" ⟨[], []⟩ [0, 2])] 0)] := by kernel_rfl
+
+/-- The first version has neither. At the second a number is no element of the field either. -/
+example : refusedIn (elaborateWith textUnits · textRecords) .type .operator
+      (characters% "use arithmetic 1
+
+def rest(x: field, y: field) -> field: x ¶- y
+") = true ∧
+    refusedIn (elaborateWith textUnits · textRecords) .name (.unknown .function)
+      (characters% "use arithmetic 1
+
+def two() -> field: ¶field::of(2)
+") = true ∧
+    refusedIn (elaborateWith textUnits · textRecords) .type .operator
+      (characters% "use arithmetic 2
+
+def twice(x: field) -> field: 2 ¶* x
+") = true := by
+  refine ⟨?_, ?_, ?_⟩ <;> kernel_rfl
+
+/-- A text uses one of the two. -/
+example : refusedIn (elaborateWith textUnits · textRecords) .tree .twice
+    (characters% "use arithmetic 1
+use ¶arithmetic 2
+") = true := by kernel_rfl
+
 end QuodSchemesTests.EqualRatioLine.Text

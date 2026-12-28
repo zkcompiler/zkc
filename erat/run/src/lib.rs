@@ -60,7 +60,7 @@ pub use operation::{Operation, World};
 pub use primitive::{Basis, Primitive, Values};
 pub use program::Program;
 pub use unit::{
-    ARITHMETIC, Call, Declared, FLAT, Function, LIBRARY, PRIME_GROUP, Part, TRANSPORT, TREE, Unit,
-    Units, Use,
+    ARITHMETIC, ARITHMETIC_2, Call, Declared, FLAT, Function, LIBRARY, PRIME_GROUP, Part,
+    TRANSPORT, TREE, Unit, Units, Use,
 };
 pub use value::{Label, Row, Text, Value};

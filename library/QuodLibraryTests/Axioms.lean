@@ -7,6 +7,8 @@ import QuodLibrary.Arithmetic.Spec
 import QuodLibrary.Arithmetic.Spec.Presented
 import QuodLibrary.Arithmetic.Spec.Residues
 import QuodLibrary.Arithmetic.Unit
+import QuodLibrary.Arithmetic.Version2.Datum
+import QuodLibrary.Arithmetic.Version2.Unit
 import QuodLibrary.Hash.Datum
 import QuodLibrary.Hash.Spec
 import QuodLibrary.Group.Datum

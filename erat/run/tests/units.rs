@@ -5,20 +5,24 @@ use erat_code::{Key, KindDecl, OperationKey, UnitName, Vocabulary};
 use erat_run::{Declared, End, LIBRARY, Part, Refused, Unit, Units, Use};
 use num_bigint::BigUint;
 
-/// A use of a unit in the cases.
+/// A use of a unit at its version 1 in the cases.
 fn case(unit: &str) -> UseLine {
+    case_at(unit, 1)
+}
+
+/// A use of a unit at a version in the cases.
+fn case_at(unit: &str, version: u32) -> UseLine {
     let file = match unit {
         "arithmetic" => "fields.txt",
         "prime_group" => "groups.txt",
         "tests" => "runs.txt",
         _ => "schemes.txt",
     };
-    UseLine::first(file, unit)
+    UseLine::first_at(file, unit, version)
 }
 
-/// That use at the units of the library, where the unit declares some things.
-fn declaring(unit: &str, declared: Declared) -> Result<Use, Refused> {
-    let one = case(unit);
+/// A use of the cases at the units of the library, where the unit declares some things.
+fn declaring(one: UseLine, declared: Declared) -> Result<Use, Refused> {
     let name = UnitName {
         key: one.unit,
         version: one.version,
@@ -43,19 +47,26 @@ fn refusal(name: Key, version: impl Into<BigUint>) -> Refused {
 /// function or a type is refused where nothing computes it, and one that declares neither is not.
 #[test]
 fn a_unit_is_computed_by_its_name_and_its_version() {
-    let rows = |one: UseLine| one.supplied().map(|one| one.computed().map(|row| row.name));
-    let versions = [0_u128, 2, 257, (1 << 32) + 1, (1 << 64) + 1];
-    for unit in LIBRARY.map(|unit| unit.name) {
-        assert_eq!(rows(case(unit)), Ok(Some(unit)));
+    let rows = |one: UseLine| {
+        let computed = one.supplied().map(|one| one.computed());
+        computed.map(|row| row.map(|row| (row.name, row.version)))
+    };
+    for (unit, version) in LIBRARY.map(|unit| (unit.name, unit.version)) {
+        assert_eq!(rows(case_at(unit, version)), Ok(Some((unit, version))));
         for name in ["", &unit[1..], &format!("{unit}s"), &unit.to_uppercase()] {
-            let mut one = case(unit);
+            let mut one = case_at(unit, version);
             one.unit = key(name);
-            assert_eq!(rows(one), Err(refusal(key(name), 1_u8)));
+            assert_eq!(rows(one), Err(refusal(key(name), version)));
         }
-        for version in versions {
-            let mut one = case(unit);
-            one.version = version.into();
-            assert_eq!(rows(one), Err(refusal(key(unit), version)));
+        // Versions that no row has: the least, the one after the last, and numbers that a machine's
+        // word of some bits would cut to the version of the row.
+        let same = LIBRARY.iter().filter(|row| row.name == unit);
+        let last = same.map(|row| row.version).max().expect("a row");
+        let longer = [8, 32, 64].map(|bits| (1_u128 << bits) + u128::from(version));
+        for other in [0, u128::from(last) + 1].into_iter().chain(longer) {
+            let mut one = case_at(unit, version);
+            one.version = other.into();
+            assert_eq!(rows(one), Err(refusal(key(unit), other)));
         }
     }
     for (unit, version) in [("clear", 1_u8), ("clear", 2), ("clears", 1)] {
@@ -91,11 +102,12 @@ fn a_unit_takes_its_arguments() {
 #[test]
 fn a_unit_declares_what_is_computed() {
     type Change = fn(&mut Vocabulary);
-    let with = |unit: &str, change: Change| {
-        let mut declared = case(unit).declared;
+    let with_at = |unit: &str, version, change: Change| {
+        let mut declared = case_at(unit, version).declared;
         change(&mut declared);
-        declaring(unit, Declared::alone(declared)).map(drop)
+        declaring(case_at(unit, version), Declared::alone(declared)).map(drop)
     };
+    let with = |unit: &str, change: Change| with_at(unit, 1, change);
     let refused: [(&str, Change); 19] = [
         ("arithmetic", |own| own.types.clear()),
         ("arithmetic", |own| own.types[0].coin = false),
@@ -140,6 +152,16 @@ fn a_unit_declares_what_is_computed() {
     for (unit, change) in taken {
         assert_eq!(with(unit, change), Ok(()), "{unit}");
     }
+
+    // What the first version of the arithmetic declares is computed at the second, and not the other
+    // way.
+    let first: Change = |own| *own = case("arithmetic").declared;
+    let second: Change = |own| *own = case_at("arithmetic", 2).declared;
+    let refused = |version: u32| Err(refusal(key("arithmetic"), version));
+    assert_eq!(with_at("arithmetic", 2, first), Ok(()));
+    assert_eq!(with_at("arithmetic", 1, second), refused(1));
+    let inverse: Change = |own| own.functions[0].key = key("field.inv");
+    assert_eq!(with_at("arithmetic", 2, inverse), refused(2));
 }
 
 /// What a unit declares stands in what it is written over, in the order there: each type, each
@@ -167,7 +189,7 @@ fn what_is_declared_stands_in_what_it_is_written_over() {
             vocabulary,
             fragment,
         };
-        declaring("arithmetic", declared).map(drop)
+        declaring(case("arithmetic"), declared).map(drop)
     };
     let taken: [&dyn Fn(&mut Vocabulary); 4] = [
         &|_| (),
@@ -256,7 +278,7 @@ fn a_name_is_declared_by_one_unit() {
     let one = |(unit, change): (&str, Change)| {
         let mut declared = case(unit).declared;
         change(&mut declared);
-        declaring(unit, Declared::alone(declared)).expect("a use")
+        declaring(case(unit), Declared::alone(declared)).expect("a use")
     };
     let beside =
         |kinds, uses: [(&str, Change); 2]| Units::new(kinds, uses.map(one).into()).map(drop);
@@ -269,6 +291,10 @@ fn a_name_is_declared_by_one_unit() {
     twice("arithmetic", |own| own.functions.clear(), "field");
     let fields = both([("arithmetic", whole), ("prime_group", whole)]);
     assert_eq!(fields, Err(Refused::Twice(key("field"))));
+    let versions = [1, 2].map(|version| case_at("arithmetic", version).supplied());
+    let versions = versions.into_iter().collect::<Result<_, _>>();
+    let versions = Units::new(vec![], versions.expect("two uses")).map(drop);
+    assert_eq!(versions, Err(Refused::Twice(key("field"))));
     twice("transport", |own| own.operations.clear(), "seed.slot");
     twice("transport", |own| own.functions.clear(), "line.hash");
     twice(

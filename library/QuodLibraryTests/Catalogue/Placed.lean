@@ -5,10 +5,10 @@ import QuodLibrary.Catalogue.Placed
 /-!
 # What a use places at the catalogue
 
-The transport of the line, the arithmetic and the group, each at numbers that its unit takes, and
-two of them together. Each premise of the three theorems has its control: at a use of another unit,
-at another list of numbers, and at numbers that the unit does not take, the catalogue does not place
-what the theorem says.
+The transport of the line, the arithmetic at each of its versions and the group, each at numbers
+that its unit takes, and two of them together. Each premise of the theorems has its control: at a
+use of another unit, at another list of numbers, and at numbers that the unit does not take, the
+catalogue does not place what the theorem says.
 -/
 
 namespace QuodLibraryTests.Catalogue.Placed
@@ -43,6 +43,23 @@ example : catalogue.place 3 (use Arithmetic.record.name [251, 1]) =
 -- At a modulus that is zero, at bytes that do not hold the residues, and at one number.
 example : [[0, 1], [257, 1], [251]].map (placed Arithmetic.record.name) =
     List.replicate 3 false := by decide +kernel
+
+/-! ## The second version of the arithmetic -/
+
+example : catalogue.place 3 (use Arithmetic.Version2.record.name [251, 1]) =
+    some (Arithmetic.Version2.placed (ZMod 251) (Arithmetic.residuesIn 251 1 (by decide))) :=
+  place_arithmetic_version2 rfl rfl (by decide)
+
+example : [[0, 1], [257, 1], [251]].map (placed Arithmetic.Version2.record.name) =
+    List.replicate 3 false := by decide +kernel
+
+/-- What a use of a unit at the residues modulo 251 supplies, by the name that it declares. -/
+def suppliedAt (unit : UnitName) : Option UnitName :=
+  (catalogue.place 3 (use unit [251, 1])).map (·.declarations.name)
+
+-- Each version is placed under its own number, and a number that no version has places nothing.
+example : [1, 2, 3].map (suppliedAt ⟨key% "arithmetic", ·⟩) =
+    [some Arithmetic.record.name, some Arithmetic.Version2.record.name, none] := by decide +kernel
 
 /-! ## The group -/
 

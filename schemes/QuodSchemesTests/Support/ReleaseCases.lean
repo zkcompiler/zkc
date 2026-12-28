@@ -55,6 +55,7 @@ open QuodSchemes.EqualRatioLine (fieldUse)
 open QuodSchemes.OpenedEntry (treeUse)
 open QuodSchemes.RepeatedRound (Rounds.choices Rounds.scheme lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
+open QuodSchemesTests.Support.RunFields (secondUse)
 open QuodSchemesTests.Support.RunGroups (groupUse)
 
 public meta section
@@ -146,9 +147,9 @@ def second : CommitmentUse := toKind fun kind => { kind with key := key% "entrie
 /-- Choices that are closed at `records`, each at a capacity: a line at three purposes and two
 capacities, one whose hash has a name that is known nowhere, one that is asked for as many bytes as
 the function of its name has and two for more, one beside the arithmetic modulo a prime, modulo a
-number that is none and modulo the most that the bytes hold, one beside a group of residues, at the
-most that the bytes of both hold too, one with each commitment of the library, one with two of them,
-one beside `overLine`, and the two carriers that are no line. -/
+number that is none and modulo the most that the bytes hold, one beside its second version, one
+beside a group of residues, at the most that the bytes of both hold too, one with each commitment of
+the library, one with two of them, one beside `overLine`, and the two carriers that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
   ("whole", Rounds.choices, 1),
   ("wider", Rounds.choices, 300),
@@ -164,6 +165,7 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("field", overField (2 ^ 31 - 1) 4, 1),
   ("no-prime", overField 6 1, 1),
   ("full-bytes", overField 256 1, 1),
+  ("second-version", { Rounds.choices with uses := [secondUse 6 1] }, 1),
   ("group", { Rounds.choices with uses := [groupUse ⟨23, 11, 1, 1⟩] }, 1),
   ("full-group", { Rounds.choices with uses := [groupUse ⟨256, 2 ^ 16, 1, 2⟩] }, 1),
   ("tree", committing [treeUse] [], 3),
@@ -183,6 +185,10 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ⟨QuodLibrary.Arithmetic.declarations.digest, QuodLibrary.Arithmetic.record.meaning⟩
   let fields := fun (uses : List UnitUse) => { whole with
     choices := { Rounds.choices with uses }, pins := whole.pins ++ uses.map fun _ => field }
+  let second : Pin := ⟨QuodLibrary.Arithmetic.Version2.declarations.digest,
+    QuodLibrary.Arithmetic.Version2.record.meaning⟩
+  let versions := fun (uses : List UnitUse) (own : List Pin) => { whole with
+    choices := { Rounds.choices with uses }, pins := whole.pins ++ own }
   let group : Pin :=
     ⟨QuodLibrary.PrimeGroup.declarations.digest, QuodLibrary.PrimeGroup.record.meaning⟩
   let groups := fun (use : UnitUse) => { whole with
@@ -218,6 +224,10 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("no-bytes", fields [{ fieldUse 256 1 with arguments := [256] }]),
     ("hashed-field", fields [{ fieldUse 256 1 with implementations := [sha] }]),
     ("two-fields", fields [fieldUse 256 1, { fieldUse 256 1 with key := key% "arithmetic2" }]),
+    ("two-versions", versions
+      [fieldUse 256 1, { secondUse 256 1 with key := key% "arithmetic2" }] [field, second]),
+    ("pin-of-the-first-version", versions [secondUse 256 1] [field]),
+    ("pin-of-the-second-version", versions [fieldUse 256 1] [second]),
     ("no-element", groups (groupUse ⟨1, 1, 1, 1⟩)),
     ("no-scalar", groups (groupUse ⟨23, 0, 1, 1⟩)),
     ("short-element", groups (groupUse ⟨257, 11, 1, 1⟩)),

@@ -7,9 +7,10 @@ public import QuodLibrary.Catalogue
 
 A use of a deployment names a unit and gives it arguments. Where the unit takes them, the catalogue
 of the library places what the unit supplies there: the transport of the line at a slot
-(`place_line`), the arithmetic of the residues of a modulus (`place_arithmetic`), and a group of
-residues with its scalars (`place_group`). What the uses of a deployment place together is what each
-of them places (`List.mapM_eq_some_iff_forall₂`).
+(`place_line`), the arithmetic of the residues of a modulus in each of its versions
+(`place_arithmetic`, `place_arithmetic_version2`), and a group of residues with its scalars
+(`place_group`). What the uses of a deployment place together is what each of them places
+(`List.mapM_eq_some_iff_forall₂`).
 -/
 
 namespace QuodLibrary
@@ -39,6 +40,21 @@ theorem place_arithmetic {modulus bytes : Nat} [NeZero modulus]
     some Arithmetic.unit from rfl]
   change Arithmetic.meaning use capacity = _
   unfold Arithmetic.meaning
+  rw [given]
+  exact dite_eq_left takes
+
+/-- A use of the second version of the arithmetic at a modulus and a number of bytes that it takes
+places that version over the residues. -/
+theorem place_arithmetic_version2 {modulus bytes : Nat} [NeZero modulus]
+    (named : use.unit = Arithmetic.Version2.record.name) (given : use.arguments = [modulus, bytes])
+    (takes : Arithmetic.Takes modulus bytes) :
+    catalogue.place capacity use = some (Arithmetic.Version2.placed (ZMod modulus)
+      (Arithmetic.residuesIn modulus bytes takes.2)) := by
+  rw [Catalogue.place, named,
+    show catalogue.find? (·.record.name = Arithmetic.Version2.record.name) =
+      some Arithmetic.Version2.unit from rfl]
+  change Arithmetic.Version2.meaning use capacity = _
+  unfold Arithmetic.Version2.meaning
   rw [given]
   exact dite_eq_left takes
 
