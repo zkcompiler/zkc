@@ -130,7 +130,8 @@ the verifier says or sends in private, a branch of the verifier's roles alone, a
 the verifier does not play exactly the child's verifier. The
 [demand of coins](../quod/Quod/Description/Demand.lean)
 is a fold of the view of the same group: the most coins that it draws in one maximal run of coins,
-and the types of its coins, where a heard value closes a run and a call continues the open one. A live selection must be in range.
+and the types of its coins, where a heard value closes a run and a call continues the open one.
+A live selection must be in range.
 Duplicates and permutations select the same group. Witnesses and private results
 stay in the original formal order. To specialize a child, include each child role
 whose player belongs to that group.

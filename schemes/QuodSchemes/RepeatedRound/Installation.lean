@@ -16,9 +16,9 @@ slot holds, checked independently of the proof of either goal.
 
 The scheme's naturals enter through the demand of coins of its hearer, a tally of the protocol
 (`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count but none, a widest run of one coin
-below the size. The line's capacity of one coin admits it. The deployment over the line draws a coin below the
-size exactly where a slot of one byte reduces to the size (`supports`): that is the one condition on
-the top value, stated where it arises, in the coverage of a goal, as
+below the size. The line's capacity of one coin admits it. The deployment over the line draws a coin
+below the size exactly where a slot of one byte reduces to the size (`supports`): that is the one
+condition on the top value, stated where it arises, in the coverage of a goal, as
 `reduces 1 (challengeSize top) = true`. Everything else reads the naturals only through their number
 and through the value of the error at them: it is decided at no natural and holds at every count and
 top value because it is the same term there. So the scheme is admitted at every count and top value,
