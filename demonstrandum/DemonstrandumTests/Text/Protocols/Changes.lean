@@ -92,8 +92,7 @@ def passages : List Passage := [
 ",
       change% "draw index<3>" "draw index<4>",
       change% "send h to (Q, V)" "send r to (Q, V)",
-      change% "guard @V w == v" "guard @V w == w",
-      change% "kept: field @Q, said: field @all" "kept: field @all, said: field @Q"] },
+      change% "guard @V w == v" "guard @V w == w"] },
   { text := shared ++ words
     trials := [
       { subject := .live key% "Words" [key% "P"], naturals := [1, 0, 1]
@@ -188,7 +187,6 @@ def passages : List Passage := [
           .tuple [.sequence #[.tuple [field 11, field 1], .tuple [field 124, field 2]]],
           .tuple [field 382, field 1, field 1151]]] }]
     changes := [
-      change% "Rounds<n + 1>" "Rounds<n>",
       change% "Rounds<n + 1>(claim, x)" "Rounds<n + 1>(claim, claim)",
       change% "Moves(last, y)" "Moves(claim, y)",
       change% "Moves(last, y)" "Moves(last, x)",
@@ -224,8 +222,7 @@ def passages : List Passage := [
         arguments := [nothing, .tuple [.tuple [field 7, .nat 1, field 7]]] }]
     changes := [
       change% "Passes(x, y)" "Passes(y, x)",
-      change% "return u" "return x",
-      change% "roles (Q = P)" "roles (Q = V)"] },
+      change% "return u" "return x"] },
   { text := shared ++ passes ++ both ++ swaps
     trials := [
       { subject := .live key% "Swaps" [key% "R", key% "S"], naturals := [0, 1, 2]
@@ -251,7 +248,7 @@ def passages : List Passage := [
       { subject := .heard key% "Keys", arguments := [nothing] },
       { subject := .decision key% "Keys", arguments := [nothing, .tuple [field 7]] }]
     changes := [
-      change% "k <- sample field" "k <- ask toss()",
+      change% "k <- sample field" "k <- ask mark<2>()",
       change% "send k * k to all" "send k to all",
       change% "return (key, k)" "return (key, key)"] },
   { text := shared ++ answers
@@ -309,16 +306,122 @@ def passages : List Passage := [
       change% "j in 0..n" "j in 0..i",
       change% "s := s * c" "s := c * s",
       change% "coins = c" "coins = a",
-      change% "coins == hs" "hs == hs"] }]
+      change% "coins == hs" "hs == hs"] },
+  { text := shared ++ levels
+    trials := [
+      { subject := .decision key% "Levels", naturals := [0]
+        arguments := [nothing, .tuple [.tuple [.nat 5]]] },
+      { subject := .decision key% "Levels", naturals := [1]
+        arguments := [nothing, .tuple [.tuple [.nat 5]]] }]
+    changes := [
+      change% "Above<n + 1, n>" "Above<n, n + 1>",
+      change% "Above<n + 1, n>" "Above<1, n>",
+      change% "n == nat::add(m, 1)" "m == nat::add(n, 1)"] },
+  { text := shared ++ tells
+    trials := [
+      { subject := .live key% "Tells" [key% "P"], naturals := [0, 1]
+        arguments := [nothing, field 5] },
+      { subject := .heard key% "Tells", arguments := [nothing] },
+      { subject := .decision key% "Tells"
+        arguments := [nothing, .tuple [field 7, field 8]] }]
+    changes := [
+      change% "one: field @all, other: field @P" "one: field @P, other: field @all",
+      change% "return (a, b)" "return (b, a)"] },
+  { text := shared ++ keys ++ lends
+    trials := [
+      { subject := .live key% "Lends" [key% "R"], naturals := [0, 1, 2]
+        arguments := [nothing, nothing] },
+      { subject := .live key% "Lends" [key% "S"], naturals := [0, 1, 2]
+        arguments := [nothing, nothing] }]
+    changes := [
+      change% "roles (S = R)" "roles (S = S)",
+      change% " roles (S = R)" ""] },
+  { text := shared ++ grows
+    trials := [
+      { subject := .live key% "Grows" [key% "P"], naturals := [2, 0, 1]
+        arguments := [field 2, fields [3, 5]] },
+      { subject := .heard key% "Grows", naturals := [2], arguments := [field 2] },
+      { subject := .decision key% "Grows", naturals := [2]
+        arguments := [field 2, .tuple [.sequence #[.tuple [field 7], .tuple [field 8]]]] }]
+    changes := [
+      change% "send ws[i]" "send ws[0]",
+      change% "(xs, [m * x])" "(xs, [x * m])",
+      change% "append<i + 1, 1, field>(xs, [m * x])" "append<1, i + 1, field>([m * x], xs)"] },
+  { text := shared ++ stairs
+    trials := [
+      { subject := .live key% "Stairs" [key% "P"], naturals := [2, 0, 1]
+        arguments := [nothing, .tuple [field 2, fields [3, 5]]] },
+      { subject := .heard key% "Stairs", naturals := [2], arguments := [nothing] },
+      { subject := .decision key% "Stairs", naturals := [2]
+        arguments := [nothing, .tuple [.sequence #[
+          .tuple [fields [1], fields [1, 2]],
+          .tuple [fields [3, 4], fields [5, 6, 7]]], fields [8, 9, 10]]] }]
+    changes := [
+      change% " carry (xs: [field; i + 1])" "",
+      change% "carry (xs: [field; i + 1])" "carry (xs: [field; i + 2])",
+      change% "lines = line" "lines = longer",
+      change% "append<i + 1, 1, field>(xs, [ws[i]])" "append<1, i + 1, field>([ws[i]], xs)"] },
+  { text := shared ++ turns
+    trials := [
+      { subject := .live key% "Turns" [key% "P"], naturals := [0, 1]
+        arguments := [field 5, nothing] },
+      { subject := .heard key% "Turns", arguments := [field 5] },
+      { subject := .decision key% "Turns"
+        arguments := [field 5, .tuple [field 7, fields [8, 9]]] }]
+    changes := [
+      change% "z := [x * a, a]" "z := [a, x * a]",
+      change% "z := [x * a, a]
+    b <- send z from P to V
+"
+        "b <- send z from P to V
+    z := [x * a, a]
+"] },
+  { text := shared ++ shares
+    trials := [
+      { subject := .live key% "Shares" [key% "P", key% "Q"], naturals := [7, 5, 6]
+        arguments := [nothing, field 2, field 3] },
+      { subject := .live key% "Shares" [key% "P"], naturals := [7, 5, 6]
+        arguments := [nothing, field 2] },
+      { subject := .live key% "Shares" [key% "Q"], naturals := [7, 5, 6]
+        arguments := [nothing, field 3] },
+      { subject := .heard key% "Shares", arguments := [nothing] },
+      { subject := .decision key% "Shares"
+        arguments := [nothing, .tuple [field 7, field 8, field 9, field 10]] }]
+    changes := [
+      change% "send t * x to all" "send x * t to all",
+      change% "send t * y to all" "send y * t to all",
+      change% "send s to all" "send y to all",
+      change% "send a * b from Q" "send a * b from P"] },
+  { text := shared ++ pairs
+    trials := [
+      { subject := .live key% "Pairs" [key% "P"], naturals := [0, 1]
+        arguments := [nothing, field 5] },
+      { subject := .heard key% "Pairs", arguments := [nothing] },
+      { subject := .decision key% "Pairs"
+        arguments := [nothing, .tuple [field 7, field 8]] }]
+    changes := [
+      change% "return (a, b)" "return (b, a)"] }]
 
 /-- The code of each program and the text do the same in its trials. -/
 theorem isHeld : ∀ passage ∈ passages,
     passage.isHeld checked functions records lines = true := by
   each_member kernel_rfl
 
-/-- Nothing is seen of the code in a trial with too few naturals. -/
-example : Trial.isSeen checked functions lines
-    { subject := .live key% "Alone" [], arguments := [field 2] } = false := by kernel_rfl
+/-- A trial with too few naturals holds of no text. -/
+example : Trial.isHeld checked functions records lines
+    { subject := .live key% "Alone" [], arguments := [field 2] } characters = false := by kernel_rfl
+
+/-- **No change counts as found where the changed text says nothing**: here a call gives sequences
+of another length than the results have that are made of them. -/
+example :
+    let trial : Trial :=
+      { subject := .live key% "Calls" [key% "A"], naturals := [1, 0, 1]
+        arguments := [field 13, field 3] }
+    let text := shared ++ moves ++ rounds ++ calls
+    let (old, new) := change% "Rounds<n + 1>" "Rounds<n>"
+    trial.isHeld checked functions records lines text = true ∧
+      trial.finds checked functions records lines (changed old new text) = false := by
+  constructor <;> kernel_rfl
 
 /-- **Each change is found**: with it the line of one of the programs does not hold. -/
 theorem changes_are_found : ∀ passage ∈ passages, ∀ change ∈ passage.changes,

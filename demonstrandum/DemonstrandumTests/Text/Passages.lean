@@ -12,12 +12,14 @@ public import QuodTests.Support.SourceText
 Where the code means something else than the text says, the line of the code does not hold. It is
 seen at one interpretation, in which the values of the field and of the group are naturals and the
 question number `n` is answered with `n`: there the text and the code are run at some arguments
-(`differs`, `not_as_said`).
+(`compared`, `not_as_said`).
 
 A passage is a part of a text with trials and with changes. The text as it is and the code do not
 differ in a trial (`Passage.isHeld`), and at each change they differ in one (`Passage.IsFound`). So
 the code is wrong for the changed text. And if the meaning took the one form for the other, the line
-of the text as it is would not hold.
+of the text as it is would not hold. A change shows this of the form that it changes only where the
+changed text says something. So none counts as found in a trial where that text says nothing of the
+subject, or where its run ends with a fault (`tells`).
 -/
 
 namespace DemonstrandumTests.Text
@@ -130,36 +132,56 @@ def seenOf (code : Resolved) (naturals : List Nat) (arguments : List Numbered) :
   seen checked functions (meaning (counting checked functions) code naturals
     (encodeAll (fun _ => Nat) _ typed))
 
-/-- Whether the code in a line and the text differ at these naturals and arguments: the text says
-nothing of the subject, its types are others, or something else is seen of its run. -/
-def differs (records : List UnitRecord) (text : List Nat) (line : Line) (naturals : List Nat)
-    (arguments : List Numbered) : Bool :=
+/-- What is found where a text and the code of a subject are compared at naturals and arguments. -/
+inductive Compared where
+  /-- The text says nothing of the subject. -/
+  | nothing
+  /-- The types that it says are others than those of the code. -/
+  | types
+  /-- What is seen of the run that the text says and of the run of the code. -/
+  | runs (said made : Option ((Ending ⊕ List Nat) × List (List Nat)))
+
+/-- The two compared, where the code takes so many naturals and there are values of the types of its
+parameters that are these. -/
+def compared (records : List UnitRecord) (text : List Nat) (line : Line) (naturals : List Nat)
+    (arguments : List Numbered) : Option Compared :=
   match parse text, line.code with
   | .ok file, some made =>
     if naturals.length = made.signature.naturals then
       match (Names.ofFile (I := counting checked functions) records file).subject line.subject
           naturals with
-      | none => true
+      | none => some .nothing
       | some said =>
         if said.parameters = parametersAt made naturals ∧
             said.result = made.signature.result.eval naturals [] [] then
-          match decodeAll (fun _ => Nat) (parametersAt made naturals) arguments with
-          | none => false
-          | some typed =>
+          (decodeAll (fun _ => Nat) (parametersAt made naturals) arguments).map fun typed =>
             let values := encodeAll (fun _ => Nat) _ typed
-            seen checked functions (said.gives values) !=
-              seen checked functions (meaning _ made naturals values)
-        else true
-    else false
-  | _, _ => false
+            .runs (seen checked functions (said.gives values))
+              (seen checked functions (meaning _ made naturals values))
+        else some .types
+    else none
+  | _, _ => none
+
+/-- Whether the code and the text differ: the text says nothing of the subject, its types are
+others, or something else is seen of its run. -/
+def Compared.differ : Compared → Bool
+  | .nothing | .types => true
+  | .runs said made => said != made
+
+/-- Whether the text says something of the subject: other types, or a run that is seen and does not
+end with a fault. -/
+def Compared.tells : Compared → Bool
+  | .nothing | .runs none _ | .runs (some (.inl .fault, _)) _ => false
+  | .types | .runs _ _ => true
 
 /-- **Where the two differ the line does not hold.** -/
 theorem not_as_said {records : List UnitRecord} {text : List Nat} {line : Line}
     {naturals : List Nat} {arguments : List Numbered}
-    (found : differs checked functions records text line naturals arguments = true) :
+    (found : (compared checked functions records text line naturals arguments).any
+      Compared.differ = true) :
     ∃ file, parse text = .ok file ∧
       ¬ (Names.ofFile (I := counting checked functions) records file).Says line := by
-  unfold differs at found
+  unfold compared at found
   split at found
   case h_2 => exact absurd found Bool.false_ne_true
   next file made parsed is =>
@@ -170,14 +192,33 @@ theorem not_as_said {records : List UnitRecord} {text : List Nat} {line : Line}
   next many =>
   obtain ⟨said, there, parameters, result, same⟩ := holds naturals many
   simp only [there, parameters, result, and_self, ↓reduceIte] at found
+  obtain ⟨_, is, found⟩ := (Option.any_eq_true _ _).mp found
+  obtain ⟨typed, _, rfl⟩ := Option.map_eq_some_iff.mp is
+  exact bne_iff_ne.mp found (congrArg (seen checked functions) (same typed))
+
+/-- Where a text tells something in a comparison, it says something of the subject. -/
+theorem said_of_tells {records : List UnitRecord} {text : List Nat} {line : Line}
+    {naturals : List Nat} {arguments : List Numbered}
+    (found : (compared checked functions records text line naturals arguments).any
+      Compared.tells = true) :
+    ∃ file, parse text = .ok file ∧ ((Names.ofFile (I := counting checked functions) records
+      file).subject line.subject naturals).isSome := by
+  unfold compared at found
   split at found
-  · exact Bool.false_ne_true found
-  · next typed _ => exact bne_iff_ne.mp found (congrArg (seen checked functions) (same typed))
+  case h_2 => exact absurd found Bool.false_ne_true
+  next file made parsed is =>
+  refine ⟨file, parsed, ?_⟩
+  split at found
+  case isFalse => exact absurd found Bool.false_ne_true
+  split at found
+  case h_1 => exact absurd found Bool.false_ne_true
+  next said there => exact there ▸ rfl
 
 /-- So no list that has the line says the code of the text. -/
 theorem not_says {records : List UnitRecord} {text : List Nat} {lines : List Line} {line : Line}
     {naturals : List Nat} {arguments : List Numbered} (member : line ∈ lines)
-    (found : differs checked functions records text line naturals arguments = true) :
+    (found : (compared checked functions records text line naturals arguments).any
+      Compared.differ = true) :
     ¬ Says vocabulary records text lines := fun ⟨_, parsed, _, _, held⟩ =>
   let ⟨_, same, fails⟩ := not_as_said checked functions found
   fails (Except.ok.inj (parsed.symm.trans same) ▸ held _ line member)
@@ -219,41 +260,53 @@ variable {vocabulary : Vocabulary} (checked : vocabulary.check = .ok ())
   (functions : FunctionMeanings (fun _ => Nat) vocabulary.functions)
   (records : List UnitRecord) (lines : List Line)
 
-/-- Whether the line of the subject of a trial and a text differ in it. -/
+/-- What is found in a trial where a text is compared with the line of the subject. -/
+def Trial.compared (trial : Trial) (text : List Nat) : Option Compared := do
+  let line ← lines.find? (·.subject = trial.subject)
+  Text.compared checked functions records text line trial.naturals trial.arguments
+
+/-- Whether the run of the code is seen in a trial, and the run of the text is the same. -/
+def Trial.isHeld (trial : Trial) (text : List Nat) : Bool :=
+  match trial.compared checked functions records lines text with
+  | some (.runs said (some made)) => said == some made
+  | _ => false
+
+/-- Whether a trial finds that a text says something else than the code. -/
 def Trial.finds (trial : Trial) (text : List Nat) : Bool :=
-  (lines.find? (·.subject = trial.subject)).any fun line =>
-    differs checked functions records text line trial.naturals trial.arguments
+  (trial.compared checked functions records lines text).any fun found =>
+    found.tells && found.differ
 
-/-- Whether something is seen of the code in the line of a trial. -/
-def Trial.isSeen (trial : Trial) : Bool :=
-  (lines.find? (·.subject = trial.subject)).any fun line => line.code.any fun code =>
-    (seenOf checked functions code trial.naturals trial.arguments).isSome
-
-/-- Whether something is seen of the code in each trial of a passage, and the text as it is does not
-differ in one. -/
+/-- Whether the text of a passage and the code are the same in each of its trials. -/
 def Passage.isHeld (passage : Passage) : Bool :=
-  passage.trials.all fun trial => trial.isSeen checked functions lines &&
-    !trial.finds checked functions records lines passage.text
+  passage.trials.all (·.isHeld checked functions records lines passage.text)
 
-/-- Whether the text with a change differs in a trial. -/
+/-- Whether a trial finds that the text with a change says something else. -/
 def Passage.finds (passage : Passage) (change : List Nat × List Nat) : Bool :=
   passage.trials.any (·.finds checked functions records lines (passage.at change))
 
-/-- **A change is found**: at one interpretation the line of a subject in the trials does not hold
-of the changed text. -/
+/-- **A change is found**: at one interpretation the changed text says something of the subject of a
+trial, and the line of the subject does not hold of it. -/
 def Passage.IsFound (passage : Passage) (change : List Nat × List Nat) : Prop :=
   ∃ trial ∈ passage.trials, ∃ line ∈ lines, line.subject = trial.subject ∧
     ∃ file, parse (passage.at change) = .ok file ∧
-      ¬ (Names.ofFile (I := counting checked functions) records file).Says line
+      let names := Names.ofFile (I := counting checked functions) records file
+      (names.subject line.subject trial.naturals).isSome ∧ ¬ names.Says line
 
 /-- It is where a trial finds it. -/
 theorem Passage.isFound {passage : Passage} {change : List Nat × List Nat}
     (found : passage.finds checked functions records lines change = true) :
     passage.IsFound checked functions records lines change := by
   obtain ⟨trial, one, found⟩ := List.any_eq_true.mp found
-  obtain ⟨line, there, found⟩ := (Option.any_eq_true _ _).mp found
+  obtain ⟨found', is, both⟩ := (Option.any_eq_true _ _).mp found
+  obtain ⟨line, there, is⟩ := Option.bind_eq_some_iff.mp is
+  obtain ⟨tells, differ⟩ := Bool.and_eq_true_iff.mp both
+  obtain ⟨file, parsed, said⟩ :=
+    said_of_tells checked functions ((Option.any_eq_true _ _).mpr ⟨found', is, tells⟩)
+  obtain ⟨file', parsed', fails⟩ :=
+    not_as_said checked functions ((Option.any_eq_true _ _).mpr ⟨found', is, differ⟩)
+  obtain rfl := Except.ok.inj (parsed.symm.trans parsed')
   exact ⟨trial, one, line, List.mem_of_find?_eq_some there, by simpa using List.find?_some there,
-    not_as_said checked functions found⟩
+    file, parsed, said, fails⟩
 
 end Held
 
