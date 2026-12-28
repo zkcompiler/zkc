@@ -64,6 +64,29 @@ abbrev vocabulary : Vocabulary := ⟨[], [⟨key% "last", ⟨1, []⟩, [.sequenc
 
 variable (I : Interpretation vocabulary)
 
+/-- A round that adds the number of the items before it, and one that adds its own number. -/
+def addsSize (items : Array Nat) : Array Nat := items.push items.size
+def addsRound (round : Nat) (items : List Nat) : List Nat := items ++ [round]
+
+/-- The values that are in the states of two loops can be of another type before each round: here a
+sequence of as many items as there were rounds. -/
+example (count : Nat) :
+    (rounds count (ι := fun _ => Unit)
+        (fun _ items => (pure (addsSize items, ()) : Process I _)) #[] >>= fun out =>
+      pure out.1.toList) =
+      (rounds count (ι := fun _ => Unit)
+        (fun round items => (pure (addsRound round.val items, ()) : Process I _)) [] >>= fun out =>
+      pure out.1) :=
+  loops_alike (τ := Vector Nat) (W := fun _ => Unit) rfl (fun _ items => items.toArray)
+    (fun _ items => items.toList) (fun _ _ => ()) (fun _ _ => ()) _ _ (· >>= _) (· >>= _)
+    (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun round items _ next next' agree => by
+      simpa [addsSize, addsRound, Vector.toList_push] using agree (items.push round.val) ())
+    (start := #v[]) rfl rfl fun _ _ => rfl
+
+/-- At a sequence of another length the two rounds do not do the same. -/
+example : (addsSize #[5, 5]).toList ≠ addsRound 0 [5, 5] := by decide
+
 /-- A loop of which each round only gives a value gives the values. -/
 example (count : Nat) (value : Fin count → Nat) :
     rounds count (fun round state => (pure (state, value round) : Process I _)) true =
@@ -108,6 +131,17 @@ example (carrier : Carriers) (count : Nat) (item : Fin count → Nat) :
 /-- In another order they are not the ones that are written. -/
 example (carrier : Carriers) (value : Nat) :
     [.bool true, .nat value] ≠ encodeAll carrier [.nat, .bool] (value, (true, ())) := nofun
+
+/-- They are read one after the other too, and in another order they are not. -/
+example (carrier : Carriers) (count : Nat) (item : Fin count → Nat) :
+    decodeAll carrier [.sequence count fun _ => .nat, .bool]
+      [.sequence (Array.ofFn fun position => .nat (item position)), .bool true] =
+      some (item, (true, ())) :=
+  decodeAll_cons (decode_ofFn rfl (fun _ => .nat) (fun position => .nat (item position)) item
+    fun _ => rfl) rfl
+
+example (carrier : Carriers) (value : Nat) :
+    decodeAll carrier [.nat, .bool] [.bool true, .nat value] = none := rfl
 
 /-- What a loop reads at a round: the item there, and nothing at a round after the last item. -/
 example (carrier : Carriers) (count : Nat) (item : Fin count → Val carrier) (round : Fin count) :
