@@ -16,15 +16,15 @@ the relation computes, the record of soundness round by round, and the honest ru
 instance and its prover are the ones that the record makes at the catalogue, and no deployment, no
 table and no assembly is written for them.
 
-The check of the record refuses the text at static naturals that it does not take, a text whose
-goal of soundness names an algorithm, and a text whose goal of completeness is checked as one of
-soundness.
+At static naturals that the text does not take, and at a catalogue without its units, the record
+makes no instance. The check of a goal refuses the goal of completeness as one of soundness, and the
+other way.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Record
 
 open Demonstrandum Quod.Datum QuodSchemes.EqualRatioLine
-open QuodSchemes.OverLine (lineReady lineProves plainGoal Argues Honest sound_of_record
+open QuodSchemes.OverLine (overLine lineProves plainGoal Argues Honest sound_of_record
   complete_of_record published_sound published_complete blocks slotOf queriesOf)
 open QuodSchemes.EqualRatioLine.Published
 open QuodLibrary.Arithmetic (Primes.p25519 carrier)
@@ -39,14 +39,14 @@ public section
 theorem made : Line.scheme.made [] QuodLibrary.catalogue QuodLibrary.provers =
     some (deployed 64 Primes.p25519 32, proverCode 64) := by decide +kernel
 
-/-- The record passes the check for soundness. -/
-theorem ready : (lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
+/-- The deployment is over the line alone, and the first goal is one of soundness. -/
+theorem ready : (overLine QuodLibrary.catalogue Line.scheme.choices &&
     plainGoal Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)]
       Property.soundness) = true := by decide +kernel
 
-/-- The record passes the checks for completeness. -/
-theorem proves : (lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
-    lineProves QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
+/-- The program that speaks is one of the line's prover, and the second goal is one of
+completeness. -/
+theorem proves : (overLine QuodLibrary.catalogue Line.scheme.choices && lineProves Line.scheme &&
     plainGoal Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)]
       Property.completeness) = true := by decide +kernel
 
@@ -190,12 +190,10 @@ theorem complete_goal : GoalPublished QuodLibrary.catalogue (deployed 64 Primes.
     made rfl honest errorAt_complete
     ⟨claimAt 1 1 1 1, (1 : ZMod Primes.p25519), (mul_one 1).symm, (mul_one 1).symm⟩ zero_lt_one
 
-/-! ## What the check refuses -/
+/-! ## What is refused -/
 
--- The text takes no static natural: at one, no instance is made and the check refuses.
+-- The text takes no static natural: at one, no instance is made.
 example : Line.scheme.made [7] QuodLibrary.catalogue QuodLibrary.provers = none := by decide +kernel
-example : lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [7] = false := by
-  decide +kernel
 
 -- A goal is checked as the property that it names: the goal of completeness is no goal of
 -- soundness, and the goal of soundness none of completeness.
@@ -207,9 +205,7 @@ example : plainGoal Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.schem
 -- A catalogue without the units that the text uses makes no instance of the record, and neither
 -- does the library's with nothing that makes a prover beside it.
 example : Line.scheme.made [] [] QuodLibrary.provers = none := by decide +kernel
-example : lineReady [] QuodLibrary.provers Line.scheme [] = false := by decide +kernel
 example : Line.scheme.made [] QuodLibrary.catalogue [] = none := by decide +kernel
-example : lineReady QuodLibrary.catalogue [] Line.scheme [] = false := by decide +kernel
 
 /-- What the line makes of the program that speaks, at another purpose than the one given. -/
 def provesElsewhere (width capacity : Nat) : Proves where
@@ -247,13 +243,11 @@ def otherPurpose : ProvingUnit where
               · exact .inr (.inr spoken) }
     · cases runs
 
--- Completeness asks that what makes provers holds the line's unit under its name. With another
--- unit under that name the record makes the same instance and passes both checks, and its prover
--- is another program.
+-- Completeness asks that what makes provers holds the line's unit under its name. Nothing that is
+-- decided reads what makes provers. With another unit under that name the record makes the same
+-- instance, and its prover is another program.
 example : (Line.scheme.made [] QuodLibrary.catalogue [otherPurpose]).map (·.1) =
     some (deployed 64 Primes.p25519 32) := by decide +kernel
-example : (lineReady QuodLibrary.catalogue [otherPurpose] Line.scheme [] &&
-    lineProves QuodLibrary.catalogue [otherPurpose] Line.scheme []) = true := by decide +kernel
 example : (Line.scheme.made [] QuodLibrary.catalogue [otherPurpose]).map (·.2) ≠
     some (proverCode 64) := by decide +kernel
 

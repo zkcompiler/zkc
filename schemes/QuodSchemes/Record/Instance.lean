@@ -4,14 +4,16 @@ public import Demonstrandum.Publication
 public import QuodLibrary.Transport.Proving
 public import QuodSchemes.Record
 import Demonstrandum.Publication.Carried
+import Demonstrandum.Semantics.Types.Facts
 import QuodLibrary.Transport.Types
 
 /-!
 # What the instance of a record is, over the line
 
-A record makes its instance and its prover at a catalogue with nothing else given
-(`Quod.Datum.Scheme.made`). Where its proof is carried by the line's unit, making them has checked
-what a published statement asks of the instance beside the goal, whatever the record commits to:
+A record makes its instance and its prover at a catalogue, with what makes provers beside it and
+nothing else given (`Quod.Datum.Scheme.made`). Where its proof is carried by the line's unit, making
+them has checked what a published statement asks of the instance beside the goal, whatever the
+record commits to:
 
 - the verifier is the one that the games run, at the types of the relation (`verifier_of_made`),
   since the line wraps every program to the same types (`QuodLibrary.Transport.types_of_wraps`);
@@ -24,9 +26,11 @@ What such an instance and the record's scheme have in common is then had at once
 the types of its relation and what that computes. The deployment is the one that the catalogue makes
 of the choices.
 
-The prover is the one that the games run where it takes a witness of the relation
-(`prover_of_made`). That is a premise: making the two compares the claim of the relation with that
-of the protocol, and not the witness, which is no part of a verifier.
+The model runs the prover too (`runsProver_of_made`), and the prover is the one that the games run
+where the witness that it takes is one of the relation (`prover_of_made`). That is a premise: making
+the two compares the claim of the relation with that of the protocol, and not the witness, which is
+no part of a verifier. That the witness is data is a premise as well: the games read a relation of
+data, and of the claim it follows, since the line takes no other (`typed_of_made`).
 -/
 
 namespace Quod.Datum.Scheme
@@ -74,12 +78,79 @@ private theorem wrapped_of_verifier {scheme : CheckedScheme} {choices : Deployme
     cases transports
     exact ⟨bare, stage, hearer, decision, width, _, uses, purpose, last, makes⟩
 
+/-- What a scheme's prover is at choices over the line's unit, whatever they commit to: what the
+line makes of the programs of the claim's stage. -/
+private theorem wrapped_of_prover {scheme : CheckedScheme} {choices : DeploymentChoices}
+    {capacity : Nat} {prover : Resolved}
+    (listed : provers.find? (·.record.name = record.name) = some proving)
+    (line : choices.carrier.transport?.map (·.unit) = some record.name)
+    (makes : scheme.prover v (catalogue.deployment provers choices capacity) = some prover) :
+    ∃ stage decision speaker width vocabulary uses purpose, scheme.claimStage = some stage ∧
+      wrappedProver width capacity vocabulary uses purpose choices.format stage.source.signature
+        decision speaker = some prover := by
+  obtain ⟨stage, last, makes⟩ := Option.bind_eq_some_iff.mp makes
+  obtain ⟨decision, -, makes⟩ := Option.bind_eq_some_iff.mp makes
+  obtain ⟨speaker, -, makes⟩ := Option.bind_eq_some_iff.mp makes
+  have makes := (Option.ite_none_right_eq_some.mp makes).2
+  cases carrier : choices.carrier with
+  | transcript | channel => rw [carrier] at line; cases line
+  | line purpose transport =>
+    rw [carrier] at line
+    have named : transport.unit = record.name := Option.some.inj line
+    simp only [Catalogue.prover, carrier] at makes
+    obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨uses, -, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨transports, places, makes⟩ := Option.bind_eq_some_iff.mp makes
+    obtain ⟨placed, places, transports⟩ := Option.bind_eq_some_iff.mp places
+    rw [Provers.place, named, listed, Option.bind_some] at places
+    obtain ⟨width, -, -, rfl⟩ := proves_of_provingAt places
+    cases transports
+    exact ⟨stage, decision, speaker, width, _, uses, purpose, last, makes⟩
+
 variable (line : text.choices.carrier.transport?.map (·.unit) = some record.name)
   (made : text.made naturals catalogue provers = some (whole, prover))
   (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
-  (carried : catalogue.find? (·.record.name = record.name) = some unit)
-  (typed : (text.checkedAt naturals).RelationTyped claim witness)
-include line made means carried typed
+include line made means
+
+/-- **The model of a record's deployment runs the prover that the record makes**, where what makes
+provers has the line's under its name. Admission has checked the prover as code, it asks nothing of
+an interaction, and it takes the naturals of the record. -/
+theorem runsProver_of_made (listed : provers.find? (·.record.name = record.name) = some proving) :
+    a.model.runsCode false naturals prover = true := by
+  obtain ⟨-, -, -, -, v', a', means', -, proves, admitted, -⟩ := of_made made
+  obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
+  obtain ⟨stage, _, _, _, _, _, _, last, makes⟩ := wrapped_of_prover listed line proves
+  simp only [CheckedScheme.admitted, CheckedScheme.claimShaped, last, proves, Option.all,
+    CheckedScheme.programAdmitted, Bool.and_eq_true, beq_iff_eq] at admitted
+  exact Catalogue.runsCode_of_checked means admitted.1.2.1 (CheckedScheme.deployed_alone made)
+    (admitted.1.1.1.1.2.1.symm.trans (types_of_proves makes naturals).1.symm)
+
+variable (carried : catalogue.find? (·.record.name = record.name) = some unit)
+include carried
+
+/-- **The relation of a record that makes an instance is typed as the games read it**, where its
+witness is data. It is one of the protocol's claim and gives a Boolean, which admission has
+compared, and the line takes a claim that is data and has a value. -/
+theorem typed_of_made (takes : parametersAt text.relation naturals = [claim, witness])
+    (data : witness.isData = true) : (text.checkedAt naturals).RelationTyped claim witness := by
+  obtain ⟨-, -, -, -, v', a', means', verifies, -, admitted, -⟩ := of_made made
+  obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
+  obtain ⟨-, stage, _, _, _, _, _, _, last, makes⟩ := wrapped_of_verifier carried line verifies
+  obtain ⟨only, one⟩ := stage_of_made made
+  obtain rfl : only = stage := by
+    simpa [CheckedScheme.claimStage, checkedAt, one] using last
+  obtain ⟨rfl, gives⟩ := relation_of_made made one takes
+  simp only [CheckedScheme.admitted, verifies, Option.any, CheckedScheme.programAdmitted,
+    Bool.and_eq_true] at admitted
+  obtain ⟨plain, inhabited⟩ := claim_of_wraps makes admitted.2.1
+  exact ⟨takes, gives, by
+    rw [GroundTy.isDataAll, GroundTy.isDataAll, GroundTy.isDataAll, data, Bool.and_true,
+      Bool.and_true]
+    exact isData_eval _ naturals [] (fun _ none => by cases none) _ [] plain,
+    hasValue_eval _ naturals [] (fun _ none => by cases none) _ [] inhabited⟩
+
+variable (typed : (text.checkedAt naturals).RelationTyped claim witness)
+include typed
 
 /-- **The verifier of a record's instance is the one that the games run**: it takes the bytes of a
 proof beside a claim of the relation's type. -/
@@ -92,26 +163,13 @@ theorem verifier_of_made :
   obtain ⟨bare, stage, hearer, decision, width, _, uses, purpose, last, makes⟩ :=
     wrapped_of_verifier carried line verifies
   obtain ⟨-, takes, gives⟩ := types_of_wraps makes naturals
-  simp only [CheckedScheme.admitted, Bool.and_eq_true] at admitted
-  obtain ⟨⟨⟨⟨⟨-, shaped⟩, -⟩, related⟩, -⟩, -⟩ := admitted
-  simp only [CheckedScheme.claimShaped, last, Bool.and_eq_true] at shaped
-  -- The claim of the stage is that of the relation, at the naturals.
-  have alike : stage.source.signature.claim.eval naturals [] [] = claim := by
-    have takes := typed.takes
-    unfold CheckedScheme.relationShaped at related
-    rw [last] at related
-    split at related
-    case h_2 => cases related
-    next _ stated known is parameters =>
-    cases is
-    simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at related
-    rw [parametersAt, parameters] at takes
-    rw [← (List.cons.inj takes).1]
-    rcases related.1.2 with same | same
-    · exact congrArg (Ty.eval naturals [] []) same.symm
-    · exact (GroundTy.eq_of_same _ _ same).symm
-  exact .of_types bare verifies (alike ▸ takes) (gives.trans (GroundTy.eq_of_same _ _ shaped.2))
-    typed rfl rfl
+  simp only [CheckedScheme.admitted, CheckedScheme.claimShaped, last, Bool.and_eq_true]
+    at admitted
+  obtain ⟨only, one⟩ := stage_of_made made
+  obtain rfl : only = stage := by
+    simpa [CheckedScheme.claimStage, checkedAt, one] using last
+  exact .of_types bare verifies ((relation_of_made made one typed.takes).1 ▸ takes)
+    (gives.trans (GroundTy.eq_of_same _ _ admitted.1.1.1.1.2.2)) typed rfl rfl
 
 /-- **The instance of a record is one that a statement can be about**, at what the record's choices
 mean. -/
@@ -137,46 +195,38 @@ theorem publishes_of_made {types : Carriers} {relation : Relates types claim wit
   formed := (of_made made).1
   meant := ⟨a, (runsAt_of_made line made means carried typed).meant, rfl⟩
   verifier := verifier_of_made line made means carried typed
-  alone := (runsAt_of_made line made means carried typed).verifies.2.1
-  rightly := Catalogue.readsRightly_of_carries
-    (runsAt_of_made line made means carried typed).meant
-    (Bool.and_eq_true_iff.mp (of_made made).1).2
   naturals := (of_made made).2.2.2.1
   computes := computes
 
 /-- **The prover that a record makes is the one that the games run**, where what makes provers has
-the line's under its name and the prover takes a witness of the relation's type. That it runs alone
-is so of every prover that is made (`Demonstrandum.CheckedScheme.deployed_alone`). -/
+the line's under its name and the last that the prover takes is a witness of the relation's type. It
+takes a tag and a claim of the relation before that, since the line gives every prover these. That
+the witness has a value, admission has checked, since the line makes no prover of another; that the
+prover runs alone is so of every one that is made
+(`Demonstrandum.CheckedScheme.deployed_alone`). -/
 theorem prover_of_made
     (listed : provers.find? (·.record.name = record.name) = some proving)
-    (takes : parametersAt prover naturals = [.bytes, claim, witness])
-    (known : witness.hasValue = true) :
+    (takes : (parametersAt prover naturals).getLast? = some witness) :
     (text.checkedAt naturals).GeneratedProver v
       (catalogue.deployment provers text.choices (text.capacity naturals)) whole.verifier prover
         ⟨claim, .bytes, witness⟩ := by
   have generated := verifier_of_made line made means carried typed
-  obtain ⟨-, -, -, -, v', a', means', -, proves, -, -⟩ := of_made made
+  obtain ⟨-, -, -, -, v', a', means', -, proves, admitted, -⟩ := of_made made
   obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
-  cases carrier : text.choices.carrier with
-  | transcript | channel => rw [carrier] at line; cases line
-  | line purpose transport =>
-    rw [carrier] at line
-    have named : transport.unit = record.name := Option.some.inj line
-    refine generated.prover proves (by simp [Catalogue.deployment]) takes ?_ known
-    obtain ⟨stage, -, makes⟩ := Option.bind_eq_some_iff.mp proves
-    obtain ⟨decision, -, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨speaker, -, makes⟩ := Option.bind_eq_some_iff.mp makes
-    have makes := (Option.ite_none_right_eq_some.mp makes).2
-    simp only [Catalogue.prover, carrier] at makes
-    obtain ⟨_, -, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨uses, -, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨transports, places, makes⟩ := Option.bind_eq_some_iff.mp makes
-    obtain ⟨placed, places, transports⟩ := Option.bind_eq_some_iff.mp places
-    rw [Provers.place, named, listed, Option.bind_some] at places
-    obtain ⟨width, -, -, rfl⟩ := proves_of_provingAt places
-    cases transports
-    obtain ⟨-, _, _, -, -, gives⟩ := types_of_proves makes naturals
-    exact gives
+  obtain ⟨stage, _, _, _, _, _, _, last, makes⟩ := wrapped_of_prover listed line proves
+  obtain ⟨only, one⟩ := stage_of_made made
+  obtain rfl : only = stage := by
+    simpa [CheckedScheme.claimStage, checkedAt, one] using last
+  obtain ⟨-, _, known, shaped, given, gives⟩ := types_of_proves makes naturals
+  simp only [CheckedScheme.admitted, proves, Option.all, CheckedScheme.programAdmitted,
+    Bool.and_eq_true] at admitted
+  obtain ⟨_, _, shaped', inhabited⟩ := witness_of_proves makes admitted.1.2.1
+  cases shaped.symm.trans shaped'
+  rw [← (relation_of_made made one typed.takes).1] at given
+  rw [given] at takes
+  cases takes
+  exact generated.prover proves (by simp [Catalogue.deployment]) given gives
+    (hasValue_eval _ naturals [] (fun _ none => by cases none) known [] inhabited)
 
 end
 

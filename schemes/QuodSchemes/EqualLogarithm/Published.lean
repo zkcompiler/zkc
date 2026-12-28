@@ -89,14 +89,14 @@ theorem made : Line.scheme.made [] QuodLibrary.catalogue QuodLibrary.provers =
   rw [Prod.mk.eta]
   exact (Option.some_get _).symm
 
-/-- The record passes the check for soundness. -/
-theorem ready : (lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
+/-- The deployment is over the line alone, and the first goal is one of soundness. -/
+theorem ready : (overLine QuodLibrary.catalogue Line.scheme.choices &&
     plainGoal Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)]
       Property.soundness) = true := by decide +kernel
 
-/-- The record passes the checks for completeness. -/
-theorem proves : (lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
-    lineProves QuodLibrary.catalogue QuodLibrary.provers Line.scheme [] &&
+/-- The program that speaks is one of the line's prover, and the second goal is one of
+completeness. -/
+theorem proves : (overLine QuodLibrary.catalogue Line.scheme.choices && lineProves Line.scheme &&
     plainGoal Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)]
       Property.completeness) = true := by decide +kernel
 
@@ -125,8 +125,8 @@ noncomputable def argued : Argues Line.scheme [] a.model
     (by
       intro together services means samplers
       let : ∀ type, SampleableType (CoinOf (interpretation together) type) := samplers
-      exact Argues.of_round (stage := Exchange.linked) (Bool.and_eq_true_iff.mp ready).1 made
-        means (show Line.scheme.stages = [Exchange.linked] from rfl) exchange_isPlain
+      exact Argues.of_round (stage := Exchange.linked) made means
+        (show Line.scheme.stages = [Exchange.linked] from rfl) exchange_isPlain
         (computes together) ⟨fun _ => ()⟩ (argument together _) (fun _ => Iff.rfl)
         (argument_within together _))
     means
@@ -145,8 +145,7 @@ theorem honest : Honest Line.scheme [] a.model
     (by
       intro together services means samplers
       let : ∀ type, SampleableType (CoinOf (interpretation together) type) := samplers
-      have checked := Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp proves).1
-      refine Honest.of_round (stage := Exchange.linked) checked.1 made means
+      refine Honest.of_round (stage := Exchange.linked) made means
         (show Line.scheme.stages = [Exchange.linked] from rfl) exchange_isPlain exchange_isSpoken
         (computes together) ?_
       rintro supported ⟨g, h, u, w, ⟨⟩⟩ (x : ZMod order) related

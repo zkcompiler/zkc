@@ -18,16 +18,16 @@ the author. The argument is one for every count of rounds and every top value at
 one coin: the relation computes, the record of soundness round by round, and the honest run passes.
 The instance and its prover are the ones that the record makes at the catalogue.
 
-The check of the record refuses a top value that a slot of one byte does not reduce to, and static
-naturals of another number than the text takes.
+The record makes no instance at a top value that a slot of one byte does not reduce to, and none at
+static naturals of another number than the text takes.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Record
 
 open Demonstrandum Quod.Datum QuodSchemes.RepeatedRound
-open QuodSchemes.OverLine (lineReady lineProves plainGoal Argues Honest sound_of_record
+open QuodSchemes.OverLine (overLine lineProves plainGoal Argues Honest sound_of_record
   complete_of_record published_sound published_complete blocks slotOf queriesOf
-  resolved_of_lineProves overLine stageShape numbersFit)
+  resolved_of_made)
 
 set_option maxRecDepth 100000
 
@@ -68,15 +68,16 @@ noncomputable def argued : Argues Rounds.scheme [count, top] a.model (types := p
         rw [programs.1, programs.2.1]
         exact Soundness.sound count top }
 
-/-- **The argument for completeness**, in the same way. The program that speaks asks no sample. -/
-theorem honest
-    (proving : lineProves QuodLibrary.catalogue QuodLibrary.provers Rounds.scheme [count, top] =
-      true) :
+/-- **The argument for completeness**, in the same way, where the record makes an instance. The
+program that speaks asks no sample. -/
+theorem honest {whole : Instance} {prover : Resolved}
+    (made : Rounds.scheme.made [count, top] QuodLibrary.catalogue QuodLibrary.provers =
+      some (whole, prover)) :
     Honest Rounds.scheme [count, top] a.model (types := plainCarriers) (claim := .bool)
       (witness := .bounded (Protocol.challengeSize top)) (fun claim _ => claim = true) := by
   have quiet : Core.sample.key ∉ Rounds.scheme.speaker.signature.interface.keys := by
     decide +kernel
-  have unsampled := resolved_of_lineProves proving means quiet
+  have unsampled := resolved_of_made made means quiet
   rw [one] at means
   obtain ⟨rfl, same⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans
     (deployment_choices.1 ▸ deployment_choices.2 ▸ meant)))
@@ -95,14 +96,15 @@ end
 theorem made : Rounds.scheme.made [2, 255] QuodLibrary.catalogue QuodLibrary.provers =
     some (deployed 2 255, proverCode) := by decide +kernel
 
-/-- The record passes the check for soundness. -/
-theorem ready : (lineReady QuodLibrary.catalogue QuodLibrary.provers Rounds.scheme [2, 255] &&
+/-- The deployment is over the line alone, and the first goal is one of soundness. -/
+theorem ready : (overLine QuodLibrary.catalogue Rounds.scheme.choices &&
     plainGoal Rounds.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Rounds.scheme.goals.length)]
       Property.soundness) = true := by decide +kernel
 
-/-- The record passes the checks for completeness. -/
-theorem proves : (lineReady QuodLibrary.catalogue QuodLibrary.provers Rounds.scheme [2, 255] &&
-    lineProves QuodLibrary.catalogue QuodLibrary.provers Rounds.scheme [2, 255] &&
+/-- The program that speaks is one of the line's prover, and the second goal is one of
+completeness. -/
+theorem proves : (overLine QuodLibrary.catalogue Rounds.scheme.choices &&
+    lineProves Rounds.scheme &&
     plainGoal Rounds.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Rounds.scheme.goals.length)]
       Property.completeness) = true := by decide +kernel
 
@@ -126,70 +128,38 @@ theorem complete_bytes : type_of% QuodSchemes.RepeatedRound.Published.complete_b
   ⟨deployed 2 255, proverCode, Published.digest_bytes, Published.prover_number,
     complete_of_record (text := Rounds.scheme) QuodLibrary.catalogue_line rfl ⟨1, Nat.one_lt_two⟩
       proves made rfl
-      (fun means => honest (count := 2) (top := 255) (by decide +kernel) means
-        (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp proves).1).2)
+      (fun means => honest (count := 2) (top := 255) (by decide +kernel) means made)
       (Completeness.errorAt_complete 2 255)
       ⟨true, (⟨0, Protocol.challengeSize_pos 255⟩ : Fin (Protocol.challengeSize 255)), rfl⟩
       zero_lt_one⟩
 
-/-! ## What the check refuses -/
-
--- A slot of one byte does not reduce to 251 values: no instance is made at that top value.
-example : Rounds.scheme.made [2, 250] QuodLibrary.catalogue QuodLibrary.provers = none := by
-  decide +kernel
-example : lineReady QuodLibrary.catalogue QuodLibrary.provers Rounds.scheme [2, 250] = false := by
-  decide +kernel
-
--- The text takes two static naturals.
-example : lineReady QuodLibrary.catalogue QuodLibrary.provers Rounds.scheme [2] = false := by
-  decide +kernel
-example : lineReady QuodLibrary.catalogue QuodLibrary.provers Rounds.scheme [2, 255, 0] =
-    false := by decide +kernel
-
 -- The blocks of coins are the rounds: the record at eighty rounds draws eighty.
 example : blocks Rounds.scheme [80, 255] = 80 := by decide +kernel
 
-/-! ### Each part of the check, by itself
+/-! ## What is refused
 
-The check is a conjunction. Three of its parts are shown to refuse: the deployment, the form of the
-protocol and the relation, and the numbers. The three on the verifier that the record makes (it
-asks nothing of an interaction, asks for a message only by an issued name, and runs the code of the
-model) have no record here that fails one of them: no text of this tree gives one. Each of the
-three predicates refuses a program in a test of its own: a program of a role does not run alone
-and one that asks an operation with no answer is not run by the model
-(`QuodSchemesTests.RepeatedRound.Published`), and one that reads by a name that was not issued does
-not read rightly (`DemonstrandumTests.Bridge.World.UnderProvider`). Each part of the form, of the
-numbers and of the program that speaks stands in a list in `QuodSchemesTests.Record.Checks`, with a
-record that fails it. -/
+Each part of what is decided of a record stands in a list in `QuodSchemesTests.Record.Checks`, with
+a record that makes an instance and fails it, beside the records that make none. -/
+
+-- A slot of one byte does not reduce to 251 values: no instance is made at that top value. The
+-- text takes two static naturals: none is made at one and at three.
+example : [[2, 255], [2, 250], [2], [2, 255, 0]].map
+      (fun naturals => (Rounds.scheme.made naturals QuodLibrary.catalogue
+        QuodLibrary.provers).isSome) = [true, false, false, false] := by
+  decide +kernel
+
+-- With its protocol twice, and with the relation of another text, the record makes none. The
+-- program that speaks takes no witness of that relation.
+example : [({ Rounds.scheme with stages := Rounds.stages ++ Rounds.stages } : Scheme),
+      { Rounds.scheme with relation := QuodSchemes.EqualRatioLine.Line.relation }].map
+      (fun text => ((text.made [2, 255] QuodLibrary.catalogue QuodLibrary.provers).isSome,
+        lineProves text)) = [(false, true), (false, false)] := by
+  decide +kernel
 
 -- The deployment: over the line alone here, and not where the text commits to a vector.
 example : overLine QuodLibrary.catalogue Rounds.scheme.choices = true := by decide +kernel
 example : overLine QuodLibrary.catalogue QuodSchemes.OpenedEntry.Entry.scheme.choices = false := by
   decide +kernel
-example : lineReady QuodLibrary.catalogue QuodLibrary.provers
-    QuodSchemes.OpenedEntry.Entry.scheme [] = false := by
-  decide +kernel
-
--- The form of the protocol and of the relation: one protocol, the relation over the claim of that
--- protocol, and as many static naturals as the protocol takes.
-example : stageShape Rounds.scheme [2, 255] = true := by decide +kernel
-example : stageShape Rounds.scheme [2] = false := by decide +kernel
-example : stageShape { Rounds.scheme with stages := Rounds.stages ++ Rounds.stages } [2, 255] =
-    false := by decide +kernel
-example : stageShape { Rounds.scheme with relation := QuodSchemes.EqualRatioLine.Line.relation }
-    [2, 255] = false := by decide +kernel
-
--- The numbers: a slot of one byte has room for a coin below 256 and not for one below 251, and at
--- one static natural there is no demand of coins.
-example : numbersFit (fun _ => none) Rounds.scheme [2, 255] 1 = true := by decide +kernel
-example : numbersFit (fun _ => none) Rounds.scheme [2, 250] 1 = false := by decide +kernel
-example : numbersFit (fun _ => none) Rounds.scheme [2] 1 = false := by decide +kernel
-
--- The prover: the program that speaks takes a witness of the relation's type. With the relation
--- of another text the check for completeness refuses.
-example : lineProves QuodLibrary.catalogue QuodLibrary.provers
-    { Rounds.scheme with relation := QuodSchemes.EqualRatioLine.Line.relation } [2, 255] =
-      false := by decide +kernel
 
 end
 
