@@ -12,6 +12,7 @@ public import QuodLibrary.PrimeGroup.Module
 public import QuodLibrary.PrimeGroup.Unit
 public import QuodLibrary.Transport.Unit
 public import QuodSchemes.EqualLogarithm.Datum
+public import QuodSchemes.Record.Round
 
 /-!
 # The author's part of the equality of two logarithms
@@ -30,6 +31,10 @@ one over the order (`argument`). Nothing is asked of the modulus.
 
 **For completeness** the response `r + c * x` passes at the commitment `(r * g, r * h)`
 (`response`), at every order, so the round completes at a claim and its witness (`completes`).
+
+The two are what is asked of the author of a record whose protocol is one round
+(`QuodSchemes.OverLine.RoundSound`, `RoundComplete`), at the units placed together (`sound_round`,
+`complete_round`).
 -/
 
 namespace QuodSchemes.EqualLogarithm
@@ -170,6 +175,15 @@ theorem completes
         ⟨decide_eq_true (response g r c x), decide_eq_true (response h r c x)⟩))
     (Exists.intro () (Exists.intro ((), ()) ⟨rfl, rfl, trivial⟩))
 
+/-- **The author's part for completeness**, at every modulus and order, slot and purpose. -/
+theorem complete_round : OverLine.RoundComplete (interpretation together) SameLogarithm.linked []
+    Exchange.linked (types := QuodLibrary.PrimeGroup.carrier modulus order) (witness := scalarType)
+    (Multiple (ZMod order) (Element modulus order)) := by
+  refine ⟨computes together, ?_⟩
+  rintro supported ⟨g, h, u, w, ⟨⟩⟩ (x : ZMod order) related
+  obtain ⟨rfl, rfl⟩ := (relates_iff together g h u w x).mp related
+  exact ⟨((x, ()) : ZMod order × Unit), rfl, completes together supported g h x⟩
+
 /-! ## Soundness -/
 
 /-- **The decision gives an output claim only where the two equations hold.** -/
@@ -265,6 +279,14 @@ theorem argument_within {At : OracleLabel → Type}
     (behind : Round.Behind (interpretation together) At) :
     (argument together behind).errors.Within (1 / (order : ENNReal)) :=
   ⟨le_rfl, trivial⟩
+
+/-- **The author's part for soundness**, at every modulus and every order that is a prime, slot and
+purpose. -/
+theorem sound_round : OverLine.RoundSound (interpretation together) SameLogarithm.linked []
+    Exchange.linked (types := QuodLibrary.PrimeGroup.carrier modulus order) (witness := scalarType)
+    (Multiple (ZMod order) (Element modulus order)) (1 / (order : ENNReal)) :=
+  ⟨computes together, ⟨fun _ => ()⟩, Valid together, argument together _, fun _ => Iff.rfl,
+    argument_within together _⟩
 
 end
 
