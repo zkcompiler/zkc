@@ -59,11 +59,11 @@ example : compared released (changed% "send r + c * x to V" "send c * x + r to V
 /-- **Soundness holds whatever the prover is**, so the theorem publishes it with that prover too.
 Completeness is a theorem about the other prover, and this is what is said of it. -/
 example : ((placed (changed% "send r + c * x to V" "send c * x + r to V") []).reduceOption.flatMap
-      fun made => made.goals.map fun (goal, found) => (found.map (·.name),
-        (made.near goal).map fun (entry, others) => (entry.name, others))) =
+      fun made => made.goals.map fun (goal, found) => (found.map (·.name), made.near goal)) =
     [(some "QuodSchemes.EqualRatioLine.Published.sound_p25519_goal",
-        [("QuodSchemes.EqualRatioLine.Published.sound_p25519_goal", [])]),
-      (none, [("QuodSchemes.EqualRatioLine.Published.complete_p25519_goal", ["prover"])])] := by
+        [("QuodSchemes.EqualRatioLine.Published.sound_p25519_goal", .others [])]),
+      (none,
+        [("QuodSchemes.EqualRatioLine.Published.complete_p25519_goal", .others ["prover"])])] := by
   kernel_rfl
 
 /-- Over the second version of the arithmetic, which is another deployment: another instance, of the
