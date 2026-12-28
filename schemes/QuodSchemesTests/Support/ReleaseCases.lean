@@ -465,11 +465,21 @@ def proved {v : Vocabulary} (I : Interpretation v) (released : Released)
     s!"samples {asked.any (·.startsWith "asked ")}", s!"proof {hex proof}",
     s!"accepted {accepted}"]⟩
 
-/-- What is tried at an instance: the lines of claims with the proofs that its prover gives, and
-strings of bytes that are given to its verifier in the place of a claim and of a proof. -/
+/-- Bytes of a claim and of a proof that are wrong for one scheme alone, by the name of what is
+wrong with them, and their verdict: none where the bytes are no claim. -/
+structure Refused where
+  name : String
+  claim : List UInt8
+  proof : List UInt8
+  verdict : Option Bool := some false
+
+/-- What is tried at an instance: claims with the proofs that its prover gives, each with a name;
+bytes that are wrong for this scheme alone; and strings of bytes that are given to its verifier in
+the place of a claim and of a proof. -/
 structure Tested where
   released : Released
-  claims : List String
+  proofs : List (String × Proved)
+  refused : List Refused
   pairs : List (List UInt8 × List UInt8)
 
 /-- Bytes with the number that so many of them write at a place, the low byte first, changed to
@@ -534,16 +544,27 @@ def repeatedRound (count top : Nat) : Except String Tested := do
     proved QuodSchemes.RepeatedRound.library.interpretation released (.bool holds) (.nat value)
   let whole ← said true top
   unless whole.accepted do throw "a true claim has a proof that is refused"
-  let mut lines := whole.lines
+  let mut proofs := [("true-claim", whole)]
   let mut verdicts := [true, false]
   for value in List.range (top + 1) do
     if verdicts.isEmpty then break
     let one ← said false value
     if verdicts.contains one.accepted then
-      lines := lines ++ one.lines
+      let verdict := if one.accepted then "accepted" else "rejected"
+      proofs := proofs ++ [(s!"false-claim-{verdict}", one)]
       verdicts := verdicts.erase one.accepted
   unless verdicts.isEmpty do throw "the proofs of a false claim have one verdict"
-  return ⟨released, lines, roundPairs count top⟩
+  let last := fun value : List UInt8 =>
+    (List.replicate (count - 1) (saying top)).flatten ++ Bytes.writeBytes value
+  let refused : List Refused :=
+    [{ name := "value-too-large", claim := whole.claim,
+        proof := last (Bytes.writeNatural (top + 1)) },
+      { name := "value-past-a-word", claim := whole.claim,
+        proof := last (Bytes.writeNatural (top + 2 ^ 64)) },
+      { name := "value-in-long-form", claim := whole.claim,
+        proof := last (longer (Bytes.writeNatural top)) },
+      { name := "claim-not-boolean", claim := [2], proof := whole.proof, verdict := none }]
+  return ⟨released, proofs, refused, roundPairs count top⟩
 
 /-! ### Equal ratio over the line -/
 
@@ -566,24 +587,33 @@ def ratioPairs (modulus : Nat) (first second : Proved) : List (List UInt8 × Lis
     ([0, 32, 64, 96].map (raised first.claim) ++ lengths first.claim).map ((·, first.proof))
 
 /-- Equal ratio over the line as it is published, modulo the prime of 255 bits at a slot of 64
-bytes, with a claim that has the witness and one that has none. An error where the proof of the
-first is refused or that of the second is accepted, or where a proof has another form than
-`ratioPairs` says. -/
+bytes, with a claim that has the witness, and two that have none: at each, one of the two
+equations fails alone. An error where the proof of the first is refused or that of another is
+accepted, or where a proof has another form than `ratioPairs` says. -/
 def equalRatio : Except String Tested := do
   let modulus := QuodLibraryTests.Primes.large
   let released : Released := ⟨"EqualRatioLine", QuodSchemes.EqualRatioLine.deployed 64 modulus 32,
     QuodSchemes.EqualRatioLine.proverCode 64⟩
   let I := RunFields.Means RunFields.takes_large QuodSchemesTests.EqualRatioLine.wide
   let exponent := 2 ^ 200 + 7
-  let said := fun last => proved I released (RunFields.claimed (modulus := modulus) exponent last)
-    (RunFields.element (modulus := modulus) exponent)
-  let related ← said (5 * exponent)
-  let other ← said (5 * exponent + 1)
+  let said := fun third last =>
+    proved I released (RunFields.claimed (modulus := modulus) third last)
+      (RunFields.element (modulus := modulus) exponent)
+  let related ← said exponent (5 * exponent)
+  let other ← said exponent (5 * exponent + 1)
+  let another ← said (exponent + 1) (5 * exponent)
   unless related.accepted do throw "a true claim has a proof that is refused"
-  if other.accepted then throw "the proof of a false claim is accepted"
+  if other.accepted || another.accepted then throw "the proof of a false claim is accepted"
   unless related.proof.length == 98 && related.proof[0]? == some 64 &&
       related.proof[65]? == some 32 do throw "a proof of another form"
-  return ⟨released, related.lines ++ other.lines, ratioPairs modulus related other⟩
+  let refused : List Refused :=
+    [{ name := "residue-too-large", claim := related.claim,
+        proof := renumbered related.proof 66 32 (· + modulus) },
+      { name := "claim-residue-too-large", proof := related.proof, verdict := none,
+        claim := QuodLibrary.Arithmetic.naturalBytes 32 modulus ++ related.claim.drop 32 }]
+  return ⟨released,
+    [("true-claim", related), ("second-equation-fails", other), ("first-equation-fails", another)],
+    refused, ratioPairs modulus related other⟩
 
 /-! ### The opened entry -/
 
@@ -601,9 +631,11 @@ def entryPairs (first second : List UInt8) : List (List UInt8 × List UInt8) :=
     [[], [2], [1, 0]].map (·, first)
 
 /-- The opened entry at the deployment that its text chooses, where a commitment serves a kind, with
-the proofs of two vectors: one of zeros, and one with an entry that is not zero. The prover gives no
-proof of a false claim, nor where the coins ask for that entry: they ask for one, so of two vectors
-with it at two places one has a proof. An error where a proof is refused. -/
+the proofs of a vector of zeros and, for each place, of a vector that has its one zero there. The
+prover gives a proof where the coins ask for a zero. They rest on the vector, so about one vector in
+four with its zero at a place has a proof, and the first of some is taken. Its evidence is right at
+this place alone. That of the zeros is right at each, since a leaf is hashed without its place. An
+error where a proof is refused, or where none of the vectors with a zero at a place has one. -/
 def openedEntry : Except String Tested := do
   let some deployment := QuodSchemes.OpenedEntry.choices.close QuodLibrary.records 3
     | throw "the choices do not close"
@@ -614,16 +646,36 @@ def openedEntry : Except String Tested := do
     proved QuodSchemes.OpenedEntry.library.interpretation released (.bool true)
       (.sequence (vector.map Val.nat).toArray)
   let zeros ← said [0, 0, 0, 0]
-  let mixed ← said [5, 0, 0, 0] <|> said [0, 5, 0, 0]
-  unless zeros.accepted && mixed.accepted do throw "a true claim has a proof that is refused"
-  return ⟨released, zeros.lines ++ mixed.lines, entryPairs zeros.proof mixed.proof⟩
+  let alone ← (List.range 4).mapM fun place =>
+    let vector := fun first => (List.range 4).map fun here =>
+      if here == place then 0 else first + here
+    match (List.range 64).findSome? fun tried => (said (vector (4 * tried + 1))).toOption with
+    | some one => .ok (s!"zero-at-{place}", one)
+    | none => .error "no vector with its zero at a place has a proof"
+  let proofs := ("zero-everywhere", zeros) :: alone
+  unless proofs.all (·.2.accepted) do throw "a true claim has a proof that is refused"
+  let some (_, mixed) := alone.head? | throw "no vector but that of zeros"
+  let refused : List Refused :=
+    [{ name := "false-claim", claim := [0], proof := zeros.proof },
+      { name := "claim-not-boolean", claim := [2], proof := zeros.proof, verdict := none },
+      { name := "evidence-bit-turned", claim := zeros.claim,
+        proof := zeros.proof.modify (zeros.proof.length - 1) (· ^^^ 1) }]
+  return ⟨released, proofs, refused, entryPairs zeros.proof mixed.proof⟩
 
 /-! ### The equality of two logarithms over the line -/
 
+/-- A claim and a proof of the equality of two logarithms with these numbers in them, each in the
+bytes of its type: the four elements of the claim, the two of the proof, and the response. An
+element has 512 bytes and a scalar 32. -/
+def logarithmNumbers (claim commitment : List Nat) (response : Nat) :
+    List UInt8 × List UInt8 :=
+  let elements := (·.flatMap (QuodLibrary.Arithmetic.naturalBytes 512))
+  (elements claim, Bytes.writeBytes (elements commitment) ++
+    Bytes.writeBytes (QuodLibrary.Arithmetic.naturalBytes 32 response))
+
 /-- A claim with a proof that answers every coin, and copies of the two that are to be refused. Each
 element of the claim and of the proof is the residue one, and the response is zero, so the equations
-hold whatever the coin is, and they refuse no copy but where it is said. An element has 512 bytes
-and a scalar 32.
+hold whatever the coin is, and they refuse no copy but where it is said.
 
 - The pair.
 - The modulus less one, which is not in the group, in the place of each element of the claim. In the
@@ -635,23 +687,21 @@ and a scalar 32.
 - The length of a message in a longer form: of the first one, then of the last.
 - The proof with a byte more, with a byte less, and no byte. -/
 def logarithmForms (modulus order : Nat) : List (List UInt8 × List UInt8) :=
-  let bytes := QuodLibrary.Arithmetic.naturalBytes
-  let ones := fun count : Nat => (List.replicate count (bytes 512 1)).flatten
-  let changed := fun (count : Nat) (change : Nat → Nat) (place : Nat) =>
-    renumbered (ones count) (512 * place) 512 change
-  let raised := (· + modulus)
+  let ones := [1, 1, 1, 1]
+  let (claim, proof) := logarithmNumbers ones [1, 1] 0
+  let instead := fun number : Nat =>
+    (List.range 4).map fun place => logarithmNumbers (ones.set place number) [1, 1] 0
+  let elements := [1, 1].flatMap (QuodLibrary.Arithmetic.naturalBytes 512)
+  let response := QuodLibrary.Arithmetic.naturalBytes 32 0
   let said := fun first last : List UInt8 => Bytes.writeBytes first ++ Bytes.writeBytes last
   let lengthLonger := fun message : List UInt8 =>
     longer (Bytes.writeNatural message.length) ++ message
-  let (elements, response) := (ones 2, bytes 32 0)
-  let proof := said elements response
-  ([ones 4] ++ (List.range 4).map (changed 4 (modulus - ·)) ++
-      (List.range 4).map (changed 4 raised)).map ((·, proof)) ++
-    ([said (changed 2 raised 0) response, said (changed 2 raised 1) response,
-      said elements (bytes 32 order), said (elements ++ [0]) response,
-      said elements (response ++ [0]),
+  [(claim, proof)] ++ instead (modulus - 1) ++ instead (modulus + 1) ++
+    [logarithmNumbers ones [modulus + 1, 1] 0, logarithmNumbers ones [1, modulus + 1] 0,
+      logarithmNumbers ones [1, 1] order] ++
+    ([said (elements ++ [0]) response, said elements (response ++ [0]),
       lengthLonger elements ++ Bytes.writeBytes response,
-      Bytes.writeBytes elements ++ lengthLonger response] ++ lengths proof).map ((ones 4, ·))
+      Bytes.writeBytes elements ++ lengthLonger response] ++ lengths proof).map ((claim, ·))
 
 /-- The pairs that are tried at the equality of two logarithms beside those of `logarithmForms`,
 from two claims with their proofs. A claim is four elements. A proof is a message of two elements,
@@ -693,7 +743,17 @@ def equalLogarithm : Except String Tested := do
   let forms := logarithmForms numbers.modulus numbers.order
   unless forms.filter (fun (claim, proof) => released.verdict claim proof == some true) ==
       forms.take 1 do throw "a proof is accepted in another form, or refused in its own"
-  return ⟨released, related.lines ++ other.lines ++ another.lines,
+  let ones := [1, 1, 1, 1]
+  let refused := fun (name : String) (verdict : Option Bool) (claim commitment : List Nat)
+      (response : Nat) =>
+    let (claim, proof) := logarithmNumbers claim commitment response
+    ({ name, claim, proof, verdict } : Refused)
+  return ⟨released,
+    [("true-claim", related), ("second-equation-fails", other), ("first-equation-fails", another)],
+    [refused "claim-outside-the-group" none [numbers.modulus - 1, 1, 1, 1] [1, 1] 0,
+      refused "claim-residue-too-large" none [numbers.modulus + 1, 1, 1, 1] [1, 1] 0,
+      refused "residue-too-large" (some false) ones [numbers.modulus + 1, 1] 0,
+      refused "response-too-large" (some false) ones [1, 1] numbers.order],
     logarithmPairs related other ++ forms⟩
 
 /-! ### The files -/
@@ -748,7 +808,8 @@ def write (folder : System.FilePath) : IO Unit := do
   ReaderCases.writeLines (release / "items.txt")
     (← IO.ofExcept (items (instances.map (·.released))))
   ReaderCases.writeLines (release / "theorems.txt") (instances.flatMap (theorems ·.released))
-  ReaderCases.writeLines (folder / "instances.txt") (instances.flatMap (·.claims))
+  ReaderCases.writeLines (folder / "instances.txt")
+    (instances.flatMap (·.proofs.flatMap (·.2.lines)))
   ReaderCases.writeLines (folder / "verdicts.txt")
     (← IO.ofExcept (instances.mapM verdictLines)).flatten
 

@@ -81,8 +81,9 @@ def about (theorems : List Published) (scheme : CheckedScheme) (choices : Deploy
   return own.map fun stated =>
     (stated, items ++ if stated.prover.isSome then prover.inputs else [])
 
-/-- The lines of the two files of a release: the theorems in the order of their names, and the
-sequences of bytes that they lead to in that order, each once, in hexadecimal. -/
+/-- The lines of `theorems.txt` and those of `items.txt` of a release: the theorems in the order of
+their names, and the sequences of bytes that they lead to in that order, each once, in
+hexadecimal. -/
 def Release.files (theorems : List Published) (release : Release) :
     Except String (List String × List String) := do
   let parts ← release.schemes.mapM fun (scheme, choices) => about theorems scheme choices
