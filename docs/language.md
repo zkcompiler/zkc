@@ -780,7 +780,8 @@ The text is read as `just data` reads it. The deployment that it chooses is clos
 the prover are generated from the scheme at the naturals. The command prints the digests of the instance and of the
 prover. The native tool `erat` makes a proof and verifies it, from the bytes of these programs. The verifier is run in
 Lean on the same claim and the same proof, and the two verdicts are compared. Then each goal of the scheme stands beside
-the name of the theorem that publishes it, which is that it states `GoalPublished` of it.
+the name of the theorem that publishes it, which is that it states `GoalPublished` of it. A theorem at every size stands
+there with the naturals that it is taken at.
 
 The claim and the witness are [values beside the text](#a-value-beside-a-text). Where no expression gives a value, as
 is so of an index, of an element of the field and of what holds one, it is written as its canonical bytes, an expression
@@ -790,8 +791,8 @@ secret.
 
 | The code of the exit | Where |
 |---|---|
-| 0, proved | both verdicts accept the proof, and for every goal that the text states of the scheme a theorem without a premise publishes it of this instance |
-| 1, incomplete | both verdicts accept the proof, and no theorem without a premise publishes some goal, as at another count of rounds or with a smaller bound, or the scheme states no goal |
+| 0, proved | both verdicts accept the proof, and for every goal that the text states of the scheme a theorem publishes it of this instance |
+| 1, incomplete | both verdicts accept the proof, and no theorem publishes some goal, as with a smaller bound or at static naturals at which a premise does not hold, or the scheme states no goal |
 | 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, or their types and that of the transcript are too large |
 | 3, failed | anything else: a build that fails, the native tool gives no proof that it accepts where the relation holds, or the two verdicts differ, and then both are said |
 
@@ -799,31 +800,61 @@ The output has a line that begins with `proved:` or with `incomplete:` where the
 errors say why. Where the command does not start, `just` ends with a code of its own, which is 1 where it finds no
 `bash`. So take a scheme as incomplete where the line `incomplete:` says so.
 
-**Which theorem is taken.** The library's theorems that state `GoalPublished`, have no premise and speak of no variable
-are read from Lean, with their proofs. One publishes a goal of the scheme where its instance, its relation and its goal
-with the bound are equal as data to those of the text, and for completeness its prover too (`published_of_proved`, in
-`QuodSchemesTests.Support.Path`). Soundness holds whatever the prover is. A text with a smaller bound, with another
-relation or with another prover can have the same instance: where a goal has no theorem, the command names the one that
-is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the
-repeated round, of the equal ratio over the line and of the opened entry the kernel makes it, in the module `Path` of
-their tests.
+**Which theorem is taken.** The library's theorems that state `GoalPublished` are read from Lean, with their proofs.
+Some are about one instance. Others are about the instance at every size: they are over as many naturals as the scheme
+has static ones, in the same order, and may have premises. Each is the static natural itself, or counts it from another
+start, as `n` does where the instance is that of `n + 1` rounds. A program decides each premise where the instance is
+that of the scheme, and where all hold the theorem is taken there. In
+[`QuodSchemes/RepeatedRound/Published.lean`](../schemes/QuodSchemes/RepeatedRound/Published.lean) `sound_goal` is over
+the rounds and the largest challenge and asks that `17 * count < 16 * (top + 1)`, and `sound_bytes_goal` is about the
+released instance alone. Those about one instance are looked at first.
+
+A theorem publishes a goal of the scheme where its instance, its relation and its goal with the bound are equal as data
+to those of the text, and for completeness its prover too (`published_of_proved`, in `QuodSchemesTests.Support.Path`).
+Soundness holds whatever the prover is. A text with a smaller bound, with another relation or with another prover can
+have the same instance. So where a goal has no theorem, the command names those about this instance that are near, each
+with what is another in it, or with the premise that does not hold and the naturals that it is decided at.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
-that says it through a definition. So where a goal is incomplete, this list has no theorem for it, and no more is said.
-Nor is one found that has a premise, as a theorem at every count of rounds has on the static naturals. So the goals of
-the repeated round are proved at the naturals of the released scheme and are incomplete at others, also where the
-premises hold. To have them found at other naturals, state the theorem there, as `sound_bytes_goal` in
-[`QuodSchemes/RepeatedRound/Published.lean`](../schemes/QuodSchemes/RepeatedRound/Published.lean) does.
+that says it through a definition. One that has a premise which no program decides, as those of the equal ratio over the
+line at every width have, or that is over something else than naturals, a prover and premises. One that rests on an
+axiom beside `propext`, `Classical.choice` and `Quot.sound`, as one with a hole in its proof does, or that has a premise
+which is decided by what rests on such an axiom. One whose naturals are not as many as the static ones of the scheme,
+stand in another order, or are neither these nor counts of them from another start, as the natural of a theorem about
+`2 * n` rounds is. And one that counts from another start and whose instance is over a premise. The test of the repeated
+round names the theorems of the library that state a goal and have such a premise, such an argument or such an axiom. So
+where a goal is incomplete, this list has no theorem for it, and no more is said.
 
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
 one is refused before anything is made for its rounds. How long a run takes is not bounded, and grows with the rounds.
 
-**What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms they rest on,
-and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask whether the kernel checked them,
-and a source of Lean can add a theorem with no such check. `just check` refuses the ways to do this that a reading of
-the sources finds, and `just check-sandbox` has the kernel check every declaration again. So "proved" rests on these two
-as well, in the tree that the command runs in, and it runs neither.
+**An instance without a run.** `just instance` takes the file, the scheme, the static naturals and a folder that is not
+there. It says the digests and the theorems as `just path` does, ends with the same codes, and runs nothing:
+
+```sh
+just instance schemes/QuodSchemes/RepeatedRound/repeated_round.quod Rounds 3,255 rounds-3
+```
+
+To the folder it writes what [`erat`](development.md#the-native-side) reads of the instance and of its prover, so
+`erat prove`, `erat verify` and `erat show` take it as `--release rounds-3`. Its list of theorems has no line, since a
+line there names a theorem at a digest, and the theorems that are found here state goals. So `erat check` refuses the
+folder. The transcript alone is to have at most 65,536 parts, and the claim and the witness can be larger. A folder is
+left behind where writing it fails.
+
+**What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms each rests on,
+with what decides its premises, and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask
+whether the kernel checked them, and a source of Lean can add a theorem with no such check. `just check` refuses the
+ways to do this that a reading of the sources finds, and `just check-sandbox` has the kernel check every declaration
+again. So "proved" rests on these two as well, in the tree that the command runs in, and it runs neither.
+
+Whether the instance, the relation and the goal are those of a theorem, and whether its premises hold, is decided by
+Lean's evaluator, which is a program beside the kernel. In the tests the kernel decides it too, at the static naturals
+that stand there: at 2,255, 3,255, 8,7 and 0,255 for the text of the repeated round, and for the texts of the equal
+ratio over the line and of the opened entry, which have none (the module `Path` of each). At other naturals, and for the
+equality of two logarithms, "proved" rests on the evaluator alone. For a definition the evaluator can run other code:
+where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone names it
+(`implemented_by`, `extern`), which `just check` refuses.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The
@@ -833,8 +864,8 @@ bounded by its queries and not by its time. The digest stands for the instance a
 verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`). That the native tool gives the
 same at every claim and proof is not proved.
 
-The command runs a scheme over a line, at the transport and the commitments of the library that its deployment names. It
-refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
+Both commands take a scheme over a line, at the transport and the commitments of the library that its deployment names.
+They refuse another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
 
 ## What has no form in a text
 

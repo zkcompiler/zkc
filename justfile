@@ -56,9 +56,15 @@ cases:
 [no-exit-message]
 [positional-arguments]
 path *words:
-    @python3 scripts/run_path.py "$@"
+    @python3 scripts/run_path.py path "$@"
 
-# Compare how `just path` ends, on the text of the repeated round and on others.
+# Write what the native tool reads of a scheme of a text to a folder, and say its theorems.
+[no-exit-message]
+[positional-arguments]
+instance *words:
+    @python3 scripts/run_path.py instance "$@"
+
+# Compare how `just path` and `just instance` end, on the text of the repeated round and on others.
 test-path:
     python3 scripts/check_path.py
 
