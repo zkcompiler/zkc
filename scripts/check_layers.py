@@ -223,8 +223,8 @@ ALLOWED: dict[str, frozenset[str]] = {
         "tests of the units",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
-        "datum", "description", "frontend", "command line", "meaning, read", "meaning of a text",
-        "unit, data", "scheme, data", "scheme, read", "tests of the compiler",
+        "datum", "description", "frontend", "command line", "meaning, read", "meaning, laws",
+        "meaning of a text", "unit, data", "scheme, data", "scheme, read", "tests of the compiler",
         "texts of the schemes"}),
 }
 
@@ -243,8 +243,10 @@ WRAPPER = "unit, wrapper"
 # number of imports: the games and the theory know a key and no code; the meaning that is read,
 # the wrapper of a unit and a challenge know one writer of bytes; the laws of the meaning and the
 # bridges know it with its laws; the meaning of a text knows the parser and nothing that comes after
-# it; the tests of a unit know nothing of what is published; the tests of a scheme that are of no
-# text know nothing of what reads and prints one.
+# it; the text of a scheme knows of the laws of the meaning those by which code and a text are
+# compared at every static natural, of two loops and of sums and products of sizes; the tests of a
+# unit know nothing of what is published; the tests of a scheme that are of no text know nothing of
+# what reads and prints one.
 NATURAL = "Quod.Bytes.Natural"
 PARSER = frozenset(f"Quod.Frontend.{name}" for name in (
     "Token", "Tree", "Tokens", "Refusal", "Text", "Parse"))
@@ -261,6 +263,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("bridges", "bytes"): frozenset({NATURAL, NATURAL + ".Laws"}),
     ("meaning of a text", "bytes"): frozenset({NATURAL}),
     ("meaning of a text", "frontend"): PARSER,
+    ("texts of the schemes", "meaning, laws"): frozenset({
+        "Demonstrandum.Semantics.Loops", "Demonstrandum.Semantics.Types.Size"}),
     (COMMAND, "meaning of a text"): frozenset(),
     ("tests of the units", "published"): frozenset(),
     ("tests of the units", "publication"): frozenset(),
@@ -986,6 +990,15 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("the text of a scheme imports a proof",
      {"QuodSchemesTests.Example.Text": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
+    ("the text of a scheme imports another law of the meaning",
+     {"QuodSchemesTests.Example.Text.Meaning": [
+         ("Demonstrandum.Semantics.Loops", False), ("Demonstrandum.Semantics.Function", False)]},
+     "Demonstrandum.Semantics.Loops and Demonstrandum.Semantics.Types.Size alone"),
+    ("the text of a scheme reaches another law of the meaning through one that it may import",
+     {"QuodSchemesTests.Example.Text.Meaning": [("Demonstrandum.Semantics.Loops", False)],
+      "Demonstrandum.Semantics.Loops": [("Demonstrandum.Semantics.Exits", False)]},
+     "QuodSchemesTests.Example.Text.Meaning (texts of the schemes) reaches "
+     "Demonstrandum.Semantics.Exits"),
     ("the printed data of a scheme's text imports a proof",
      {"QuodSchemesTests.Example.Text.Printed": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
@@ -1054,6 +1067,7 @@ ACCEPTED: dict[str, list[Import]] = {
         ("QuodSchemes.Example.Spec", False), ("QuodTests.Support.SourceText", False)],
     "QuodSchemesTests.Example.Text.Meaning": [
         ("Demonstrandum.Text.Meaning", False), ("Demonstrandum.Semantics.Spec.Format", False),
+        ("Demonstrandum.Semantics.Loops", False), ("Demonstrandum.Semantics.Types.Size", False),
         ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False)],
     "QuodSchemesTests.Example.Text.Printed": [
         ("QuodSchemesTests.Example.Text", False), ("QuodTests.Support.PrintedText", False)],
