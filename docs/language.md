@@ -173,7 +173,10 @@ whatever else the text declares (`vocabulary_of_elaborateWith`).
 A text is not asked which unit owns a declaration: it may use `group` alone, which declares the field too, and two
 units that declare one function alike. Closing a deployment asks that of the units in it
 ([`UnitData.together`](../quod/Quod/Datum/Joined.lean)), and the assembly of a goal has one owner for each declaration
-([`Ownership.valid`](../demonstrandum/Demonstrandum/Statement/Ownership.lean)).
+([`Ownership.valid`](../demonstrandum/Demonstrandum/Statement/Ownership.lean)). So a text may use `arithmetic 2` and
+`group 1`, which both have the difference of two elements of the field under one name, and neither a deployment nor an
+assembly has the two units. For the difference a [deployment](#schemes) needs no line for `group`, since `arithmetic 2`
+has it as the text does.
 
 ### The operators of a unit
 
@@ -196,7 +199,11 @@ is their difference ([`Arithmetic.Version2.operators`](../library/QuodLibrary/Ar
 scalar on its left ([`PrimeGroup.operators`](../library/QuodLibrary/PrimeGroup/Datum.lean)).
 
 A number in a text is a natural, and no unit of the library has an operator on a natural and a value of the field. At
-version 2 `arithmetic` has a function that gives the element of a natural, so twice `x` is `field::of(2) * x`.
+version 2 `arithmetic` has a function that gives the element of a natural, so twice `x` is `field::of(2) * x`. It takes
+any value of the type `nat`: a number, a parameter, a static natural or the index of a loop. No unit has an operator on
+two of these either, so `field::of(n - 1)`, `field::of(x + 1)` and `field::of(2 ^ 300)` are refused at the operator. A
+static natural takes a [size](#sizes-and-types), which has `+`, `*` and powers of 2. So with
+`def element<n: nat>() -> field: field::of(n)` the element of `n + 1` is `element<n + 1>()`.
 
 The unit `group` says `-` for the difference of two scalars, and `+` and `*` for the sum of two elements and the
 multiple of one ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). It is in no catalogue and has no record

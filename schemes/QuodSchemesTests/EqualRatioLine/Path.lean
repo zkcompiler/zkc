@@ -73,6 +73,14 @@ example : compared released
       "use arithmetic 1" "use arithmetic 2" "= arithmetic 1 (" "= arithmetic 2 (") [] =
     [some (false, true, false)] := by kernel_rfl
 
+/-- The same of a text that uses the unit `group` besides and has a difference in its check. Its
+deployment does not have that unit, and the scheme has an instance. -/
+example : compared released
+    (changed_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod"
+      "use arithmetic 1" "use arithmetic 2\nuse group 1" "= arithmetic 1 (" "= arithmetic 2 ("
+      "z * g == a + c * u" "z * g - c * u == a") [] =
+    [some (false, true, false)] := by kernel_rfl
+
 /-- Another purpose. -/
 example : compared released (changed% "x04" "x05") [] = [some (false, false, false)] := by
   kernel_rfl

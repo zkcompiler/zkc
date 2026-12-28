@@ -173,15 +173,50 @@ def twice(x: field) -> field: field::of(2) * x
 
 open QuodLibrary.Arithmetic (field) in
 /-- **The second version has a function for each**: `field.sub` takes the second from the first, and
-`field.of` takes a natural. -/
-example : seen textRecords (·.definitions.map (·.code.map (·.body)))
-    ((characters% "module written\nuse arithmetic 2\n") ++ written) =
-    some [some (.mk [.compute field (.function key% "field.mul" ⟨[], []⟩ [3, 2]),
+`field.of` takes a natural. The unit `group` has the difference under the same name. A text may use
+the two units, and says the same there. -/
+example : [characters% "module written\nuse arithmetic 2\n",
+      characters% "module written\nuse arithmetic 2\nuse group 1\n"].map (fun head =>
+        seen textRecords (·.definitions.map (·.code.map (·.body))) (head ++ written)) =
+    List.replicate 2 (some [
+      some (.mk [.compute field (.function key% "field.mul" ⟨[], []⟩ [3, 2]),
         .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 1]),
         .compute field (.function key% "field.sub" ⟨[], []⟩ [1, 0])] 0),
       some (.mk [.compute .nat (.natural (.literal 2)),
         .compute field (.function key% "field.of" ⟨[], []⟩ [0]),
-        .compute field (.function key% "field.mul" ⟨[], []⟩ [0, 2])] 0)] := by kernel_rfl
+        .compute field (.function key% "field.mul" ⟨[], []⟩ [0, 2])] 0)]) := by kernel_rfl
+
+/-- **`field::of` takes any value of the type `nat`** that a text has: a parameter, a static natural
+or the index of a loop, beside a number. A static natural takes a size, so a definition over one
+gives the element of a size. -/
+example : seen textRecords (·.definitions.length) (characters% "module written
+use arithmetic 2
+
+def lifted(x: nat) -> field: field::of(x)
+
+def element<n: nat>() -> field: field::of(n)
+
+def next<n: nat>() -> field: element<n + 1>()
+
+def large() -> field: element<2 ^ 300>()
+
+def product<n: nat>() -> field:
+    mut y = field::of(1)
+    for i in 0..n:
+        y := y * field::of(i)
+    return y
+") = some 5 := by kernel_rfl
+
+/-- **No unit has an operator on two values of the type `nat`**, so a text that writes one there is
+refused. -/
+example : [characters% "use arithmetic 2
+def previous<n: nat>() -> field: field::of(n ¶- 1)
+", characters% "use arithmetic 2
+def next(x: nat) -> field: field::of(x ¶+ 1)
+", characters% "use arithmetic 2
+def large() -> field: field::of(2 ¶^ 300)
+"].map (refusedIn (elaborateWith textUnits · textRecords) .type .operator) =
+    [true, true, true] := by kernel_rfl
 
 /-- The first version has neither. At the second a number is no element of the field either. -/
 example : refusedIn (elaborateWith textUnits · textRecords) .type .operator

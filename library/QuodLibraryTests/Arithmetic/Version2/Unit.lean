@@ -1,6 +1,8 @@
 module
 
+import Demonstrandum.Statement.Ownership
 import QuodLibrary.Arithmetic.Version2.Unit
+import QuodLibrary.Group.Datum
 import QuodLibrary.PrimeGroup.Datum
 import QuodLibrary.Transport.Datum
 
@@ -10,7 +12,8 @@ import QuodLibrary.Transport.Datum
 It takes the two numbers that the first version takes, and its type is the same there. Its functions
 are the sum, the difference and the product modulo the number, and the remainder of a natural. Its
 operators stand for the first three as the law of the operators says. It stands in a deployment
-beside a transport, and not beside the first version or another unit with a type of scalars.
+beside a transport, and not beside the first version or another unit with a type of scalars. Nor
+does it stand beside the unit `group`, which has the difference of two scalars too.
 -/
 
 namespace QuodLibraryTests.Arithmetic.Version2.Unit
@@ -111,5 +114,19 @@ example : UnitData.together [] [QuodLibrary.Transport.declarations 8 1, declarat
     UnitData.together [] [QuodLibrary.Arithmetic.declarations, declarations] = false ∧
     UnitData.together [] [declarations, QuodLibrary.PrimeGroup.declarations] = false ∧
     UnitData.together [] [declarations, declarations] = false := by decide +kernel
+
+/-- **This version and the unit `group` have the difference of two elements under one key.** So they
+do not stand together in a deployment, and no vocabulary is one that the two units own, as the
+assembly of a statement over both would ask. -/
+example : UnitData.together [] [declarations, QuodLibrary.Group.declarations] = false ∧
+    ∀ whole, Ownership.valid whole [declarations, QuodLibrary.Group.declarations] = false := by
+  refine ⟨by decide +kernel, fun whole => Bool.eq_false_iff.mpr fun valid => ?_⟩
+  simp only [Ownership.valid, Ownership.exactly, Bool.and_eq_true, decide_eq_true_eq] at valid
+  exact absurd valid.1.2.1.1 (by decide +kernel)
+
+/-- With the first version, which has no difference, the unit `group` stands in both. -/
+example : let units := [QuodLibrary.Arithmetic.declarations, QuodLibrary.Group.declarations]
+    UnitData.together [] units = true ∧
+      Ownership.valid (UnitData.vocabulary [] units) units = true := by decide +kernel
 
 end QuodLibraryTests.Arithmetic.Version2.Unit

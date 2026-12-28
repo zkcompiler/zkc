@@ -16,8 +16,9 @@ other. The unit does not take a modulus of zero, nor bytes that do not hold ever
 
 **A deployment has one use of the unit at most.** The unit declares the same keys at every use, so
 two uses declare no vocabulary together, and closing refuses them
-(`Quod.Datum.DeploymentChoices.close`). A scheme over two fields, such as the scalars of a curve and
-its base field, has no deployment with this version of the unit.
+(`Quod.Datum.DeploymentChoices.close`). The second version of the unit declares the field under the
+same key (`QuodLibrary.Arithmetic.Version2`). So a scheme over two fields, such as the scalars of a
+curve and its base field, has no deployment with this unit at either version.
 -/
 
 namespace QuodLibrary.Arithmetic

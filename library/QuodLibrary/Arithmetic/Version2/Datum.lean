@@ -15,6 +15,12 @@ A use gives the two numbers that a use of the first version gives, and the unit 
 **A deployment has a use of one of the two versions at most.** Both declare the field under one key,
 so two uses declare no vocabulary together, and closing refuses them
 (`Quod.Datum.DeploymentChoices.close`).
+
+**This version does not stand beside the unit `group` at version 1**
+(`QuodLibrary.Group.declarations`), and the first version does. That unit has the difference of two
+scalars, under the same key and at the same types. A text may use both units, and `-` is one
+function there. In a deployment and in the assembly of a statement a function is of one unit
+(`Quod.Datum.UnitData.together`, `Demonstrandum.Ownership.valid`), so neither has the two.
 -/
 
 namespace QuodLibrary.Arithmetic.Version2

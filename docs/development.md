@@ -295,8 +295,10 @@ audit does not open the module (`import all`). A version counts from the first r
 the unit and is [given out](#releases): from then on a change that gives the unit another meaning
 takes another version of the unit. A change before that, and one that says the same in other words,
 takes the new digest in the record under the same version, and moves the digests of the instances
-that use the unit. No release is given out. Each unit is at version 1. The arithmetic is at version 2
-besides, and the schemes over its first version keep their instances.
+that use the unit. A version is also added beside another one that stays as it is, where a scheme
+needs a function that the unit does not have and other schemes over the unit are to keep their
+instances. So the arithmetic has a second version, though no release is given out. Every other unit
+is at version 1 alone.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
 declarations of `Quod` and of `Demonstrandum` that give code its meaning, a published statement its
@@ -1240,7 +1242,7 @@ kind of case, with bytes in hexadecimal:
 | `names.txt` | the names of the functions of a hash that are known, each with the greatest number of bytes that it gives | the names and the numbers in `HASHES` |
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
-| `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed; and modulo the seven numbers the functions of the second version of the unit, in a deployment with a line | the same |
+| `fields.txt` | modulo five primes and modulo 1, 6, 256 and 2^65 + 6, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed; and modulo the nine numbers the functions of the second version of the unit, in a deployment with a line | the same |
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many; and the prover and the verifier of the equality of two logarithms over the line at the first two of the groups, as in `schemes.txt`, but for the proof at the longer one, of which one byte in 210 is changed | the same |
 | `digests.txt` | at digests of 1, 2, 32 and 33 bytes: the two functions of the units `tree` and `flat` between a digest and its bytes, each alone and after the other, the equality of digests, and their format at digests, at bytes with more after them, at bytes too few and at none; and that no coin gives a digest | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |

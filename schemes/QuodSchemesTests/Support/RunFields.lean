@@ -17,9 +17,10 @@ deployment with that version beside a line.
 
 The numbers are the two primes of the tests, of 31 bits and of 255; three small primes: two, whose
 coin is from one byte, and three and 257 in more bytes than their elements need, so that a padded
-format is read and written; and two that are no primes, since the unit takes any number: six, where
-a product of two elements that are not zero may be zero, and 256 in one byte, where every byte is
-an element.
+format is read and written; and four that are no primes, since the unit takes any number: six, where
+a product of two elements that are not zero may be zero; 256 in one byte, where every byte is an
+element; one, whose one element is written in no bytes; and `2 ^ 65 + 6`, whose elements are longer
+than a machine's word.
 -/
 
 namespace QuodSchemesTests.Support.RunFields
@@ -246,6 +247,9 @@ theorem takes_small : Takes small 4 := by decide +kernel
 /-- The unit takes the prime of 255 bits in 32 bytes. -/
 theorem takes_large : Takes large 32 := by decide +kernel
 
+/-- The unit takes a number of 66 bits that is no prime in nine bytes. -/
+theorem takes_composite : Takes (2 ^ 65 + 6) 9 := by decide +kernel
+
 /-- The lines of the file. -/
 def lines : Except String (List String) := do
   let functions ← [functionLines (modulus := 2) (bytes := 1) (by decide) "2",
@@ -253,10 +257,13 @@ def lines : Except String (List String) := do
     functionLines (modulus := 6) (bytes := 1) (by decide) "6",
     functionLines (modulus := 256) (bytes := 1) (by decide) "256",
     functionLines (modulus := 257) (bytes := 3) (by decide) "257",
-    functionLines takes_small "31-bits", functionLines takes_large "255-bits"].mapM id
+    functionLines takes_small "31-bits", functionLines takes_large "255-bits",
+    functionLines (modulus := 1) (bytes := 0) (by decide) "1",
+    functionLines takes_composite "66-bits"].mapM id
   let second ← [secondLines 2 1 "2", secondLines 3 2 "3", secondLines 6 1 "6",
     secondLines 256 1 "256", secondLines 257 3 "257", secondLines small 4 "31-bits",
-    secondLines large 32 "255-bits"].mapM id
+    secondLines large 32 "255-bits", secondLines 1 0 "1",
+    secondLines (2 ^ 65 + 6) 9 "66-bits"].mapM id
   return functions.flatten ++
     (← schemeRuns narrow takes_small "equal-ratio-31-bits" [0, 7, small - 1]) ++
     (← schemeRuns wide takes_large "equal-ratio-255-bits" [2 ^ 200 + 7]) ++ second.flatten

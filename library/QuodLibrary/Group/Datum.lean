@@ -9,8 +9,13 @@ The group is a type of the unit, written additively, with the field of the arith
 its scalars: addition, multiplication by a scalar and a fixed generator. Two elements of the
 group are compared by the core's equality of data at the group (`Core.dataEq`). The unit also
 has the subtraction and the inverse of a scalar, which the extraction of a logarithm from two
-answers at one commitment needs. The first version of the arithmetic unit has neither. The group is
-no coin type: code draws a scalar and multiplies the generator by it.
+answers at one commitment needs. The group is no coin type: code draws a scalar and multiplies the
+generator by it.
+
+**The unit stands beside the first version of the arithmetic unit**, which has neither the
+subtraction nor the inverse. It does not stand beside the second
+(`QuodLibrary.Arithmetic.Version2`), which has the subtraction under the same key: in the assembly
+of a statement a function is of one unit (`Demonstrandum.Ownership.valid`).
 -/
 
 namespace QuodLibrary.Group
