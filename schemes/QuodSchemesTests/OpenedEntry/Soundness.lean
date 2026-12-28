@@ -54,10 +54,9 @@ example : scheme.verifier vocabulary overLine = some verifierCode := programs.ge
 /-- **The scheme is admitted only where the deployment commits to its kind, once**: not over the
 line alone, not with no use, and not with the tree twice. -/
 theorem refused :
-    (lineDeployment purpose 0 slot 3 library.interpretation.ranks.sizes ::
-      [[], uses ++ uses].map fun uses => committedDeployment vocabulary (committingUses runs uses)
-        purpose 0 slot 3 library.interpretation.ranks.sizes).map (scheme.admitted vocabulary) =
-      [false, false, false] := by
+    (lineDeployment purpose 0 slot 3 :: [[], uses ++ uses].map fun uses =>
+      committedDeployment vocabulary (committingUses runs uses) purpose 0 slot 3).map
+        (scheme.admitted vocabulary) = [false, false, false] := by
   decide +kernel
 
 /-! ## The player that commits zeros -/

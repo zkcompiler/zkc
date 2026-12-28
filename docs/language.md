@@ -53,14 +53,15 @@ Lean. The protocol, the relation, the purpose, the units and the goal of complet
 The goals of a scheme are stated at a deployment, and `Spec` writes out the one of each of the three schemes over a line
 that have a statement (`overLine`): the purpose, the format and the slot of the line, how many coins a block has, and
 for the opened entry the tree as the commitment to its kind. It has no place for the key of the line's use, nor for the
-names of what computes the hashes. Beside the statement it is proved that the text chooses the same ([of the repeated
-round](../schemes/QuodSchemes/RepeatedRound/Spec.lean) `chosen`, [of the equal ratio over the
-line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`, [of the opened
-entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and those of a digest
-of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose that `Spec` writes
-of the opened entry is that of its text. That the library makes this deployment of the choices is proved in the module
-`Instance` of each of the three (`overLine_chosen`). The number of coins of a block is in `Spec` alone: one for the
-repeated round and for the equal ratio over the line, and three for the opened entry.
+names of what computes the hashes. How many values a type has is not said of a deployment either: a model says it of its
+own types, and covers a goal only where a slot gives the coins of the scheme at these numbers. Beside the statement it
+is proved that the text chooses the same ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean)
+`chosen`, [of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`, [of
+the opened entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and those
+of a digest of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose that
+`Spec` writes of the opened entry is that of its text. That the library makes this deployment of the choices is proved
+in the module `Instance` of each of the three (`overLine_chosen`). The number of coins of a block is in `Spec` alone:
+one for the repeated round and for the equal ratio over the line, and three for the opened entry.
 
 What a text cannot say is [listed last](#what-has-no-form-in-a-text).
 
@@ -452,9 +453,9 @@ does. The programs of a scheme are generated and checked in what the units of it
 instance only where these units have each declaration that its protocol, its relation or what they call declares, as the
 text has it. A unit that the text uses and none of these mentions needs no line in the deployment.
 
-The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and the
-admission of a scheme whether its coins can be drawn from a slot of the line. Any string is taken as the name of what
-computes a function, by the reader and at the closing. The command `erat` refuses to run a deployment that names a
+The reader asks no range of a number. Closing a deployment asks whether each unit takes the numbers of its uses, and a
+scheme has an instance only where its coins can be drawn from a slot of the line. Any string is taken as the name of
+what computes a function, by the reader and at the closing. The command `erat` refuses to run a deployment that names a
 function which it does not have.
 
 A text does not say how many coins a block has: whoever closes the deployment gives that number. Nor does it say the
@@ -775,7 +776,8 @@ with the bound are equal as data to those of the text, and for completeness its 
 `QuodSchemesTests.Support.Path`). Soundness holds whatever the prover is. A text with a smaller bound, with another
 relation or with another prover can have the same instance: where a goal has no theorem, the command names the one that
 is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the
-repeated round and of the equal ratio over the line the kernel makes it, in the module `Path` of their tests.
+repeated round, of the equal ratio over the line and of the opened entry the kernel makes it, in the module `Path` of
+their tests.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
 that says it through a definition. So where a goal is incomplete, this list has no theorem for it, and no more is said.
@@ -796,13 +798,14 @@ as well, in the tree that the command runs in, and it runs neither.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The
-theorems are about the instance, and none is about the claim that is run. In them the hash of the line is a random
-function, and a player is bounded by its queries and not by its time. The digest stands for the instance as far as
-SHA-256 has no collision. The verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`).
-That the native tool gives the same at every claim and proof is not proved.
+theorems are about the instance, and none is about the claim that is run. In them the hash of the line and that of each
+commitment are random functions, each for itself, also where the deployment names one function for several. A player is
+bounded by its queries and not by its time. The digest stands for the instance as far as SHA-256 has no collision. The
+verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`). That the native tool gives the
+same at every claim and proof is not proved.
 
-The command runs a scheme over a line that uses the transport of the library at slots of some bytes, with no commitment.
-It refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
+The command runs a scheme over a line, at the transport and the commitments of the library that its deployment names. It
+refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
 
 ## What has no form in a text
 

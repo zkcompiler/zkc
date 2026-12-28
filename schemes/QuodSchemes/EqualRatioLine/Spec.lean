@@ -43,9 +43,9 @@ prover's nonce among them. A library holds that its vocabulary is checked, which
 width by computation, so the assembly and the statement take it as a premise (`checked`).
 
 A slot gives a coin of the field only where its bytes reduce to the number of elements
-(`Demonstrandum.reduces`). That is a condition of the admission of the scheme, and the scheme is
-stated at the number of elements that the presentation gives. The least width that reduces to it
-is a choice of a deployment and no part of the scheme.
+(`Demonstrandum.reduces`). The model over the field covers the goals of the scheme only there, and
+the scheme is stated at the number of elements that the presentation gives. The least width that
+reduces to it is a choice of a deployment and no part of the scheme.
 
 There are two goals. The error of soundness is one more than the lines asked, times the ratio of
 the bias of a slot, over the number of elements. The error of completeness is zero.
@@ -146,9 +146,8 @@ theorem found (width : Nat) :
     (vocabulary width).operationInScope? (hash width 1).key = some (hash width 1) := rfl
 
 /-- **The deployment that the goals are stated at**: over the line at the purpose in the first
-format, at one slot of the width, where the field has as many elements as it is presented with. -/
-def overLine (width : Nat) (F : Type) [Field F] (presented : Presented F) : Deployment :=
-  lineDeployment purpose 0 width 1 (QuodLibrary.Arithmetic.ranks F presented).sizes
+format, at one slot of the width. No field stands in it. -/
+def overLine (width : Nat) : Deployment := lineDeployment purpose 0 width 1
 
 variable (width : Nat) (checked : (vocabulary width).check = .ok ())
   (F : Type) [Field F] [DecidableEq F] (presented : Presented F)
@@ -199,7 +198,7 @@ position: the statement at the deployment over the line, over the registry of th
 model. -/
 def statement (names : ModelRequest)
     (position : Fin (scheme width presented.ranked.size).goals.length) : Prop :=
-  (assembly width checked F presented).statement (overLine width F presented) names
+  (assembly width checked F presented).statement (overLine width) names
     (scheme width presented.ranked.size) position
 
 end

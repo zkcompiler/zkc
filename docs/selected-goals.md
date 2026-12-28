@@ -48,16 +48,17 @@ an oracle handler as a parameter.
 4. A [deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean)
    makes the verifier and the prover of a scheme out of the programs that
    projection gives. The statement of a goal takes the deployment that it is
-   made at as a value: the two functions on programs, and what the admission
-   of a scheme asks beside them, which are the most coins of a block, the
-   types whose coins can be drawn, the kinds of oracle message that are
-   committed to and whether the verifier hears the prover as it speaks. Two
-   deployments are the statement layer's, that of the transcript and that of a
-   channel. A unit gives others: the one over the line is written out at a
-   purpose, a format and a slot, with a commitment for each kind of oracle
-   message. So two statements at one assembly may speak of two verifiers, each
-   says of which one, and no unit of the assembly changes that. An author
-   chooses a deployment by the names of units, and a
+   made at as a value: the two functions on programs, and what is asked beside
+   them, which are the most coins of a block, the types whose coins can be
+   drawn, given how many values each primitive type has, the kinds of oracle
+   message that are committed to and whether the verifier hears the prover as
+   it speaks. It holds nothing of a model, so a statement asks each model for
+   its own numbers of values. Two deployments are the statement layer's, that
+   of the transcript and that of a channel. A unit gives others: the one over
+   the line is written out at a purpose, a format and a slot, with a commitment
+   for each kind of oracle message. So two statements at one assembly may speak
+   of two verifiers, each says of which one, and no unit of the assembly
+   changes that. An author chooses a deployment by the names of units, and a
    [catalogue](../demonstrandum/Demonstrandum/Statement/Catalogue.lean) that
    has the units gives what the choices make. Beside a scheme over the line
    it is proved that the library makes of the choices of its text the
@@ -70,12 +71,10 @@ an oracle handler as a parameter.
    that takes such arguments is a stage as the child of one that takes none),
    a commitment of the deployment to exactly the kinds of oracle message that
    the stages declare (each declared kind once, and no other),
-   what the claim's hearer needs of its coins, read off its demand at the
-   scheme's naturals, within the deployment (its widest block within the
-   capacity, and every coin type that it draws among those that the deployment
-   draws; over the line, within the bytes of a slot), the relation of the
-   claim's type, the claim's protocol in the
-   shape that the games take, the setup's generated keys taking what the games
+   the widest block of coins of the claim's hearer, read off its demand at the
+   scheme's naturals, within the capacity of the deployment, the relation of
+   the claim's type, the claim's protocol in the shape that the games take, the
+   setup's generated keys taking what the games
    give them (the empty tuple as the claim and as every role's witness, at the
    scheme's naturals and the addresses of the roles; the setup of the games
    reads the same shape, so a scheme whose keys are of another has no game and
@@ -102,12 +101,15 @@ an oracle handler as a parameter.
    code that takes the scheme's naturals and performs no operation), every
    problem is the model's, no two classes of the
    problem's game have one name, and what the reduction states of its solver
-   names classes of the problem's game, each once; and when every term of the
-   bound has a value, where a count may name a class of the game. A covered
-   goal has a game at every budget (`Model.game_of_covers`), and every count
-   that it states has a value at every budget (`Model.counts_of_covers`); of a
-   class of the problem's game that a reduction does not state, its solver
-   asks nothing. Coverage does not fix that a
+   names classes of the problem's game, each once; when every term of the
+   bound has a value, where a count may name a class of the game; and when the
+   deployment draws every type of coin of the claim's hearer, where a primitive
+   type has as many values as the model gives it (over the line, a number that
+   the bytes of a slot reduce to). A covered goal has a game at every budget
+   (`Template.game_of_prepared`), and every count that it states has a value at
+   every budget (`Model.counts_of_coversConstructed`,
+   `Model.counts_of_coversReduction`); of a class of the problem's game that a
+   reduction does not state, its solver asks nothing. Coverage does not fix that a
    reduction's part builds a solver: whether a part applies between the face
    of the game and the face of a problem is an equality of faces that no check
    of data decides, so a covered goal with a reduction may build none, and then
@@ -157,8 +159,10 @@ strict counts of the runs, the calls and the solver's queries. A part reaches
 the adversary only by runs and the code part only by calls.
 
 The [safety results](../demonstrandum/Demonstrandum/Bridge/World/Coverage.lean)
-apply to every submitted value, even an unrelated claim and witness.
-`Model.verifier_safe_of_covered` excludes a fault in the generated verifier
+apply to every submitted value, even an unrelated claim and witness. Of the
+coverage of a goal they read two parts: that the template prepares the game,
+and that the model runs the game's code.
+`Model.verifier_safe_of_prepared` excludes a fault in the generated verifier
 on any value of its parameters in any starting state, where the verifier
 reads the world's table rightly (`Execution.readsRightly`, decided on the
 code): it makes no handle, or its operations hold no query of a kind, so the
@@ -166,7 +170,7 @@ queries of a kind that it runs are answered by its own packages. Coverage does
 not fix it: a deployment may put the verifier under a package that makes
 handles, and coverage routes the verifier's queries of a kind to the
 table. For completeness,
-`Model.honest_safe_of_covered` also excludes a fault in the generated prover
+`Model.honest_safe_of_prepared` also excludes a fault in the generated prover
 that reads the table rightly: when it returns, its value reads at its result type,
 and the equal-ratio
 [entries](../schemes/QuodSchemesTests/EqualRatio/Entries.lean) run the

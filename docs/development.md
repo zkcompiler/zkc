@@ -115,12 +115,12 @@ says to the hearing of the hearer that projection gives. The blocks, the coins o
 values heard and their types are such tallies (`Source/Tally/Counts`), and `Source/Tally/Bounds`
 states the bound that each gives of a checked stage. At given sizes a tally is computed; at a
 symbolic count of rounds the author states its value in closed form and proves it from what one
-round does to it. The demand of coins that admission reads is one such tally (`Description/Demand`
-of `Quod`). A checked description whose public verifiers only hear has the value of every tally
-that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of a tally that
-refuses something. A bound that is not here is a tally with the rules of the theorem, not a proof
-about one description. What the kind of an oracle message says is not among them: how many answers
-the decision asks and what each costs speak of a commitment, and stay with the scheme.
+round does to it. The demand of coins that admission and coverage read is one such tally
+(`Description/Demand` of `Quod`). A checked description whose public verifiers only hear has the
+value of every tally that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of
+a tally that refuses something. A bound that is not here is a tally with the rules of the theorem,
+not a proof about one description. What the kind of an oracle message says is not among them: how
+many answers the decision asks and what each costs speak of a commitment, and stay with the scheme.
 
 A description of one round has its round read off it (`Source/Round`). Its steps are a value heard,
 a committed message, a challenge given, a row of challenges, a computation of everyone and a told
@@ -222,7 +222,7 @@ refused later:
 | --- | --- |
 | the name of a function that nobody knows, the empty name too, and a hash whose reply has more bytes than the function that is named gives | what is published of an instance, which asks that the functions that a deployment names answer every operation that its units declare (`Demonstrandum.HashRule.answerAll`), and who runs the verifier: the native side asks the same of a deployment (`erat/tool/tests/closing.rs`) |
 | a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
-| a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the admission of a scheme; there the verifier itself rejects every proof, and the prover gives none |
+| a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the coverage of a goal, and the making of an instance (`Demonstrandum.CheckedScheme.deployed`), each at the numbers of values of a model; there the verifier itself rejects every proof, and the prover gives none |
 | units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
 | a commitment to a kind that its unit does not serve, such as a tree to vectors of `3 * m` entries | the deployment makes no verifier, so a scheme has no instance there and nothing is published of one |
 | units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to make this one |
@@ -391,10 +391,10 @@ goals are those of the text (`said`). It holds the
 library of the arithmetic unit, at a field as it is presented, and of the transport unit, the
 assembly, and the statement over the assembly's registry. The programs of the roles are the same at
 every width. `Installation` proves, at every width and every presented field, the installation of
-the assembly, that the scheme is admitted exactly where the bytes of a slot reduce to the number of
-elements, the coverage of both goals, and what the statement says. The checks that compare sizes do
-not compute at an open width: they are premises (`Decided`), which the kernel decides at each width.
-`Code` computes the meaning of each program on a claim. `Hearing` reads the
+the assembly, the admission of the scheme, that the model covers both goals exactly where the bytes
+of a slot reduce to the number of elements, and what the statement says. The checks that compare
+sizes do not compute at an open width: they are premises (`Decided`), which the kernel decides at
+each width. `Code` computes the meaning of each program on a claim. `Hearing` reads the
 programs at the wire: what the verifier hears and accepts, the prover's program as a speaker whose
 one own operation is the draw of the nonce, and what the line asks of a scheme beside its games: one
 block of coins, a slot that gives them, and bytes that read back. `Completeness` proves the goal
@@ -450,8 +450,8 @@ speaker against a round (`Source/Round/Speaks`), and the loop of calls passes th
 by the rules of a loop and of a call of a speaking group.
 `Code` has what the programs mean from the laws of descriptions, since the count of rounds is open.
 `Installation` proves the installation of the assembly, the admission of the scheme at every count
-and every top value whose size the line's slot of one byte reduces to, and the coverage of its two
-goals at every count and every top value.
+and every top value, and the coverage of its two goals at every count and every top value whose size
+the line's slot of one byte reduces to.
 `Soundness` and `Completeness` prove the two goals separately, at every table of the line, at
 every count and every top value whose size the slot reduces to, through the line's theorems, and their
 statements at the scheme's assembly; neither imports the other. `Soundness` reads the record of
@@ -581,11 +581,16 @@ claim, the ideal decision accepts at every two positions and natural drawn, wher
 committed answers each entry of the witness, and it gives the empty tuple; the payload of a witness
 is the witness itself.
 
-`Instance` shows that the library's catalogue makes of the choices of the text the deployment of the
-goals (`overLine_chosen`). In `QuodSchemesTests.OpenedEntry.Instance` these choices are closed at
-the catalogue, the instance is made of the scheme's programs and the choices alone, and its
-soundness and its completeness follow from the two goals, as those of the schemes with no commitment
-do. Nothing is published of it yet.
+`Instance` closes the deployment that the text chooses at the library's catalogue, with the tree as
+the commitment to the kind of the entries. It shows that the model there is that of the scheme's
+assembly, and that what the catalogue makes of the choices is the deployment that the goals are
+stated at. `Published` states the soundness and the completeness of the instance, each from the
+goal, and both at its digest with no premise (`sound_opening`, `complete_opening`), and says that
+these are the goals of the text as they are written. The tests show the deployments that close and
+give the scheme another verifier or none, as with a flat hash in the place of the tree; that the
+verifier in such a deployment has no published statement at any bound; and that the published
+soundness is stated over nothing that only a prover runs. The kernel decides that the verifier of
+the digest accepts the bytes of a proof, and that it rejects them with one bit turned.
 
 ### The native side
 
@@ -1064,6 +1069,8 @@ where a theorem names another prover than the generated one, and where a publish
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
+The module of the releases does not build where two of them have a line at one purpose: a line
+starts from its purpose alone, so two such schemes would share every input of the hash.
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
 tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
 do not have of its scheme, and where they lack an accepted proof of the prover, a rejected proof at

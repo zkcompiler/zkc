@@ -130,14 +130,13 @@ def committedProver (whole : Vocabulary) (uses : List CommittingUse) (purpose : 
 /-! ## The deployment -/
 
 /-- **The deployment over the line with commitments** at the uses of a vocabulary, a purpose, a
-profile and the width and the capacity of a seed, where a primitive type has as many values as
-`sizes` says. Of a stage with no context it makes the verifier in hand at the uses, where there is
-one and the code of each serves its kind in the vocabulary, and the sender in hand at them, where
-also what a prover runs of each use goes with the code. The two choose their headers out of the
-vocabulary. It draws the coins that the deployment with no commitment draws at the same `sizes`
-(`QuodLibrary.Transport.lineDeployment`). -/
+profile and the width and the capacity of a seed. Of a stage with no context it makes the verifier
+in hand at the uses, where there is one and the code of each serves its kind in the vocabulary, and
+the sender in hand at them, where also what a prover runs of each use goes with the code. The two
+choose their headers out of the vocabulary. It draws the coins that the deployment with no
+commitment draws (`QuodLibrary.Transport.lineDeployment`). -/
 def committedDeployment (whole : Vocabulary) (uses : List CommittingUse) (purpose : List UInt8)
-    (profile width capacity : Nat) (sizes : Key → Option Nat) : Deployment where
+    (profile width capacity : Nat) : Deployment where
   verifier context programs :=
     if context.isEmpty && !uses.isEmpty && uses.all (fun use => use.code.serves whole use.kind) then
       committedVerifier whole (checkedUses uses) purpose profile width capacity programs
@@ -148,7 +147,7 @@ def committedDeployment (whole : Vocabulary) (uses : List CommittingUse) (purpos
       committedProver whole uses purpose profile width capacity signature decision speaker
     else none
   capacity := some capacity
-  decodes := coinReduces sizes width
+  decodes sizes := coinReduces sizes width
   kinds := uses.map (·.kind.key)
 
 end

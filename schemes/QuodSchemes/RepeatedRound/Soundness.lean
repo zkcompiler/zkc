@@ -129,7 +129,7 @@ player that makes a false claim accepted makes at most the queries of the hash a
 each win a guess of a challenge below the size, drawn within the bias of a slot. -/
 theorem sound_holds (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     statement request count top ⟨0, Nat.zero_lt_two⟩ := by
-  refine (statement_iff request count fits _).mpr ⟨rfl, covered_sound count top, ?_⟩
+  refine (statement_iff request count top _).mpr ⟨rfl, covered_sound count fits, ?_⟩
   let : ∀ type, SampleableType (CoinOf table.model.interpretation type) := sampling.uniform
   exact goalHolds table table_installed written rfl count top
 end

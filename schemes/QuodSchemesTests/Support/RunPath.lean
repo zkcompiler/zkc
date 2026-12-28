@@ -56,10 +56,10 @@ def provedSaid : String :=
 "proved: every goal that the text states of the scheme is a theorem about this instance
 
 Where the text states no goal of a property, soundness or completeness, the property is not claimed.
-The theorems are about the instance, and none is about this claim. In them the hash of the line is
-a random function: that the function which runs serves as one is an assumption. A player is bounded
-by its queries, and nothing is said of time. The digest stands for the instance as far as SHA-256
-has no collision."
+The theorems are about the instance, and none is about this claim. In them the hash of the line and
+that of each commitment are random functions, each for itself: that the function which runs serves
+as all of them is an assumption. A player is bounded by its queries, and nothing is said of time.
+The digest stands for the instance as far as SHA-256 has no collision."
 
 /-- How the command is called, and how a claim and a witness are written. -/
 def usage : String :=

@@ -13,12 +13,18 @@ deployment makes the two of the programs that projection gives of the stage of t
 program that hears and draws, the decision, and the program of the roles that speak.
 
 **A deployment, as the statement of a goal reads one** (`Deployment`), is what it makes of these
-programs (`Programs`), and beside the two functions what the admission of a scheme asks: the most
-coins of one block, the types of coins that can be drawn, the kinds of oracle message that are
-committed to, and whether the two programs run together over a channel. Admission takes these at the
+programs (`Programs`), and beside the two functions what is asked there of a scheme and of a model:
+the most coins of one block, the kinds of oracle message that are committed to, the types of coins
+that can be drawn, and whether the two programs run together over a channel. These are taken at the
 deployment's word. The game of a goal takes none of them for granted: it runs the programs that the
 deployment makes. A deployment is an argument of the generated programs, of admission and of the
 statement of a goal, so whoever reads a statement sees which one it is made at.
+
+**It holds nothing of a model.** Whether a coin of a primitive type can be drawn is of how many
+values the type has, which a model says. So a deployment gives this as a function of these numbers,
+and the coverage of a goal asks it at those of the model (`Demonstrandum.Model.covers`). The most
+coins of a block and the kinds are of the deployment alone, and the admission of a scheme asks them
+(`Demonstrandum.CheckedScheme.admitted`).
 
 **Where one comes from.** An author chooses a deployment as data, by the names of units
 (`Quod.Datum.DeploymentChoices`), and a catalogue that has the units gives what it makes
@@ -59,7 +65,7 @@ def Programs.ofStage (signature : DescriptionSignature) (hearer decision : Resol
   decision := decision
 
 /-- **A deployment, as the statement of a goal reads one**: what it makes of the programs of a
-stage, and what the admission of a scheme asks of it. -/
+stage, and what is asked there of a scheme and of a model. -/
 structure Deployment where
   /-- The verifier, at the types of the public output of a setup (none without a setup), of the
   programs of the claim's stage; none where the deployment makes none of these. It takes a tag as
@@ -73,8 +79,8 @@ structure Deployment where
     Option Resolved
   /-- The most coins of one block; none where nothing bounds them. -/
   capacity : Option Nat
-  /-- Whether a coin of a type can be drawn. -/
-  decodes : GroundTy → Bool
+  /-- Whether a coin of a type can be drawn, given the number of values of each primitive type. -/
+  decodes : (Key → Option Nat) → GroundTy → Bool
   /-- The kinds of oracle message that are committed to, by their keys. -/
   kinds : List Key := []
   /-- Whether the two programs run together over a channel, so that no proof is given. -/
@@ -212,7 +218,7 @@ def transcript : Deployment where
       directProverAfter output statement signature speaker
     | _ => none
   capacity := some 0
-  decodes _ := false
+  decodes _ _ := false
 
 /-- **The deployment over a channel.** Its verifier takes no proof: of a tag and the claim, it runs
 the hearer of the claim's stage, which hears, draws and gives the transcript, and then the decision
@@ -226,7 +232,7 @@ def channel : Deployment where
   prover context signature _ speaker :=
     if context.isEmpty then directProver signature speaker else none
   capacity := none
-  decodes _ := true
+  decodes _ _ := true
   overChannel := true
 
 end Deployment

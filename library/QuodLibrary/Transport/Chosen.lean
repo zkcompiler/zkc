@@ -84,14 +84,13 @@ theorem verifier_of_line (programs : Programs) :
 /-- **What a catalogue makes of choices over the line alone is the deployment over the line**, at
 their purpose, their format and their slot. -/
 theorem deployment_of_line {provers : Provers}
-    (listed : provers.find? (·.record.name = record.name) = some proving)
-    (sizes : Key → Option Nat) :
-    catalogue.deployment provers choices capacity sizes =
-      lineDeployment purpose choices.format width capacity sizes := by
+    (listed : provers.find? (·.record.name = record.name) = some proving) :
+    catalogue.deployment provers choices capacity =
+      lineDeployment purpose choices.format width capacity := by
   obtain ⟨units, here⟩ := Option.isSome_iff_exists.mp places
   have runs := runs_of_carrier carried carrier named given places listed
-  have decodes : provers.decodes choices capacity sizes = coinReduces sizes width := by
-    funext type
+  have decodes : provers.decodes choices capacity = fun sizes => coinReduces sizes width := by
+    funext sizes type
     simp [Provers.decodes, carrier, runs, proves]
   simp [Catalogue.deployment, lineDeployment, decodes,
     verifier_of_line carried carrier named given places alone, Catalogue.prover, carrier, here,
@@ -108,10 +107,10 @@ theorem deployment_of_commitments {provers : Provers}
     {units : List PlacedUnit} (here : choices.all.mapM (catalogue.place capacity) = some units)
     {uses : List CommittingUse}
     (found : catalogue.committingUses provers (PlacedUnit.vocabulary choices.kinds units) choices
-      capacity = some uses) (some_ : uses ≠ []) (sizes : Key → Option Nat) :
-    catalogue.deployment provers choices capacity sizes =
+      capacity = some uses) (some_ : uses ≠ []) :
+    catalogue.deployment provers choices capacity =
       committedDeployment (PlacedUnit.vocabulary choices.kinds units) uses purpose choices.format
-        width capacity sizes := by
+        width capacity := by
   have places : (choices.all.mapM (catalogue.place capacity)).isSome = true := by rw [here]; rfl
   have at_ := (place_of_carrier carried carrier named given places).2
   have runs := runs_of_carrier carried carrier named given places listed
@@ -131,8 +130,8 @@ theorem deployment_of_commitments {provers : Provers}
       true :=
     List.all_eq_true.mpr fun use member => by simp only [(each use member).1, (each use member).2,
       Bool.and_self]
-  have decodes : provers.decodes choices capacity sizes = coinReduces sizes width := by
-    funext type
+  have decodes : provers.decodes choices capacity = fun sizes => coinReduces sizes width := by
+    funext sizes type
     simp [Provers.decodes, carrier, runs, proves]
   have empty : uses.isEmpty = false := by simpa using some_
   have empty' : (checkedUses uses).isEmpty = false := by simpa [checkedUses] using some_

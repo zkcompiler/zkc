@@ -132,9 +132,9 @@ theorem authority : (checkingPackage (jointAt 3) (Run.uses ++ Run.clear)).check 
 
 /-- The deployment over the line with the tree commits to the kind of the stage, and the one over
 the line alone does not. -/
-theorem unserved : [QuodLibrary.Transport.committedDeployment (jointAt 3) Run.committed [7] 0 1 1
-      fun _ => none, QuodLibrary.Transport.lineDeployment [7] 0 1 1 fun _ => none].map
-        Finite.usingTree.kindsProvided = [true, false] := by decide +kernel
+theorem unserved : [QuodLibrary.Transport.committedDeployment (jointAt 3) Run.committed [7] 0 1 1,
+      QuodLibrary.Transport.lineDeployment [7] 0 1 1].map Finite.usingTree.kindsProvided =
+        [true, false] := by decide +kernel
 
 /-- At every budget, the error of the ratio of 1 over 0 and the error of the advantage 0 evaluate to
 none. -/

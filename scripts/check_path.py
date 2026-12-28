@@ -7,13 +7,14 @@ Each of the four results is reached at the text of the repeated round, and the e
 line is proved from its own. With a bound that reads the size of its field and the slot of its line
 it is the same instance, and is incomplete: the published form of a goal reads the static naturals
 alone. The equality of two logarithms is proved from its text at a claim that has a witness, and is
-refused at a claim of two logarithms that differ. The opened entry is
-refused, whose deployment has a commitment beside the line. Three texts
-could be taken for the released one: that with a smaller bound, that with another relation and that
-with no goal have the digests of its instance, and are incomplete. Three native tools could be taken
-for `erat`: one takes every proof and spoils the one that it makes, one rejects every proof, and one
-spoils its proof and then rejects it, as Lean does. The command fails with each. It runs the tool
-that Cargo names. The file of the witness is gone when the native tool verifies.
+refused at a claim of two logarithms that differ. The opened entry is proved from its own text too,
+whose deployment has a commitment beside the line, and with another commitment it is another
+instance and is incomplete. Three texts could be taken for the released one: that with a smaller
+bound, that with another relation and that with no goal have the digests of its instance, and are
+incomplete. Three native tools could be taken for `erat`: one takes every proof and spoils the one
+that it makes, one rejects every proof, and one spoils its proof and then rejects it, as Lean does.
+The command fails with each. It runs the tool that Cargo names. The file of the witness is gone when
+the native tool verifies.
 
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
@@ -83,6 +84,8 @@ def logarithms(other: int = 0) -> tuple[str, str, str]:
 
 # Its deployment has a tree of hashes as a commitment beside the line.
 OPENED = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
+VECTOR = ("-", "true", "[0, 0, 0, 0]")
+OPENED_THEOREMS = "QuodSchemes.OpenedEntry.Published."
 
 # Native tools that are not `erat`, each with the code that the command ends with and what it says.
 # The claim of the released scheme is true, so any coin accepts it, and a proof with a byte more is
@@ -253,11 +256,15 @@ def main() -> int:
         start, end = (whole_ratio.index(f"    goal {name}") for name in ("soundness", "complete"))
         counted = own / "counted.quod"
         counted.write_text(whole_ratio[:start] + COUNTED + whole_ratio[end:], encoding="utf-8")
+        flat = own / "flat.quod"
+        flat.write_text(OPENED.read_text(encoding="utf-8").replace("= tree 1", "= flat 1"),
+                        encoding="utf-8")
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             ratio = pool.submit(run, path(RATIO, "Line", RELATED), runs)
             numbers = pool.submit(run, path(counted, "Line", RELATED), runs)
-            opened = pool.submit(run, path(OPENED, "Entry", ("-", "true", "[0, 0, 0, 0]")), runs)
+            opened = pool.submit(run, path(OPENED, "Entry", VECTOR), runs)
+            flatly = pool.submit(run, path(flat, "Entry", VECTOR), runs)
             logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
             differ = pool.submit(run, path(LOGARITHM, "Line", logarithms(1)), runs)
             tools = pool.map(with_tool, enumerate(TOOLS))
@@ -282,8 +289,12 @@ def main() -> int:
                 f"completeness: {LOGARITHM_THEOREMS}complete_goal", "proved:"))
             compare("two logarithms that differ", differ.result(), 2,
                     ("refused: the relation SameLogarithm does not hold",))
-            compare("a scheme with a commitment", opened.result(), 2,
-                    ("refused: Entry is not over a line alone",))
+            compare("a scheme with a commitment", opened.result(), 0, (
+                f"soundness: {OPENED_THEOREMS}sound_opening_goal",
+                f"completeness: {OPENED_THEOREMS}complete_opening_goal", "proved:"))
+            compare("another commitment", flatly.result(), 1, (
+                f"soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
+                f"incomplete: {NONE} soundness, completeness"))
 
         # Each of these ends with 3. The build that fails gives the code 1 itself, as an error of a
         # program of Python does.

@@ -91,17 +91,17 @@ def library (width : Nat) (checked : (vocabulary width).check = .ok ())
 draws a coin of the field where the slot reduces to the number of the field's values that the
 library ranks. -/
 theorem drawn (checked) (ranks : Ranks (carrier F)) :
-    (Transport.lineDeployment [1] 0 64 1
-      (library F 64 checked ranks).interpretation.ranks.sizes).decodes field =
+    (Transport.lineDeployment [1] 0 64 1).decodes
+      (library F 64 checked ranks).interpretation.ranks.sizes field =
         coinReduces ranks.sizes 64 field := by
   kernel_rfl
 
 -- So it draws one of the field of 31 bits ranked, and none where the library ranks nothing.
-example (checked) : (Transport.lineDeployment [1] 0 64 1 (library (ZMod small) 64 checked
-    (ranks _ smallField)).interpretation.ranks.sizes).decodes field = true :=
+example (checked) : (Transport.lineDeployment [1] 0 64 1).decodes (library (ZMod small) 64 checked
+    (ranks _ smallField)).interpretation.ranks.sizes field = true :=
   (drawn _ checked _).trans (by decide +kernel)
-example (checked) : (Transport.lineDeployment [1] 0 64 1 (library (ZMod small) 64 checked
-    (Ranks.none _)).interpretation.ranks.sizes).decodes field = false :=
+example (checked) : (Transport.lineDeployment [1] 0 64 1).decodes (library (ZMod small) 64 checked
+    (Ranks.none _)).interpretation.ranks.sizes field = false :=
   (drawn _ checked _).trans (by decide +kernel)
 -- The vocabulary of the two units is checked, so there is such a library.
 example : (vocabulary 64).check = .ok () := by decide +kernel

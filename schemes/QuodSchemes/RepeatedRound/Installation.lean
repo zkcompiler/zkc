@@ -11,19 +11,19 @@ import QuodSchemes.RepeatedRound.Loop
 # A round repeated: the registry at every count and top value
 
 The installation of the assembly, the admission of the scheme at every count of rounds and every
-top value of a challenge that a slot holds, and the coverage of its goals at every count and top
-value, checked independently of the proof of either goal.
+top value of a challenge, and the coverage of its goals at every count and every top value that a
+slot holds, checked independently of the proof of either goal.
 
-The scheme's naturals enter its admission only through the demand of coins of its hearer, a tally
-of the protocol (`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count, a run a round of
-one coin below the size, which the line's capacity of one coin admits. The deployment over the line
-draws a coin below the size exactly where a slot of one byte reduces to the size
-(`supports`): that is the one condition on the top value, stated where it arises, as
-`reduces 1 (challengeSize top) = true`. Every other part of the admission, and the coverage of a
-goal, reads the naturals only through their number and through the value of the error at them:
-each is decided at no natural and holds at every count and top value because it is the same term
-there. So both goals are covered at every count and top value, and admission is what refuses a
-top value that a slot does not reduce to.
+The scheme's naturals enter through the demand of coins of its hearer, a tally of the protocol
+(`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count, a run a round of one coin below the
+size. The line's capacity of one coin admits it. The deployment over the line draws a coin below the
+size exactly where a slot of one byte reduces to the size (`supports`): that is the one condition on
+the top value, stated where it arises, in the coverage of a goal, as
+`reduces 1 (challengeSize top) = true`. Everything else reads the naturals only through their number
+and through the value of the error at them: it is decided at no natural and holds at every count and
+top value because it is the same term there. So the scheme is admitted at every count and top value,
+and where there is a round, coverage is what refuses a top value whose size a slot does not reduce
+to.
 
 The table of the assembly is the line's table at the library (`table`), whose assembly is the
 scheme's: the proofs of the goals are stated at it. The line's unit is installed in it
@@ -123,34 +123,21 @@ theorem repeated_demand (count top : Nat) : Repeated.linked.demand [count, top] 
            widest := if count = 0 then 0 else 1, runs := count } := by
   rw [ResolvedDescription.demand, ite_eq_left (by decide +kernel), Loop.demand_tally]
 
-/-- **The line's slot holds a challenge** where a slot of one byte reduces to the size: the size
-divides 256 or is at most 16. -/
-theorem supports {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
-    coinReduces (fun _ => none) 1 (.bounded (challengeSize top)) = true := fits
-
-/-- The line permits the coins of the scheme's hearer at every count and every top value that a
-slot holds: its widest block fits the capacity of one coin, and its one coin type, below the
-size, fits a slot of one byte. -/
-theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
-    (scheme count top).coinsPermitted overLine = true := by
-  have needs : (scheme count top).needs = some (if count = 0 then 0 else 1,
+/-- What the claim's hearer needs of its coins: one coin at a time, below the size, where there is a
+round. -/
+theorem needs (count top : Nat) : (scheme count top).needs =
+    some (if count = 0 then 0 else 1,
       if count = 0 then [] else [.bounded (challengeSize top)]) := by
-    simp only [CheckedScheme.needs,
-      show (scheme count top).claimStage = some Repeated.linked from rfl,
-      show (scheme count top).naturals = [count, top] from rfl, Option.bind_some, repeated_demand,
-      Option.map_some]
-    split <;> rfl
-  have capacity : overLine.capacity = some 1 := rfl
-  have decodes : overLine.decodes (.bounded (challengeSize top)) = true := supports fits
-  rw [CheckedScheme.coinsPermitted, needs]
-  dsimp only
-  rw [capacity]
-  split <;> simp [decodes]
+  simp only [CheckedScheme.needs,
+    show (scheme count top).claimStage = some Repeated.linked from rfl,
+    show (scheme count top).naturals = [count, top] from rfl, Option.bind_some, repeated_demand,
+    Option.map_some]
+  split <;> rfl
 
-/-- The scheme is admitted at the deployment over the line at every count and every top value that
-a slot holds. Each part but the coins reads the naturals only through their number, and is decided
-at no natural. -/
-theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
+/-- The scheme is admitted at the deployment over the line at every count and every top value. Each
+part but the width of a block reads the naturals only through their number, and is decided at no
+natural. -/
+theorem admitted (count top : Nat) :
     (scheme count top).admitted vocabulary overLine = true := by
   have staged : ((scheme count top).stages.length == 1 ||
       (scheme count top).stages.length == 2) = true := rfl
@@ -158,6 +145,10 @@ theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top)
     (by decide +kernel : (scheme 0 0).stages.all (CheckedScheme.stageAdmitted vocabulary) = true)
   have kinds : (scheme count top).kindsProvided overLine = true :=
     (by decide +kernel : (scheme 0 0).kindsProvided overLine = true)
+  have blocks : (scheme count top).blocksFit overLine = true := by
+    rw [CheckedScheme.blocksFit, needs, show overLine.capacity = some 1 from rfl]
+    dsimp only
+    split <;> rfl
   have claimed : (scheme count top).claimShaped = true :=
     (by decide +kernel : (scheme 0 0).claimShaped = true)
   have setup : (scheme count top).setupShaped vocabulary = true := rfl
@@ -173,10 +164,25 @@ theorem admitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top)
         (CheckedScheme.programAdmitted vocabulary) = true := by
     rw [(programs count top).proving]
     decide +kernel
-  simp only [CheckedScheme.admitted, staged, stages, kinds, permitted count fits, claimed, setup,
-    related, proving, checked, Bool.and_self]
+  simp only [CheckedScheme.admitted, staged, stages, kinds, blocks, claimed, setup, related,
+    proving, checked, Bool.and_self]
 
-/-! ## Coverage at every count and top value -/
+/-! ## Coverage at every count and every top value that a slot holds -/
+
+/-- **The line's slot holds a challenge** where a slot of one byte reduces to the size: the size
+divides 256 or is at most 16. -/
+theorem supports {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
+    coinReduces (fun _ => none) 1 (.bounded (challengeSize top)) = true := fits
+
+/-- The coins of the scheme's hearer are drawn at every count and every top value that a slot
+holds. -/
+theorem drawn (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
+    (scheme count top).coinsDrawn overLine model.interpretation.ranks.sizes = true := by
+  have decodes : overLine.decodes model.interpretation.ranks.sizes
+      (.bounded (challengeSize top)) = true := supports fits
+  rw [CheckedScheme.coinsDrawn, needs]
+  dsimp only
+  split <;> simp [decodes]
 
 /-- The model runs the generated verifier at every count and top value. -/
 theorem verifier_runs (count top : Nat) : model.runsCode false [count, top] verifierCode = true :=
@@ -196,14 +202,14 @@ theorem error_covered (count top : Nat) :
   exact ⟨⟨by decide +kernel, by simp [ratioTerms, NatExpr.eval?]⟩,
     by simp [ratioTerms, NatExpr.eval?]⟩
 
-/-- The model covers the goal of soundness at every count and top value. -/
-theorem covered_sound (count top : Nat) :
+/-- The model covers the goal of soundness at every count and every top value that a slot holds. -/
+theorem covered_sound (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     model.covers overLine (scheme count top) ⟨0, Nat.zero_lt_two⟩ = true := by
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨0, Nat.zero_lt_two⟩)
     (template := soundness)
     (by simp [scheme, Rounds.goals, property, Property.completeness, Property.soundness])
     (soundness_prepared (scheme count top) (programs count top).generated rfl
-      (programs count top).verifier.convention)]
+      (programs count top).verifier.convention), drawn count fits]
   simp only [soundness, Convention.code, Option.toList_none, List.map_nil, List.append_nil,
     List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
@@ -224,15 +230,15 @@ theorem complete_covered (count top : Nat) :
       complete.error = true := by
   simp [complete, Rounds.goals, Model.coversError, ratioTerms, NatExpr.eval?]
 
-/-- The model covers the goal of completeness at every count and every top value: the calling
-convention of the prover holds, and the model runs the prover. -/
-theorem covered_complete (count top : Nat) :
+/-- The model covers the goal of completeness at every count and every top value that a slot holds:
+the calling convention of the prover holds, and the model runs the prover. -/
+theorem covered_complete (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top) = true) :
     model.covers overLine (scheme count top) ⟨1, Nat.one_lt_two⟩ = true := by
   rw [model.covers_prepared (scheme := scheme count top) (position := ⟨1, Nat.one_lt_two⟩)
     (template := completeness)
     (by simp [scheme, Rounds.goals, property, Property.completeness])
     (completeness_prepared (scheme count top) (programs count top).generated
-      (programs count top).proving rfl rfl (programs count top).convention)]
+      (programs count top).proving rfl rfl (programs count top).convention), drawn count fits]
   simp only [completeness, Convention.code, Option.toList_none, List.map_nil, List.cons_append,
     List.nil_append, List.all_cons, List.all_nil, Bool.and_true]
   rw [show (scheme count top).naturals = [count, top] from rfl,
@@ -245,8 +251,7 @@ theorem covered_complete (count top : Nat) :
 
 /-! ## The statement -/
 
-theorem statement_iff (candidate : ModelRequest) (count : Nat) {top : Nat}
-    (fits : reduces 1 (challengeSize top) = true)
+theorem statement_iff (candidate : ModelRequest) (count top : Nat)
     (position : Fin (scheme count top).goals.length) :
     statement candidate count top position ↔
       candidate = request ∧
@@ -254,7 +259,7 @@ theorem statement_iff (candidate : ModelRequest) (count : Nat) {top : Nat}
         GoalStatement overLine model (scheme count top) position := by
   unfold statement
   rw [Assembly.statement_iff distinct, names, assembly_valid, show assembly.model = model from rfl,
-    admitted count fits]
+    admitted count top]
   simp
 
 end

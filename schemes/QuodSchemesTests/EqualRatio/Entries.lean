@@ -122,12 +122,25 @@ theorem prove_reads (given : ElAll (interpretation F).carrier [.bytes, claimG, f
   rw [prove_takes]
   exact readsAll_encodeAll _ _ _
 
+/-- What the coverage of the goal of completeness gives of its game: the pieces, and that the model
+runs their code. -/
+theorem completeness_prepares : ∃ (construction : Option (Constructed Resolved))
+    (pieces : (completeness (vocabulary := vocabulary)).Pieces),
+    completeness.prepare .transcript (scheme (Fintype.card F)) construction = some pieces ∧
+      (completeness.code pieces).all
+        (fun code => (model F).runsCode code.statement code.naturals code.code) = true := by
+  obtain ⟨template, pieces, found, prepared, running, -⟩ :=
+    (model F).covers_iff.mp (covered F ⟨1, Nat.one_lt_two⟩)
+  obtain rfl : template = completeness := (Option.some.inj found).symm
+  exact ⟨_, pieces, prepared, running⟩
+
 example (submission : ElAll (interpretation F).carrier [.bytes, claimG, transcriptG])
     (initial final : (model F).world.State) :
     (.error .fault, final) ∉ support (((model F).runs linkedVerify []
       (encodeAll (interpretation F).carrier _ submission)).run initial) := by
-  obtain ⟨verify, generated, safe⟩ :=
-    (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
+  obtain ⟨_, _, found, prepared, running, -⟩ :=
+    (model F).covers_iff.mp (covered F ⟨0, Nat.zero_lt_two⟩)
+  obtain ⟨verify, generated, safe⟩ := (model F).verifier_safe_of_prepared found prepared running
   obtain rfl := verify_of_covered F generated
   exact safe (by decide +kernel) _ (verify_reads F submission)
     (anyHoldsHandle_encodeAll _ _ rfl submission) initial final
@@ -140,8 +153,8 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
     Reads (interpretation F) transcriptG made ∧
       ∀ final, (.error .fault, final) ∉ support (((model F).runs linkedVerify []
         [.bytes tag, encode (interpretation F).carrier claimG claim, made]).run next) := by
-  obtain ⟨prove, proving, honest⟩ :=
-    (model F).honest_safe_of_covered (covered F ⟨1, Nat.one_lt_two⟩) rfl
+  obtain ⟨_, _, prepared, running⟩ := completeness_prepares F
+  obtain ⟨prove, proving, honest⟩ := (model F).honest_safe_of_prepared prepared running
   obtain rfl : prove = linkedProve := Option.some.inj (proving.symm.trans (prover_generated _))
   have read : Reads (interpretation F) transcriptG made := by
     rw [← prove_gives]
@@ -150,12 +163,19 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
   refine ⟨read, fun final => ?_⟩
   obtain ⟨proof, decoded⟩ := Option.isSome_iff_exists.mp read
   rw [← Provenance.reencode _ _ _ decoded]
-  obtain ⟨verify, generated, safe⟩ :=
-    (model F).verifier_safe_of_covered (covered F ⟨0, Nat.zero_lt_two⟩)
+  obtain ⟨_, _, found, prepared, running, -⟩ :=
+    (model F).covers_iff.mp (covered F ⟨0, Nat.zero_lt_two⟩)
+  obtain ⟨verify, generated, safe⟩ := (model F).verifier_safe_of_prepared found prepared running
   obtain rfl := verify_of_covered F generated
   exact safe (by decide +kernel)
     (encodeAll _ [.bytes, claimG, transcriptG] (tag, claim, proof, ()))
     (verify_reads F (tag, claim, proof, ())) (anyHoldsHandle_encodeAll _ _ rfl _) next final
+
+include F in
+-- That the prover is checked code is part of the coverage of the goal of completeness.
+example : linkedProve.checked vocabulary = true := by
+  obtain ⟨_, _, prepared, running⟩ := completeness_prepares F
+  exact (model F).prover_checked_of_prepared prepared running (prover_generated _)
 
 -- The model runs the generated prover, which reads the world's table rightly, so at a tag, a
 -- claim and a witness its typed run at the proof type is its run.

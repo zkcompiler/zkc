@@ -110,9 +110,10 @@ verdict there too, and a scheme one instance and one prover, where what makes pr
 has the same for these units (`Instance.verdict_at_units`, `CheckedScheme.deployed_at_units`).
 
 Of the primitive types of a deployment a statement says what those stand for that its claim or its
-witness names. Of any other it says nothing: for one relation of the values of the two it holds
-whatever it gives this type (`Instance.Sound.at_types`, `Instance.Complete.at_types`), and a
-relation that speaks of the type by itself speaks of what the statement gives it.
+witness names. Of any other, such as the one in which a tree of hashes says a digest, it says
+nothing: for one relation of the values of the two it holds whatever it gives this type
+(`Instance.Sound.at_types`, `Instance.Complete.at_types`), and a relation that speaks of the type by
+itself speaks of what the statement gives it.
 
 What makes a prover stands beside a catalogue, in a list of its own
 ([`Catalogue/Prover`](../demonstrandum/Demonstrandum/Statement/Catalogue/Prover.lean)): for a version
@@ -138,8 +139,7 @@ line, has a commitment or gives its transcript as the proof.
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So
 [the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
-two deployments that say another thing of a kind have two digests. No instance of a scheme with a
-commitment is published yet.
+two deployments that say another thing of a kind have two digests.
 
 [`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
 at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
@@ -149,6 +149,10 @@ the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the st
 the primitive type is the integers modulo it.
 [`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) has the two
 statements at one digest, in the group of 4,096 bits that its text deploys.
+[`QuodSchemes.OpenedEntry`](../schemes/QuodSchemes/OpenedEntry/Published.lean) is published at one
+digest, and its deployment has a commitment: a tree of hashes. Which unit commits to its message
+stands in the instance, and of the two statements only the bound speaks of it, by the queries of
+the tree's hash.
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
@@ -171,9 +175,8 @@ That what is published is a goal as it is written is a statement of its own,
 prover, the code of a relation, and a goal with the expression of its error. It says that the
 instance has the goal's property for the relation that the code computes, with the value of that
 error as the bound. With a smaller error, or the code of another relation, it is another statement,
-which the proof does not give. Each published theorem of the three schemes has its goal beside it
-(`sound_bytes_goal`, `complete_bytes_goal`, `sound_p25519_goal`, `complete_p25519_goal`, and
-`sound_goal`, `complete_goal` of the equality of two logarithms).
+which the proof does not give. Each published theorem of a scheme has its goal beside it, under its
+own name with `_goal`, as `sound_bytes_goal`.
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
 text gives
@@ -279,8 +282,7 @@ text. The frontend reads a text of [the language](language.md) at the units that
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
 beside the text, but for the names of the types, and the kernel ties the two. The data of the six
-schemes is printed so. What is published of the repeated round, of equal ratio over the line and of
-the equality of two logarithms is about the programs that are generated from this data. Of the properties, the two of zero knowledge
-and strong unforgeability have no template. Of the protocols, the library holds no sumcheck and no
-proximity test: the schemes are small ones that exercise the parts. The [list of holes](holes.md)
-names the parts that have no declaration.
+schemes is printed so. What is published of a scheme is about the programs that are generated from
+this data. Of the properties, the two of zero knowledge and strong unforgeability have no template.
+Of the protocols, the library holds no sumcheck and no proximity test: the schemes are small ones
+that exercise the parts. The [list of holes](holes.md) names the parts that have no declaration.

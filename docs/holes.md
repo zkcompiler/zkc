@@ -181,7 +181,7 @@ descriptions, linked items and schemes; the derivation of readable definitions; 
 release; the generic part that forks an adversary at a query, whose key a reduction may name (a goal
 with such a reduction is not covered, and its statement is false); a decoder of a coin of a sequence
 and of a tuple from a slot, with the bias of a slot stated for it (until then the line refuses those
-coin types, as it refuses a primitive type whose values the library does not rank, and a scheme
-whose hearer draws one is not admitted over the line). Neither is a law that is owed and not yet
-stated: the documentation of a module says what the module owes, in its paragraph
+coin types, as it refuses a primitive type whose values the library does not rank, and no model
+covers a goal over the line of a scheme whose hearer draws one). Neither is a law that is owed and
+not yet stated: the documentation of a module says what the module owes, in its paragraph
 `SKELETON`.
