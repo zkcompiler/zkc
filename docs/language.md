@@ -669,11 +669,13 @@ mistake between the tree and the code of one of these lines, as where it reads `
 or has a question asked at another place. And it fails where projection makes one between a protocol and a program, as
 where a message in private goes to another role, or the decision leaves out a check.
 
-Two texts of the tests have the theorem too. One has
-[each form](../demonstrandum/DemonstrandumTests/Text/Forms.lean) that a relation or a definition with a body can have,
-and the other [each form](../demonstrandum/DemonstrandumTests/Text/Protocols.lean) of a protocol. Other tests change a
-passage [of the first](../demonstrandum/DemonstrandumTests/Text/Changes.lean) and
-[of the second](../demonstrandum/DemonstrandumTests/Text/Protocols/Changes.lean), and at each change a line is proved
+Texts of the tests have the theorem too. One has [each form](../demonstrandum/DemonstrandumTests/Text/Forms.lean) that a
+relation or a definition with a body can have, one [each form](../demonstrandum/DemonstrandumTests/Text/Protocols.lean)
+of a protocol, and one [the sequences](../demonstrandum/DemonstrandumTests/Text/Sequences.lean) that the rounds of a
+loop pass on and collect. Other tests change a passage
+[of the first](../demonstrandum/DemonstrandumTests/Text/Changes.lean),
+[of the second](../demonstrandum/DemonstrandumTests/Text/Protocols/Changes.lean) or
+[of the third](../demonstrandum/DemonstrandumTests/Text/Sequences/Changes.lean), and at each change a line is proved
 not to hold.
 
 The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses another statement, one with
@@ -681,11 +683,10 @@ a premise, and a line with other code than the data has for its subject. Of publ
 coins it asks for the line of what is heard, whose code the goals of a scheme name. Verifiers that do more, as one does
 that holds a value, have no such code, and the line is of what they do.
 
-The tactic can fail where a line holds. It compares two loops round by round, at any values that one round passes to the
-next, whether or not they have the types of their names. So it can fail where a text reads an item of a sequence that
-the rounds pass on, as `xs[0]` of a `mut` name, or of a sequence that they collect, as `lines[1][1]`. It compares two
-numbers as sums of products. And where a size is the sum of a large number and of a static natural, the kernel counts up
-to that number: at `index<4000 + n>` this takes seconds, and at `index<2 ^ 128 + n>` it has no end.
+The tactic can fail where a line holds. It compares two loops round by round, at values of the types that the text gives
+the `mut` names before each round, and two numbers as sums of products. And where a size is the sum of a large number
+and of a static natural, the kernel counts up to that number: at `index<4000 + n>` this takes seconds, and at
+`index<2 ^ 128 + n>` it has no end.
 
 `just check` asks for a theorem of each text in this one form: its name, and then `Says` of the vocabulary in the data,
 of records, of the characters of the file and of lines, with nothing before the statement and nothing after it. And the

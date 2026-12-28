@@ -112,6 +112,28 @@ def Sorted.congr (sort : Sorted) (type one other around proof : Expr) : MetaM Ex
   return mkAppN (.const ``congrArg [← leveled type, sort.level])
     #[type, sort.type, one, other, around, proof]
 
+/-- A step from one of some values to another that is equal. -/
+structure Step where
+  /-- Which of the values it is. -/
+  index : Nat
+  type : Expr
+  one : Expr
+  other : Expr
+  proof : Expr
+  /-- How the two stand among the values. -/
+  put : Expr → Expr := id
+
+/-- The values after some steps, with the proof that what stands around them is the same. -/
+def Sorted.after (sort : Sorted) (around : Array Expr → Expr) (values : Array Expr)
+    (steps : Array Step) : MetaM (Array Expr × Expr) := do
+  let first := around values
+  steps.foldlM (init := (values, sort.refl first)) fun (now, proof) step => do
+    let there (value : Expr) : Array Expr := now.set! step.index (step.put value)
+    let next := there step.other
+    let function := Expr.lam `value step.type (around (there (.bvar 0))) .default
+    let one ← sort.congr step.type step.one step.other function step.proof
+    return (next, sort.trans first (around now) (around next) proof one)
+
 /-- A proof of what is decided, where the kernel finds that it is so. -/
 def decided? (statement decidable : Expr) : MetaM (Option Expr) := do
   let yes := Expr.const ``true []

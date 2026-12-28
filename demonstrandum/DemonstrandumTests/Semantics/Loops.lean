@@ -28,8 +28,8 @@ def counted (count : Nat) : Id ((Nat × Nat) × (Fin count → Unit × Nat)) :=
 
 /-- Two loops do the same whatever their number of rounds is. -/
 example (count : Nat) : (sum count).1 = (counted count).1.2 :=
-  rounds_alike (m := Id) (fun state state' => state = state'.2) (fun _ item item' => item = item'.2)
-    _ _ (fun round state state' same β next next' held =>
+  rounds_alike (m := Id) (fun _ state state' => state = state'.2)
+    (fun _ item item' => item = item'.2) _ _ (fun round state state' same β next next' held =>
       held _ _ _ _ (by rw [same, Nat.add_comm]) same)
     0 (0, 0) rfl (fun out => out.1) (fun out => out.1.2) fun _ _ _ _ same _ => same
 
@@ -40,6 +40,24 @@ example :
     let other : Fin 2 → Nat → Id (Nat × Unit) := fun _ _ => (1, ())
     one 0 0 = other 0 0 ∧ (rounds 2 one 0).1 ≠ (rounds 2 other 0).1 :=
   ⟨rfl, by decide⟩
+
+/-- A round that counts on from the state, and one that gives its own number. -/
+def countsOn (state : Nat) : Id (Nat × Unit) := pure (state + 1, ())
+def ofRound (round : Nat) : Id (Nat × Unit) := pure (round + 1, ())
+
+/-- Which states belong together is another thing after each round: here the state is the number of
+rounds so far. -/
+example (count : Nat) :
+    (rounds count (fun _ state => countsOn state) 0).1 =
+      (rounds count (fun round _ => ofRound round.val) 0).1 :=
+  rounds_alike (m := Id) (fun done state state' => state = done ∧ state' = done)
+    (fun _ _ _ => True) _ _
+    (fun _ _ _ same _ _ _ held => held _ _ _ _ ⟨congrArg (· + 1) same.1, rfl⟩ trivial)
+    0 0 ⟨rfl, rfl⟩ (fun out => out.1) (fun out => out.1)
+    fun _ _ _ _ same _ => same.1.trans same.2.symm
+
+/-- At a state of another round the two rounds do not do the same. -/
+example : (countsOn 5).1 ≠ (ofRound 0).1 := by decide
 
 abbrev vocabulary : Vocabulary := ⟨[], [⟨key% "last", ⟨1, []⟩, [.sequence .bool (.parameter 0)],
   .bool, false, false⟩], [], []⟩
@@ -66,6 +84,30 @@ example (carrier : Carriers) (count : Nat) (item : Fin count → Nat) :
 /-- One item more than the type says is not read. -/
 example (carrier : Carriers) : decode carrier (.sequence 2 fun _ => .nat)
     (.sequence (Array.ofFn fun position : Fin 3 => .nat position.val)) = none := rfl
+
+/-- A sequence whose items are written at their types is one that is written at its type, whatever
+its length is. -/
+example (carrier : Carriers) (count : Nat) (item : Fin count → Nat) :
+    .sequence (Array.ofFn fun position => .nat (item position)) =
+      encode carrier (.sequence count fun _ => .nat) item :=
+  ofFn_eq_encode rfl (fun _ => .nat) (fun position => .nat (item position)) item fun _ => rfl
+
+/-- With one item more than the type says it is not the one that is written. -/
+example (carrier : Carriers) (item : Fin 2 → Nat) :
+    .sequence (Array.ofFn fun position : Fin 3 => .nat position.val) ≠
+      encode carrier (.sequence 2 fun _ => .nat) item := fun same =>
+  absurd (congrArg (fun | .sequence items => items.size | _ => 0) same) (show 3 ≠ 2 by decide)
+
+/-- So are values one after the other, where each is written at its type. -/
+example (carrier : Carriers) (count : Nat) (item : Fin count → Nat) :
+    [.sequence (Array.ofFn fun position => .nat (item position)), .bool true] =
+      encodeAll carrier [.sequence count fun _ => .nat, .bool] (item, (true, ())) :=
+  cons_eq_encodeAll (ofFn_eq_encode rfl (fun _ => .nat) (fun position => .nat (item position)) item
+    fun _ => rfl) rfl
+
+/-- In another order they are not the ones that are written. -/
+example (carrier : Carriers) (value : Nat) :
+    [.bool true, .nat value] ≠ encodeAll carrier [.nat, .bool] (value, (true, ())) := nofun
 
 /-- What a loop reads at a round: the item there, and nothing at a round after the last item. -/
 example (carrier : Carriers) (count : Nat) (item : Fin count → Val carrier) (round : Fin count) :
@@ -151,7 +193,18 @@ example (count : Nat) (value : 0 + count = 1 → Nat) :
       if holds : count = 1 then value (by omega) + 1 else 0 := by
   kernel_cases
 
+/-- A test of a number with itself is true, in whatever ways the number is written. -/
+example (count more one other : Nat) :
+    (if count + more = more + count then one else other) = one := by
+  kernel_cases
+
+example (count one other : Nat) : (if 2 * count ≤ count + count then one else other) = one := by
+  kernel_cases
+
 example : True := by
+  fail_if_success
+    have (count more one other : Nat) : (if count = more then one else other) = one := by
+      kernel_cases
   fail_if_success
     have (count one other : Nat) :
         (if count = 1 then one else other) = if count = 2 then one else other := by
@@ -171,11 +224,26 @@ example (count more : Nat) (values : List (Val I.carrier)) :
       I.apply key% "last" ⟨[more ^ 2 + 2 ^ count + 1], []⟩ values := by
   kernel_cases
 
+/-- So are types, and the kernel can stop in one: here at the test whether a position is below the
+number of positions. -/
+def tested (count : Nat) (one other : GroundTy) : GroundTy :=
+  .sequence count fun position => if position.val < count then one else other
+
+example (count : Nat) (values : List (Val I.carrier)) :
+    I.apply key% "data.eq" (Statics.ofTypes [] [tested count .nat .bool]) values =
+      I.apply key% "data.eq" (Statics.ofTypes [] [.sequence count fun _ => .nat]) values := by
+  kernel_cases
+
 example : True := by
   fail_if_success
     have (count : Nat) (values : List (Val I.carrier)) :
         I.apply key% "last" ⟨[count + 1], []⟩ values =
           I.apply key% "last" ⟨[count], []⟩ values := by
+      kernel_cases
+  fail_if_success
+    have (count : Nat) (values : List (Val I.carrier)) :
+        I.apply key% "data.eq" (Statics.ofTypes [] [tested count .nat .bool]) values =
+          I.apply key% "data.eq" (Statics.ofTypes [] [.sequence count fun _ => .bool]) values := by
       kernel_cases
   trivial
 
@@ -186,12 +254,38 @@ example (carrier : Carriers) (count : Nat) (item : Fin (count + 1) → Nat) :
       some (fun position => item (position.cast (Nat.add_comm 1 count)), (true, ()), ()) := by
   kernel_cases
 
+/-- So is a known number of sequences of an unknown length. -/
+example (carrier : Carriers) (count : Nat) (item : Fin 2 → Fin (count + 1) → Nat) :
+    decodeAll carrier [.sequence 2 fun _ => .sequence (1 + count) fun _ => .nat]
+      [.sequence (Array.ofFn fun row => .sequence (Array.ofFn fun position =>
+        .nat (item row position)))] =
+      some (fun row position => item row (position.cast (Nat.add_comm 1 count)), ()) := by
+  kernel_cases
+
+/-- The kernel does not compute this number of items, and it is one number. -/
+example (carrier : Carriers) (count : Nat) (item : Fin (2 ^ (count - count)) → Nat) :
+    decodeAll carrier [.sequence 1 fun _ => .nat]
+      [.sequence (Array.ofFn fun position => .nat (item position))] =
+      some (fun position => item (position.cast (by simp)), ()) := by
+  kernel_cases
+
+/-- The items of a type are at the positions of its number of items, however that is written. -/
+example (count : Nat) (type : GroundTy) :
+    GroundTy.sequence (2 ^ (count - count)) (fun _ => type) = .sequence 1 fun _ => type := by
+  kernel_cases
+
 example : True := by
   fail_if_success
     have (carrier : Carriers) (count : Nat) (item : Fin (count + 1) → Nat) :
         decodeAll carrier [.sequence (count + 1) fun _ => .nat]
           [.sequence (Array.ofFn fun position => .nat (item position))] =
             some (fun _ => item 0, ()) := by
+      kernel_cases
+  fail_if_success
+    have (carrier : Carriers) (count : Nat) (item : Fin 2 → Fin (count + 1) → Nat) :
+        decodeAll carrier [.sequence 2 fun _ => .sequence (count + 1) fun _ => .nat]
+          [.sequence (Array.ofFn fun row => .sequence (Array.ofFn fun position =>
+            .nat (item row position)))] = some (fun _ position => item 0 position, ()) := by
       kernel_cases
   trivial
 

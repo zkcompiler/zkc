@@ -1,7 +1,7 @@
 module
 
 import DemonstrandumTests.Text.Passages
-import DemonstrandumTests.Text.Protocols.Meaning
+import DemonstrandumTests.Text.Protocols
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.TextLines
 
@@ -344,7 +344,8 @@ def passages : List Passage := [
       { subject := .decision key% "Grows", naturals := [2]
         arguments := [field 2, .tuple [.sequence #[.tuple [field 7], .tuple [field 8]]]] }]
     changes := [
-      change% "send ws[i]" "send ws[0]",
+      change% "ws[i]" "ws[0]",
+      change% "xs[0]" "xs[i]",
       change% "(xs, [m * x])" "(xs, [x * m])",
       change% "append<i + 1, 1, field>(xs, [m * x])" "append<1, i + 1, field>([m * x], xs)"] },
   { text := shared ++ stairs

@@ -7,6 +7,7 @@ public import QuodTests.Support.KernelRfl
 public meta import Quod.Description.Project
 public meta import Quod.Frontend.Parse
 public meta import QuodTests.Support.KernelCases
+public meta import Lean.Elab.Task
 public meta import Lean.Elab.Tactic.ElabTerm
 public meta import Lean.Meta.Tactic.AuxLemma
 public meta import Lean.ToExpr
@@ -233,10 +234,20 @@ def asTheorem (statement proof : Expr) : MetaM Expr := do
   let name ← mkAuxLemma [] (← mkForallFVars given statement) (← mkLambdaFVars given proof)
   return mkAppN (.const name []) given
 
+/-- The proof that a tactic finds of a statement. -/
+def proofBy (proof : TSyntax `tactic) (statement : Expr) : TacticM Expr := do
+  let here ← mkFreshExprSyntheticOpaqueMVar statement
+  let left ← Term.withoutErrToSorry <| withoutRecover <| evalTacticAt proof here.mvarId!
+  unless left.isEmpty do throwError "the proof leaves a goal"
+  instantiateMVars here
+
 /-- Proves a statement of all members of a list, which the kernel computes, by this tactic at each
 of them. The proof at each member is a theorem of its own: the kernel checks it before the next one,
-so what it computes for one it does not hold at the others, and each has the heartbeats of one. -/
-elab "each_member " proof:tactic : tactic => do
+so what it computes for one it does not hold at the others, and each has the heartbeats of one.
+
+With `at_once` the proofs are found at the same time, each from what is there before the first. So
+the tactic then may add no theorem of its own on the way. -/
+elab "each_member " atOnce:(&"at_once ")? proof:tactic : tactic => do
   let goal ← getMainGoal
   goal.withContext do
     let .forallE name type rest _ := (← instantiateMVars (← goal.getType)).cleanupAnnotations
@@ -245,13 +256,15 @@ elab "each_member " proof:tactic : tactic => do
       | throwError "each_member: the goal is not of the members of a list"
     let property := Expr.lam name type (statement.lowerLooseBVars 1 1) .default
     let members ← membersOf member.getAppArgs[3]!
-    let proofs ← members.mapM fun (first, _) => do
+    let finds ← members.mapM fun (first, _) => do
+      let find := proofBy proof (property.beta #[first])
+      if atOnce.isNone then return find
+      let found ← TacticM.asTask' find
+      return do withoutModifyingState (← IO.wait found)
+    let proofs ← (members.zip finds).mapM fun ((first, _), find) => do
       let before ← IO.getNumHeartbeats
-      let here ← mkFreshExprSyntheticOpaqueMVar (property.beta #[first])
       try
-        let left ← Term.withoutErrToSorry <| withoutRecover <| evalTacticAt proof here.mvarId!
-        unless left.isEmpty do throwError "the proof leaves a goal"
-        let proved ← asTheorem (property.beta #[first]) (← instantiateMVars here)
+        let proved ← asTheorem (property.beta #[first]) (← find)
         IO.setNumHeartbeats before
         return proved
       catch problem => throwError "at {← shown first}: {problem.toMessageData}"
@@ -290,7 +303,7 @@ macro "lines_hold" : tactic => `(tactic| (
   text_tree
   refine ⟨?_, by kernel_rfl, fun _ => ?_⟩
   · each_member kernel_decides_or "no line is of this"
-  · each_member line_holds))
+  · each_member at_once line_holds))
 
 /-- Proves that the code of a text means what the text says (`lines_hold`), where the statement
 assumes nothing and the code is that of the data (`of_the_data`). -/
