@@ -1,8 +1,8 @@
 module
 
 public meta import Demonstrandum.Semantics.Logged
-public meta import Demonstrandum.Statement.Published.Scheme
 public meta import QuodLibrary.Provers
+public meta import QuodSchemes.Record
 public meta import QuodSchemesTests.Support.ReleaseCases
 
 /-!
@@ -266,16 +266,16 @@ def examples (scheme : CheckedScheme) (tested : Tested) : Except String (List St
       s!"block {heard} {commas (sizes.map toString)}") ++
     proofs.flatten ++ turned ++ refused.flatten ++ damaged.flatten ++ added ++ cut
 
-/-- **The examples of a release**, at the instance of each of its schemes. An error where a scheme
-has no instance at the choices of its deployment, and where its instance is not among those that are
+/-- **The examples of a release**: those at the instance of its text at each of its naturals. An
+error where the text has no instance there, and where the instance is not among those that are
 tried. -/
-def ofRelease (tested : List Tested) (schemes : List (CheckedScheme × DeploymentChoices)) :
+def ofRelease (tested : List Tested) (text : Scheme) (naturals : List (List Nat)) :
     Except String (List String) := do
-  let parts ← schemes.mapM fun (scheme, choices) => do
-    let some (whole, _) := scheme.deployed QuodLibrary.catalogue QuodLibrary.provers choices
-      | throw "a scheme has no instance at the choices of its deployment"
+  let parts ← naturals.mapM fun naturals => do
+    let some (whole, _) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
+      | throw s!"the text has no instance at the naturals {naturals}"
     match tested.find? (·.released.whole.digest == whole.digest) with
-    | some tested => examples scheme tested
+    | some tested => examples (text.checkedAt naturals) tested
     | none => throw "a released instance has no proof that is tried"
   return parts.flatten
 
