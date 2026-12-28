@@ -341,6 +341,18 @@ APPROVED = {
     }),
 }
 STATEMENTS = {STATEMENT: frozenset(), **APPROVED}
+# Published statement roots whose public import closure must stay free of proof/theory/bridge layers.
+PUBLISHED_PUBLIC = (
+    "Demonstrandum.Statement.Published",
+    "Demonstrandum.Statement.Published.Goal",
+    "QuodSchemes.Record",
+    "QuodSchemes.EqualLogarithm.Published",
+)
+PUBLISHED_PUBLIC_FORBIDDEN = frozenset({
+    "meaning, laws", "theory, definitions", "theory, proofs", "bridges", "sources",
+    "publication", "constructions", "metaprogram", "gate", "game laws", "meaning of a text",
+})
+PUBLISHED_PUBLIC_FORBIDDEN_MODULES = frozenset({"Quod.Bytes.Digest.Laws"})
 # Check independence wherever the two proofs are meant to stand separately.
 INDEPENDENT_PROOFS = {
     "QuodSchemes.EqualRatio.Spec": (
@@ -666,6 +678,28 @@ def check_theorems(modules: dict[str, list[Import]]) -> list[str]:
         and module not in covered]
 
 
+def check_published_public(
+    modules: dict[str, list[Import]], public: dict[str, frozenset[str]],
+    roots: Iterable[str] = PUBLISHED_PUBLIC,
+) -> list[str]:
+    """Published statement roots must not leak proof, theory, bridge, source or publication
+    layers through their public import closure."""
+    graph: dict[str, list[Import]] = {
+        module: [(target, False) for target in targets] for module, targets in public.items()}
+    findings: list[str] = []
+    for root in roots:
+        if root not in modules:
+            findings.append(f"{root}: published statement root is not among the sources")
+            continue
+        for target in sorted(reached(graph, root) - {root}):
+            own = layer(target)
+            if own in PUBLISHED_PUBLIC_FORBIDDEN or target in PUBLISHED_PUBLIC_FORBIDDEN_MODULES:
+                findings.append(
+                    f"{root} publicly reaches {target} ({own}), which leaks proof machinery into "
+                    "the published statement surface")
+    return findings
+
+
 def check_modules(
         modules: dict[str, list[Import]], public: dict[str, frozenset[str]]) -> list[str]:
     """Every rule on what the sources import, with the lists of this script."""
@@ -679,6 +713,7 @@ def check_modules(
         findings += check_proofs(modules, statement, proofs)
     for root, required in STATEMENTS.items():
         findings += check_statement(read, root, required)
+    findings += check_published_public(modules, public)
     return findings + check_tests(modules)
 
 
@@ -1302,6 +1337,22 @@ def self_test() -> list[str]:
     ):
         if not check_package(text)[1]:
             failures.append(f"self-test: not refused in the package file: {label}")
+    pub_root = "QuodSchemes.Example.Published"
+    pub_mods: dict[str, list[Import]] = {
+        pub_root: [("Demonstrandum.Statement.Published.Goal", False)],
+        "Demonstrandum.Statement.Published.Goal": [],
+    }
+    pub_clean = {pub_root: frozenset({"Demonstrandum.Statement.Published.Goal"})}
+    if check_published_public(pub_mods, pub_clean, (pub_root,)):
+        failures.append("self-test: clean published statement public closure was refused")
+    for label, leaked in (
+        ("publication leak", "Demonstrandum.Publication.Goal"),
+        ("source leak", "Demonstrandum.Source.Supported"),
+        ("digest laws leak", "Quod.Bytes.Digest.Laws"),
+    ):
+        bad_pub = {pub_root: frozenset({leaked})}
+        if not check_published_public(pub_mods, bad_pub, (pub_root,)):
+            failures.append(f"self-test: published statement {label} was accepted")
     return failures
 
 
@@ -1334,6 +1385,10 @@ def main() -> int:
     for root in STATEMENTS:
         read = reached(without_proofs(modules, PROOF_IMPORTS), root) & modules.keys()
         print(f"{root} reaches {len(read)} project modules, all in the permitted layers")
+    pub_graph = {m: [(t, False) for t in ts] for m, ts in public.items()}
+    for root in PUBLISHED_PUBLIC:
+        vis = reached(pub_graph, root) & modules.keys()
+        print(f"{root} publicly reaches {len(vis)} project modules, free of proof layers")
     return 0
 
 
