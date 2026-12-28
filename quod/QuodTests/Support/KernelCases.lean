@@ -41,13 +41,13 @@ It has a proof for each constructor of a value, also for one that cannot be, as 
 function gives nothing. Two loops are compared round by round, and what the rounds pass on is to
 have one form in every round.
 
-Where a loop of a text is compared with one of code, a value of the datum that the rounds pass on is
-compared as one of its type: at a value of another type the code can end with a fault where the text
-goes on. The type is the one that the text gives the name before the round
-(`Demonstrandum.Text.Names.round`), and it can be another one in each round. What two other loops
-pass on is compared at any value. A value in an item is compared as one of a type where the type is
-read off the value, and else at any value. What an item has in it that the round alone gives is
-known after the loop too.
+Where one of two loops is that of a text and the other is not, a value of the datum that the rounds
+pass on is compared as one of its type: at a value of another type the code can end with a fault
+where the text goes on. The type is the one that the text gives the name before the round
+(`Demonstrandum.Text.Names.round`), and it can be another one in each round. What any other two
+loops pass on is compared at any value. A value in an item is compared as one of a type where the
+type is read off the value, and else at any value. What an item has in it that the round alone gives
+is known after the loop too.
 
 `kernel_cases` goes as follows. The kernel computes the left side and then the right one, and each
 is kept with the place where it stopped (`Side`), so that it goes on from there. Where the
