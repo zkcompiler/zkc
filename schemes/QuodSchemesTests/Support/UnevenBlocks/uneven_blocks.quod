@@ -1,0 +1,37 @@
+// Coins in blocks of one, three and one, the first of them before any message. The prover says each
+// coin again or adds what it knows to it, and the verifier compares, so a proof is accepted at its
+// own coins alone. It is a scheme to try a reader of proofs on: a proof says the witness outright,
+// and the scheme has no goal.
+module uneven_blocks
+
+use arithmetic 1
+
+type Three = (index<3>, field, bool)
+
+def compare(claim: field, first: bool, again: bool, known: field, three: Three, said: Three,
+        last: index<200>, repeated: index<200>) -> bool:
+    ones = bool::and(again == first, repeated == last)
+    parts = bool::and(said.0 == three.0, bool::and(said.1 == known + three.1, said.2 == three.2))
+    return bool::and(known == claim, bool::and(ones, parts))
+
+pub protocol Uneven roles(P, public V)(claim: field @(P, V), known: field @P):
+    first <- draw bool from V to P
+    again <- send first from P to V
+    value <- send known to V
+    a <- draw index<3> from V to P
+    b <- draw field from V to P
+    c <- draw bool from V to P
+    said <- send (a, known + b, c) to V
+    last <- draw index<200> from V to P
+    repeated <- send last from P to V
+    guard @V compare(claim, first, again, value, (a, b, c), said, last, repeated)
+
+relation Same of Uneven: claim == known
+
+// The use of the line has another name than in the other texts. Only the first slot of a reply
+// begins where a hash does, and the lengths of a slot and of a reply are naturals of two digits.
+scheme Line of Uneven:
+    relation = Same
+    deployment = line(purpose = "\x00\xffuneven", format = 0):
+        heard = transport 1 (slot = 129, hash = "sha2-256.mgf1")
+        arithmetic = arithmetic 1 (modulus = 97, bytes = 2)

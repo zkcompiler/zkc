@@ -2,10 +2,13 @@ module
 
 public meta import Demonstrandum.Statement.Published.Verdict
 public meta import QuodLibrary.Catalogue
+public meta import QuodLibrary.Provers
 public meta import QuodSchemes.OpenedEntry.Spec
+public meta import QuodSchemes.Record
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.RunFields
 public meta import QuodSchemesTests.Support.RunGroups
+public meta import QuodSchemesTests.Support.UnevenBlocks.Datum
 
 /-!
 # A release, its instances and deployments as cases of the native command
@@ -30,12 +33,13 @@ public meta import QuodSchemesTests.Support.RunGroups
   digest of nothing;
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
   of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
-  opened entry, where a commitment serves a kind of messages, and of the equality of two logarithms
-  in the group that its text deploys. The instances that the library publishes are among them, and
-  `just check` refuses a digest that a scheme publishes and that no case has. The items are those of
-  the instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of their provers,
-  each once. The command shows the names of theorems and looks for none of them, so the two at each
-  instance are names that no theorem has;
+  opened entry, where a commitment serves a kind of messages, of the equality of two logarithms in
+  the group that its text deploys, and of a scheme of these tests whose coins are drawn in blocks of
+  one, three and one (`uneven_blocks.quod`). The instances that the library publishes are among
+  them, and `just check` refuses a digest that a scheme publishes and that no case has. The items
+  are those of the instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of
+  their provers, each once. The command shows the names of theorems and looks for none of them, so
+  the two at each instance are names that no theorem has;
 * `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
   tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
   gives in Lean, and whether the verifier accepts it there. The proof of a prover that samples rests
@@ -49,7 +53,7 @@ namespace QuodSchemesTests.Support.ReleaseCases
 open Demonstrandum Quod.Datum
 open QuodSchemes.EqualRatioLine (fieldUse)
 open QuodSchemes.OpenedEntry (treeUse)
-open QuodSchemes.RepeatedRound (Rounds.choices lineUse purpose library)
+open QuodSchemes.RepeatedRound (Rounds.choices Rounds.scheme lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
 open QuodSchemesTests.Support.RunGroups (groupUse)
 
@@ -420,12 +424,22 @@ def answerCase (name : String) (declaration : OperationDecl) : List String :=
 
 /-! ## The release -/
 
-/-- An instance of the release, with the prover that is named beside it and the name of its scheme
-in the names of its theorems. -/
+/-- An instance of the release: the record of a text at static naturals, the instance and the prover
+that are made of the two, and the name of the scheme in the names of its theorems. -/
 structure Released where
-  scheme : String
+  name : String
+  text : Scheme
+  naturals : List Nat
   whole : Quod.Datum.Instance
   prover : Resolved
+
+/-- The instance of a text at static naturals and its prover, at the catalogue of the library. An
+error where there is none. -/
+def Released.of (name : String) (text : Scheme) (naturals : List Nat) :
+    Except String Released := do
+  let some (whole, prover) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
+    | throw s!"{name}: the text has no instance at the naturals {naturals}"
+  return ⟨name, text, naturals, whole, prover⟩
 
 /-- The verdict at an instance of the release, at the catalogue of the library. -/
 def Released.verdict (released : Released) (claim proof : List UInt8) : Option Bool :=
@@ -443,7 +457,7 @@ structure Proved where
 gives none, and where the claim has no verdict. -/
 def proved {v : Vocabulary} (I : Interpretation v) (released : Released)
     (claim witness : Val I.carrier) : Except String Proved := do
-  let ⟨_, whole, prover⟩ := released
+  let { whole, prover, .. } := released
   let choices := whole.deployment.choices
   let deployment ← deployed QuodLibrary.records whole.deployment.capacity choices.kinds choices.all
   let tag := runTag whole.digest []
@@ -535,11 +549,7 @@ The proof of a true one is accepted at any coins. That of a false one is accepte
 the value that the prover says, so its verdict rests on every byte that is hashed: here are the
 first value with each verdict. An error where one of the three is not so. -/
 def repeatedRound (count top : Nat) : Except String Tested := do
-  let some deployment := Rounds.choices.close QuodLibrary.records 1
-    | throw "the choices do not close"
-  let released : Released := ⟨"RepeatedRound",
-    ⟨languageVersion, deployment, [count, top], QuodSchemes.RepeatedRound.verifierCode⟩,
-    QuodSchemes.RepeatedRound.proverCode⟩
+  let released ← Released.of "RepeatedRound" Rounds.scheme [count, top]
   let said := fun (holds : Bool) (value : Nat) =>
     proved QuodSchemes.RepeatedRound.library.interpretation released (.bool holds) (.nat value)
   let whole ← said true top
@@ -592,8 +602,7 @@ equations fails alone. An error where the proof of the first is refused or that 
 accepted, or where a proof has another form than `ratioPairs` says. -/
 def equalRatio : Except String Tested := do
   let modulus := QuodLibraryTests.Primes.large
-  let released : Released := ⟨"EqualRatioLine", QuodSchemes.EqualRatioLine.deployed 64 modulus 32,
-    QuodSchemes.EqualRatioLine.proverCode 64⟩
+  let released ← Released.of "EqualRatioLine" QuodSchemes.EqualRatioLine.Line.scheme []
   let I := RunFields.Means RunFields.takes_large QuodSchemesTests.EqualRatioLine.wide
   let exponent := 2 ^ 200 + 7
   let said := fun third last =>
@@ -637,11 +646,7 @@ four with its zero at a place has a proof, and the first of some is taken. Its e
 this place alone. That of the zeros is right at each, since a leaf is hashed without its place. An
 error where a proof is refused, or where none of the vectors with a zero at a place has one. -/
 def openedEntry : Except String Tested := do
-  let some deployment := QuodSchemes.OpenedEntry.choices.close QuodLibrary.records 3
-    | throw "the choices do not close"
-  let released : Released := ⟨"OpenedEntry",
-    ⟨languageVersion, deployment, [], QuodSchemes.OpenedEntry.verifierCode⟩,
-    QuodSchemes.OpenedEntry.proverCode⟩
+  let released ← Released.of "OpenedEntry" QuodSchemes.OpenedEntry.Entry.scheme []
   let said := fun vector : List Nat =>
     proved QuodSchemes.OpenedEntry.library.interpretation released (.bool true)
       (.sequence (vector.map Val.nat).toArray)
@@ -723,9 +728,8 @@ proof of the first is refused or that of another is accepted, where a proof has 
 `logarithmPairs` says, or where the first of `logarithmForms` is not the one that is accepted. -/
 def equalLogarithm : Except String Tested := do
   let numbers : RunGroups.Numbers := ⟨RunGroups.modulus, RunGroups.order, 512, 32⟩
-  let (whole, prover) := QuodSchemes.EqualLogarithm.deployed
-  let released : Released := ⟨"EqualLogarithm", whole, prover⟩
-  let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly whole.deployment.choices 1
+  let released ← Released.of "EqualLogarithm" QuodSchemes.EqualLogarithm.Line.scheme []
+  let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices 1
     | throw "a deployment with no meaning"
   let I := a.model.interpretation
   let second := QuodLibrary.PrimeGroup.power numbers.modulus RunGroups.generator (2 ^ 200 + 7)
@@ -756,14 +760,63 @@ def equalLogarithm : Except String Tested := do
       refused "response-too-large" (some false) ones [1, 1] numbers.order],
     logarithmPairs related other ++ forms⟩
 
+/-! ### Coins in blocks of one, three and one -/
+
+/-- The scheme of `uneven_blocks.quod`, whose coins are drawn in blocks of one, three and one, with
+two claims that their witnesses have, and one that its witness has not. No scheme of the library has
+two blocks with unlike numbers of coins, or a block before the first message.
+
+The prover says each coin again, so a proof is accepted at its own coins alone. Two of the coins are
+Booleans, and each is another one at the second true claim than at the first: a verifier that takes
+one value for granted refuses one of the two proofs. A proof says these coins at its bytes 1 and 9,
+and the last coin, an `index<200>`, from its byte 10 on. An error where no claim is like the second,
+where the proof of a true claim is refused, and where that of the false one is accepted.
+
+The pairs are each claim with each proof; the first claim with its proof changed: the lowest bit of
+each byte turned, one at a time, a byte more, a byte less, and no byte; and bytes that are no claim,
+with the first proof: the modulus, the claim with a byte more, with a byte less, and none. -/
+def unevenBlocks : Except String Tested := do
+  let released ← Released.of "UnevenBlocks" UnevenBlocks.Line.scheme []
+  let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
+      released.whole.deployment.capacity | throw "a deployment with no meaning"
+  let I := a.model.interpretation
+  let element := fun number : Nat => QuodLibrary.Arithmetic.naturalBytes 2 number
+  let [type, _] := parametersAt released.text.relation released.naturals
+    | throw "a relation of another shape"
+  let value := fun number : Nat => match readValue I.formats 0 type (element number) with
+    | some (read, []) => .ok (encode I.carrier type read)
+    | _ => .error "no element"
+  let said := fun claim known : Nat => do proved I released (← value claim) (← value known)
+  let known ← said 50 50
+  let some exchanged := (List.range 50).findSome? fun number =>
+      (said number number).toOption.filter fun one =>
+        [1, 9].all fun place => one.proof[place]? != known.proof[place]?
+    | throw "no true claim has the other value of each Boolean coin"
+  let other ← said 51 50
+  unless known.accepted && exchanged.accepted do throw "a true claim has a proof that is refused"
+  if other.accepted then throw "the proof of a false claim is accepted"
+  let some last := (List.range 200).find? fun value => known.proof.drop 10 == saying value
+    | throw "the last message is no coin of its type"
+  let proofs := [("true-claim", known), ("true-claim-other-coins", exchanged),
+    ("false-claim", other)]
+  let changed := (List.range known.proof.length).map (turned known.proof)
+  return ⟨released, proofs,
+    [{ name := "index-too-large", claim := known.claim,
+       proof := known.proof.take 10 ++ saying (last + 200) },
+      { name := "claim-residue-too-large", claim := element (50 + 97), proof := known.proof,
+        verdict := none }],
+    proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
+      (changed ++ lengths known.proof).map (known.claim, ·) ++
+      (element 97 :: lengths known.claim).map (·, known.proof)⟩
+
 /-! ### The files -/
 
 /-- The instances of the release: of the repeated round the longest proof with the widest challenge,
-a short one and the published one, the published equal ratio, the published opened entry, and the
-published equality of two logarithms. -/
+a short one and the published one, the published equal ratio, the published opened entry, the
+published equality of two logarithms, and the scheme of these tests whose blocks are uneven. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
-    equalLogarithm].mapM id
+    equalLogarithm, unevenBlocks].mapM id
 
 /-- The verdicts at an instance. An error where one of the three is missing. -/
 def verdictLines (tested : Tested) : Except String (List String) := do
@@ -781,14 +834,14 @@ instances. -/
 def items (released : List Released) : Except String (List String) := do
   let items ← released.mapM fun one => match one.whole.items QuodLibrary.records with
     | some items => .ok (items ++ one.prover.inputs)
-    | none => .error s!"{one.scheme}: the library does not have a unit of the instance"
+    | none => .error s!"{one.name}: the library does not have a unit of the instance"
   return items.flatten.eraseDups.map hex
 
 /-- The lines of theorems that speak of an instance, each under a name that no theorem has. -/
 def theorems (released : Released) : List String :=
   let digest := digestText released.whole.digest
-  [s!"sound Cases.{released.scheme}.sound {digest}",
-    s!"complete Cases.{released.scheme}.complete {digest} {digestText released.prover.number}"]
+  [s!"sound Cases.{released.name}.sound {digest}",
+    s!"complete Cases.{released.name}.complete {digest} {digestText released.prover.number}"]
 
 /-- Write the files to a folder. -/
 def write (folder : System.FilePath) : IO Unit := do

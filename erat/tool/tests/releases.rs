@@ -1,11 +1,11 @@
 //! What is released, read by the command `erat`: each folder of `releases/` is whole, its theorems
 //! are about an instance and a prover that the cases have too, and from its items the command makes
 //! and verifies the proofs that the cases have there, and gives each verdict that they have and
-//! that of each example of the release. The folder stands beside this workspace, so these tests are
-//! not among those that are run on copies of the workspace with a mistake.
+//! that of each example, of the release of the cases too. The folder stands beside this workspace,
+//! so these tests are not among those that are run on copies of the workspace with a mistake.
 
 use erat_cases::command::{Files, Of, as_in_lean, ran};
-use erat_cases::{Instance, file, instances, unhex, verdicts};
+use erat_cases::{Instance, file, instances, place, unhex, verdicts};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -132,11 +132,14 @@ fn each_release_has_the_verdicts_of_lean() {
     }
 }
 
-/// The command gives the verdict of each example of a release: a claim that is no value has none. A
-/// line is a word and what it says, and the verdict stands after the claim and the proof.
+/// The command gives the verdict of each example of a release, and of the release of the cases: a
+/// claim that is no value has none. A line is a word and what it says, and the verdict stands after
+/// the claim and the proof.
 #[test]
 fn each_example_has_its_verdict() {
-    for (folder, _) in releases() {
+    let cases = place("release").to_str().expect("a path of text").into();
+    let released = releases().into_iter().map(|(folder, _)| folder);
+    for folder in released.chain([cases]) {
         let examples = Path::new(&folder).join("examples.txt");
         let examples = fs::read_to_string(examples).expect("the examples");
         let files = Files::new(env!("CARGO_TARGET_TMPDIR"), "examples");

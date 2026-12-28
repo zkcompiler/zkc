@@ -966,7 +966,7 @@ module of them.
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
 | `just test-path` | runs `just path` on the texts of the four schemes over a line and on others, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It builds the same |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, and runs the rules for [the bytes of a proof](proof-bytes.md) on the examples of [the releases](#releases). These are source checks. The kernel checks the proofs |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
@@ -1091,12 +1091,13 @@ proof of the prover, a rejected proof at the instance, or bytes there that are n
 the cases from the code of the schemes, and `just check` refuses a digest that a scheme publishes
 and that no case has.
 
-Only `just releases` ties `examples.txt` to Lean, by writing it again. `just check` runs [the rules
-for the bytes of a proof](proof-bytes.md) on the examples that are there, and `just test-native`
-compares their verdicts, so a question, a reply, a coin or a verdict that is another one is refused.
-An example that is left out is missed only where the page names it, or where a wrong reading of the
-page is to be refused at it. The native cases have an index of their files, and these files are in
-none.
+The native cases tie `examples.txt` to Lean. Lean writes the examples at each instance that the
+cases have (`erat/cases/release/examples.txt`), and [the index of the
+cases](#tests-of-the-native-side) covers them. `just check` refuses a release with other examples
+than the cases have at its instances. So it finds an example that is changed or left out, and one
+that was written by a definition with another text. It also runs [the rules for the bytes of a
+proof](proof-bytes.md) on every example of the cases, and `just test-native` compares the verdict
+of each with that of the command.
 
 ## Tests
 
@@ -1124,8 +1125,9 @@ A test module lies under the name of the folder or the module of the library tha
 (`QuodTests.Bytes.Frame`, `DemonstrandumTests.Theory.Binding`). What tests share and is no
 test lies under `Support`: what a test expects of a reading, the tactic of a computed
 meaning, the commands of the test of axioms, formats for the tests, and the fixed function
-that stands in place of the line's hash, whose coins do not depend on the root. `just check-layers`
-refuses a test module anywhere else.
+that stands in place of the line's hash, whose coins do not depend on the root. A text that is a
+scheme of the tests lies there too, in a folder with its data and the test that ties the two
+(`QuodSchemesTests.Support.UnevenBlocks`). `just check-layers` refuses a test module anywhere else.
 
 `DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the compiler and formal
 library rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
@@ -1186,7 +1188,7 @@ kind of case, with bytes in hexadecimal:
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, of the opened entry, whose deployment has a commitment, and of the equality of two logarithms as its text deploys it; the instances that the schemes publish are among them | what its digests lead to, whole |
+| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, of the opened entry, whose deployment has a commitment, of the equality of two logarithms as its text deploys it, and of a scheme of the tests whose coins are drawn in blocks of one, three and one; the instances that the schemes publish are among them; and at each instance the [examples](proof-bytes.md#the-examples-of-a-release) of a release | what its digests lead to, whole, and the verdict of each example |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 

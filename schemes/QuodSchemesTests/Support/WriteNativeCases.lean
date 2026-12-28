@@ -1,6 +1,7 @@
 module
 
 public meta import QuodSchemesTests.Support.InterfaceCases
+public meta import QuodSchemesTests.Support.LineExamples
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.ReleaseCases
 public meta import QuodSchemesTests.Support.RunDigests
@@ -30,8 +31,9 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
 * `digests.txt`: the digests of a tree and of a flat hash, their two functions and their format.
 
 `QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on, a release with
-its instances and deployments, and `QuodSchemesTests.Support.InterfaceCases` programs that may ask
-one thing or another.
+its instances and deployments, `QuodSchemesTests.Support.LineExamples` proofs at the instances of
+this release with what the hash of the line is asked at, and
+`QuodSchemesTests.Support.InterfaceCases` programs that may ask one thing or another.
 
 It also writes which modules it rests on itself (`QuodSchemesTests.Support.Sources`), which are
 those that the index of the cases is of.
@@ -60,6 +62,7 @@ public meta def main (arguments : List String) : IO UInt32 := do
     ("digests.txt", Task.spawn fun _ => RunDigests.lines)]
   ReaderCases.writeCases folder
   ReleaseCases.write folder
+  LineExamples.write folder
   InterfaceCases.write folder
   for (name, lines) in runs do
     ReaderCases.writeLines (System.FilePath.mk folder / name) (← IO.ofExcept lines.get)

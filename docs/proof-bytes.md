@@ -22,7 +22,7 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 | instance | what a theorem is about: the verifier of a scheme at its static naturals, with the units that it uses |
 | claim | what a proof is to show. The verifier is given it beside the proof |
 | coin | a random value that the verifier draws |
-| line | the bytes that a coin comes from by the hash: which instance and claim the proof is for, and then each message so far |
+| line | the bytes that say which instance and claim the proof is for, and then each message so far. A coin comes from the hash of these, with [more in front of them](#the-question-and-the-reply) |
 | commitment | a message that a unit such as `tree` makes, and that stands for values which the prover keeps. What the text of equal ratio calls a commitment is a message like any other |
 | opening | one of these values, the answer, with evidence that it is the one committed to |
 
@@ -30,7 +30,7 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 
 - **What a verifier hears, draws and decides.** That is its program. An instance has the digest of
   it, a release has its code in the bytes that `erat` reads, and the text of the scheme says it to a
-  reader.
+  reader, in [a language of its own](language.md).
 - **What a unit means**, such as the arithmetic of a field or the check of an opening. That is said
   in Lean, and an instance has the digest of it.
 - **Which claim is meant.** A verdict is of the claim that the verifier is given, and
@@ -116,18 +116,18 @@ In Lean: [`Quod.Bytes.Natural`](../quod/Quod/Bytes/Natural.lean) and
 ## What an instance fixes
 
 A theorem names an instance by its digest, 32 bytes. On a row of `theorems.txt` in a release it is
-the first digest. A row of `items.txt` is the bytes behind a digest, in hexadecimal, and the one
-whose SHA-256 is the digest of the instance is the **record** of the instance. It has the digests of
-the program and of what each unit declares and means. So a verifier that is written by hand is for
-one digest of an instance, and has to compare no other. And the record has all that the line takes
-from the scheme:
+the first digest, and a second one is that of a prover. A row of `items.txt` is the bytes behind a
+digest, in hexadecimal, and the one whose SHA-256 is the digest of the instance is the **record** of
+the instance. It has the digests of the program and of what each unit declares and means. So a
+verifier that is written by hand is for one digest of an instance, and has to compare no other. And
+the record has all that the line takes from the scheme:
 
 | Name | What it is | At the published equal ratio |
 |---|---|---|
 | `purpose` | bytes that the text gives the line, to keep it apart from other lines | `04` |
-| `use` | how the text uses the unit of the line: the key, which is what the text calls this use; the name and the version of the unit; its arguments, which are naturals; and the function that computes its hash | `line`, `transport`, 1, 64 and `sha2-256.mgf1` |
+| `use` | how the text uses the unit of the line: the key, which is what the text calls this use; the name and the version of the unit; its arguments, which are naturals, in the order in which the text gives them; and the function that computes its hash | the key `line`, the unit `transport` of version 1, the argument 64, and `sha2-256.mgf1` |
 | `coins` | the most coins that are drawn with no message between them | 1 |
-| `naturals` | the static naturals of the protocol of the scheme, in order | none |
+| `naturals` | the static naturals of the protocol of the scheme, in the order in which the protocol declares them | none |
 
 The unit of the line has one argument, the **slot**: the number of bytes that a coin is read from.
 
@@ -136,10 +136,10 @@ The record has these in the following order:
 | Bytes | What they are |
 |---|---|
 | `00`, `04` | the version of this form, and that an instance follows |
-| `00`, `00` | the number of the language, and that of the formats of values |
+| `00`, `00` | the number of the language, and that of the formats of values, which is `format` in the text |
 | `02` | that a line carries the proof |
 | a frame | the purpose |
-| a use | that of the line: the key and the name of the unit, each as a name; its version, a natural; the list of its arguments; and the list of its functions, each `00` and a name |
+| a use | that of the line. A use is the key and the name of the unit, each as a name; its version, a natural; the list of its arguments; and the list of its functions, each `00`, which says that it is known by a name, and the name |
 | a list | the commitments, each a use too, with the types of the messages that it is for |
 | a list | the uses of the units that neither are the line nor commit |
 | a natural | `coins` |
@@ -191,7 +191,7 @@ A claim and each message are the bytes of a value, by its type:
 | `nat`, `index<n>` | the natural. That of an `index<n>` is below `n` |
 | `bytes` | the frame |
 | `(A, B)`, `[A; n]`, `[A for i in 0..n]` | the parts in order, with nothing between them and no number before them |
-| a type of a unit | what the unit says. An element of the `field` of `arithmetic` is its residue, a natural below the modulus, in as many bytes as the text gives `arithmetic`, the lowest byte first. An element of the `group` of `prime_group` is its residue, a natural below the modulus whose power by the order is 1 modulo it, and one of its `field` is a natural below the order, each in as many bytes as the text gives it, the lowest byte first. A digest of `tree` is its bytes, as many as the text gives `tree` |
+| a type of a unit | what the unit says, at the numbers that the text gives it. An element of the `field` of `arithmetic` is its residue, a natural below the `modulus`, in as many bytes as `bytes` says. An element of the `group` of `prime_group` is its residue, a natural below the `modulus` whose power by the `order` is 1 modulo the `modulus`, in as many bytes as `bytes` says, and one of its `field` is a natural below the `order`, in as many as `scalar_bytes` says. Each of these has its lowest byte first. A digest of `tree` is its bytes, as many as `digest` says |
 
 Each value has one string of bytes. A natural in a longer form is no value, nor is an `index<n>` of
 `n` or more. A residue that is not below the modulus is none, nor is one that is not of the group,
@@ -206,11 +206,13 @@ and for the types of units the modules `Format` of the library, such as
 
 ## A proof
 
-What the prover sends at once is one message, whatever parts its value has. A proof is the frames of
-the messages, in the order in which the prover says them, and the bytes in such a frame are a
-**chunk**. A proof of no bytes has no message. Nothing in a proof tells the type of a message: the
-program of the verifier does. A commitment is one message. So is each opening of it: one frame, with
-the answer and then the evidence, whose form the unit says.
+Each time that a `send` of the text is run, it says one message, whatever parts its value has. So a
+`send` in a loop says one in each round, and two that follow each other say two. A proof is the
+frames of the messages, in the order in which the prover says them, and the bytes in such a frame
+are a **chunk**. A proof of no bytes has no message. Nothing in a proof tells the type of a message:
+the program of the verifier does. A commitment is one message. So is each opening of it: one frame,
+with the answer and then the evidence, whose form the unit says. The openings come after all other
+messages, in the order in which the checks of the scheme ask for them.
 
 ```python
 def chunks(proof):
@@ -222,7 +224,8 @@ def chunks(proof):
 
 In Lean: `isChunked` of
 [`QuodLibrary.Transport.Spec`](../library/QuodLibrary/Transport/Spec.lean), and for an opening
-[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean).
+[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean) and `senderCode` of
+[`QuodLibrary.Transport.Opening.Datum`](../library/QuodLibrary/Transport/Opening/Datum.lean).
 
 ## The tag of a run
 
@@ -246,7 +249,8 @@ The line begins with two frames. The first is that of the purpose. The second ho
 one after the other: of the tag, of the naturals and of the claim. In the one of the naturals stands
 a frame for each natural, in order, with no number before them. So 2 and 255 give
 `05 01 02 02 ff 01`, and where there is no natural it is `00`. Then comes the frame of each chunk
-that the verifier has heard, which is the proof up to that place.
+that the verifier has heard, which is the proof up to that place. Before the first message the line
+is the two frames alone.
 
 ```python
 def line(instance, purpose, naturals, claim, heard):
@@ -264,17 +268,20 @@ Coins that are drawn with no message between them are a **block**. At the first 
 hash is asked once, at the line with every message before it. Where no coin is drawn between two
 messages, nothing is asked there.
 
-The hash is not asked at the line alone. The **question** is made by a rule for every operation of
-every unit, so that no question is another's, nor the beginning of another's:
+The hash is not asked at the line alone. An operation is what a program asks for by a name: the hash
+of the line is one, and the unit `tree` has two, for a leaf and for a node. The **question** is made
+by a rule for every operation of every unit, so that no question is another's, nor the beginning of
+another's:
 
 1. the frame of the operation: the key of the use and the name of the unit, each as a name; the
    version; the list of the arguments; `00`, which says that the operation is a unit's; and the name
-   `line.hash`. The function of the use is not in it;
-2. `00 00`: how many static naturals and how many static types the operation is taken at, none here;
+   `line.hash`, which does not change with the key. The function of the use is not in it;
+2. `00 00`: how many static naturals and how many static types the operation is taken at, none here.
+   The static naturals of the protocol are in the line;
 3. the number of the bytes of the reply, as a natural. It is the slot times `coins` of the record,
    also for a block that has fewer;
-4. the frame of the argument. The argument is a value of `bytes`, which is itself a frame. So the
-   line stands in a frame within a frame.
+4. the frame of what the operation is asked at, which is the line. As a value of `bytes` the line is
+   itself a frame, so it stands in a frame within a frame.
 
 ```python
 def question(use, coins, said):
@@ -306,9 +313,10 @@ Boolean and whose first message is an `index<256>`:
 02 ff 01                               the message, 255
 ```
 
-The function `sha2-256.mgf1` is MGF1 of RFC 8017 with SHA-256. Its **reply** is the first bytes of
-the hashes of the question and a counter of four bytes, the highest first, which begins at 0. No
-other function is known by a name.
+The function `sha2-256.mgf1` is MGF1 of RFC 8017 with SHA-256. It hashes the question with a counter
+after it, of four bytes, the highest first, at 0, at 1 and so on. The **reply** is the first bytes
+of all these hashes joined in order, as many as the question says. No other function is known by a
+name.
 
 ```python
 def reply(asked, count):
@@ -327,13 +335,15 @@ The first coin of a block is read from the first bytes of the reply, as many as 
 second coin from as many bytes after them, and so on. What a block with fewer coins leaves is not
 read. The bytes of a coin, all of them, are one natural, the lowest byte first. The coin is given by
 the residue of this natural modulo the number of values of its type. For a `bool`, 1 is true and 0
-is false. For an `index<n>` and for a `field`, the coin is the residue. For another type of a unit,
-the unit says which value a residue stands for. Over a line no coin is a pair or an array.
+is false. For an `index<n>`, which has `n` values, and for a `field`, the coin is the residue. The
+`field` of `arithmetic` has as many values as the `modulus` says, and that of `prime_group` as many
+as the `order` says. For another type of a unit, the unit says which value a residue stands for.
+Over a line no coin is a pair or an array.
 
-A slot of `n` bytes has 256^n values. The number of values of the type divides 256^n, or it is at
-most 16^n, so that each residue is as likely as another, or nearly. Where neither holds there is no
-coin, nor is there one past the end of the reply: the verifier in Lean rejects, and the code here
-raises a ValueError. No released scheme draws one there.
+A slot of `s` bytes has 256^s values. There is a coin only where the number of values of the type
+divides 256^s or is at most 16^s: then each residue is as likely as another, or nearly. Elsewhere
+there is none, nor is there one past the end of the reply: the verifier in Lean rejects, and the
+code here raises a ValueError. No released scheme draws one there.
 
 ```python
 def coin(given, slot, place, size):
@@ -362,12 +372,12 @@ A verifier rejects a proof
 - where a check of the scheme fails.
 
 A claim that is not the bytes of a value of its type has no verdict, whatever the proof is. Once the
-claim is read, the verdict does not rest on the order in which a verifier looks at these. The
-questions of a proof that is rejected do. The verifier in Lean looks
+claim is read, a verifier may look at these in any order and comes to the same verdict. But which
+questions it has asked of a proof that it rejects rests on the order. The verifier in Lean looks
 
 1. at the claim and at the frames of the whole proof. Where one of these is wrong, nothing is asked;
-2. at the messages from front to back, up to one that is missing or no value, and asks the hash at
-   each block on the way. The openings are not among them;
+2. at the messages except the openings, from front to back, up to one that is missing or no value.
+   It asks the hash at each block that comes before this one;
 3. at the checks of the scheme, with the openings that they need, and at what is left of the proof.
    Every coin is drawn before, so where one of these fails, each block has its question.
 
@@ -380,11 +390,12 @@ the deployment has a commitment, and
 ## The examples of a release
 
 `examples.txt` in the folder of a release has proofs at its instance, to try a verifier on. No
-digest that a theorem names covers this file: it is a test, and no part of a statement. Only
-[`just releases`](development.md#releases), which writes it again, shows whether an example is
-missing. A row is a word and what it says. Bytes are in hexadecimal, a digest with `0x` before it,
-and numbers are decimal, with commas between them. `-` stands for none. First come the rows of the
-instance:
+digest that a theorem names covers this file: it is a test, and no part of a statement.
+[`just check`](development.md#releases) refuses it where an example is changed or missing, or where
+the [text of a definition](development.md#tests-of-the-native-side) in Lean that it was written by
+has changed. A row is a word and what it says. Bytes are in hexadecimal, a digest with `0x` before
+it, and numbers are decimal, with commas between them. `-` stands for none. First come the rows of
+the instance:
 
 | Word | What it says |
 |---|---|
@@ -425,12 +436,18 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
 - at the repeated round `false-claim-accepted`, by its second coin. A true claim is accepted there
   at any coins, and no example is accepted by its first coin.
 
+At these instances every block has as many coins as `coins` says and comes after a message, and the
+key of the use is `line`. The cases of the native side have examples at more instances, [in the same
+form](../erat/cases/release/examples.txt). The last of these is of
+[a scheme of the tests](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) with
+another key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before
+any message. Its two true claims show both values of each `bool` that is drawn.
+
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the
-examples are few. And every block of these instances has as many coins as `coins` says, so no
-example shows that the reply is as long for a block that has fewer. The command
-[`erat verify`](development.md#the-native-side) gives a verdict at any other claim and proof. No
-theorem is about this command either, so where the two differ, one of them is wrong.
+examples are few. The command [`erat verify`](development.md#the-native-side) gives a verdict at any
+other claim and proof. No theorem is about this command either, so where the two differ, one of them
+is wrong.
 
 ## A whole verifier
 
