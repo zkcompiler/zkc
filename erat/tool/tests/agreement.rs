@@ -35,7 +35,8 @@ impl erat_run::World for Checked<'_> {
                 return told(operation, format);
             }
         };
-        let (hash, ours, count) = self.deployment.asked(operation)?;
+        let (hash, pieces, count) = self.deployment.asked(operation)?;
+        let ours = pieces.concat();
         assert_eq!(
             brief(&ours),
             *input,
@@ -43,7 +44,7 @@ impl erat_run::World for Checked<'_> {
             hex(&ours)
         );
         assert_eq!(
-            (hash.expand)(&ours, count),
+            (hash.expand)(&pieces, count),
             *output,
             "{name}: the hash {at}"
         );
@@ -113,7 +114,7 @@ fn a_hash_gives_what_it_gives_in_lean() {
         let input: Vec<u8> = (0..251).cycle().take(number(length)).collect();
         let hash = hash_named(&key(name)).expect("a hash that is known");
         assert_eq!(
-            brief(&(hash.expand)(&input, number(count))),
+            brief(&(hash.expand)(&[input.into()], number(count))),
             output,
             "{line}"
         );

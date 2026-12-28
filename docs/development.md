@@ -762,6 +762,10 @@ of all operations of a deployment at once, wherever the format of each argument 
 apart. A hash that takes its input from the front, as SHA-256 does, would otherwise let the reply at
 one input tell of the reply at a longer one.
 
+The hash function takes an input in pieces, one after the other, and an argument that is a string of
+bytes is a piece as the run holds it. So the line of a proof, which has the whole claim in it and is
+asked at each block of coins, is hashed each time from its front and is not copied for that.
+
 The items of a reply are the bytes that the hash gives, in order (`Demonstrandum.HashRule.reply`).
 The strings that are as long as the input says give a value, no others do, and each value is given
 by one of them (`Demonstrandum.HashRule.exists_reply_iff`, `Demonstrandum.HashRule.reply_from_one`).
@@ -1244,9 +1248,10 @@ limits has no case either, since Lean's meaning has no limits. Tests of the crat
 refusal; that a run of some code which the check refuses ends in a fault where its types do not
 hold; that programs which make a longer value, by a function, by a form of the language, by a size
 or at a primitive type, are refused at a limit of one less than they need, and at no higher one;
-that every case of `runs.txt`, `hashes.txt` and `fields.txt` ends as in Lean or is refused at each
-of 23 limits, from none to a mebibyte; and that the deepest run computes with the deepest code
-within three quarters of the stack that is said to hold it.
+that a string which a hash is asked at is not copied for it; that every case of `runs.txt`,
+`hashes.txt` and `fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a
+mebibyte; and that the deepest run computes with the deepest code within three quarters of the stack
+that is said to hold it.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as
