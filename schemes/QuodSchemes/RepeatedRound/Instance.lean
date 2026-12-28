@@ -71,9 +71,9 @@ theorem meant : QuodLibrary.catalogue.assembly deployment.choices deployment.cap
 
 /-- **The deployment that the goals are stated at is the one that the text chooses**: what the
 library's catalogue makes of the choices at blocks of one coin. -/
-theorem overLine_chosen : QuodLibrary.catalogue.deployment QuodLibrary.provers Rounds.choices 1
-    library.interpretation.ranks.sizes = overLine :=
-  QuodLibrary.Transport.deployment_of_line rfl rfl rfl rfl (by decide +kernel) rfl rfl _
+theorem overLine_chosen :
+    QuodLibrary.catalogue.deployment QuodLibrary.provers Rounds.choices 1 = overLine :=
+  QuodLibrary.Transport.deployment_of_line rfl rfl rfl rfl (by decide +kernel) rfl rfl
 
 theorem formed (count top : Nat) :
     (deployed count top).wellFormed QuodLibrary.catalogue = true := by

@@ -29,8 +29,8 @@ position, and every leaf of that tree is the same.
 
 A slot of 32 bytes reduces to a position below four and to a natural below the size, both sizes that
 divide `256 ^ 32`, the number of its values, and to a position below three, a size up to `16 ^ 32`;
-it reduces to no natural below `2 ^ 128 + 1`, so a stage that draws one is not admitted over the
-line. A slot of one byte reduces to no natural below the size. -/
+it reduces to no natural below `2 ^ 128 + 1`, so no model covers a goal over the line of a scheme
+that draws one. A slot of one byte reduces to no natural below the size. -/
 
 namespace QuodSchemesTests.OpenedEntry.Speakers
 

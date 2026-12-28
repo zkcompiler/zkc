@@ -73,15 +73,13 @@ example : (echoing.proverInputs vocabulary .channel).isNone = true := by
 example : echoing.channelInputs vocabulary .channel = some (.tuple [], .tuple []) := by
   decide +kernel
 example : echoing.sides = some ([1], [0]) := by decide +kernel
--- Admission takes a deployment at its word for the coins that the hearer draws: a block of one coin
--- is above a capacity of none, and a coin that is not decoded is not drawn.
+-- Admission takes a deployment at its word for the most coins of a block: the one block of one coin
+-- is above a capacity of none.
 example : echoing.needs = some (1, [.bool]) := by decide +kernel
 example : echoing.admitted vocabulary { Deployment.channel with capacity := some 1 } = true := by
   decide +kernel
 example : echoing.admitted vocabulary { Deployment.channel with capacity := some 0 } = false := by
   decide +kernel
-example : echoing.admitted vocabulary { Deployment.channel with decodes := fun _ => false } =
-    false := by decide +kernel
 -- Coverage asks the verifier to run alone in the model's world, which does not answer what it
 -- hears: a goal over a channel is not covered.
 example : install.model.covers .channel echoing first = false := by decide +kernel

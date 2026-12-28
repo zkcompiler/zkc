@@ -151,13 +151,11 @@ theorem unnamed_means :
 -- The goals of the scheme are stated at what the catalogue makes of the choices of the text, at
 -- blocks of three coins. With a tree of other digests, and at another purpose, it makes another
 -- verifier of the scheme.
-example : catalogue.deployment provers choices 3 library.interpretation.ranks.sizes = overLine :=
-  overLine_chosen
+example : catalogue.deployment provers choices 3 = overLine := overLine_chosen
 example : [choices, beside [{ treeUse with arguments := [16] }],
     { choices with carrier := .line [4] lineUse }].map (fun choices =>
-      (scheme.verifier vocabulary (catalogue.deployment provers choices 3
-        library.interpretation.ranks.sizes)).map (· == Programs.verifier)) =
-    [some true, some false, some false] := by decide +kernel
+      (scheme.verifier vocabulary (catalogue.deployment provers choices 3)).map
+        (· == Programs.verifier)) = [some true, some false, some false] := by decide +kernel
 
 /-- The opened entry deployed: it has no naturals. -/
 def placed : Quod.Datum.Instance := ⟨languageVersion, deployment, [], Programs.verifier⟩
@@ -234,8 +232,7 @@ in its vocabulary. -/
 def asked (commitments : List CommitmentUse) : Bool × Option (Bool × Bool) :=
   let choices := beside commitments
   (closable choices, (catalogue.assembly choices 3).map fun meant =>
-    (scheme.kindsProvided (catalogue.deployment provers choices 3
-        meant.2.library.interpretation.ranks.sizes),
+    (scheme.kindsProvided (catalogue.deployment provers choices 3),
       scheme.stages.all (CheckedScheme.stageAdmitted meant.1)))
 
 /-- **Another kind under the key of a stage's is refused with the stage**, where the keys are the
@@ -249,8 +246,8 @@ theorem asked_of_kinds : [[treeUse], [longer], [counted], [treeUse, secondUse], 
 none where they mean nothing. -/
 def closedAdmits (choices : DeploymentChoices) (capacity : Nat) : Bool × Option Bool :=
   ((choices.close catalogue.records capacity).isSome,
-    (catalogue.assembly choices capacity).map fun meant => scheme.admitted meant.1
-      (catalogue.deployment provers choices capacity meant.2.library.interpretation.ranks.sizes))
+    (catalogue.assembly choices capacity).map fun meant =>
+      scheme.admitted meant.1 (catalogue.deployment provers choices capacity))
 
 -- A capacity below the widest block.
 example : [0, 1, 2, 3].map (closedAdmits choices) =

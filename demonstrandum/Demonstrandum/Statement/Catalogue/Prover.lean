@@ -181,25 +181,24 @@ def Provers.decodes (provers : Provers) (choices : DeploymentChoices) (capacity 
   | .transcript | .channel => false
 
 /-- **The deployment that choices over a line mean** at a catalogue and what makes provers beside
-it, as the statement of a goal reads one (`Demonstrandum.Deployment`), at a capacity and at the
-number of values of each primitive type. These numbers are taken as they are given, and an instance
-is made at those of the assembly that its choices mean (`Demonstrandum.CheckedScheme.deployedAt`).
-The kinds that are committed to are those of the choices. It makes no program of a stage that a
-setup comes before: no transport takes the output of a setup.
+it, as the statement of a goal reads one (`Demonstrandum.Deployment`), at a capacity. The kinds that
+are committed to are those of the choices, and the coins that can be drawn are those of the
+transport. It makes no program of a stage that a setup comes before: no transport takes the output
+of a setup.
 
 Where the choices give the transcript whole or are over a channel, it makes no program and draws no
 coin, and it does not say that the two programs run together. A goal is stated there at
 `Demonstrandum.Deployment.transcript` or at `Demonstrandum.Deployment.channel`, which use no
 unit. -/
 def Catalogue.deployment (catalogue : Catalogue) (provers : Provers) (choices : DeploymentChoices)
-    (capacity : Nat) (sizes : Key → Option Nat) : Deployment where
+    (capacity : Nat) : Deployment where
   verifier context programs :=
     if context.isEmpty then catalogue.verifier choices capacity programs else none
   prover context signature decision speaker :=
     if context.isEmpty then catalogue.prover provers choices capacity signature decision speaker
     else none
   capacity := some capacity
-  decodes := provers.decodes choices capacity sizes
+  decodes := provers.decodes choices capacity
   kinds := choices.kinds.map (·.key)
 
 end
@@ -304,8 +303,9 @@ variable {first second : Catalogue} {provers others : Provers} {choices : Deploy
 include beside
 
 /-- **Both draw the same coins at a deployment.** -/
-theorem Provers.Agree.decodes (sizes : Key → Option Nat) (type : GroundTy) :
-    provers.decodes choices capacity sizes type = others.decodes choices capacity sizes type := by
+theorem Provers.Agree.decodes :
+    provers.decodes choices capacity = others.decodes choices capacity := by
+  funext sizes type
   unfold Provers.decodes
   split
   · next over => simp only [beside.place capacity (Catalogue.Agree.transport_mem over)]
@@ -337,11 +337,9 @@ theorem Catalogue.Agree.prover (signature : DescriptionSignature)
   · rfl
 
 /-- **Both give choices one deployment.** -/
-theorem Catalogue.Agree.deployment (sizes : Key → Option Nat) :
-    first.deployment provers choices capacity sizes =
-      second.deployment others choices capacity sizes := by
-  have decoded := funext fun type => beside.decodes capacity sizes type
-  simp only [Catalogue.deployment, agree.verifier, agree.prover beside, decoded]
+theorem Catalogue.Agree.deployment :
+    first.deployment provers choices capacity = second.deployment others choices capacity := by
+  simp only [Catalogue.deployment, agree.verifier, agree.prover beside, beside.decodes]
 
 end Agree
 

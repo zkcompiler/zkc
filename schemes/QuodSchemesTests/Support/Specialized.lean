@@ -36,7 +36,7 @@ def specialized (u : Use) : Deployment where
     else none
   prover _ _ _ _ := none
   capacity := some 1
-  decodes type := type.same (.bounded 3)
+  decodes _ type := type.same (.bounded 3)
   kinds := [Run.kind.key]
 
 /-- The deployment at the use of the tree. -/

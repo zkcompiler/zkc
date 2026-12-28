@@ -16,9 +16,7 @@ deployment and at the deployment that it makes of them, where a block has so man
 def unmovedOver (choices : DeploymentChoices) (coins : Nat) : Bool :=
   (QuodLibrary.catalogue.assembly choices coins).any fun meant =>
     Unmoved (Line.scheme.checkedAt []) meant.1
-      (QuodLibrary.catalogue.deployment QuodLibrary.provers choices coins
-        meant.2.library.interpretation.ranks.sizes)
-      verifier prover
+      (QuodLibrary.catalogue.deployment QuodLibrary.provers choices coins) verifier prover
 
 theorem unmoved : unmovedOver Line.choices 1 = true := by decide +kernel
 

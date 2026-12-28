@@ -16,10 +16,10 @@ scheme's
 (`QuodSchemes.RepeatedRound.Soundness.sound_holds`), and the admission and the coverage there are
 its installation's (`QuodSchemes.RepeatedRound.Installation`); here the kernel decides them at
 naturals that are numbers, at the size four, a power of two, and the size three, as the
-installation's proofs at variables say. At the edges of the rule of reduction, the sizes 16, 32
-and 256 are admitted, the first as a size up to sixteen and the others as divisors of 256, and
-the sizes 17, 255 and 257 are not; a size of a bare natural does not check
-(`QuodSchemesTests.RepeatedRound.Shared`).
+installation's proofs at variables say. At the edges of the rule of reduction, the goal is covered
+at the sizes 16, 32 and 256, the first as a size up to sixteen and the others as divisors of 256,
+and not at the sizes 17, 255 and 257, where the scheme is admitted all the same; a size of a bare
+natural does not check (`QuodSchemesTests.RepeatedRound.Shared`).
 
 The bound is slack by the ratio of a slot alone: at one round, a player that says the value `0`
 has the false claim accepted exactly where the coin is `0`, which is one in the size at a
@@ -97,24 +97,22 @@ example (deployment : Deployment) (count top : Nat) : ¬ LineDeployed deployment
 
 /-! ## The edges of the size -/
 
--- The size 256 divides the number of values of a byte, and is admitted.
-example : reduces 1 (challengeSize 255) = true := by decide +kernel
-example : (scheme 2 255).admitted vocabulary overLine = true := by decide +kernel
+/-- What is decided at two rounds and a top value: whether a slot of one byte reduces to the size,
+whether the scheme is admitted, and whether the model covers its goal of soundness. -/
+noncomputable def edge (top : Nat) : Bool × Bool × Bool :=
+  (reduces 1 (challengeSize top), (scheme 2 top).admitted vocabulary overLine,
+    model.covers overLine (scheme 2 top) ⟨0, Nat.zero_lt_two⟩)
 
--- The sizes 16, the largest that need not divide, and 32, a divisor, are admitted.
-example : reduces 1 (challengeSize 15) = true ∧ reduces 1 (challengeSize 31) = true := by
-  decide +kernel
-example : (scheme 2 15).admitted vocabulary overLine = true ∧
-    (scheme 2 31).admitted vocabulary overLine = true := by decide +kernel
+-- The size 256 divides the number of values of a byte, and so does 32; the size 16 is the largest
+-- that need not divide.
+example : [255, 31, 15].map edge = List.replicate 3 (true, true, true) := by decide +kernel
 
 -- The controls: the sizes 17 and 255 neither divide 256 nor are at most sixteen, and the size
--- 257 is more than a byte holds; none reduces from one byte, and the scheme is not admitted
--- there.
-example : reduces 1 (challengeSize 16) = false ∧ reduces 1 (challengeSize 254) = false ∧
-    reduces 1 (challengeSize 256) = false := by decide +kernel
-example : (scheme 2 16).admitted vocabulary overLine = false ∧
-    (scheme 2 254).admitted vocabulary overLine = false ∧
-    (scheme 2 256).admitted vocabulary overLine = false := by decide +kernel
+-- 257 is more than a byte holds; none reduces from one byte, and the goal is not covered there,
+-- though the scheme is admitted. So no request states it.
+example : [16, 254, 256].map edge = List.replicate 3 (false, true, false) := by decide +kernel
+example (candidate : ModelRequest) : ¬ statement candidate 2 16 ⟨0, Nat.zero_lt_two⟩ :=
+  fun stated => absurd ((statement_iff candidate 2 16 _).mp stated).2.1 (by decide +kernel)
 
 /-! ## Controls of the record -/
 

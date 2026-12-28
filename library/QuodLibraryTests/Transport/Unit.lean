@@ -124,7 +124,7 @@ def three : CheckedScheme :=
 /-- Whether a deployment over a line, with a list of provers beside the catalogue, makes of a scheme
 a verifier and a prover. -/
 def generates (provers : Provers) (scheme : CheckedScheme) : Bool × Bool :=
-  let deployment := catalogue.deployment provers (over [7] 0 1) 1 fun _ => none
+  let deployment := catalogue.deployment provers (over [7] 0 1) 1
   ((scheme.verifier (vocabulary 1 1) deployment).isSome,
     (scheme.prover (vocabulary 1 1) deployment).isSome)
 
