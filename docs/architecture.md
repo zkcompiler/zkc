@@ -53,10 +53,11 @@ A reader who wants to know what a theorem says reads `Statement`, the data in `Q
 definitions of meaning under `Semantics/Spec`. A reader who wants to know whether the code of a
 scheme means what its text says reads the text and `Text`: a theorem of each text says so of its
 definitions, of its relations and of the programs of its protocols
-([what a text says](language.md#what-a-text-says)). Nothing under `Statement` imports the theory or a
-bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a proof that a
-definition holds. Such an import is private and the module hides no body, so Lean refuses whatever
-the module says with the law. `scripts/check_layers.py` lists the import and asks for both.
+([what a text says](language.md#what-a-text-says)). One law for every text says that the instance
+which the record of the text makes is made of these programs. Nothing under `Statement` imports the
+theory or a bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a proof
+that a definition holds. Such an import is private and the module hides no body, so Lean refuses
+whatever the module says with the law. `scripts/check_layers.py` lists the import and asks for both.
 
 Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says at which bytes a
 deployed program asks a hash and which value the reply is, and proves that no input of a hash begins

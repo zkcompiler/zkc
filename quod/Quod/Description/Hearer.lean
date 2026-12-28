@@ -174,6 +174,15 @@ theorem ResolvedDescription.hearer_spec {v : Vocabulary} {d : ResolvedDescriptio
         · cases found
   · cases found
 
+/-- Two vocabularies at which a description has a hearer give the same. -/
+theorem ResolvedDescription.hearer_unique {v w : Vocabulary} {d : ResolvedDescription}
+    {one other : Resolved} (here : d.hearer? v = some one) (there : d.hearer? w = some other) :
+    one = other := by
+  obtain ⟨-, _, first, over, -⟩ := hearer_spec here
+  obtain ⟨-, _, second, over', -⟩ := hearer_spec there
+  obtain rfl := roleProgram_unique first second
+  exact Option.some.inj (over.symm.trans over')
+
 /-- Statements that compute the empty tuple make no handle. -/
 theorem Statement.makesNoHandleAll_units {α : Type} (count : List α) (rest : List Statement) :
     Statement.makesNoHandleAll

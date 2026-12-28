@@ -2,9 +2,10 @@ module
 
 import Demonstrandum.Semantics.Loops
 import Demonstrandum.Semantics.Types.Size
-import Demonstrandum.Text.Meaning
-import QuodSchemes.RepeatedRound.Datum
-import QuodSchemesTests.Support.Units
+public import Demonstrandum.Text.Meaning
+public import Quod.Description.Hearer
+public import QuodSchemes.RepeatedRound.Datum
+public import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
 import QuodTests.Support.TextLines
 
@@ -27,7 +28,7 @@ open Demonstrandum.Text QuodSchemes.RepeatedRound
 
 /-- **The code means what the text says**, in the definitions, the protocols and the relation of
 `repeated_round.quod`. -/
-theorem code_as_said : Says repeated_round.vocabulary textRecords
+public theorem code_as_said : Says repeated_round.vocabulary textRecords
     (file_characters% "../../../QuodSchemes/RepeatedRound/repeated_round.quod") [
       ⟨.definition key% "passes", passes.linked⟩,
       ⟨.definition key% "holds", holds.linked⟩,

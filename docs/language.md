@@ -692,6 +692,21 @@ and of a static natural, the kernel counts up to that number: at `index<4000 + n
 of records, of the characters of the file and of lines, with nothing before the statement and nothing after it. And the
 proof is this tactic alone. Right after the theorem of a scheme's text it asks for the second one, at the number one.
 
+**What is published of a scheme is tied to its text.** The record of the text makes the instance and its prover at a
+catalogue, and these run at what the catalogue means by the choices, which has more units than the text names. One law
+takes the theorem of a text there, for every text and every record (`Says.of_made`, in
+[`InstanceAsSaid`](../schemes/QuodSchemesTests/Support/InstanceAsSaid.lean)). It says that the deployment makes the
+verifier and the prover of programs that mean what the text says of the protocol, and that the relation of the record
+means what the text says of the relation (`MadeAsSaid`). There each function that the text names has the meaning that
+the catalogue gives it, and each operation that the text asks is the same one of the larger vocabulary, by the
+definitions of [`Semantics/Over`](../demonstrandum/Demonstrandum/Semantics/Over.lean). Of the scheme the kernel decides
+that its record makes the two, that the catalogue has the declarations of the text, and that the theorem of the text has
+the lines. A [test](../schemes/QuodSchemesTests/Record/Said.lean) has this of each of the four schemes that the library
+publishes. What a deployment makes of the programs stands in no text, and the law says nothing of it.
+
+A text says one thing of a subject: two programs that mean it take arguments of the same types and are one process at
+each (`SaysAt.unique`). So the same test shows that a record with other code for its relation is not of the text.
+
 **What the theorem does not say.** Of some of these limits the tests have
 [a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).
 
@@ -703,8 +718,9 @@ proof is this tactic alone. Right after the theorem of a scheme's text it asks f
   its place asks for. And some of what stands in a text is not compared, since no value and no question depends on it:
   what a definition lists after `asks`, the words `pub` and `mut`, to whom a message or a coin goes that everyone hears,
   and the role of a check.
-- It says nothing of a scheme. Nor does it say what holds of the programs of a protocol: that a decision accepts what an
-  honest prover said, or that it seldom accepts what another one said, is what the goals of a scheme say.
+- It says nothing of a scheme by itself. Nor does it say what holds of the programs of a protocol: that a decision
+  accepts what an honest prover said, or that it seldom accepts what another one said, is what the goals of a scheme
+  say.
 - Of a protocol with several roles beside its public verifiers it asks no line of what one of them does by itself, with
   its messages in private to the others. A theorem may have such a line.
 - Where a parameter has a type with no value, as `index<0>`, there are no arguments, and the line says no more than the

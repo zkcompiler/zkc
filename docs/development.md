@@ -90,7 +90,10 @@ neither imports it. The tests of a unit reach neither of the two, not through ot
 `QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record imports the
 units, the bridges and what is published, and no scheme; a scheme imports it.
 `Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
-library imports it. The tests put the code that the frontend gives beside it. The command from a
+library imports it. The tests put the code that the frontend gives beside it. What a text says of
+the instance of its record (`QuodSchemesTests.Support.InstanceAsSaid`) needs both `Text` and
+`QuodSchemes.Record`, so it has a layer of its own, with the test that uses it at each published
+scheme (`QuodSchemesTests.Record.Said`), and no other test imports it. The command from a
 text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
 too. It imports the frontend, which of the tests of the schemes the texts alone import besides it,
 and the published theorems of every scheme, which no text imports. It reaches nothing of `Text`, and

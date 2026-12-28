@@ -71,6 +71,10 @@ Additional rules for imports and coverage
   there, which the tests alone import;
 - a command that writes the modules of data beside the texts below some roots reaches no module
   `Datum` of these roots, since it is run where one of them is damaged;
+- the passage from what a text says of its code to the instance of its record
+  (`Support.InstanceAsSaid`, and `Record.Said`, which uses it at each scheme that is published)
+  imports both sides: the meaning of a text with the texts of the schemes, and the records with the
+  schemes and their proofs. No other test imports it, nor does a text;
 - the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
   `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
   text) imports what the texts do, what is published and the schemes with their proofs, and reaches
@@ -231,6 +235,10 @@ ALLOWED: dict[str, frozenset[str]] = {
         "meaning of a text", "unit, data", "scheme, data", "scheme, read", "tests of the compiler",
         "tests of the schemes, data",
         "texts of the schemes"}),
+    "texts and instances": frozenset({
+        "meaning, laws", "meaning of a text", "scheme of a record", "scheme",
+        "tests of the compiler", "tests of the schemes", "texts of the schemes",
+        "texts and instances"}),
 }
 
 # The command from a text to its theorems imports what a text of a scheme does, and the theorems.
@@ -383,6 +391,8 @@ def layer(module: str) -> str:
     if parts[0] == "QuodSchemesTests":
         if parts[1:] in (["Support", "Path"], ["Support", "RunPath"]) or parts[2:] == ["Path"]:
             return COMMAND
+        if parts[1:] in (["Support", "InstanceAsSaid"], ["Record", "Said"]):
+            return "texts and instances"
         shared = parts[1:2] == ["Support"]
         if shared and parts[-1] == "Datum":
             return "tests of the schemes, data"
@@ -790,6 +800,16 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a statement imports the meaning of a text",
      {"Demonstrandum.Statement.GoalStatement": [("Demonstrandum.Text.Meaning", False)]},
      "which its layer does not"),
+    ("the test of a scheme's text imports what is said of the instance of its record",
+     {"QuodSchemesTests.Example.Text.Meaning": [
+         ("QuodSchemesTests.Support.InstanceAsSaid", False)]},
+     "which its layer does not"),
+    ("a test of a scheme that is of no text imports what its text says of its instance",
+     {"QuodSchemesTests.Example.Soundness": [("QuodSchemesTests.Record.Said", False)]},
+     "which its layer does not"),
+    ("what is said of the instance of a record imports the reader of a text",
+     {"QuodSchemesTests.Support.InstanceAsSaid": [("Quod.Frontend.File", False)]},
+     "which its layer does not"),
     ("a scheme imports the meaning of a text",
      {"QuodSchemes.Example.Sound": [("Demonstrandum.Text.Meaning", False)]},
      "which its layer does not"),
@@ -1108,6 +1128,12 @@ ACCEPTED: dict[str, list[Import]] = {
         ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False)],
     "QuodSchemesTests.Example.Datum": [("QuodSchemes.Example.Datum", False)],
     "QuodSchemesTests.Support.Example.Datum": [("Quod.Description.Scheme", False)],
+    "QuodSchemesTests.Support.InstanceAsSaid": [
+        ("Demonstrandum.Text.Meaning", False), ("Demonstrandum.Semantics.Over.Meaning", False),
+        ("QuodSchemes.Record", False)],
+    "QuodSchemesTests.Record.Said": [
+        ("QuodSchemesTests.Support.InstanceAsSaid", False),
+        ("QuodSchemesTests.Example.Text.Meaning", False), ("QuodSchemes.Example.Sound", False)],
     "QuodSchemesTests.Support.Example.Text": [
         ("Demonstrandum.Text.Meaning", False), ("QuodSchemesTests.Support.Units", False),
         ("QuodSchemesTests.Support.Example.Datum", False)],

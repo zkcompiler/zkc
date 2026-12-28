@@ -2,9 +2,10 @@ module
 
 import Demonstrandum.Semantics.Loops
 import Demonstrandum.Semantics.Types.Size
-import Demonstrandum.Text.Meaning
-import QuodSchemes.EqualLogarithm.Datum
-import QuodSchemesTests.Support.Units
+public import Demonstrandum.Text.Meaning
+public import Quod.Description.Hearer
+public import QuodSchemes.EqualLogarithm.Datum
+public import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
 import QuodTests.Support.TextLines
 
@@ -24,7 +25,7 @@ open Demonstrandum.Text QuodSchemes.EqualLogarithm
 
 /-- **The code means what the text says**, in the check, the protocol and the relation of
 `equal_logarithm.quod`. -/
-theorem code_as_said : Says equal_logarithm.vocabulary textRecords
+public theorem code_as_said : Says equal_logarithm.vocabulary textRecords
     (file_characters% "../../../QuodSchemes/EqualLogarithm/equal_logarithm.quod") [
       ⟨.definition key% "check", check.linked⟩,
       ⟨.live key% "Exchange" [key% "P"],

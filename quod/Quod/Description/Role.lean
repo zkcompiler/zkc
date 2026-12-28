@@ -226,6 +226,15 @@ theorem ResolvedDescription.roleProgram_spec {v : Vocabulary} {request : Request
     rw [projected]
     rfl
 
+/-- A vocabulary decides whether projection gives a program of a role, and nothing of the program:
+two vocabularies at which it gives one give the same. -/
+theorem ResolvedDescription.roleProgram_unique {v w : Vocabulary} {request : Request}
+    {d : ResolvedDescription} {one other : Resolved} (here : d.roleProgram? v request = some one)
+    (there : d.roleProgram? w request = some other) : one = other := by
+  obtain ⟨_, first, rfl⟩ := roleProgram_spec.mp here
+  obtain ⟨_, second, rfl⟩ := roleProgram_spec.mp there
+  rw [Except.ok.inj ((program_spec.mp first).1.symm.trans (program_spec.mp second).1)]
+
 /-- The restriction keeps the signature of code in hand: it is read off the definition's
 signature, naturals, families and interfaces, which it keeps. -/
 theorem Resolved.signature_restrict (code : Resolved) :
