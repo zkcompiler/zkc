@@ -32,15 +32,22 @@ claims that have a witness (`Argues`), or that an honest run passes (`Honest`).
 **Nothing is decided of the instance or of what the catalogue means.** Making the instance has
 checked the record and its programs, and each thing that the theorems ask of them follows from it:
 
-- the record has one protocol, which stands at the naturals, and the verifier and the prover are made
-  of the programs that projection gives of it (`Quod.Datum.Scheme.stage_of_made`,
+- the record has one protocol, which stands at the naturals, and the verifier and the prover are
+  made of the programs that projection gives of it (`Quod.Datum.Scheme.stage_of_made`,
   `protocol_of_made`);
-- the relation is one of its claim, which is data and has a value, and gives a Boolean; since the
-  deployment declares no kind of oracle message, the witness is data (`typed_of_overLine`);
+- the relation is one of its claim, which is data and has a value, and gives a Boolean; since it is
+  checked code where no kind of oracle message is declared, its witness is data
+  (`typed_of_overLine`);
 - the hearer draws coins and receives, and the decision asks nothing, since the line's verifier
   has a place for no more (`QuodLibrary.Transport.asks_of_lineEntry`);
-- the deployment can draw each type of the coins, and the model runs both programs
-  (`deployed_of_overLine`, `runsAt_of_made`, `runsProver_of_made`).
+- the model runs both programs (`runsAt_of_made`, `runsProver_of_made`).
+
+**That a slot has room for each coin** follows where what makes provers holds the line's unit under
+its name (`deployed_of_overLine`), as completeness asks. Making the instance takes the word of what
+makes provers for which coins are drawn, and the line's own unit says what the line does. Soundness
+does not ask it: beside another unit, whose word is false, a record can make an instance whose slot
+has no room for a coin of the verifier. There the theorem says little, since the verifier rejects
+where it comes to such a coin.
 -/
 
 namespace QuodSchemes.OverLine
@@ -55,8 +62,8 @@ def blocks (text : Scheme) (naturals : List Nat) : Nat :=
   ((text.stages.getLast?.bind fun stage =>
     stage.tally Source.blockTally naturals (0, false)).map Source.blocksOf).getD 0
 
-/-- **What is decided of the program that speaks, for a goal of completeness**: it takes a witness of
-the relation's type, and it says, hears a coin and samples, and does nothing else. Making the
+/-- **What is decided of the program that speaks, for a goal of completeness**: it takes a witness
+of the relation's type, and it says, hears a coin and samples, and does nothing else. Making the
 instance checks neither: it compares the claim of the relation with the protocol's and not the
 witness, and it leaves what else a prover asks to the caller. -/
 def lineProves (text : Scheme) : Bool :=

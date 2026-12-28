@@ -6,10 +6,9 @@ public import Demonstrandum.Statement.Scheme
 /-!
 # No program where the line commits to nothing
 
-The deployment over the line with commitments (`committedDeployment`) makes the verifier in hand and
-the sender in hand at the uses that it has. At no use it makes neither, of any scheme
-(`not_generated_of_no_use`): where nothing is committed to, the one deployment over the line is
-`lineDeployment`.
+The deployment over the line with commitments (`committedDeployment`) makes neither a verifier nor a
+prover of any scheme at no use (`not_generated_of_no_use`): where nothing is committed to, the one
+deployment over the line is `lineDeployment`.
 -/
 
 namespace QuodLibrary.Transport

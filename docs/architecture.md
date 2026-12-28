@@ -166,9 +166,9 @@ scheme with no setup. `Publishes` is what the instance and the scheme have in co
 - the naturals are the scheme's, and the published relation is what the scheme's relation computes.
 
 Nothing is asked of the verifier's code beside. A goal is stated of an admitted scheme, so the
-verifier is checked code that cannot stop, and the deployment carries it, so it asks services alone.
-That it is a program of the model and that every run of it ends with a verdict follow
-(`Instance.RunsAt.of_admitted`).
+verifier is checked code that cannot stop. The model covers the goal, so the verifier takes as many
+naturals as the scheme has. The deployment carries it, so it asks services alone. That it is a
+program of the model and that every run of it ends with a verdict follow (`Publishes.runsAt`).
 
 Beside `Publishes` a theorem takes the stated goal and the value of its error at every budget, which
 is the bound: a value that names no advantage of a solver, and that is below one for a player that
@@ -191,10 +191,10 @@ prover are what the record makes at a catalogue, with what makes provers beside 
 ([`Quod.Datum.Scheme.made`](../schemes/QuodSchemes/Record.lean)); the slot, the capacity and the
 number of blocks of coins are functions of the record. Making the two has checked the record: that
 it has one protocol, which is admitted at the naturals, that the relation is one of its claim, which
-is data and has a value, that the deployment can draw each of its coins, and that the two programs
-are checked code, which the model then runs (`Quod.Datum.Scheme.of_made`, `runsAt_of_made`,
-`runsProver_of_made`). The two theorems ask none of this: each part is had from a theorem on what
-making the two has checked. Two things are given beside it:
+is data and has a value, and that the two programs are checked code, which the model then runs
+(`Quod.Datum.Scheme.of_made`, `runsAt_of_made`, `runsProver_of_made`). The two theorems ask none of
+this: each part is had from a theorem on what making the two has checked. Two things are given
+beside it:
 
 - what making the two does not say, which the kernel decides of the record and which reads neither
   the instance nor what the catalogue means: the line's unit carries, nothing is committed to and no
@@ -206,7 +206,21 @@ making the two has checked. Two things are given beside it:
   record of soundness round by round (`Argues`) or with the honest run passing (`Honest`).
 
 Completeness asks one thing more of what makes provers: that it holds the line's unit under its
-name, as the catalogue does.
+name, as the catalogue does. This is also what gives that a slot has room for each coin of the
+verifier (`deployed_of_overLine`): making the two takes the word of what makes provers for which
+coins are drawn, and the line's own unit says what the line does. Soundness does not ask it. Beside
+another unit under that name, one which says that every coin is drawn, a record can make an instance
+whose slot has no room for a coin. The theorem of soundness holds of that instance and says little,
+since the verifier rejects where it comes to such a coin: that of the repeated round with challenges
+below 251, in a slot of one byte, accepts no proof
+([`NoRoom`](../schemes/QuodSchemesTests/RepeatedRound/NoRoom.lean)).
+
+The author states nothing about the table of the line or the generated programs. Of the deployment
+the author says which model the catalogue means by the choices, since the argument is about that
+model: two of these schemes say it by the assembly that each writes out
+(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`), and the equality of two
+logarithms by the units that the catalogue places at the uses of its text
+(`QuodSchemes.EqualLogarithm.Published.placed`), with no assembly written.
 
 Where the deployment has commitments, the scheme proves its goals, and the rest is had from the
 record as well, at a catalogue that holds the line's unit under its name
@@ -216,13 +230,6 @@ it what the choices mean and which types its relation takes, of which the witnes
 (`typed_of_made`). The generated prover is then the one that the games run (`prover_of_made`), where
 it takes a witness of the relation's type: making the instance compares the claim of the relation
 with that of the protocol, and not the witness, which soundness reads of the relation alone.
-
-The author states nothing about the table of the line or the generated programs. Of the deployment
-the author says which model the catalogue means by the choices, since the argument is about that
-model: two of the schemes say it by the assembly that each writes out
-(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`), and the equality of two
-logarithms by the units that the catalogue places at the uses of its text
-(`QuodSchemes.EqualLogarithm.Published.placed`), with no assembly written.
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem

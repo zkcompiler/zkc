@@ -19,12 +19,13 @@ deployment makes the instance's verifier. The catalogue means by the instance's 
 that the scheme is stated at. The instance has the generated verifier and the scheme's naturals, and
 the published relation is what the scheme's relation computes.
 
-**Nothing is asked of the verifier's code beside.** A goal is stated of an admitted scheme, and
-that the verifier is a program of the model whose every run ends with a verdict follows from that
-(`Instance.RunsAt.of_admitted`). Admission says that the verifier is checked code with no step that
-stops a run. The deployment carries it, so it runs alone, the model answers what it asks, and it
-reads no message by a name that was not issued (`Demonstrandum.Publication.Carried`). The calling
-convention gives the types of its parameters.
+**Nothing is asked of the verifier's code beside.** A goal is stated of an admitted scheme, at a
+model that covers the goal. That the verifier is a program of the model whose every run ends with a
+verdict follows from the two (`Publishes.runsAt`, by `Instance.RunsAt.of_admitted`). Admission says
+that the verifier is checked code with no step that stops a run, and coverage that it takes as many
+naturals as the scheme has. The deployment carries it, so it runs alone, the model answers what it
+asks, and it reads no message by a name that was not issued (`Demonstrandum.Publication.Carried`).
+The calling convention gives the types of its parameters.
 
 That a goal is stated is a premise of `Publishes.sound` and `Publishes.complete`, and no part of
 `Publishes`. The two are for a scheme with no setup, and for a goal whose error has a value that

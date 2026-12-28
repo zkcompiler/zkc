@@ -492,7 +492,11 @@ at other naturals, the instances of which nothing is published, and that a verif
 everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
 says nothing one of completeness. They show which goals are not published: that of soundness with an
 error that leaves out the rounds, which a player that guesses a challenge beats, or with a relation
-that holds of every claim. In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
+that holds of every claim. One test is of a slot with no room for a challenge
+(`QuodSchemesTests.RepeatedRound.NoRoom`): the record makes no instance there beside the library's
+provers, and one beside a unit that says falsely that every coin is drawn. Soundness holds of that
+instance, and its verifier accepts no proof.
+In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
 decides verdicts of the instance on the bytes of a claim and of a proof. A run of its game ends with
 the verdict where each answer that the verifier was given is that of the function that the
 deployment names, and one answer of another function may give another verdict. From the state that a
