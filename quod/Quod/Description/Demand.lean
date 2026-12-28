@@ -6,14 +6,13 @@ public import Quod.Description.Tally
 # The demand of coins of the public verifiers
 
 A tally of the public verifiers (`demandTally`, by the fold of `Quod.Description.Tally`): how many
-coins of which type they draw in each maximal run of coins, at the naturals of a run, with no
-program and no hearing. A run is closed by what the verifiers hear; a call continues the run that
-is open, since a child's first coin is drawn where its parent's are and the child hears in the
-parent's place; a branch is read at each of its arms and the arms are joined, each count at its
-most of the arms'; a public computation and a told check draw nothing. So the demand is a bound of
-every path of the verifiers at those naturals: on each path, each run has at most `each` coins of
-a type and at most `widest` coins, and there are at most `runs` runs. It is exact on a view with
-no branch.
+coins they draw in a maximal run of coins at most, and of which types, at the naturals of a run,
+with no program and no hearing. A run is closed by what the verifiers hear; a call continues the run
+that is open, since a child's first coin is drawn where its parent's are and the child hears in the
+parent's place; a branch is read at each of its arms and the arms are joined, the open run and the
+widest one each at the most of the arms'; a public computation and a told check draw nothing. So the
+demand is a bound of every path of the verifiers at those naturals: on each path no run has more
+than `widest` coins, and each coin is of a type in `types`. It is exact on a view with no branch.
 
 The demand is none where the verifiers of the description or of one that it links do not only hear
 (`ResolvedDescription.passive`), and where the fold is none, since the tally refuses nothing.
@@ -23,77 +22,70 @@ namespace Quod.Datum
 
 @[expose] public section
 
-/-- How many coins of each ground type: each type once, with its count. -/
-abbrev CoinCount := List (GroundTy × Nat)
-
-/-- One coin more of a type. -/
-def CoinCount.add (type : GroundTy) : CoinCount → CoinCount
-  | [] => [(type, 1)]
-  | (other, count) :: rest =>
-    if other.same type then (other, count + 1) :: rest
-    else (other, count) :: CoinCount.add type rest
-
-/-- A type at least at a count. -/
-def CoinCount.raise (type : GroundTy) (count : Nat) : CoinCount → CoinCount
-  | [] => [(type, count)]
-  | (other, held) :: rest =>
-    if other.same type then (other, max held count) :: rest
-    else (other, held) :: CoinCount.raise type count rest
-
-/-- Each count at its most of two. -/
-def CoinCount.join (first second : CoinCount) : CoinCount :=
-  second.foldl (fun joined (type, count) => joined.raise type count) first
-
-/-- The count of a type. -/
-def CoinCount.of (type : GroundTy) : CoinCount → Nat
-  | [] => 0
-  | (other, count) :: rest => if other.same type then count else CoinCount.of type rest
-
-/-- The number of coins of every type. -/
-def CoinCount.total (coins : CoinCount) : Nat :=
-  coins.foldl (fun sum (_, count) => sum + count) 0
-
 /-- The demand of coins of the public verifiers so far. -/
 structure Demand where
   /-- The coins of the run still open: drawn since the verifiers last heard. -/
-  current : CoinCount := []
-  /-- For each type, the most coins of it in one run closed so far. -/
-  each : CoinCount := []
-  /-- The most coins in one run closed so far. -/
+  opened : Nat := 0
+  /-- The most coins of one run so far, the open one among them. -/
   widest : Nat := 0
-  /-- The most runs closed so far on one path. -/
-  runs : Nat := 0
+  /-- The types of the coins, each once, in the order in which each is first drawn. -/
+  types : List GroundTy := []
 
-/-- The open run closed, where it has a coin. -/
-def Demand.close (demand : Demand) : Demand :=
-  match demand.current with
-  | [] => demand
-  | current =>
-    { current := [], each := demand.each.join current,
-      widest := max demand.widest (CoinCount.total current), runs := demand.runs + 1 }
+/-- Whether a coin of a type is drawn so far. -/
+def Demand.draws (demand : Demand) (type : GroundTy) : Bool := demand.types.any (·.same type)
 
 /-- One coin more of a type in the open run. -/
 def Demand.draw (type : GroundTy) (demand : Demand) : Demand :=
-  { demand with current := demand.current.add type }
+  { opened := demand.opened + 1, widest := max demand.widest (demand.opened + 1),
+    types := if demand.draws type then demand.types else demand.types ++ [type] }
 
-/-- The demand after one of two paths: each count at its most of the two. -/
+/-- The demand after one of two paths: the open run and the widest one each at the most of the two,
+and the types of both. -/
 def Demand.join (first second : Demand) : Demand :=
-  { current := first.current.join second.current, each := first.each.join second.each,
-    widest := max first.widest second.widest, runs := max first.runs second.runs }
+  { opened := max first.opened second.opened, widest := max first.widest second.widest,
+    types := first.types ++ second.types.filter fun type => !first.draws type }
+
+/-- A type that is drawn before a coin is drawn after it. -/
+theorem Demand.mem_draw_of_mem {demand : Demand} {type other : GroundTy}
+    (member : other ∈ demand.types) : other ∈ (demand.draw type).types := by
+  unfold Demand.draw
+  dsimp only
+  split
+  · exact member
+  · exact List.mem_append_left _ member
+
+/-- The type of a coin is drawn after the coin. -/
+theorem Demand.mem_draw (demand : Demand) (type : GroundTy) : type ∈ (demand.draw type).types := by
+  unfold Demand.draw
+  dsimp only
+  split
+  · rename_i drawn
+    obtain ⟨other, member, same⟩ := List.any_eq_true.mp drawn
+    exact GroundTy.same_eq_true.mp same ▸ member
+  · exact List.mem_append_right _ (List.mem_singleton.mpr rfl)
+
+/-- A type of the second of two paths is one of both. -/
+theorem Demand.mem_join_of_mem_right (first : Demand) {second : Demand} {type : GroundTy}
+    (member : type ∈ second.types) : type ∈ (first.join second).types := by
+  unfold Demand.join
+  dsimp only
+  by_cases drawn : first.draws type = true
+  · obtain ⟨other, there, same⟩ := List.any_eq_true.mp drawn
+    exact List.mem_append_left _ (GroundTy.same_eq_true.mp same ▸ there)
+  · exact List.mem_append_right _ (List.mem_filter.mpr ⟨member, by simpa using drawn⟩)
 
 /-- **The demand as a tally**: what is heard closes the open run, a coin is one more in it, and a
-branch is each count at its most of the arms'. -/
+branch is the most of its arms'. -/
 def demandTally : Tally Demand where
-  hear _ demand := some demand.close
+  hear _ demand := some { demand with opened := 0 }
   draw type demand := some (demand.draw type)
   join first second := some (first.join second)
 
 /-- **The demand of coins** of the public verifiers of a linked description at its naturals, the
-instance's and then its own: the fold from no coin, with the last run closed. None where the
-verifiers do not only hear. -/
+instance's and then its own: the fold from no coin. None where the verifiers do not only hear. -/
 def ResolvedDescription.demand (root : ResolvedDescription) (naturals : List Nat) :
     Option Demand :=
-  if root.passive then (root.tally demandTally naturals {}).map Demand.close else none
+  if root.passive then root.tally demandTally naturals {} else none
 
 end
 

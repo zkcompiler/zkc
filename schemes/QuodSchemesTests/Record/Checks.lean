@@ -16,7 +16,7 @@ The checks of a record over the line (`QuodSchemes.OverLine.lineReady`, and `lin
 for completeness) are conjunctions. Here the parts of three of them stand in lists: of the form of
 the protocol and the relation (`stageShape`), of the numbers (`numbersFit`), and of the program
 that speaks (inside `lineProves`). Each check is the conjunction of its list, by a theorem, and for
-each part but one a record fails that part and no other of its list.
+each part a record fails that part and no other of its list.
 
 The records have a protocol of a text in them: one of the test text `shapes.quod`, whose protocols
 have each one coin and one form that a check refuses, or the protocol of the equal ratio whose
@@ -24,10 +24,6 @@ verifier asks a hash. Projection writes the programs of each. Where a part reads
 alone, the record is the plain one with one field of the signature of its relation changed. A text
 gives a relation only of a protocol, so such a record is no record of a text; the checks are of
 records.
-
-The part with no record of its own is the first of the numbers: the blocks are counted. Counting
-blocks refuses no step of its own, and the record here that fails it, the repeated round at one
-static natural, where the protocol does not stand, fails the room of a slot too.
 
 The parts of `lineReady` beside these two lists, and the one of `lineProves`, are about the
 programs of the instance; `QuodSchemesTests.RepeatedRound.Record` says where each is refused.
@@ -73,24 +69,23 @@ theorem stageShape_parts (text : Scheme) (naturals : List Nat) :
 
 /-- The parts of what is decided of the numbers, in its order. -/
 def numberParts (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
-    (width capacity : Nat) : List Bool :=
+    (width : Nat) : List Bool :=
   match text.stages, text.relation.signature.parameters with
   | [stage], [claim, _] =>
-    [(stage.tally blockTally naturals (0, false)).isSome,
-      (stage.tally (coinTally (coinReduces sizesOf width) capacity) naturals 0).isSome,
+    [(stage.demand naturals).any fun demand => demand.types.all (coinReduces sizesOf width),
       valuedAt naturals claim]
   | _, _ => []
 
 /-- **The check of the numbers is the conjunction of its parts.** -/
 theorem numbersFit_parts (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
-    (width capacity : Nat) :
-    numbersFit sizesOf text naturals width capacity =
-      ((numberParts sizesOf text naturals width capacity).all id &&
-        !(numberParts sizesOf text naturals width capacity).isEmpty) := by
+    (width : Nat) :
+    numbersFit sizesOf text naturals width =
+      ((numberParts sizesOf text naturals width).all id &&
+        !(numberParts sizesOf text naturals width).isEmpty) := by
   unfold numbersFit numberParts
   generalize text.stages = stages
   generalize text.relation.signature.parameters = parameters
-  split <;> split <;> simp_all [Bool.and_assoc]
+  split <;> split <;> simp_all
 
 /-- The parts of what is decided of the program that speaks, in its order. -/
 def speakerParts (text : Scheme) (naturals : List Nat) : List Bool :=
@@ -201,17 +196,16 @@ example : shapeParts { plain with stages := plain.stages ++ plain.stages } [] = 
 
 /-! ## The numbers -/
 
-/-- **Each part of the numbers but the first refuses by itself**: a slot of one byte has no room
-for the coin, and a claim of a type with no value is no claim. At one static natural, where the
-protocol of the repeated round does not stand, neither the blocks are counted nor a slot is found
-to have room. -/
+/-- **Each part of the numbers refuses by itself**: a slot of one byte has no room for the coin,
+and a claim of a type with no value is no claim. At one static natural, where the protocol of the
+repeated round does not stand, there is no demand of coins. -/
 example :
-    [numberParts sizes plain [] 64 1, numberParts sizes plain [] 1 1,
+    [numberParts sizes plain [] 64, numberParts sizes plain [] 1,
       numberParts sizes
         { related (fun s => { s with parameters := empty :: s.parameters.drop 1 }) with
-          stages := [Unclaimed.linked] } [] 64 1,
-      numberParts sizes RepeatedRound.Rounds.scheme [2] 64 1] =
-    [[true, true, true], [true, false, true], [true, true, false], [false, false, true]] := by
+          stages := [Unclaimed.linked] } [] 64,
+      numberParts sizes RepeatedRound.Rounds.scheme [2] 64] =
+    [[true, true], [false, true], [true, false], [false, true]] := by
   decide +kernel
 
 /-- The record with the claim of no value passes the form: the part of the numbers alone refuses

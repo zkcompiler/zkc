@@ -15,10 +15,10 @@ top value of a challenge, and the coverage of its goals at every count and every
 slot holds, checked independently of the proof of either goal.
 
 The scheme's naturals enter through the demand of coins of its hearer, a tally of the protocol
-(`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count, a run a round of one coin below the
-size. The line's capacity of one coin admits it. The deployment over the line draws a coin below the
-size exactly where a slot of one byte reduces to the size (`supports`): that is the one condition on
-the top value, stated where it arises, in the coverage of a goal, as
+(`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count but none, a widest run of one coin
+below the size. The line's capacity of one coin admits it. The deployment over the line draws a coin
+below the size exactly where a slot of one byte reduces to the size (`supports`): that is the one
+condition on the top value, stated where it arises, in the coverage of a goal, as
 `reduces 1 (challengeSize top) = true`. Everything else reads the naturals only through their number
 and through the value of the error at them: it is decided at no natural and holds at every count and
 top value because it is the same term there. So the scheme is admitted at every count and top value,
@@ -116,11 +116,11 @@ theorem programs (count top : Nat) :
 
 /-! ## Admission at every count and top value -/
 
-/-- The demand of coins of the protocol at every count and top value: a run a round, each of one
-coin below the size. -/
+/-- The demand of coins of the protocol at every count and top value: where there is a round, a run
+of one coin below the size. -/
 theorem repeated_demand (count top : Nat) : Repeated.linked.demand [count, top] =
-    some { each := if count = 0 then [] else [(.bounded (challengeSize top), 1)],
-           widest := if count = 0 then 0 else 1, runs := count } := by
+    some (if count = 0 then {}
+      else { opened := 1, widest := 1, types := [.bounded (challengeSize top)] }) := by
   rw [ResolvedDescription.demand, ite_eq_left (by decide +kernel), Loop.demand_tally]
 
 /-- What the claim's hearer needs of its coins: one coin at a time, below the size, where there is a

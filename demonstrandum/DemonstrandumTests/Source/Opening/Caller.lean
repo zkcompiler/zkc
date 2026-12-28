@@ -68,8 +68,12 @@ theorem idealBlocks (Digest : Type) (claim : Value) :
 and two in all. -/
 theorem slots (claim : Value) :
     (stage.hearing claim).permitsWithin (fun t => slotSupports model 1 t = true) 2 2 :=
-  names_tells (coinTally_tells reader (coinReduces model.ranks.sizes 1) 2) callerExport checked []
-    claim 0 1 (by kernel_rfl) trivial (fun _ => trivial)
+  have within : 1 ≤ 2 ∧ ∀ type ∈ [GroundTy.bounded length],
+      coinReduces model.ranks.sizes 1 type = true :=
+    ⟨by omega, fun type member => by rw [List.mem_singleton.mp member]; kernel_rfl⟩
+  (names_tells (demandTally_tells reader (coinReduces model.ranks.sizes 1) 2) callerExport checked
+    [] claim {} ⟨1, 1, [.bounded length]⟩ (by kernel_rfl) ⟨within, trivial⟩
+    (fun _ => ⟨within, trivial⟩)).2
 
 /-- At every claim and value of the layer, a path of the caller's ideal hearing ends at a packet
 that is accepted at an output exactly where the value is zero and the output is the empty tuple. -/

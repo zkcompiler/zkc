@@ -37,10 +37,9 @@ Boolean, is true (`Round.reads`); a claim that is no Boolean owes nothing.
 The bounds of the protocol's hearing are read off its description by one fold
 (`Quod.Description.Tally`): a tally of the protocol is the round's over the rounds
 (`repeated_tally`), so the blocks are as many as rounds
-(`blocks_tally`), a block holds one coin, below the size (`coins_tally`), the demand of coins that
-admission reads is one such run a round (`demand_tally`), and only naturals below
-the size are heard (`types_tally`). The protocol hears a value first at a round or more
-(`repeated_hears`).
+(`blocks_tally`), the demand of coins that admission reads is a run of one coin below the size where
+there is a round (`demand_tally`), and only naturals below the size are heard (`types_tally`). The
+protocol hears a value first at a round or more (`repeated_hears`).
 -/
 
 namespace QuodSchemes.RepeatedRound.Loop
@@ -357,36 +356,19 @@ theorem blocks_tally : ∃ last, blocksOf last = count ∧
   intro round
   cases round <;> simp [round_tally, blockTally]
 
-/-- The coins: one to a block, below the size. -/
-theorem coins_tally {ok : GroundTy → Bool} (fits : ok (.bounded (challengeSize top)) = true) :
-    (Repeated.linked.tally (coinTally ok 1) [count, top] 0).isSome := by
-  have folded := foldlM_along
-    (fold := fun before _ => Round.linked.tally (coinTally ok 1) [top] before)
-    (fun round => if round = 0 then 0 else 1)
-    (fun round => by simp [round_tally, coinTally, fits]) count
-  rw [repeated_tally, show (0 : Nat) = if (0 : Nat) = 0 then 0 else 1 from rfl, folded]
-  rfl
-
-/-- The demand of coins: a run a round, each of one coin below the size. -/
-theorem demand_tally : (Repeated.linked.tally demandTally [count, top] {}).map Demand.close =
-    some { each := if count = 0 then [] else [(.bounded (challengeSize top), 1)],
-           widest := if count = 0 then 0 else 1, runs := count } := by
-  have folded := foldlM_along
-    (fold := fun before _ => Round.linked.tally demandTally [top] before)
-    (fun
-      | 0 => {}
-      | round + 1 =>
-        { current := [(.bounded (challengeSize top), 1)],
-          each := if round = 0 then [] else [(.bounded (challengeSize top), 1)],
-          widest := if round = 0 then 0 else 1, runs := round })
-    (fun round => by
-      rcases round with _ | _ | round <;>
-        simp [round_tally, demandTally, Demand.close, Demand.draw, CoinCount.add,
-          CoinCount.join, CoinCount.raise, CoinCount.total, GroundTy.same_self]) count
+/-- The demand of coins: where there is a round, a run of one coin below the size, the last one
+open. -/
+theorem demand_tally : Repeated.linked.tally demandTally [count, top] {} =
+    some (if count = 0 then {}
+      else { opened := 1, widest := 1, types := [.bounded (challengeSize top)] }) := by
   rw [repeated_tally]
-  refine (congrArg (Option.map Demand.close) folded).trans ?_
-  rcases count with _ | _ | count <;>
-    simp [Demand.close, CoinCount.join, CoinCount.raise, CoinCount.total, GroundTy.same_self]
+  exact foldlM_along
+    (fold := fun before _ => Round.linked.tally demandTally [top] before)
+    (fun round => if round = 0 then {}
+      else { opened := 1, widest := 1, types := [.bounded (challengeSize top)] })
+    (fun round => by
+      cases round <;>
+        simp [round_tally, demandTally, Demand.draw, Demand.draws, GroundTy.same_self]) count
 
 /-- The types heard: naturals below the size alone. -/
 theorem types_tally {test : GroundTy → Bool} (passes : test (.bounded (challengeSize top)) = true) :

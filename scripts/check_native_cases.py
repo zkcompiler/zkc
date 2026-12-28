@@ -34,11 +34,12 @@ others where a block ends.
 
 `just cases` runs this script with `--write`: it builds the command that writes the cases, puts the
 files that the command writes in the place of those that are there, and writes the index of them.
-The index is written in no other way, so it is of what Lean wrote: a file of cases that is changed,
-left out or added by hand is refused, and `--write` brings back Lean's. Its last line is the SHA-256
-of the others. So a line that is changed or left out by hand is refused, and two branches that each
-wrote the cases do not merge without a conflict there: no tree had the definitions of both when the
-cases were written.
+No recipe writes the index in another way, so a file of cases that is changed, left out or added by
+hand is refused, and `--write` brings back Lean's. An index that is computed by hand to fit such a
+file is not refused, since the check builds no Lean. The last line of the index is the SHA-256 of
+the others. So a line that is changed or left out alone is refused, and two branches that each wrote
+the cases do not merge without a conflict there: no tree had the definitions of both when the cases
+were written.
 
     python3 scripts/check_native_cases.py            check the cases
     python3 scripts/check_native_cases.py --write    write them and their index, then check

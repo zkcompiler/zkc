@@ -64,11 +64,13 @@ Additional rules for imports and coverage
 - the package file gives each library every module under its root and names every library as
   a default target, since the sandboxed check replays the default targets and no other;
 - of the tests of the schemes the texts alone reach the frontend, the printer and the command line,
-  through any number of imports: the module `Text` of a scheme, which compares what its text gives
-  with its data, `Support.Units`, the units that these share, and `Support.WriteData`, the command
-  that writes the data of a text. They import data and what a statement reads, and no proof;
-- a command that writes the modules of data beside the texts below a root reaches no module `Datum`
-  of that root, since it is run where one of them is damaged;
+  through any number of imports: the module `Text` of a scheme or of a folder of `Support`, which
+  compares what a text gives with its data, `Support.Units`, the units that these share, and
+  `Support.WriteData`, the command that writes the data of a text. They import data and what a
+  statement reads, and no proof. The module `Datum` of a folder of `Support` is the data of a text
+  there, which the tests alone import;
+- a command that writes the modules of data beside the texts below some roots reaches no module
+  `Datum` of these roots, since it is run where one of them is damaged;
 - the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
   `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
   text) imports what the texts do, what is published and the schemes with their proofs, and reaches
@@ -215,16 +217,19 @@ ALLOWED: dict[str, frozenset[str]] = {
     "tests of the units": FORMAL | {
         "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
+    "tests of the schemes, data": frozenset({"datum", "description"}),
     "tests of the schemes": FORMAL | {
         "codec", "metaprogram", "inputs of a hash", "published", "publication", "sources",
         "unit, data", "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read",
         "challenge", "scheme of a record", "scheme", "tests of the compiler",
         "tests of the formal library",
         "tests of the units",
+        "tests of the schemes, data",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
         "datum", "description", "frontend", "command line", "meaning, read", "meaning, laws",
         "meaning of a text", "unit, data", "scheme, data", "scheme, read", "tests of the compiler",
+        "tests of the schemes, data",
         "texts of the schemes"}),
 }
 
@@ -273,10 +278,10 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("tests of the schemes", "command line"): frozenset(),
 }
 
-# The commands that write the modules of data beside texts, each with the root of these modules.
+# The commands that write the modules of data beside texts, each with the roots of these modules.
 WRITERS = {
-    "QuodTests.Cli.WriteData": "QuodTests",
-    "QuodSchemesTests.Support.WriteData": "QuodSchemes",
+    "QuodTests.Cli.WriteData": ("QuodTests",),
+    "QuodSchemesTests.Support.WriteData": ("QuodSchemes", "QuodSchemesTests"),
 }
 
 # The modules that open another privately, each with what it opens. An opening shows the whole of a
@@ -378,7 +383,12 @@ def layer(module: str) -> str:
     if parts[0] == "QuodSchemesTests":
         if parts[1:] in (["Support", "Path"], ["Support", "RunPath"]) or parts[2:] == ["Path"]:
             return COMMAND
-        if parts[1:] in (["Support", "Units"], ["Support", "WriteData"]) or parts[2:3] == ["Text"]:
+        shared = parts[1:2] == ["Support"]
+        if shared and parts[-1] == "Datum":
+            return "tests of the schemes, data"
+        place = 3 if shared else 2
+        if (parts[1:] in (["Support", "Units"], ["Support", "WriteData"])
+                or parts[place:place + 1] == ["Text"]):
             return "texts of the schemes"
     for prefix, name in PREFIXES:
         if module == prefix or module.startswith(prefix + "."):
@@ -494,8 +504,8 @@ def check_writers(modules: dict[str, list[Import]]) -> list[str]:
     """A command that writes modules of data is built where one of them is damaged."""
     return [
         f"{writer} reaches {module}, a module of data that it writes"
-        for writer, root in WRITERS.items() for module in sorted(reached(modules, writer))
-        if module.split(".")[0] == root and module.split(".")[-1] == "Datum"]
+        for writer, roots in WRITERS.items() for module in sorted(reached(modules, writer))
+        if module.split(".")[0] in roots and module.split(".")[-1] == "Datum"]
 
 
 # The library that each library of tests is of, and what a test module lies under besides a
@@ -964,6 +974,33 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("the command that writes the data of the schemes' texts imports a module of this data",
      {"QuodSchemesTests.Support.WriteData": [("QuodSchemes.Example.Datum", False)]},
      "QuodSchemesTests.Support.WriteData reaches QuodSchemes.Example.Datum"),
+    ("the command that writes the data of the schemes' texts imports that of a text of the tests",
+     {"QuodSchemesTests.Support.WriteData": [("QuodSchemesTests.Support.Example.Datum", False)]},
+     "QuodSchemesTests.Support.WriteData reaches QuodSchemesTests.Support.Example.Datum"),
+    ("a scheme imports the data of a text of the tests",
+     {"QuodSchemes.Example.Code": [("QuodSchemesTests.Support.Example.Datum", False)]},
+     "which its layer does not"),
+    ("the data of a scheme imports that of a text of the tests",
+     {"QuodSchemes.Example.Datum": [("QuodSchemesTests.Support.Example.Datum", False)]},
+     "which its layer does not"),
+    ("a unit imports the data of a text of the tests",
+     {"QuodLibrary.Example.Law": [("QuodSchemesTests.Support.Example.Datum", False)]},
+     "which its layer does not"),
+    ("the data of a unit imports that of a text of the tests",
+     {"QuodLibrary.Example.Datum": [("QuodSchemesTests.Support.Example.Datum", False)]},
+     "which its layer does not"),
+    ("the data of a text of the tests imports a scheme",
+     {"QuodSchemesTests.Support.Example.Datum": [("QuodSchemes.Example.Datum", False)]},
+     "which its layer does not"),
+    ("the data of a text of the tests imports the data of a unit",
+     {"QuodSchemesTests.Support.Example.Datum": [("QuodLibrary.Hash.Datum", False)]},
+     "which its layer does not"),
+    ("the data of a text of the tests imports the frontend",
+     {"QuodSchemesTests.Support.Example.Datum": [("Quod.Frontend.Parse", False)]},
+     "which its layer does not"),
+    ("the text of a test imports a test that is no text",
+     {"QuodSchemesTests.Support.Example.Text": [("QuodSchemesTests.Support.RunCases", False)]},
+     "which its layer does not"),
     ("a command that writes modules of data reaches one through what it shares with a test",
      {"QuodTests.Cli.WriteData": [("QuodTests.Support.Shared", False)],
       "QuodTests.Support.Shared": [("QuodTests.Cli.Example.Datum", False)]},
@@ -1069,6 +1106,12 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Text.Meaning", False), ("Demonstrandum.Semantics.Spec.Format", False),
         ("Demonstrandum.Semantics.Loops", False), ("Demonstrandum.Semantics.Types.Size", False),
         ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False)],
+    "QuodSchemesTests.Example.Datum": [("QuodSchemes.Example.Datum", False)],
+    "QuodSchemesTests.Support.Example.Datum": [("Quod.Description.Scheme", False)],
+    "QuodSchemesTests.Support.Example.Text": [
+        ("Demonstrandum.Text.Meaning", False), ("QuodSchemesTests.Support.Units", False),
+        ("QuodSchemesTests.Support.Example.Datum", False)],
+    "QuodSchemesTests.Support.ReleaseCases": [("QuodSchemesTests.Support.Example.Datum", False)],
     "QuodSchemesTests.Example.Text.Printed": [
         ("QuodSchemesTests.Example.Text", False), ("QuodTests.Support.PrintedText", False)],
     THEOREMS: [

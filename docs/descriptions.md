@@ -129,8 +129,9 @@ its public verifiers only hear: the test refuses a step of the verifier's own, a
 the verifier says or sends in private, a branch of the verifier's roles alone, and a call where
 the verifier does not play exactly the child's verifier. The
 [demand of coins](../quod/Quod/Description/Demand.lean)
-is a fold of the view of the same group: how many coins of which type it draws in each maximal
-run of coins, where a heard value closes a run and a call continues the open one. A live selection must be in range.
+is a fold of the view of the same group: the most coins that it draws in one maximal run of coins,
+and the types of its coins, where a heard value closes a run and a call continues the open one.
+A live selection must be in range.
 Duplicates and permutations select the same group. Witnesses and private results
 stay in the original formal order. To specialize a child, include each child role
 whose player belongs to that group.

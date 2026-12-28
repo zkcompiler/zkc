@@ -365,36 +365,35 @@ example : (heard countedCallerLinked [] (.tuple [])).advance [bit true, bit fals
 
 /-! ## The demand of coins
 
-The demand is a fold of the view of the verifiers: for each type the most coins of it in one
-maximal run,
-the most coins in one run, and the most runs on one path. A ground type has no decidable
-equality, so the counts are read, and the types by `GroundTy.same`. -/
+The demand is a fold of the view of the verifiers: the coins of the run that is open, the most
+coins of one maximal run, and the types of the coins. A ground type has no decidable equality, so
+the types are read by `GroundTy.same`. -/
 
-/-- The counts of each type, the widest run and the runs. -/
-def counts (demand : Option Demand) : Option (List Nat × Nat × Nat) :=
-  demand.map fun demand => (demand.each.map (·.2), demand.widest, demand.runs)
+/-- The coins of the open run, the widest run and the number of types. -/
+def counts (demand : Option Demand) : Option (Nat × Nat × Nat) :=
+  demand.map fun demand => (demand.opened, demand.widest, demand.types.length)
 
 -- The one challenge: a bit heard closes nothing, the coin opens a run and the second bit
 -- closes it.
-example : counts (challengeLinked.demand []) = some ([1], 1, 1) := by decide +kernel
-example : ((challengeLinked.demand []).map fun demand => demand.each.map (·.1.same .bool)) =
+example : counts (challengeLinked.demand []) = some (0, 1, 1) := by decide +kernel
+example : ((challengeLinked.demand []).map fun demand => demand.types.map (·.same .bool)) =
     some [true] := by decide +kernel
 
--- Rounds: a run a round, at the number of rounds.
-example : counts ((alone rounds).demand [3]) = some ([1], 1, 3) := by decide +kernel
-example : counts ((alone rounds).demand [0]) = some ([], 0, 0) := by decide +kernel
+-- Rounds: a run of one coin a round, the last one open, at every number of rounds but none.
+example : counts ((alone rounds).demand [3]) = some (1, 1, 1) := by decide +kernel
+example : counts ((alone rounds).demand [0]) = some (0, 0, 0) := by decide +kernel
 
 -- Two adjacent coins are one run of two; the third coin, under two branches, is a run of
 -- its own.
-example : counts ((alone twoCoins).demand []) = some ([2], 2, 2) := by decide +kernel
+example : counts ((alone twoCoins).demand []) = some (1, 2, 1) := by decide +kernel
 
 -- A branch is a bound, not a path: the arm of zero draws nothing, the other one coin.
-example : counts ((alone naturalBranch).demand []) = some ([1], 1, 1) := by decide +kernel
+example : counts ((alone naturalBranch).demand []) = some (1, 1, 1) := by decide +kernel
 
 -- A call: the child's two rounds draw two coins with nothing heard between them, one run;
 -- the caller's literal gives the child's rounds, as in the hearing above.
-example : counts (countedCallerLinked.demand []) = some ([2], 2, 1) := by decide +kernel
-example : counts (callerLinked.demand []) = some ([1], 1, 1) := by decide +kernel
+example : counts (countedCallerLinked.demand []) = some (2, 2, 1) := by decide +kernel
+example : counts (callerLinked.demand []) = some (1, 1, 1) := by decide +kernel
 
 /-- A call of the child at a protocol slot at naturals, as the demand reads it: the group plays the
 child's public verifier and not its prover. -/
@@ -411,29 +410,33 @@ def countedSlot : ChildTally Demand :=
   ⟨[1], fun sizes before => (alone countedChild).tally demandTally sizes before⟩
 
 -- A call continues the open run: a coin of the caller and the child's two coins are one run
--- of three. Heard between them, they are two runs.
-example : counts ((stepsDemand []
-      [.draw .bool, calls 0 [.literal 2]] [countedSlot]).map Demand.close) =
-    some ([3], 3, 1) := by decide +kernel
-example : counts ((stepsDemand []
-      [.draw .bool, .hear .bool, calls 0 [.literal 2]] [countedSlot]).map Demand.close) =
-    some ([2], 2, 2) := by decide +kernel
+-- of three. Heard between them, they are two runs, the wider of two coins.
+example : counts (stepsDemand []
+      [.draw .bool, calls 0 [.literal 2]] [countedSlot]) = some (3, 3, 1) := by decide +kernel
+example : counts (stepsDemand []
+      [.draw .bool, .hear .bool, calls 0 [.literal 2]] [countedSlot]) =
+    some (2, 2, 1) := by decide +kernel
 
--- The types are those at the naturals: two coins below five and a bit in one run.
+-- The types are those at the naturals, each once: two coins below five and a bit in one run.
 example : ((stepsDemand [5]
       [.draw (.bounded (.parameter 0)), .draw .bool, .draw (.bounded (.parameter 0))]).map
-      fun demand => demand.current.map fun (type, count) =>
-        (type.same (.bounded 5), type.same .bool, count)) =
-    some [(true, false, 2), (false, true, 1)] := by decide +kernel
+      fun demand => (demand.opened, demand.types.map fun type =>
+        (type.same (.bounded 5), type.same .bool))) =
+    some (3, [(true, false), (false, true)]) := by decide +kernel
 
--- A branch joins its arms, each count at its most: one arm draws two bits, the other a bit
--- and, after a heard value, a natural coin.
+-- A branch joins its arms, the open run and the widest one each at the most of the two, with the
+-- types of both: one arm draws two bits, the other a bit and, after a heard value, a natural coin.
 example : ((stepsDemand []
       [.hear .bool, .branch .boolean 0 true [] [.mk [.draw .bool, .draw .bool] [],
         .mk [.draw .bool, .hear .bool, .draw (.bounded (.literal 4))] []]]).map
-      fun demand =>
-      (demand.current.map (·.2), demand.each.map (·.2), demand.widest, demand.runs)) =
-    some ([2, 1], [1], 1, 1) := by decide +kernel
+      fun demand => (demand.opened, demand.widest, demand.types.map fun type =>
+        (type.same .bool, type.same (.bounded 4)))) =
+    some (2, 2, [(true, false), (false, true)]) := by decide +kernel
+
+-- Where a bit heard selects the type of one coin, no run has more than the one coin of a path.
+example : counts (stepsDemand [] [.hear .bool, .branch .boolean 0 true []
+      [.mk [.draw .bool] [], .mk [.draw (.bounded (.literal 4))] []]]) =
+    some (1, 1, 2) := by decide +kernel
 
 -- Controls: a loop bound out of scope, a slot with no child, a step of the verifier's own and
 -- a description whose verifiers do not only hear have no demand.
