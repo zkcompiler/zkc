@@ -72,8 +72,9 @@ The digest stands for the instance as far as SHA-256 has no collision."
 def goalsSaid : String :=
 "A scheme is proved where the goals that its text states are, and a goal is proved where a theorem
 of the library publishes it, which is that it states `GoalPublished` of it at these static naturals.
-The premises of a theorem at every size are decided at them. A theorem that says the goal in other
-words is not looked for."
+The premises of a theorem at every size are decided at the naturals that it is taken at, which are
+these or count them from another start, and are said with its name. A theorem that says the goal in
+other words is not looked for."
 
 /-- How `just path` is called, and how a claim and a witness are written. -/
 def usage : String :=
@@ -170,20 +171,19 @@ def verify (tool : String) (made : Prepared) : ExceptT Result IO Unit := do
     | .ok false => throw (.failed "the proof of `erat prove` is rejected")
     | .error why => throw (.failed why)
 
-/-- A theorem that publishes a goal, with the naturals that it is taken at. -/
-def theoremSaid (entry : Proved) : String :=
-  if entry.arguments.isEmpty then entry.name
-  else s!"{entry.name} at " ++
-    ", ".intercalate (entry.arguments.map fun (name, value) => s!"{name} = {value}")
+/-- The naturals that a theorem is taken at, each under the name that it has there. -/
+def argumentsSaid (arguments : List (String × Nat)) : String :=
+  if arguments.isEmpty then ""
+  else " at " ++ ", ".intercalate (arguments.map fun (name, value) => s!"{name} = {value}")
 
 /-- What is said of a goal: the theorem that publishes it. Where none does, each theorem that is
 near is named, with what keeps it from that. -/
 def goalLine (placed : Placed) (goal : Goal Resolved) : Option Proved → String
-  | some entry => s!"{shown goal.property}: {theoremSaid entry}"
+  | some entry => s!"{shown goal.property}: {entry.name}{argumentsSaid entry.arguments}"
   | none => s!"{shown goal.property}: no theorem of the library publishes this goal" ++
     String.join ((placed.near goal).map fun
-      | (name, .premise said) =>
-        s!"; {name} asks that {said}, which does not hold at these static naturals"
+      | (name, .premise said arguments) =>
+        s!"; {name} asks that {said}, which does not hold{argumentsSaid arguments}"
       | (name, .others what) =>
         s!"; {name} is about this instance with another " ++ " and another ".intercalate what)
 

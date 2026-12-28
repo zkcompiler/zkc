@@ -21,8 +21,8 @@ bound, with another relation and with no goal, where its instance is the release
 
 Each thing that the command refuses is refused here, with the sentence that it says. The list that a
 goal is looked up in is compared with the published theorems of the schemes. Those that state a goal
-and have no entry in the list are named, with why. A theorem that rests on an axiom beside the given
-ones is refused there.
+and have no entry in the list are named, with why. A theorem has none where it rests on an axiom
+beside the given ones, or where what decides a premise of it does.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Path
@@ -84,15 +84,29 @@ example : [released, made 3 255].map theoremsOf =
 
 /-- For each goal of a scheme that no theorem publishes, the theorems that are near to it, with what
 keeps each from that. -/
-def nearTo (made : Placed) : List (List (String × Kept)) :=
-  (made.goals.filter (·.2.isNone)).map fun (goal, _) => made.near goal
+def nearTo (made : Placed) (theorems : List Publishing := published) :
+    List (List (String × Kept)) :=
+  ((made.goals theorems).filter (·.2.isNone)).map fun (goal, _) => made.near goal theorems
 
 /-- Eight rounds with challenges of three bits have no soundness: a premise of the theorem does not
-hold there, and it is said as the theorem has it. The completeness has no such premise. -/
+hold there, and it is said as the theorem has it, with the naturals that it is taken at. The
+completeness has no such premise. -/
 example : ((made 8 7).proved, theoremsOf (made 8 7), nearTo (made 8 7)) =
     (false, [("QuodSchemes.RepeatedRound.Published.complete_goal", [("count", 8), ("top", 7)])],
       [[("QuodSchemes.RepeatedRound.Published.sound_goal",
-        .premise "17 * count < 16 * (top + 1)")]]) := by kernel_rfl
+        .premise "17 * count < 16 * (top + 1)" [("count", 8), ("top", 7)])]]) := by kernel_rfl
+
+/-- **A premise is said of a theorem about this instance alone.** With another purpose the instance
+is another one at the same naturals, so no theorem is near to either goal. -/
+example : (placed (changed% "purpose = \"\\x02\"" "purpose = \"\\x03\"") [8, 7]).reduceOption.map
+    (fun made => (made.proved, theoremsOf made, nearTo made)) = [(false, [], [[], []])] := by
+  kernel_rfl
+
+/-- With no rounds the verifier draws no coin. The instance that the text gives has the capacity
+for none, and no theorem is about it. -/
+theorem placed_none : (placed text% [0, 255]).reduceOption.map (fun made =>
+      (made.whole.deployment.capacity, made.proved, theoremsOf made, nearTo made)) =
+    [(0, false, [], [[], []])] := by kernel_rfl
 
 /-- A theorem about one round and as many more as there are. -/
 theorem counted (more : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
@@ -103,12 +117,60 @@ theorem counted (more : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
 
 /-- **A theorem that counts the rounds from another start is taken at the natural that gives the
 rounds of the scheme**, and its premises are decided there: seven rounds with challenges of three
-bits are as many as the premise lets be. Of no rounds it says nothing. -/
-example : [made 3 255, made 7 7, made 8 7, made 0 255].map
-      (theoremsOf · [published_goal% counted]) =
-    [[("QuodSchemesTests.RepeatedRound.Path.counted", [("more", 2), ("top", 255)])],
-      [("QuodSchemesTests.RepeatedRound.Path.counted", [("more", 6), ("top", 7)])], [], []] := by
+bits are as many as the premise lets be, and of eight the premise is said at seven more than one. Of
+no rounds it says nothing. -/
+example : ([made 3 255, made 7 7, made 8 7] ++ (placed text% [0, 255]).reduceOption).map
+      (fun made => (theoremsOf made [published_goal% counted],
+        made.near QuodSchemes.RepeatedRound.goal [published_goal% counted])) =
+    [([("QuodSchemesTests.RepeatedRound.Path.counted", [("more", 2), ("top", 255)])],
+        [("QuodSchemesTests.RepeatedRound.Path.counted", .others [])]),
+      ([("QuodSchemesTests.RepeatedRound.Path.counted", [("more", 6), ("top", 7)])],
+        [("QuodSchemesTests.RepeatedRound.Path.counted", .others [])]),
+      ([], [("QuodSchemesTests.RepeatedRound.Path.counted",
+        .premise "17 * (more + 1) < 16 * (top + 1)" [("more", 7), ("top", 7)])]),
+      ([], [])] := by kernel_rfl
+
+/-- The theorem on the soundness over the two naturals in another order. -/
+theorem exchanged {top : Nat} (count : Nat) (fits : reduces 1 (top + 1) = true)
+    (few : 17 * count < 16 * (top + 1)) (prover : Resolved) :
+    GoalPublished QuodLibrary.catalogue (deployed count top) prover (scheme count top).relation
+      QuodSchemes.RepeatedRound.goal :=
+  QuodSchemes.RepeatedRound.Published.sound_goal count fits few prover
+
+/-- The theorem on the soundness with challenges of a whole byte, over the rounds alone. -/
+theorem inBytes (count : Nat) (few : 17 * count < 16 * 256) (prover : Resolved) :
+    GoalPublished QuodLibrary.catalogue (deployed count 255) prover (scheme count 255).relation
+      QuodSchemes.RepeatedRound.goal :=
+  QuodSchemes.RepeatedRound.Published.sound_goal count (by decide) few prover
+
+/-- **A theorem is taken at the static naturals in their order, and at as many.** One that has them
+in another order is found where they are equal, and is then about this instance. One over another
+number of them is not found. -/
+example : [made 3 255, made 7 7].map
+      (theoremsOf · [published_goal% exchanged, published_goal% inBytes]) =
+    [[], [("QuodSchemesTests.RepeatedRound.Path.exchanged", [("top", 7), ("count", 7)])]] := by
   kernel_rfl
+
+/-- The relation and the goal of a theorem are the same code at all naturals, so they are compared
+at the static ones, also where the theorem is taken at others. -/
+example : published.map (·.about [3, 255]) = published.map (·.about [8, 7]) := by kernel_rfl
+
+/-- The theorem on the completeness, with a premise over the prover. -/
+theorem ofProver (count top : Nat) (prover : Resolved) (same : prover = proverCode)
+    (fits : reduces 1 (top + 1) = true) :
+    GoalPublished QuodLibrary.catalogue (deployed count top) prover (scheme count top).relation
+      QuodSchemes.RepeatedRound.complete :=
+  same ▸ QuodSchemes.RepeatedRound.Published.complete_goal count fits
+
+/-- **A premise over the prover is decided of the prover of the scheme**: with another program there
+it does not hold. -/
+example : [made 3 255, { made 3 255 with prover := (scheme 3 255).relation }].map (fun made =>
+      (theoremsOf made [published_goal% ofProver],
+        made.near QuodSchemes.RepeatedRound.complete [published_goal% ofProver])) =
+    [([("QuodSchemesTests.RepeatedRound.Path.ofProver", [("count", 3), ("top", 255)])],
+        [("QuodSchemesTests.RepeatedRound.Path.ofProver", .others [])]),
+      ([], [("QuodSchemesTests.RepeatedRound.Path.ofProver",
+        .premise "prover = proverCode" [("count", 3), ("top", 255)])])] := by kernel_rfl
 
 /-! ## Schemes that are not proved -/
 
@@ -236,22 +298,54 @@ run_meta do
   logInfo ("\n".intercalate
     [← over ``Chosen, ← over ``Bool, ← over ``Resolved (some 3), ← over ``Resolved (some 2)])
 
--- With one of the three axioms fewer, the first theorem of the list is refused.
-/--
-error: QuodSchemes.EqualLogarithm.Published.complete_goal rests on the axiom Classical.choice
--/
-#guard_msgs (whitespace := lax) in
-run_meta discard (publishedGoals `QuodSchemes (axioms := [``propext, ``Quot.sound]))
-
--- The list takes the three axioms and no other. A theorem that rests on another one is refused.
+-- The list takes the three axioms and no other. With one of them fewer it is empty.
 #guard taken = [``propext, ``Classical.choice, ``Quot.sound]
 
-/-- error: follows rests on the axiom assumed -/
+/--
+info: 0 theorems are left, and QuodSchemes.EqualLogarithm.Published.complete_goal rests on the axiom
+Classical.choice
+-/
+#guard_msgs (whitespace := lax) in
+run_meta do
+  let found ← publishedGoals `QuodSchemes (axioms := [``propext, ``Quot.sound])
+  let some (_, .error why) := found.head? | throwError "the first has an entry"
+  Lean.logInfo m!"{(found.filter (·.2.toOption.isSome)).length} theorems are left, and {why}"
+
+/-- A proposition that is false. -/
+def Never : Prop := ∀ value : Nat, value = 0
+
+/-- A theorem about the released instance, under a premise that is false. -/
+theorem under (never : Never) (prover : Resolved) :
+    GoalPublished QuodLibrary.catalogue released.whole prover released.scheme.relation
+      QuodSchemes.RepeatedRound.goal := absurd (never 1) (by decide)
+
+-- **What an axiom beside the three gives is no entry.** A theorem that says the goal by such an
+-- axiom has none. Nor has one that rests on the three, where the axiom is in what decides its
+-- premise: the premise is false, and is decided to hold. With no such decision no program decides
+-- it.
+/--
+info: follows rests on the axiom assumed
+no program decides its premise Never
+decided rests on the axiom held
+-/
 #guard_msgs in
-run_meta Lean.withoutModifyingEnv do
-  Lean.addDecl (.axiomDecl ⟨⟨`assumed, [], .const ``False []⟩, false⟩)
-  Lean.addDecl (.thmDecl ⟨⟨`follows, [], .const ``False []⟩, .const `assumed [], [`follows]⟩)
-  restsWithin `follows
+open Lean Meta in
+run_meta withoutModifyingEnv do
+  let why (name : Lean.Name) : MetaM MessageData := do
+    let .error why ← entryOf name (← getConstInfo name).type | return m!"{name} has an entry"
+    addMessageContext why
+  let said := (← getConstInfo ``QuodSchemes.RepeatedRound.Published.complete_bytes_goal).type
+  addDecl (.axiomDecl ⟨⟨`assumed, [], said⟩, false⟩)
+  addDecl (.thmDecl ⟨⟨`follows, [], said⟩, .const `assumed [], [`follows]⟩)
+  let never := mkConst ``Never
+  let mut found := [← why `follows, ← why ``under]
+  addDecl (.axiomDecl ⟨⟨`held, [], never⟩, false⟩)
+  addDecl (.defnDecl ⟨⟨`decided, [], mkApp (mkConst ``Decidable) never⟩,
+    mkApp2 (mkConst ``Decidable.isTrue) never (mkConst `held), .abbrev, .safe, [`decided]⟩)
+  setReducibilityStatus `decided .instanceReducible
+  addInstance `decided .global 1000
+  found := found ++ [← why ``under]
+  logInfo (MessageData.joinSep found "\n")
 
 /-! ## The size up to which a scheme is taken
 

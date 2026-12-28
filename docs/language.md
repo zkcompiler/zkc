@@ -789,17 +789,18 @@ released instance alone. Those about one instance are looked at first.
 A theorem publishes a goal of the scheme where its instance, its relation and its goal with the bound are equal as data
 to those of the text, and for completeness its prover too (`published_of_proved`, in `QuodSchemesTests.Support.Path`).
 Soundness holds whatever the prover is. A text with a smaller bound, with another relation or with another prover can
-have the same instance. So where a goal has no theorem, the command names those that are near, each with what is another
-in it, or with the premise that does not hold at these static naturals. The command runs this comparison as a program of
-Lean. For the texts of the repeated round, of the equal ratio over the line and of the opened entry the kernel makes it,
-in the module `Path` of their tests.
+have the same instance. So where a goal has no theorem, the command names those about this instance that are near, each
+with what is another in it, or with the premise that does not hold and the naturals that it is decided at.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
 that says it through a definition. One that has a premise which no program decides, as those of the equal ratio over the
-line at every width have, or that is over something else than naturals, a prover and premises. And one whose naturals are
-not as many as the static ones of the scheme, or stand in another order. The test of the repeated round names the
-theorems of the library that state a goal and have such a premise or such an argument. So where a goal is incomplete,
-this list has no theorem for it, and no more is said.
+line at every width have, or that is over something else than naturals, a prover and premises. One that rests on an
+axiom beside `propext`, `Classical.choice` and `Quot.sound`, as one with a hole in its proof does, or that has a premise
+which is decided by what rests on such an axiom. One whose naturals are not as many as the static ones of the scheme,
+stand in another order, or are neither these nor counts of them from another start, as the natural of a theorem about
+`2 * n` rounds is. And one that counts from another start and whose instance is over a premise. The test of the repeated
+round names the theorems of the library that state a goal and have such a premise, such an argument or such an axiom. So
+where a goal is incomplete, this list has no theorem for it, and no more is said.
 
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
@@ -818,11 +819,19 @@ line there names a theorem at a digest, and the theorems that are found here sta
 folder. The transcript alone is to have at most 65,536 parts, and the claim and the witness can be larger. A folder is
 left behind where writing it fails.
 
-**What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms they rest on,
-and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask whether the kernel checked them,
-and a source of Lean can add a theorem with no such check. `just check` refuses the ways to do this that a reading of
-the sources finds, and `just check-sandbox` has the kernel check every declaration again. So "proved" rests on these two
-as well, in the tree that the command runs in, and it runs neither.
+**What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms each rests on,
+with what decides its premises, and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask
+whether the kernel checked them, and a source of Lean can add a theorem with no such check. `just check` refuses the
+ways to do this that a reading of the sources finds, and `just check-sandbox` has the kernel check every declaration
+again. So "proved" rests on these two as well, in the tree that the command runs in, and it runs neither.
+
+Whether the instance, the relation and the goal are those of a theorem, and whether its premises hold, is decided by
+Lean's evaluator, which is a program beside the kernel. In the tests the kernel decides it too, at the static naturals
+that stand there: at 2,255, 3,255, 8,7 and 0,255 for the text of the repeated round, and for the texts of the equal
+ratio over the line and of the opened entry, which have none (the module `Path` of each). At other naturals, and for the
+equality of two logarithms, "proved" rests on the evaluator alone. For a definition the evaluator can run other code:
+where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone names it
+(`implemented_by`, `extern`), which `just check` refuses.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The

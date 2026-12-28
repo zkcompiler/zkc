@@ -134,7 +134,7 @@ CASES = (
           f"completeness: {THEOREMS}complete_goal at count = 3, top = 255\nproved:",)),
     Case("naturals at which a premise does not hold", ("8,7", "true", r'"\x03"'), 1,
          (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that 17 * count < 16 * (top + 1)"
-          ", which does not hold at these static naturals\n"
+          ", which does not hold at count = 8, top = 7\n"
           f"completeness: {THEOREMS}complete_goal at count = 8, top = 7\n",
           f"incomplete: {NONE} soundness of this instance")),
     Case("a smaller bound", RELEASED, 1,
@@ -354,8 +354,10 @@ def main() -> int:
             compare(name, run(instance(TEXT, naturals, other), runs), code, said)
             if (other / "items.txt").exists() != (code == 1) or other.exists() != (code == 1):
                 wrong.append(f"{name}: its folder is there, or is not")
+        nowhere = own / "none" / "instance"
         compare("a folder in one that is not there",
-                run(instance(TEXT, OTHER[0], own / "none" / "instance"), runs), 3, ("failed:",))
+                run(instance(TEXT, OTHER[0], nowhere), runs), 3,
+                (f"failed: no such file or directory (error code: 2)\n  file: {nowhere}\n",))
 
         # Each of these ends with 3. The build that fails gives the code 1 itself, as an error of a
         # program of Python does.

@@ -38,9 +38,10 @@ each of its goals has a theorem (`published_of_proved`). No file is asked, and n
 compared.
 
 **What the list leaves out** is a theorem with a premise that no program decides, or over something
-else than naturals, a prover and premises (`entryOf`), and a theorem that says a goal in other
-words, as one at the digest of the instance, or through a definition. So a goal without a theorem is
-one for which this list has none.
+else than naturals, a prover and premises, and one whose entry rests on an axiom beside the given
+ones (`entryOf`), by its proof or by what decides a premise. And it leaves out a theorem that says a
+goal in other words, as one at the digest of the instance, or through a definition. So a goal
+without a theorem is one for which this list has none.
 
 **The claim and the witness** are expressions beside the text (`valueOf`), and the relation of the
 scheme is run on them. It gives the value true exactly where it holds of them as a game asks it
@@ -83,12 +84,14 @@ structure Publishing where
   name : String
   /-- How many naturals it is over. A theorem about one instance is over none. -/
   over : Nat
-  /-- The relation and the goal that it is about, at its naturals. -/
+  /-- The relation and the goal that it is about, at its naturals. As code of a text they are the
+  same at all of them. -/
   about : List Nat → Resolved × Goal Resolved
   /-- The instance that it is about at them, where this rests on no premise. -/
   whole : List Nat → Option Quod.Datum.Instance
-  /-- What it proves at them, with a prover, or the premise that does not hold there. -/
-  proves : List Nat → Resolved → Except String Proved
+  /-- What it proves at them, with a prover, or the premise that does not hold there, with the
+  naturals each under its name. -/
+  proves : List Nat → Resolved → Except (String × List (String × Nat)) Proved
 
 end
 
@@ -96,13 +99,16 @@ section Collect
 
 open Lean Elab Meta
 
-/-- The axioms that a theorem of the list may rest on. -/
+/-- The axioms that an entry of the list may rest on. -/
 public meta def taken : List Lean.Name := [``propext, ``Classical.choice, ``Quot.sound]
 
-/-- Refuse a theorem that rests on an axiom beside the given ones. -/
-public meta def restsWithin (name : Lean.Name) (axioms : List Lean.Name := taken) : MetaM Unit := do
-  for used in ← collectAxioms name do
-    unless axioms.contains used do throwError "{name} rests on the axiom {used}"
+/-- Which of some constants rests on an axiom beside the given ones, and on which: the first. -/
+public meta def restsBeside? (names : Array Lean.Name) (axioms : List Lean.Name := taken) :
+    MetaM (Option MessageData) := do
+  for name in names do
+    for used in ← collectAxioms name do
+      unless axioms.contains used do return some m!"{name} rests on the axiom {used}"
+  return none
 
 /-- What a proposition is decided by, where that is a program: none where it is a choice. -/
 meta def decided? (proposition : Expr) : MetaM (Option Expr) := do
@@ -114,8 +120,11 @@ meta def decided? (proposition : Expr) : MetaM (Option Expr) := do
 says `GoalPublished` at the library's catalogue, and what it is over is of three kinds: naturals, in
 the order of the static naturals, a program, which is the prover, and premises. A premise is decided
 at the naturals, and where it holds the entry is the theorem applied to its proof. The relation and
-the goal are to be over the naturals alone. -/
-public meta def entryOf (name : Lean.Name) (type : Expr) : MetaM (Except MessageData Expr) :=
+the goal are to be over the naturals alone. Every constant of the entry is to rest on the given
+axioms alone: the theorem, and what decides a premise of it, which can give a premise that is
+false. -/
+public meta def entryOf (name : Lean.Name) (type : Expr) (axioms : List Lean.Name := taken) :
+    MetaM (Except MessageData Expr) :=
   forallTelescope type fun given statement => do
     let about := statement.consumeMData.getAppArgs
     let isOf (kind : Lean.Name) (one : Expr) := return (← whnfR (← inferType one)).isConstOf kind
@@ -131,7 +140,8 @@ public meta def entryOf (name : Lean.Name) (type : Expr) : MetaM (Except Message
     let named ← mkListLit (← mkAppM ``Prod #[mkConst ``String, mkConst ``Nat]) named.toList
     let entry := mkAppN (mkConst ``Proved.mk)
       (#[shown, named] ++ about.extract 1 5 ++ #[mkAppN (mkConst name) given])
-    let mut proves ← mkAppOptM ``Except.ok #[mkConst ``String, none, entry]
+    let unmet ← mkAppM ``Prod #[mkConst ``String, ← inferType named]
+    let mut proves ← mkAppOptM ``Except.ok #[unmet, none, entry]
     let result ← inferType proves
     for one in others.reverse do
       if provers.contains one then continue
@@ -141,7 +151,7 @@ public meta def entryOf (name : Lean.Name) (type : Expr) : MetaM (Except Message
       let some decided ← decided? kind
         | return .error (← addMessageContext m!"no program decides its premise {kind}")
       let fails ← mkAppOptM ``Except.error
-        #[none, mkConst ``Proved, toExpr (← ppExpr kind).pretty]
+        #[none, mkConst ``Proved, ← mkAppM ``Prod.mk #[toExpr (← ppExpr kind).pretty, named]]
       proves := mkAppN (mkConst ``dite [.succ .zero]) #[result, kind, decided,
         ← mkLambdaFVars #[one] proves,
         ← withLocalDeclD `fails (mkNot kind) fun no => mkLambdaFVars #[no] fails]
@@ -155,14 +165,17 @@ public meta def entryOf (name : Lean.Name) (type : Expr) : MetaM (Except Message
       let atThese := fun (one : Expr) =>
         (one.replaceFVars naturals (naturals.mapIdx natural)).replaceFVars provers
           (provers.map fun _ => prover)
-      return .ok (mkAppN (mkConst ``Publishing.mk) #[shown, toExpr naturals.size,
+      let entry := mkAppN (mkConst ``Publishing.mk) #[shown, toExpr naturals.size,
         ← mkLambdaFVars #[taken] (atThese relationAndGoal),
         ← mkLambdaFVars #[taken] (atThese whole),
-        ← mkLambdaFVars #[taken, prover] (atThese proves)])
+        ← mkLambdaFVars #[taken, prover] (atThese proves)]
+      if let some why ← restsBeside? (#[name] ++ entry.getUsedConstants) axioms then
+        return .error why
+      return .ok entry
 
 /-- The theorems of the modules under a root that say `GoalPublished` at the library's catalogue,
 each as an entry of the list or with why it has none: first those that are over nothing, each part
-in the order of the names. One that rests on an axiom beside the given ones is refused. -/
+in the order of the names. -/
 public meta def publishedGoals (root : Lean.Name) (axioms : List Lean.Name := taken) :
     MetaM (List (Lean.Name × Except MessageData Expr)) := do
   let environment ← getEnv
@@ -176,9 +189,7 @@ public meta def publishedGoals (root : Lean.Name) (axioms : List Lean.Name := ta
     unless statement.getAppArgs[0]!.isConstOf ``QuodLibrary.catalogue do continue
     found := found.push (name, info.type)
   let (over, alone) := (found.qsort (·.1.toString < ·.1.toString)).toList.partition (·.2.isForall)
-  (alone ++ over).mapM fun (name, type) => do
-    restsWithin name axioms
-    return (name, ← entryOf name type)
+  (alone ++ over).mapM fun (name, type) => return (name, ← entryOf name type axioms)
 
 /-- The list of the theorems of `publishedGoals` that have an entry (`List Publishing`). -/
 elab "published_goals% " root:ident : term => do
@@ -214,9 +225,9 @@ def Publishing.argumentsAt (stated : Publishing) (naturals : List Nat) : List Na
   | none => naturals
 
 /-- What a theorem proves, where it publishes a goal of an instance at static naturals, with a
-prover and the code of a relation. Its relation and its goal are compared first, so nothing is made
-of a theorem about another scheme. A goal of soundness holds whatever the prover is, so there the
-prover of the theorem can be another. -/
+prover and the code of a relation. Its relation and its goal are compared first, at these naturals,
+so nothing is made of a theorem about another scheme. A goal of soundness holds whatever the prover
+is, so there the prover of the theorem can be another. -/
 def Publishing.of? (stated : Publishing) (naturals : List Nat) (whole : Quod.Datum.Instance)
     (prover relation : Resolved) (goal : Goal Resolved) : Option Proved :=
   if stated.fits naturals && decide (stated.about naturals = (relation, goal)) then
@@ -256,31 +267,37 @@ def Placed.proved (placed : Placed) (theorems : List Publishing := published) : 
 
 /-- What keeps a theorem from publishing a goal. -/
 inductive Kept where
-  /-- A premise of it that does not hold at the static naturals. -/
-  | premise (said : String)
+  /-- A premise of it that does not hold, with the naturals that the theorem is taken at. -/
+  | premise (said : String) (arguments : List (String × Nat))
   /-- What is another in what it says of the instance: the prover, where this counts, the relation
   or the bound. -/
   | others (what : List String)
 
 /-- The theorems that are near to a goal of a scheme, which none publishes, each with what keeps it
-from that: those that say this goal under a premise that does not hold, and those that say its
-property of the instance of the scheme. Of the theorems at every size the second are looked for
-where the relation or the goal is the same. -/
+from that. Each is about the instance of the scheme: those that say this goal of it under a premise
+that does not hold, and those that say the property of the goal. Of the theorems at every size the
+second are looked for where the relation or the goal is the same. A theorem whose instance rests on
+a premise has none where the premise does not hold, and is not near. -/
 def Placed.near (placed : Placed) (goal : Goal Resolved) (theorems : List Publishing := published) :
     List (String × Kept) :=
   let naturals := placed.scheme.naturals
   (theorems.filter (·.fits naturals)).filterMap fun stated =>
     let (relation, other) := stated.about naturals
     let same := (decide (relation = placed.scheme.relation), decide (other = goal))
+    let arguments := stated.argumentsAt naturals
     if other.property = goal.property ∧ (stated.over = 0 || same.1 || same.2) = true then
-      match stated.proves (stated.argumentsAt naturals) placed.prover with
-      | .error said => if same = (true, true) then some (stated.name, .premise said) else none
+      match stated.proves arguments placed.prover with
+      | .error (said, named) =>
+        if same = (true, true) ∧ stated.whole arguments = some placed.whole then
+          some (stated.name, .premise said named)
+        else none
       | .ok entry =>
         if entry.whole = placed.whole then
           some (stated.name, .others
             ((if goal.property = Property.soundness ∨ entry.prover = placed.prover then []
               else ["prover"]) ++
-            (if same.1 then [] else ["relation"]) ++ if same.2 then [] else ["bound"]))
+            (if entry.relation = placed.scheme.relation then [] else ["relation"]) ++
+              if entry.goal = goal then [] else ["bound"]))
         else none
     else none
 
