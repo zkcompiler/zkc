@@ -35,7 +35,7 @@ public meta def main (arguments : List String) : IO UInt32 := do
     ReaderCases.writeLines (here / "theorems.txt") theorems
     ReaderCases.writeLines (here / "items.txt") items
     ReaderCases.writeLines (here / "examples.txt")
-      (← IO.ofExcept (LineExamples.ofRelease tested release.schemes))
+      (← IO.ofExcept (LineExamples.ofRelease tested release.text release.naturals))
   return 0
 
 end QuodSchemesTests.Support.WriteReleases
