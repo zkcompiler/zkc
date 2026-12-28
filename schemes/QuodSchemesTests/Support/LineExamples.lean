@@ -12,6 +12,8 @@ public meta import QuodSchemesTests.Support.ReleaseCases
 [the page on the bytes of a proof](../../../docs/proof-bytes.md) can try it on them: proofs at the
 instance, each with the verdict of the instance, and with every string of bytes that the hash of the
 line is asked at in the run of the verdict, what the hash replies, and the coins that are read.
+`write` writes the same at each instance of the release of the cases, where the index of the cases
+covers it. `just check` asks that a release has what the cases have.
 
 First come the lines of the instance: its digest (`instance`), what of its record stands in what is
 hashed (`purpose`, `use`, `coins` and `naturals`), the tag of its runs (`tag`), and a line for each
@@ -239,12 +241,14 @@ for this scheme alone; the first claim with this proof damaged; and the first pr
 are no claim, the first one with a byte after it and without its last byte. An error where the
 protocol of the scheme has a branch, where the first proof is not accepted, where no proof rests on
 the coins, and where what is refused by its name is not. -/
-def examples (scheme : CheckedScheme) (tested : Tested) : Except String (List String) := do
-  let whole := tested.released.whole
+def examples (tested : Tested) : Except String (List String) := do
+  let released := tested.released
+  let whole := released.whole
   let .line purpose use := whole.deployment.choices.carrier | throw "an instance has no line"
   let [slot] := use.arguments | throw "a line has another number of arguments than one"
-  let some blocks := blocks scheme | throw "a scheme has no blocks that are the same at each run"
-  let line : Line := ⟨tested.released, blocks, slot⟩
+  let some blocks := blocks (released.text.checkedAt released.naturals)
+    | throw "a scheme has no blocks that are the same at each run"
+  let line : Line := ⟨released, blocks, slot⟩
   let some sizes := blocks.mapM line.sizes | throw "a coin has no number of values"
   let (_, first) :: _ := tested.proofs | throw "an instance has no proof"
   unless first.accepted do throw "the first proof of an instance is not accepted"
@@ -275,9 +279,16 @@ def ofRelease (tested : List Tested) (text : Scheme) (naturals : List (List Nat)
     let some (whole, _) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
       | throw s!"the text has no instance at the naturals {naturals}"
     match tested.find? (·.released.whole.digest == whole.digest) with
-    | some tested => examples (text.checkedAt naturals) tested
+    | some tested => examples tested
     | none => throw "a released instance has no proof that is tried"
   return parts.flatten
+
+/-- Write the examples at every instance of the release of the cases, in the order of the instances,
+beside its other files. -/
+def write (folder : System.FilePath) : IO Unit := do
+  let tested ← IO.ofExcept ReleaseCases.instances
+  ReaderCases.writeLines (folder / "release" / "examples.txt")
+    (← IO.ofExcept (tested.mapM examples)).flatten
 
 end
 

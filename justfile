@@ -65,7 +65,7 @@ test-path:
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests
-    python3 scripts/run_main.py QuodSchemesTests.Support.WriteData schemes/QuodSchemes
+    python3 scripts/run_main.py QuodSchemesTests.Support.WriteData schemes/QuodSchemes schemes/QuodSchemesTests
     python3 scripts/check_texts.py
 
 # Write the releases again: for each released scheme the published theorems, what is hashed for their digests and for what its units declare, and proofs as examples.
