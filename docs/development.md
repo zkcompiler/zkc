@@ -332,19 +332,24 @@ that instance.
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
-`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it.
+`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
+and says what making them has checked: the record has one protocol (`stage_of_made`), which takes
+the given naturals and whose programs the two are made of (`protocol_of_made`), and its relation is
+one of what the protocol claims (`relation_of_made`).
 `Record.Instance` says what the two are where the proof goes over the line, whatever the record
 commits to. A statement can be about the instance (`runsAt_of_made`), and its verifier is the one
-that the games run (`verifier_of_made`); so is the prover, where it takes a witness of the relation
-(`prover_of_made`). What a published statement asks of the instance and the scheme together is had
-once the relation computes the published one (`publishes_of_made`).
-`Record.Placed` says what the choices of a scheme over the line alone make at a catalogue, and
-`Record.OverLine` gives what is published of such a record from one check and the argument of its
-author. Where the one protocol of the record is a plain round, `Record.Round` gives that argument
-from the author's part of the round (`Argues.of_round`, `Honest.of_round`): the hearer, the decision
-and the program that speaks are those that the instance is made of
-(`Quod.Datum.Scheme.programs_of_made`), so the author says nothing of a program. These modules
-import no scheme.
+that the games run (`verifier_of_made`). The model runs the prover (`runsProver_of_made`), which is
+the one that the games run where it takes a witness of the relation (`prover_of_made`). Where the
+witness is data, the relation is typed as the games read it (`typed_of_made`). What a published
+statement asks of the instance and the scheme together is had once the relation computes the
+published one (`publishes_of_made`).
+`Record.Placed` says when the choices of a scheme are over the line alone and what they make at a
+catalogue, and `Record.OverLine` gives what is published of such a record from that, the form of its
+goal and the argument of its author. Where the one protocol of the record is a plain round,
+`Record.Round` gives that argument from the author's part of the round (`Argues.of_round`,
+`Honest.of_round`): the hearer, the decision and the program that speaks are those that the instance
+is made of (`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. These
+modules import no scheme.
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
 the protocol, its two checks and the relation, and `Datum` is [the module of its

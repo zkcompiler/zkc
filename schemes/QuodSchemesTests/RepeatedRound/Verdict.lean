@@ -101,9 +101,9 @@ theorem runsAt (count top : Nat) :
     (deployed count top).RunsAt QuodLibrary.catalogue .bool assembly where
   formed := formed count top
   meant := meant
-  verifies := ⟨verifier_runs count top, (publishes count top).alone, rfl, rfl⟩
+  verifies := ⟨verifier_runs count top, (by decide +kernel : verifierCode.alone = true), rfl, rfl⟩
   total := assembly.model.total_of_stopFree verifierCode [count, top] .bool .bytes
-    (by decide +kernel) (publishes count top).rightly (by decide +kernel) rfl rfl rfl
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) rfl rfl rfl
     (by decide +kernel)
 
 /-- What the verifier is given: the tag of the instance, a claim and a proof. -/

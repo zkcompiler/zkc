@@ -80,8 +80,6 @@ theorem publishes (decided : Decided width) [prime : Fact modulus.Prime] [NeZero
   { formed := formed decided wide room takes
     meant := ⟨deployedAssembly takes decided, meant takes decided wide, model_eq takes decided⟩
     verifier := (programs modulus).verifier
-    alone := rfl
-    rightly := show Execution.readsRightly (verifierCode width) = true by cbv
     naturals := rfl
     computes := computes takes decided }
 

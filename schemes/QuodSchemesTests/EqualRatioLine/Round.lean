@@ -253,7 +253,6 @@ noncomputable example {v : Vocabulary} {a : Assembly v}
   obtain ⟨answers, valid, argument, computed, related, within⟩ :=
     part _ (congrArg Model.interpretation (model_eq takes_p25519 decided_wide))
   exact Argues.of_round (stage := Exchange.linked)
-    (Bool.and_eq_true_iff.mp QuodSchemesTests.EqualRatioLine.Record.ready).1
     QuodSchemesTests.EqualRatioLine.Record.made means rfl exchange_isPlain computed answers
     argument related within
 

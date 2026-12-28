@@ -1,7 +1,7 @@
 module
 
 public import QuodSchemes.Record.Placed
-public import QuodSchemes.Record
+public import QuodSchemes.Record.Instance
 public import Demonstrandum.Publication.Goal
 public import Demonstrandum.Bridge.Goal.Route
 public import Demonstrandum.Bridge.World.Coins
@@ -9,40 +9,45 @@ public import Demonstrandum.Bridge.World.Total
 public import Demonstrandum.Semantics.Format
 public import Demonstrandum.Semantics.Types.Facts
 public import Demonstrandum.Source.Tally.Bounds
+import Demonstrandum.Bridge.World.Declared
+import QuodLibrary.Transport.Types
 
 /-!
 # What is published of a record's scheme over the line alone
 
-A text says a scheme as one record. Where its deployment is over the line with no commitment, one
-check of the record at static naturals, a catalogue and what makes provers beside it (`lineReady`,
-and `lineProves` beside it for completeness) and the argument of its author give what is published
-of its instance: soundness (`sound_of_record`) and completeness (`complete_of_record`), and so the
-goals of the record (`published_sound`, `published_complete`). Nothing is given beside the record:
-the instance, its prover, the slot, the capacity and the number of blocks are functions of it.
-Completeness asks that what makes provers holds the line's unit under its name.
+A text says a scheme as one record. Where its deployment is over the line with no commitment
+(`overLine`), that it makes an instance at a catalogue and what makes provers beside it
+(`Quod.Datum.Scheme.made`) and the argument of its author give what is published of the instance:
+soundness (`sound_of_record`) and completeness (`complete_of_record`), and so the goals of the
+record (`published_sound`, `published_complete`). Nothing is given beside the record: the instance,
+its prover, the slot, the capacity and the number of blocks are functions of it. Completeness asks
+two things more of the program that speaks (`lineProves`), and that what makes provers holds the
+line's unit under its name.
 
 The author argues at whatever assembly the catalogue means by the choices and however its coins are
 drawn, about the hearer, the decision and the program that speaks of the record's last protocol:
 that the relation computes the published one, and a record of soundness round by round for the
 claims that have a witness (`Argues`), or that an honest run passes (`Honest`).
 
-The check decides the form of the protocol and of the relation, and the numbers: that the protocol
-has a demand of coins, that a slot has room for each type of coin of it, and that the claim's type
-has a value. That the protocol is checked code and that the
-verifier cannot stop is part of making the instance (`Quod.Datum.Scheme.of_made`).
+**Nothing is decided of the instance or of what the catalogue means.** Making the instance has
+checked the record and its programs, and each thing that the theorems ask of them follows from it:
+
+- the record has one protocol, which stands at the naturals, and the verifier and the prover are made
+  of the programs that projection gives of it (`Quod.Datum.Scheme.stage_of_made`,
+  `protocol_of_made`);
+- the relation is one of its claim, which is data and has a value, and gives a Boolean; since the
+  deployment declares no kind of oracle message, the witness is data (`typed_of_overLine`);
+- the hearer draws coins and receives, and the decision asks nothing, since the line's verifier
+  has a place for no more (`QuodLibrary.Transport.asks_of_lineEntry`);
+- the deployment can draw each type of the coins, and the model runs both programs
+  (`deployed_of_overLine`, `runsAt_of_made`, `runsProver_of_made`).
 -/
 
 namespace QuodSchemes.OverLine
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
-open Demonstrandum.Source (naturalsOf)
 
 @[expose] public section
-
-/-- Whether a type that is written with these naturals has a value: by its form, or where its form
-does not say, position by position. -/
-def valuedAt (naturals : List Nat) (type : Ty) : Bool :=
-  type.inhabited (fun _ => false) || (type.eval naturals [] []).hasValue
 
 /-- The number of blocks of coins that the last protocol of a record draws at static naturals; zero
 where it does not stand at them. -/
@@ -50,66 +55,16 @@ def blocks (text : Scheme) (naturals : List Nat) : Nat :=
   ((text.stages.getLast?.bind fun stage =>
     stage.tally Source.blockTally naturals (0, false)).map Source.blocksOf).getD 0
 
-/-- **What is decided of the protocol and the relation of a record**, by their form alone: no
-natural is read but their number, and no vocabulary. That the hearer and the decision of the record
-are the programs of the protocol at the vocabulary that the catalogue means is not decided here: it
-follows from making the instance (`Quod.Datum.Scheme.programs_of_made`). -/
-def stageShape (text : Scheme) (naturals : List Nat) : Bool :=
-  match text.stages, text.relation.signature.parameters with
-  | [stage], [claim, witness] =>
-    decide (stage.source.signature.naturals = naturals.length) &&
-    decide (naturalsOf stage = naturals.length) &&
-    decide (claim = stage.source.signature.claim) &&
-    decide (stage.source.signature.output = .tuple []) &&
-    decide (text.relation.signature.result = .bool) &&
-    claim.isData (fun _ => false) && witness.isData (fun _ => false) &&
-    text.hearer.signature.interface.keys.all ([Core.coin.key, Core.receive.key].contains ·) &&
-    decide (text.decision.signature.interface.keys = [])
-  | _, _ => false
-
-/-- **What is decided of the numbers**: the protocol has a demand of coins, a slot has room for
-each type of coin of it, and there is a claim. -/
-def numbersFit (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
-    (width : Nat) : Bool :=
-  match text.stages, text.relation.signature.parameters with
-  | [stage], [claim, _] =>
-    (stage.demand naturals).any (fun demand => demand.types.all (coinReduces sizesOf width)) &&
-    valuedAt naturals claim
-  | _, _ => false
-
-/-- **What is decided of a record's scheme over the line alone**, at static naturals, a catalogue
-and what makes provers beside it: the deployment is over the line alone, the record has an instance,
-whose verifier asks nothing of an interaction, asks for an oracle message only by a name that was
-issued and runs the code of the model, and the protocol, the relation and the numbers are of the
-form above. -/
-noncomputable def lineReady (catalogue : Catalogue) (provers : Provers) (text : Scheme)
-    (naturals : List Nat) : Bool :=
-  overLine catalogue text.choices &&
-  match text.made naturals catalogue provers,
-      catalogue.assembly text.choices (text.capacity naturals) with
-  | some (whole, _), some ⟨_, a⟩ =>
-    whole.verifier.alone && Execution.readsRightly whole.verifier &&
-    a.model.runsCode false naturals whole.verifier && stageShape text naturals &&
-    numbersFit a.model.interpretation.ranks.sizes text naturals (slotOf text.choices)
-  | _, _ => false
-
-/-- **What is decided beside it for a goal of completeness**: the prover runs the code of the model,
-and the program of the roles that speak takes the claim and a witness of the relation's type, which
-has a value, and says, hears a coin and samples, and nothing else. That the prover asks nothing of
-an interaction and that the program is the one that the instance is made of follow from making the
-instance (`Demonstrandum.CheckedScheme.deployed_alone`, `speaker_of_made`). -/
-noncomputable def lineProves (catalogue : Catalogue) (provers : Provers) (text : Scheme)
-    (naturals : List Nat) : Bool :=
-  match text.made naturals catalogue provers,
-      catalogue.assembly text.choices (text.capacity naturals) with
-  | some (_, prover), some ⟨_, a⟩ =>
-    a.model.runsCode false naturals prover &&
-    match text.relation.signature.parameters, text.speaker.signature.parameters with
-    | [_, witness], [_, known] =>
-      decide (witness = known) && valuedAt naturals witness &&
+/-- **What is decided of the program that speaks, for a goal of completeness**: it takes a witness of
+the relation's type, and it says, hears a coin and samples, and does nothing else. Making the
+instance checks neither: it compares the claim of the relation with the protocol's and not the
+witness, and it leaves what else a prover asks to the caller. -/
+def lineProves (text : Scheme) : Bool :=
+  match text.relation.signature.parameters, text.speaker.signature.parameters with
+  | [_, witness], [_, known] =>
+    decide (witness = known) &&
       text.speaker.signature.interface.keys.all
         ([Core.send.key, Core.getCoin.key, Core.sample.key].contains ·)
-    | _, _ => false
   | _, _ => false
 
 /-- Whether a goal is one of a property, over no other problem and with no algorithm. -/
@@ -177,197 +132,126 @@ variable {catalogue : Catalogue} {provers : Provers} {text : Scheme} {naturals :
   {whole : Instance}
   {prover : Resolved} {claim witness : GroundTy} {v : Vocabulary} {a : Assembly v}
 
-/-- A type that is data by its form is data at every natural. -/
-theorem isData_eval_closed {type : Ty} (data : type.isData (fun _ => false) = true)
-    (naturals : List Nat) : (type.eval naturals [] []).isData = true :=
-  isData_eval _ naturals [] (fun _ none => by cases none) type [] data
+section
 
-/-- A type that has a value by its form or position by position has one. -/
-theorem hasValue_of_valuedAt {type : Ty} {naturals : List Nat}
-    (valued : valuedAt naturals type = true) : (type.eval naturals [] []).hasValue = true := by
-  rw [valuedAt, Bool.or_eq_true] at valued
-  exact valued.elim (hasValue_eval _ naturals [] (fun _ none => by cases none) type []) id
+variable (carried : catalogue.find? (·.record.name = record.name) = some unit)
+  (over : overLine catalogue text.choices = true)
+  (made : text.made naturals catalogue provers = some (whole, prover))
+  (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
+  (takes : parametersAt text.relation naturals = [claim, witness])
+include carried over made means takes
 
-/-- **What the check of the form says** of a record that passes it: the one protocol and the two
-parameters of the relation, and each part as a proposition. Every proof that reads a part of the
-check reads it here. -/
-theorem of_stageShape (shape : stageShape text naturals = true) :
-    ∃ stage claim witness, text.stages = [stage] ∧
-      text.relation.signature.parameters = [claim, witness] ∧
-      stage.source.signature.naturals = naturals.length ∧ naturalsOf stage = naturals.length ∧
-      claim = stage.source.signature.claim ∧ stage.source.signature.output = .tuple [] ∧
-      text.relation.signature.result = .bool ∧ claim.isData (fun _ => false) = true ∧
-      witness.isData (fun _ => false) = true ∧
-      (∀ key ∈ text.hearer.signature.interface.keys, key ∈ [Core.coin.key, Core.receive.key]) ∧
-      text.decision.signature.interface.keys = [] := by
-  unfold stageShape at shape
-  split at shape
-  case h_2 => cases shape
-  next stage claim witness stages parameters =>
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.contains_iff_mem] at shape
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨counted, sized⟩, alike⟩, output⟩, boolean⟩, data⟩, dataW⟩, hears⟩, silent⟩ :=
-    shape
-  exact ⟨stage, claim, witness, stages, parameters, counted, sized, alike, output, boolean, data,
-    dataW, hears, silent⟩
+/-- **The relation of a record over the line alone** is typed as the games read it: the deployment
+declares no kind of oracle message, so the witness is data. -/
+theorem typed_of_overLine : (text.checkedAt naturals).RelationTyped claim witness := by
+  refine Scheme.typed_of_made (carrier_of_overLine over) made means carried takes ?_
+  obtain ⟨-, -, -, -, v', a', means', -, -, admitted, -⟩ := Scheme.of_made made
+  obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
+  simp only [CheckedScheme.admitted, CheckedScheme.relationShaped, Bool.and_eq_true] at admitted
+  have related := admitted.1.1.2
+  split at related
+  case h_2 => cases related
+  simp only [Bool.and_eq_true] at related
+  exact Resolved.isData_of_checked (kinds_of_overLine over means) related.1.1.1.1
+    (given := naturals) (show _ ∈ parametersAt text.relation naturals by simp [takes])
 
-/-- A record that passes the check for soundness passes the check of the form. -/
-theorem stageShape_of_lineReady (ok : lineReady catalogue provers text naturals = true) :
-    stageShape text naturals = true := by
-  rw [lineReady, Bool.and_eq_true] at ok
-  obtain ⟨-, rest⟩ := ok
-  split at rest
-  · simp only [Bool.and_eq_true] at rest
-    exact rest.1.2
-  · cases rest
-
-/-- **The facts of a record's scheme that passes the check**, at the table that the catalogue
-means by its choices and at the deployment that it makes of them. -/
-theorem facts_of_lineReady
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (ok : lineReady catalogue provers text naturals = true)
-    (made : text.made naturals catalogue provers = some (whole, prover))
-    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
-    (typed : parametersAt text.relation naturals = [claim, witness]) :
+/-- **A record over the line alone that makes an instance is deployed over the line**: at the table
+that the catalogue means by its choices, its scheme is one of the line around its programs, and what
+its hearer draws of each claim is in as many blocks as are counted, each within the capacity and of
+types that a slot supports where what makes provers has the line's unit under its name. -/
+theorem deployed_of_overLine :
     ∃ (table : OracleTable v ByteArray (Seed (slotOf text.choices) (text.capacity naturals)))
       (stage : ResolvedDescription), table.assembly = a ∧
       table.charge = queriesOf text.choices ∧ text.stages = [stage] ∧
       LineDeployed (catalogue.deployment provers text.choices (text.capacity naturals)) table
         (text.checkedAt naturals) (purposeOf text.choices) text.choices.format stage text.hearer
         text.decision claim witness ∧
-      claim.isData = true ∧ whole.RunsAt catalogue claim a ∧
-      (text.checkedAt naturals).GeneratedVerifier v
-        (catalogue.deployment provers text.choices (text.capacity naturals)) whole.verifier
-          ⟨claim, .bytes, witness⟩ ∧
+      (∀ stated, ((valueInteraction a.model.interpretation text.hearer text.decision naturals
+        claim).hearing stated).blocksAtMost (blocks text naturals)) ∧
       (provers.find? (·.record.name = record.name) = some proving →
-        ∀ {speaker : Resolved}, (text.checkedAt naturals).speaker v = some speaker →
         (text.checkedAt naturals).prover v
             (catalogue.deployment provers text.choices (text.capacity naturals)) =
           lineProver (purposeOf text.choices) text.choices.format (slotOf text.choices)
-            (text.capacity naturals) stage.source.signature speaker) ∧
-      (∀ stated, ((valueInteraction a.model.interpretation text.hearer text.decision naturals
-        claim).hearing stated).blocksAtMost (blocks text naturals)) ∧
-      ∀ stated, ((valueInteraction a.model.interpretation text.hearer text.decision naturals
-        claim).hearing stated).permits (fun type =>
-          slotSupports a.model.interpretation (slotOf text.choices) type = true)
-          (text.capacity naturals) := by
-  obtain ⟨formed, chosen, wide, same, v', a', means', verifies, -, admitted, -⟩ :=
-    Scheme.of_made made
+            (text.capacity naturals) stage.source.signature text.speaker ∧
+        ∀ stated, ((valueInteraction a.model.interpretation text.hearer text.decision naturals
+          claim).hearing stated).permits (fun type =>
+            slotSupports a.model.interpretation (slotOf text.choices) type = true)
+            (text.capacity naturals)) := by
+  have typed := typed_of_overLine carried over made means takes
+  obtain ⟨table, rfl, charge, installed⟩ := lineTable_of_assembly carried over means
+  obtain ⟨stage, one⟩ := Scheme.stage_of_made made
+  obtain ⟨heard, decided, spoke, counted, sized⟩ := Scheme.protocol_of_made made means one
+  obtain ⟨-, -, -, -, v', a', means', -, -, admitted, drawn⟩ := Scheme.of_made made
   obtain ⟨rfl, equal⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
   obtain rfl := eq_of_heq equal
-  unfold lineReady at ok
-  rw [made, means] at ok
-  simp only [Bool.and_eq_true] at ok
-  obtain ⟨over, ⟨⟨⟨alone, rightly⟩, runs⟩, shape⟩, fits⟩ := ok
-  obtain ⟨table, rfl, charge, installed⟩ := lineTable_of_assembly carried over means
-  unfold numbersFit at fits
-  obtain ⟨stage, claimTy, witnessTy, stages, parameters, counted, sized, alike, output, boolean,
-    data, dataW, hears, silent⟩ := of_stageShape shape
-  simp only [stages, parameters] at fits
-  obtain ⟨final, ending, heard, decided, -⟩ := Scheme.programs_of_made made means
-  rw [stages, List.getLast?_singleton] at ending
-  obtain rfl := Option.some.inj ending
-  simp only [Bool.and_eq_true] at fits
-  obtain ⟨coined, valued⟩ := fits
   have last : (text.checkedAt naturals).claimStage = some stage := by
-    simp [CheckedScheme.claimStage, Scheme.checkedAt, stages]
+    simp [CheckedScheme.claimStage, Scheme.checkedAt, one]
   have bare : (text.checkedAt naturals).setupStage = none := by
-    simp [CheckedScheme.setupStage, Scheme.checkedAt, stages]
-  have both : [claimTy.eval naturals [] [], witnessTy.eval naturals [] []] =
-      [claim, witness] := by
-    rw [← typed, parametersAt, parameters]
-    rfl
-  obtain ⟨rfl, rest⟩ := List.cons.inj both
-  obtain ⟨rfl, -⟩ := List.cons.inj rest
-  have heard' : (text.checkedAt naturals).hearer v = some text.hearer := by
-    rw [CheckedScheme.hearer, last]
-    exact heard
+    simp [CheckedScheme.setupStage, Scheme.checkedAt, one]
   have decided' : (text.checkedAt naturals).decision v = some text.decision := by
     rw [CheckedScheme.decision, last]
     exact decided
+  have heard' : (text.checkedAt naturals).hearer v = some text.hearer := by
+    rw [CheckedScheme.hearer, last]
+    exact heard
+  have spoke' : (text.checkedAt naturals).speaker v = some text.speaker := by
+    rw [CheckedScheme.speaker, last]
+    exact spoke
   have placed : (text.choices.all.mapM (catalogue.place (text.capacity naturals))).isSome =
       true := by
     obtain ⟨units, here, -⟩ := Catalogue.exists_together means
     rw [here]
     rfl
-  have parts := admitted
-  simp only [CheckedScheme.admitted, Bool.and_eq_true] at parts
-  have checked : stage.checked v = true := by
-    have one := List.all_eq_true.mp parts.1.1.1.1.1.1.1.2 stage
-      (by change stage ∈ text.stages; rw [stages]; exact List.mem_singleton_self _)
-    simp only [CheckedScheme.stageAdmitted, Bool.and_eq_true] at one
-    exact one.1.1
-  have free : whole.verifier.stopFree = true := by
-    have any := parts.2
-    rw [verifies] at any
-    simp only [Option.any, CheckedScheme.programAdmitted, Bool.and_eq_true] at any
-    exact any.2
-  have isData := isData_eval_closed data naturals
-  have line : LineDeployed (catalogue.deployment provers text.choices (text.capacity naturals))
-      table (text.checkedAt naturals) (purposeOf text.choices) text.choices.format stage
-      text.hearer text.decision (claimTy.eval naturals [] []) (witnessTy.eval naturals [] []) :=
+  have generated := verifier_of_overLine (provers := provers) carried over placed bare last
+    decided' heard'
+  simp only [CheckedScheme.admitted, CheckedScheme.claimShaped, last, generated, Option.any,
+    CheckedScheme.programAdmitted, Bool.and_eq_true, List.all_eq_true] at admitted
+  obtain ⟨hears, quiet⟩ := asks_of_lineEntry admitted.2.1
+  have stageHears : Source.StageHears v stage text.hearer naturals := by
+    have own := admitted.1.1.1.1.1.1.1.2 stage
+      (by change stage ∈ text.stages; rw [one]; exact List.mem_singleton_self _)
+    simp only [CheckedScheme.stageAdmitted, Bool.and_eq_true] at own
+    exact ⟨own.1.1, heard, sized⟩
+  refine ⟨table, stage, rfl, charge, one,
     { table := installed, bare, last, counted
-      generated := (verifier_of_overLine carried over placed bare last decided' heard').trans
+      generated := generated.trans
         (congrArg (fun count => some (lineEntry _ _ _ _ _ _ count _ _)) counted)
       heard := heard', decided := decided'
-      typed := congrArg (fun type : Ty => type.eval naturals [] []) alike
-      gives := (congrArg (fun type : Ty => type.eval naturals [] []) output).trans rfl
-      relation := ⟨typed, (congrArg (fun type : Ty => type.eval naturals [] []) boolean).trans rfl,
-        by simp only [GroundTy.isDataAll, isData, isData_eval_closed dataW naturals,
-          Bool.and_self], hasValue_of_valuedAt valued⟩
-      hears := hears, quiet := silent }
-  have generated := Option.some.inj (verifies.symm.trans line.generated) ▸ line.verifier
-  have stageHears : Source.StageHears v stage text.hearer naturals :=
-    ⟨checked, heard, sized.symm⟩
-  obtain ⟨demand, demanded⟩ : ∃ demand, stage.demand naturals = some demand := by
-    cases demanded : stage.demand naturals with
-    | none => rw [demanded] at coined; cases coined
-    | some demand => exact ⟨demand, rfl⟩
-  rw [demanded, Option.any_some] at coined
-  have widest : text.capacity naturals = demand.widest := by
-    have needed : (text.checkedAt naturals).needs = some (demand.widest, demand.types) := by
-      rw [CheckedScheme.needs, last]
-      exact congrArg (Option.map _) demanded
-    rw [Scheme.capacity, needed]
-    rfl
-  obtain ⟨-, folded⟩ := Option.ite_none_right_eq_some.mp demanded
-  refine ⟨table, stage, rfl, charge, stages, line, isData,
-    .of_generated formed (by rw [chosen, wide]; exact means) generated alone rightly free same
-      runs, generated,
-    fun listed => fun spoke =>
-      prover_of_overLine carried over placed bare last decided' listed spoke,
-    fun stated => ?_, fun stated => stageHears.permits _ folded widest.ge
-      (List.all_eq_true.mp coined) _⟩
-  cases folded : stage.tally Source.blockTally naturals (0, false) with
-  | none =>
-    have counted := stageHears.tally_isSome Source.blockTally_refusesNothing (0, false)
-    rw [folded] at counted
-    cases counted
-  | some last =>
-    have counts : blocks text naturals = Source.blocksOf last := by
-      simp [blocks, stages, folded]
-    rw [counts]
+      typed := (Scheme.relation_of_made made one takes).1
+      gives := GroundTy.eq_of_same _ _ admitted.1.1.1.1.2.2
+      relation := typed, hears := hears, quiet := quiet },
+    fun stated => ?_, fun listed => ⟨prover_of_overLine carried over placed bare last decided'
+      listed spoke', fun stated => ?_⟩⟩
+  · obtain ⟨final, folded⟩ := Option.isSome_iff_exists.mp
+      (stageHears.tally_isSome Source.blockTally_refusesNothing (0, false))
+    rw [show blocks text naturals = Source.blocksOf final by simp [blocks, one, folded]]
     exact stageHears.blocks _ folded _
+  · obtain ⟨transport, line, named, slot, plain⟩ := transport_of_overLine carried over placed
+    unfold CheckedScheme.coinsDrawn at drawn
+    split at drawn
+    case h_2 => cases drawn
+    next widest types needed =>
+    have wide : text.capacity naturals = widest := by simp [Scheme.capacity, needed]
+    rw [CheckedScheme.needs, last, Option.bind_some] at needed
+    obtain ⟨demand, demanded, same⟩ := Option.map_eq_some_iff.mp needed
+    cases same
+    rw [deployment_of_line carried line named slot placed plain listed] at drawn
+    exact stageHears.permits _ (Option.ite_none_right_eq_some.mp demanded).2 wide.ge
+      (List.all_eq_true.mp drawn) _
 
-/-- **The program of the roles that speak of a record that makes an instance** is what the scheme
-at the naturals has at the vocabulary that the catalogue means. -/
-theorem speaker_of_made (made : text.made naturals catalogue provers = some (whole, prover))
-    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩) :
-    (text.checkedAt naturals).speaker v = some text.speaker := by
-  obtain ⟨stage, ending, -, -, spoke⟩ := Scheme.programs_of_made made means
-  rw [CheckedScheme.speaker, show (text.checkedAt naturals).claimStage = some stage from ending]
-  exact spoke
+end
 
-/-- **Soundness of the instance of a record's scheme over the line alone.** The record passes the
-check, its goal is one of soundness with no algorithm, the author argues at whatever assembly the
-catalogue means, and the bound, which is the value of the goal's error, is at least the chance at
-each block for each query of the hash and each block, over the ratio of a slot. -/
+/-- **Soundness of the instance of a record's scheme over the line alone.** The deployment is over
+the line alone, the goal is one of soundness with no algorithm, the author argues at whatever
+assembly the catalogue means, and the bound, which is the value of the goal's error, is at least the
+chance at each block for each query of the hash and each block, over the ratio of a slot. -/
 theorem sound_of_record
     (carried : catalogue.find? (·.record.name = record.name) = some unit)
     (position : Fin text.goals.length)
-    (ok : (lineReady catalogue provers text naturals &&
+    (ok : (overLine catalogue text.choices &&
       plainGoal text.goals[position] Property.soundness) = true)
     (made : text.made naturals catalogue provers = some (whole, prover))
-    (typed : parametersAt text.relation naturals = [claim, witness])
+    (takes : parametersAt text.relation naturals = [claim, witness])
     {types : Carriers} {relation : Relates types claim witness} {largest : ENNReal}
     (argued : ∀ {v : Vocabulary} {a : Assembly v},
       catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
@@ -380,13 +264,18 @@ theorem sound_of_record
       (slotRatio (slotOf text.choices) ^ text.capacity naturals * largest) ≤ bound budget)
     (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (small : bound (fun _ => 0) < 1) :
     whole.Sound catalogue types claim witness relation bound := by
-  obtain ⟨shut, goal⟩ := Bool.and_eq_true_iff.mp ok
+  obtain ⟨over, goal⟩ := Bool.and_eq_true_iff.mp ok
   simp only [plainGoal, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff,
     Option.isNone_iff_eq_none] at goal
   obtain ⟨-, -, -, same, v, a, means, -⟩ := Scheme.of_made made
   have readsBack := (Catalogue.formats_of_assembly means text.choices.format).1
-  obtain ⟨table, stage, rfl, charge, -, line, data, runs, generated, -, blocked, -⟩ :=
-    facts_of_lineReady carried shut made means typed
+  have typed := typed_of_overLine carried over made means takes
+  have carrier := carrier_of_overLine over
+  have runs := Scheme.runsAt_of_made carrier made means carried typed
+  have generated := Scheme.verifier_of_made carrier made means carried typed
+  have data := (Bool.and_eq_true_iff.mp typed.data).1
+  obtain ⟨table, stage, rfl, charge, -, line, blocked, -⟩ :=
+    deployed_of_overLine carried over made means takes
   let samplers : ∀ type, SampleableType (CoinOf table.assembly.model.interpretation type) :=
     table.assembly.sampling.uniform
   have argument := argued means
@@ -397,33 +286,30 @@ theorem sound_of_record
       (fun budget => ⟨_, valued budget, by rw [charge]; exact enough budget⟩))
     goal.1.1 goal.2 valued unrelated small
 
-/-- **A program that speaks and asks no sample is itself at every tape**, where the record passes
-the check for completeness: an author of such a record argues about the program, with no tape. -/
-theorem resolved_of_lineProves (proving : lineProves catalogue provers text naturals = true)
+/-- **A program that speaks and asks no sample is itself at every tape**, where the record makes an
+instance: an author of such a record argues about the program, with no tape. -/
+theorem resolved_of_made (made : text.made naturals catalogue provers = some (whole, prover))
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     (quiet : Core.sample.key ∉ text.speaker.signature.interface.keys) (I : Interpretation v)
     (given : List Nat) (arguments : List (Val I.carrier)) (tape : Tape I) :
     resolved I tape (Demonstrandum.meaning I text.speaker given arguments) =
       Demonstrandum.meaning I text.speaker given arguments := by
-  cases made : text.made naturals catalogue provers with
-  | none => simp [lineProves, made] at proving
-  | some pair =>
-    obtain ⟨whole, prover⟩ := pair
-    exact resolved_of_only quiet
-      (CheckedScheme.speaker_only I (speaker_of_made made means) given arguments) tape
+  obtain ⟨stage, one⟩ := Scheme.stage_of_made made
+  exact resolved_of_only quiet (ResolvedDescription.roleProgram_only I
+    (Scheme.protocol_of_made made means one).2.2.1 given arguments) tape
 
 /-- **Completeness of the instance of a record's scheme over the line alone, with its prover.** The
-record passes both checks, its goal is one of completeness with no algorithm, and the author argues
-at whatever assembly the catalogue means. -/
+deployment is over the line alone, the program that speaks takes a witness of the relation and asks
+nothing beside its messages and samples, the goal is one of completeness with no algorithm, and the
+author argues at whatever assembly the catalogue means. -/
 theorem complete_of_record
     (carried : catalogue.find? (·.record.name = record.name) = some unit)
     (listed : provers.find? (·.record.name = record.name) = some proving)
     (position : Fin text.goals.length)
-    (ok : (lineReady catalogue provers text naturals &&
-      lineProves catalogue provers text naturals &&
+    (ok : (overLine catalogue text.choices && lineProves text &&
       plainGoal text.goals[position] Property.completeness) = true)
     (made : text.made naturals catalogue provers = some (whole, prover))
-    (typed : parametersAt text.relation naturals = [claim, witness])
+    (takes : parametersAt text.relation naturals = [claim, witness])
     {types : Carriers} {relation : Relates types claim witness}
     (honest : ∀ {v : Vocabulary} {a : Assembly v},
       catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
@@ -435,37 +321,47 @@ theorem complete_of_record
     (related : ∃ stated known, relation stated known) (small : bound (fun _ => 0) < 1) :
     whole.Complete catalogue prover types claim witness relation bound := by
   obtain ⟨both, goal⟩ := Bool.and_eq_true_iff.mp ok
-  obtain ⟨shut, proving⟩ := Bool.and_eq_true_iff.mp both
+  obtain ⟨over, proving⟩ := Bool.and_eq_true_iff.mp both
   simp only [plainGoal, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff,
     Option.isNone_iff_eq_none] at goal
-  obtain ⟨-, -, -, same, v, a, means, -, proves, -⟩ := Scheme.of_made made
+  obtain ⟨-, -, -, same, v, a, means, -, proves, admitted, -⟩ := Scheme.of_made made
   have readsBack := (Catalogue.formats_of_assembly means text.choices.format).1
+  have typed := typed_of_overLine carried over made means takes
+  have carrier := carrier_of_overLine over
+  have runs := Scheme.runsAt_of_made carrier made means carried typed
+  have generated := Scheme.verifier_of_made carrier made means carried typed
+  have running := Scheme.runsProver_of_made carrier made means listed
+  obtain ⟨table, stage, rfl, charge, stages, line, -, sender⟩ :=
+    deployed_of_overLine carried over made means takes
+  obtain ⟨sender, permitted⟩ := sender listed
+  have spoke : (text.checkedAt naturals).speaker v = some text.speaker := by
+    rw [CheckedScheme.speaker, line.last]
+    exact (Scheme.protocol_of_made made means stages).2.2.1
   unfold lineProves at proving
-  rw [made, means] at proving
-  simp only [Bool.and_eq_true] at proving
-  obtain ⟨running, shape⟩ := proving
-  have apart : prover.alone = true := CheckedScheme.deployed_alone made
-  have spoke := speaker_of_made made means
-  obtain ⟨table, stage, rfl, charge, stages, line, data, runs, generated, sender, -, permitted⟩ :=
-    facts_of_lineReady carried shut made means typed
-  split at shape
-  case h_2 => cases shape
+  split at proving
+  case h_2 => cases proving
   next claimTy witnessTy saidTy knownTy parameters shaped =>
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.contains_iff_mem] at shape
-  obtain ⟨⟨alike, valuedW⟩, sends⟩ := shape
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.contains_iff_mem]
+    at proving
+  obtain ⟨rfl, sends⟩ := proving
+  simp only [CheckedScheme.admitted, proves, Option.all, CheckedScheme.programAdmitted,
+    Bool.and_eq_true] at admitted
+  obtain ⟨_, _, taken, inhabited⟩ := witness_of_proves (whole := v) (uses := [])
+    (decision := text.decision) (sender.symm.trans proves) admitted.1.2.1
+  cases shaped.symm.trans taken
   have both : [claimTy.eval naturals [] [], witnessTy.eval naturals [] []] =
       [claim, witness] := by
-    rw [← typed, parametersAt, parameters]
+    rw [← takes, parametersAt, parameters]
     rfl
   obtain ⟨-, rest⟩ := List.cons.inj both
   obtain ⟨rfl, -⟩ := List.cons.inj rest
   have proved : LineProved (catalogue.deployment provers text.choices (text.capacity naturals))
       table (text.checkedAt naturals) (purposeOf text.choices) text.choices.format stage
-      text.hearer text.decision text.speaker saidTy knownTy claim
+      text.hearer text.decision text.speaker saidTy witnessTy claim
       (witnessTy.eval naturals [] []) :=
-    { toLineDeployed := line, spoke, made := sender listed spoke, offline := rfl, shaped
-      known := congrArg (fun type : Ty => type.eval naturals [] []) alike
-      valued := hasValue_of_valuedAt valuedW, sends := sends }
+    { toLineDeployed := line, spoke, made := sender, offline := rfl, shaped, known := rfl
+      valued := hasValue_eval _ naturals [] (fun _ none => by cases none) witnessTy [] inhabited
+      sends := sends }
   have programs : (text.checkedAt naturals).GeneratedProver v
       (catalogue.deployment provers text.choices (text.capacity naturals)) whole.verifier prover
       ⟨claim, .bytes, witnessTy.eval naturals [] []⟩ :=
@@ -478,7 +374,8 @@ theorem complete_of_record
     simp [Scheme.roles, stages]
   have passes := argument.passes
   rw [counts] at passes
-  exact .of_goal runs rfl programs same apart running argument.computes
+  exact .of_goal runs rfl programs same (CheckedScheme.deployed_alone made) running
+    argument.computes
     (complete_of_line table (text.checkedAt naturals) position goal.1.1 goal.1.2 goal.2 proved
       passes
       (fun _ _ _ _ message _ => readsBack_of_formats readsBack message) permitted
@@ -491,10 +388,10 @@ record is made at. -/
 theorem published_sound
     (carried : catalogue.find? (·.record.name = record.name) = some unit)
     (position : Fin text.goals.length)
-    (ok : (lineReady catalogue provers text naturals &&
+    (ok : (overLine catalogue text.choices &&
       plainGoal text.goals[position] Property.soundness) = true)
     (made : text.made naturals catalogue provers = some (whole, prover))
-    (typed : parametersAt text.relation naturals = [claim, witness])
+    (takes : parametersAt text.relation naturals = [claim, witness])
     {types : Carriers} {relation : Relates types claim witness} {largest : ENNReal}
     (argued : ∀ {v : Vocabulary} {a : Assembly v},
       catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
@@ -515,9 +412,9 @@ theorem published_sound
   let samplers : ∀ type, SampleableType (CoinOf a.model.interpretation type) :=
     a.sampling.uniform
   exact (GoalPublished.sound_iff goal.1.1 goal.2 (by rw [chosen, wide]; exact means)
-    (by rw [same]; exact typed) (by rw [same]; exact (argued means).computes)
+    (by rw [same]; exact takes) (by rw [same]; exact (argued means).computes)
     (by rw [same]; exact valued)).mpr
-    (sound_of_record carried position ok made typed argued valued enough unrelated small)
+    (sound_of_record carried position ok made takes argued valued enough unrelated small)
 
 /-- **The goal of completeness of a record is published of its instance and its prover**: the goal
 at the position, of the record's own relation, at the instance, the prover and the naturals that
@@ -526,11 +423,10 @@ theorem published_complete
     (carried : catalogue.find? (·.record.name = record.name) = some unit)
     (listed : provers.find? (·.record.name = record.name) = some proving)
     (position : Fin text.goals.length)
-    (ok : (lineReady catalogue provers text naturals &&
-      lineProves catalogue provers text naturals &&
+    (ok : (overLine catalogue text.choices && lineProves text &&
       plainGoal text.goals[position] Property.completeness) = true)
     (made : text.made naturals catalogue provers = some (whole, prover))
-    (typed : parametersAt text.relation naturals = [claim, witness])
+    (takes : parametersAt text.relation naturals = [claim, witness])
     {types : Carriers} {relation : Relates types claim witness}
     (honest : ∀ {v : Vocabulary} {a : Assembly v},
       catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
@@ -548,9 +444,9 @@ theorem published_complete
   let samplers : ∀ type, SampleableType (CoinOf a.model.interpretation type) :=
     a.sampling.uniform
   exact (GoalPublished.complete_iff goal.1.1 goal.2 (by rw [chosen, wide]; exact means)
-    (by rw [same]; exact typed) (by rw [same]; exact (honest means).computes)
+    (by rw [same]; exact takes) (by rw [same]; exact (honest means).computes)
     (by rw [same]; exact valued)).mpr
-    (complete_of_record carried listed position ok made typed honest valued related small)
+    (complete_of_record carried listed position ok made takes honest valued related small)
 
 end
 

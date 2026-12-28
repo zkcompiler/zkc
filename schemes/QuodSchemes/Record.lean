@@ -12,6 +12,11 @@ chosen of its deployment and its goals, over static naturals. At naturals it is 
 statement layer reads one (`Quod.Datum.Scheme.checkedAt`), and at a catalogue, with what makes
 provers beside it, it has an instance and a prover (`Quod.Datum.Scheme.made`), with nothing else
 given.
+
+**Making the two checks the record** (`Quod.Datum.Scheme.of_made`), so where it has them no more has
+to be decided of these: it has one protocol (`stage_of_made`), whose programs are those that the two
+are made of and which takes as many naturals as are given (`protocol_of_made`), and its relation is
+one of what the protocol claims (`relation_of_made`).
 -/
 
 namespace Quod.Datum.Scheme
@@ -125,6 +130,21 @@ theorem supported_of_made (made : text.made naturals catalogue provers = some (w
   simp only [CheckedScheme.stageAdmitted, Bool.and_eq_true] at one
   exact .of_checked one.1.1 one.1.2
 
+/-- **A record that makes an instance has one protocol**: a deployment of a catalogue makes no
+program of a protocol that a setup comes before. -/
+theorem stage_of_made (made : text.made naturals catalogue provers = some (whole, prover)) :
+    ∃ stage, text.stages = [stage] := by
+  obtain ⟨-, -, -, -, _, _, -, verifies, -, admitted, -⟩ := of_made made
+  obtain ⟨_, -, verifies⟩ := Option.bind_eq_some_iff.mp verifies
+  obtain ⟨_, -, verifies⟩ := Option.bind_eq_some_iff.mp verifies
+  obtain ⟨_, -, verifies⟩ := Option.bind_eq_some_iff.mp verifies
+  have empty := (Option.ite_none_right_eq_some.mp verifies).1
+  simp only [CheckedScheme.admitted, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at admitted
+  rcases admitted.1.1.1.1.1.1.1.1 with one | two
+  · exact List.length_eq_one_iff.mp one
+  · obtain ⟨setup, last, same⟩ := List.length_eq_two.mp two
+    simp [CheckedScheme.context, CheckedScheme.setupStage, same] at empty
+
 /-- **The programs of a record that makes an instance are what projection gives** at the vocabulary
 that the catalogue means by the choices. The generated verifier is made of the hearer and the
 decision of the last protocol there, and the generated prover of the decision and the program of
@@ -162,6 +182,67 @@ theorem programs_of_made (made : text.made naturals catalogue provers = some (wh
       Option.getD_some]
   · rw [spoke, Scheme.speaker, here, Option.bind_some, emitted_of_roleProgram spoke,
       Option.getD_some]
+
+/-- **The one protocol of a record that makes an instance**: at the vocabulary that the catalogue
+means, projection gives the hearer, the decision and the program that speaks of the record, and the
+protocol takes as many static naturals as are given, none of them an argument of an instance of
+it. -/
+theorem protocol_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
+    {stage : ResolvedDescription} (one : text.stages = [stage]) :
+    stage.hearer? v = some text.hearer ∧ stage.roleProgram? v .decide = some text.decision ∧
+      stage.roleProgram? v (.live (CheckedScheme.speakers stage.source.signature)) =
+        some text.speaker ∧
+      stage.source.signature.naturals = naturals.length ∧
+        naturals.length = Source.naturalsOf stage := by
+  obtain ⟨final, ending, heard, decided, spoke⟩ := programs_of_made made means
+  rw [one, List.getLast?_singleton] at ending
+  obtain rfl := Option.some.inj ending
+  obtain ⟨-, -, -, -, _, _, -, -, -, admitted, -⟩ := of_made made
+  have last : (text.checkedAt naturals).claimStage = some stage := by
+    simp [CheckedScheme.claimStage, checkedAt, one]
+  simp only [CheckedScheme.admitted, CheckedScheme.claimShaped, last, Bool.and_eq_true,
+    beq_iff_eq, List.all_eq_true] at admitted
+  have counted : stage.source.signature.naturals = naturals.length := admitted.1.1.1.1.2.1
+  refine ⟨heard, decided, spoke, counted, ?_⟩
+  have own := admitted.1.1.1.1.1.1.1.2 stage
+    (by change stage ∈ text.stages; rw [one]; exact List.mem_singleton_self _)
+  simp only [CheckedScheme.stageAdmitted, Bool.and_eq_true] at own
+  obtain ⟨-, closed⟩ := own
+  cases stage with
+  | mk =>
+    simp only [CheckedScheme.stageClosed, Bool.and_eq_true, beq_iff_eq] at closed
+    obtain ⟨⟨rfl, -⟩, -⟩ := closed
+    rw [Source.naturalsOf, Nat.zero_add]
+    exact counted.symm
+
+/-- **The relation of a record that makes an instance is one of its claim**: at the naturals it
+takes what the protocol claims, and it gives a Boolean. -/
+theorem relation_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    {stage : ResolvedDescription} (one : text.stages = [stage]) {claim witness : GroundTy}
+    (takes : parametersAt text.relation naturals = [claim, witness]) :
+    claim = stage.source.signature.claim.eval naturals [] [] ∧
+      text.relation.signature.result.eval naturals [] [] = .bool := by
+  obtain ⟨-, -, -, -, _, _, -, -, -, admitted, -⟩ := of_made made
+  have last : (text.checkedAt naturals).claimStage = some stage := by
+    simp [CheckedScheme.claimStage, checkedAt, one]
+  simp only [CheckedScheme.admitted, Bool.and_eq_true] at admitted
+  obtain ⟨⟨⟨-, related⟩, -⟩, -⟩ := admitted
+  unfold CheckedScheme.relationShaped at related
+  rw [last] at related
+  split at related
+  case h_2 => cases related
+  next _ stated known is parameters =>
+  cases is
+  simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at related
+  rw [parametersAt, show text.relation.signature.parameters = [stated, known] from parameters]
+    at takes
+  rw [← (List.cons.inj takes).1]
+  refine ⟨?_, GroundTy.eq_of_same _ _ related.2⟩
+  rcases related.1.2 with same | same
+  · exact congrArg (Ty.eval naturals [] []) same
+  · exact GroundTy.eq_of_same _ _ same
 
 end
 

@@ -6,6 +6,7 @@ public import Demonstrandum.Statement.Published
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.World.Total
+import Demonstrandum.Publication.Carried
 
 /-!
 # From the statement of a goal to what is published of an instance
@@ -18,12 +19,12 @@ deployment makes the instance's verifier. The catalogue means by the instance's 
 that the scheme is stated at. The instance has the generated verifier and the scheme's naturals, and
 the published relation is what the scheme's relation computes.
 
-Two things are asked of the verifier's code beside: that it runs alone, and that it reads no message
-by a name that was not issued. Each is decided on the code. That every run of the verifier ends with
-a verdict follows, where a goal of the scheme is stated (`Publishes.runs`). The admission of the
-scheme says that the verifier has no step that stops a run, the coverage of the goal that it is
-checked code and that the model answers what it asks, and the calling convention gives the types of
-its parameters.
+**Nothing is asked of the verifier's code beside.** A goal is stated of an admitted scheme, and
+that the verifier is a program of the model whose every run ends with a verdict follows from that
+(`Instance.RunsAt.of_admitted`). Admission says that the verifier is checked code with no step that
+stops a run. The deployment carries it, so it runs alone, the model answers what it asks, and it
+reads no message by a name that was not issued (`Demonstrandum.Publication.Carried`). The calling
+convention gives the types of its parameters.
 
 That a goal is stated is a premise of `Publishes.sound` and `Publishes.complete`, and no part of
 `Publishes`. The two are for a scheme with no setup, and for a goal whose error has a value that
@@ -161,39 +162,36 @@ variable {catalogue : Catalogue} {deployed : Instance} {types : Carriers}
   {claim witness : GroundTy} {relation : Relates types claim witness} {model : Model v}
   {b : Assembly v} {position : Fin scheme.goals.length} {bound : Budget → ENNReal}
 
-/-- **A generated verifier that runs the code of a model is a program of it, and every run of it
-ends with a verdict**, where it asks nothing of an interaction, asks for an oracle message only by a
-name that was issued, and has no stop. -/
-theorem CheckedScheme.GeneratedVerifier.runs {verify : Resolved}
-    (programs : scheme.GeneratedVerifier v deployment verify ⟨claim, .bytes, witness⟩)
-    (alone : verify.alone = true) (rightly : Execution.readsRightly verify = true)
-    (free : verify.stopFree = true)
-    (running : model.runsCode false scheme.naturals verify = true) :
-    model.IsProgram verify scheme.naturals [.bytes, claim, .bytes] (.tuple []) ∧
-      model.total verify scheme.naturals claim .bytes := by
-  obtain ⟨parameters, result, data, -⟩ := programs.types
-  have parts := running
-  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at parts
-  refine ⟨⟨running, alone, parameters, result⟩, model.total_of_stopFree _ _ claim .bytes
-    parts.1.1 rightly free parts.1.2 parameters ?_ parts.2⟩
-  simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true] at data ⊢
-  exact ⟨rfl, data.1, data.2⟩
-
 /-- **What is asked of an instance holds at the assembly that the catalogue gives its deployment**,
-where its verifier is the one that some deployment makes of a scheme and runs the code of the
-assembly's model. -/
-theorem _root_.Quod.Datum.Instance.RunsAt.of_generated
+where some deployment admits a scheme and makes the instance's verifier of it, and the verifier
+takes as many naturals as the scheme has. -/
+theorem _root_.Quod.Datum.Instance.RunsAt.of_admitted {catalogue : Catalogue}
+    {v : Vocabulary} {a : Assembly v} {deployed : Instance} {scheme : CheckedScheme}
+    {deployment : Deployment} {claim witness : GroundTy}
     (formed : deployed.wellFormed catalogue = true)
     (meant : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
-      some ⟨v, b⟩)
+      some ⟨v, a⟩)
     (verifier : scheme.GeneratedVerifier v deployment deployed.verifier ⟨claim, .bytes, witness⟩)
-    (alone : deployed.verifier.alone = true)
-    (rightly : Execution.readsRightly deployed.verifier = true)
-    (free : deployed.verifier.stopFree = true) (naturals : deployed.naturals = scheme.naturals)
-    (running : b.model.runsCode false scheme.naturals deployed.verifier = true) :
-    deployed.RunsAt catalogue claim b := by
-  obtain ⟨program, total⟩ := verifier.runs alone rightly free running
-  exact ⟨formed, meant, by rwa [naturals], by rwa [naturals]⟩
+    (admitted : scheme.admitted v deployment = true)
+    (naturals : deployed.naturals = scheme.naturals)
+    (counted : scheme.naturals.length = deployed.verifier.signature.naturals) :
+    deployed.RunsAt catalogue claim a := by
+  have carried := (Bool.and_eq_true_iff.mp formed).2
+  have programs := (Bool.and_eq_true_iff.mp admitted).2
+  simp only [verifier.generated, Option.any, CheckedScheme.programAdmitted, Bool.and_eq_true]
+    at programs
+  obtain ⟨checked, free⟩ := programs
+  have alone := Catalogue.alone_of_carries meant carried
+  have running := Catalogue.runsCode_of_checked meant checked alone counted
+  obtain ⟨parameters, result, data, -⟩ := verifier.types
+  simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true] at data
+  refine ⟨formed, meant, ?_, ?_⟩ <;> rw [naturals]
+  · exact ⟨running, alone, parameters, result⟩
+  · refine a.model.total_of_stopFree _ _ claim .bytes checked
+      (Catalogue.readsRightly_of_carries meant carried) free counted parameters ?_
+      (Bool.and_eq_true_iff.mp running).2
+    simp only [GroundTy.isDataAll, Bool.and_true, Bool.and_eq_true]
+    exact ⟨rfl, data.1, data.2⟩
 
 /-- **Soundness is published of an instance where a scheme's goal of soundness holds** at a
 deployment that makes the instance's verifier of the scheme and at the model that the catalogue
@@ -277,10 +275,6 @@ structure Publishes (a : Assembly v) (deployment : Deployment) (scheme : Checked
   /-- The scheme has no setup, the instance's verifier is the one that is generated from it, and
   that takes the bytes of a proof beside a claim of the relation's type. -/
   verifier : scheme.GeneratedVerifier v deployment deployed.verifier ⟨claim, .bytes, witness⟩
-  /-- The verifier asks nothing of an interaction. -/
-  alone : deployed.verifier.alone = true
-  /-- The verifier asks for an oracle message only by a name that was issued. -/
-  rightly : Execution.readsRightly deployed.verifier = true
   /-- The instance runs at the scheme's naturals. -/
   naturals : deployed.naturals = scheme.naturals
   /-- The scheme's relation computes the published one. -/
@@ -292,31 +286,20 @@ variable {catalogue : Catalogue} {deployed : Instance} {types : Carriers}
   {claim witness : GroundTy} {relation : Relates types claim witness} {request : ModelRequest}
   {position : Fin scheme.goals.length} {bound : Budget → ENNReal}
 
-/-- **What a stated goal says of the verifier**: it is a program of the model, and every run of it
-ends with a verdict. -/
-theorem runs (tied : Publishes a deployment scheme catalogue deployed relation)
-    (stated : a.statement deployment request scheme position) :
-    a.model.IsProgram deployed.verifier scheme.naturals [.bytes, claim, .bytes] (.tuple []) ∧
-      a.model.total deployed.verifier scheme.naturals claim .bytes := by
-  obtain ⟨admitted, covered, -⟩ := Assembly.of_statement stated
-  obtain ⟨template, pieces, found, prepared, running, -⟩ := a.model.covers_iff.mp covered
-  obtain ⟨verify, generated, member⟩ := Template.verifier_of_prepared found prepared
-  obtain rfl := Option.some.inj (tied.verifier.generated.symm.trans generated)
-  simp only [CheckedScheme.admitted, Bool.and_eq_true] at admitted
-  have free := admitted.2
-  rw [tied.verifier.generated] at free
-  simp only [Option.any, CheckedScheme.programAdmitted, Bool.and_eq_true] at free
-  exact tied.verifier.runs tied.alone tied.rightly free.2 (List.all_eq_true.mp running _ member)
-
 /-- What is asked of an instance holds at the assembly that the catalogue gives its deployment,
-where a goal of the scheme is stated. -/
+where a goal of the scheme is stated: a goal is stated of an admitted scheme, and its coverage says
+that the verifier takes as many naturals as the scheme has. -/
 theorem runsAt (tied : Publishes a deployment scheme catalogue deployed relation)
     (stated : a.statement deployment request scheme position) :
     ∃ b : Assembly v, b.model = a.model ∧ deployed.RunsAt catalogue claim b := by
   obtain ⟨b, meant, same⟩ := tied.meant
-  obtain ⟨program, total⟩ := tied.runs stated
-  exact ⟨b, same, tied.formed, meant, by rwa [same, tied.naturals],
-    by rwa [same, tied.naturals]⟩
+  obtain ⟨admitted, covered, -⟩ := Assembly.of_statement stated
+  obtain ⟨template, pieces, found, prepared, running, -⟩ := a.model.covers_iff.mp covered
+  obtain ⟨verify, generated, member⟩ := Template.verifier_of_prepared found prepared
+  obtain rfl := Option.some.inj (tied.verifier.generated.symm.trans generated)
+  have counted := List.all_eq_true.mp running _ member
+  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at counted
+  exact ⟨b, same, .of_admitted tied.formed meant tied.verifier admitted tied.naturals counted.1.2⟩
 
 /-- **Soundness is published of the instance** where the scheme's goal of soundness is stated at the
 assembly, the bound is the value of its error at every budget, with no advantage of a solver, and is

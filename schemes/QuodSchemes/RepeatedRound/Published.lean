@@ -65,8 +65,6 @@ theorem publishes (count top : Nat) : Publishes assembly overLine (scheme count 
   formed := formed count top
   meant := ⟨assembly, meant, rfl⟩
   verifier := (programs count top).verifier
-  alone := (by decide +kernel : verifierCode.alone = true)
-  rightly := (by decide +kernel : Execution.readsRightly verifierCode = true)
   naturals := rfl
   computes := computes count top
 

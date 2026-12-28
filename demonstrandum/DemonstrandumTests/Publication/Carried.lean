@@ -8,8 +8,9 @@ import Demonstrandum.Publication.Carried
 What a verifier that a deployment carries asks, a service answers, and no service answers an
 operation of the core (`Demonstrandum.Ownership.not_isInteraction`). The four operations of an
 interaction are among those of the core. The sample of a prover is one too, and it is of no
-interaction, so the converse fails. `QuodSchemesTests.Record.Instance` has the three facts about a
-verifier that is carried, at one that a catalogue makes, and at a program that is not carried.
+interaction, so the converse fails. `QuodSchemesTests.Record.Instance` has the facts about the
+programs that a deployment runs, at a verifier that is carried, at a prover, which is not, and at a
+program that the model does not run.
 -/
 
 namespace DemonstrandumTests.Publication.Carried
