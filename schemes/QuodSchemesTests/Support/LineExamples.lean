@@ -39,7 +39,7 @@ A commitment is checked by hashes too. What these are asked at is no line, and i
 namespace QuodSchemesTests.Support.LineExamples
 
 open Demonstrandum Quod.Datum
-open QuodSchemesTests.Support.ReleaseCases (Proved Refused Released Tested digestText)
+open QuodSchemesTests.Support.ReleaseCases (Proved Released Tested digestText)
 open QuodSchemesTests.Support.RunCases (commas hex useLine)
 
 public meta section
@@ -125,7 +125,8 @@ def Line.sizes (line : Line) (block : Block) : Option (List Nat) :=
 /-- **The run of the verifier** at a tag, on the bytes of a claim and of a proof: its verdict, and
 what the hash of the line is asked at. The hash replies what the function that the deployment names
 gives, but at the inputs that stand in `replies`. Nothing is asked where the bytes are no claim.
-None where there is no run, and where the hash is asked more often than the protocol has blocks. -/
+None where there is no run, where the hash is asked more often than the protocol has blocks, and
+where a slot gives no coin, at which the verifier rejects. -/
 def Line.run (line : Line) (tag claim proof : List UInt8)
     (replies : List (List UInt8 × List UInt8) := []) : Option (Option Bool × List Asked) :=
   let whole := line.released.whole

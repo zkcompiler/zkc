@@ -1,8 +1,8 @@
 //! What is released, read by the command `erat`: each folder of `releases/` is whole, its theorems
 //! are about an instance and a prover that the cases have too, and from its items the command makes
-//! and verifies the proofs that the cases have there, and gives each verdict that they have and that
-//! of each example of the release. The folder stands beside this workspace, so these tests are not
-//! among those that are run on copies of the workspace with a mistake.
+//! and verifies the proofs that the cases have there, and gives each verdict that they have and
+//! that of each example of the release. The folder stands beside this workspace, so these tests are
+//! not among those that are run on copies of the workspace with a mistake.
 
 use erat_cases::command::{Files, Of, as_in_lean, ran};
 use erat_cases::{Instance, file, instances, unhex, verdicts};

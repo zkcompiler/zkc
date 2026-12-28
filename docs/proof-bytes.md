@@ -8,7 +8,9 @@ language, for an instance of a [release](development.md#releases).
 
 The rules are given in words, and those of the line in Python too, which takes nothing but
 `hashlib`. `just check` runs this Python on [examples](#the-examples-of-a-release), which Lean
-writes into each release. The rules are those of definitions in Lean, which each section names.
+writes into each release. Nothing compares the words with the Python: were they to say another order
+of the bytes of a coin or of the counter, or other bytes at the front of a record or before a tag,
+each check would pass. The rules are those of definitions in Lean, which each section names.
 Examples prove nothing: where this page and Lean differ, the theorems are about what Lean says.
 
 ## Words
@@ -330,18 +332,23 @@ the unit says which value a residue stands for. Over a line no coin is a pair or
 
 A slot of `n` bytes has 256^n values. The number of values of the type divides 256^n, or it is at
 most 16^n, so that each residue is as likely as another, or nearly. Where neither holds there is no
-coin: the verifier in Lean rejects, and the code here raises a ValueError. No released scheme draws
-one there.
+coin, nor is there one past the end of the reply: the verifier in Lean rejects, and the code here
+raises a ValueError. No released scheme draws one there.
 
 ```python
 def coin(given, slot, place, size):
+    found = given[slot * place:slot * (place + 1)]
+    if len(found) < slot:
+        raise ValueError("the reply has no slot for this coin")
     if 256 ** slot % size and size > 16 ** slot:
         raise ValueError("a slot is too short for a coin of so many values")
-    return int.from_bytes(given[slot * place:slot * (place + 1)], "little") % size
+    return int.from_bytes(found, "little") % size
 ```
 
 In Lean: `reducedCoin` of
-[`Demonstrandum.Semantics.Spec.Format`](../demonstrandum/Demonstrandum/Semantics/Spec/Format.lean).
+[`Demonstrandum.Semantics.Spec.Format`](../demonstrandum/Demonstrandum/Semantics/Spec/Format.lean),
+and `coinBody` of
+[`QuodLibrary.Transport.Datum`](../library/QuodLibrary/Transport/Datum.lean).
 
 ## Where a proof is rejected
 
@@ -373,9 +380,11 @@ the deployment has a commitment, and
 ## The examples of a release
 
 `examples.txt` in the folder of a release has proofs at its instance, to try a verifier on. No
-digest that a theorem names covers this file: it is a test, and no part of a statement. A row is a
-word and what it says. Bytes are in hexadecimal, a digest with `0x` before it, and numbers are
-decimal, with commas between them. `-` stands for none. First come the rows of the instance:
+digest that a theorem names covers this file: it is a test, and no part of a statement. Only
+[`just releases`](development.md#releases), which writes it again, shows whether an example is
+missing. A row is a word and what it says. Bytes are in hexadecimal, a digest with `0x` before it,
+and numbers are decimal, with commas between them. `-` stands for none. First come the rows of the
+instance:
 
 | Word | What it says |
 |---|---|
@@ -396,9 +405,14 @@ Then come the examples, each with these rows:
 The first examples are proofs that the prover in Lean gives, with fixed samples in the place of
 those that a prover draws anew for each proof. The name says what the claim or the witness is. The
 name of any other example, from `bit-turned` on, says what was done to the first proof or to its
-claim. A proof that is rejected has the questions that the verifier in Lean comes to before it
-rejects. A verifier that takes another order may ask more or fewer. The questions are those of the
-line alone: the check of an opening asks a hash too, and what it asks there is not in the file.
+claim. Four at the equality of two logarithms are made in another way, from
+`claim-outside-the-group` to `response-too-large`: every element is 1 and the response is 0, but for
+the one that the name speaks of. The equations hold there at any coin, so a verifier that does not
+look for what the name says accepts these four.
+
+A proof that is rejected has the questions that the verifier in Lean comes to before it rejects. A
+verifier that takes another order may ask more or fewer. The questions are those of the line alone:
+the check of an opening asks a hash too, and what it asks there is not in the file.
 
 **Compare the coins, and not the verdicts alone.** A wrong coin shows in `drawn`, and it need not
 show in a verdict. Each instance has an accepted proof that is rejected at other coins:
@@ -413,9 +427,10 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the
-examples are few. The command [`erat verify`](development.md#the-native-side) gives a verdict at any
-other claim and proof. No theorem is about this command either, so where the two differ, one of them
-is wrong.
+examples are few. And every block of these instances has as many coins as `coins` says, so no
+example shows that the reply is as long for a block that has fewer. The command
+[`erat verify`](development.md#the-native-side) gives a verdict at any other claim and proof. No
+theorem is about this command either, so where the two differ, one of them is wrong.
 
 ## A whole verifier
 

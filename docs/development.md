@@ -1082,11 +1082,19 @@ theorem in the audit's report. It refuses a release with no theorem, and a theor
 another scheme.
 The module of the releases does not build where two of them have a line at one purpose: a line
 starts from its purpose alone, so two such schemes would share every input of the hash.
-The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
-tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
-do not have of its scheme, and where they lack an accepted proof of the prover, a rejected proof at
-the instance, or bytes there that are no claim. Lean writes the cases from the code of the schemes,
-and `just check` refuses a digest that a scheme publishes and that no case has.
+The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases and from
+the examples of each release what it tries, so it names no release. It fails where a theorem names
+an instance or a prover that the cases do not have of its scheme, and where they lack an accepted
+proof of the prover, a rejected proof at the instance, or bytes there that are no claim. Lean writes
+the cases from the code of the schemes, and `just check` refuses a digest that a scheme publishes
+and that no case has.
+
+Only `just releases` ties `examples.txt` to Lean, by writing it again. `just check` runs [the rules
+for the bytes of a proof](proof-bytes.md) on the examples that are there, and `just test-native`
+compares their verdicts, so a question, a reply, a coin or a verdict that is another one is refused.
+An example that is left out is missed only where the page names it, or where a wrong reading of the
+page is to be refused at it. The native cases have an index of their files, and these files are in
+none.
 
 ## Tests
 

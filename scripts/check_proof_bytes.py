@@ -2,20 +2,22 @@
 """Run the Python of `docs/proof-bytes.md` on the examples of each release, with no build.
 
 The page says the bytes of a proof in words, and those of the line in Python too. This script takes
-the Python out of the page and runs it. This Python may take the names of `PLAIN` and the module
-`hashlib` (`foreign`), so the page leans on nothing of this project. Beside the page the script
-reads the files of `releases/` alone.
+the Python out of the page and runs it. This Python may import `sha256` from `hashlib` and may take
+the names of `PLAIN`, and no other (`foreign`), so the page leans on nothing of this project. This
+finds what is taken by its name. It is no wall against Python that hides what it takes. Beside the
+page the script reads the files of `releases/` alone.
 
 **At each release** Lean writes `examples.txt`: claims with proofs, what the hash of the line is
 asked at in the run of the verifier, what it replies, which coins are read, and the verdict. The
 Python of the page is to say the same:
 
 * the purpose, the use, the coins and the naturals of an instance are what the page reads in its
-  record, and the page refuses other bytes for a record. It reads no record of a deployment with
-  commitments, so at the releases of `UNREAD` the front of the record is compared. The coins are the
-  most of a block;
-* the tag, each question, its reply and its coins are those of the page. A question is asked at the
-  line up to its block, and a proof that is accepted has one for each block;
+  record, and the page refuses other bytes for a record, and a record in another form or with a
+  commitment at its own digest. It reads no record of a deployment with commitments, so at the
+  releases of `UNREAD` the front of the record is compared. The coins are the most of a block;
+* the tag, each question, its reply and its coins are those of the page, which gives no coin past
+  the end of a reply. A question is asked at the line up to its block, and a proof that is accepted
+  has one for each block;
 * a proof that is not frames to its end is not accepted, and nothing is asked;
 * the verifier that the page writes out gives each verdict of its release, `WHOLE`.
 
@@ -40,7 +42,8 @@ so is Python that takes something else (`FOREIGN`), also where nothing runs it.
 * Which examples there are, but for those that the page names and those that a wrong reading is
   refused at.
 * What no example shows, such as a slot that is read past its end: each coin here has a number of
-  values that divides that of its slot, or is the last of the reply.
+  values that divides that of its slot, or is the last of the reply. No block here has fewer coins
+  than the record has in `coins`, so a reply that is shorter for such a block is not seen either.
 """
 
 from __future__ import annotations
@@ -59,11 +62,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "docs" / "proof-bytes.md"
 RELEASES = ROOT / "releases"
 
-# What the Python of the page may name of the language itself, beside the module `hashlib`, and some
-# Python that it may not have.
-PLAIN = {"ValueError", "any", "bytes", "int", "len", "range"}
-FOREIGN = ("import os", "from pathlib import Path", "open", "def unused():\n    return open",
-           "def other(open):\n    return open\n\n\nopen")
+# What the Python of the page may import, what it may name of the language itself, and some Python
+# that it may not have.
+IMPORT = "from hashlib import sha256"
+PLAIN = {"ValueError", "any", "append", "bytes", "digest", "from_bytes", "int", "join", "len",
+         "range", "to_bytes"}
+FOREIGN = ("import os", "import hashlib", "from hashlib import __builtins__ as sha256", "open",
+           "def unused():\n    return open", "def other(open):\n    return open\n\n\nopen",
+           "int.__base__", "(one for one in bytes()).gi_frame")
 
 # The name of an example, which tells it on the page from other code.
 NAME = "[a-z]+(?:-[a-z0-9]+)+"
@@ -100,6 +106,10 @@ WRONG = (
      "if count > len(self.rest):", "if count < 0:", "equal-ratio-line/length-too-large"),
     ("a record that is taken at any digest",
      "if sha256(item).digest() != instance:", "if not item:", "repeated-round/record"),
+    ("a record in any form",
+     "reader.take(5) != bytes([0, 4, 0, 0, 2])", "not reader.take(5)", "repeated-round/record"),
+    ("a record with a commitment that is passed over",
+     "if reader.natural():", "if reader.natural() < 0:", "repeated-round/record"),
     ("a record with one digest for each unit",
      "reader.take(64)", "reader.take(32)", "repeated-round/record"),
     ("a tag without the two bytes before the digest",
@@ -149,6 +159,8 @@ WRONG = (
      "slot * place:slot * (place + 1)", ":slot", "opened-entry/zero-at-0"),
     ("each coin from the slot after its own", "slot * place:slot * (place + 1)",
      "slot * (place + 1):slot * (place + 2)", "opened-entry/zero-at-0"),
+    ("a coin past the end of the reply",
+     "if len(found) < slot:", "if len(found) < 0:", "repeated-round/true-claim"),
     ("a coin drawn before the message",
      "claim, [said])", "claim, [])", "equal-ratio-line/true-claim"),
     ("an element with its highest byte first",
@@ -217,22 +229,25 @@ def scopes(table: SymbolTable) -> Iterator[SymbolTable]:
 
 
 def foreign(code: str) -> list[str]:
-    """What some Python takes beside `hashlib` and `PLAIN`: the modules that it imports, and the
-    names that it uses and gives no meaning."""
-    imports = [node for node in ast.walk(ast.parse(code))
-               if isinstance(node, (ast.Import, ast.ImportFrom))]
-    modules = {getattr(node, "module", None) or alias.name
-               for node in imports for alias in node.names}
+    """What some Python takes beside `IMPORT` and `PLAIN`: each other import, each name that it uses
+    and gives no meaning, and each attribute that it reads and neither defines nor sets."""
+    nodes = list(ast.walk(ast.parse(code)))
+    imports = {ast.unparse(node) for node in nodes
+               if isinstance(node, (ast.Import, ast.ImportFrom))}
     page = symtable(code, str(PAGE), "exec")
     own = {name.get_name() for name in page.get_symbols()
            if name.is_assigned() or name.is_imported()}
-    taken = {name.get_name() for scope in scopes(page) for name in scope.get_symbols()
+    names = {name.get_name() for scope in scopes(page) for name in scope.get_symbols()
              if name.is_global()}
-    return sorted(modules - {"hashlib"} | taken - own - PLAIN)
+    attributes = [node for node in nodes if isinstance(node, ast.Attribute)]
+    given = {node.name for node in nodes if isinstance(node, ast.FunctionDef)} | {
+        node.attr for node in attributes if isinstance(node.ctx, ast.Store)}
+    read = {node.attr for node in attributes}
+    return sorted(imports - {IMPORT} | names - own - PLAIN | read - given - PLAIN)
 
 
 def rules(code: str) -> SimpleNamespace:
-    """The functions that some Python defines, which takes `hashlib` and `PLAIN` alone."""
+    """The functions that some Python defines, which takes `IMPORT` and `PLAIN` alone."""
     if taken := foreign(code):
         raise Refused(f"the page takes {', '.join(taken)}")
     names = {"__name__": "page"}
@@ -380,6 +395,11 @@ def record_differs(page: SimpleNamespace, instance: Instance, item: bytes, read:
         return "the coins are not the most of a block"
     if not refuses(page.read_record, instance.digest, item + bytes(1)):
         return "the page takes other bytes for the record"
+    # Each of the five bytes at the front changed, and one commitment where there is none.
+    for at in (*range(5), len(front)) if read else ():
+        other = item[:at] + bytes([item[at] ^ 1]) + item[at + 1:]
+        if not refuses(page.read_record, hashlib.sha256(other).digest(), other):
+            return "the page takes a record in another form or with a commitment"
     try:
         found = page.read_record(instance.digest, item)
     except ValueError as error:
@@ -411,6 +431,8 @@ def questions_differ(page: SimpleNamespace, instance: Instance, example: Example
             return "a question is another one"
         if reply != page.reply(asked, instance.slot * instance.coins):
             return "a reply is another one"
+        if not refuses(page.coin, reply, instance.slot, instance.coins, 1):
+            return "a coin is given past the end of the reply"
         try:
             coins = [page.coin(reply, instance.slot, place, size)
                      for place, size in enumerate(sizes)]
