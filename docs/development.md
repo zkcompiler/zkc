@@ -1089,10 +1089,17 @@ where a theorem names another prover than the generated one, and where a publish
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
-The instances of a release have the purpose of its text, and the module of the releases does not
-build where two releases have a line at one purpose. A line starts from its purpose, and what tells
-the lines of two schemes at one purpose apart is the tag that follows: in a run a digest of the
-digest of the instance, and in the games what the player chooses.
+
+A release is over a line, and the purpose of the line is that of one release. The module of the
+releases does not build where a release is over none, where two are at one purpose or of one name,
+and where one has no list of naturals or a list twice. A line starts from its purpose, and the tag
+follows. In a run the tag is a digest of the digest of the instance, and tells the lines of two
+schemes at one purpose apart. In the games the player chooses it, so the theorems speak of lines at
+every tag, and there the purpose alone keeps the lines of two releases apart. What is chosen of a
+deployment stands in the text, so a protocol at another slot or at another modulus is another text:
+it has a purpose of its own and is a release of its own. Its theorems stand in a namespace of their
+own too, since the check takes the folder of a theorem from the name after `QuodSchemes`.
+
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases and from
 the examples of each release what it tries, so it names no release. It fails where a theorem names
 an instance or a prover that the cases do not have of its scheme, and where they lack an accepted
