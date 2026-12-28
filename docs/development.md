@@ -1043,11 +1043,11 @@ makes other verifiers, has the same instances with the same digests, and a theor
 something else. So whoever relies on a theorem reads it and builds it at a revision of this
 repository; a release says which programs it is about.
 
-`QuodSchemesTests.Support.Releases` names the released schemes, each at its naturals and at the
-choices of its deployment. The rest is computed: `CheckedScheme.deployed`
-(`Demonstrandum.Statement.Published.Scheme`) gives the instance of a scheme and its prover from the
-scheme and the choices, at the library's catalogue and with the library's list of what makes
-provers, and closes the deployment at the widest block of coins that the verifier draws. The
+`QuodSchemesTests.Support.Releases` names the releases, each by the record of one text and the
+static naturals of every instance that is released. The rest is computed: `Quod.Datum.Scheme.made`
+(`QuodSchemes.Record`) gives the instance of the record at naturals and its prover, at the library's
+catalogue and with the library's list of what makes provers, and closes the deployment at the widest
+block of coins that the verifier draws. The
 theorems are those of the schemes (`#published_theorems`): every theorem whose statement is `Sound`
 or `Complete`, whatever its name is. The command that lists them refuses one at another catalogue
 than the library's, with a digest that is no numeral, over an axiom beside the three, or with a name
@@ -1080,8 +1080,10 @@ where a theorem names another prover than the generated one, and where a publish
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
-The module of the releases does not build where two of them have a line at one purpose: a line
-starts from its purpose alone, so two such schemes would share every input of the hash.
+The instances of a release have the purpose of its text, and the module of the releases does not
+build where two releases have a line at one purpose. A line starts from its purpose, and what tells
+the lines of two schemes at one purpose apart is the tag that follows: in a run a digest of the
+digest of the instance, and in the games what the player chooses.
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases and from
 the examples of each release what it tries, so it names no release. It fails where a theorem names
 an instance or a prover that the cases do not have of its scheme, and where they lack an accepted
