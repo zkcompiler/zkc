@@ -678,9 +678,11 @@ a premise, and a line with other code than the data has for its subject. Of publ
 coins it asks for the line of what is heard, whose code the goals of a scheme name. Verifiers that do more, as one does
 that holds a value, have no such code, and the line is of what they do.
 
-The tactic can fail where a line holds. It compares two loops round by round, and two numbers as sums of products. And
-where a size is the sum of a large number and of a static natural, the kernel counts up to that number: at
-`index<4000 + n>` this takes seconds, and at `index<2 ^ 128 + n>` it has no end.
+The tactic can fail where a line holds. It compares two loops round by round, at any values that one round passes to the
+next, whether or not they have the types of their names. So it can fail where a text reads an item of a sequence that
+the rounds pass on, as `xs[0]` of a `mut` name, or of a sequence that they collect, as `lines[1][1]`. It compares two
+numbers as sums of products. And where a size is the sum of a large number and of a static natural, the kernel counts up
+to that number: at `index<4000 + n>` this takes seconds, and at `index<2 ^ 128 + n>` it has no end.
 
 `just check` asks for a theorem of each text in this one form: its name, and then `Says` of the vocabulary in the data,
 of records, of the characters of the file and of lines, with nothing before the statement and nothing after it. And the
