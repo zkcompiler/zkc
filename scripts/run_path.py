@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""From a text to a native verdict and its theorems: what `just path` runs.
+"""From a text to a native verdict or to an instance, with its theorems: what `just path` and
+`just instance` run.
 
-    python3 scripts/run_path.py FILE SCHEME NATURALS CLAIM WITNESS
+    python3 scripts/run_path.py path FILE SCHEME NATURALS CLAIM WITNESS
+    python3 scripts/run_path.py instance FILE SCHEME NATURALS FOLDER
 
-The command itself is written in Lean (`QuodSchemesTests.Support.RunPath`), since what is proved is
-decided there. It is built here, with the native tool that it calls, and run on the words.
+The commands themselves are written in Lean (`QuodSchemesTests.Support.RunPath`), since what is
+proved is decided there. They are built here, with the native tool that the first one calls, and run
+on the words.
 
-It ends with a code of its own for each of its four results. Here each becomes the code that the
+They end with a code of their own for each of four results. Here each becomes the code that the
 native tool gives the like: 0 proved, 1 incomplete, 2 refused, 3 failed. Every other code is 3 too,
 that of a build that fails among them, so no error of a program is taken for a result.
 
-The files that the command writes, the witness among them, lie in a folder that is made here. It is
+The files that `just path` writes, the witness among them, lie in a folder that is made here. It is
 gone afterwards, also where one of the signals below ends this program: the keyboard, `kill` or a
 terminal that is closed. All that runs for the command is ended before the folder is removed, and
 then this program ends by the same signal. Nothing removes the folder after `kill -9`.
@@ -70,7 +73,8 @@ def native_tool() -> str | None:
 
 
 def run_path(words: list[str]) -> int:
-    """Build the command and the native tool, run the command, and give the code of its result."""
+    """Build the commands, and the native tool where it is to run, run the command that the first
+    word names on the others, and give the code of its result."""
     # A module that is not found is an error of this program, and is to end with its code.
     import os
     import subprocess
@@ -78,14 +82,16 @@ def run_path(words: list[str]) -> int:
 
     from check_lean_hygiene import ROOT
 
-    tool = native_tool()
-    if tool is None:
-        return FAILED
+    if words[:1] == ["path"]:
+        tool = native_tool()
+        if tool is None:
+            return FAILED
+        words = ["path", tool, *words[1:]]
     with TemporaryDirectory() as folder:
         # The command is a program that another one runs, and it runs `erat`. In a session of their
         # own all of them can be ended at once.
         with subprocess.Popen(
-                (sys.executable, "scripts/run_main.py", COMMAND, tool, *words), cwd=ROOT,
+                (sys.executable, "scripts/run_main.py", COMMAND, *words), cwd=ROOT,
                 env={**os.environ, "TMPDIR": folder}, start_new_session=True) as running:
             try:
                 return RESULTS.get(running.wait(), FAILED)
