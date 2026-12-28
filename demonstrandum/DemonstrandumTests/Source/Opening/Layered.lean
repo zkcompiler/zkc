@@ -108,18 +108,28 @@ theorem idealBlocks {Com Payload : OracleLabel → Type}
   exact (Demonstrandum.Opening.blocks_positioned (names.hearing claim)
     ([] : Handles OracleLabel (Salted Com Payload))).1 h
 
-/-- The last block uses the second slot exactly when the loop is nonempty. -/
-theorem finalSlots (ok : GroundTy → Bool) (supported : ok (.bounded length) = true) (n : Nat) :
-    layeredLinked.tally (coinTally ok 2) [n] 0 = some (min n 1 + 1) := by
-  have loop := foldlM_along (fold := fun (_ _ : Nat) => some 1)
-    (fun r => min r 1) (by intro r; congr 1; omega) n
-  simp at loop
+/-- The demand of coins: positions alone, and the last block has a second coin exactly when the
+loop is nonempty. -/
+theorem finalSlots (n : Nat) :
+    layeredLinked.tally demandTally [n] {} =
+      some { opened := min n 1 + 1, widest := min n 1 + 1, types := [.bounded length] } := by
+  have loop := foldlM_along
+    (fold := fun (before : Demand) (_ : Nat) => some
+      { opened := 1, widest := max before.widest 1,
+        types := if ∃ type ∈ before.types, type.same (.bounded length) = true then before.types
+          else before.types ++ [.bounded length] })
+    (fun round => if round = 0 then {} else ⟨1, 1, [.bounded length]⟩)
+    (fun round => by cases round <;> simp [GroundTy.same_self]) n
+  simp only [ite_true] at loop
   have place : ∀ ns fs is, position.eval ns fs is = .bounded length := fun _ _ _ => rfl
-  rw [layeredLinked, ResolvedDescription.tally_of_view (coinTally ok 2)
+  rw [layeredLinked, ResolvedDescription.tally_of_view demandTally
     (show layered.view layered.signature.verifiers = .ok layeredView from layered_view)
     ⟨Nat.zero_le _, rfl⟩]
-  simp [layeredView, LocalBlock.steps, Local.tallies, Local.tally, Size.at?,
-    Size.wellScoped_parameter, Size.eval_parameter, coinTally, place, supported, loop]
+  simp only [layeredView, LocalBlock.steps, Local.tallies, Local.tally, Size.at?,
+    Size.wellScoped_parameter, Size.eval_parameter, demandTally, Demand.draw, Demand.draws,
+    place]
+  simp [loop]
+  cases n <;> simp [GroundTy.same_self]
 
 /-- At a test of coin types that passes the bounded type of a position, the hearing at names at `n`
 rounds and every claim permits at most two coins in each block, each of a type that passes it. -/
@@ -127,8 +137,10 @@ theorem slots (ok : GroundTy → Bool) (supported : ok (.bounded length) = true)
     (n : Nat) (claim : Val I.carrier) :
     ((layeredExport.names I read [n]).hearing claim).permitsWithin
       (fun t => ok t.val = true) 2 2 :=
-  names_tells (coinTally_tells read ok 2) layeredExport checked [n] claim 0 _
-    (finalSlots ok supported n) trivial (fun _ => trivial)
+  have within : (min n 1 + 1 ≤ 2 ∧ ∀ type ∈ [GroundTy.bounded length], ok type = true) :=
+    ⟨by omega, fun _ member => List.mem_singleton.mp member ▸ supported⟩
+  (names_tells (demandTally_tells read ok 2) layeredExport checked [n] claim {} _
+    (finalSlots n) ⟨within, trivial⟩ (fun _ => ⟨within, trivial⟩)).2
 
 end
 

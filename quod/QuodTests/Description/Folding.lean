@@ -346,13 +346,13 @@ example : decision folding = .ok decisionProgram := by kernel_rfl
 A handle heard closes a run as a plain value does: the challenge is one run, the position
 another. -/
 
-/-- The count of each type, the widest run and the runs. -/
-def counts (demand : Option Demand) : Option (List Nat × Nat × Nat) :=
-  demand.map fun demand => (demand.each.map (·.2), demand.widest, demand.runs)
+/-- The coins of the open run, the widest run and the number of types. -/
+def counts (demand : Option Demand) : Option (Nat × Nat × Nat) :=
+  demand.map fun demand => (demand.opened, demand.widest, demand.types.length)
 
-example : counts (linked.demand []) = some ([1, 1], 1, 2) := by decide +kernel
+example : counts (linked.demand []) = some (1, 1, 2) := by decide +kernel
 example : ((linked.demand []).map fun demand =>
-    demand.each.map fun (type, _) => (type.same .bool, type.same (.bounded 2))) =
+    demand.types.map fun type => (type.same .bool, type.same (.bounded 2))) =
     some [(true, false), (false, true)] := by decide +kernel
 
 /-! ## Refusals that concern an oracle message

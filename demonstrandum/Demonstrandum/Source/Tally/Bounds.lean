@@ -10,8 +10,9 @@ For a checked stage and the hearer that projection gives of it (`StageHears`), a
 tally is some: the coins of its blocks (`StageHears.permits`), its blocks (`StageHears.blocks`),
 the values that it hears (`StageHears.heard`), and that what it hears on the way to an end reads
 back (`StageHears.readable`). The tallies of the blocks and of the values heard refuse nothing, so
-a stage has each of them at its sizes (`StageHears.tally_isSome`). Those of the coins and of the
-types heard refuse what is outside their test, so that they are some is asked.
+a stage has each of them at its sizes (`StageHears.tally_isSome`), and so does the demand of
+coins, of which a width and a test of its types are asked. That of the types heard refuses what is
+outside its test, so that it is some is asked.
 
 At given sizes a tally is computed, and its value is the bound. At a symbolic count of rounds the
 author states the value in closed form, and proves it from what one round does to the tally
@@ -34,6 +35,10 @@ theorem blockTally_refusesNothing : RefusesNothing blockTally :=
 
 /-- The tally of the values heard refuses nothing. -/
 theorem heardTally_refusesNothing : RefusesNothing heardTally :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+
+/-- The demand of coins refuses nothing. -/
+theorem demandTally_refusesNothing : RefusesNothing demandTally :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
 
 /-! ## A stage at its sizes -/
@@ -59,15 +64,16 @@ theorem tally_isSome {S : Type} {t : Tally S} (hears : StageHears v stage hearer
   ResolvedDescription.tally_isSome total stage hears.checked
     (ResolvedDescription.hearer_spec hears.found).1 sizes hears.sized s
 
-/-- **The coins**: each of a type that is ok, no block of more than the width. -/
+/-- **The coins**: where the widest run of the stage's demand is within a width and each of its
+types is ok, no block has more coins than the width, each of a type that is ok. -/
 theorem permits (hears : StageHears v stage hearer sizes) (read : Reader I Message)
-    {ok : GroundTy → Bool} {width : Nat}
-    (folded : (stage.tally (coinTally ok width) sizes 0).isSome) (claim : Val I.carrier) :
+    {ok : GroundTy → Bool} {width : Nat} {demand : Demand}
+    (folded : stage.tally demandTally sizes {} = some demand) (wide : demand.widest ≤ width)
+    (each : ∀ type ∈ demand.types, ok type = true) (claim : Val I.carrier) :
     (hearingOfBy I read (meaning I hearer sizes [claim])).permits
-      (fun type => ok type.val = true) width := by
-  obtain ⟨last, folded⟩ := Option.isSome_iff_exists.mp folded
-  exact hearer_tells (coinTally_tells read ok width) hears.checked hears.found claim 0 last
-    folded trivial fun _ => trivial
+      (fun type => ok type.val = true) width :=
+  (hearer_tells (demandTally_tells read ok width) hears.checked hears.found claim {} demand
+    folded ⟨⟨wide, each⟩, trivial⟩ fun _ => ⟨⟨wide, each⟩, trivial⟩).2
 
 /-- **The blocks**: at most as many as the tally has. -/
 theorem blocks (hears : StageHears v stage hearer sizes) (read : Reader I Message)

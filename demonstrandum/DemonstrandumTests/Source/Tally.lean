@@ -14,7 +14,8 @@ The four tallies are computed at a challenge, at rounds, at branches, at calls a
 is heard, and each bound of the hearing is their value. At these descriptions each bound is the
 least: a path that the hearing follows exceeds a smaller one. A tally is not the least at every
 description: where one arm closes its block and the other leaves it open, it counts two blocks,
-and no path has more than one (`uneven_one`).
+and no path has more than one (`uneven_one`). The widest run of the demand is the least also where
+the arms of a branch draw coins of two types (`mixed`).
 
 A stage that hears a value of a primitive type, at formats that do not read it back, hears on the
 way to an end a value that does not read back; its tally of the types heard is none.
@@ -90,9 +91,9 @@ def isBool : GroundTy → Bool
   | .bool => true
   | _ => false
 
--- The coins: two adjacent ones at the width two, and one a block at rounds.
-example : ((alone twoCoins).tally (coinTally isBool 2) [] 0).isSome := by decide +kernel
-example : ((alone rounds).tally (coinTally isBool 1) [3] 0).isSome := by decide +kernel
+-- The demand of coins: two adjacent ones are the widest run, and one a block at rounds.
+example : ((alone twoCoins).tally demandTally [] {}).map (·.widest) = some 2 := by decide +kernel
+example : ((alone rounds).tally demandTally [3] {}).map (·.widest) = some 1 := by decide +kernel
 
 -- The types heard: Booleans alone at the challenge, and the empty tuple alone at the call. A handle
 -- is of no type known to read back.
@@ -111,7 +112,8 @@ example : (hearingOfBy I read (meaning I (hearerOf challengeLinked) [] [claim]))
   challenge_stage.heard read (by decide +kernel) claim
 example : (hearingOfBy I read (meaning I (hearerOf (alone twoCoins)) [] [claim])).permits
     (fun type => isBool type.val = true) 2 :=
-  twoCoins_stage.permits read (by decide +kernel) claim
+  twoCoins_stage.permits read (demand := ⟨1, 2, [.bool]⟩) (by kernel_rfl) le_rfl
+    (fun _ member => List.mem_singleton.mp member ▸ rfl) claim
 example (profile : Nat) : (hearingOfBy I (decode I.carrier)
     (meaning I (hearerOf challengeLinked) [] [claim])).HearsOnly (ReadsBack (I := I) profile) :=
   challenge_stage.readable profile (by decide +kernel) claim
@@ -271,6 +273,41 @@ theorem not_blocks (path : Along) (follows : (hearing.advance path).isSome = tru
 theorem not_heard (path : Along) (follows : (hearing.advance path).isSome = true) {bound : Nat}
     (more : bound < (Path.messages path).length) : ¬ hearing.heardAtMost bound := fun held =>
   absurd (messages_le path follows held) (Nat.not_le.mpr more)
+/-- Each coin of a path that the hearing follows is of a type that the hearing permits. -/
+theorem coins_ok {ok : CoinTypeOf vocabulary → Prop} {width : Nat} : (path : Along) →
+    {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)} →
+    (hearing.advance path).isSome = true → {remaining : Nat} →
+    hearing.permitsWithin ok width remaining →
+    ∀ type value, Path.Step.coin type value ∈ path → ok type
+  | [], _, _, _, _, _, _, inside => by cases inside
+  | step :: rest, hearing, follows, remaining, held, type, value, inside => by
+    cases hearing with
+    | done _ => cases step <;> cases follows
+    | reject => cases step <;> cases follows
+    | hear next =>
+      cases step with
+      | coin _ _ => cases follows
+      | heard message =>
+        rcases List.mem_cons.mp inside with same | later
+        · cases same
+        · exact coins_ok rest follows (held message) type value later
+    | coin drawnType next =>
+      cases step with
+      | heard _ => cases follows
+      | coin drawn drawnValue =>
+        simp only [Hearing.advance] at follows
+        split at follows
+        · rename_i same
+          subst same
+          cases remaining with
+          | zero => exact held.elim
+          | succ remaining =>
+            rcases List.mem_cons.mp inside with here | later
+            · cases here
+              exact held.1
+            · exact coins_ok rest follows (held.2 drawnValue) type value later
+        · cases follows
+
 theorem not_permits (path : Along) (follows : (hearing.advance path).isSome = true) {width : Nat}
     (more : width < widestOn 0 path) : ¬ hearing.permits (fun _ => True) width := fun held =>
   absurd (widestOn_le path follows 0 (Nat.zero_add _).le held) (Nat.not_le.mpr more)
@@ -302,10 +339,35 @@ example : ¬ (heard countedCallerLinked []).blocksAtMost 0 :=
 example : ¬ (heard callerLinked []).heardAtMost 0 :=
   not_heard [.heard (.tuple [])] (by kernel_rfl) (by decide)
 
--- The tally of the coins refuses the width one at two adjacent coins, and zero at one.
-example : (alone twoCoins).tally (coinTally isBool 1) [] 0 = none := by decide +kernel
-example : challengeLinked.tally (coinTally isBool 0) [] 0 = none := by decide +kernel
-example : (challengeLinked.tally (coinTally isBool 1) [] 0).isSome := by decide +kernel
+-- The widest run of the demand is that bound at the challenge too.
+example : (challengeLinked.tally demandTally [] {}).map (·.widest) = some 1 := by decide +kernel
+
+/-! ### A branch whose arms draw coins of two types -/
+
+/-- A bit heard selects the type of the one coin: a bit, or a natural below four. -/
+def mixed : Description :=
+  described [proverBit, verifier] unit
+    (.tuple [.bool, .variant [.tuple [.bool], .tuple [.bounded (.literal 4)]]])
+    [.send 0 .bool 1, .branch .everyone .boolean 0 [] [.mk [.coin 1 .bool] [],
+        .mk [.coin 1 (.bounded (.literal 4))] []],
+      .shared (.compute unit (.tuple []))] [0, 0, 0]
+
+theorem mixed_stage : StageHears vocabulary (alone mixed) (hearerOf (alone mixed)) [] :=
+  stage _ (by decide +kernel) rfl
+
+-- The demand has the types of both arms, and its widest run is the one coin of each path, not
+-- the two of both arms: the hearing permits the width one, and not zero.
+example : (hearingOfBy I read (meaning I (hearerOf (alone mixed)) [] [claim])).permits
+    (fun type => (fun _ => true) type.val = true) 1 :=
+  mixed_stage.permits read (demand := ⟨1, 1, [.bool, .bounded 4]⟩) (by kernel_rfl) le_rfl
+    (fun _ _ => rfl) claim
+example : ¬ (heard (alone mixed) []).permits (fun _ => True) 0 :=
+  not_permits [say false, bit false] (by kernel_rfl) (by decide)
+-- A test that the type of one arm's coin fails is not permitted, at any width.
+example (width : Nat) :
+    ¬ (heard (alone mixed) []).permits (fun type => isBool type.val = true) width := fun held =>
+  absurd (coins_ok [say true, .coin ⟨.bounded 4, rfl⟩ (0 : Fin 4)] (by kernel_rfl) held _ _
+    (List.mem_cons_of_mem _ List.mem_cons_self)) (by decide)
 
 /-! ### A join that exceeds every path -/
 
@@ -411,9 +473,13 @@ theorem marking_unread (profile : Nat) :
 
 /-! ## Where the fold is none -/
 
--- The tally refuses: a coin of a type outside the test, and a type heard outside it.
-example : challengeLinked.tally (coinTally (fun _ => false) 1) [] 0 = none := by decide +kernel
+-- The tally refuses a type heard outside its test, and a tally can refuse a coin.
 example : challengeLinked.tally (typeTally fun _ => false) [] () = none := by decide +kernel
+
+/-- A tally that refuses every coin. -/
+def noDraw : Tally Nat := ⟨fun _ s => some s, fun _ _ => none, fun first _ => some first⟩
+
+example : challengeLinked.tally noDraw [] 0 = none := by decide +kernel
 
 /-- A tally that refuses every join. -/
 def noJoin : Tally Nat := ⟨fun _ s => some s, fun _ s => some s, fun _ _ => none⟩
@@ -485,6 +551,10 @@ example (count : Nat) : ((alone rounds).tally blockTally [count] (0, false)).isS
   (rounds_stage count).tally_isSome blockTally_refusesNothing _
 example : (countedCallerLinked.tally heardTally [] 0).isSome :=
   countedCaller_stage.tally_isSome heardTally_refusesNothing _
+
+-- The same of the demand of coins: a stage with a branch of two types of coin has one.
+example : ((alone mixed).tally demandTally [] {}).isSome :=
+  mixed_stage.tally_isSome demandTally_refusesNothing _
 
 -- The controls: a tally that refuses a type is none at a stage (above). The three descriptions
 -- with no tally are no stages: the verifiers of the first do not only hear, the naturals of the
