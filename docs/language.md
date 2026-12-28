@@ -530,9 +530,10 @@ beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.qu
 [equal ratio](../schemes/QuodSchemes/EqualRatio/Datum.lean), of the
 [signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean), of the
 [opened entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean), of the
-[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean) and of
-[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Datum.lean), a scheme of the tests. `just data`
-writes these modules, and nobody edits them. The texts of these seven schemes are read beside
+[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean) and of two schemes of the tests,
+[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Datum.lean) and
+[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Datum.lean). `just data` writes these modules, and
+nobody edits them. The texts of these eight schemes are read beside
 [one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A
 module declares the digest, the kinds of the text and the vocabulary, and then what the definitions, the protocols, the
 relations and the schemes give, of each sort in the order of the text:
@@ -563,8 +564,9 @@ ratio over the line takes them from there in its module
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the
 [signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean), of the
 [opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), of the
-[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean) and of
-[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean)) reads the file, and the kernel finds
+[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean), of
+[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and of
+[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean)) reads the file, and the kernel finds
 that under each of its names the text gives the values that the module declares there. The test also asks that the
 module is, word for word, the one that is written from the text. So nothing rests on the printer: where it writes
 another value, or a value under another name, the test fails. That the data says what the text means is another
@@ -613,9 +615,10 @@ of projection, and `just check` keeps it so.
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text/Meaning.lean), the
 [signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean), the
 [opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean), the
-[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean) and
-[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean), a scheme of the tests. For the equal
-ratio over the line it is the first of these two:
+[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean), and two schemes of the
+tests, [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and
+[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean). For the equal ratio over the line it is
+the first of the two theorems that follow:
 
 ```lean
 theorem code_as_said : Says equal_ratio_line.vocabulary textRecords

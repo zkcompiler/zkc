@@ -20,7 +20,7 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 | unit | a part of the library that a text uses by its name and version, such as `arithmetic`, which is a field, or `transport`, which reads coins from a hash |
 | static natural | a number that an instance fixes and that stands in no proof, such as how many rounds there are |
 | instance | what a theorem is about: the verifier of a scheme at its static naturals, with the units that it uses |
-| claim | what a proof is to show. The verifier is given it beside the proof |
+| claim | what a proof is to show. In the text it is what the protocol gives to all its roles. The verifier is given it beside the proof |
 | coin | a random value that the verifier draws |
 | line | the bytes that say which instance and claim the proof is for, and then each message so far. A coin comes from the hash of these, with [more in front of them](#the-question-and-the-reply) |
 | commitment | a message that a unit such as `tree` makes, and that stands for values which the prover keeps. What the text of equal ratio calls a commitment is a message like any other |
@@ -31,8 +31,8 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 - **What a verifier hears, draws and decides.** That is its program. An instance has the digest of
   it, a release has its code in the bytes that `erat` reads, and the text of the scheme says it to a
   reader, in [a language of its own](language.md).
-- **What a unit means**, such as the arithmetic of a field or the check of an opening. That is said
-  in Lean, and an instance has the digest of it.
+- **What a unit means**, such as the arithmetic of a field, or the check of an opening and what it
+  asks its hashes. That is said in Lean, and an instance has the digest of it.
 - **Which claim is meant.** A verdict is of the claim that the verifier is given, and
   [whoever asks compares it](development.md#what-a-theorem-asks-of-an-instance-and-what-erat-asks)
   with the one that they mean.
@@ -140,7 +140,7 @@ The record has these in the following order:
 | `02` | that a line carries the proof |
 | a frame | the purpose |
 | a use | that of the line. A use is the key and the name of the unit, each as a name; its version, a natural; the list of its arguments; and the list of its functions, each `00`, which says that it is known by a name, and the name |
-| a list | the commitments, each a use too, with the types of the messages that it is for |
+| a list | the commitments, each a use in another form, which has the types of the messages that it is for too |
 | a list | the uses of the units that neither are the line nor commit |
 | a natural | `coins` |
 | a list | for each use, in the order of the rows above, 64 bytes: the digests of what its unit declares and of what the unit means |
@@ -210,11 +210,7 @@ Each time that a `send` of the text is run, it says one message, whatever parts 
 `send` in a loop says one in each round, and two that follow each other say two. A proof is the
 frames of the messages, in the order in which the prover says them, and the bytes in such a frame
 are a **chunk**. A proof of no bytes has no message. Nothing in a proof tells the type of a message:
-the program of the verifier does. A commitment is one message. So is each opening of it: one frame,
-with the answer and then the evidence, whose form the unit says. The openings come after all other
-messages, in the order in which the checks of the scheme ask for them. No example tells this order
-from another one, since the scheme of a release that has a commitment asks for one opening, after
-its last message.
+the program of the verifier does.
 
 ```python
 def chunks(proof):
@@ -224,9 +220,33 @@ def chunks(proof):
     return found
 ```
 
+A commitment is one message. So is each **opening** of it: one frame, with the answer and then the
+evidence. The unit says what the evidence is. That of `tree` is the digests beside the way from the
+entry up to the root, the lowest first, with no number before them. An opening does not say which
+entry it is of: the verifier knows what it asks for. The openings come after all other messages,
+wherever the checks stand in the text, and in the order in which the checks ask for them. An entry
+that is asked for twice is opened twice. Every coin is drawn before the first opening, so no line
+has an opening.
+
+This is the proof of the example `places-falling` of
+[a scheme of the tests](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod), in
+which one check stands before the second commitment. The prover commits to four naturals of two
+bytes each, and then to four of one byte. The first check asks the first vector for its entry at a
+place that is drawn after the first commitment. The second check asks the second vector and then the
+first one, both at a place that is drawn after the second commitment:
+
+```text
+10 …    the first commitment, 16 bytes
+10 …    the second commitment
+22 …    the first vector at the first place: an answer of two bytes, and 32 bytes of evidence
+21 …    the second vector at the second place: an answer of one byte, and the evidence
+22 …    the first vector at the second place
+```
+
 In Lean: `isChunked` of
 [`QuodLibrary.Transport.Spec`](../library/QuodLibrary/Transport/Spec.lean), and for an opening
-[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean) and `senderCode` of
+[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean), `siblingsType` of
+[`QuodLibrary.HashTree.Datum`](../library/QuodLibrary/HashTree/Datum.lean) and `senderCode` of
 [`QuodLibrary.Transport.Opening.Datum`](../library/QuodLibrary/Transport/Opening/Datum.lean).
 
 ## The tag of a run
@@ -267,23 +287,24 @@ In Lean: `lineStart` and `receiveBody` of
 ## The question and the reply
 
 Coins that are drawn with no message between them are a **block**. At the first coin of a block the
-hash is asked once, at the line with every message before it. Where no coin is drawn between two
-messages, nothing is asked there.
+hash is asked once. What it is asked at is the **question**, in which the line stands with every
+message before the block. Where no coin is drawn between two messages, nothing is asked there.
 
-The hash is not asked at the line alone. An operation is what a program asks for by a name: the hash
-of the line is one, and the unit `tree` has two, for a leaf and for a node. The **question** is made
-by a rule for every operation of every unit, so that no question is another's, nor the beginning of
-another's:
+The question has more than the line. An operation is what a program asks for by a name: the hash of
+the line is one, and the unit `tree` has two, for a leaf and for a node. One rule makes the question
+of every operation of every unit, so that no question is another's, nor the beginning of another's.
+That of the line has, one after the other:
 
 1. the frame of the operation: the key of the use and the name of the unit, each as a name; the
    version; the list of the arguments; `00`, which says that the operation is a unit's; and the name
-   `line.hash`, which does not change with the key. The function of the use is not in it;
+   `line.hash`. This name does not change with the key, and the two of `tree` do. The function of
+   the use is not in the frame;
 2. `00 00`: how many static naturals and how many static types the operation is taken at, none here.
    The static naturals of the protocol are in the line;
 3. the number of the bytes of the reply, as a natural. It is the slot times `coins` of the record,
    also for a block that has fewer;
-4. the frame of what the operation is asked at, which is the line. As a value of `bytes` the line is
-   itself a frame, so it stands in a frame within a frame.
+4. the frame of the line. As a value of `bytes` the line is itself a frame, so it stands in a frame
+   within a frame.
 
 ```python
 def question(use, coins, said):
@@ -379,7 +400,7 @@ questions it has asked of a proof that it rejects rests on the order. The verifi
 
 1. at the claim and at the frames of the whole proof. Where one of these is wrong, nothing is asked;
 2. at the messages except the openings, from front to back, up to one that is missing or no value.
-   It asks the hash at each block that comes before this one;
+   It asks the hash at each block that comes before that message;
 3. at the checks of the scheme, with the openings that they need, and at what is left of the proof.
    Every coin is drawn before, so where one of these fails, each block has its question.
 
@@ -443,12 +464,22 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
 - at the repeated round `false-claim-accepted`, by its second coin. A true claim is accepted there
   at any coins, and no example is accepted by its first coin.
 
-At these instances every block has as many coins as `coins` says and comes after a message, and the
-key of the use is `line`. The cases of the native side have examples at more instances, [in the same
-form](../erat/cases/release/examples.txt). The last of these is of
-[a scheme of the tests](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) with
-another key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before
-any message. Its two true claims show both values of each `bool` that is drawn.
+At these instances every block has as many coins as `coins` says and comes after a message, the key
+of the use is `line`, and no proof has more than one opening. The cases of the native side have
+examples at more instances, [in the same form](../erat/cases/release/examples.txt). The last two of
+these are of schemes of the tests:
+
+- [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) has another
+  key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any
+  message. Its two true claims show both values of each `bool` that is drawn;
+- [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod) has the
+  proof that is [shown above](#a-proof), with three openings of two commitments. The places are its
+  two coins. The first is the higher one in `places-falling` and the lower one in `places-rising`.
+  In `places-equal` they are the same, so one opening stands twice. These three are accepted, and a
+  verifier that takes the openings in another order, or each entry once, rejects at least one of
+  them. Three more have the openings of the first proof in other places and are rejected:
+  `openings-by-commitment`, `openings-by-place` and `opening-beside-its-check`. In
+  `first-check-fails` and `second-check-fails` each opening is right, and one check alone fails.
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the

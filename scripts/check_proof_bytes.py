@@ -25,9 +25,10 @@ Python of the page is to say what the examples say, at the instances of the case
 * the verifier that the page writes out gives each verdict of its release, `WHOLE`.
 
 Each instance that a theorem names has examples, each of another name, and one of them is accepted
-and asks a question. Two more places of the page are compared: the table of naturals, and the bytes
-that are drawn one under the other, which are the first question of the example `DRAWN`. And each
-name of the form `NAME` that stands in the page as code is that of an example of some release.
+and asks a question. Three more places of the page are compared: the table of naturals, and what is
+drawn row by row, which is the proof of one example (`PROOF`) and the first question of another one
+(`QUESTION`). And each name of the form `NAME` that stands in the page as code is that of an example
+of some release or of the native cases.
 
 **Each run also tries what is to be refused.** It fails where one of these is taken, and where
 nothing of a kind is tried:
@@ -37,8 +38,9 @@ nothing of a kind is tried:
 * Python that takes something else (`FOREIGN`), also where nothing runs it;
 * a change of one file by hand (`by_hand`): at each instance of a release an example left out, a
   verdict exchanged or the instance left out, in the release or in the cases; and on the page
-  another row of naturals, another byte drawn or the name of no example. Each is given to the whole
-  of the comparison (`differs`), so the script fails where a part of that is not done;
+  another row of naturals, another byte drawn, two openings drawn in the other order or the name of
+  no example. Each is given to the whole of the comparison (`differs`), so the script fails where a
+  part of that is not done;
 * one digit changed in the examples at each instance of the cases, which have those of each release:
   at the front, in the middle and at the end of each line that a question rests on, and of a proof
   in its first message (`changed`).
@@ -53,8 +55,12 @@ nothing of a kind is tried:
   for the scheme. `just cases` writes what Lean gives, and `just test-native` compares each verdict
   with that of the command `erat`.
 * How far a proof that is rejected is read: a question that is left out at its end is not missed.
+* The order of the openings of a commitment. The questions show that every other message comes
+  before them, and the proof that the page draws shows how long each is. The Python of the page
+  checks no opening, so the verdicts of the examples that have them in another order are compared by
+  `just test-native` alone.
 * What no example shows: a coin of more values than its slot can give, at which the verifier
-  rejects; and that the openings come after all other messages, in the order of the checks.
+  rejects.
 """
 
 from __future__ import annotations
@@ -88,9 +94,11 @@ FOREIGN = ("import os", "import hashlib", "from hashlib import __builtins__ as s
 NAME = "[a-z]+(?:-[a-z0-9]+)+"
 ROW = r"^\| ([0-9]+) \| `([0-9a-f ]+)` \|$"
 
-# The release whose verifier the page writes out, and the example whose first question it draws.
+# The release whose verifier the page writes out, and the two examples that it draws, each after its
+# release or the folder of the cases: the proof of the one, and the first question of the other.
 WHOLE = "equal-ratio-line"
-DRAWN = ("repeated-round", "true-claim")
+PROOF = "release/places-falling"
+QUESTION = "repeated-round/true-claim"
 
 # Wrong readings: what is misread, the Python of the page, what stands in its place, and where it is
 # refused: at an example, at a line of an instance, or at the table of naturals.
@@ -300,11 +308,11 @@ def naturals(page: str) -> list[tuple[int, bytes]]:
     return [(int(value), bytes.fromhex(written)) for value, written in found]
 
 
-def drawn(block: str, tag: bytes) -> bytes:
-    """The bytes that a block draws at the front of its lines, each with words after two spaces or
-    more, and `…` in the place of the tag."""
-    rows = [re.split(" {2,}", line.strip())[0] for line in block.splitlines()]
-    return b"".join(tag if word == "…" else data(word) for row in rows for word in row.split(" "))
+def drawn(block: str, elided: bytes = b"") -> list[bytes]:
+    """The bytes that a block draws at the front of each of its lines, with others in the place of
+    `…`. In a line the words come after two spaces or more."""
+    rows = [re.split(" {2,}", line.strip())[0].split(" ") for line in block.splitlines()]
+    return [b"".join(elided if word == "…" else data(word) for word in row) for row in rows]
 
 
 # ---------------------------------------------------------------------------------------- the files
@@ -535,18 +543,29 @@ def not_in_the_cases(given: list[Release], cases: Release) -> list[str]:
             for release in given for part in parts(release.examples) if part not in there]
 
 
-def text_differs(text: str, given: list[Release]) -> list[str]:
-    """What is wrong with the question that the page draws, and with the examples that it names."""
-    examples = {(release.name, one.name): (one.asked, instance.tag) for release in given
-                for instance in read_examples(release.examples) for one in instance.examples}
+def text_differs(page: SimpleNamespace, text: str, given: list[Release]) -> list[str]:
+    """What is wrong with what the page draws of two examples, and with the examples that it
+    names."""
+    examples = [(f"{release.name}/{one.name}", one, instance.tag) for release in given
+                for instance in read_examples(release.examples) for one in instance.examples]
     findings = [f"the page names an example that is not there: {name}"
                 for name in dict.fromkeys(re.findall(f"`({NAME})`", text))
-                if name not in {name for _, name in examples}]
-    asked, tag = examples.get(DRAWN, ([], b""))
-    if not asked:
-        findings.append(f"{'/'.join(DRAWN)}: no question there, and the page draws it")
-    elif drawn(blocks(text, "text")[0], tag) != asked[0][0]:
-        findings.append(f"{'/'.join(DRAWN)}: the first question is another one than the page draws")
+                if name not in {one.name for _, one, _ in examples}]
+    if len(drawings := blocks(text, "text")) != 2:
+        raise Refused("the page draws something else than one proof and one question")
+    for place, drawing in zip((PROOF, QUESTION), drawings):
+        found = [(one, tag) for named, one, tag in examples if named == place and one.asked]
+        if len(found) != 1:
+            findings.append(f"{place}: the page draws it, and {len(found)} such examples ask")
+            continue
+        (one, tag), = found
+        if place == QUESTION and b"".join(drawn(drawing, tag)) != one.asked[0][0]:
+            findings.append(f"{place}: the first question is another one than the page draws")
+        # Each line of the proof draws the front of a frame.
+        frames, fronts = [page.frame(chunk) for chunk in page.chunks(one.proof)], drawn(drawing)
+        if place == PROOF and (len(frames) != len(fronts) or not all(
+                frame.startswith(front) for frame, front in zip(frames, fronts))):
+            findings.append(f"{place}: the proof is another one than the page draws")
     return findings
 
 
@@ -555,7 +574,7 @@ def differs(text: str, given: list[Release], cases: Release) -> list[str]:
     page = rules(python(text))
     found = [naturals_differ(page, naturals(text)),
              *(compare(page, one) for one in (*given, cases))]
-    return [*text_differs(text, given), *not_in_the_cases(given, cases),
+    return [*text_differs(page, text, [*given, cases]), *not_in_the_cases(given, cases),
             *(f"{place}: {what}" for places in found for place, what in places.items())]
 
 
@@ -608,12 +627,19 @@ def by_hand(text: str, given: list[Release], cases: Release) -> Iterator[tuple[s
                            f"{release.name}/examples: " if other else f"{file.name}/instances: ",
                            (text, [after if one is file else one for one in given],
                             after if file is cases else cases))
-    drawing, name = blocks(text, "text")[0], re.search(f"`{NAME}`", text)[0]
+    (proof, question), name = blocks(text, "text"), re.search(f"`{NAME}`", text)[0]
+    *messages, first, second = proof.splitlines(keepends=True)
     for what, said, other in (
             ("another row of naturals", "naturals/",
              re.sub(ROW, r"| \g<1>1 | `\2` |", text, count=1, flags=re.M)),
-            ("another byte drawn", f"{'/'.join(DRAWN)}: ",
-             text.replace(drawing, turned(drawing, 0))),
+            ("another byte drawn of a proof", f"{PROOF}: ",
+             text.replace(proof, turned(proof, 0))),
+            ("two openings drawn in the other order", f"{PROOF}: ",
+             text.replace(proof, "".join((*messages, second, first)))),
+            ("an opening that is not drawn", f"{PROOF}: ",
+             text.replace(proof, "".join((*messages, first)))),
+            ("another byte drawn of a question", f"{QUESTION}: ",
+             text.replace(question, turned(question, 0))),
             ("the name of no example", "the page names an example that is not there: ",
              text.replace(name, "`no-example`"))):
         yield f"{what} on the page", said, (other, given, cases)
