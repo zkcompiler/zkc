@@ -210,6 +210,12 @@ inductive Results where
   | one (port : Port)
   | several (ports : List Port)
 
+/-- The ports of the results, in order. -/
+def Results.ports : Results → List Port
+  | .none => []
+  | .one port => [port]
+  | .several ports => ports
+
 /-- `protocol S<n: nat> roles(P, public V)(x: t @P) -> y: t @V`, and a suite. -/
 structure ProtocolItem where
   position : Position
