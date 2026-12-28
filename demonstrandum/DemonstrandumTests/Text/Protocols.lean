@@ -230,10 +230,92 @@ protocol Folds<n: nat> roles(P, public V)(h: field @all, hs: [field; n] @all, x:
     guard @V coins == hs
 "
 
+/-- A call with two static naturals, which stand in no type and in no number of rounds. -/
+def levels : List Nat := characters% "
+protocol Above<n: nat, m: nat> roles(P, public V)(x: nat @P):
+    a <- send x to V
+    guard @V n == nat::add(m, 1)
+
+protocol Levels<n: nat> roles(P, public V)(x: nat @P):
+    () <- Above<n + 1, n>(x)
+"
+
+/-- Two messages, of which one is a result of everyone and the other a result of a role. -/
+def tells : List Nat := characters% "
+protocol Tells roles(P, public V)(x: field @P) -> (one: field @all, other: field @P):
+    a <- send x to V
+    b <- send x * x to V
+    return (a, b)
+"
+
+/-- One of two roles plays the role of a protocol that neither gives a value to. -/
+def lends : List Nat := characters% "
+protocol Lends roles(R, S, public W)() -> key: field @all:
+    (key, _) <- Keys() roles (S = R)
+    return key
+"
+
+/-- Rounds with a value whose type is another before each of them. -/
+def grows : List Nat := characters% "
+protocol Grows<n: nat> roles(P, public V)(
+        x: field @all, ws: [field; n] @P) -> xs: [field; n + 1] @all:
+    mut xs = [x]
+    for i in 0..n carry (xs: [field; i + 1]):
+        m <- send ws[i] to V
+        xs := sequence::append<i + 1, 1, field>(xs, [m * x])
+    return xs
+"
+
+/-- Rounds whose messages have another type in each round. One of the messages is the item that the
+round gives. -/
+def stairs : List Nat := characters% "
+protocol Stairs<n: nat> roles(P, public V)(
+        x: field @P, ws: [field; n] @P) -> lines: [[field; i + 1] for i in 0..n] @all:
+    mut xs @P = [x]
+    for i in 0..n carry (xs: [field; i + 1]) collect (lines = line):
+        line <- send xs to V
+        P:
+            xs := sequence::append<i + 1, 1, field>(xs, [ws[i]])
+        longer <- send xs to V
+    last <- send xs to V
+    return lines
+"
+
+/-- A name that is given a value of another type. -/
+def turns : List Nat := characters% "
+protocol Turns roles(P, public V)(x: field @all):
+    mut z = x
+    a <- send z from P to V
+    z := [x * a, a]
+    b <- send z from P to V
+"
+
+/-- Two roles hold what one of them said to the other in private. Each says something of it with a
+value of its own, and the text does not say who sends it. The last message is of what everyone
+holds, and from the second role. -/
+def shares : List Nat := characters% "
+protocol Shares roles(P, Q, public V)(x: field @P, y: field @Q):
+    t <- send x * x privately to Q
+    s @Q = t * y
+    a <- send t * x to all
+    b <- send t * y to all
+    c <- send s to all
+    d <- send a * b from Q to all
+"
+
+/-- One result that has two parts. -/
+def pairs : List Nat := characters% "
+protocol Pairs roles(P, public V)(x: field @P) -> both: (field, field) @all:
+    a <- send x to V
+    b <- send x * x to V
+    return (a, b)
+"
+
 /-- The text. -/
 def characters : List Nat :=
   shared ++ moves ++ passes ++ words ++ rounds ++ nested ++ counted ++ calls ++ repeats ++ both ++
-    swaps ++ keys ++ answers ++ alone ++ level ++ later ++ folds
+    swaps ++ keys ++ answers ++ alone ++ level ++ later ++ folds ++ levels ++ tells ++ lends ++
+    grows ++ stairs ++ turns ++ shares ++ pairs
 
 end
 

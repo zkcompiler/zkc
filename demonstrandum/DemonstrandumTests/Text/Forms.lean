@@ -25,12 +25,14 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend QuodTests.Frontend.Units
 
 /-! ## Units -/
 
-/-- A question of data, a question of nothing whose answer has two parts, and a kind of oracle
-message with a type among its static arguments. -/
+/-- A question of data, a question with a static natural that stands in no type of it, a question of
+nothing whose answer has two parts, and a kind of oracle message with a type among its static
+arguments. -/
 def asking : Vocabulary where
   types := [⟨key% "field", true⟩]
   functions := []
   operations := [⟨.declared key% "hash", ⟨0, [.data]⟩, [.parameter 0 []], field⟩,
+    ⟨.declared key% "mark", ⟨1, []⟩, [], field⟩,
     ⟨.declared key% "toss", ⟨0, []⟩, [], .tuple [field, .bool]⟩]
   kinds := [QuodTests.Description.Thread.codeword]
 
@@ -93,11 +95,11 @@ def sizes<n: nat, k: nat>(a: [bool; 2 * (n + 1)], b: index<2 ^ k>, c: [nat; n + 
 "
 
 def parts : List Nat := characters% "
-def parts(p: (field, (bool, field), nat)) -> (field, nat, bool):
-    (x, r, n) = p
+def parts(p: (field, (field, field), field)) -> (field, field, field):
+    (x, r, w) = p
     (_, y) = r
     z = x * y
-    return (z, n, p.1.0)
+    return (z, w, p.1.0)
 "
 
 /-- A tuple of one part. -/
@@ -140,13 +142,14 @@ def updates(x: field, y: field) -> (field, field):
 
 def questions : List Nat := characters% "
 def questions(g: group, w: Oracle<row<2>>, u: Oracle<codeword<3, field>>, at: index<4>,
-        other: index<3>) -> (field, field, field, field, bool):
+        other: index<3>) -> (field, field, field, field, bool, field):
     a <- ask group::hash(g)
     b <- ask row::query<2>(w, at)
     c <- ask codeword::query<3, field>(u, other)
     d <- ask hash<(field, field)>((b, c))
     (_, e) <- ask toss()
-    return (a, b, c, d, e)
+    f <- ask mark<2>()
+    return (a, b, c, d, e, f)
 "
 
 /-- Definitions that ask are called here, so the order of the operands is that of the questions. -/
@@ -222,6 +225,14 @@ def collects(xs: [field; 2]) -> [[(nat, nat, field); 2]; 2]:
     return rows
 "
 
+/-- Sequences are collected, another length in each round, and an item of the last one is read. -/
+def ramps : List Nat := characters% "
+def ramps<n: nat>(xs: [[field; i + 1] for i in 0..n + 1]) -> field:
+    for i in 0..n + 1 collect (lines = line):
+        line = xs[i]
+    return lines[n][n]
+"
+
 def keeps : List Nat := characters% "
 def keeps(xs: [field; 2], y: field) -> (field, [field; 2]):
     mut a = y
@@ -281,7 +292,7 @@ relation Shown of Bare: not b
 def characters : List Nat :=
   shared ++ constants ++ sizes ++ parts ++ single ++ items ++ choices ++ signs ++ calls ++
     updates ++ questions ++ orders ++ skips ++ declines ++ rounds ++ grows ++ widens ++ table ++
-    collects ++ keeps ++ picks ++ scaled ++ tripled ++ summed ++ shown
+    collects ++ ramps ++ keeps ++ picks ++ scaled ++ tripled ++ summed ++ shown
 
 end
 

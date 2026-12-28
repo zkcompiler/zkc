@@ -48,7 +48,8 @@ def fields (values : List Nat) : Numbered := .sequence (values.map field).toArra
 def scaledBy (x g : Nat) : Numbered := group (weighted 29 31 x g)
 
 /-- Another form, or another order, in the place of what a passage has. The reader refuses some of
-the changed texts, and what such a text says can end with a fault. -/
+the changed texts. Such a text says something all the same, and in one of the trials its run ends
+with no fault. -/
 def passages : List Passage := [
   { text := shared ++ constants
     trials := [
@@ -87,9 +88,9 @@ def passages : List Passage := [
   { text := shared ++ parts
     trials := [
       { subject := .definition key% "parts"
-        arguments := [.tuple [field 2, .tuple [.bool true, field 3], .nat 4]] }]
+        arguments := [.tuple [field 2, .tuple [field 3, field 4], field 5]] }]
     changes := [
-      change% "(x, r, n) = p" "(n, r, x) = p",
+      change% "(x, r, w) = p" "(w, r, x) = p",
       change% "(_, y) = r" "(y, _) = r",
       change% "p.1.0" "p.1.1"] },
   { text := shared ++ single
@@ -193,7 +194,7 @@ def passages : List Passage := [
     a <- ask group::hash(g)",
       change% "((b, c))" "((c, b))",
       change% "(_, e) <- ask" "(e, _) <- ask",
-      change% "row::query<2>(w, at)" "row::query<3>(w, at)"] },
+      change% "ask mark<2>()" "ask mark<3>()"] },
   { text := shared ++ rounds
     trials := [
       { subject := .definition key% "rounds", arguments := [fields [2, 3], field 4] }]
@@ -240,6 +241,13 @@ def passages : List Passage := [
     changes := [
       change% "one = (i, j," "one = (j, i,",
       change% "asked(xs[j])" "asked(xs[i])"] },
+  { text := shared ++ ramps
+    trials := [
+      { subject := .definition key% "ramps", naturals := [2]
+        arguments := [.sequence #[fields [2], fields [3, 5], fields [7, 11, 13]]] }]
+    changes := [
+      change% "lines[n][n]" "lines[n][0]",
+      change% "lines[n][n]" "lines[0][0]"] },
   { text := shared ++ keeps
     trials := [
       { subject := .definition key% "keeps", arguments := [fields [2, 3], field 4] }]

@@ -49,6 +49,7 @@ namespace Forms
   ⟨.definition key% "widens", Printed.widens.linked⟩,
   ⟨.definition key% "table", Printed.table.linked⟩,
   ⟨.definition key% "collects", Printed.collects.linked⟩,
+  ⟨.definition key% "ramps", Printed.ramps.linked⟩,
   ⟨.definition key% "keeps", Printed.keeps.linked⟩,
   ⟨.definition key% "pick", Printed.pick.linked⟩,
   ⟨.definition key% "picks", Printed.picks.linked⟩,
