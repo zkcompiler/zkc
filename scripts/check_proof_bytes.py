@@ -10,10 +10,9 @@ page the script reads the files of `releases/` and of the release of the native 
 **At each release** Lean writes `examples.txt`: claims with proofs, what the hash of the line is
 asked at in the run of the verifier, what it replies, which coins are read, and the verdict. The
 native cases have this at more instances, and there the index of the cases covers it
-(`check_native_cases.py`). So the examples of a release are to be those that the cases have at its
-instances: none is changed, added or left out by hand, and the definitions that they were written by
-have the same texts in this tree. The Python of the page is to say what they say, at the instances
-of the cases too:
+(`check_native_cases.py`). The examples of a release are to be those that the cases have at its
+instances. So an example that is changed, added or left out in one of the two alone is refused. The
+Python of the page is to say what the examples say, at the instances of the cases too:
 
 * the purpose, the use, the coins and the naturals of an instance are what the page reads in its
   record, and the page refuses other bytes for a record, and a record in another form or with a
@@ -30,22 +29,32 @@ and asks a question. Two more places of the page are compared: the table of natu
 that are drawn one under the other, which are the first question of the example `DRAWN`. And each
 name of the form `NAME` that stands in the page as code is that of an example of some release.
 
-**Each run also checks that the examples tell.** `WRONG` holds wrong readings of the page, each a
-change of its Python, such as two fields exchanged or a length in one byte. Each is refused at the
-place that stands beside it. So are the examples of a release, and those of the cases for a scheme
-that is in no release (`unreleased`), with one digit changed: at the front, in the middle and at the
-end of each line that a question rests on, and of a proof in its first message (`changed`). And so
-is Python that takes something else (`FOREIGN`), also where nothing runs it.
+**Each run also tries what is to be refused.** It fails where one of these is taken, and where
+nothing of a kind is tried:
+
+* wrong readings of the page (`WRONG`), each a change of its Python, such as two fields exchanged or
+  a length in one byte. Each is refused at the place that stands beside it;
+* Python that takes something else (`FOREIGN`), also where nothing runs it;
+* a change of one file by hand (`by_hand`): at each instance of a release an example left out, a
+  verdict exchanged or the instance left out, in the release or in the cases; and on the page
+  another row of naturals, another byte drawn or the name of no example. Each is given to the whole
+  of the comparison (`differs`), so the script fails where a part of that is not done;
+* one digit changed in the examples at each instance of the cases, which have those of each release:
+  at the front, in the middle and at the end of each line that a question rests on, and of a proof
+  in its first message (`changed`).
 
 **What is not checked.**
 
 * The words of the page: no sentence, no other table and no number in them, also where the Python
   says the same.
-* The verdicts of a release that the page has no verifier for. `just test-native` compares each with
-  that of the command `erat`.
+* Whether Lean wrote the examples. A change by hand alike in a release, in the cases and in the
+  index of the cases is found where the Python of the page gives something else. It need not be
+  found otherwise, such as an example that is left out, or a verdict where the page has no verifier
+  for the scheme. `just cases` writes what Lean gives, and `just test-native` compares each verdict
+  with that of the command `erat`.
 * How far a proof that is rejected is read: a question that is left out at its end is not missed.
-* What no example shows, such as a coin of more values than its slot can give, at which the
-  verifier rejects.
+* What no example shows: a coin of more values than its slot can give, at which the verifier
+  rejects; and that the openings come after all other messages, in the order of the checks.
 """
 
 from __future__ import annotations
@@ -74,8 +83,10 @@ FOREIGN = ("import os", "import hashlib", "from hashlib import __builtins__ as s
            "def unused():\n    return open", "def other(open):\n    return open\n\n\nopen",
            "int.__base__", "(one for one in bytes()).gi_frame")
 
-# The name of an example, which tells it on the page from other code.
+# The name of an example, which tells it on the page from other code, and a row of the table of
+# naturals.
 NAME = "[a-z]+(?:-[a-z0-9]+)+"
+ROW = r"^\| ([0-9]+) \| `([0-9a-f ]+)` \|$"
 
 # The release whose verifier the page writes out, and the example whose first question it draws.
 WHOLE = "equal-ratio-line"
@@ -229,6 +240,10 @@ class Release:
     examples: str
 
 
+# What the script compares: the text of the page, the releases, and the one of the native cases.
+Files = tuple[str, list[Release], Release]
+
+
 # ----------------------------------------------------------------------------------------- the page
 
 def scopes(table: SymbolTable) -> Iterator[SymbolTable]:
@@ -273,9 +288,13 @@ def blocks(page: str, language: str) -> list[str]:
     return found
 
 
+def python(page: str) -> str:
+    return "\n\n".join(blocks(page, "python"))
+
+
 def naturals(page: str) -> list[tuple[int, bytes]]:
     """The rows of the table of naturals of the page."""
-    found = re.findall(r"^\| ([0-9]+) \| `([0-9a-f ]+)` \|$", page, re.M)
+    found = re.findall(ROW, page, re.M)
     if not found:
         raise Refused("the page has no table of naturals")
     return [(int(value), bytes.fromhex(written)) for value, written in found]
@@ -372,6 +391,11 @@ def read_examples(text: str) -> list[Instance]:
         instances.append(instance)
     lines.end()
     return instances
+
+
+def parts(examples: str) -> list[str]:
+    """The lines of each instance of a file of examples."""
+    return re.split("^(?=instance )", examples, flags=re.M)[1:]
 
 
 def release_in(folder: Path) -> Release:
@@ -505,24 +529,10 @@ def compare(page: SimpleNamespace, release: Release) -> dict[str, str]:
 
 def not_in_the_cases(given: list[Release], cases: Release) -> list[str]:
     """The releases with other examples than the native cases have at their instances."""
-    there = {instance.digest: instance for instance in read_examples(cases.examples)}
+    there = parts(cases.examples)
     return [f"{release.name}/examples: they are not those of the native cases at "
-            f"0x{instance.digest.hex()}" for release in given
-            for instance in read_examples(release.examples)
-            if there.get(instance.digest) != instance]
-
-
-def unreleased(given: list[Release], cases: Release) -> Release:
-    """The native cases at the instances that have another purpose than any release, which are those
-    of the schemes that are in none."""
-    purposes = {instance.purpose for release in given
-                for instance in read_examples(release.examples)}
-    parts = [part for part in re.split("^(?=instance )", cases.examples, flags=re.M)[1:]
-             if read_examples(part)[0].purpose not in purposes]
-    digests = {part.split()[1] for part in parts}
-    theorems = "".join(line for line in cases.theorems.splitlines(keepends=True)
-                       if line.split()[2] in digests)
-    return replace(cases, theorems=theorems, examples="".join(parts))
+            f"{part.split()[1]}. `just cases` and then `just releases` write both again"
+            for release in given for part in parts(release.examples) if part not in there]
 
 
 def text_differs(text: str, given: list[Release]) -> list[str]:
@@ -540,90 +550,159 @@ def text_differs(text: str, given: list[Release]) -> list[str]:
     return findings
 
 
-# ---------------------------------------------------------------------------- whether examples tell
+def differs(text: str, given: list[Release], cases: Release) -> list[str]:
+    """All that is wrong between the page, the releases and the native cases."""
+    page = rules(python(text))
+    found = [naturals_differ(page, naturals(text)),
+             *(compare(page, one) for one in (*given, cases))]
+    return [*text_differs(text, given), *not_in_the_cases(given, cases),
+            *(f"{place}: {what}" for places in found for place, what in places.items())]
 
-def misreadings(code: str, table: list[tuple[int, bytes]], given: list[Release]) -> list[str]:
-    """The wrong readings of the page that are not refused where they are to be, and Python that the
-    page may not have and that is taken."""
-    findings, named = [], {release.name: release for release in given}
+
+# --------------------------------------------------------------------------- what is to be refused
+
+# Each of the four functions that try something gives a string for each try: what is wrong, and an
+# empty one where the thing is refused as it is to be.
+
+def misreadings(text: str, given: list[Release]) -> Iterator[str]:
+    """Tries each wrong reading of the page where it is to be refused."""
+    code, named = python(text), {release.name: release for release in given}
     for what, written, wrong, place in WRONG:
         if code.count(written) != 1:
-            findings.append(f"{what}: the page has {code.count(written)} times `{written}`")
+            yield f"{what}: the page has {code.count(written)} times `{written}`"
             continue
         page, release = rules(code.replace(written, wrong)), named.get(place.partition("/")[0])
-        if place not in (compare(page, release) if release else naturals_differ(page, table)):
-            findings.append(f"{what}: not refused at {place}")
+        found = compare(page, release) if release else naturals_differ(page, naturals(text))
+        yield "" if place in found else f"{what}: not refused at {place}"
+
+
+def takings() -> Iterator[str]:
+    """Tries Python that the page may not have."""
     for other in FOREIGN:
         try:
             rules(other)
         except Refused:
-            continue
-        findings.append(f"the page may say `{other}`")
-    return findings
+            yield ""
+        else:
+            yield f"the page may say `{other}`"
 
 
-def changed(release: Release) -> Iterator[tuple[str, Release]]:
-    """A release with one digit of its examples changed, at the front, in the middle and at the end
-    of each line that a question rests on, after the line. These are the lines of an instance, and
-    of an example with a question the claim, the first chunk of the proof, and each question with
-    its reply and its coins. A line that says `-` has no digit."""
-    lines = release.examples.splitlines()
-    starts = [place for place, line in enumerate(lines) if line.startswith("example ")]
-    silent = {place for start, end in zip(starts, [*starts[1:], len(lines)])
-              if not any(line.startswith("asked ") for line in lines[start:end])
-              for place in range(start, end)}
-    for place, line in enumerate(lines):
-        word, _, rest = line.partition(" ")
-        if place in silent or word in ("example", "verdict") or rest == "-":
-            continue
-        end = 2 + 2 * int(rest[:2], 16) if word == "proof" else len(rest)
-        for at in sorted({0, end // 2, end - 1}):
-            other = rest[:at] + ("2" if rest[at] == "1" else "1") + rest[at + 1:]
-            text = "\n".join([*lines[:place], f"{word} {other}", *lines[place + 1:]]) + "\n"
-            yield line, replace(release, examples=text)
+def turned(line: str, at: int) -> str:
+    """A line with another digit at a place."""
+    return line[:at] + ("2" if line[at] == "1" else "1") + line[at + 1:]
 
 
-def untold(page: SimpleNamespace, release: Release) -> list[str]:
-    """The lines of a release's examples that are taken with a digit changed."""
-    findings = []
-    for line, other in changed(release):
+def by_hand(text: str, given: list[Release], cases: Release) -> Iterator[tuple[str, str, Files]]:
+    """Changes of one file by hand: what is changed, how what is said of it is to begin, and the
+    files after it."""
+    for release in given:
+        for part in parts(release.examples):
+            front, _, verdict = part[:-1].rpartition(" ")
+            other_verdict = "rejected" if verdict == "accepted" else "accepted"
+            for what, other in (("an example left out", part[:part.rindex("\nexample ") + 1]),
+                                ("a verdict exchanged", f"{front} {other_verdict}\n"),
+                                ("an instance left out", "")):
+                for file, where in ((release, "the release"), (cases, "the cases")):
+                    after = replace(file, examples=file.examples.replace(part, other))
+                    yield (f"{what} at {release.name} in {where}",
+                           f"{release.name}/examples: " if other else f"{file.name}/instances: ",
+                           (text, [after if one is file else one for one in given],
+                            after if file is cases else cases))
+    drawing, name = blocks(text, "text")[0], re.search(f"`{NAME}`", text)[0]
+    for what, said, other in (
+            ("another row of naturals", "naturals/",
+             re.sub(ROW, r"| \g<1>1 | `\2` |", text, count=1, flags=re.M)),
+            ("another byte drawn", f"{'/'.join(DRAWN)}: ",
+             text.replace(drawing, turned(drawing, 0))),
+            ("the name of no example", "the page names an example that is not there: ",
+             text.replace(name, "`no-example`"))):
+        yield f"{what} on the page", said, (other, given, cases)
+
+
+def missed(text: str, given: list[Release], cases: Release) -> Iterator[str]:
+    """Tries each change of a file by hand."""
+    for what, said, files in by_hand(text, given, cases):
+        yield "" if any(one.startswith(said) for one in differs(*files)) else (
+            f"{what}: nothing is said that begins with `{said}`")
+
+
+def each(cases: Release) -> Iterator[Release]:
+    """The native cases at each of their instances alone, with its theorems and its record."""
+    items = {f"0x{hashlib.sha256(bytes.fromhex(item)).hexdigest()}": item
+             for item in cases.items.splitlines()}
+    for part in parts(cases.examples):
+        named = part.split()[1]
+        theorems = [line for line in cases.theorems.splitlines(keepends=True)
+                    if line.split()[2] == named]
+        yield replace(cases, theorems="".join(theorems), items=items.get(named, ""), examples=part)
+
+
+def changed(alone: Release) -> Iterator[tuple[str, str, Release]]:
+    """The native cases at one instance with one digit of its examples changed, after the line and
+    the name of its example. The digit is at the front, in the middle or at the end of a line that
+    a question rests on. These are the lines of the instance, where every example stays and no name
+    is given; and of an example with a question, which stays alone, the claim, the first chunk of
+    the proof, and each question with its reply and its coins. A line that says `-` has no digit."""
+    head, *examples = re.split("^(?=example )", alone.examples, flags=re.M)
+    for name, before, lines, after in (
+            ("", "", head.splitlines(), "".join(examples)),
+            *((one.split()[1], head, one.splitlines(), "") for one in examples
+              if "\nasked " in one)):
+        for place, line in enumerate(lines):
+            word, _, rest = line.partition(" ")
+            if word in ("example", "verdict") or rest == "-":
+                continue
+            end = 2 + 2 * int(rest[:2], 16) if word == "proof" else len(rest)
+            for at in sorted({0, end // 2, end - 1}):
+                other = [*lines[:place], f"{word} {turned(rest, at)}", *lines[place + 1:], after]
+                yield line, name, replace(alone, examples=before + "\n".join(other))
+
+
+def untold(text: str, cases: Release) -> Iterator[str]:
+    """Tries each change of a digit. One in an example is to be refused there. There is to be one in
+    the lines of each instance, and in each example with a question."""
+    page = rules(python(text))
+    untried = {(instance.digest, name) for instance in read_examples(cases.examples)
+               for name in ("", *(one.name for one in instance.examples if one.asked))}
+    for line, name, other in (change for alone in each(cases) for change in changed(alone)):
+        untried.discard((digest(other.theorems.split()[2]), name))
+        place = f"{cases.name}/{name or 'instances'}"
         try:
-            differs = compare(page, other)
+            found = compare(page, other)
         except Refused:
-            continue
-        if not differs:
-            findings.append(f"{release.name}/examples.txt: `{line[:60]}` is taken with a digit "
-                            "changed")
-    return findings
+            found = {place: "it has another form"}
+        yield "" if place in found or found and not name else (
+            f"{place}: `{line[:60]}` is taken with a digit changed")
+    for instance, name in sorted(untried):
+        yield f"{cases.name}/{name or 'instances'}: no digit is changed at 0x{instance.hex()}"
 
 
 def main() -> int:
-    findings = []
+    findings, tried = [], {}
     try:
-        text = PAGE.read_text(encoding="utf-8")
-        code, table = "\n\n".join(blocks(text, "python")), naturals(text)
-        page, cases = rules(code), release_in(CASES)
+        text, cases = PAGE.read_text(encoding="utf-8"), release_in(CASES)
         given = [release_in(folder) for folder in sorted(RELEASES.iterdir())]
-        findings += text_differs(text, given) + not_in_the_cases(given, cases)
-        for differ in (naturals_differ(page, table),
-                       *(compare(page, one) for one in (*given, cases))):
-            findings += [f"{place}: {what}" for place, what in differ.items()]
+        findings = differs(text, given, cases)
         if not findings:
-            findings += misreadings(code, table, [*given, cases])
-            findings += [finding for release in (*given, unreleased(given, cases))
-                         for finding in untold(page, release)]
+            tried = {what: list(found) for what, found in (
+                ("wrong readings of the page", misreadings(text, [*given, cases])),
+                ("pieces of Python that take something else", takings()),
+                ("changes of a file by hand", missed(text, given, cases)),
+                ("changes of a digit of an example", untold(text, cases)))}
+            findings = [finding for what, found in tried.items()
+                        for finding in found or [f"no {what} are tried"] if finding]
     except (NameError, OSError, Refused) as error:
         findings.append(str(error))
     if findings:
         print("\n".join(findings), file=sys.stderr)
         return 1
-    for release in given:
+    for folder, release in (*((RELEASES / one.name, one) for one in given), (CASES, cases)):
         every = [one for instance in read_examples(release.examples) for one in instance.examples]
-        print(f"releases/{release.name}/examples.txt: {len(every)} examples, "
+        print(f"{(folder / 'examples.txt').relative_to(ROOT)}: {len(every)} examples, "
               f"{sum(len(one.asked) for one in every)} questions with their coins"
               f"{', and each verdict' if release.name == WHOLE else ''}")
-    print("the Python of docs/proof-bytes.md: as the examples say, and "
-          f"{len(WRONG)} wrong readings of it are refused")
+    print("docs/proof-bytes.md: its Python says what the examples say. Refused: "
+          + ", ".join(f"{len(found)} {what}" for what, found in tried.items()))
     return 0
 
 

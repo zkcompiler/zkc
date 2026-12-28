@@ -1094,10 +1094,15 @@ and that no case has.
 The native cases tie `examples.txt` to Lean. Lean writes the examples at each instance that the
 cases have (`erat/cases/release/examples.txt`), and [the index of the
 cases](#tests-of-the-native-side) covers them. `just check` refuses a release with other examples
-than the cases have at its instances. So it finds an example that is changed or left out, and one
-that was written by a definition with another text. It also runs [the rules for the bytes of a
-proof](proof-bytes.md) on every example of the cases, and `just test-native` compares the verdict
-of each with that of the command.
+than the cases have at its instances. So it finds an example that is changed or left out in the
+release or in the cases, and one that was written by a definition with another text. After a change
+of such a definition run `just cases`, and then `just releases`.
+
+`just check` builds no Lean, so it need not find an example that is changed or left out by hand in
+the release, in the cases and in their index alike. It finds one where [the rules for the bytes of a
+proof](proof-bytes.md), which it runs on every example of the cases, give something else.
+`just test-native` compares the verdict of each with that of the command, and `just cases` writes
+again what Lean gives.
 
 ## Tests
 
@@ -1250,7 +1255,10 @@ pins beside the number of the language, which is of every declaration that the v
 instance goes through. `just check` and `just test-native` refuse a change of one until `just cases`
 has written the cases again (`scripts/check_native_cases.py`). They also refuse a file of cases that
 is changed, left out or added by hand: the index has a digest of each file, and nothing writes it
-but `just cases`, which puts Lean's files in the place of those that are there.
+but `just cases`, which puts Lean's files in the place of those that are there. An index that is
+computed by hand to fit such a file passes, since neither builds Lean. Then the tests find a case
+that says something else than the crates do, but not every case that is left out. `just cases` finds
+both.
 
 Lean says which modules these are, and no list is kept by hand. The command that writes the cases
 goes through the terms that it is made of, and writes the module of each definition that it finds

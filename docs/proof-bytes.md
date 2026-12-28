@@ -212,7 +212,9 @@ frames of the messages, in the order in which the prover says them, and the byte
 are a **chunk**. A proof of no bytes has no message. Nothing in a proof tells the type of a message:
 the program of the verifier does. A commitment is one message. So is each opening of it: one frame,
 with the answer and then the evidence, whose form the unit says. The openings come after all other
-messages, in the order in which the checks of the scheme ask for them.
+messages, in the order in which the checks of the scheme ask for them. No example tells this order
+from another one, since the scheme of a release that has a commitment asks for one opening, after
+its last message.
 
 ```python
 def chunks(proof):
@@ -391,11 +393,16 @@ the deployment has a commitment, and
 
 `examples.txt` in the folder of a release has proofs at its instance, to try a verifier on. No
 digest that a theorem names covers this file: it is a test, and no part of a statement.
-[`just check`](development.md#releases) refuses it where an example is changed or missing, or where
-the [text of a definition](development.md#tests-of-the-native-side) in Lean that it was written by
-has changed. A row is a word and what it says. Bytes are in hexadecimal, a digest with `0x` before
-it, and numbers are decimal, with commas between them. `-` stands for none. First come the rows of
-the instance:
+[`just check`](development.md#releases) refuses it where its examples are others than those of the
+cases of the native side, which Lean writes too, and where [a definition that writes
+them](development.md#tests-of-the-native-side) has another text than when they were written. It
+builds no Lean, so it need not find an example that is changed or left out by hand in the release,
+in the cases and in their index alike. It finds one where the Python of this page gives something
+else.
+
+A row is a word and what it says. Bytes are in hexadecimal, a digest with `0x` before it, and
+numbers are decimal, with commas between them. `-` stands for none. First come the rows of the
+instance:
 
 | Word | What it says |
 |---|---|
