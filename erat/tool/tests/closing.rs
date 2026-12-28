@@ -551,7 +551,7 @@ struct Asked<'a>(&'a Deployment, Vec<u8>);
 
 impl World for Asked<'_> {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        self.1 = self.0.asked(operation)?.1;
+        self.1 = self.0.asked(operation)?.1.concat();
         erat::World(self.0).answer(operation)
     }
 }

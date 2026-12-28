@@ -13,7 +13,7 @@
 
 use crate::deployment::Use;
 use erat_code::{Canonical, OperationKey};
-use erat_run::{Ground, Operation, Refused, Run, Value};
+use erat_run::{Ground, Operation, Piece, Refused, Run, Value};
 use num_bigint::BigUint;
 
 /// The tag of an operation: the key of the use, the unit with its version, the arguments of the
@@ -28,16 +28,21 @@ fn tag(of: &Use, key: &OperationKey) -> Vec<u8> {
     out
 }
 
-/// The input of an operation of a use, whose reply has some number of bytes.
-pub(crate) fn input(of: &Use, operation: &Operation<'_>, count: usize) -> Run<Vec<u8>> {
+/// The input of an operation of a use, whose reply has some number of bytes, in pieces.
+pub(crate) fn input<'a>(
+    of: &Use,
+    operation: &'a Operation<'_>,
+    count: usize,
+) -> Run<Vec<Piece<'a>>> {
     let tag = tag(of, operation.key);
     let mut out = vec![];
     BigUint::from(tag.len()).write(&mut out);
     out.extend(tag);
     out.extend(operation.static_bytes()?);
     BigUint::from(count).write(&mut out);
-    out.extend(operation.argument_bytes()?);
-    Ok(out)
+    let mut pieces = vec![out.into()];
+    pieces.extend(operation.argument_pieces()?);
+    Ok(pieces)
 }
 
 /// The number of bytes that fill the type of a reply: sequences of naturals below 256, however

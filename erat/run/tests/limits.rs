@@ -196,7 +196,10 @@ struct Measuring(usize);
 
 impl World for Measuring {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        for bytes in [operation.static_bytes()?, operation.argument_bytes()?] {
+        for bytes in [
+            operation.static_bytes()?,
+            operation.argument_pieces()?.concat(),
+        ] {
             self.0 = self.0.max(bytes.len());
         }
         Ok(Value::tuple(vec![]))
@@ -235,6 +238,41 @@ fn an_operation_of_more_bytes_than_the_limit_is_refused() {
         assert_eq!(at(longest), Ok(vec![]));
         assert_eq!(at(longest - 1), OVER_LIMIT);
     }
+}
+
+/// A world that looks for each string that it is asked at among the pieces that a hash is given: at
+/// the place where the argument holds it, and not a copy.
+struct Looking(Vec<bool>);
+
+impl World for Looking {
+    fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
+        let pieces = operation.argument_pieces()?;
+        for argument in &operation.arguments {
+            if let Value::Bytes(text) = argument {
+                let mut pieces = pieces.iter();
+                let found = pieces.any(|piece| std::ptr::eq(&**piece, text.as_slice()));
+                self.0.push(found);
+            }
+        }
+        Ok(Value::tuple(vec![]))
+    }
+}
+
+/// A string that an operation is asked at is not copied for a hash. The line of a proof has the
+/// whole claim in it and is asked at each block of coins, so where a claim is long its copies would
+/// be much of what a verifier does.
+#[test]
+fn a_string_is_asked_at_as_it_stands() {
+    let units = Units::new(vec![], vec![]).expect("no unit");
+    let text = Expression::Bytes {
+        value: Bytes(vec![7; 1024]),
+    };
+    let statements = vec![compute(Ty::Bytes, text), sending(Ty::Bytes)];
+    let code = doing(Ty::Bool, 0, statements);
+    let program = Program::new(&code, &units).expect("a program of the core");
+    let mut world = Looking(vec![]);
+    let run = program.run(&mut world, &[], &[&[0]], LIMIT);
+    assert_eq!((run, world.0), (Ok(vec![]), vec![true]));
 }
 
 /// What is surely above the limit is refused before it is computed, and zero times two to a power
@@ -416,7 +454,7 @@ struct Writing;
 
 impl World for Writing {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        operation.argument_bytes()?;
+        operation.argument_pieces()?;
         Ok(Value::tuple(vec![]))
     }
 }
