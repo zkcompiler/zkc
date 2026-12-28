@@ -180,7 +180,7 @@ example : stageShape { Rounds.scheme with relation := QuodSchemes.EqualRatioLine
     [2, 255] = false := by decide +kernel
 
 -- The numbers: a slot of one byte has room for a coin below 256 and not for one below 251, and at
--- one static natural the blocks are not counted.
+-- one static natural there is no demand of coins.
 example : numbersFit (fun _ => none) Rounds.scheme [2, 255] 1 = true := by decide +kernel
 example : numbersFit (fun _ => none) Rounds.scheme [2, 250] 1 = false := by decide +kernel
 example : numbersFit (fun _ => none) Rounds.scheme [2] 1 = false := by decide +kernel

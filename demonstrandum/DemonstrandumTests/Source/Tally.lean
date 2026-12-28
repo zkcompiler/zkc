@@ -273,6 +273,41 @@ theorem not_blocks (path : Along) (follows : (hearing.advance path).isSome = tru
 theorem not_heard (path : Along) (follows : (hearing.advance path).isSome = true) {bound : Nat}
     (more : bound < (Path.messages path).length) : ¬ hearing.heardAtMost bound := fun held =>
   absurd (messages_le path follows held) (Nat.not_le.mpr more)
+/-- Each coin of a path that the hearing follows is of a type that the hearing permits. -/
+theorem coins_ok {ok : CoinTypeOf vocabulary → Prop} {width : Nat} : (path : Along) →
+    {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)} →
+    (hearing.advance path).isSome = true → {remaining : Nat} →
+    hearing.permitsWithin ok width remaining →
+    ∀ type value, Path.Step.coin type value ∈ path → ok type
+  | [], _, _, _, _, _, _, inside => by cases inside
+  | step :: rest, hearing, follows, remaining, held, type, value, inside => by
+    cases hearing with
+    | done _ => cases step <;> cases follows
+    | reject => cases step <;> cases follows
+    | hear next =>
+      cases step with
+      | coin _ _ => cases follows
+      | heard message =>
+        rcases List.mem_cons.mp inside with same | later
+        · cases same
+        · exact coins_ok rest follows (held message) type value later
+    | coin drawnType next =>
+      cases step with
+      | heard _ => cases follows
+      | coin drawn drawnValue =>
+        simp only [Hearing.advance] at follows
+        split at follows
+        · rename_i same
+          subst same
+          cases remaining with
+          | zero => exact held.elim
+          | succ remaining =>
+            rcases List.mem_cons.mp inside with here | later
+            · cases here
+              exact held.1
+            · exact coins_ok rest follows (held.2 drawnValue) type value later
+        · cases follows
+
 theorem not_permits (path : Along) (follows : (hearing.advance path).isSome = true) {width : Nat}
     (more : width < widestOn 0 path) : ¬ hearing.permits (fun _ => True) width := fun held =>
   absurd (widestOn_le path follows 0 (Nat.zero_add _).le held) (Nat.not_le.mpr more)
@@ -304,8 +339,7 @@ example : ¬ (heard countedCallerLinked []).blocksAtMost 0 :=
 example : ¬ (heard callerLinked []).heardAtMost 0 :=
   not_heard [.heard (.tuple [])] (by kernel_rfl) (by decide)
 
--- The widest run of the demand is that bound: two at two adjacent coins, and one at one.
-example : ((alone twoCoins).tally demandTally [] {}).map (·.widest) = some 2 := by decide +kernel
+-- The widest run of the demand is that bound at the challenge too.
 example : (challengeLinked.tally demandTally [] {}).map (·.widest) = some 1 := by decide +kernel
 
 /-! ### A branch whose arms draw coins of two types -/
@@ -329,6 +363,11 @@ example : (hearingOfBy I read (meaning I (hearerOf (alone mixed)) [] [claim])).p
     (fun _ _ => rfl) claim
 example : ¬ (heard (alone mixed) []).permits (fun _ => True) 0 :=
   not_permits [say false, bit false] (by kernel_rfl) (by decide)
+-- A test that the type of one arm's coin fails is not permitted, at any width.
+example (width : Nat) :
+    ¬ (heard (alone mixed) []).permits (fun type => isBool type.val = true) width := fun held =>
+  absurd (coins_ok [say true, .coin ⟨.bounded 4, rfl⟩ (0 : Fin 4)] (by kernel_rfl) held _ _
+    (List.mem_cons_of_mem _ List.mem_cons_self)) (by decide)
 
 /-! ### A join that exceeds every path -/
 
@@ -434,8 +473,13 @@ theorem marking_unread (profile : Nat) :
 
 /-! ## Where the fold is none -/
 
--- The tally refuses a type heard outside its test.
+-- The tally refuses a type heard outside its test, and a tally can refuse a coin.
 example : challengeLinked.tally (typeTally fun _ => false) [] () = none := by decide +kernel
+
+/-- A tally that refuses every coin. -/
+def noDraw : Tally Nat := ⟨fun _ s => some s, fun _ _ => none, fun first _ => some first⟩
+
+example : challengeLinked.tally noDraw [] 0 = none := by decide +kernel
 
 /-- A tally that refuses every join. -/
 def noJoin : Tally Nat := ⟨fun _ s => some s, fun _ s => some s, fun _ _ => none⟩

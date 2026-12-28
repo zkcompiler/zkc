@@ -15,8 +15,8 @@ top value of a challenge, and the coverage of its goals at every count and every
 slot holds, checked independently of the proof of either goal.
 
 The scheme's naturals enter through the demand of coins of its hearer, a tally of the protocol
-(`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count, a run a round of one coin below the
-size. The line's capacity of one coin admits it. The deployment over the line draws a coin below the
+(`QuodSchemes.RepeatedRound.Loop.demand_tally`): at every count but none, a widest run of one coin
+below the size. The line's capacity of one coin admits it. The deployment over the line draws a coin below the
 size exactly where a slot of one byte reduces to the size (`supports`): that is the one condition on
 the top value, stated where it arises, in the coverage of a goal, as
 `reduces 1 (challengeSize top) = true`. Everything else reads the naturals only through their number

@@ -67,13 +67,12 @@ def stageShape (text : Scheme) (naturals : List Nat) : Bool :=
   | _, _ => false
 
 open Demonstrandum.Source in
-/-- **What is decided of the numbers**: the protocol draws its coins in blocks that are counted,
-a slot has room for each type of coin of its demand, and there is a claim. -/
+/-- **What is decided of the numbers**: the protocol has a demand of coins, a slot has room for
+each type of coin of it, and there is a claim. -/
 def numbersFit (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
     (width : Nat) : Bool :=
   match text.stages, text.relation.signature.parameters with
   | [stage], [claim, _] =>
-    (stage.tally blockTally naturals (0, false)).isSome &&
     (stage.demand naturals).any (fun demand => demand.types.all (coinReduces sizesOf width)) &&
     valuedAt naturals claim
   | _, _ => false
@@ -268,7 +267,7 @@ theorem facts_of_lineReady
   rw [stages, List.getLast?_singleton] at ending
   obtain rfl := Option.some.inj ending
   simp only [Bool.and_eq_true] at fits
-  obtain ⟨⟨blocked, coined⟩, valued⟩ := fits
+  obtain ⟨coined, valued⟩ := fits
   have last : (text.checkedAt naturals).claimStage = some stage := by
     simp [CheckedScheme.claimStage, Scheme.checkedAt, stages]
   have bare : (text.checkedAt naturals).setupStage = none := by
@@ -340,8 +339,9 @@ theorem facts_of_lineReady
       (List.all_eq_true.mp coined) _⟩
   cases folded : stage.tally Source.blockTally naturals (0, false) with
   | none =>
-    rw [folded] at blocked
-    cases blocked
+    have counted := stageHears.tally_isSome Source.blockTally_refusesNothing (0, false)
+    rw [folded] at counted
+    cases counted
   | some last =>
     have counts : blocks text naturals = Source.blocksOf last := by
       simp [blocks, stages, folded]

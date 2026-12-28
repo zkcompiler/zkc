@@ -111,12 +111,12 @@ a child take it from the part that the child's steps follow (`Source/Follows/Par
 A bound of what the public verifiers hear or draw is a fold of the description, at the naturals of
 a run and with no program (`Description/Tally` of `Quod`): a tally keeps something of each value
 heard and each coin drawn, or refuses it. One theorem (`Source/Tally/Tells`) carries what a tally
-says to the hearing of the hearer that projection gives. The blocks, the coins of a block, the
-values heard and their types are such tallies (`Source/Tally/Counts`), and `Source/Tally/Bounds`
-states the bound that each gives of a checked stage. At given sizes a tally is computed; at a
-symbolic count of rounds the author states its value in closed form and proves it from what one
-round does to it. The demand of coins that admission and coverage read is one such tally
-(`Description/Demand` of `Quod`). A checked description whose public verifiers only hear has the
+says to the hearing of the hearer that projection gives. The blocks, the values heard and their
+types are such tallies (`Source/Tally/Counts`), and so is the demand of coins that admission and
+coverage read (`Description/Demand` of `Quod`), which bounds the coins of a block.
+`Source/Tally/Bounds` states the bound that each gives of a checked stage. At given sizes a tally is
+computed; at a symbolic count of rounds the author states its value in closed form and proves it
+from what one round does to it. A checked description whose public verifiers only hear has the
 value of every tally that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of
 a tally that refuses something. A bound that is not here is a tally with the rules of the theorem,
 not a proof about one description. What the kind of an oracle message says is not among them: how

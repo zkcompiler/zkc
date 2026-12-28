@@ -37,6 +37,10 @@ theorem blockTally_refusesNothing : RefusesNothing blockTally :=
 theorem heardTally_refusesNothing : RefusesNothing heardTally :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
 
+/-- The demand of coins refuses nothing. -/
+theorem demandTally_refusesNothing : RefusesNothing demandTally :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+
 /-! ## A stage at its sizes -/
 
 /-- **A stage as projection reads it**: checked, with this hearer, at as many sizes as it has
