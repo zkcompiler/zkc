@@ -1,5 +1,6 @@
 module
 
+public import QuodSchemes.OpenedEntry.Generated
 public import QuodSchemes.OpenedEntry.Installation
 public import QuodLibrary.HashTree.Asked
 public import QuodLibrary.HashTree.Programs

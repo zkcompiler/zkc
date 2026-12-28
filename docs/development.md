@@ -76,7 +76,7 @@ The folders of `Demonstrandum`:
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
-| `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, that a goal as it is written is published (`Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`) and that each of them is installed in what the deployment means (`Installed`); the schemes, their tests and those of `Demonstrandum` import them |
+| `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, that a goal as it is written is published (`Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -186,7 +186,7 @@ the line reaches the line's wrapper, and nothing of the codec, the laws, the the
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
 | `PrimeGroup` | the unit of a group of residues with its scalars, in the catalogue at a modulus, an order and the bytes of an element and of a scalar: the residues whose power by the order is one, the group that they are over the integers modulo the order, and their format and its two laws |
-| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, what the line makes of the program that speaks (`Proving`), and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments and their laws; the deployments over the line that a goal is stated at (`Wrapper`), and that a catalogue makes them of the choices of an author (`Chosen`); and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
+| `Transport` | the unit of the line: the wrapper and the sender of a proof in chunks, their laws, what the line makes of the program that speaks (`Proving`), what the verifier and the prover that it makes take and give (`Types`), and the goals of a scheme deployed over the line; under `Opening` the two wrappers of a deployment whose kinds have commitments and their laws; the deployments over the line that a goal is stated at (`Wrapper`), and that a catalogue makes them of the choices of an author (`Chosen`); and that whatever a deployment over the line means is a table of the line's hash and the hashes of its other units (`Installed`) |
 | `Commitment` | the code that a commitment gives, the packages that check and that keep the commitments of a deployment, and their laws; the sides of the labels, each with its rules, bound, test and honest prover, put together over the hashes of a table and along a map of labels; the labels that a use serves |
 | `Digest` | the type of a digest that a hash of the library says: its declarations under the key of a use, its values and its format, which are the bytes of the digest, and the laws of the two functions between a digest that is said and the bytes that a hash replies |
 | `HashTree` | the unit of the binary hash tree as a commitment: its code, the laws of its three programs against the theory's tree, and, at the labels that a use serves, the side of the theory's rules with its test, its bound and its honest prover |
@@ -332,7 +332,12 @@ that instance.
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
-`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
+`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it.
+`Record.Instance` says what the two are where the proof goes over the line, whatever the record
+commits to. A statement can be about the instance (`runsAt_of_made`), and its verifier is the one
+that the games run (`verifier_of_made`); so is the prover, where it takes a witness of the relation
+(`prover_of_made`). What a published statement asks of the instance and the scheme together is had
+once the relation computes the published one (`publishes_of_made`).
 `Record.Placed` says what the choices of a scheme over the line alone make at a catalogue, and
 `Record.OverLine` gives what is published of such a record from one check and the argument of its
 author. Where the one protocol of the record is a plain round, `Record.Round` gives that argument
@@ -366,10 +371,11 @@ programs in Lean, in one form. `Generated` defines the hearer, the decision and 
 speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
 and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
 says what the programs mean; in `OpenedEntry` what the prover's program does is in `Speaker`.
-`Spec` writes the deployment over the line that the goals are stated at (`overLine`), and
-`Installation` proves that it makes this verifier and this prover, at the types that the games write
-by (`programs`). For a scheme without a commitment it also holds the data that the library's
-theorems about the line start from (`lineDeployed`, `lineProved`).
+`Spec` writes the deployment over the line that the goals are stated at (`overLine`). That it makes
+this verifier and this prover, at the types that the games write by, is `programs`. For the two
+schemes without a commitment `Installation` proves it, and holds the data that the library's
+theorems about the line start from (`lineDeployed`, `lineProved`). In `OpenedEntry` it follows in
+`Instance` from the record of the text (`Quod.Datum.Scheme.prover_of_made`).
 
 None of the three writes a program out. What a program means is proved in one of two ways. A law of
 descriptions says it of every description, at every number of rounds: the program of a group of
@@ -582,15 +588,18 @@ committed answers each entry of the witness, and it gives the empty tuple; the p
 is the witness itself.
 
 `Instance` closes the deployment that the text chooses at the library's catalogue, with the tree as
-the commitment to the kind of the entries. It shows that the model there is that of the scheme's
-assembly, and that what the catalogue makes of the choices is the deployment that the goals are
-stated at. `Published` states the soundness and the completeness of the instance, each from the
-goal, and both at its digest with no premise (`sound_opening`, `complete_opening`), and says that
-these are the goals of the text as they are written. The tests show the deployments that close and
-give the scheme another verifier or none, as with a flat hash in the place of the tree; that the
-verifier in such a deployment has no published statement at any bound; and that the published
-soundness is stated over nothing that only a prover runs. The kernel decides that the verifier of
-the digest accepts the bytes of a proof, and that it rejects them with one bit turned.
+the commitment to the kind of the entries, and says that the record of the text makes the instance
+and its prover (`made`). It shows that the model there is that of the scheme's assembly, and that
+what the catalogue makes of the choices is the deployment that the goals are stated at. The two
+programs are then the ones that the games run, and what a published statement asks of the instance
+and the scheme together is had from the record (`Record.Instance`). `Published` states the soundness
+and the completeness of the instance, each from the goal, and both at its digest with no premise
+(`sound_opening`, `complete_opening`), and says that these are the goals of the text as they are
+written. The tests show the deployments that close and give the scheme another verifier or none, as
+with a flat hash in the place of the tree; that the verifier in such a deployment has no published
+statement at any bound; and that the published soundness is stated over nothing that only a prover
+runs. The kernel decides that the verifier of the digest accepts the bytes of a proof, and that it
+rejects them with one bit turned.
 
 ### The native side
 
@@ -1080,10 +1089,17 @@ where a theorem names another prover than the generated one, and where a publish
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
-The instances of a release have the purpose of its text, and the module of the releases does not
-build where two releases have a line at one purpose. A line starts from its purpose, and what tells
-the lines of two schemes at one purpose apart is the tag that follows: in a run a digest of the
-digest of the instance, and in the games what the player chooses.
+
+A release is over a line, and the purpose of the line is that of one release. The module of the
+releases does not build where a release is over none, where two are at one purpose or of one name,
+and where one has no list of naturals or a list twice. A line starts from its purpose, and the tag
+follows. In a run the tag is a digest of the digest of the instance, and tells the lines of two
+schemes at one purpose apart. In the games the player chooses it, so the theorems speak of lines at
+every tag, and there the purpose alone keeps the lines of two releases apart. What is chosen of a
+deployment stands in the text, so a protocol at another slot or at another modulus is another text:
+it has a purpose of its own and is a release of its own. Its theorems stand in a namespace of their
+own too, since the check takes the folder of a theorem from the name after `QuodSchemes`.
+
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases and from
 the examples of each release what it tries, so it names no release. It fails where a theorem names
 an instance or a prover that the cases do not have of its scheme, and where they lack an accepted

@@ -1,7 +1,6 @@
 module
 
-public import QuodSchemes.OpenedEntry.Generated
-public import QuodLibrary.Transport.Opening.Generated
+public import QuodSchemes.OpenedEntry.Spec
 public import Demonstrandum.Bridge.Opening.Services
 public import Demonstrandum.Bridge.World.Assembly
 public import Demonstrandum.Bridge.World.Coverage
@@ -17,9 +16,6 @@ by the kernel at the scheme itself.
 The table of the assembly is the view of its two services, the line's hash and the tree's hash
 (`treeHash`, `table`), whose assembly is the scheme's: the proof of the goal is stated at it. The
 cells of the line and the class that the tree's queries are counted under are apart (`apart`).
-
-The deployment over the line with the tree makes the generated verifier and prover of the scheme,
-with the types that the games write by (`programs`).
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -78,21 +74,6 @@ theorem apart : (cells :: table.hashes.map (·.counted)).Nodup := by
 
 /-- The table's assembly is the scheme's. -/
 theorem table_assembly : table.assembly = assembly := rfl
-
-/-- **The generated verifier and prover** of the scheme: a Boolean claim, the bytes of a proof, and
-the vector as the witness. -/
-theorem programs : scheme.GeneratedProver vocabulary overLine verifierCode proverCode
-    ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
-  (CheckedScheme.GeneratedVerifier.of_types rfl
-    ((generated_committedVerifier scheme (uses := committingUses runs uses) rfl rfl
-      (stagePrograms.scheme_decision rfl) (List.cons_ne_nil _ _) (List.forall_mem_map.mpr serves)
-      (stagePrograms.scheme_hearer rfl)).trans
-        (by rw [checkedUses_committingUses]; exact verifierCode_inHand))
-    rfl rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl).prover
-    ((generated_committedProver scheme (uses := committingUses runs uses) rfl rfl
-      (stagePrograms.scheme_decision rfl) (List.cons_ne_nil _ _) (List.forall_mem_map.mpr serves)
-      (List.forall_mem_map.mpr fits) (stagePrograms.scheme_speaker rfl)).trans proverCode_inHand)
-    rfl rfl rfl rfl
 
 /-! ## Admission and coverage -/
 

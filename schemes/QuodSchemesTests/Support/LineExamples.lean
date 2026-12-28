@@ -270,14 +270,14 @@ def examples (tested : Tested) : Except String (List String) := do
       s!"block {heard} {commas (sizes.map toString)}") ++
     proofs.flatten ++ turned ++ refused.flatten ++ damaged.flatten ++ added ++ cut
 
-/-- **The examples of a release**: those at the instance of its text at each of its naturals. An
-error where the text has no instance there, and where the instance is not among those that are
-tried. -/
+/-- **The examples of a release**: those at the instance that its record makes at each of its
+naturals. An error where the record makes none there, and where the instance is not among those that
+are tried. -/
 def ofRelease (tested : List Tested) (text : Scheme) (naturals : List (List Nat)) :
     Except String (List String) := do
   let parts ← naturals.mapM fun naturals => do
     let some (whole, _) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
-      | throw s!"the text has no instance at the naturals {naturals}"
+      | throw s!"the record makes no instance at the naturals {naturals}"
     match tested.find? (·.released.whole.digest == whole.digest) with
     | some tested => examples tested
     | none => throw "a released instance has no proof that is tried"

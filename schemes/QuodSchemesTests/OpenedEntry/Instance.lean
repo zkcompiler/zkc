@@ -2,7 +2,6 @@ module
 
 import Demonstrandum.Publication.Installed
 import Demonstrandum.Statement.Published.Scheme
-import DemonstrandumTests.Support.KernelRfl
 import QuodLibrary.Provers
 import QuodLibrary.Transport.Installed
 import QuodSchemes.OpenedEntry.Instance
@@ -14,8 +13,8 @@ meta import QuodSchemes.OpenedEntry.Instance
 The deployment is the library's line at the scheme's purpose with blocks of three coins, and the
 library's tree, over a hash of its own, as the commitment to the kind of the entries, which it
 holds. The two pins that closing writes out are here in full (`pinned`). **The scheme's code and
-these choices are all that the instance is made of** (`made`): the deployment makes the scheme's
-verifier and prover, with the check of the commitment that it names.
+these choices are all that the instance is made of** (`QuodSchemes.OpenedEntry.made`): the
+deployment makes the scheme's verifier and prover, with the check of the commitment that it names.
 
 A deployment is refused where a kind is served twice, where the kind says another answer than its
 reader gives, where the tree stands in another part, where its hash has no name, where a digest or a
@@ -120,10 +119,6 @@ example : [choices, beside [{ treeUse with arguments := [16] }],
     { choices with carrier := .line [4] lineUse }].map (fun choices =>
       (scheme.verifier vocabulary (catalogue.deployment provers choices 3)).map
         (· == verifierCode)) = [some true, some false, some false] := by decide +kernel
-
-/-- **The instance is what the catalogue makes of the scheme**, with its prover. -/
-theorem made : scheme.deployed catalogue provers choices = some (deployed, proverCode) := by
-  kernel_rfl
 
 /-- The prover is what the deployment makes of the scheme's decision and of its program that
 speaks. -/

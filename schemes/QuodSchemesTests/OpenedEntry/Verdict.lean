@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Statement.Published.Verdict
 public import QuodSchemes.OpenedEntry.Published
 import Demonstrandum.Publication.Verdict
-import QuodSchemes.OpenedEntry.Soundness
+import QuodSchemes.Record.Instance
 
 /-!
 # The verdicts of the published opened entry
@@ -14,7 +14,8 @@ verdict asks the hash of the line and the hash of the tree. It is rejected besid
 and with one bit turned in the root, in the answer or in a sibling (`rejected`).
 
 **Every claim and every proof has a verdict** (`exists_verdict`): the law of the verdict, at what a
-published statement asks of the instance (`runsAt`).
+published statement asks of the instance. That is had from the record of the text and from no goal
+(`runsAt`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Verdict
@@ -60,10 +61,8 @@ theorem rejected : deployed.verdict catalogue [0] proof = some false ∧
 
 /-- What a statement asks of an instance holds of the published one, at what its deployment
 means. -/
-theorem runsAt : deployed.RunsAt catalogue .bool assembly := by
-  obtain ⟨b, -, runs⟩ := publishes.runsAt Soundness.sound_holds
-  cases runs.meant.symm.trans meant
-  exact runs
+theorem runsAt : deployed.RunsAt catalogue .bool assembly :=
+  Scheme.runsAt_of_made rfl made meant rfl ⟨rfl, rfl, rfl, rfl⟩
 
 /-- **Every claim and every proof has a verdict.** -/
 theorem exists_verdict (claim : Bool) (proof : List UInt8) :

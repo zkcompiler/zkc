@@ -8,7 +8,6 @@ public import QuodLibrary.Catalogue
 public import QuodLibrary.Provers
 import Quod.Datum.Equality
 import QuodLibrary.Transport.Chosen
-import QuodLibrary.Transport.Opening.Generated
 
 /-! The deployment over the line with commitments (`committedDeployment`), at the stage of the
 tests.
