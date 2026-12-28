@@ -187,7 +187,7 @@ def naturals : List Nat :=
     modulus ^ 3 + modulus / 2].eraseDups
 
 /-- The lines of each function of the unit: of `field.of` at the naturals above, and of the others
-at each two of four elements, in both orders. -/
+at each two of up to four elements, in both orders. -/
 def secondLines (name : String) : Except String (List String) := do
   let choices := secondChoices modulus bytes
   let deployment ← closed QuodLibrary.records 1 choices

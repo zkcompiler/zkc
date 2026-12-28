@@ -153,8 +153,8 @@ fn a_unit_declares_what_is_computed() {
         assert_eq!(with(unit, change), Ok(()), "{unit}");
     }
 
-    // What the first version of the arithmetic declares is computed at the second, and not the other
-    // way.
+    // What the first version of the arithmetic declares is computed at the second, and not the
+    // other way.
     let first: Change = |own| *own = case("arithmetic").declared;
     let second: Change = |own| *own = case_at("arithmetic", 2).declared;
     let refused = |version: u32| Err(refusal(key("arithmetic"), version));
