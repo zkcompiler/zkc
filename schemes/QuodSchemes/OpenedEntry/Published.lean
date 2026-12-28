@@ -6,6 +6,7 @@ public import QuodLibrary.Catalogue
 public import QuodSchemes.OpenedEntry.Instance
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Soundness
+import QuodSchemes.Record.Instance
 
 /-!
 # What is published of the opened entry
@@ -51,14 +52,8 @@ public section
 /-- What the instance and the scheme at its assembly and its deployment have in common. -/
 theorem publishes : Publishes assembly overLine scheme QuodLibrary.catalogue deployed
     (types := plainCarriers) (claim := .bool) (witness := .sequence 4 fun _ => .nat)
-    fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0 where
-  formed := formed
-  meant := ⟨assembly, meant, rfl⟩
-  verifier := programs.verifier
-  alone := by decide +kernel
-  rightly := by decide +kernel
-  naturals := rfl
-  computes := computes
+    fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0 :=
+  overLine_chosen ▸ Scheme.publishes_of_made rfl made meant rfl ⟨rfl, rfl, rfl, rfl⟩ computes
 
 set_option exponentiation.threshold 400 in
 /-- The error of the goal of soundness at a budget. -/
@@ -99,7 +94,7 @@ theorem sound : deployed.Sound QuodLibrary.catalogue plainCarriers .bool
 theorem complete : deployed.Complete QuodLibrary.catalogue proverCode plainCarriers .bool
     (.sequence 4 fun _ => .nat)
     (fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0) fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl programs (by decide +kernel)
+  publishes.complete Prover.complete_holds rfl programs (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 /-! ## At the digests -/

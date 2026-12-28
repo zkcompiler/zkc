@@ -4,6 +4,7 @@ import DemonstrandumTests.Support.Published
 import DemonstrandumTests.Support.RestsOn
 import QuodLibrary.Provers
 import QuodSchemes.Record
+import QuodSchemes.Record.Instance
 import QuodSchemes.Record.OverLine
 import QuodSchemes.Record.Placed
 import QuodSchemes.Record.Round

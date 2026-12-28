@@ -1,12 +1,13 @@
 module
 
+import QuodSchemes.OpenedEntry.Instance
 import QuodSchemes.OpenedEntry.Soundness
 import DemonstrandumTests.Support.KernelRfl
 
 /-! The controls of the opened entry. The statement of its goal of soundness at its assembly is
 the scheme's (`QuodSchemes.OpenedEntry.Soundness.sound_holds`), and the admission and the
 coverage there are its installation's; here the kernel decides them again, and the scheme's
-verifier at its deployment is the verifier in hand.
+verifier at its deployment is the verifier in hand, as its instance has it.
 
 A deployment admits the scheme only where it commits to the scheme's kind, once: over the line
 alone, with no use, and with the tree twice, the scheme is not admitted (`refused`).

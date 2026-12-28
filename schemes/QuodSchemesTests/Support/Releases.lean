@@ -22,8 +22,10 @@ programs every part that they use.
 
 **A release is of one text.** `releases` has for each the record of the text (`Quod.Datum.Scheme`)
 and the static naturals of each instance that is released. What is chosen of the deployment stands
-in the record, so the instances of a release have one purpose (`Release.purpose?`), and a text with
-other numbers in its deployment is another text and another release.
+in the record, so the instances of a release have one purpose (`Release.purpose?`). A text with
+other numbers in its deployment is another text and another release, at a purpose of its own
+(`wellFormed`), and its theorems stand in a namespace of their own, since `scripts/check_digests.py`
+takes the folder of a theorem from its name.
 
 `Release.files` makes the files from that and from the theorems of the library alone: the record
 makes the instance at each of the naturals and its prover (`Quod.Datum.Scheme.made`), and the
@@ -65,6 +67,13 @@ def Release.purpose? (release : Release) : Option (List UInt8) :=
   | .line purpose _ => some purpose
   | _ => none
 
+/-- **Whether these can be the releases**: no two have one name, each is over a line, no two are at
+one purpose, and each is at some lists of static naturals, none of them twice. -/
+def wellFormed (releases : List Release) : Bool :=
+  (releases.map (·.name)).Nodup && releases.all (·.purpose?.isSome) &&
+    (releases.map (·.purpose?)).Nodup &&
+    releases.all fun release => !release.naturals.isEmpty && release.naturals.Nodup
+
 /-- The published theorems of the schemes. -/
 def published : List Published := published_theorems% QuodSchemes at QuodLibrary.catalogue
 
@@ -73,7 +82,7 @@ instance and what is hashed for the prover that it names. -/
 def about (theorems : List Published) (text : Scheme) (naturals : List Nat) :
     Except String (List (Published × List (List UInt8))) := do
   let some (whole, prover) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
-    | throw s!"the text has no instance at the naturals {naturals}"
+    | throw s!"the record makes no instance at the naturals {naturals}"
   let own := theorems.filter (·.whole == whole.digest.val)
   if own.isEmpty then
     throw s!"no published theorem names the instance at the naturals {naturals}"
@@ -177,32 +186,50 @@ example : published.map (·.name) = ["QuodSchemes.EqualLogarithm.Published.compl
 meta def rounds : List Published :=
   published.filter (·.name.startsWith "QuodSchemes.RepeatedRound.")
 
-/-! ## The purposes of the lines
+/-! ## Which releases there can be
 
-A line starts from the purpose of its deployment. What tells the lines of two schemes at one purpose
-apart is the tag that follows (`QuodLibrary.Transport.Wrapper`): in a run a digest of the digest of
-the instance, and in the games what the player chooses. So a purpose is that of one release, and
-every published theorem is in a release (`everyTheorem`). -/
+A line starts from the purpose of its deployment, and the tag follows
+(`QuodLibrary.Transport.Wrapper`). In a run the tag is a digest of the digest of the instance, and
+tells the lines of two schemes at one purpose apart. In the games the player chooses the tag, so a
+published theorem speaks of lines at every tag, and there two schemes at one purpose can have a line
+in common. So a purpose is that of one release, and every published theorem is in a release
+(`everyTheorem`). -/
 
--- Every release is over a line, and no purpose is that of two.
-example : (releases.filterMap (·.purpose?)).length = releases.length ∧
-    (releases.filterMap (·.purpose?)).Nodup := by decide
+-- The releases as they are.
+example : wellFormed releases = true := by decide
 
--- The control: another text at the line of the repeated round.
-example :
-    let choices := { EqualRatioLine.Line.choices with
-      carrier := RepeatedRound.Rounds.choices.carrier }
-    let another : Release := ⟨"another", { EqualRatioLine.Line.scheme with choices }, [[]]⟩
-    ¬ ((releases ++ [another]).filterMap (·.purpose?)).Nodup := by decide
+/-- A release beside those: of the text of the equal ratio, over a line at a purpose that no other
+release has. An argument takes the place of its name, of what it is deployed over, or of its
+naturals. -/
+meta def another (name : String := "another") (carrier : Option Carrier := none)
+    (naturals : List (List Nat) := [[]]) : Release :=
+  let choices := EqualRatioLine.Line.choices
+  let own := choices.carrier.transport?.elim .transcript (.line [255])
+  ⟨name, { EqualRatioLine.Line.scheme with
+    choices := { choices with carrier := carrier.getD own } }, naturals⟩
 
--- One text in two releases, the second at a slot of a byte more: this is another text at the
--- purpose of the first, and it is refused beside it.
-example :
-    let wider := { RepeatedRound.lineUse with arguments := [2] }
-    let choices := { RepeatedRound.Rounds.choices with carrier := .line [2] wider }
-    let another : Release := ⟨"another", { RepeatedRound.Rounds.scheme with choices }, [[2, 255]]⟩
-    RepeatedRound.Rounds.choices.carrier = .line [2] RepeatedRound.lineUse ∧
-      ¬ ((releases ++ [another]).filterMap (·.purpose?)).Nodup := by decide
+-- It stands beside them. With one thing else it is refused: a name that is taken; the line of the
+-- equal ratio, whose purpose is taken; no line; no list of naturals; and one list of them twice.
+example : wellFormed (releases ++ [another]) = true := by decide
+example : wellFormed (releases ++ [another (name := "repeated-round")]) = false := by decide
+example : wellFormed (releases ++ [another (carrier := EqualRatioLine.Line.choices.carrier)]) =
+    false := by decide
+example : wellFormed (releases ++ [another (carrier := some .transcript)]) = false := by decide
+example : wellFormed (releases ++ [another (naturals := [])]) = false := by decide
+example : wellFormed (releases ++ [another (naturals := [[], []])]) = false := by decide
+
+/-- The text of the repeated round over a line at a purpose, at a slot of a byte more. -/
+meta def wider (purpose : List UInt8) : Scheme :=
+  { RepeatedRound.Rounds.scheme with choices := { RepeatedRound.Rounds.choices with
+    carrier := .line purpose { RepeatedRound.lineUse with arguments := [2] } } }
+
+-- With another slot the repeated round is another text, which has an instance at the same naturals.
+-- Beside the repeated round it is refused at the purpose of that one, and not at one of its own.
+example : RepeatedRound.Rounds.choices.carrier = .line [2] RepeatedRound.lineUse ∧
+    RepeatedRound.lineUse.arguments ≠ [2] ∧
+    wellFormed (releases ++ [⟨"another", wider [2], [[2, 255]]⟩]) = false ∧
+    wellFormed (releases ++ [⟨"another", wider [255], [[2, 255]]⟩]) = true := by decide
+#guard ((wider [2]).made [2, 255] QuodLibrary.catalogue QuodLibrary.provers).isSome
 
 /-! ## The items of a release -/
 
@@ -238,43 +265,57 @@ meta def smaller : List Published :=
 -- The releases as they are: each instance has its theorems, and each theorem is in one release.
 #guard (do everyTheorem published (← releases.mapM (·.files published)) : Except String Unit).toBool
 
+-- An instance that a record makes at the library's catalogue has its items: the library has every
+-- unit of it.
+example {text : Scheme} {naturals : List Nat} {whole : Instance} {prover : Resolved}
+    (made : text.made naturals QuodLibrary.catalogue QuodLibrary.provers = some (whole, prover)) :
+    (whole.items QuodLibrary.records).isSome := by
+  have formed := (Scheme.of_made made).1
+  simp only [Instance.wellFormed, Bool.and_eq_true] at formed
+  obtain ⟨items, here, -⟩ := ClosedDeployment.items_of_closed formed.1.1.2
+  rw [Instance.items, show whole.deployment.items QuodLibrary.records = some items from here]
+  rfl
+
 /-- What is wrong with a release of the repeated round at some naturals and at choices of the
-deployment, where the published theorems are the given ones. -/
+deployment, where the published theorems are the given ones and the release stands there a number
+of times. -/
 meta def wrong (naturals : List (List Nat))
     (choices : DeploymentChoices := RepeatedRound.Rounds.choices)
-    (theorems : List Published := rounds) : String :=
+    (theorems : List Published := rounds) (times : Nat := 1) : String :=
   let release : Release := ⟨"", { RepeatedRound.Rounds.scheme with choices }, naturals⟩
   match release.files theorems with
   | .error reason => reason
-  | .ok files => match everyTheorem theorems [files] with
+  | .ok files => match everyTheorem theorems (List.replicate times files) with
     | .error reason => reason
     | .ok () => "nothing"
 
 /--
 info: nothing
 no published theorem names the instance at the naturals [1, 2]
-the text has no instance at the naturals [2]
+the record makes no instance at the naturals [2]
 no published theorem names the instance at the naturals [2, 255]
-the text has no instance at the naturals [2, 255]
+the record makes no instance at the naturals [2, 255]
 QuodSchemes.RepeatedRound.Published.complete_bytes names another prover than the one generated from the text
 another is in 0 releases
+QuodSchemes.RepeatedRound.Published.complete_bytes is in 2 releases
 -/
 #guard_msgs in
 #eval show IO Unit from do
   let choices := RepeatedRound.Rounds.choices
   let here := [[2, 255]]
   -- The release as it is; with an instance beside it that no theorem is about; and with naturals
-  -- that are too few, where the text has no instance.
+  -- that are too few, where the record makes no instance.
   IO.println (wrong here)
   IO.println (wrong (here ++ [[1, 2]]))
   IO.println (wrong (here ++ [[2]]))
-  -- Over a line at another purpose, where the text has another instance, and at an unknown profile
-  -- of formats, where it has none.
+  -- Over a line at another purpose, where the record makes another instance, and at an unknown
+  -- profile of formats, where it makes none.
   IO.println (wrong here { choices with carrier := .line [3] RepeatedRound.lineUse })
   IO.println (wrong here { choices with format := 1 })
-  -- A theorem about another prover, and one about another instance.
+  -- A theorem about another prover, one about another instance, and the release twice.
   IO.println (wrong here (theorems := rounds.map fun stated =>
     { stated with prover := stated.prover.map (· + 1) }))
   IO.println (wrong here (theorems := rounds ++ [⟨"another", 5, none⟩]))
+  IO.println (wrong here (times := 2))
 
 end QuodSchemesTests.Support.Releases

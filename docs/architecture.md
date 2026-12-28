@@ -198,6 +198,14 @@ number of blocks of coins are functions of the record. Two things are given besi
 Completeness asks one thing more of what makes provers: that it holds the line's unit under its
 name, as the catalogue does.
 
+Where the deployment has commitments, the scheme proves its goals, and the rest is had from the
+record as well, at a catalogue that holds the line's unit under its name
+([`publishes_of_made`](../schemes/QuodSchemes/Record/Instance.lean)). That the record makes the
+instance has checked each part of `Publishes` but what the relation computes. A scheme says beside
+it what the choices mean and which types its relation takes. The generated prover is then the one
+that the games run (`prover_of_made`), where it takes a witness of the relation's type: making the
+instance compares the claim of the relation with that of the protocol, and not the witness.
+
 The author states nothing about the table of the line or the generated programs. Of the deployment
 the author says which model the catalogue means by the choices, since the argument is about that
 model: two of the schemes say it by the assembly that each writes out

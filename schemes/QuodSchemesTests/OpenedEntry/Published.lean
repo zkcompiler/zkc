@@ -7,6 +7,7 @@ import Demonstrandum.Statement.Published.Laws
 import DemonstrandumTests.Support.KernelRfl
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Soundness
+import QuodSchemes.Record.Instance
 
 /-!
 # What is published of the opened entry, and what is not
@@ -59,6 +60,11 @@ noncomputable abbrev bound (budget : Budget) : ENNReal :=
       (3 * (budget key% "entries.queries" + 6) + (budget key% "line.queries" * 2 + 2)) *
         (1 / (2 ^ 256 : Nat))
 
+/-- What the deployment in the instance means is what the choices of the text mean. -/
+theorem means : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
+    some ⟨vocabulary, assembly⟩ :=
+  (Scheme.runsAt_of_made rfl made meant rfl ⟨rfl, rfl, rfl, rfl⟩).meant
+
 /-! ## What is said of the two goals -/
 
 /-- That the goal of soundness is published says that the instance is sound with the bound that a
@@ -66,14 +72,14 @@ user reads, whatever the prover is. -/
 theorem says_sound (prover : Resolved) :
     GoalPublished catalogue deployed prover Entry.relation Entry.goals[0] ↔
       deployed.Sound catalogue plainCarriers .bool vectorOf Zeros bound :=
-  GoalPublished.sound_iff rfl rfl meant rfl computes errorAt_sound
+  GoalPublished.sound_iff rfl rfl means rfl computes errorAt_sound
 
 /-- That the goal of completeness is published says that the instance is complete with the prover
 and no error. -/
 theorem says_complete (prover : Resolved) :
     GoalPublished catalogue deployed prover Entry.relation Entry.goals[1] ↔
       deployed.Complete catalogue prover plainCarriers .bool vectorOf Zeros fun _ => 0 :=
-  GoalPublished.complete_iff rfl rfl meant rfl computes Prover.errorAt_complete
+  GoalPublished.complete_iff rfl rfl means rfl computes Prover.errorAt_complete
 
 -- So the two theorems at the digest follow from the goals of the text.
 example : Sound catalogue 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
@@ -111,12 +117,12 @@ theorem digests : carrier digestNames.type = QuodLibrary.Digest 32 :=
 them. -/
 theorem sound_throughout :
     SoundThroughout catalogue deployed carrier .bool vectorOf Zeros bound :=
-  (soundThroughout_iff meant).mpr ⟨sound.at_types trivial fun _ => trivial, rfl⟩
+  (soundThroughout_iff means).mpr ⟨sound.at_types trivial fun _ => trivial, rfl⟩
 
 /-- **And so does completeness.** -/
 theorem complete_throughout :
     CompleteThroughout catalogue deployed proverCode carrier .bool vectorOf Zeros fun _ => 0 :=
-  (completeThroughout_iff meant).mpr ⟨complete.at_types trivial fun _ => trivial, rfl⟩
+  (completeThroughout_iff means).mpr ⟨complete.at_types trivial fun _ => trivial, rfl⟩
 
 /-- The reading of the two that are published is not the model's: a digest has more than one
 value. -/
@@ -128,10 +134,10 @@ theorem plain_ne_carrier : plainCarriers ≠ carrier := fun all => by
 -- So at that reading neither holds, at any bound.
 example (bound : Budget → ENNReal) :
     ¬ SoundThroughout catalogue deployed plainCarriers .bool vectorOf Zeros bound :=
-  fun holds => plain_ne_carrier ((soundThroughout_iff meant).mp holds).2
+  fun holds => plain_ne_carrier ((soundThroughout_iff means).mp holds).2
 example (bound : Budget → ENNReal) :
     ¬ CompleteThroughout catalogue deployed proverCode plainCarriers .bool vectorOf Zeros bound :=
-  fun holds => plain_ne_carrier ((completeThroughout_iff meant).mp holds).2
+  fun holds => plain_ne_carrier ((completeThroughout_iff means).mp holds).2
 
 /-- The instance with other commitments in its deployment, closed at the library's catalogue, where
 this closes. -/
