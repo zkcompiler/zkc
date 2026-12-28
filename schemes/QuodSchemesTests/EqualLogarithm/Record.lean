@@ -24,7 +24,7 @@ catalogue means.
 namespace QuodSchemesTests.EqualLogarithm.Record
 
 open Demonstrandum Quod.Datum QuodSchemes.EqualLogarithm
-open QuodSchemes.OverLine (lineReady lineProves plainGoal)
+open QuodSchemes.OverLine (plainGoal)
 
 set_option maxRecDepth 100000
 
@@ -58,12 +58,10 @@ example : Exchange.linked.hearer? equal_logarithm.vocabulary = some Line.scheme.
         some Line.scheme.speaker := by
   decide +kernel
 
-/-! ## What the check refuses -/
+/-! ## What is refused -/
 
--- The text takes no static natural: at one, no instance is made and the check refuses.
+-- The text takes no static natural: at one, no instance is made.
 example : Line.scheme.made [7] QuodLibrary.catalogue QuodLibrary.provers = none := by decide +kernel
-example : lineReady QuodLibrary.catalogue QuodLibrary.provers Line.scheme [7] = false := by
-  decide +kernel
 
 -- A goal is checked as the property that it names.
 example : plainGoal Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)]
@@ -74,9 +72,7 @@ example : plainGoal Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.schem
 -- A catalogue without the units that the text uses makes no instance of the record, and neither
 -- does the library's with nothing that makes a prover beside it.
 example : Line.scheme.made [] [] QuodLibrary.provers = none := by decide +kernel
-example : lineReady [] QuodLibrary.provers Line.scheme [] = false := by decide +kernel
 example : Line.scheme.made [] QuodLibrary.catalogue [] = none := by decide +kernel
-example : lineReady QuodLibrary.catalogue [] Line.scheme [] = false := by decide +kernel
 
 end
 

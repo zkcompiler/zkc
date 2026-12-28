@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Bridge.World.Safety
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.World.Total
 import DemonstrandumTests.Support.KernelRfl
@@ -70,15 +71,17 @@ def leaking : Def where
     .op .bool (.ofKind flag.key .query) noStatics [1, 0]]) 0
 
 def checkingInHand : Resolved := .mk checking 0 [] [] [] [(counterInHand, [])]
-def leakingInHand : Resolved := .mk leaking 0 [] [] [] [(counterInHand, [])]
+
+/-- The control in hand: it asks the world's table at a name that it made. -/
+public def leakingInHand : Resolved := .mk leaking 0 [] [] [] [(counterInHand, [])]
 
 /-- The vocabulary has no primitive type, so nothing is drawn. -/
-def sampling : Sampling counting where
+noncomputable def sampling : Sampling counting where
   primitive := fun _ isCoin => absurd isCoin (by
     simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])
 
 /-- The model: no ideal implementation of its own and no problem. -/
-def model : Model vocabulary := ⟨counting, sampling, [], []⟩
+noncomputable def model : Model vocabulary := ⟨counting, sampling, [], []⟩
 
 /-! ## The verifier -/
 
@@ -115,11 +118,12 @@ theorem checking_total : model.total checkingInHand [] .bool .bool :=
 
 /-! ## The control -/
 
--- It makes handles and its operations hold a query of a kind: it does not read the table
--- rightly, though it is code that the model runs.
+-- It makes handles and its operations hold a query of a kind, and it is code that the model runs.
 example : leakingInHand.makesNoHandle = false := by decide +kernel
-example : Execution.readsRightly leakingInHand = false := by decide +kernel
 example : model.runsCode false [] leakingInHand = true := by decide +kernel
+
+/-- **The control does not read the world's table rightly.** -/
+public theorem leaking_reads : Execution.readsRightly leakingInHand = false := by decide +kernel
 
 -- Code that makes no handle reads the table rightly, whatever its operations: the code under
 -- the relay asks a query of the kind outward.

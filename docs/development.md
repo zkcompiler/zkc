@@ -200,10 +200,11 @@ The record of a unit is in the folder's `Datum`: what a text names and a deploym
 of the folder is that record with its meaning, and with a proof of what is asked of what the unit
 supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
 records of the library and `Catalogue` (a module) the units with their meanings, and the records of
-the second list are the first list by definition. `Provers` (a module) lists what a prover runs of
-the units: what makes the provers of a transport, and the programs that commit and present of a
-commitment. This is in no digest of a unit or of an instance: a prover that is made in another way
-has another digest itself, and a statement of completeness names it.
+the second list are the first list by definition. `Catalogue/Placed` says what the catalogue places
+at a use of the line, of the arithmetic and of the group. `Provers` (a module) lists what a prover
+runs of the units: what makes the provers of a transport, and the programs that commit and present
+of a commitment. This is in no digest of a unit or of an instance: a prover that is made in another
+way has another digest itself, and a statement of completeness names it.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
@@ -335,19 +336,27 @@ that instance.
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
-`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it.
+`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
+and says what making them has checked: the record has one protocol (`stage_of_made`), which takes
+the given naturals and whose programs the two are made of (`protocol_of_made`), and its relation is
+one of what the protocol claims (`relation_of_made`).
 `Record.Instance` says what the two are where the proof goes over the line, whatever the record
 commits to. A statement can be about the instance (`runsAt_of_made`), and its verifier is the one
-that the games run (`verifier_of_made`); so is the prover, where it takes a witness of the relation
-(`prover_of_made`). What a published statement asks of the instance and the scheme together is had
-once the relation computes the published one (`publishes_of_made`).
-`Record.Placed` says what the choices of a scheme over the line alone make at a catalogue, and
-`Record.OverLine` gives what is published of such a record from one check and the argument of its
-author. Where the one protocol of the record is a plain round, `Record.Round` gives that argument
-from the author's part of the round (`Argues.of_round`, `Honest.of_round`): the hearer, the decision
-and the program that speaks are those that the instance is made of
-(`Quod.Datum.Scheme.programs_of_made`), so the author says nothing of a program. These modules
-import no scheme.
+that the games run (`verifier_of_made`). The model runs the prover (`runsProver_of_made`), which is
+the one that the games run where it takes a witness of the relation (`prover_of_made`). Where the
+witness is data, the relation is typed as the games read it (`typed_of_made`). What a published
+statement asks of the instance and the scheme together is had once the relation computes the
+published one (`publishes_of_made`).
+`Record.Placed` says when the choices of a scheme are over the line alone and what they make at a
+catalogue, and `Record.OverLine` gives what is published of such a record from that, the form of its
+goal and the argument of its author. Where the one protocol of the record is a plain round,
+`Record.Round` gives that argument from the author's part of the round, which is one statement for
+soundness (`RoundSound`) and one for completeness (`RoundComplete`). The hearer, the decision and
+the program that speaks are those that the instance is made of
+(`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. The author states
+the part at the units that the uses of the text place, and it holds at whatever the catalogue means
+by the choices (`Argues.of_placed`, `Honest.of_placed`), so the author says nothing of an assembly.
+These modules import no scheme.
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
 the protocol, its two checks and the relation, and `Datum` is [the module of its
@@ -490,7 +499,11 @@ at other naturals, the instances of which nothing is published, and that a verif
 everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
 says nothing one of completeness. They show which goals are not published: that of soundness with an
 error that leaves out the rounds, which a player that guesses a challenge beats, or with a relation
-that holds of every claim. In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
+that holds of every claim. One test is of a slot with no room for a challenge
+(`QuodSchemesTests.RepeatedRound.NoRoom`): the record makes no instance there beside the library's
+provers, and one beside a unit that says falsely that every coin is drawn. Soundness holds of that
+instance, and its verifier accepts no proof.
+In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
 decides verdicts of the instance on the bytes of a claim and of a proof. A run of its game ends with
 the verdict where each answer that the verifier was given is that of the function that the
 deployment names, and one answer of another function may give another verdict. From the state that a
@@ -504,8 +517,10 @@ its data. No program and no deployment is written in Lean. `Instance` names the 
 prover that the record of the text makes at the library's catalogue (`deployed`). `Argument` is the
 author's part, at every group that the unit takes: the relation that the code of the text's relation
 computes (`Multiple`, `computes`), the conditions of the round along the wire with the error of one
-coin (`argument`), and that the run at a witness passes (`completes`). `Published` has what is so of
-the numbers of the text: the unit of the group takes them (`takes`), the order is a prime
+coin (`argument`), and that the run at a witness passes (`completes`). They are the two statements
+that the round of a record asks of its author (`sound_round`, `complete_round`). `Published` has
+what is so of the numbers of the text: the unit of the group takes them (`takes`), so the uses place
+the line and the group (`placed`), the order is a prime
 (`QuodLibrary.Arithmetic.Primes.below256_prime`), and an element of the group is not its zero
 (`other_ne`). The kernel decides the checks of the record there (`ready`, `proves`), and the module
 states the soundness and the completeness of the instance at its digest, with no premise (`sound`,

@@ -79,7 +79,7 @@ theorem overLine_chosen :
 the vector as the witness. -/
 theorem programs : scheme.GeneratedProver vocabulary overLine verifierCode proverCode
     ⟨.bool, .bytes, vector.eval [] [] []⟩ :=
-  overLine_chosen ▸ Scheme.prover_of_made rfl made meant rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl rfl
+  overLine_chosen ▸ Scheme.prover_of_made rfl made meant rfl ⟨rfl, rfl, rfl, rfl⟩ rfl rfl
 
 /-- **The scheme's relation computes** that the claim is true and each of the four naturals is
 zero. -/
