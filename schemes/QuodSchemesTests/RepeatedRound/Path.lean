@@ -5,6 +5,7 @@ import QuodSchemesTests.Support.Path
 import QuodTests.Support.SourceText
 meta import DemonstrandumTests.Support.Published
 meta import QuodSchemes.EqualRatioLine.Published
+meta import QuodSchemes.OpenedEntry.Published
 meta import QuodSchemes.RepeatedRound.Published
 meta import QuodSchemesTests.Support.Path
 
@@ -13,14 +14,15 @@ meta import QuodSchemesTests.Support.Path
 
 What `just path` decides without the native tool, at the text of the repeated round and at texts in
 which one passage is changed. At two rounds and challenges of a whole byte the text gives the
-instance and the prover of the published theorems, and each of its goals has a theorem. The scheme
-is not proved with a smaller bound, with another relation and with no goal, where its instance is
-the released one all the same. At another count of rounds no theorem without a premise publishes its
-goals.
+instance and the prover of the published theorems, and each of its goals has a theorem about this
+instance. At another count of rounds the theorems at every size publish the goals, and where a
+premise of one does not hold it is the premise that is said. The scheme is not proved with a smaller
+bound, with another relation and with no goal, where its instance is the released one all the same.
 
 Each thing that the command refuses is refused here, with the sentence that it says. The list that a
-goal is looked up in is compared with the published theorems of the schemes, and a theorem that
-rests on an axiom beside the given ones is refused there.
+goal is looked up in is compared with the published theorems of the schemes. Those that state a goal
+and have no entry in the list are named, with why. A theorem that rests on an axiom beside the given
+ones is refused there.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Path
@@ -38,8 +40,11 @@ local macro "changed% " old:str new:str : term =>
 
 /-! ## The scheme of the text -/
 
+/-- The scheme at static naturals, with its instance and its prover. -/
+def made (count top : Nat) : Placed := ⟨scheme count top, deployed count top, proverCode⟩
+
 /-- The scheme, the instance and the prover that the published theorems are about. -/
-def released : Placed := ⟨scheme 2 255, deployed 2 255, proverCode⟩
+def released : Placed := made 2 255
 
 /-- **The text gives the released scheme, instance and prover**, at two rounds and challenges of a
 whole byte. -/
@@ -53,13 +58,61 @@ example (goal : Goal Resolved) (stated : goal ∈ released.scheme.goals) :
       goal :=
   (published_of_proved released_proved).2 goal stated
 
+/-! ## The scheme at other static naturals -/
+
+/-- At other naturals the text gives another instance, and the prover is the same code. -/
+theorem placed_others : ([[3, 255], [8, 7]].map (placed text%)) =
+    [[some (made 3 255)], [some (made 8 7)]] := by kernel_rfl
+
+/-- **At another count of rounds the scheme is proved too.** -/
+theorem other_proved : (made 3 255).proved = true := by kernel_rfl
+
+/-- The theorems that publish the goals of a scheme, each with the naturals that it is taken at. -/
+def theoremsOf (made : Placed) (theorems : List Publishing := published) :
+    List (String × List (String × Nat)) :=
+  (made.goals theorems).filterMap fun (_, found) => found.map fun entry =>
+    (entry.name, entry.arguments)
+
+/-- The theorems at every size are taken there, and at the released naturals those that are about
+the one instance. -/
+example : [released, made 3 255].map theoremsOf =
+    [[("QuodSchemes.RepeatedRound.Published.sound_bytes_goal", []),
+        ("QuodSchemes.RepeatedRound.Published.complete_bytes_goal", [])],
+      [("QuodSchemes.RepeatedRound.Published.sound_goal", [("count", 3), ("top", 255)]),
+        ("QuodSchemes.RepeatedRound.Published.complete_goal", [("count", 3), ("top", 255)])]] := by
+  kernel_rfl
+
+/-- For each goal of a scheme that no theorem publishes, the theorems that are near to it, with what
+keeps each from that. -/
+def nearTo (made : Placed) : List (List (String × Kept)) :=
+  (made.goals.filter (·.2.isNone)).map fun (goal, _) => made.near goal
+
+/-- Eight rounds with challenges of three bits have no soundness: a premise of the theorem does not
+hold there, and it is said as the theorem has it. The completeness has no such premise. -/
+example : ((made 8 7).proved, theoremsOf (made 8 7), nearTo (made 8 7)) =
+    (false, [("QuodSchemes.RepeatedRound.Published.complete_goal", [("count", 8), ("top", 7)])],
+      [[("QuodSchemes.RepeatedRound.Published.sound_goal",
+        .premise "17 * count < 16 * (top + 1)")]]) := by kernel_rfl
+
+/-- A theorem about one round and as many more as there are. -/
+theorem counted (more : Nat) {top : Nat} (fits : reduces 1 (top + 1) = true)
+    (few : 17 * (more + 1) < 16 * (top + 1)) (prover : Resolved) :
+    GoalPublished QuodLibrary.catalogue (deployed (more + 1) top) prover
+      (scheme (more + 1) top).relation QuodSchemes.RepeatedRound.goal :=
+  QuodSchemes.RepeatedRound.Published.sound_goal (more + 1) fits few prover
+
+/-- **A theorem that counts the rounds from another start is taken at the natural that gives the
+rounds of the scheme**, and its premises are decided there: seven rounds with challenges of three
+bits are as many as the premise lets be. Of no rounds it says nothing. -/
+example : [made 3 255, made 7 7, made 8 7, made 0 255].map
+      (theoremsOf · [published_goal% counted]) =
+    [[("QuodSchemesTests.RepeatedRound.Path.counted", [("more", 2), ("top", 255)])],
+      [("QuodSchemesTests.RepeatedRound.Path.counted", [("more", 6), ("top", 7)])], [], []] := by
+  kernel_rfl
+
 /-! ## Schemes that are not proved -/
 
 example : compared released text% [2, 255] = [some (true, true, true)] := by kernel_rfl
-
-/-- Another count of rounds: the prover is the same code, and the instance is another. The library's
-theorems at every count of rounds have a premise. -/
-example : compared released text% [3, 255] = [some (false, true, false)] := by kernel_rfl
 
 /-- A smaller bound. -/
 example : compared released (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") [2, 255] =
@@ -88,26 +141,29 @@ example : compared released (changed%
       "    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))
     goal completeness <= 0\n" "") [2, 255] = [some (true, true, false)] := by kernel_rfl
 
-/-- For each goal of the schemes of a text at static naturals, the theorems about its instance that
-say the property and not the goal, with what is another in each. -/
-def nearly (text naturals : List Nat) : List (List (String × List String)) :=
-  (placed text naturals).reduceOption.flatMap fun made =>
-    (made.goals.filter (·.2.isNone)).map fun (goal, _) =>
-      (made.near goal).map fun (entry, others) => (entry.name, others)
+/-- Of the schemes of a text at the released naturals, the theorems that are near to what is not
+proved. -/
+def nearly (text : List Nat) : List (List (String × Kept)) :=
+  (placed text [2, 255]).reduceOption.flatMap nearTo
 
-/-- What is another in the theorem that is near to a goal is said: the bound, or the relation. -/
-example : nearly (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") [2, 255] =
-    [[("QuodSchemes.RepeatedRound.Published.sound_bytes_goal", ["bound"])]] := by kernel_rfl
+/-- What is another in the theorem that is near to a goal is said: the bound, or the relation. The
+theorems at every size are as near as those about the one instance. -/
+example : nearly (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") =
+    [[("QuodSchemes.RepeatedRound.Published.sound_bytes_goal", .others ["bound"]),
+      ("QuodSchemes.RepeatedRound.Published.sound_goal", .others ["bound"])]] := by kernel_rfl
 
-example : nearly (changed% "of Repeated: claim" "of Repeated: true") [2, 255] =
-    [[("QuodSchemes.RepeatedRound.Published.sound_bytes_goal", ["relation"])],
-      [("QuodSchemes.RepeatedRound.Published.complete_bytes_goal", ["relation"])]] := by kernel_rfl
-
-/-- No theorem is about the instance at three rounds, and each goal of the released one has its
-own. -/
-example : (nearly text% [3, 255], nearly text% [2, 255]) = ([[], []], []) := by kernel_rfl
+example : nearly (changed% "of Repeated: claim" "of Repeated: true") =
+    [[("QuodSchemes.RepeatedRound.Published.sound_bytes_goal", .others ["relation"]),
+        ("QuodSchemes.RepeatedRound.Published.sound_goal", .others ["relation"])],
+      [("QuodSchemes.RepeatedRound.Published.complete_bytes_goal", .others ["relation"]),
+        ("QuodSchemes.RepeatedRound.Published.complete_goal", .others ["relation"])]] := by
+  kernel_rfl
 
 /-! ## The goals that are looked up are those of the published theorems -/
+
+/-- What the theorems of a list prove that are about one instance. -/
+meta def alone (theorems : List Publishing) : List Proved :=
+  (theorems.filter (·.over = 0)).filterMap fun stated => (stated.proves [] proverCode).toOption
 
 /-- Whether a published theorem says the property of an entry's goal at the digests of its instance
 and its prover. -/
@@ -132,11 +188,53 @@ info: []
 #guard_msgs in
 #eval show IO Unit from do
   let theorems := published_theorems% QuodSchemes at QuodLibrary.catalogue
-  IO.println (unmatched published theorems)
+  let proved := alone published
+  IO.println (unmatched proved theorems)
   IO.println (unmatched
-    (published.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes_goal")) theorems)
-  IO.println (unmatched published
+    (proved.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes_goal")) theorems)
+  IO.println (unmatched proved
     (theorems.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes")))
+
+-- The theorems that state a goal and have no entry in the list, each with why.
+/--
+info: QuodSchemes.EqualRatioLine.Published.complete_goal: no program decides its premise
+QuodSchemes.EqualRatioLine.Decided width
+QuodSchemes.EqualRatioLine.Published.sound_goal: no program decides its premise
+QuodSchemes.EqualRatioLine.Decided width
+-/
+#guard_msgs (whitespace := lax) in
+run_meta do
+  let mut said := []
+  for (name, entry) in ← publishedGoals `QuodSchemes do
+    if let .error why := entry then said := said ++ [m!"{name}: {why}"]
+  Lean.logInfo (Lean.MessageData.joinSep said "\n")
+
+/-- A proposition that a choice decides, and no program. -/
+def Chosen : Prop := ∀ value : Nat → Nat, value 0 = 0
+
+noncomputable instance : Decidable Chosen := Classical.propDecidable Chosen
+
+-- What a theorem is over is a natural, the prover or a premise that a program decides, and neither
+-- its relation nor its goal is over the prover.
+/--
+info: no program decides its premise QuodSchemesTests.RepeatedRound.Path.Chosen
+it is over given : Bool
+its relation or its goal is over given : Quod.Datum.Resolved
+taken
+-/
+#guard_msgs in
+open Lean Meta in
+run_meta do
+  let said := (← getConstInfo ``QuodSchemes.RepeatedRound.Published.sound_bytes_goal).type
+  let over (kind : Lean.Name) (place : Option Nat := none) : MetaM String :=
+    withLocalDeclD `given (mkConst kind) fun given => do
+      let about := said.getAppArgs
+      let statement := mkAppN said.getAppFn (place.elim about (about.set! · given))
+      match ← entryOf `stated (← mkForallFVars #[given] statement) with
+      | .ok _ => return "taken"
+      | .error why => why.toString
+  logInfo ("\n".intercalate
+    [← over ``Chosen, ← over ``Bool, ← over ``Resolved (some 3), ← over ``Resolved (some 2)])
 
 -- With one of the three axioms fewer, the first theorem of the list is refused.
 /--
@@ -155,13 +253,18 @@ run_meta Lean.withoutModifyingEnv do
   Lean.addDecl (.thmDecl ⟨⟨`follows, [], .const ``False []⟩, .const `assumed [], [`follows]⟩)
   restsWithin `follows
 
-/-! ## The size up to which a scheme is run
+/-! ## The size up to which a scheme is taken
 
-The transcript of the repeated round has four parts for each round and three of its own, and the
-claim and the witness have one each. -/
+The transcript of the repeated round has four parts for each round and two of its own, and the claim
+and the witness have one each. So at 16,383 rounds they have as many together as are taken. -/
 
-example : [16383, 16384, 10 ^ 29].map (fun count => bounded (scheme count 255)) =
-    [true, false, false] := by kernel_rfl
+#guard [16383, 16384, 10 ^ 29].map (fun count => bounded (scheme count 255) true) =
+  [true, false, false]
+
+-- The claim and the witness count where the scheme is run on them. Those of the opened entry have
+-- six parts.
+#guard [true, false].map (bounded { scheme 16383 255 with
+  relation := QuodSchemes.OpenedEntry.scheme.relation }) = [false, true]
 
 /-! ## The static naturals of a word -/
 
