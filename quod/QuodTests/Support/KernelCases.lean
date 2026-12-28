@@ -17,17 +17,18 @@ the proof goes on by what is met there.
 
 - The value decides how the side goes on: the outcome of a test, or whether a function has a value.
   Then there is a proof for each constructor of the value.
-- It is a function or an operation of an interpretation at static arguments with a number that is
-  not known. The number can be written in two ways on the two sides, and it is written in one.
+- It is a function or an operation of an interpretation at static arguments that are not known, a
+  number or a type. The two sides can have them written in two ways, and they are written in one.
 - It is a test of two naturals of which one is not known. Then there is a proof for each outcome.
-  The test is known again where the same numbers are written in another way.
+  The test is known again where the same numbers are written in another way, and a test of a number
+  with itself is true.
 - It is a loop whose number of rounds is not known. Where each round only gives a value, the loop
   gives these values (`Demonstrandum.rounds_values`). Else the other side is to stop at a loop too,
   and a round of the one does what a round of the other does, by the law of two such loops
   (`Demonstrandum.loops_alike`).
-- It is what such a loop reads of a sequence at a round (`Demonstrandum.itemsAt_ofFn`), a sequence
-  of a length that is not known that is read at its type (`Demonstrandum.decode_ofFn`), or whether a
-  position is below a number that is not known.
+- It is what such a loop reads of a sequence at a round (`Demonstrandum.itemsAt_ofFn`), a value that
+  is read at its type and has a sequence in it of a length that is not known
+  (`Demonstrandum.decode_ofFn`), or whether a position is below a number that is not known.
 - It is a position in a sequence of a known length. Then there is a proof for each position.
 
 A number in which a variable stands is compared as a sum of products (`Numbers`). The tactics name
@@ -39,6 +40,14 @@ theorem: it makes a proof that is refused, or none. And `kernel_cases` can fail 
 It has a proof for each constructor of a value, also for one that cannot be, as where a total
 function gives nothing. Two loops are compared round by round, and what the rounds pass on is to
 have one form in every round.
+
+Where one of two loops is that of a text and the other is not, a value of the datum that the rounds
+pass on is compared as one of its type: at a value of another type the code can end with a fault
+where the text goes on. The type is the one that the text gives the name before the round
+(`Demonstrandum.Text.Names.round`), and it can be another one in each round. What any other two
+loops pass on is compared at any value. A value in an item is compared as one of a type where the
+type is read off the value, and else at any value. What an item has in it that the round alone gives
+is known after the loop too.
 
 `kernel_cases` goes as follows. The kernel computes the left side and then the right one, and each
 is kept with the place where it stopped (`Side`), so that it goes on from there. Where the
@@ -119,28 +128,39 @@ def Reached.side (reached : Reached) (side : Side) : Side :=
 
 /-- The end of a round in the proof for two loops: `next` and `next'` are variables for what follows
 the round of each, and `agree` is a variable that they agree at two forms of the same values. The
-forms of the items are taken from the first end that is met: the types of the values in them, and
-each form as a function of the round and of the values. -/
+forms of the items are taken from the first end that is met: the type of the values in them, and
+each form as a function of the round and of the values, and so are the types. -/
 structure Ending where
+  /-- Whether a value in an item that the round alone gives is known outside of it. -/
+  stays : Bool
   round : Expr
   next : Expr
   next' : Expr
   agree : Expr
+  /-- A variable for the rounds that are done, in the types of the values of the two states. -/
+  done : Expr
   state : Form
   state' : Form
-  /-- Whether a value that the round alone gives stands in the forms as it is. -/
-  stays : Bool
-  items : IO.Ref (Option (Array Expr × Expr × Expr))
+  /-- The types of the datum at which the two states stand, where they do. -/
+  type? : Option Expr
+  type'? : Option Expr
+  items : IO.Ref (Option (Expr × Expr × Expr))
 
-/-- Whether a value in an item is one that the round gives with what is known outside of the
-loop. -/
+/-- What stands in one place at the end of a round for a value of each side. -/
+structure Met where
+  place : Place
+  /-- What is given for the place on both sides. -/
+  given : Expr
+  /-- The steps of each side from its value to what stands there. -/
+  steps : Array Step
+  steps' : Array Step
+
+/-- Whether what stands for a value in an item is given by the round with what is known outside of
+the loop. Then it is known after the loop too. -/
 def Ending.isKnown (ending : Ending) (value : Expr) : MetaM Bool := do
   unless ending.stays && value.hasFVar do return false
   let last := (← ending.round.fvarId!.getDecl).index
   (collectFVars {} value).fvarIds.allM fun id => return (← id.getDecl).index ≤ last
-
-/-- Goes no further, since two rounds or two ends of a round are of two forms. -/
-def unlike {α : Type} (message : MessageData) : MetaM α := throwError .tagged `unlike message
 
 /-- What is known at a place of the proof. -/
 structure Context' where
@@ -192,14 +212,15 @@ counts up to such a number. -/
 def mostCounted : Nat := 1024
 
 /-- Whether two fields compute to one. That is not asked of functions, which are compared at a
-variable, nor of data with a variable, but for one number that is known and not large. -/
+variable, nor of data with a variable, but for one number that is known and not large. A number can
+be known where the kernel stops, as `n - n` is. -/
 def sameAtOnce (type one other : Expr) : MetaM Bool := do
   let type ← computed type
   if type.isForall then return false
   if isData type && (one.hasFVar || other.hasFVar) then
     unless type.isConstOf ``Nat do return false
     let some number := (← plain one).1.rawNatLit? | return false
-    return number ≤ mostCounted && (← plain other).1.rawNatLit? = some number
+    unless number ≤ mostCounted && (← plain other).1.rawNatLit? = some number do return false
   same one other
 
 /-- A side that stands at the value in the hole, in these layers, with another value in its place:
@@ -283,6 +304,37 @@ def processOf (loop : Expr) : MetaM (Array Expr) := do
     | throwError "the loop is no process: {monad}"
   return process.getAppArgs
 
+/-- The pairs of a name of the datum and a value in a list, each with the number of the name. -/
+def pairsOf? : (fuel : Nat) → (list : Expr) → MetaM (Option (Array (Nat × Expr)))
+  | 0, _ => return none
+  | fuel + 1, list => do
+    match (← computed list).getAppFnArgs with
+    | (``List.nil, _) => return some #[]
+    | (``List.cons, #[_, first, rest]) =>
+      let (``Prod.mk, #[_, _, name, value]) := (← computed first).getAppFnArgs | return none
+      let (``Quod.Datum.Key.mk, #[code]) := (← computed name).getAppFnArgs | return none
+      return (← pairsOf? fuel rest).map (#[(← numeral code, value)] ++ ·)
+    | _ => return none
+
+/-- What the rounds of a loop in a text pass on: of each name in its first state the value, and the
+type that the text gives it before a round (`Demonstrandum.Text.Names.round`), over a variable for
+the rounds that are done. -/
+def typedNames? (prover : Prover) (loop : Loop) (done : Expr) :
+    MetaM (Option (Array (Expr × Expr))) := do
+  let some there := loop.round.find? fun part =>
+      part.isAppOfArity `Demonstrandum.Text.Names.round 6 && !part.appFn!.hasLooseBVars
+    | return none
+  let (``some, #[_, names]) := (← computed (.app there.appFn! done)).getAppFnArgs | return none
+  let known := mkAppN (.const `Demonstrandum.Text.Names.known [])
+    ((there.getAppArgs.extract 0 2).push names)
+  let some known ← pairsOf? deepest known | return none
+  let some state ← pairsOf? deepest loop.start | return none
+  let typed ← state.mapM fun (name, value) => do
+    let some (_, known) := known.find? (·.1 = name) | return none
+    let type := .app (.const `Demonstrandum.Text.Known.type []) known
+    return some (value, (← (plainly prover.value deepest type).run false).1)
+  return typed.mapM id
+
 /-- The process around a loop, as a function of what stands in its place. -/
 def Side.around (side : Side) : MetaM Expr := do
   return .lam `process (← inferType side.focus)
@@ -321,18 +373,17 @@ def sides : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (contex
   | 0, _, left, right, _ => apart left.whole right.whole
   | fuel + 1, sort, left, right, context => do
     let statement := sort.equation left.whole right.whole
-    let prover := proverAt fuel context
-    let one ← gathered fuel context <| ← reached context.statics deepest left.layers left.focus
+    let one ← far fuel left context
     if let .position position := one then return ← waits position
     if let .stop hole law layers := one then
-      return ← goOn sort statement left hole (← law.bindM (· prover)) layers context
+      return ← goOn sort statement left hole law layers context
         (fun side context => sides fuel sort side right context)
         fun made proof rest => sort.trans left.whole made right.whole proof rest
     let left := one.side left
-    let other ← gathered fuel context <| ← reached context.statics deepest right.layers right.focus
+    let other ← far fuel right context
     if let .position position := other then return ← waits position
     if let .stop hole law layers := other then
-      return ← goOn sort statement right hole (← law.bindM (· prover)) layers context
+      return ← goOn sort statement right hole law layers context
         (fun side context => sides fuel sort left side context)
         fun made proof rest =>
           sort.trans left.whole made right.whole rest (sort.symm right.whole made proof)
@@ -376,11 +427,10 @@ def whole? : (fuel : Nat) → (sort : Sorted) → (side : Side) → (context : C
     MetaM (Option (Expr × Expr))
   | 0, _, _, _ => return none
   | fuel + 1, sort, side, context => do
-    match ← gathered fuel context <| ← reached context.statics deepest side.layers side.focus with
+    match ← far fuel side context with
     | .done value | .unknown value => return some (value, sort.refl value)
     | .stop hole law layers =>
-      let known? ← law.bindM (· (proverAt fuel context))
-      let known? ← match known? with
+      let known? ← match law with
         | some found => pure (some found)
         | none => knownAt context.facts hole
       let some (is, proof) := known? | return none
@@ -389,14 +439,15 @@ def whole? : (fuel : Nat) → (sort : Sorted) → (side : Side) → (context : C
       return some (value, sort.trans side.whole after.whole value step rest)
     | .loop .. | .position _ => return none
 
-/-- How far a computation came, where a loop that passes nothing on, and of which each round only
-gives a value, has a law: it gives the values. -/
-def gathered : (fuel : Nat) → (context : Context') → (reached : Reached) → MetaM Reached
-  | 0, _, reached => return reached
-  | fuel + 1, context, reached => do
+/-- How far the computation of a side comes. A loop that passes nothing on, and of which each round
+only gives a value, has a law: it gives the values. -/
+def far : (fuel : Nat) → (side : Side) → (context : Context') → MetaM Reached
+  | 0, side, _ => throwError "a computation that waits for too many values: {side.whole}"
+  | fuel + 1, side, context => do
+    let reached ← reached (proverAt fuel context) context.statics deepest side.layers side.focus
     let .loop focus layers := reached | return reached
     let loop ← loopOf focus
-    unless (← formOf loop.start).1.types.isEmpty do return reached
+    unless (← formOf loop.start).1.places.isEmpty do return reached
     let law? ← withVariable `round (.app (.const ``Fin []) loop.count) fun round => do
       let there := mkApp2 loop.round round loop.start
       let some (value, is) ← whole? fuel (← sorted (← inferType there)) (.of there.headBeta) context
@@ -409,68 +460,96 @@ def gathered : (fuel : Nat) → (context : Context') → (reached : Reached) →
     let proof := mkAppN (.const `Demonstrandum.rounds_values []) ((← processOf focus) ++
       #[loop.state, loop.count, focus.getArg! 4, loop.round, loop.start, item, only])
     let some (_, _, is) := (← inferType proof).eq? | return reached
-    return .stop (← holeOf focus) (some fun _ => return some (is, proof)) layers
+    return .stop (← holeOf focus) (is, proof) layers
 
 /-- What a law can ask for at this place of the proof. -/
 def proverAt : (fuel : Nat) → (context : Context') → Prover
-  | 0, _ => { equal := fun _ one other => apart one other, read := fun _ _ _ => return none }
+  | 0, _ =>
+    { equal := fun _ one other => apart one other, read := fun _ _ _ => return none
+      value := fun _ => return none }
   | fuel + 1, context =>
     { equal := fun type one other => equal fuel type (.of one) (.of other) context
-      read := fun carrier types values => readAll fuel carrier types values context }
+      read := fun carrier types values => areAt fuel .read carrier types values context
+      value := fun term => do
+        return (← whole? fuel (← sorted (← inferType term)) (.of term) context).map (·.1) }
 
-/-- What values are read as at types, one after the other, with the proof. -/
-def readAll : (fuel : Nat) → (carrier types values : Expr) → (context : Context') →
-    MetaM (Option (Expr × Expr))
-  | 0, _, _, _, _ => return none
-  | fuel + 1, carrier, types, values, context => do
+/-- What values of the datum are at types, one after the other, with the proof of what is said of
+them. -/
+def areAt : (fuel : Nat) → (saying : Saying) → (carrier types values : Expr) →
+    (context : Context') → MetaM (Option (Expr × Expr))
+  | 0, _, _, _, _, _ => return none
+  | fuel + 1, saying, carrier, types, values, context => do
     let types ← computed types
     let values ← computed values
-    let all (types : Expr) : Expr := mkApp2 (.const `Demonstrandum.ElAll []) carrier types
     match types.getAppFnArgs, values.getAppFnArgs with
     | (``List.nil, _), (``List.nil, _) =>
-      let none := Expr.const ``Unit.unit []
-      let there := mkApp2 (.const ``some [.zero]) (all types) none
-      return some (none, mkApp2 (.const ``Eq.refl [1])
-        (.app (.const ``Option [.zero]) (all types)) there)
+      let one := match saying with
+        | .read => mkApp3 (.const `Demonstrandum.decodeAll []) carrier types values
+        | .written => values
+      return some (.const ``Unit.unit [], ← mkEqRefl one)
     | (``List.cons, #[_, type, types]), (``List.cons, #[_, value, values]) =>
-      let some (first, one) ← read fuel carrier type value context | return none
-      let some (others, rest) ← readAll fuel carrier types values context | return none
-      let typed := mkApp4 (.const ``Prod.mk [.zero, .zero])
-        (mkApp2 (.const `Demonstrandum.El []) carrier type) (all types) first others
-      return some (typed, mkAppN (.const `Demonstrandum.decodeAll_cons [])
-        #[carrier, type, types, value, values, first, others, one, rest])
+      let some (first, one) ← isAt fuel saying carrier type value context | return none
+      let some (others, rest) ← areAt fuel saying carrier types values context | return none
+      return some (mkApp4 (.const ``Prod.mk [.zero, .zero])
+          (mkApp2 (.const `Demonstrandum.El []) carrier type)
+          (mkApp2 (.const `Demonstrandum.ElAll []) carrier types) first others,
+        mkAppN (.const saying.lawOfList [])
+          #[carrier, type, types, value, values, first, others, one, rest])
     | _, _ => return none
 
-/-- What a value is read as at a type, with the proof: a sequence whose length is not known by the
-law of one that is given by its items, and any other value by computing. -/
-def read : (fuel : Nat) → (carrier type value : Expr) → (context : Context') →
-    MetaM (Option (Expr × Expr))
-  | 0, _, _, _, _ => return none
-  | fuel + 1, carrier, type, value, context => do
+/-- What a value of the datum is at a type, with the proof of what is said of it. Where the kernel
+does not compute the length of a sequence, or of one in it, this goes by the law of a sequence that
+is given by its items. Any other value is read by computing. -/
+def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) →
+    (context : Context') → MetaM (Option (Expr × Expr))
+  | 0, _, _, _, _, _ => return none
+  | fuel + 1, saying, carrier, type, value, context => do
     let type ← computed type
-    let value ← computed value
-    match type.getAppFnArgs, value.getAppFnArgs with
-    | (``Quod.Datum.GroundTy.tuple, #[types]), (`Demonstrandum.Val.tuple, #[_, values]) =>
-      if ← hasOpen fuel types then return ← readAll fuel carrier types values context
-    | (``Quod.Datum.GroundTy.sequence, #[length, item]),
-        (`Demonstrandum.Val.sequence, #[_, array]) =>
-      if ← isOpen length then
-        let some (count, _, items) ← itemsOf? 40 array | return none
-        let some same ← numbers? length count | return none
-        let found? ← withVariable `position (.app (.const ``Fin []) length) fun position => do
-          let there := .app items (mkApp4 (.const ``Fin.cast []) length count same position)
-          let some (value, proof) ← read fuel carrier (.app item position) there context
-            | return none
-          return some (← mkLambdaFVars #[position] value, ← mkLambdaFVars #[position] proof)
-        let some (found, each) := found? | return none
-        return some (found, mkAppN (.const `Demonstrandum.decode_ofFn [])
-          #[carrier, count, length, same, item, items, found, each])
-    | _, _ => pure ()
-    let there := mkApp3 (.const `Demonstrandum.decode []) carrier type value
-    let some (found, proof) ← whole? fuel (← sorted (← inferType there)) (.of there) context
+    if ← hasOpen fuel type <||> givesOpen fuel value then
+      let made ← computed value
+      match type.getAppFnArgs, made.getAppFnArgs with
+      | (``Quod.Datum.GroundTy.tuple, #[types]), (`Demonstrandum.Val.tuple, #[_, values]) =>
+        let some (found, proof) ← areAt fuel saying carrier types values context | return none
+        if let .read := saying then return some (found, proof)
+        let other := mkApp3 (.const `Demonstrandum.encodeAll []) carrier types found
+        let sort ← sorted (← inferType value)
+        return some (found, ← sort.congr (← inferType values) values other made.appFn! proof)
+      | (``Quod.Datum.GroundTy.sequence, #[length, item]),
+          (`Demonstrandum.Val.sequence, #[_, array]) =>
+        if let some (count, _, items) ← itemsOf? 40 array <||> listed? array then
+          let some same ← numbers? length count | return none
+          let there (position : Expr) : Expr :=
+            .app items (mkApp4 (.const ``Fin.cast []) length count same position)
+          let found? ← atPositions? length
+            (fun position => mkApp2 (.const `Demonstrandum.El []) carrier (.app item position))
+            (fun position => saying.of carrier (.app item position) (there position))
+            fun position => isAt fuel saying carrier (.app item position) (there position) context
+          let some (found, each) := found? | return none
+          return some (found, mkAppN (.const saying.lawOfItems [])
+            #[carrier, count, length, same, item, items, found, each])
+      | _, _ => pure ()
+    let read := mkApp3 (.const `Demonstrandum.decode []) carrier type value
+    let some (found, proof) ← whole? fuel (← sorted (← inferType read)) (.of read) context
       | return none
     let (``some, #[_, found]) := found.getAppFnArgs | return none
-    return some (found, proof)
+    if let .read := saying then return some (found, proof)
+    let other := mkApp3 (.const `Demonstrandum.encode []) carrier type found
+    let sort ← sorted (← inferType value)
+    if ← same value other then return some (found, sort.refl value)
+    -- A handle can have its naturals written in another way.
+    try return some (found, ← equal fuel sort.type (.of value) (.of other) context)
+    catch _ => return none
+
+/-- What stands in a place for a value, with the step from the value to that. -/
+def stands? : (fuel : Nat) → (place : Place) → (index : Nat) → (value : Expr) →
+    (context : Context') → MetaM (Option (Expr × Array Step))
+  | 0, _, _, _, _ => return none
+  | fuel + 1, place, index, value, context => do
+    let some type := place.ground? | return some (value, #[])
+    let some (given, proof) ← isAt fuel .written place.type.appArg! type value context
+      | return none
+    return some (given,
+      #[{ index, type := place.type, one := value, other := place.written given, proof }])
 
 /-- The proof that what stands around two computed values is the same: their constructor is one, and
 the fields are compared. `fixed` are the types, as functions of the value, that are to be as they
@@ -538,8 +617,9 @@ def made : (fuel : Nat) → (item : Expr) → (sort : Sorted) →
 
 /-- **The proof for two loops** whose number of rounds is not known, by the law of two loops over
 the same values. Their states are two forms of the same values, which are read off the first states,
-and so are the items, which are read off the end of a round. A value that the round alone gives
-stands in the form of the items as it is, but where two ends of a round give two of them. -/
+and so are the items, which are read off the end of a round. A value of the datum stands at its
+type, where one is found and the value is read at it. A value in an item that the round alone gives
+is known after the loops too, but where two ends of a round give two of them. -/
 def loops : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (context : Context') →
     MetaM Expr
   | 0, _, left, right, _ => apart left.whole right.whole
@@ -548,33 +628,59 @@ def loops : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (contex
       unless problem.toMessageData.hasTag (· == `unlike) do throw problem
       loopsWith fuel sort left right false context
 
-/-- The proof for two loops, where `stays` says whether what the round alone gives stands in the
-form of the items as it is. -/
+/-- The proof for two loops, where a value in an item that a round alone gives is known after them
+too, or is not. -/
 def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (stays : Bool) →
     (context : Context') → MetaM Expr
   | 0, _, left, right, _, _ => apart left.whole right.whole
-  | fuel + 1, sort, left, right, stays, context => do
+  | fuel + 1, sort, left, right, stays, context => withVariable `done natural.type fun done => do
     let one ← loopOf left.focus
     let other ← loopOf right.focus
     let some count ← numbers? one.count other.count
       | throwError "two loops have {one.count} and {other.count} rounds"
-    let (state, values) ← formOf one.start
-    let (state', values') ← formOf other.start
-    unless state.types.size = state'.types.size do
-      throwError "the states of two loops have {state.types.size} and {state'.types.size} values"
+    -- The names in the state of a text have types. The state of code is the tuple of their values,
+    -- or the value of the one name.
+    let names? (loop : Loop) : MetaM (Option (Array (Expr × Expr))) :=
+      typedNames? (proverAt fuel context) loop done
+    let types (names : Array (Expr × Expr)) : Expr := typeList (names.map (·.2))
+    let typeOfCode (names : Array (Expr × Expr)) (code : Loop) : MetaM Expr := do
+      if let #[(value, type)] := names then
+        if ← same value code.start then return type
+      return .app (.const ``Quod.Datum.GroundTy.tuple []) (types names)
+    let (type?, type'?) ← match ← names? one, ← names? other with
+      | some names, none => pure (some (types names), some (← typeOfCode names other))
+      | none, some names => pure (some (← typeOfCode names one), some (types names))
+      | _, _ => pure (none, none)
+    let (state, values) ← formOf one.start type?
+    let (state', values') ← formOf other.start type'?
+    unless state.places.size = state'.places.size do
+      throwError "the states of two loops have {state.places.size} and {state'.places.size} values"
     for (one, other) in values.zip values' do
-      unless ← same one other do throwError "two loops begin with {one} and {other}"
+      unless ← same one other do
+        throwError "two loops begin with {← heads 5 one} and {← heads 5 other}"
+    -- What stands for the values before the first round.
+    let zero := mkRawNatLit 0
+    let places := state.places.map (·.replace done zero)
+    let first ← values.mapIdxM fun index value => do
+      let some first ← stands? fuel places[index]! index value context
+        | throwError "a loop does not begin with a value of the type {places[index]!.ground?}"
+      return first
+    let start := packed (places.map (·.given)) (first.map (·.1))
+    let begins (loop : Loop) (state : Form) (values : Array Expr) : MetaM Expr := do
+      let steps := first.flatMap (·.2.map fun step => { step with one := values[step.index]! })
+      return (← (← sorted loop.state).after state.at values steps).2
     let items ← IO.mkRef none
     -- What the items are made of is known at the end of a round, so variables stand for it.
+    let rounds := Expr.app (.const ``Fin []) one.count
     let form (given item : Expr) : Expr :=
-      .forallE `round (.app (.const ``Fin []) one.count) (.forallE `given given item .default)
-        .default
-    withVariable `W (.sort (.succ .zero)) fun given => do
+      .forallE `round rounds (.forallE `given (.app given (.bvar 0)) item .default) .default
+    withVariable `W (.forallE `round rounds (.sort (.succ .zero)) .default) fun given => do
     withVariable `item (form given one.item) fun item => do
     withVariable `item' (form given other.item) fun item' => do
       let law := mkAppN (.const `Demonstrandum.loops_alike []) ((← processOf left.focus) ++
-        #[one.state, other.state, packedType state.types, one.item, other.item, given,
-          sort.type.appArg!, one.count, other.count, count, state.function, state'.function, item,
+        #[one.state, other.state, one.item, other.item, sort.type.appArg!,
+          ← mkLambdaFVars #[done] (packedType state.given), one.count, other.count, given, count,
+          ← mkLambdaFVars #[done] state.function, ← mkLambdaFVars #[done] state'.function, item,
           item', one.round, other.round, ← left.around, ← right.around])
       let premise (type : Expr) : MetaM (Expr × Expr) := do
         let .forallE _ premise rest _ := type | throwError "the law of two loops: {type}"
@@ -591,7 +697,8 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
       let step ← withVariables 6 step fun variables => do
         let #[round, _, _, next, next', agree] := variables
           | throwError "the law of two loops: {step}"
-        let ending : Ending := { round, next, next', agree, state, state', stays, items }
+        let ending : Ending :=
+          { stays, round, next, next', agree, done, state, state', type?, type'?, items }
         let some (type, one, other) := (step.getForallBody.instantiateRev variables).eq?
           | throwError "the law of two loops: {step}"
         mkLambdaFVars variables (← equal fuel type (.of one.headBeta) (.of other.headBeta)
@@ -599,15 +706,40 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
       let some (types, form, form') ← items.get
         | throwError "no round of a loop comes to its end"
       let put (term : Expr) : Expr :=
-        term.replaceFVars #[given, item, item'] #[packedType types, form, form']
-      let start := packed state.types values
-      let (after, _) ← premise ((put rest).bindingBody!.instantiate1 start)
+        term.replaceFVars #[given, item, item'] #[types, form, form']
+      let begun := #[one.start, other.start, start, ← begins one state values,
+        ← begins other state' values']
+      let (after, _) ← premise
+        (begun.foldl (fun rest given => rest.bindingBody!.instantiate1 given) (put rest))
       let after ← withVariables 2 after fun variables => do
         let some (type, one, other) := (after.getForallBody.instantiateRev variables).eq?
           | throwError "the law of two loops: {after}"
         mkLambdaFVars variables (← equal fuel type (.of one.headBeta) (.of other.headBeta) context)
       return mkAppN (put law)
-        #[put (← inFront leaves), put (← inFront leaves'), put step, start, after]
+        (#[put (← inFront leaves), put (← inFront leaves'), put step] ++ begun.push after)
+
+/-- What stands in one place for the values of the two sides there, in the state after a round or in
+its item. They are equal, and the left one is brought to the right one. Of an item what the round
+alone gives is known. -/
+def met : (fuel : Nat) → (ending : Ending) → (isItem : Bool) → (index : Nat) → (place : Place) →
+    (value value' : Expr) → (context : Context') → MetaM Met
+  | 0, _, _, _, _, value, value', _ => apart value value'
+  | fuel + 1, ending, isItem, index, place, value, value', context => do
+    let found? ← stands? fuel place index value context
+    let found'? ← stands? fuel place index value' context
+    let (place, (one, steps), (other, steps')) ← match found?, found'? with
+      | some found, some found' => pure (place, found, found')
+      | _, _ =>
+        unless isItem do throwError "a round of a loop ends with a value of another type"
+        pure ({ place with ground? := none }, (value, #[]), (value', #[]))
+    let known? := if isItem && (← ending.isKnown other) then some other else none
+    let met : Met :=
+      { place := { place with known? }, steps, steps'
+        given := if known?.isSome then .const ``Unit.unit [] else other }
+    if ← same one other then return met
+    let proof ← equal fuel place.given (.of one) (.of other) context
+    let step : Step := { index, type := place.given, one, other, proof, put := place.written }
+    return { met with steps := steps.push step }
 
 /-- **The proof at the end of a round**: what follows agrees at states and items that are two forms
 of the same values. -/
@@ -615,42 +747,54 @@ def ended : (fuel : Nat) → (ending : Ending) → (pair pair' : Expr) → (cont
     MetaM Expr
   | 0, _, pair, pair', _ => apart pair pair'
   | fuel + 1, ending, pair, pair', context => do
-    let (.app (.app make state) item, .app (.app _ state') item') :=
+    let (.app (.app make state) item, .app (.app make' state') item') :=
         (← computed pair, ← computed pair') | apart pair pair'
-    let (form, values) ← formOf state
-    let (form', values') ← formOf state'
+    let (form, values) ← formOf state ending.type?
+    let (form', values') ← formOf state' ending.type'?
     unless (← form.same ending.state) && (← form'.same ending.state') do
       throwError "a round of a loop ends in a state of another form than it began in"
-    let (one, given) ← formOf item ending.isKnown
-    let (other, given') ← formOf item' ending.isKnown
+    -- What stands for the values has the types of the next round.
+    let next := mkNatSucc (mkApp2 (.const ``Fin.val []) (← inferType ending.round).appArg!
+      ending.round)
+    let before := ending.state.places.map (·.replace ending.done next)
+    let states := before.size
+    let (one, given) ← formOf item (infers := true)
+    let (other, given') ← formOf item' (infers := true)
     let (one, other, given, given') ← together one other given given'
-    let made (form : Form) : MetaM Expr := mkLambdaFVars #[ending.round] form.function
+    let ofItem ← (one.places.zip other.places).mapM fun (place, its) => do
+      unless ← same place.type its.type do throwError "the values in two rounds are of two types"
+      return { place with ground? := place.ground? <|> its.ground? }
+    let pairs := (values ++ given).zip (values' ++ given')
+    let found ← ((before ++ ofItem).zip pairs).mapIdxM fun index (place, value, value') =>
+      met fuel ending (states ≤ index) index place value value' context
+    let places := found.map (·.place)
+    let one : Form := { one with places := places.extract states places.size }
+    let other : Form := { other with places := one.places }
+    let made (term : Expr) : MetaM Expr := mkLambdaFVars #[ending.round] term
+    let items := (← made (packedType one.given), ← made one.function, ← made other.function)
     match ← ending.items.get with
-    | none => ending.items.set (some (one.types, ← made one, ← made other))
+    | none => ending.items.set (some items)
     | some (types, first, first') =>
-      unless types.size = one.types.size && (← same first (← made one)) &&
-          (← same first' (← made other)) do
-        unlike "the rounds of a loop end with items of two forms"
-    let types := form.types ++ one.types
-    let theirs := values' ++ given'
-    -- What follows the left side, at so many values.
-    let following (values : Array Expr) : Expr :=
-      mkApp ending.next (mkApp2 make (form.at (values.extract 0 form.types.size))
-        (one.at (values.extract form.types.size values.size)))
-    let first := following (values ++ given)
-    let sort ← sorted (← inferType first)
-    let mut now := values ++ given
-    let mut proof := sort.refl first
-    for (type, index) in types.zipIdx do
-      let next := now.set! index theirs[index]!
-      unless ← same now[index]! theirs[index]! do
-        let step ← equal fuel type (.of now[index]!) (.of theirs[index]!) context
-        let around := Expr.lam `value type (following (now.set! index (.bvar 0))) .default
-        proof := sort.trans first (following now) (following next) proof
-          (← sort.congr type now[index]! theirs[index]! around step)
-      now := next
-    return sort.trans first (following now) (mkApp ending.next' pair') proof
-      (mkApp2 ending.agree (packed form.types values') (packed one.types given'))
+      unless (← same types items.1) && (← same first items.2.1) && (← same first' items.2.2) do
+        throwError .tagged `unlike m!"the rounds of a loop end with items of two forms"
+    -- What follows a side, at so many values.
+    let following (next make : Expr) (state item : Form) (values : Array Expr) : Expr :=
+      .app next (mkApp2 make (state.at (values.extract 0 states))
+        (item.at (values.extract states values.size)))
+    let sort ← sorted (← inferType (.app ending.next pair))
+    let (now, before) ← sort.after (following ending.next make form one) (values ++ given)
+      (found.flatMap (·.steps))
+    let (now', after) ← sort.after (following ending.next' make' form' other) (values' ++ given')
+      (found.flatMap (·.steps'))
+    let together (first last : Nat) : Expr :=
+      packed ((places.map (·.given)).extract first last) ((found.map (·.given)).extract first last)
+    let agree := mkApp2 ending.agree (together 0 states) (together states places.size)
+    let left := following ending.next make form one
+    let right := following ending.next' make' form' other
+    let first := left (values ++ given)
+    let last := right (values' ++ given')
+    return sort.trans first (left now) last before
+      (sort.trans (left now) (right now') last agree (sort.symm last (right now') after))
 
 end
 

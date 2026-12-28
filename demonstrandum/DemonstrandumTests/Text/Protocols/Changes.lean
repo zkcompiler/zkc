@@ -1,7 +1,7 @@
 module
 
 import DemonstrandumTests.Text.Passages
-import DemonstrandumTests.Text.Protocols.Meaning
+import DemonstrandumTests.Text.Protocols
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.TextLines
 
@@ -11,8 +11,9 @@ import QuodTests.Support.TextLines
 Each change of a protocol here is found by the line of one of its programs: another message, coin or
 question, another order of them, another sender or reader, another check, other names in a loop, and
 another protocol or other players in a call. The runs are at values that are numbers
-(`DemonstrandumTests.Text.Passages`), and the messages that a decision reads are chosen so that it
-accepts them.
+(`DemonstrandumTests.Text.Passages`). The messages that a decision reads are chosen so that it
+accepts them in one trial. Each check that stands in a protocol does not hold in one of its trials:
+a change that leaves the check out, or writes one that always holds, is found there.
 -/
 
 namespace DemonstrandumTests.Text.Protocols
@@ -48,7 +49,13 @@ def passages : List Passage := [
       { subject := .decision key% "Moves"
         arguments := [field 13, .tuple [field 1, field 2, field 13]] },
       { subject := .decision key% "Moves"
-        arguments := [field 1, .tuple [field 1, field 2, field 13]] }]
+        arguments := [field 1, .tuple [field 1, field 2, field 13]] },
+      -- Here one of the two checks does not hold: the port is neither message, or it is the third
+      -- one and that is not `near`.
+      { subject := .decision key% "Moves"
+        arguments := [field 5, .tuple [field 1, field 2, field 13]] },
+      { subject := .decision key% "Moves"
+        arguments := [field 14, .tuple [field 1, field 2, field 14]] }]
     changes := [
       change% "send r * x to V" "send x * r to V",
       change% "a <- send r * x to V
@@ -60,7 +67,10 @@ def passages : List Passage := [
       change% "r @P <- sample field" "r @P <- ask hash<field>(x)",
       change% "c <- draw field from V to P" "c <- draw field from P to V",
       change% "near(a, c, b)" "near(a, b, c)",
+      change% "    guard @V near(a, c, b)
+" "",
       change% "a == h or b == h" "a == h and b == h",
+      change% "a == h or b == h" "a == h or h == h",
       change% "ask hash<field>(b)" "ask hash<field>(a)",
       change% "e @P <- ask" "e @V <- ask",
       change% "z = b * c" "z = c * b",
@@ -96,10 +106,14 @@ def passages : List Passage := [
   { text := shared ++ words
     trials := [
       { subject := .live key% "Words" [key% "P"], naturals := [1, 0, 1]
-        arguments := [nothing, .tuple [fields [2, 3], field 4]] },
-      { subject := .heard key% "Words", naturals := [1], arguments := [nothing] },
+        arguments := [field 13, .tuple [fields [2, 3], field 4]] },
+      { subject := .heard key% "Words", naturals := [1], arguments := [field 13] },
+      -- The answers to the two questions are 1 and 2.
       { subject := .decision key% "Words", naturals := [1]
-        arguments := [nothing, .tuple [.handle key% "row" [1] [] 5,
+        arguments := [field 13, .tuple [.handle key% "row" [1] [] 5,
+          .handle key% "codeword" [2] [.primitive key% "field"] 6, .nat 1, .nat 0]] },
+      { subject := .decision key% "Words", naturals := [1]
+        arguments := [field 14, .tuple [.handle key% "row" [1] [] 5,
           .handle key% "codeword" [2] [.primitive key% "field"] 6, .nat 1, .nat 0]] }]
     changes := [
       change% "send word to V as oracle row<k>" "send word to V as oracle codeword<2 ^ k, field>",
@@ -113,7 +127,8 @@ def passages : List Passage := [
         "z <- ask codeword::query<2, field>(u, first)
         y <- ask row::query<k>(w, at)
 ",
-      change% "return y == z" "return y == y"] },
+      change% "near(y, z, h)" "near(z, y, h)",
+      change% "near(y, z, h)" "h == h"] },
   { text := shared ++ rounds
     trials := [
       { subject := .live key% "Rounds" [key% "P"], naturals := [2, 0, 1]
@@ -121,7 +136,10 @@ def passages : List Passage := [
       { subject := .heard key% "Rounds", naturals := [2], arguments := [field 2] },
       { subject := .decision key% "Rounds", naturals := [2]
         arguments := [field 2, .tuple [.sequence #[
-          .tuple [field 11, field 1], .tuple [field 124, field 2]]]] }]
+          .tuple [field 11, field 1], .tuple [field 124, field 2]]]] },
+      { subject := .decision key% "Rounds", naturals := [2]
+        arguments := [field 2, .tuple [.sequence #[
+          .tuple [field 11, field 1], .tuple [field 125, field 2]]]] }]
     changes := [
       change% "mut s = claim" "mut s = claim * claim",
       change% "mut t @P = x" "mut t @P = claim",
@@ -135,6 +153,8 @@ def passages : List Passage := [
         m <- send s * t to V
 ",
       change% "near(s, c, m)" "near(claim, c, m)",
+      change% "        guard @V near(s, c, m)
+" "",
       change% "guard @V near(s, c, m)
         s := m * c
 "
@@ -258,21 +278,27 @@ def passages : List Passage := [
       { subject := .live key% "Answers" [key% "V"], naturals := [0, 1]
         arguments := [nothing, field 4] },
       { subject := .decision key% "Answers"
-        arguments := [nothing, .tuple [field 7, field 8, field 8]] }]
+        arguments := [nothing, .tuple [field 7, field 8, field 8]] },
+      { subject := .decision key% "Answers"
+        arguments := [nothing, .tuple [field 7, field 8, field 9]] }]
     changes := [
       change% "send x to V" "send x * x to V",
       change% "send key * a from V" "send a * key from V",
       change% "send b * x from P" "send a * x from P",
       change% "guard @V b == c" "guard @V b == a",
+      change% "guard @V b == c" "guard @V b == b",
       change% "last @V = key * c" "last @V = c * key"] },
   { text := shared ++ alone
     trials := [
       { subject := .live key% "Alone" [], naturals := [0, 1], arguments := [field 2] },
       { subject := .live key% "Alone" [key% "V", key% "W"], naturals := [0, 1]
         arguments := [field 2, nothing, nothing] },
+      { subject := .live key% "Alone" [key% "V"], naturals := [0, 1]
+        arguments := [field 2, nothing] },
       { subject := .heard key% "Alone", arguments := [field 2] },
       { subject := .decision key% "Alone", arguments := [field 2, .tuple [field 7, field 8]] }]
     changes := [
+      change% "c <- draw field from V" "c <- draw field from W",
       change% "c * d" "d * c"] },
   { text := shared ++ level
     trials := [
@@ -282,7 +308,8 @@ def passages : List Passage := [
         arguments := [nothing, .tuple [.nat 5]] }]
     changes := [
       change% "n == 1" "n == 2",
-      change% "n == 1" "a == 1"] },
+      change% "n == 1" "a == 1",
+      change% "n == 1" "n == n"] },
   { text := shared ++ later
     trials := [
       { subject := .decision key% "Later", naturals := [2]
@@ -292,7 +319,8 @@ def passages : List Passage := [
     changes := [
       change% "i == 0" "i == 1",
       change% "i == 0" "i == n",
-      change% "a == h or i == 0" "a == h and i == 0"] },
+      change% "a == h or i == 0" "a == h and i == 0",
+      change% "a == h or i == 0" "h == h"] },
   { text := shared ++ folds
     trials := [
       { subject := .decision key% "Folds", naturals := [2]
@@ -300,15 +328,25 @@ def passages : List Passage := [
           .tuple [field 29, field 1], .tuple [field 49, field 2]]]] },
       { subject := .decision key% "Folds", naturals := [2]
         arguments := [.tuple [field 1, fields [1, 3]], .tuple [.sequence #[
-          .tuple [field 29, field 1], .tuple [field 49, field 2]]]] }]
+          .tuple [field 29, field 1], .tuple [field 49, field 2]]]] },
+      { subject := .decision key% "Folds", naturals := [2]
+        arguments := [.tuple [field 1, fields [1, 2]], .tuple [.sequence #[
+          .tuple [field 29, field 1], .tuple [field 50, field 2]]]] }]
     changes := [
       change% "mut s = h" "mut s = c",
       change% "j in 0..n" "j in 0..i",
       change% "s := s * c" "s := c * s",
+      change% "return s == a" "return a == a",
       change% "coins = c" "coins = a",
       change% "coins == hs" "hs == hs"] },
   { text := shared ++ levels
     trials := [
+      { subject := .live key% "Levels" [key% "P"], naturals := [3, 0, 1]
+        arguments := [nothing, .nat 5] },
+      { subject := .decision key% "Above", naturals := [2, 1]
+        arguments := [nothing, .tuple [.nat 5]] },
+      { subject := .decision key% "Above", naturals := [2, 2]
+        arguments := [nothing, .tuple [.nat 5]] },
       { subject := .decision key% "Levels", naturals := [0]
         arguments := [nothing, .tuple [.tuple [.nat 5]]] },
       { subject := .decision key% "Levels", naturals := [1]
@@ -316,7 +354,9 @@ def passages : List Passage := [
     changes := [
       change% "Above<n + 1, n>" "Above<n, n + 1>",
       change% "Above<n + 1, n>" "Above<1, n>",
-      change% "n == nat::add(m, 1)" "m == nat::add(n, 1)"] },
+      change% "Above<n + 1, n>(x)" "Above<n + 1, n>(n)",
+      change% "n == nat::add(m, 1)" "m == nat::add(n, 1)",
+      change% "n == nat::add(m, 1)" "n == n"] },
   { text := shared ++ tells
     trials := [
       { subject := .live key% "Tells" [key% "P"], naturals := [0, 1]
@@ -332,7 +372,9 @@ def passages : List Passage := [
       { subject := .live key% "Lends" [key% "R"], naturals := [0, 1, 2]
         arguments := [nothing, nothing] },
       { subject := .live key% "Lends" [key% "S"], naturals := [0, 1, 2]
-        arguments := [nothing, nothing] }]
+        arguments := [nothing, nothing] },
+      { subject := .heard key% "Lends", arguments := [nothing] },
+      { subject := .decision key% "Lends", arguments := [nothing, .tuple [.tuple [field 7]]] }]
     changes := [
       change% "roles (S = R)" "roles (S = S)",
       change% " roles (S = R)" ""] },
@@ -344,7 +386,8 @@ def passages : List Passage := [
       { subject := .decision key% "Grows", naturals := [2]
         arguments := [field 2, .tuple [.sequence #[.tuple [field 7], .tuple [field 8]]]] }]
     changes := [
-      change% "send ws[i]" "send ws[0]",
+      change% "ws[i]" "ws[0]",
+      change% "xs[0]" "xs[i]",
       change% "(xs, [m * x])" "(xs, [x * m])",
       change% "append<i + 1, 1, field>(xs, [m * x])" "append<1, i + 1, field>([m * x], xs)"] },
   { text := shared ++ stairs
@@ -406,6 +449,21 @@ def passages : List Passage := [
 theorem isHeld : ∀ passage ∈ passages,
     passage.isHeld checked functions records lines = true := by
   each_member kernel_rfl
+
+/-- Each decision accepts in a trial, so what it returns is seen in one. -/
+theorem decisions_accept : ∀ line ∈ lines.filter (·.subject matches .decision _),
+    isTried checked functions records lines passages line = true := by
+  each_member kernel_rfl
+
+/-- In a trial that ends at a check the decision has no value. -/
+example :
+    let trial : Trial :=
+      { subject := .decision key% "Level", naturals := [2]
+        arguments := [nothing, .tuple [.nat 5]] }
+    let text := shared ++ level
+    trial.isHeld checked functions records lines text = true ∧
+      trial.hasValue checked functions records lines text = false := by
+  constructor <;> kernel_rfl
 
 /-- A trial with too few naturals holds of no text. -/
 example : Trial.isHeld checked functions records lines

@@ -1133,7 +1133,9 @@ comparison to the kernel. Two equal computations that speak of what is not known
 variable or what a variable interpretation gives a function, need not come to one term.
 `kernel_cases` proves that they are equal: where one of them stops at such a value, it has a proof
 for each constructor of the value. Two loops of a number of rounds that is not known it compares
-round by round, and two numbers in which a variable stands as sums of products. It names the laws of
+round by round, and two numbers in which a variable stands as sums of products. Where one of the two
+loops is that of a text and the other is not, it takes a value that the rounds pass on as one of the
+type that the text gives the name, which can be another before each round. It names the laws of
 these, and a test that needs them imports `Demonstrandum.Semantics.Loops` and
 `Demonstrandum.Semantics.Types.Size`. `text_says` proves with it that the code of a text means
 [what the text says](language.md#what-a-text-says), and says of which definition, relation or

@@ -454,10 +454,11 @@ def knownFirst? (number : Expr) : MetaM (Option (Expr × Expr)) := do
     return some (written.number, natural.trans number whole written.number proof
       (natural.symm written.number whole written.proof))
 
-/-- Whether a number is not known, since it is another one at other values of a variable. -/
+/-- Whether the kernel does not compute a number, since a variable stands in it. So `n - n` is such
+a number too, though it is the same at each `n`. -/
 def isOpen (number : Expr) : MetaM Bool := do
   unless number.hasFVar do return false
-  return (← plain number).1.hasFVar
+  return (← computed number).rawNatLit?.isNone
 
 /-- A proof that two numbers are the same, where they are the values of one size. -/
 def numbers? (one other : Expr) : MetaM (Option Expr) := do
@@ -471,15 +472,17 @@ def numbers? (one other : Expr) : MetaM (Option Expr) := do
   return made.map (·.2)
 
 /-- A datum computed all through, also below a variable, with each number that a variable stands in
-written in one way. The state says whether there is one. -/
-def plainly : (fuel : Nat) → (term : Expr) → StateT Bool MetaM Expr
+written in one way. Where the kernel stops at another value, `value` is asked for what it is. The
+state says whether there is such a number or such a value. -/
+def plainly (value : Expr → MetaM (Option Expr)) :
+    (fuel : Nat) → (term : Expr) → StateT Bool MetaM Expr
   | 0, term => return term
   | fuel + 1, term => do
     let whole ← computed term
     let below (name : Name) (type function : Expr) (at' : Expr → Expr) : StateT Bool MetaM Expr :=
-      fun known => withVariable name type fun value => do
-        let (body, known) ← (plainly fuel (function.beta #[at' value])).run known
-        return (← mkLambdaFVars #[value] body, known)
+      fun known => withVariable name type fun position => do
+        let (body, known) ← (plainly value fuel (function.beta #[at' position])).run known
+        return (← mkLambdaFVars #[position] body, known)
     if let .lam name type _ _ := whole then return ← below name type whole id
     if (← computed (← inferType term)).isConstOf ``Nat then
       unless term.hasFVar do return whole
@@ -492,8 +495,12 @@ def plainly : (fuel : Nat) → (term : Expr) → StateT Bool MetaM Expr
       let there := mkApp4 (.const ``Fin.cast []) length count (natural.symm count length is)
       return mkApp2 whole.getAppFn length
         (← below `position (.app (.const ``Fin []) length) (← computed items) there)
-    let some (_, parameters, fields) ← constructor? whole | return term
-    return mkAppN whole.getAppFn (parameters ++ (← fields.mapM (plainly fuel)))
+    let some (_, parameters, fields) ← constructor? whole |
+      let some found ← value whole | return term
+      if (← constructor? found).isNone then return term
+      set true
+      return ← plainly value fuel found
+    return mkAppN whole.getAppFn (parameters ++ (← fields.mapM (plainly value fuel)))
 
 /-- Whether this is the type of data in which numbers can stand, by which types are written. -/
 def isData (type : Expr) : Bool :=
