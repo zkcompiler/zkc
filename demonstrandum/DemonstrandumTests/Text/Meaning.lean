@@ -50,6 +50,8 @@ namespace Forms
   ⟨.definition key% "table", Printed.table.linked⟩,
   ⟨.definition key% "collects", Printed.collects.linked⟩,
   ⟨.definition key% "keeps", Printed.keeps.linked⟩,
+  ⟨.definition key% "pick", Printed.pick.linked⟩,
+  ⟨.definition key% "picks", Printed.picks.linked⟩,
   ⟨.live key% "Several" [key% "P"],
     Printed.Several.linked.roleProgram? Printed.forms.vocabulary (.live [0])⟩,
   ⟨.live key% "Several" [key% "P", key% "V"],

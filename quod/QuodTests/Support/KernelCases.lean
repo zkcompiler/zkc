@@ -19,6 +19,8 @@ the proof goes on by what is met there.
   Then there is a proof for each constructor of the value.
 - It is a function or an operation of an interpretation at static arguments with a number that is
   not known. The number can be written in two ways on the two sides, and it is written in one.
+- It is a test of two naturals of which one is not known. Then there is a proof for each outcome.
+  The test is known again where the same numbers are written in another way.
 - It is a loop whose number of rounds is not known. Where each round only gives a value, the loop
   gives these values (`Demonstrandum.rounds_values`). Else the other side is to stop at a loop too,
   and a round of the one does what a round of the other does, by the law of two such loops
@@ -85,6 +87,17 @@ def trail : (value : Expr) → (path : List (Option Nat)) → Option FVarId × L
 def known (facts : List Known) (value : Expr) : MetaM (Option Known) :=
   facts.findM? fun fact => do
     if trail fact.value [] == trail value [] then same fact.value value else return false
+
+/-- What the value in a hole is by what is known, with the proof. A test of naturals can be known
+where the numbers are written in another way, so it is looked for with each written in one way
+too. -/
+def knownAt (facts : List Known) (hole : Hole) : MetaM (Option (Expr × Expr)) := do
+  if let some fact ← known facts hole.value then return some (fact.is, fact.proof)
+  let some (test, alike) ← hole.written?.bindM testInOneWay? | return none
+  if (← constructor? test).isSome then return some (test, alike)
+  let some fact ← known facts test | return none
+  let sort : Sorted := ⟨hole.type, hole.level⟩
+  return some (fact.is, sort.trans hole.value test fact.is alike fact.proof)
 
 /-! ## The proof -/
 
@@ -221,8 +234,8 @@ def goOn (sort : Sorted) (statement : Expr) (side : Side) (hole : Hole) (law : O
     let (after, proof) := along is this
     return join after.whole proof (← next after context)
   if let some (is, proof) := law then return ← onward is proof context
-  if let some fact ← known context.facts hole.value then
-    return ← onward fact.is fact.proof context
+  if let some (is, proof) ← knownAt context.facts hole then return ← onward is proof context
+  let test? ← hole.written?.bindM testInOneWay?
   let .const name levels := hole.type.getAppFn | throwError "no constructors: {hole.type}"
   let some (.inductInfo info) := (← getEnv).find? name
     | throwError "no constructors: {hole.type}"
@@ -234,7 +247,12 @@ def goOn (sort : Sorted) (statement : Expr) (side : Side) (hole : Hole) (law : O
     withVariables (← getConstInfoCtor constructor).numFields (← inferType made) fun fields => do
       let made := mkAppN made fields
       withVariable `is (hole.is made) fun proof => do
-        let context := { context with facts := ⟨hole.value, made, proof⟩ :: context.facts }
+        let test := test?.toList.map fun (test, alike) =>
+          let sort : Sorted := ⟨hole.type, hole.level⟩
+          let back := sort.symm hole.value test alike
+          { value := test, is := made, proof := sort.trans test hole.value made back proof }
+        let facts := ⟨hole.value, made, proof⟩ :: test ++ context.facts
+        let context := { context with facts }
         mkLambdaFVars (fields.push proof) (← onward made proof context)
   return mkApp
     (mkAppN (.const (name ++ `casesOn) (.zero :: levels))
@@ -330,21 +348,26 @@ def sides : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (contex
           if let some ending := context.ends.find? fun ending =>
               value.getAppFn == ending.next && value'.getAppFn == ending.next' then
             return ← ended fuel ending value.appArg! value'.appArg! context
-      -- A side is a whole value that is known.
-      for (reached, side, isLeft) in [(one, left, true), (other, right, false)] do
+      -- A whole side goes on by what is known of it, or as a test of naturals in one way.
+      let onward (isLeft : Bool) (value : Expr) (law : Option (Expr × Expr)) : MetaM Expr :=
+        let hole : Hole := { value, type := sort.type, level := sort.level }
+        if isLeft then
+          goOn sort statement left hole law [] context
+            (fun side context => sides fuel sort side right context)
+            fun made proof rest => sort.trans left.whole made right.whole proof rest
+        else
+          goOn sort statement right hole law [] context
+            (fun side context => sides fuel sort left side context)
+            fun made proof rest =>
+              sort.trans left.whole made right.whole rest (sort.symm right.whole made proof)
+      for (reached, isLeft) in [(one, true), (other, false)] do
         if let .unknown value := reached then
-          if (← known context.facts value).isSome then
-            let hole : Hole := ⟨value, sort.type, sort.level⟩
-            return ← if isLeft then
-              goOn sort statement side hole none [] context
-                (fun side context => sides fuel sort side right context)
-                fun made proof rest => sort.trans left.whole made right.whole proof rest
-            else
-              goOn sort statement side hole none [] context
-                (fun side context => sides fuel sort left side context)
-                fun made proof rest =>
-                  sort.trans left.whole made right.whole rest (sort.symm right.whole made proof)
+          if (← known context.facts value).isSome then return ← onward isLeft value none
       if ← same left.whole right.whole then return sort.refl left.whole
+      if sort.type.isConstOf ``Bool then
+        for (side, isLeft) in [(left, true), (right, false)] do
+          if let some alike ← testInOneWay? side.whole then
+            return ← onward isLeft side.whole alike
       apart left.whole right.whole
 
 /-- The value to which a side comes by computing, by laws and by what is known, with the proof that
@@ -359,7 +382,7 @@ def whole? : (fuel : Nat) → (sort : Sorted) → (side : Side) → (context : C
       let known? ← law.bindM (· (proverAt fuel context))
       let known? ← match known? with
         | some found => pure (some found)
-        | none => return (← known context.facts hole.value).map fun fact => (fact.is, fact.proof)
+        | none => knownAt context.facts hole
       let some (is, proof) := known? | return none
       let (after, step) := (← side.along sort hole layers) is proof
       let some (value, rest) ← whole? fuel sort after context | return none

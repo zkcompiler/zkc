@@ -305,12 +305,25 @@ example (vocabulary : Vocabulary) (lines : List Line) :
 
 Where a parameter has a type with no value there are no arguments. The line says then that the code
 passes its check and has the types of the text, and nothing of what it gives. `text_says` proves it
-all the same, and `Says.withoutArguments` finds it. -/
+all the same, and `Says.withoutArguments` finds it at the number that it is asked at. -/
 
 /-- A definition of a position in a sequence of no item. The reader accepts it. -/
 def never : List Nat := characters% "module never
 
 def never(at: index<0>) -> nat: 1
+"
+
+/-- A protocol whose claim has a sequence for each position below its natural, with so many items of
+the type `index<0>`. The first has no item, so where the natural is one there is such a claim. Where
+it is two there is none. The reader accepts it. -/
+def hollow : List Nat := characters% "module hollow
+
+use arithmetic 1
+
+protocol Hollow<n: nat> roles(P, public V)(
+        h: field @all, rows: [[index<0>; i] for i in 0..n] @all, x: field @P):
+    a <- send x * h to V
+    guard @V a == h
 "
 
 end Forms
@@ -341,6 +354,29 @@ def never(at: index<0>) -> nat: 2
     exact ⟨by kernel_cases, by kernel_cases, fun arguments => Fin.elim0 arguments.1⟩)
 
 end Never
+
+namespace Hollow
+
+printed_text (elaborateWith Forms.units Forms.hollow Forms.records)
+
+theorem code_as_said : Says Printed.hollow.vocabulary Forms.records Forms.hollow [
+    ⟨.live key% "Hollow" [key% "P"],
+      Printed.Hollow.linked.roleProgram? Printed.hollow.vocabulary (.live [0])⟩,
+    ⟨.live key% "Hollow" [key% "P", key% "V"],
+      Printed.Hollow.linked.roleProgram? Printed.hollow.vocabulary (.live [0, 1])⟩,
+    ⟨.heard key% "Hollow", Printed.Hollow.linked.hearer? Printed.hollow.vocabulary⟩,
+    ⟨.decision key% "Hollow",
+      Printed.Hollow.linked.roleProgram? Printed.hollow.vocabulary .decide⟩] := by
+  text_says
+
+/-- **That each line has arguments at the naturals one does not say that it has at others.** Here no
+line has at the naturals two. -/
+example : code_as_said.withoutArguments 1 = [] ∧ code_as_said.withoutArguments 2 = [
+    .live key% "Hollow" [key% "P"], .live key% "Hollow" [key% "P", key% "V"],
+    .heard key% "Hollow", .decision key% "Hollow"] := by
+  constructor <;> kernel_rfl
+
+end Hollow
 
 namespace Forms
 

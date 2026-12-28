@@ -121,7 +121,28 @@ open Forms (records)
     Printed.Alone.linked.roleProgram? Printed.protocols.vocabulary (.live [0, 1])⟩,
   ⟨.heard key% "Alone", Printed.Alone.linked.hearer? Printed.protocols.vocabulary⟩,
   ⟨.decision key% "Alone",
-    Printed.Alone.linked.roleProgram? Printed.protocols.vocabulary .decide⟩]
+    Printed.Alone.linked.roleProgram? Printed.protocols.vocabulary .decide⟩,
+  ⟨.live key% "Level" [key% "P"],
+    Printed.Level.linked.roleProgram? Printed.protocols.vocabulary (.live [0])⟩,
+  ⟨.live key% "Level" [key% "P", key% "V"],
+    Printed.Level.linked.roleProgram? Printed.protocols.vocabulary (.live [0, 1])⟩,
+  ⟨.heard key% "Level", Printed.Level.linked.hearer? Printed.protocols.vocabulary⟩,
+  ⟨.decision key% "Level",
+    Printed.Level.linked.roleProgram? Printed.protocols.vocabulary .decide⟩,
+  ⟨.live key% "Later" [key% "P"],
+    Printed.Later.linked.roleProgram? Printed.protocols.vocabulary (.live [0])⟩,
+  ⟨.live key% "Later" [key% "P", key% "V"],
+    Printed.Later.linked.roleProgram? Printed.protocols.vocabulary (.live [0, 1])⟩,
+  ⟨.heard key% "Later", Printed.Later.linked.hearer? Printed.protocols.vocabulary⟩,
+  ⟨.decision key% "Later",
+    Printed.Later.linked.roleProgram? Printed.protocols.vocabulary .decide⟩,
+  ⟨.live key% "Folds" [key% "P"],
+    Printed.Folds.linked.roleProgram? Printed.protocols.vocabulary (.live [0])⟩,
+  ⟨.live key% "Folds" [key% "P", key% "V"],
+    Printed.Folds.linked.roleProgram? Printed.protocols.vocabulary (.live [0, 1])⟩,
+  ⟨.heard key% "Folds", Printed.Folds.linked.hearer? Printed.protocols.vocabulary⟩,
+  ⟨.decision key% "Folds",
+    Printed.Folds.linked.roleProgram? Printed.protocols.vocabulary .decide⟩]
 
 /-- **The programs do what the text says**, in each form of a protocol and at all static
 naturals. -/

@@ -71,6 +71,10 @@ theorem power_read (one : x = c) : 2 ^ x + 0 = 2 ^ c := by rw [one, Nat.add_zero
 theorem below_read (one : x + m = p) (other : y + m' = p')
     (rest : c + (m + p' + 1) = p + m') : y < x := by omega
 
+/-- The value of a position that is made of a natural is this natural. -/
+theorem value_read {count value : Nat} {below : value < count} {position : Fin count}
+    (made : position = ⟨value, below⟩) : position.val = value := by rw [made]
+
 /-- What is added on both sides for the rounds is the same. -/
 theorem rest_in_rounds {l r : Nat} (rounds : l = r) (same : c + m + l = p + r) : c + m = p := by
   omega
@@ -213,6 +217,19 @@ where
       let some (_, _, #[first, rest]) ← constructor? (← computed list) | return #[]
       return #[← computed first] ++ (← members fuel rest)
 
+/-- The natural of which a position is made, where a number is the value of such a position, with
+the proof. The kernel finds by itself that the two are one number. But on the way it can compare the
+types of two positions, and where a variable stands in these it counts the positions. With this
+proof it compares two positions of one type. -/
+def placed? (number : Expr) : MetaM (Option (Expr × Expr)) := do
+  let position ← match number with
+    | .proj ``Fin 0 position => pure position
+    | _ => if number.isAppOfArity ``Fin.val 2 then pure number.appArg! else return none
+  let some (_, #[count], #[value, below]) ← constructor? (← computed position) | return none
+  let made := mkApp3 (.const ``Fin.mk []) count value below
+  return some (value, mkAppN (.const ``value_read []) #[count, value, below, position,
+    mkApp2 (.const ``Eq.refl [1]) (.app (.const ``Fin []) count) made])
+
 /-- The round whose position a number is, and how many rounds there are. -/
 def roundOf? (number : Expr) : MetaM (Option (FVarId × Expr)) := do
   let .proj ``Fin 0 (.fvar id) := number | return none
@@ -242,6 +259,10 @@ def readNumber : (fuel : Nat) → (number : Expr) → Reader Reading
       return ⟨number, ← Sized.literal 0, mkApp (.const ``Nat.add_zero []) number.number⟩
     unless number.hasFVar do return ← whole (← Sized.literal (← numeral number))
     let number := operated number.headBeta
+    if let some (value, is) ← placed? number then
+      let found ← readNumber fuel value
+      return { found with proof := mkAppN (.const ``read_as []) #[number, value, found.minus.number,
+        found.plus.number, is, found.proof] }
     if let (``Size.eval, #[naturals, indices, size]) := number.getAppFnArgs then
       let next ← spread naturals indices deepest size
       let found ← readNumber fuel next

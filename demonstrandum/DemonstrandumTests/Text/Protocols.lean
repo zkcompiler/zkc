@@ -200,10 +200,40 @@ protocol Alone roles(public V, public W)(x: field @all) -> y: field @all:
     return x + c * d
 "
 
+/-- A check of a static natural, which reads no message. -/
+def level : List Nat := characters% "
+protocol Level<n: nat> roles(P, public V)(x: nat @P):
+    a <- send x to V
+    guard @V n == 1
+"
+
+/-- A check of the number of a round. -/
+def later : List Nat := characters% "
+protocol Later<n: nat> roles(P, public V)(h: field @all, x: field @P):
+    for i in 0..n:
+        a <- send x to V
+        guard @V a == h or i == 0
+"
+
+/-- A loop in the check of a round, and a check of what all rounds give. The type of that is read
+off a whole round. -/
+def folds : List Nat := characters% "
+protocol Folds<n: nat> roles(P, public V)(h: field @all, hs: [field; n] @all, x: field @P):
+    for i in 0..n collect (coins = c):
+        a <- send x to V
+        c <- draw field from V to P
+        guard @V:
+            mut s = h
+            for j in 0..n:
+                s := s * c
+            return s == a
+    guard @V coins == hs
+"
+
 /-- The text. -/
 def characters : List Nat :=
   shared ++ moves ++ passes ++ words ++ rounds ++ nested ++ counted ++ calls ++ repeats ++ both ++
-    swaps ++ keys ++ answers ++ alone
+    swaps ++ keys ++ answers ++ alone ++ level ++ later ++ folds
 
 end
 

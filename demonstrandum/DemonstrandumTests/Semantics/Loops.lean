@@ -135,6 +135,31 @@ example (count : Nat) :
         pure fun round => round.val + round.val) := by
   kernel_cases
 
+/-- The two numbers of a test are each written in one way, and the test goes on in both ways. -/
+example (count more : Nat) (one other : Nat) :
+    (if count + 1 = more then one else other) = if 1 + count = 0 + more then one else other := by
+  kernel_cases
+
+example (count : Nat) (round : Fin count) :
+    (decide (round.val < 5), decide (round.val = count)) =
+      (decide (0 + round.val < 5), decide (round.val = 1 * count)) := by
+  kernel_cases
+
+/-- The same test is met twice, and what goes on has a proof of the outcome. -/
+example (count : Nat) (value : 0 + count = 1 → Nat) :
+    (if holds : 0 + count = 1 then value holds + (if count = 1 then 1 else 0) else 0) =
+      if holds : count = 1 then value (by omega) + 1 else 0 := by
+  kernel_cases
+
+example : True := by
+  fail_if_success
+    have (count one other : Nat) :
+        (if count = 1 then one else other) = if count = 2 then one else other := by
+      kernel_cases
+  fail_if_success
+    have (count : Nat) : decide (count + 1 = 1) = decide (count = 1) := by kernel_cases
+  trivial
+
 /-- The static arguments of a function are numbers too. -/
 example (count : Nat) (values : List (Val I.carrier)) :
     I.apply key% "last" ⟨[2 * count + 1], []⟩ values =

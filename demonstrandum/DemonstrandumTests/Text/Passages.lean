@@ -121,10 +121,11 @@ def seen (process : Process (counting checked functions) Numbered) :
   | some (.error ending, log) => some (.inl ending, log)
   | none => none
 
-/-- What is seen of the code at these naturals and arguments, where there are values of the types of
-its parameters that are these. -/
+/-- What is seen of the code at these naturals and arguments, where the code takes so many naturals
+and there are values of the types of its parameters that are these. -/
 def seenOf (code : Resolved) (naturals : List Nat) (arguments : List Numbered) :
     Option ((Ending ⊕ List Nat) × List (List Nat)) := do
+  guard (naturals.length = code.signature.naturals)
   let typed ← decodeAll (fun _ => Nat) (parametersAt code naturals) arguments
   seen checked functions (meaning (counting checked functions) code naturals
     (encodeAll (fun _ => Nat) _ typed))

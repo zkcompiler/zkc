@@ -231,6 +231,16 @@ def keeps(xs: [field; 2], y: field) -> (field, [field; 2]):
     return (a, kept)
 "
 
+/-- A static natural is a value too. A definition tests its own, also against a position among many
+and in a sum with one, and another calls it at one. -/
+def picks : List Nat := characters% "
+def pick<n: nat>(at: index<2 ^ 128>, x: field, y: field) -> field:
+    rest = if nat::add(bounded::natural<2 ^ 128>(at), n) == 5 then x + y else x * y
+    return if n == 1 then x else if bounded::is<2 ^ 128>(n, at) then y else rest
+
+def picks<n: nat>(at: index<2 ^ 128>, x: field, y: field) -> field: pick<n>(at, x, y)
+"
+
 def scaled : List Nat := characters% "
 protocol Several<n: nat> roles(P, public V)(
         g: group @(P, V), x: field @P, h: group @(P, V), k: [index<n + 1>; 2] @P, b: bool @all):
@@ -271,7 +281,7 @@ relation Shown of Bare: not b
 def characters : List Nat :=
   shared ++ constants ++ sizes ++ parts ++ single ++ items ++ choices ++ signs ++ calls ++
     updates ++ questions ++ orders ++ skips ++ declines ++ rounds ++ grows ++ widens ++ table ++
-    collects ++ keeps ++ scaled ++ tripled ++ summed ++ shown
+    collects ++ keeps ++ picks ++ scaled ++ tripled ++ summed ++ shown
 
 end
 

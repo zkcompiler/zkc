@@ -23,10 +23,13 @@ for a line of each definition and each relation and for the lines of each protoc
 refuses other code than the data has.
 
 The tactic proves a line that has no arguments, where a parameter has a type with no value. So the
-module with the theorem of a scheme's text has another one, that no line of it is such. Its number
-is the one that each natural of a line is there:
+theorem of a scheme's text has another one right after it, that no line of it is such where each of
+its naturals is one:
 
-    theorem name : name_of_the_first.withoutArguments NUMBER = [] := by kernel_rfl
+    theorem name : name_of_the_first.withoutArguments 1 = [] := by kernel_rfl
+
+Nothing stands between the two but a comment, so the second is of the first and of no other theorem
+with its name.
 
 Refused are a text with no module beside it, a text that no test compares, a text with no theorem of
 the first form, a text of a scheme with none of the second, a module with the digest of another text
@@ -38,7 +41,8 @@ module, no text, and in the place of the theorem another statement, one of other
 file, one with a premise or a variable, one with something after the lines, one with another proof,
 alone or beside the tactic, and one of which an error is expected. At a text of a scheme it is also
 checked that in the place of the second theorem none is taken, nor one of another theorem, nor one
-that names a line without arguments, nor one with a premise.
+of another number, nor one that names a line without arguments, nor one with a premise, nor one in
+another namespace, nor one of which an error is expected.
 """
 
 from __future__ import annotations
@@ -185,8 +189,9 @@ class Place:
                 raise OtherForm
 
 
-def said_by(tokens: list[Token], start: int) -> tuple[str, str, Token]:
-    """The name of the theorem that begins here, the vocabulary in it, and the name of its file."""
+def said_by(tokens: list[Token], start: int) -> tuple[str, Token, bool]:
+    """The vocabulary in the theorem that begins here, the name of its file, and whether the second
+    theorem follows it."""
     place = Place(tokens, start)
     place.skip("theorem")
     theorem = place.name()
@@ -198,44 +203,38 @@ def said_by(tokens: list[Token], start: int) -> tuple[str, str, Token]:
     place.term()
     place.skip(":", "=", "by", PROOF)
     place.end()
-    return theorem, vocabulary, file
+    return vocabulary, file, is_of(theorem, tokens, place.at)
 
 
-def applied_by(tokens: list[Token], start: int) -> str:
-    """The theorem of which the one that begins here says that no line is without arguments."""
+def is_of(theorem: str, tokens: list[Token], start: int) -> bool:
+    """Whether what begins here says that no line of this theorem is without arguments."""
     place = Place(tokens, start)
-    place.skip("theorem")
-    place.name()
-    place.skip(":")
-    theorem, _, function = place.name().rpartition(".")
-    if function != WITHOUT:
-        raise OtherForm
-    place.name()
-    place.skip("=", "[", "]", ":", "=", "by", COMPUTED)
-    place.end()
-    return theorem
+    with suppress(OtherForm):
+        place.skip("theorem")
+        place.name()
+        place.skip(":")
+        if place.name() == f"{theorem}.{WITHOUT}":
+            place.skip("1", "=", "[", "]", ":", "=", "by", COMPUTED)
+            place.end()
+            return True
+    return False
 
 
 @cache
 def said_in(path: Path, source: str) -> frozenset[tuple[Path, str, bool]]:
     """The texts of which a module has a theorem of the first form above, each with its vocabulary
-    and with whether the module has the second of this theorem."""
+    and with whether the second follows it."""
     tokens = tokenize(source)
     lines = source.split("\n")
     words = [token.text for token in tokens]
     starts = [at for at, word in enumerate(words) if word in ("theorem", "example", "def")]
     starts = [start for before, start in zip([0, *starts], starts)
               if GUARD not in words[before:start]]
-    applied = set()
-    for start in starts:
-        with suppress(OtherForm):
-            applied.add(applied_by(tokens, start))
     found: set[tuple[Path, str, bool]] = set()
     for start in starts:
         with suppress(OtherForm):
-            theorem, vocabulary, file = said_by(tokens, start)
-            found.update((text, vocabulary, theorem in applied)
-                         for text in named(path, lines, file))
+            vocabulary, file, is_applied = said_by(tokens, start)
+            found.update((text, vocabulary, is_applied) for text in named(path, lines, file))
     return frozenset(found)
 
 
@@ -268,7 +267,7 @@ def problems(tree: Tree) -> dict[Path, str]:
                            f"{STATEMENT} {vocabulary_of(text)} records "
                            f"({CHARACTERS}% \"{path.name}\") lines := by {PROOF}`")
         elif path.parts[0] == SCHEMES and (path, vocabulary_of(text)) not in applied:
-            found[path] = ("no test beside the theorem of what it says is that each line has "
+            found[path] = ("the theorem of what it says is not followed by one that each line has "
                            f"arguments: `theorem name : name_of_the_first.{WITHOUT} 1 = [] := by "
                            f"{COMPUTED}`")
     for path, module in tree.modules.items():
@@ -298,9 +297,15 @@ def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
     applied = [
         ("no test of the arguments", rf"\b{WITHOUT}\b", "others"),
         ("a test of the arguments of another theorem", rf"\w+\.{WITHOUT}\b", f"other.{WITHOUT}"),
+        ("a test of the arguments at another number", rf"\b{WITHOUT} 1\b", f"{WITHOUT} 2"),
         ("a test that names a line without arguments", rf"({WITHOUT} \w+ =) \[\]", r"\1 [line]"),
         ("a test of the arguments with a premise", rf": (\w+\.{WITHOUT})\b",
-         r"(never : False) : \1")] if path.parts[0] == SCHEMES else []
+         r"(never : False) : \1"),
+        ("a test of the arguments in another namespace", rf"(theorem \w+ : \w+\.{WITHOUT})\b",
+         r"namespace Other\n\1"),
+        ("a test of the arguments of which an error is expected",
+         rf"(theorem \w+ : \w+\.{WITHOUT})\b", rf"{GUARD} in\n\1"),
+    ] if path.parts[0] == SCHEMES else []
     for kind, old, new in (
             *applied,
             ("another statement", rf": {STATEMENT}\b", ": Holds"),

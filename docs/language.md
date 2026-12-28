@@ -355,6 +355,11 @@ definition `f`. Another expression, or a suite, is made a definition: its static
 protocol and, for each loop around it, the rounds done and the rounds left; its arguments are the values that it
 reads, in the order in which they were bound. A choice between two expressions is made one in the same way.
 
+Everyone computes the arguments that `guard @V f(…)` gives the definition `f`, and the decision alone computes the rest
+of a check. So where a function has no value, as `field::inv` has none at zero, it makes a difference how a check is
+written. At `h` zero the prover stops at `guard @V near(field::inv(h), a, h)` and sends no message after it, and it goes
+on after `guard @V field::inv(h) * a == h`.
+
 **Loops.** A loop carries its `mut` names, each held as before the loop. `collect (point = c)` is the sequence of
 what the rounds say or draw under the name `c`, which everyone takes out of the transcripts after the loop. A
 private value of the rounds is not collected, and neither is a result of a call: whoever holds it keeps it in a `mut`
@@ -641,8 +646,7 @@ And its keys, where it has a setup, are what all roles of the setup do together.
 
 - The parser makes a tree of the characters. Each definition with a body in the text has a line, and so has each
   relation. Each protocol has a line of what the roles beside its public verifiers do together, one of what all its
-  roles do together, one of the decision, and one of what its public verifiers hear, or of what they do where they do
-  more than hear, as a verifier does that holds a value.
+  roles do together, one of the decision, and one of what its public verifiers hear or of what they do.
 - In each line the code passes its check in the vocabulary, and the types of the parameters and of the value are those
   that the text gives, at all static naturals.
 - In each line, at all static naturals and at all arguments of these types, the text and the code ask the same questions
@@ -651,8 +655,8 @@ And its keys, where it has a setup, are what all roles of the setup do together.
   of the units. Code that passes its check ends with no fault there, so what the text says ends with none, and no line
   holds because both fail.
 
-The second theorem says that each line has arguments: where its naturals are ones, each parameter has a type with a
-value.
+The second theorem says that each line has arguments at the naturals one: there each parameter has a type with a value.
+It says nothing of other naturals.
 
 The kernel computes the two sides at static naturals, arguments, answers and functions that are variables. Where the
 number of rounds is one of these, it compares a round of the two loops, by a law of such loops
@@ -669,11 +673,17 @@ passage [of the first](../demonstrandum/DemonstrandumTests/Text/Changes.lean) an
 not to hold.
 
 The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses another statement, one with
-a premise, and a line with other code than the data has for its subject. It can fail where a line holds: it compares two
-loops round by round, and two sizes as sums of products. `just check` asks for a theorem of each text in this one form:
-its name, and then `Says` of the vocabulary in the data, of records, of the characters of the file and of lines, with
-nothing before the statement and nothing after it. And the proof is this tactic alone. Beside the theorem of a scheme's
-text it asks for the second one.
+a premise, and a line with other code than the data has for its subject. Of public verifiers that only hear and draw
+coins it asks for the line of what is heard, whose code the goals of a scheme name. Verifiers that do more, as one does
+that holds a value, have no such code, and the line is of what they do.
+
+The tactic can fail where a line holds. It compares two loops round by round, and two numbers as sums of products. And
+where a size is the sum of a large number and of a static natural, the kernel counts up to that number: at
+`index<4000 + n>` this takes seconds, and at `index<2 ^ 128 + n>` it has no end.
+
+`just check` asks for a theorem of each text in this one form: its name, and then `Says` of the vocabulary in the data,
+of records, of the characters of the file and of lines, with nothing before the statement and nothing after it. And the
+proof is this tactic alone. Right after the theorem of a scheme's text it asks for the second one, at the number one.
 
 **What the theorem does not say.** Of some of these limits the tests have
 [a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).
@@ -692,7 +702,8 @@ text it asks for the second one.
   its messages in private to the others. A theorem may have such a line.
 - Where a parameter has a type with no value, as `index<0>`, there are no arguments, and the line says no more than the
   types. Whether that is so is a matter of the text, since the types of the code are those of the text. `text_says`
-  proves such a line as any other, and it is the second theorem that finds it.
+  proves such a line as any other. The second theorem finds it where it is so at the naturals one, and not where it is
+  so at others alone: `[[index<0>; i] for i in 0..n]` has a value where `n` is one, and none where it is two.
 - A definition that is `= given` has no line. A text in which another definition, a relation or a protocol uses it has
   no theorem of this form, since the text does not say what the definition gives and the data has no whole code of what
   uses it. The first text of the repository that has to publish such a protocol needs a statement that takes the

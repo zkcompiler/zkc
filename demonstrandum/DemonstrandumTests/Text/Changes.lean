@@ -248,6 +248,25 @@ def passages : List Passage := [
         a := asked(xs[i])"
         "a := asked(xs[i])
         before = a"] },
+  { text := shared ++ picks
+    trials := [
+      { subject := .definition key% "picks", naturals := [1]
+        arguments := [.nat 1, field 2, field 3] },
+      { subject := .definition key% "picks", naturals := [2]
+        arguments := [.nat 2, field 2, field 3] },
+      { subject := .definition key% "picks", naturals := [2]
+        arguments := [.nat 1, field 2, field 3] },
+      { subject := .definition key% "picks", naturals := [2]
+        arguments := [.nat 3, field 2, field 3] }]
+    changes := [
+      change% "n == 1" "n == 2",
+      change% "then x else if" "then y else if",
+      change% "then y else rest" "then rest else y",
+      change% "== 5" "== 4",
+      change% "(at), n)" "(at), 1)",
+      change% "then x + y else x * y" "then x * y else x + y",
+      change% "pick<n>" "pick<1>",
+      change% "pick<n>" "pick<n + 1>"] },
   { text := shared ++ scaled
     trials := [
       { subject := .definition key% "Scaled", naturals := [3]

@@ -36,11 +36,13 @@ check of code (`Quod.Datum.Check.Code`), which a line asks of its code, and the 
 the rounds of a loop are. It imports nothing of what the reader does with the tree and nothing of a
 description, and `scripts/check_layers.py` refuses both.
 
-What is not compared here: how the characters become a tree; the vocabulary, which is the one that
-the reader gives, with the kinds of oracle message that the text declares; and a scheme. A text that
-the reader refuses may have a meaning. An operator is found by the types of its operands as types of
-values, and the reader finds it by the types as they are written: in an accepted text an operator
-has one function on one type of values.
+What is not compared here: how the characters become a tree; which ports of a tree are those of the
+results of a protocol, for which the reader and this module call one function (`Results.ports`), so
+that a mistake there is on both sides; the vocabulary, which is the one that the reader gives, with
+the kinds of oracle message that the text declares; and a scheme. A text that the reader refuses may
+have a meaning. An operator is found by the types of its operands as types of values, and the reader
+finds it by the types as they are written: in an accepted text an operator has one function on one
+type of values.
 -/
 
 namespace Demonstrandum.Text
@@ -819,7 +821,7 @@ Code that passes its check ends with no fault at such arguments (`Demonstrandum.
 so what the text says ends with none either: no line holds because both sides fail. The types are
 those of the text, so whether there are arguments at all is a matter of the text alone. There are
 none where a parameter has a type with no value, as `index<0>`, and `Says.withoutArguments` finds
-such lines. -/
+the lines that have none at one number. -/
 def Names.Says (names : Names I) (line : Line) : Prop :=
   ∃ code, line.code = some code ∧ code.checked vocabulary = true ∧
     ∀ naturals, naturals.length = code.signature.naturals →
@@ -874,7 +876,7 @@ def Says (vocabulary : Vocabulary) (records : List UnitRecord) (characters : Lis
 
 /-- What those lines of such a theorem are of that have no arguments where each of their naturals is
 this number. A parameter has a type with no value there, and so nothing is said of what the code
-gives. -/
+gives. Where the list is empty at one number, a line can have no arguments at another. -/
 def Says.withoutArguments {records : List UnitRecord} {characters : List Nat} {lines : List Line}
     (_ : Says vocabulary records characters lines) (number : Nat) : List Subject :=
   (lines.filter fun line => !line.code.any fun code =>

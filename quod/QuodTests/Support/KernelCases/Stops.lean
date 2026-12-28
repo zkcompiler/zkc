@@ -32,6 +32,10 @@ theorem at_first_and_after {count : Nat} {holds : Fin (count + 1) → Prop}
 theorem at_none {holds : Fin 0 → Prop} (position : Fin 0) : holds position :=
   position.elim0
 
+/-- A test of two numbers is that of the same numbers written in another way. -/
+theorem tested_alike (test : Nat → Nat → Bool) {x x' y y' : Nat} (one : x = x') (other : y = y') :
+    test x y = test x' y' := by rw [one, other]
+
 end
 
 public meta section
@@ -43,11 +47,13 @@ structure Hole where
   value : Expr
   type : Expr
   level : Level
+  /-- The value as it is written before it is computed, where a natural decides it. -/
+  written? : Option Expr := none
 
 /-- This term as a hole. Its type is computed, since its constructors are asked for. -/
 def holeOf (value : Expr) : MetaM Hole := do
   let ⟨type, level⟩ ← sorted (← inferType value)
-  return ⟨value, type, level⟩
+  return { value, type, level }
 
 /-- That a value is the one in the hole. -/
 def Hole.is (hole : Hole) (other : Expr) : Expr :=
@@ -92,33 +98,46 @@ def Hole.carried (hole : Hole) (value proof : Expr) :
 
 /-! ## What waits for a value -/
 
-/-- What goes on with a value as soon as its constructor is known. -/
+/-- What goes on with a value as soon as its constructor is known. The value stands in it as it is
+written before it is computed. -/
 inductive Layer where
-  /-- A recursor with its arguments. In the place of the one that it goes by stands anything. -/
+  /-- A recursor with its arguments. It goes by the value of one of them. -/
   | recursor (head : Expr) (info : RecursorVal) (arguments : Array Expr)
-  /-- A projection, with what it is applied to. -/
-  | projection (type : Name) (index : Nat) (arguments : Array Expr)
+  /-- A projection of a value, with what it is applied to. -/
+  | projection (type : Name) (index : Nat) (value : Expr) (arguments : Array Expr)
+
+/-- The value for which a layer waits, as it is written. -/
+def Layer.value : Layer → Expr
+  | .recursor _ info arguments => arguments[info.getMajorIdx]!
+  | .projection _ _ value _ => value
+
+/-- The layer with another value in it. -/
+def Layer.at : Layer → (value : Expr) → Layer
+  | .recursor head info arguments, value =>
+    .recursor head info (arguments.set! info.getMajorIdx value)
+  | .projection type index _ arguments, value => .projection type index value arguments
 
 /-- The term that a layer is with this value in it. -/
-def Layer.fill : Layer → (value : Expr) → Expr
-  | .recursor head info arguments, value => mkAppN head (arguments.set! info.getMajorIdx value)
-  | .projection type index arguments, value => mkAppN (.proj type index value) arguments
+def Layer.fill (layer : Layer) (value : Expr) : Expr :=
+  match layer.at value with
+  | .recursor head _ arguments => mkAppN head arguments
+  | .projection type index value arguments => mkAppN (.proj type index value) arguments
 
 /-- The layer with other terms in the place of variables. -/
 def Layer.replace (layer : Layer) (variables terms : Array Expr) : Layer :=
+  let replaced (term : Expr) : Expr := term.replaceFVars variables terms
   match layer with
-  | .recursor head info arguments =>
-    .recursor head info (arguments.map (·.replaceFVars variables terms))
-  | .projection type index arguments =>
-    .projection type index (arguments.map (·.replaceFVars variables terms))
+  | .recursor head info arguments => .recursor head info (arguments.map replaced)
+  | .projection type index value arguments =>
+    .projection type index (replaced value) (arguments.map replaced)
 
 /-- The layer for the variable `value` in the hole, with the variable `proof` that this is the
 value. `inner` is what stands in the layer then. What a recursor is given after `inner` can have a
 type that speaks of it. -/
 def Layer.carried (hole : Hole) (value proof inner : Expr) (layer : Layer) : MetaM Layer := do
-  let .recursor head info arguments := layer | return layer
+  let .recursor head info arguments := layer.at inner | return layer.at inner
   let place := info.getMajorIdx
-  if arguments.size ≤ place + 1 then return layer
+  if arguments.size ≤ place + 1 then return .recursor head info arguments
   let motive := mkAppN arguments[info.numParams]!
     (arguments.extract (place - info.numIndices) place)
   let mut type := (mkApp motive inner).headBeta
@@ -137,6 +156,11 @@ def Layer.isEndless : Layer → MetaM Bool
     let some (.inductInfo cases) := (← getEnv).find? info.getMajorInduct | return true
     return cases.isRec
   | .projection .. => return true
+
+/-- Whether a layer goes on by a natural. -/
+def Layer.isByNatural : Layer → Bool
+  | .recursor _ info _ => info.getMajorInduct == ``Nat
+  | .projection .. => false
 
 /-! ## Sizes in code and in a text
 
@@ -203,19 +227,44 @@ structure Prover where
 /-- What a term is by a law, and the proof, where the law finds it. -/
 abbrev Law := Prover → MetaM (Option (Expr × Expr))
 
-/-- A term unfolded until this function stands at its head. What a match goes by the kernel
-computes, since a natural in it takes the elaborator long. -/
-def unfoldedTo (head : Name) : (fuel : Nat) → (term : Expr) → MetaM (Option Expr)
-  | 0, _ => return none
-  | fuel + 1, term => do
-    let term ← match ← matchMatcherApp? term with
-      | some found => pure { found with discrs := ← found.discrs.mapM computed }.toExpr
-      | none => pure term
-    let term ← whnfCore term
-    if term.isAppOf head then return some term
-    match ← unfoldDefinition? term with
-    | some next => unfoldedTo head fuel next
-    | none => return none
+/-- A term after one step at its head, where there is one. The kernel computes what a recursor or a
+projection goes by, and no other part of the term. -/
+def stepped? (term : Expr) : MetaM (Option Expr) := do
+  let arguments := term.getAppArgs
+  match term.getAppFn with
+  | .lam .. => return some term.headBeta
+  | .letE _ _ value body _ => return some ((body.instantiate1 value).beta arguments)
+  | .mdata _ inner => return some (inner.beta arguments)
+  | .proj _ index inner =>
+    let some (_, _, fields) ← constructor? (← computed inner) | return none
+    return some (fields[index]!.beta arguments)
+  | .const name levels =>
+    match (← getEnv).find? name with
+    | some (.defnInfo info) =>
+      return some ((info.value.instantiateLevelParams info.levelParams levels).beta arguments)
+    | some (.recInfo info) =>
+      let some value := arguments[info.getMajorIdx]? | return none
+      let some (made, _, fields) ← constructor? (← computed value) | return none
+      let some rule := info.rules.find? (·.ctor == made.name) | return none
+      let before := arguments.extract 0 (info.numParams + info.numMotives + info.numMinors)
+      let after := arguments.extract (info.getMajorIdx + 1) arguments.size
+      return some ((rule.rhs.instantiateLevelParams info.levelParams levels).beta
+        (before ++ fields ++ after))
+    | _ => return none
+  | _ => return none
+
+/-- A term after steps at its head, as many as it takes until one of these functions stands there.
+The kernel itself goes past the function. -/
+def unfoldedTo (functions : List Name) (term : Expr) : MetaM (Option Expr) :=
+  after 100 term
+where
+  /-- The term after at most so many steps. -/
+  after : (steps : Nat) → (term : Expr) → MetaM (Option Expr)
+    | 0, _ => return none
+    | steps + 1, term => do
+      if functions.any term.isAppOf then return some term
+      let some next ← stepped? term | return none
+      after steps next
 
 /-- The function or the operation of an interpretation that a term of the interpreter is, applied to
 its static arguments. -/
@@ -223,23 +272,25 @@ def called? (statics : Statics) (term : Expr) : MetaM (Option Expr) := do
   if term.isAppOfArity `Demonstrandum.evalExpression 7 then
     let expression ← computed term.appArg!
     unless expression.isAppOf ``Quod.Datum.Expression.function do return none
-    return ← unfoldedTo `Demonstrandum.Interpretation.apply 40
+    return ← unfoldedTo [`Demonstrandum.Interpretation.apply]
       (.app term.appFn! (statics.back expression))
   if term.isAppOfArity ``Bind.bind 6 && (term.getArg! 3).isAppOf `Demonstrandum.Operation then
-    return ← unfoldedTo `Demonstrandum.Operation.ofValues 40 (statics.back term)
+    return ← unfoldedTo [`Demonstrandum.Operation.ofValues] (statics.back term)
   return none
 
 /-- The law of a call whose static arguments have a number that is not known: it is the call at the
-same arguments, with each such number written in one way. -/
-def callLaw? (term : Expr) : MetaM (Option Law) := do
+same arguments, with each such number written in one way. A type among them can be read off a round
+of a loop in the tree of a text. The round is read as a whole, with every loop in it, so what has
+sizes is put in its place again. -/
+def callLaw? (statics : Statics) (term : Expr) : MetaM (Option Law) := do
   let places :=
     if term.isAppOfArity `Demonstrandum.Interpretation.apply 5 then [3]
     else if term.isAppOfArity `Demonstrandum.Operation.ofValues 6 then [3, 4]
     else []
   for place in places do
-    let given := term.getArg! place
+    let given := statics.back (term.getArg! place)
     let (other, isOpen) ← (plainly deepest given).run false
-    if isOpen && given != other then
+    if (isOpen || given != term.getArg! place) && given != other then
       return some fun prover => do
         let type ← inferType given
         let around := Expr.lam `given type
@@ -298,6 +349,18 @@ def belowLaw? (term : Expr) : MetaM (Option Law) := do
   return some fun _ => return some (is, mkAppN (.const ``Subsingleton.elim [1])
     #[type, mkApp (.const ``instSubsingletonDecidable []) statement, term, is])
 
+/-- The test of two naturals that a value is, computed after each number is written in one way, with
+the proof that the value is this test. Whatever compares naturals does it by one of two functions.
+The kernel does not stop at a call of these, so the value is to be given as it is written. -/
+def testInOneWay? (value : Expr) : MetaM (Option (Expr × Expr)) := do
+  let some test ← unfoldedTo [``Nat.beq, ``Nat.ble] value | return none
+  let #[one, other] := test.getAppArgs | return none
+  let test := test.getAppFn
+  let (one', isOne) ← plain one
+  let (other', isOther) ← plain other
+  return some (← computed (mkApp2 test one' other'),
+    mkAppN (.const ``tested_alike []) #[test, one, one', other, other', isOne, isOther])
+
 /-- Whether a type, or one in a list of types, has a sequence in it whose length is not known. -/
 def hasOpen : (fuel : Nat) → (type : Expr) → MetaM Bool
   | 0, _ => return false
@@ -321,8 +384,8 @@ def readLaw? (term : Expr) : MetaM (Option Law) := do
     return some (mkApp2 (.const ``some [.zero]) (← inferType found) found, proof)
 
 /-- The law of a term, where there is one. -/
-def law? (term : Expr) : MetaM (Option Law) :=
-  callLaw? term <||> itemsLaw? term <||> belowLaw? term <||> readLaw? term
+def law? (statics : Statics) (term : Expr) : MetaM (Option Law) :=
+  callLaw? statics term <||> itemsLaw? term <||> belowLaw? term <||> readLaw? term
 
 /-- The natural that there may be, for which a computation waits: what stands at this place in these
 layers up to the one that goes on by the natural, and the layers from there. -/
@@ -407,7 +470,7 @@ def reached (statics : Statics) :
     if term.isAppOfArity `Demonstrandum.rounds 7 then
       if ← isOpen (term.getArg! 3) then return .loop term layers
     if let some call ← called? statics term then return ← reached statics fuel layers call
-    if let some law ← law? term then return .stop (← holeOf term) law layers
+    if let some law ← law? statics term then return .stop (← holeOf term) law layers
     let term ← computed term
     let done : MetaM Reached := do
       match layers with
@@ -421,7 +484,7 @@ def reached (statics : Statics) :
       if info.k then return ← apart layers term (← inferType value)
       reached statics fuel (.recursor term.getAppFn info arguments :: layers) value
     | .proj type index inner =>
-      reached statics fuel (.projection type index term.getAppArgs :: layers) inner
+      reached statics fuel (.projection type index inner term.getAppArgs :: layers) inner
     | .fvar id =>
       if statics.variables.contains term.getAppFn then
         let term := statics.back term
@@ -431,7 +494,7 @@ def reached (statics : Statics) :
         let some law ← roundsLaw? count? | reached statics fuel layers term
         return .stop (← holeOf count?) law rest
       else if (← positions? (← id.getType)).isSome then return .position id
-      else stopped layers term
+      else stopped false layers term
     | _ => done
 where
   /-- At a value that is carried over an equation: as soon as the two sides of the equation compute
@@ -439,14 +502,17 @@ where
   apart (layers : List Layer) (term equation : Expr) : MetaM Reached := do
     let found? ← (collectFVars {} equation).fvarIds.findM? fun id => do
       return (← positions? (← id.getType)).isSome
-    let some position := found? | stopped layers term
+    let some position := found? | stopped false layers term
     return .position position
-  /-- At a value that is not known, the first layer that goes on by its constructor. -/
-  stopped : List Layer → Expr → MetaM Reached
+  /-- At a value that is not known, the first layer that goes on by its constructor. Where the value
+  goes on by a natural, it is given as it is written too. -/
+  stopped (byNatural : Bool) : List Layer → Expr → MetaM Reached
     | [], value => return .unknown value
     | layer :: rest, value => do
-      if ← layer.isEndless then stopped rest (layer.fill value)
-      else return .stop (← holeOf value) none (layer :: rest)
+      if ← layer.isEndless then
+        return ← stopped (byNatural || layer.isByNatural) rest (layer.fill value)
+      let written? := if byNatural then some layer.value else none
+      return .stop { ← holeOf value with written? } none (layer :: rest)
 
 end
 

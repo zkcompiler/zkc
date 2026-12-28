@@ -270,18 +270,55 @@ def passages : List Passage := [
       change% "last @V = key * c" "last @V = c * key"] },
   { text := shared ++ alone
     trials := [
-      { subject := .live key% "Alone" [], arguments := [field 2] },
+      { subject := .live key% "Alone" [], naturals := [0, 1], arguments := [field 2] },
       { subject := .live key% "Alone" [key% "V", key% "W"], naturals := [0, 1]
         arguments := [field 2, nothing, nothing] },
       { subject := .heard key% "Alone", arguments := [field 2] },
       { subject := .decision key% "Alone", arguments := [field 2, .tuple [field 7, field 8]] }]
     changes := [
-      change% "c * d" "d * c"] }]
+      change% "c * d" "d * c"] },
+  { text := shared ++ level
+    trials := [
+      { subject := .decision key% "Level", naturals := [1]
+        arguments := [nothing, .tuple [.nat 5]] },
+      { subject := .decision key% "Level", naturals := [2]
+        arguments := [nothing, .tuple [.nat 5]] }]
+    changes := [
+      change% "n == 1" "n == 2",
+      change% "n == 1" "a == 1"] },
+  { text := shared ++ later
+    trials := [
+      { subject := .decision key% "Later", naturals := [2]
+        arguments := [field 13, .tuple [.sequence #[.tuple [field 7], .tuple [field 13]]]] },
+      { subject := .decision key% "Later", naturals := [2]
+        arguments := [field 13, .tuple [.sequence #[.tuple [field 13], .tuple [field 7]]]] }]
+    changes := [
+      change% "i == 0" "i == 1",
+      change% "i == 0" "i == n",
+      change% "a == h or i == 0" "a == h and i == 0"] },
+  { text := shared ++ folds
+    trials := [
+      { subject := .decision key% "Folds", naturals := [2]
+        arguments := [.tuple [field 1, fields [1, 2]], .tuple [.sequence #[
+          .tuple [field 29, field 1], .tuple [field 49, field 2]]]] },
+      { subject := .decision key% "Folds", naturals := [2]
+        arguments := [.tuple [field 1, fields [1, 3]], .tuple [.sequence #[
+          .tuple [field 29, field 1], .tuple [field 49, field 2]]]] }]
+    changes := [
+      change% "mut s = h" "mut s = c",
+      change% "j in 0..n" "j in 0..i",
+      change% "s := s * c" "s := c * s",
+      change% "coins = c" "coins = a",
+      change% "coins == hs" "hs == hs"] }]
 
 /-- The code of each program and the text do the same in its trials. -/
 theorem isHeld : ∀ passage ∈ passages,
     passage.isHeld checked functions records lines = true := by
   each_member kernel_rfl
+
+/-- Nothing is seen of the code in a trial with too few naturals. -/
+example : Trial.isSeen checked functions lines
+    { subject := .live key% "Alone" [], arguments := [field 2] } = false := by kernel_rfl
 
 /-- **Each change is found**: with it the line of one of the programs does not hold. -/
 theorem changes_are_found : ∀ passage ∈ passages, ∀ change ∈ passage.changes,
