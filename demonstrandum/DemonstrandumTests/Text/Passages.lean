@@ -20,6 +20,9 @@ the code is wrong for the changed text. And if the meaning took the one form for
 of the text as it is would not hold. A change shows this of the form that it changes only where the
 changed text says something. So none counts as found in a trial where that text says nothing of the
 subject, or where its run ends with a fault (`tells`).
+
+What a decision returns is seen where it accepts. So the decision of each protocol accepts in a
+trial (`isTried`).
 -/
 
 namespace DemonstrandumTests.Text
@@ -275,6 +278,17 @@ def Trial.isHeld (trial : Trial) (text : List Nat) : Bool :=
 def Trial.finds (trial : Trial) (text : List Nat) : Bool :=
   (trial.compared checked functions records lines text).any fun found =>
     found.tells && found.differ
+
+/-- Whether the run that a text says ends with a value in a trial. -/
+def Trial.hasValue (trial : Trial) (text : List Nat) : Bool :=
+  match trial.compared checked functions records lines text with
+  | some (.runs (some (.inr _, _)) _) => true
+  | _ => false
+
+/-- Whether the subject of a line has a value in a trial of one of the passages. -/
+def isTried (passages : List Passage) (line : Line) : Bool :=
+  passages.any fun passage => passage.trials.any fun trial =>
+    trial.subject = line.subject && trial.hasValue checked functions records lines passage.text
 
 /-- Whether the text of a passage and the code are the same in each of its trials. -/
 def Passage.isHeld (passage : Passage) : Bool :=

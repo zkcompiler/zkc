@@ -87,6 +87,10 @@ def passages : List Passage := [
       { subject := .decision key% "Folds", naturals := [1]
         arguments := [field 3, .tuple [.handle key% "layer" [1] [] 4,
           .sequence #[.tuple [field 2, .nat 1, .handle key% "layer" [0] [] 5]],
+          .sequence #[.tuple [.nat 0]], fields [7]]] },
+      { subject := .decision key% "Folds", naturals := [1]
+        arguments := [field 2, .tuple [.handle key% "layer" [1] [] 4,
+          .sequence #[.tuple [field 1, .nat 1, .handle key% "layer" [0] [] 5]],
           .sequence #[.tuple [.nat 0]], fields [7]]] }]
     changes := [
       change% "return y == r" "return r == r",
@@ -96,22 +100,33 @@ def passages : List Passage := [
       change% "return left[0]" "return start"] },
   { text := shared ++ words
     trials := [
-      { subject := .live key% "Words" [key% "P"], naturals := [2, 0, 1]
-        arguments := [byte 5, .sequence #[byte 3, byte 4]] },
-      { subject := .live key% "Words" [key% "P"], naturals := [2, 0, 1]
-        arguments := [byte 3, .sequence #[byte 3, byte 4]] },
+      { subject := .live key% "Words" [key% "P"], naturals := [3, 0, 1]
+        arguments := [byte 5, .sequence #[byte 3, byte 4, byte 4]] },
       { subject := .heard key% "Words", naturals := [2], arguments := [byte 5] },
       { subject := .decision key% "Words", naturals := [2]
         arguments := [byte 5, .tuple [
           .sequence #[.tuple [byte 3], .tuple [byte 4]],
-          .sequence #[byte 4, byte 3], byte 6]] }]
+          .sequence #[byte 4, byte 3], byte 6]] },
+      { subject := .decision key% "Words", naturals := [2]
+        arguments := [byte 5, .tuple [
+          .sequence #[.tuple [byte 3], .tuple [byte 4]],
+          .sequence #[byte 3, byte 4], byte 6]] }]
     changes := [
-      change% "then xs[i]" "then xs[0]",
-      change% "else both.1" "else both.0",
+      change% "held == xs[i]" "held == w",
+      change% "then both.1" "then both.0",
+      change% "else xs[i]" "else xs[0]",
       change% "(held, both.0)" "(both.0, held)",
+      change% "(held, both.0)" "(held, both.1)",
+      change% "        held := x
+        both := (held, both.0)
+"
+        "        both := (held, both.0)
+        held := x
+",
       change% "send words" "send xs",
       change% "y == words" "y == y",
-      change% "send held" "send w"] },
+      change% "send held" "send w",
+      change% "return z" "return held"] },
   { text := shared ++ places
     trials := [
       { subject := .live key% "Places" [key% "P"], naturals := [1, 0, 1]
@@ -132,14 +147,21 @@ def passages : List Passage := [
       { subject := .decision key% "Rows", naturals := [2]
         arguments := [nothing, .tuple [
           .sequence #[.tuple [fields [2, 3], .nat 1], .tuple [fields [5, 7], .nat 2]],
-          .sequence #[fields [5, 7], fields [2, 3]], .sequence #[.nat 1, .nat 2]]] }]
+          .sequence #[fields [5, 7], fields [2, 3]], .sequence #[.nat 0, .nat 0]]] },
+      { subject := .decision key% "Rows", naturals := [2]
+        arguments := [nothing, .tuple [
+          .sequence #[.tuple [fields [2, 3], .nat 1], .tuple [fields [5, 7], .nat 2]],
+          .sequence #[fields [2, 3], fields [2, 3]], .sequence #[.nat 0, .nat 0]]] }]
     changes := [
       change% "rows[i]" "rows[0]",
       change% "[kept[1], kept[0]]" "[kept[0], kept[1]]",
       change% "turned<n, 3>" "turned<n, 2>",
       change% "send coins" "send [coins[1], coins[0]]",
       change% "[said[1], said[0]]" "said",
-      change% "return (again, drawn)" "return (said, drawn)"] },
+      change% "    guard @V again == [said[1], said[0]]
+" "",
+      change% "return (again, drawn)" "return (said, drawn)",
+      change% "return (again, drawn)" "return (again, coins)"] },
   { text := shared ++ grid
     trials := [
       { subject := .live key% "Grid" [key% "P"], naturals := [2, 0, 1]
@@ -177,7 +199,7 @@ def passages : List Passage := [
     trials := [
       { subject := .definition key% "nested", naturals := [2]
         arguments := [.sequence #[.sequence #[fields [1, 2], fields [3, 4]],
-          .sequence #[fields [5, 6], fields [5, 6]]]] },
+          .sequence #[fields [5, 6], fields [7, 8]]], .sequence #[fields [1, 2], fields [3, 4]]] },
       { subject := .live key% "Pairs" [key% "P"], naturals := [2, 0, 1]
         arguments := [nothing, .tuple [
           .sequence #[.sequence #[fields [1, 2], fields [3, 4]],
@@ -191,10 +213,15 @@ def passages : List Passage := [
       { subject := .decision key% "Pairs", naturals := [1]
         arguments := [nothing, .tuple [.sequence #[.tuple [
           .sequence #[.tuple [fields [1]], .tuple [fields [1]]],
-          .sequence #[fields [1], fields [2]]]]]] }]
+          .sequence #[fields [1], fields [2]]]]]] },
+      { subject := .decision key% "Pairs", naturals := [1]
+        arguments := [nothing, .tuple [.sequence #[.tuple [
+          .sequence #[.tuple [fields [1]], .tuple [fields [1]]],
+          .sequence #[fields [1], fields [1]]]]]] }]
     changes := [
-      change% "row = rows[0]" "row = rows[j]",
-      change% "if both == rows" "if rows == rows",
+      change% "row = rows[j]" "row = rows[0]",
+      change% "if both == pair" "if both == rows",
+      change% "then both[0]" "then both[1]",
       change% "else rows[1]" "else rows[0]",
       change% "send last[j]" "send last[0]",
       change% "both[0] == both[1]" "both[0] == both[0]",
@@ -205,6 +232,11 @@ def passages : List Passage := [
 /-- The code and the text do the same in each trial. -/
 theorem isHeld : ∀ passage ∈ passages,
     passage.isHeld checked functions records lines = true := by
+  each_member kernel_rfl
+
+/-- Each decision accepts in a trial, so what it returns is seen in one. -/
+theorem decisions_accept : ∀ line ∈ lines.filter (·.subject matches .decision _),
+    isTried checked functions records lines passages line = true := by
   each_member kernel_rfl
 
 /-- **Each change is found**: with it one of the lines does not hold. -/

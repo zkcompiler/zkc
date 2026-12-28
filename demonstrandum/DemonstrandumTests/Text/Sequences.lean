@@ -63,7 +63,7 @@ def folded<m: nat>(rows: [[field; m]; 2], r: field) -> [field; m]:
 "
 
 /-- A table that is folded at a coin in each round, as it is for a sum over it. A message is the sum
-of a row of the table. -/
+of a row of the table and of a value that everyone has. -/
 def tables : List Nat := characters% "
 def summed<m: nat>(start: field, xs: [field; m]) -> field:
     mut sum = start
@@ -84,8 +84,9 @@ protocol Tables<n: nat> roles(P, public V)(
     return left[0]
 "
 
-/-- A table that is folded in each round, and each of the tables is committed to. The decision asks
-for an entry of the one before in the round, and of all of them after the rounds. -/
+/-- A table that is folded in each round, and each of the tables is committed to. In a round the
+decision asks for an entry of the table before it, and after the rounds for one of each table that
+a round made. -/
 def folds : List Nat := characters% "
 protocol Folds<k: nat> roles(P, public V)(
         start: field @all, word: [field; 2 ^ k] @P) -> last: field @all:
@@ -113,13 +114,14 @@ protocol Folds<k: nat> roles(P, public V)(
     return left[0]
 "
 
-/-- Byte strings are passed on, alone and in a pair, and are collected. -/
+/-- Byte strings are passed on, alone and in a pair, and are collected. A round says the string at
+its place. Where that is what was said last, it says what was said before it. -/
 def words : List Nat := characters% "
 protocol Words<n: nat> roles(P, public V)(xs: [bytes; n] @P, w: bytes @all) -> z: bytes @all:
     mut held = w
     mut both = (w, w)
     for i in 0..n collect (words = x):
-        x <- send if held == w then xs[i] else both.1 from P to V
+        x <- send if held == xs[i] then both.1 else xs[i] from P to V
         held := x
         both := (held, both.0)
     y <- send words from P to V
@@ -198,15 +200,15 @@ protocol Steps<n: nat> roles(P, public V)(
     return last
 "
 
-/-- A loop in a loop collects two rows of a length that is not known. The outer loop tests them and
-collects one, or passes on what a role keeps for itself. -/
+/-- A loop in a loop collects two rows of a length that is not known. The outer loop tests them
+against two others and collects one of them, or passes on what a role keeps for itself. -/
 def pairs : List Nat := characters% "
-def nested<n: nat>(cube: [[[field; n]; 2]; n]) -> [[field; n]; n]:
+def nested<n: nat>(cube: [[[field; n]; 2]; n], pair: [[field; n]; 2]) -> [[field; n]; n]:
     for i in 0..n collect (kept = low):
         rows = cube[i]
         for j in 0..2 collect (both = row):
-            row = rows[0]
-        low = if both == rows then both[0] else rows[1]
+            row = rows[j]
+        low = if both == pair then both[0] else rows[1]
     return kept
 
 protocol Pairs<n: nat> roles(P, public V)(

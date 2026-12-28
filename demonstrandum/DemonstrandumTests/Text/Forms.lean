@@ -113,8 +113,8 @@ def items(xs: [field; 3], ys: [[field; i + 1] for i in 0..3]) -> (field, [field;
 "
 
 def choices : List Nat := characters% "
-def choices(a: bool, x: field, y: field) -> (bool, bool, bool, field):
-    return (a and x * y == x, a or x + y == y, not a, if a then x * y else y * x)
+def choices(a: bool, x: field, y: field, z: field) -> (bool, bool, bool, field):
+    return (a and x * y == z, a or x + y == z, not a, if a then x * y else y * x)
 "
 
 def signs : List Nat := characters% "

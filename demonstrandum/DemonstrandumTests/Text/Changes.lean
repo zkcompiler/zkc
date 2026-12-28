@@ -10,8 +10,8 @@ import QuodTests.Support.TextLines
 /-!
 # What the line of a definition finds
 
-Where one form of the language stands in the place of another, the line of the definition or of the
-relation does not hold: each is found by a run at values that are numbers
+Where one form of the language stands in the place of another, the line of the definition, of the
+relation or of the decision does not hold: each is found by a run at values that are numbers
 (`DemonstrandumTests.Text.Passages`).
 -/
 
@@ -43,6 +43,9 @@ theorem checked : Printed.forms.vocabulary.check = .ok () := by kernel_rfl
 def field (value : Nat) : Numbered := .primitive key% "field" value
 def group (value : Nat) : Numbered := .primitive key% "group" value
 def fields (values : List Nat) : Numbered := .sequence (values.map field).toArray
+
+/-- Where a side has no value for the parties of a program. -/
+def nothing : Numbered := .tuple []
 
 /-- The product of a number of the field and an element of the group. -/
 def scaledBy (x g : Nat) : Numbered := group (weighted 29 31 x g)
@@ -110,11 +113,18 @@ def passages : List Passage := [
       change% "ys[3 - 2]" "ys[3 - 1]"] },
   { text := shared ++ choices
     trials := [
-      { subject := .definition key% "choices", arguments := [.bool true, field 2, field 3] },
-      { subject := .definition key% "choices", arguments := [.bool false, field 2, field 3] }]
+      -- With these functions the product of 2 and 3 is 21, and their sum is 8.
+      { subject := .definition key% "choices"
+        arguments := [.bool true, field 2, field 3, field 21] },
+      { subject := .definition key% "choices"
+        arguments := [.bool true, field 2, field 3, field 8] },
+      { subject := .definition key% "choices"
+        arguments := [.bool false, field 2, field 3, field 8] }]
     changes := [
       change% "a and x * y" "a or x * y",
+      change% "a and x * y" "a and y * x",
       change% "a or x + y" "a and x + y",
+      change% "a or x + y" "a or y + x",
       change% "not a," "a,",
       change% "then x * y else y * x" "then y * x else x * y"] },
   { text := shared ++ signs
@@ -142,8 +152,8 @@ def passages : List Passage := [
       change% "longer<3, 7>" "longer<3, 8>"] },
   { text := shared ++ orders
     trials := [
-      { subject := .definition key% "orders", arguments := [field 2, field 1, field 3] },
-      { subject := .definition key% "orders", arguments := [field 2, field 5, field 3] }]
+      { subject := .definition key% "orders", arguments := [field 7, field 1, field 3] },
+      { subject := .definition key% "orders", arguments := [field 7, field 5, field 3] }]
     changes := [
       change% "second(x: field, y: field)" "second(y: field, x: field)",
       change% "asked(x) * asked(y)" "asked(y) * asked(x)",
@@ -153,7 +163,8 @@ def passages : List Passage := [
   { text := shared ++ orders ++ skips
     trials := [
       { subject := .definition key% "skips", arguments := [field 2, field 1] },
-      { subject := .definition key% "skips", arguments := [field 2, field 5] }]
+      { subject := .definition key% "skips", arguments := [field 2, field 5] },
+      { subject := .definition key% "skips", arguments := [field 5, field 3] }]
     changes := [
       change% "asked(x) == y and asked(y) == x" "asked(y) == x and asked(x) == y",
       change% "asked(x) == y and asked(y) == x" "asked(x) == y or asked(y) == x",
@@ -285,41 +296,68 @@ def passages : List Passage := [
           .tuple [field 2, .sequence #[.nat 1, .nat 2]]] },
       { subject := .definition key% "Scaled", naturals := [3]
         arguments := [.tuple [group 2, scaledBy 3 2, .bool false],
-          .tuple [field 2, .sequence #[.nat 1, .nat 1]]] }]
+          .tuple [field 2, .sequence #[.nat 1, .nat 1]]] },
+      { subject := .definition key% "Scaled", naturals := [3]
+        arguments := [.tuple [group 2, scaledBy 3 2, .bool false],
+          .tuple [field 2, .sequence #[.nat 1, .nat 2]]] },
+      { subject := .decision key% "Several", naturals := [3]
+        arguments := [.tuple [group 2, group 2, .bool true], nothing] },
+      { subject := .decision key% "Several", naturals := [3]
+        arguments := [.tuple [group 2, group 3, .bool true], nothing] }]
     changes := [
       change% "n == 3 and (if b" "n == 3 or (if b",
       change% "x: field @P, h: group @(P, V)" "x: field @(P, V), h: group @P",
       change% "b: bool @all" "b: bool @P",
       change% "k: [index<n + 1>; 2] @P, b" "k: [index<n + 2>; 2] @P, b",
       change% "h == x * g else k[0] == k[1]" "k[0] == k[1] else h == x * g",
+      change% "k[0] == k[1]" "k[0] == k[0]",
+      change% "g == h" "g == g",
       change% "n == 3 and" "n == 4 and"] },
   { text := shared ++ tripled
     -- The sum of the number 2 of the field three times is 10 with these functions.
     trials := [
       { subject := .definition key% "Tripled"
-        arguments := [.tuple [group 2, scaledBy 10 2], field 2] }]
+        arguments := [.tuple [group 2, scaledBy 10 2], field 2] },
+      { subject := .decision key% "Single"
+        arguments := [.tuple [group 2, group 2], nothing] },
+      { subject := .decision key% "Single"
+        arguments := [.tuple [group 2, group 3], nothing] }]
     changes := [
-      change% "(g, h) = claim" "(h, g) = claim"] },
+      change% "(g, h) = claim" "(h, g) = claim",
+      change% "claim.0 == claim.1" "claim.0 == claim.0"] },
   { text := shared ++ summed
     trials := [
       { subject := .definition key% "Summed", naturals := [2]
-        arguments := [.tuple [group 2, scaledBy 5 (weighted 29 31 3 2)], fields [3, 5]] }]
+        arguments := [.tuple [group 2, scaledBy 5 (weighted 29 31 3 2)], fields [3, 5]] },
+      { subject := .decision key% "Weighted", naturals := [2]
+        arguments := [.tuple [group 2, group 2], nothing] },
+      { subject := .decision key% "Weighted", naturals := [2]
+        arguments := [.tuple [group 2, group 3], nothing] }]
     changes := [
       change% "mut a = g" "mut a = h",
       change% "xs[i] * a" "xs[0] * a",
-      change% "i in 0..n" "i in 0..1"] },
+      change% "i in 0..n" "i in 0..1",
+      change% "g == h" "h == h"] },
   { text := shared ++ shown
     trials := [
-      { subject := .definition key% "Shown", arguments := [.bool true, .tuple []] }]
+      { subject := .definition key% "Shown", arguments := [.bool true, .tuple []] },
+      { subject := .decision key% "Bare", arguments := [.bool true, nothing] },
+      { subject := .decision key% "Bare", arguments := [.bool false, nothing] }]
     changes := [
-      change% "Shown of Bare: not b" "Shown of Bare: b"] }]
+      change% "Shown of Bare: not b" "Shown of Bare: b",
+      change% "guard @V b" "guard @V b or not b"] }]
 
-/-- The code of each definition and the text do the same in its trials. -/
+/-- The code and the text do the same in each trial. -/
 theorem isHeld : ∀ passage ∈ passages,
     passage.isHeld checked functions records lines = true := by
   each_member kernel_rfl
 
-/-- **Each change is found**: with it the line of the definition does not hold. -/
+/-- Each decision accepts in a trial, so what it returns is seen in one. -/
+theorem decisions_accept : ∀ line ∈ lines.filter (·.subject matches .decision _),
+    isTried checked functions records lines passages line = true := by
+  each_member kernel_rfl
+
+/-- **Each change is found**: with it one of the lines does not hold. -/
 theorem changes_are_found : ∀ passage ∈ passages, ∀ change ∈ passage.changes,
     passage.IsFound checked functions records lines change := by
   each_member each_member exact Passage.isFound checked functions records lines (by kernel_rfl)

@@ -68,7 +68,8 @@ protocol Passes roles(P, Q, public V)(x: field @P, y: field @Q) -> (
 
 /-- Messages that are committed to, which the check asks at an index. -/
 def words : List Nat := characters% "
-protocol Words<k: nat> roles(P, public V)(word: [field; 2 ^ k] @P, x: field @P):
+protocol Words<k: nat> roles(P, public V)(
+        h: field @all, word: [field; 2 ^ k] @P, x: field @P):
     w <- send word to V as oracle row<k>
     u <- send [x, x] from P to V as oracle codeword<2, field>
     at <- draw index<2 ^ k> from V to P
@@ -76,7 +77,7 @@ protocol Words<k: nat> roles(P, public V)(word: [field; 2 ^ k] @P, x: field @P):
     guard @V:
         y <- ask row::query<k>(w, at)
         z <- ask codeword::query<2, field>(u, first)
-        return y == z
+        return near(y, z, h)
 "
 
 /-- Rounds with a value of everyone and one of a role that go from each round to the next. A result
@@ -420,6 +421,8 @@ printed_text (elaborateWith units characters records)
     Printed.Alone.linked.roleProgram? Printed.protocols.vocabulary (.live [])⟩,
   ⟨.live key% "Alone" [key% "V", key% "W"],
     Printed.Alone.linked.roleProgram? Printed.protocols.vocabulary (.live [0, 1])⟩,
+  ⟨.live key% "Alone" [key% "V"],
+    Printed.Alone.linked.roleProgram? Printed.protocols.vocabulary (.live [0])⟩,
   ⟨.heard key% "Alone", Printed.Alone.linked.hearer? Printed.protocols.vocabulary⟩,
   ⟨.decision key% "Alone",
     Printed.Alone.linked.roleProgram? Printed.protocols.vocabulary .decide⟩,

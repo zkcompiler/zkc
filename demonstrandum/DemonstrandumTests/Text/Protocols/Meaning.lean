@@ -12,7 +12,8 @@ What projection writes for the sides of each protocol of the text does what the 
 the roles beside the verifier together, and where there are two also each of them alone, all roles
 together, the public verifiers, and the decision. The verifier of `Answers` has a value of its own
 and says one. So there is no code of a verifier that only hears, and the line is of what it does.
-`Alone` has public verifiers alone, and what the other roles do is there the program of nobody.
+`Alone` has public verifiers alone, and what the other roles do is there the program of nobody. One
+of the two has a line of its own, in which it draws one coin and hears the other.
 -/
 
 namespace DemonstrandumTests.Text.Protocols
