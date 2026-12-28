@@ -74,7 +74,8 @@ Additional rules for imports and coverage
 - the passage from what a text says of its code to the instance of its record
   (`Support.InstanceAsSaid`, and `Record.Said`, which uses it at each scheme that is published)
   imports both sides: the meaning of a text with the texts of the schemes, and the records with the
-  schemes and their proofs. No other test imports it, nor does a text;
+  schemes and their proofs. It reaches neither the printer nor the command line. No other test
+  imports it, nor does a text;
 - the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
   `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
   text) imports what the texts do, what is published and the schemes with their proofs, and reaches
@@ -259,7 +260,8 @@ WRAPPER = "unit, wrapper"
 # it; the text of a scheme knows of the laws of the meaning those by which code and a text are
 # compared at every static natural, of two loops and of sums and products of sizes; the tests of a
 # unit know nothing of what is published; the tests of a scheme that are of no text know nothing of
-# what reads and prints one.
+# what reads and prints one; what is said of the instance of a record knows nothing of what prints
+# the data of a text.
 NATURAL = "Quod.Bytes.Natural"
 PARSER = frozenset(f"Quod.Frontend.{name}" for name in (
     "Token", "Tree", "Tokens", "Refusal", "Text", "Parse"))
@@ -279,6 +281,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("texts of the schemes", "meaning, laws"): frozenset({
         "Demonstrandum.Semantics.Loops", "Demonstrandum.Semantics.Types.Size"}),
     (COMMAND, "meaning of a text"): frozenset(),
+    ("texts and instances", "printer"): frozenset(),
+    ("texts and instances", "command line"): frozenset(),
     ("tests of the units", "published"): frozenset(),
     ("tests of the units", "publication"): frozenset(),
     ("tests of the schemes", "frontend"): frozenset(),
@@ -810,6 +814,14 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("what is said of the instance of a record imports the reader of a text",
      {"QuodSchemesTests.Support.InstanceAsSaid": [("Quod.Frontend.File", False)]},
      "which its layer does not"),
+    ("what is said of the instance of a record reaches the command that writes the data of a text",
+     {"QuodSchemesTests.Record.Said": [("QuodSchemesTests.Support.WriteData", False)],
+      "QuodSchemesTests.Support.WriteData": [("Quod.Cli.Write", False)]},
+     "of the layer 'command line' it reaches nothing"),
+    ("what is said of the instance of a record reaches the printer through a test of the compiler",
+     {"QuodSchemesTests.Support.InstanceAsSaid": [("QuodTests.Support.PrintedText", False)],
+      "QuodTests.Support.PrintedText": [("Quod.Printer.Datum", False)]},
+     "of the layer 'printer' it reaches nothing"),
     ("a scheme imports the meaning of a text",
      {"QuodSchemes.Example.Sound": [("Demonstrandum.Text.Meaning", False)]},
      "which its layer does not"),

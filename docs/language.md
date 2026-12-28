@@ -695,17 +695,24 @@ proof is this tactic alone. Right after the theorem of a scheme's text it asks f
 **What is published of a scheme is tied to its text.** The record of the text makes the instance and its prover at a
 catalogue, and these run at what the catalogue means by the choices, which has more units than the text names. One law
 takes the theorem of a text there, for every text and every record (`Says.of_made`, in
-[`InstanceAsSaid`](../schemes/QuodSchemesTests/Support/InstanceAsSaid.lean)). It says that the deployment makes the
-verifier and the prover of programs that mean what the text says of the protocol, and that the relation of the record
-means what the text says of the relation (`MadeAsSaid`). There each function that the text names has the meaning that
-the catalogue gives it, and each operation that the text asks is the same one of the larger vocabulary, by the
-definitions of [`Semantics/Over`](../demonstrandum/Demonstrandum/Semantics/Over.lean). Of the scheme the kernel decides
-that its record makes the two, that the catalogue has the declarations of the text, and that the theorem of the text has
-the lines. A [test](../schemes/QuodSchemesTests/Record/Said.lean) has this of each of the four schemes that the library
-publishes. What a deployment makes of the programs stands in no text, and the law says nothing of it.
+[`InstanceAsSaid`](../schemes/QuodSchemesTests/Support/InstanceAsSaid.lean)). What it gives of an instance and a prover
+(`MadeAsSaid`) is this. The record makes the two at the naturals of the instance. The text declares a scheme under a
+name that the statement gives. The programs of which the record makes the verifier and the prover mean what the text
+says of the protocol of that scheme, and the relation of the record means what the text says of its relation. There
+each function that the text names has the meaning that the catalogue gives it, and each operation that the text asks is
+the same one of the larger vocabulary, by the definitions of
+[`Semantics/Over`](../demonstrandum/Demonstrandum/Semantics/Over.lean). Of the scheme the kernel decides that its record
+makes the two, that the catalogue has the declarations of the text, and that the theorem of the text has the lines. A
+[test](../schemes/QuodSchemesTests/Record/Said.lean) has this of each of the four schemes that the library publishes.
+
+The law does not say that the choices of the record, the numbers in its bounds and its goals are those of the text. The
+test of the [data of a text](#the-data-of-a-text) compares them with what the frontend makes of it. What a deployment
+makes of the programs stands in no text, and the law says nothing of it.
 
 A text says one thing of a subject: two programs that mean it take arguments of the same types and are one process at
-each (`SaysAt.unique`). So the same test shows that a record with other code for its relation is not of the text.
+each, at static naturals that both take (`SaysAt.unique`). That matters for the relation, since what it says does not
+show in what a record makes: with a relation that always holds, the record of the repeated round makes the same instance
+and the same prover. The test shows that this record is not of the text.
 
 **What the theorem does not say.** Of some of these limits the tests have
 [a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).

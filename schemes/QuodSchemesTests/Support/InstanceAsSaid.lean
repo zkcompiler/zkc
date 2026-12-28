@@ -6,7 +6,7 @@ public import QuodSchemes.Record
 import Demonstrandum.Semantics.Over.Meaning
 
 /-!
-# The programs of an instance, and the text of its record
+# The instance of a record, and what the text of the record says
 
 A record makes its instance and its prover at a catalogue (`Quod.Datum.Scheme.made`). Where the code
 of the text means what the text says (`Demonstrandum.Text.Says`), the two are made of programs that
@@ -14,9 +14,10 @@ do so (`Demonstrandum.Text.Says.of_made`). It is one theorem for every text and 
 whatever a catalogue means by the choices. So a scheme that is published from its record is tied to
 its text by the theorem of the text, with nothing else said of its programs.
 
-What a deployment makes of the programs stands in no text, and nothing is said of it here. A record
-with a setup makes no instance over the line, and of the keys that a setup gives nothing is said
-either.
+That is said of the programs and of the relation of the record. Of its choices, the numbers in its
+bounds and its goals it is not said here that they are those of the text: the test of the data of
+the text compares them. What a deployment makes of the programs stands in no text. A record with a
+setup makes no instance over the line, and of the keys that a setup gives nothing is said either.
 -/
 
 namespace Demonstrandum.Text
@@ -48,26 +49,43 @@ def SaysAt {wide : Vocabulary} (I : Interpretation wide) (small : Vocabulary)
 def codeOf (lines : List Line) (subject : Subject) : Option (Option Resolved) :=
   (lines.find? (·.subject = subject)).map (·.code)
 
-/-- **An instance and its prover are made of programs that mean what a text says.** The catalogue
-means an assembly by the instance's choices. The deployment that it makes of them gives the
-verifier of the instance, of what the public verifiers hear and of the decision, and the prover, of
-the decision and of what the other roles do together. There each of the three programs means what
-the text says of the protocol, and the relation of the record what the text says of the relation. -/
+/-- What a text names where it declares a scheme. -/
+structure SchemeNames where
+  protocol : Key
+  /-- The roles of the protocol beside its public verifiers. -/
+  speakers : List Key
+  relation : Key
+
+/-- What a text names in the scheme that it declares under this name: nothing where it declares no
+such scheme, or one of a protocol that it does not declare. -/
+def schemeNames? (file : File) (scheme : Key) : Option SchemeNames := do
+  let item ← file.items.findSome? fun
+    | .scheme item => if item.name.key = scheme then some item else none
+    | _ => none
+  let protocol ← file.items.findSome? fun
+    | .protocol protocol => if protocol.name.key = item.protocol.key then some protocol else none
+    | _ => none
+  return ⟨protocol.name.key, (protocol.roles.filter (!·.isPublic)).map (·.name.key),
+    item.relation.key⟩
+
+/-- **An instance and its prover are made of programs that mean what a text says of a scheme.** The
+record makes the two at the naturals of the instance: the verifier of what the public verifiers hear
+and of the decision, and the prover of the decision and of what the other roles do together
+(`Quod.Datum.Scheme.programs_of_made`). The text declares a scheme of this name. At what the
+catalogue means by the choices of the instance, each of the three programs means what the text says
+of the protocol of that scheme, and the relation of the record what the text says of the relation of
+that scheme. -/
 def MadeAsSaid (small : Vocabulary) (records : List UnitRecord) (characters : List Nat)
-    (protocol : Key) (speakers : List Key) (related : Key) (text : Scheme) (catalogue : Catalogue)
-    (provers : Provers) (whole : Instance) (prover : Resolved) : Prop :=
-  ∃ (v : Vocabulary) (a : Assembly v) (stage : ResolvedDescription),
-    catalogue.assembly whole.deployment.choices whole.deployment.capacity = some ⟨v, a⟩ ∧
-    text.stages.getLast? = some stage ∧
-    (catalogue.deployment provers whole.deployment.choices whole.deployment.capacity).verifier
-      (text.checkedAt whole.naturals).context
-      (.ofStage stage.source.signature text.hearer text.decision) = some whole.verifier ∧
-    (catalogue.deployment provers whole.deployment.choices whole.deployment.capacity).prover
-      (text.checkedAt whole.naturals).context
-      stage.source.signature text.decision text.speaker = some prover ∧
-    SaysAt a.model.interpretation small records characters [
-      ⟨.heard protocol, text.hearer⟩, ⟨.decision protocol, text.decision⟩,
-      ⟨.live protocol speakers, text.speaker⟩, ⟨.definition related, text.relation⟩]
+    (scheme : Key) (text : Scheme) (catalogue : Catalogue) (provers : Provers) (whole : Instance)
+    (prover : Resolved) : Prop :=
+  text.made whole.naturals catalogue provers = some (whole, prover) ∧
+    ∃ (names : SchemeNames) (v : Vocabulary) (a : Assembly v),
+      (parse characters).toOption.bind (schemeNames? · scheme) = some names ∧
+        catalogue.assembly whole.deployment.choices whole.deployment.capacity = some ⟨v, a⟩ ∧
+          SaysAt a.model.interpretation small records characters [
+            ⟨.heard names.protocol, text.hearer⟩, ⟨.decision names.protocol, text.decision⟩,
+            ⟨.live names.protocol names.speakers, text.speaker⟩,
+            ⟨.definition names.relation, text.relation⟩]
 
 end
 
@@ -98,18 +116,17 @@ theorem Says.over (meant : Says small records characters lines) {wide : Vocabula
       (meaning_over held has code passes naturals _).symm⟩
 
 /-- **A text says one thing of a subject**: two programs that mean it at an interpretation take
-arguments of the same types and are one process at each. So no line is of a program that does
-something else. -/
+arguments of the same types and are one process at each, at static naturals that both take. -/
 theorem SaysAt.unique {wide : Vocabulary} {I : Interpretation wide} {others : List Line}
     (first : SaysAt I small records characters lines)
     (second : SaysAt I small records characters others) {subject : Subject} {one other : Resolved}
     (listed : ⟨subject, one⟩ ∈ lines) (listed' : ⟨subject, other⟩ ∈ others) {naturals : List Nat}
     (many : naturals.length = one.signature.naturals)
     (many' : naturals.length = other.signature.naturals) :
-    ∃ same : parametersAt one naturals = parametersAt other naturals,
+    parametersAt one naturals = parametersAt other naturals ∧
       ∀ arguments : ElAll I.carrier (parametersAt one naturals),
         meaning I one naturals (encodeAll I.carrier _ arguments) =
-          meaning I other naturals (encodeAll I.carrier _ (same ▸ arguments)) := by
+          meaning I other naturals (encodeAll I.carrier _ arguments) := by
   obtain ⟨file, parsed, held, checked, functions, has, each⟩ := first
   obtain ⟨_, parsed', _, _, _, has', each'⟩ := second
   obtain rfl := Except.ok.inj (parsed.symm.trans parsed')
@@ -128,46 +145,55 @@ theorem SaysAt.unique {wide : Vocabulary} {I : Interpretation wide} {others : Li
     rintro _ _ rfl _
     rfl
   refine ⟨same, fun arguments => ?_⟩
-  rw [← gives arguments, ← gives' (same ▸ arguments), encoded same]
+  rw [← gives arguments, ← encoded same, ← gives' (same ▸ arguments)]
+
+/-- Two vocabularies at which a protocol has a hearer give the same. -/
+theorem hearer_unique {v w : Vocabulary} {stage : ResolvedDescription} {one other : Resolved}
+    (here : stage.hearer? v = some one) (there : stage.hearer? w = some other) : one = other := by
+  obtain ⟨-, _, first, over, -⟩ := ResolvedDescription.hearer_spec here
+  obtain ⟨-, _, second, over', -⟩ := ResolvedDescription.hearer_spec there
+  obtain rfl := Option.some.inj
+    ((Scheme.emitted_of_roleProgram first).symm.trans (Scheme.emitted_of_roleProgram second))
+  exact Option.some.inj (over.symm.trans over')
 
 /-- **The instance and the prover that a record makes are made of programs that mean what the text
 says**, at whatever the catalogue means by the choices, where that has the declarations of the text.
-In the theorem of the text the lines of the last protocol of the record and of its relation have the
-code of the record. -/
+The text declares a scheme of this name. In the theorem of the text the lines of its protocol have
+the code of the last protocol of the record, and the line of its relation that of the record's. -/
 theorem Says.of_made (meant : Says small records characters lines) {text : Scheme}
     {naturals : List Nat} {catalogue : Catalogue} {provers : Provers} {whole : Instance}
     {prover : Resolved} (made : text.made naturals catalogue provers = some (whole, prover))
     (held : (catalogue.assembly text.choices (text.capacity naturals)).all (·.1.holds small) = true)
-    {protocol related : Key} {speakers : List Key} {stage : ResolvedDescription}
+    {scheme : Key} {names : SchemeNames} {stage : ResolvedDescription}
+    (declared : (parse characters).toOption.bind (schemeNames? · scheme) = some names)
     (last : text.stages.getLast? = some stage)
-    (hears : codeOf lines (.heard protocol) = some (stage.hearer? small))
-    (decides : codeOf lines (.decision protocol) = some (stage.roleProgram? small .decide))
-    (speaks : codeOf lines (.live protocol speakers) =
+    (hears : codeOf lines (.heard names.protocol) = some (stage.hearer? small))
+    (decides : codeOf lines (.decision names.protocol) = some (stage.roleProgram? small .decide))
+    (speaks : codeOf lines (.live names.protocol names.speakers) =
       some (stage.roleProgram? small (.live (CheckedScheme.speakers stage.source.signature))))
-    (relates : codeOf lines (.definition related) = some (some text.relation)) :
-    MadeAsSaid small records characters protocol speakers related text catalogue provers whole
-      prover := by
-  obtain ⟨-, choices, capacity, at', v, a, means, verifies, proves, -⟩ := Scheme.of_made made
+    (relates : codeOf lines (.definition names.relation) = some (some text.relation)) :
+    MadeAsSaid small records characters scheme text catalogue provers whole prover := by
+  obtain ⟨-, choices, capacity, at', v, a, means, -⟩ := Scheme.of_made made
   obtain ⟨_, here, heard, decided, spoke⟩ := Scheme.programs_of_made made means
   obtain rfl := Option.some.inj (last.symm.trans here)
-  have claim : (text.checkedAt naturals).claimStage = some stage := last
-  simp only [CheckedScheme.verifier, CheckedScheme.prover, CheckedScheme.hearer,
-    CheckedScheme.decision, CheckedScheme.speaker, claim, heard, decided, spoke,
-    Option.bind_eq_bind, Option.bind_some] at verifies proves
+  have same {request : Request} {one other : Resolved}
+      (wide : stage.roleProgram? v request = some one)
+      (own : stage.roleProgram? small request = some other) : one = other :=
+    Option.some.inj
+      ((Scheme.emitted_of_roleProgram wide).symm.trans (Scheme.emitted_of_roleProgram own))
   rw [means] at held
   obtain ⟨file, parsed, held, checked, functions, has, each⟩ :=
     meant.over a.model.interpretation held
-  rw [MadeAsSaid, choices, capacity, at']
-  refine ⟨v, a, stage, means, last, verifies, proves, file, parsed, held, checked, functions, has,
-    fun line member => ?_⟩
+  refine ⟨at' ▸ made, names, v, a, declared, by rw [choices, capacity, means], file, parsed, held,
+    checked, functions, has, fun line member => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl | rfl | rfl
   · obtain ⟨code, is, said⟩ := each _ (mem_of_codeOf hears)
-    exact ⟨code, by rw [ResolvedDescription.hearer_unique heard is], said⟩
+    exact ⟨code, congrArg some (hearer_unique heard is), said⟩
   · obtain ⟨code, is, said⟩ := each _ (mem_of_codeOf decides)
-    exact ⟨code, by rw [ResolvedDescription.roleProgram_unique decided is], said⟩
+    exact ⟨code, congrArg some (same decided is), said⟩
   · obtain ⟨code, is, said⟩ := each _ (mem_of_codeOf speaks)
-    exact ⟨code, by rw [ResolvedDescription.roleProgram_unique spoke is], said⟩
+    exact ⟨code, congrArg some (same spoke is), said⟩
   · exact each _ (mem_of_codeOf relates)
 
 end
