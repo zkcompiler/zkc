@@ -3,7 +3,7 @@
 //! that Lean knows, and compare the functions at each input that a run asks.
 
 use erat_code::{Key, OperationDecl, Size, Term, Ty, TypeClass};
-use erat_run::Refused;
+use erat_run::{Piece, Refused};
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
 
@@ -14,8 +14,9 @@ pub struct Hash {
     pub name: &'static str,
     /// The greatest number of bytes that it has at an input.
     pub most: u64,
-    /// As many bytes as asked, up to that number, from an input.
-    pub expand: fn(&[u8], usize) -> Vec<u8>,
+    /// As many bytes as asked, up to that number, from an input in pieces. How it is cut does not
+    /// matter.
+    pub expand: fn(&[Piece<'_>], usize) -> Vec<u8>,
 }
 
 impl Hash {
@@ -90,8 +91,8 @@ pub fn hash_named(name: &Key) -> Result<&'static Hash, Refused> {
 
 /// MGF1 of RFC 8017 with SHA-256: the hashes of the input and a counter of four bytes, the high
 /// byte first, one after the other. The counter has 2^32 values, and each hash 32 bytes.
-fn sha256_mgf1(input: &[u8], count: usize) -> Vec<u8> {
-    let start = Sha256::new().chain_update(input);
+fn sha256_mgf1(input: &[Piece<'_>], count: usize) -> Vec<u8> {
+    let start = input.iter().fold(Sha256::new(), Digest::chain_update);
     let block = |number: u32| start.clone().chain_update(number.to_be_bytes()).finalize();
     (0..=u32::MAX).flat_map(block).take(count).collect()
 }

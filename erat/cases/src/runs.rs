@@ -297,7 +297,11 @@ fn operation_name(key: &OperationKey) -> String {
 
 /// What an operation asks: its static values and its arguments.
 fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
-    Ok([operation.static_bytes()?, operation.argument_bytes()?].concat())
+    Ok([
+        operation.static_bytes()?,
+        operation.argument_pieces()?.concat(),
+    ]
+    .concat())
 }
 
 /// The reply to an operation that a case tells as the format of the reply.
