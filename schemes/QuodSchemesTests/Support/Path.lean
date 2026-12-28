@@ -9,6 +9,7 @@ public import QuodLibrary.Provers
 public import QuodLibrary.Transport.Wrapper
 public import QuodSchemes.EqualLogarithm.Published
 public import QuodSchemes.EqualRatioLine.Published
+public import QuodSchemes.OpenedEntry.Published
 public import QuodSchemes.RepeatedRound.Published
 public import QuodSchemesTests.Support.Units
 public import Lean.Elab.Term
@@ -295,10 +296,16 @@ termination_by structural protocols => protocols
 
 end
 
+/-- The key of the first name that a vocabulary lacks of what a text declares: of a type, a function
+or an operation, and else of a kind of messages. -/
+def missing? (whole part : Vocabulary) : Option Key :=
+  lacking? whole part <|>
+    (part.kinds.find? fun kind => whole.kind? kind.key != some kind).map (·.key)
+
 /-- **Why a scheme has no instance** over a deployment that the library closes, at the most coins of
 a block. It is the first of these conditions of `CheckedScheme.deployed` that fails: a function
-answers what each unit asks of a hash, the units have a meaning together, they declare what the
-protocol and the relation mention and what these reach, and the line gives the coins of the
+answers what each unit asks of a hash, the units have a meaning together, the deployment has what
+the protocol and the relation mention and what these reach, and the line gives the coins of the
 verifier. The last sentence is for every other condition. -/
 def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat) : String :=
   let unanswered := choices.all.filter fun use => !HashRule.answerAll
@@ -311,10 +318,11 @@ def whyNone (scheme : CheckedScheme) (choices : DeploymentChoices) (widest : Nat
   | none => "the units of its deployment have no meaning together"
   | some ⟨v, a⟩ =>
     match (scheme.stages.flatMap protocolHeaders ++ headers scheme.relation).findSome?
-        (lacking? v) with
+        (missing? v) with
     | some key =>
-      s!"no unit of its deployment declares {shown key} as the text has it, and each unit that " ++
-        "its protocol, its relation or what they call mentions needs a line there"
+      s!"its deployment does not have {shown key} as the text has it, and each unit that its " ++
+        "protocol, its relation or what they call mentions needs a line there, as does each " ++
+        "kind of messages"
     | none =>
       let deployment := QuodLibrary.catalogue.deployment QuodLibrary.provers choices widest
       if scheme.coinsDrawn deployment a.library.interpretation.ranks.sizes then
@@ -336,8 +344,8 @@ def place (made : SchemeDefinition) (naturals : List Nat) : Except String Placed
       "at these static naturals, and this command runs none so large")
   let some (widest, _) := scheme.needs
     | throw s!"{name} has no verifier at these static naturals"
-  unless made.choices.carrier.transport?.isSome && made.choices.commitments.isEmpty do
-    throw s!"{name} is not over a line alone, and this command runs no other deployment"
+  unless made.choices.carrier.transport?.isSome do
+    throw s!"{name} is not over a line, and this command runs no other deployment"
   unless (made.choices.close QuodLibrary.records widest).isSome do
     throw (s!"the library does not close the deployment of {name}, with {widest} as the most " ++
       "coins of a block")

@@ -5,6 +5,7 @@ public meta import DemonstrandumTests.Support.Published
 public meta import QuodLibrary.Provers
 public meta import QuodSchemes.EqualLogarithm.Published
 public meta import QuodSchemes.EqualRatioLine.Published
+public meta import QuodSchemes.OpenedEntry.Published
 public meta import QuodSchemes.RepeatedRound.Published
 import QuodSchemesTests.EqualRatioLine.Published
 import QuodSchemesTests.RepeatedRound.Unlisted
@@ -51,7 +52,14 @@ def releases : List Release :=
   [⟨"equal-logarithm", [(EqualLogarithm.Line.scheme.checkedAt [], EqualLogarithm.Line.choices)]⟩,
     ⟨"equal-ratio-line", [(EqualRatioLine.scheme 64 Primes.p25519,
       EqualRatioLine.choices 64 Primes.p25519 32)]⟩,
+    ⟨"opened-entry", [(OpenedEntry.scheme, OpenedEntry.choices)]⟩,
     ⟨"repeated-round", [(RepeatedRound.scheme 2 255, RepeatedRound.Rounds.choices)]⟩]
+
+/-- The purposes of the lines of a release, each once. -/
+def Release.purposes (release : Release) : List (List UInt8) :=
+  (release.schemes.filterMap fun (_, choices) => match choices.carrier with
+    | .line purpose _ => some purpose
+    | _ => none).eraseDups
 
 /-- The published theorems of the schemes. -/
 def published : List Published := published_theorems% QuodSchemes at QuodLibrary.catalogue
@@ -127,6 +135,8 @@ error: QuodSchemes.EqualLogarithm.Published.complete rests on the axiom Classica
 QuodSchemes.EqualLogarithm.Published.sound rests on the axiom Classical.choice
 QuodSchemes.EqualRatioLine.Published.complete_p25519 rests on the axiom Classical.choice
 QuodSchemes.EqualRatioLine.Published.sound_p25519 rests on the axiom Classical.choice
+QuodSchemes.OpenedEntry.Published.complete_opening rests on the axiom Classical.choice
+QuodSchemes.OpenedEntry.Published.sound_opening rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
 -/
@@ -153,12 +163,29 @@ example : published.map (·.name) = ["QuodSchemes.EqualLogarithm.Published.compl
     "QuodSchemes.EqualLogarithm.Published.sound",
     "QuodSchemes.EqualRatioLine.Published.complete_p25519",
     "QuodSchemes.EqualRatioLine.Published.sound_p25519",
+    "QuodSchemes.OpenedEntry.Published.complete_opening",
+    "QuodSchemes.OpenedEntry.Published.sound_opening",
     "QuodSchemes.RepeatedRound.Published.complete_bytes",
     "QuodSchemes.RepeatedRound.Published.sound_bytes"] := by decide
 
 /-- The published theorems of the repeated round. -/
 meta def rounds : List Published :=
   published.filter (·.name.startsWith "QuodSchemes.RepeatedRound.")
+
+/-! ## The purposes of the lines
+
+A deployment over the line starts its line from its purpose alone, so two schemes with one purpose
+would share every input of the hash. No purpose is that of two releases, and every published theorem
+is in a release (`everyTheorem`). -/
+
+example : (releases.flatMap (·.purposes)).Nodup := by decide
+
+-- The control: with another scheme at the line of the repeated round, a purpose is that of two.
+example :
+    let choices := { EqualRatioLine.choices 64 Primes.p25519 32 with
+      carrier := RepeatedRound.Rounds.choices.carrier }
+    let another : Release := ⟨"another", [(EqualRatioLine.scheme 64 Primes.p25519, choices)]⟩
+    ¬ ((releases ++ [another]).flatMap (·.purposes)).Nodup := by decide
 
 /-! ## The items of a release -/
 
@@ -174,8 +201,8 @@ meta def itemsOf (schemes : List (CheckedScheme × DeploymentChoices)) (theorems
 -- all of them: at the repeated round, the last of the schemes.
 #guard
   let schemes := releases.flatMap (·.schemes)
-  let whole := itemsOf (schemes.drop 2) rounds
-  let sound := itemsOf (schemes.drop 2) (rounds.filter (·.prover.isNone))
+  let whole := itemsOf (schemes.drop 3) rounds
+  let sound := itemsOf (schemes.drop 3) (rounds.filter (·.prover.isNone))
   itemsOf schemes.reverse published ==
       (schemes.flatMap (itemsOf [·] published)).eraseDups &&
     sound.isPrefixOf whole && sound.length < whole.length

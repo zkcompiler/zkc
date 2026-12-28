@@ -31,12 +31,10 @@ public meta import QuodSchemesTests.Support.RunGroups
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
   of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
   opened entry, where a commitment serves a kind of messages, and of the equality of two logarithms
-  in the group that its text deploys. The instances that the library publishes are among them
-  (`QuodSchemes.RepeatedRound.Published`, `QuodSchemes.EqualRatioLine.Published`,
-  `QuodSchemes.EqualLogarithm.Published`), and `just check`
-  refuses a digest that a scheme publishes and that no case has. The items are those of the
-  instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of their provers, each
-  once. The command shows the names of theorems and looks for none of them, so the two at each
+  in the group that its text deploys. The instances that the library publishes are among them, and
+  `just check` refuses a digest that a scheme publishes and that no case has. The items are those of
+  the instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of their provers,
+  each once. The command shows the names of theorems and looks for none of them, so the two at each
   instance are names that no theorem has;
 * `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
   tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
@@ -701,8 +699,8 @@ def equalLogarithm : Except String Tested := do
 /-! ### The files -/
 
 /-- The instances of the release: of the repeated round the longest proof with the widest challenge,
-a short one and the published one, the published equal ratio, the opened entry, and the equality of
-two logarithms. -/
+a short one and the published one, the published equal ratio, the published opened entry, and the
+published equality of two logarithms. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
     equalLogarithm].mapM id

@@ -581,11 +581,16 @@ claim, the ideal decision accepts at every two positions and natural drawn, wher
 committed answers each entry of the witness, and it gives the empty tuple; the payload of a witness
 is the witness itself.
 
-`Instance` shows that the library's catalogue makes of the choices of the text the deployment of the
-goals (`overLine_chosen`). In `QuodSchemesTests.OpenedEntry.Instance` these choices are closed at
-the catalogue, the instance is made of the scheme's programs and the choices alone, and its
-soundness and its completeness follow from the two goals, as those of the schemes with no commitment
-do. Nothing is published of it yet.
+`Instance` closes the deployment that the text chooses at the library's catalogue, with the tree as
+the commitment to the kind of the entries. It shows that the model there is that of the scheme's
+assembly, and that what the catalogue makes of the choices is the deployment that the goals are
+stated at. `Published` states the soundness and the completeness of the instance, each from the
+goal, and both at its digest with no premise (`sound_opening`, `complete_opening`), and says that
+these are the goals of the text as they are written. The tests show the deployments that close and
+give the scheme another verifier or none, as with a flat hash in the place of the tree; that the
+verifier in such a deployment has no published statement at any bound; and that the published
+soundness is stated over nothing that only a prover runs. The kernel decides that the verifier of
+the digest accepts the bytes of a proof, and that it rejects them with one bit turned.
 
 ### The native side
 
@@ -1064,6 +1069,8 @@ where a theorem names another prover than the generated one, and where a publish
 schemes that the module of the releases imports is in no release. The check says that of every
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
+The module of the releases does not build where two of them have a line at one purpose: a line
+starts from its purpose alone, so two such schemes would share every input of the hash.
 The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases what it
 tries, so it names no release. It fails where a theorem names an instance or a prover that the cases
 do not have of its scheme, and where they lack an accepted proof of the prover, a rejected proof at

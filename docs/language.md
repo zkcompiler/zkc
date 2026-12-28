@@ -720,7 +720,8 @@ with the bound are equal as data to those of the text, and for completeness its 
 `QuodSchemesTests.Support.Path`). Soundness holds whatever the prover is. A text with a smaller bound, with another
 relation or with another prover can have the same instance: where a goal has no theorem, the command names the one that
 is near, with what is another in it. The command runs this comparison as a program of Lean. For the texts of the
-repeated round and of the equal ratio over the line the kernel makes it, in the module `Path` of their tests.
+repeated round, of the equal ratio over the line and of the opened entry the kernel makes it, in the module `Path` of
+their tests.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
 that says it through a definition. So where a goal is incomplete, this list has no theorem for it, and no more is said.
@@ -741,13 +742,14 @@ as well, in the tree that the command runs in, and it runs neither.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The
-theorems are about the instance, and none is about the claim that is run. In them the hash of the line is a random
-function, and a player is bounded by its queries and not by its time. The digest stands for the instance as far as
-SHA-256 has no collision. The verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`).
-That the native tool gives the same at every claim and proof is not proved.
+theorems are about the instance, and none is about the claim that is run. In them the hash of the line and that of each
+commitment are random functions, each for itself, also where the deployment names one function for several. A player is
+bounded by its queries and not by its time. The digest stands for the instance as far as SHA-256 has no collision. The
+verdict of this proof is compared with the one in Lean (`Quod.Datum.Instance.verdict`). That the native tool gives the
+same at every claim and proof is not proved.
 
-The command runs a scheme over a line that uses the transport of the library at slots of some bytes, with no commitment.
-It refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
+The command runs a scheme over a line, at the transport and the commitments of the library that its deployment names. It
+refuses another deployment: a scheme over a channel or over the ideal transcript has no program to run by itself.
 
 ## What has no form in a text
 
