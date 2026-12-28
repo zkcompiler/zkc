@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Source.Tally.Tells
+public import Quod.Description.Demand
 public import Demonstrandum.Theory.Transport.Slots
 public import Demonstrandum.Theory.Compose.Heard
 public import Demonstrandum.Bridge.Line.Speaker
@@ -11,8 +12,8 @@ import Demonstrandum.Theory.Compose.Seq
 
 Four tallies, and what each says of a hearing, by the rules of `Demonstrandum.Source.Tells`:
 
-- the coins of the open block, refused where a coin is of a type outside a test or past a width
-  (`coinTally`): no block has more coins than the width, each of a type in the test;
+- the demand of coins (`Quod.Datum.demandTally`): where its widest run is within a width and each
+  of its types is in a test, no block has more coins than the width, each of a type in the test;
 - the blocks (`blockTally`): no path has more than the tally counts;
 - the values heard (`heardTally`): no path hears more than the tally counts;
 - the types heard, refused outside a test (`typeTally`): where every type heard is known to read
@@ -34,40 +35,43 @@ variable {v : Vocabulary} {I : Interpretation v} {Message : Type}
 
 /-! ## The coins of a block -/
 
-/-- The coins of the open block, where each is of a type that is ok and no block has more than a
-width; refused otherwise. -/
-def coinTally (ok : GroundTy → Bool) (width : Nat) : Tally Nat where
-  hear _ _ := some 0
-  draw type opened := if ok type && opened < width then some (opened + 1) else none
-  join first second := some (max first second)
-
-/-- What the tally of the coins says: with the coins of the open block counted, the rest of the
-hearing has no block of more coins than the width, each of a type that is ok. -/
-theorem coinTally_tells (read : Reader I Message) (ok : GroundTy → Bool) (width : Nat) :
-    Tells (coinTally ok width) read (α := Val I.carrier) fun opened hearing =>
-      hearing.permitsWithin (fun type => ok type.val = true) width (width - opened) where
-  hearBack _ _ _ _ _ := trivial
-  drawBack _ _ _ _ _ := trivial
-  hears type s later after step _ follows := by
+/-- What the demand of coins says: where the widest run is within a width and each type is ok, the
+rest of the hearing, with the coins of the open block counted, has no block of more coins than the
+width, each of a type that is ok. -/
+theorem demandTally_tells (read : Reader I Message) (ok : GroundTy → Bool) (width : Nat) :
+    Tells demandTally read (α := Val I.carrier) fun demand hearing =>
+      (demand.widest ≤ width ∧ ∀ type ∈ demand.types, ok type = true) ∧
+        hearing.permitsWithin (fun type => ok type.val = true) width (width - demand.opened) where
+  hearBack _ _ _ step kept := by cases step; exact ⟨kept.1, trivial⟩
+  drawBack type s _ step kept := by
     cases step
-    intro message
+    exact ⟨⟨(le_max_left _ _).trans kept.1.1, fun other member =>
+      kept.1.2 other (Demand.mem_draw_of_mem member)⟩, trivial⟩
+  hears type s _ after step kept follows := by
+    cases step
+    refine ⟨kept.1, fun message => ?_⟩
     dsimp only
     split
-    · exact follows _
+    · exact (follows _).2
     · trivial
-  draws type s later after step _ follows := by
-    simp only [coinTally] at step
-    split at step
-    · rename_i fits
-      cases step
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at fits
-      rw [show width - s = width - (s + 1) + 1 by omega]
-      exact ⟨fits.1, follows⟩
-    · cases step
-  joins hearing step held := by
+  draws type s _ after step kept follows := by
     cases step
-    exact ⟨Hearing.permitsWithin_mono (fun _ same => same) _ held le_rfl (by omega),
-      Hearing.permitsWithin_mono (fun _ same => same) _ held le_rfl (by omega)⟩
+    have fits : s.opened + 1 ≤ width := (le_max_right _ _).trans kept.1.1
+    refine ⟨⟨(le_max_left _ _).trans kept.1.1, fun other member =>
+      kept.1.2 other (Demand.mem_draw_of_mem member)⟩, ?_⟩
+    rw [show width - s.opened = width - (s.opened + 1) + 1 by omega]
+    exact ⟨kept.1.2 type.val (Demand.mem_draw s type.val), fun value => (follows value).2⟩
+  joins {first second _} hearing step held := by
+    cases step
+    obtain ⟨⟨most, each⟩, permitted⟩ := held
+    exact ⟨⟨⟨(le_max_left _ _).trans most, fun type member =>
+          each type (List.mem_append_left _ member)⟩,
+        Hearing.permitsWithin_mono (fun _ same => same) _ permitted le_rfl
+          (Nat.sub_le_sub_left (le_max_left _ _) _)⟩,
+      ⟨(le_max_right _ _).trans most, fun type member =>
+          each type (Demand.mem_join_of_mem_right first member)⟩,
+        Hearing.permitsWithin_mono (fun _ same => same) _ permitted le_rfl
+          (Nat.sub_le_sub_left (le_max_right _ _) _)⟩
 
 /-! ## The blocks -/
 

@@ -68,13 +68,13 @@ def stageShape (text : Scheme) (naturals : List Nat) : Bool :=
 
 open Demonstrandum.Source in
 /-- **What is decided of the numbers**: the protocol draws its coins in blocks that are counted,
-a slot has room for each coin, and there is a claim. -/
+a slot has room for each type of coin of its demand, and there is a claim. -/
 def numbersFit (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
-    (width capacity : Nat) : Bool :=
+    (width : Nat) : Bool :=
   match text.stages, text.relation.signature.parameters with
   | [stage], [claim, _] =>
     (stage.tally blockTally naturals (0, false)).isSome &&
-    (stage.tally (coinTally (coinReduces sizesOf width) capacity) naturals 0).isSome &&
+    (stage.demand naturals).any (fun demand => demand.types.all (coinReduces sizesOf width)) &&
     valuedAt naturals claim
   | _, _ => false
 
@@ -92,7 +92,6 @@ noncomputable def lineReady (catalogue : Catalogue) (provers : Provers) (text : 
     whole.verifier.alone && Execution.readsRightly whole.verifier &&
     a.model.runsCode false naturals whole.verifier && stageShape text naturals &&
     numbersFit a.model.interpretation.ranks.sizes text naturals (slotOf text.choices)
-      (text.capacity naturals)
   | _, _ => false
 
 /-- **What is decided beside it for a goal of completeness**: the prover runs the code of the model,
@@ -320,12 +319,25 @@ theorem facts_of_lineReady
   have generated := Option.some.inj (verifies.symm.trans line.generated) ▸ line.verifier
   have stageHears : Source.StageHears v stage text.hearer naturals :=
     ⟨checked, heard, sized.symm⟩
+  obtain ⟨demand, demanded⟩ : ∃ demand, stage.demand naturals = some demand := by
+    cases demanded : stage.demand naturals with
+    | none => rw [demanded] at coined; cases coined
+    | some demand => exact ⟨demand, rfl⟩
+  rw [demanded, Option.any_some] at coined
+  have widest : text.capacity naturals = demand.widest := by
+    have needed : (text.checkedAt naturals).needs = some (demand.widest, demand.types) := by
+      rw [CheckedScheme.needs, last]
+      exact congrArg (Option.map _) demanded
+    rw [Scheme.capacity, needed]
+    rfl
+  obtain ⟨-, folded⟩ := Option.ite_none_right_eq_some.mp demanded
   refine ⟨table, stage, rfl, charge, stages, line, isData,
     .of_generated formed (by rw [chosen, wide]; exact means) generated alone rightly free same
       runs, generated,
     fun listed => fun spoke =>
       prover_of_overLine carried over placed bare last decided' listed spoke,
-    fun stated => ?_, fun stated => stageHears.permits _ coined _⟩
+    fun stated => ?_, fun stated => stageHears.permits _ folded widest.ge
+      (List.all_eq_true.mp coined) _⟩
   cases folded : stage.tally Source.blockTally naturals (0, false) with
   | none =>
     rw [folded] at blocked

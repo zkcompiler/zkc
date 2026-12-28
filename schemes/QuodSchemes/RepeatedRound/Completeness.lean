@@ -71,7 +71,11 @@ theorem permitted (count : Nat) {top : Nat} (fits : reduces 1 (challengeSize top
     ((valueInteraction I hearer decision [count, top] .bool).hearing stated).permits
       (fun type => slotSupports I 1 type = true) 1 :=
   (stageHears count top).permits (ok := coinReduces I.ranks.sizes 1) _
-    (Loop.coins_tally count top fits) _
+    (Loop.demand_tally count top) (by split <;> simp)
+    (fun type member => by
+      split at member
+      · cases member
+      · exact List.mem_singleton.mp member ▸ fits) _
 
 /-- The error of the goal of completeness is zero at every count of rounds, top value and
 budget. -/

@@ -14,7 +14,8 @@ The four tallies are computed at a challenge, at rounds, at branches, at calls a
 is heard, and each bound of the hearing is their value. At these descriptions each bound is the
 least: a path that the hearing follows exceeds a smaller one. A tally is not the least at every
 description: where one arm closes its block and the other leaves it open, it counts two blocks,
-and no path has more than one (`uneven_one`).
+and no path has more than one (`uneven_one`). The widest run of the demand is the least also where
+the arms of a branch draw coins of two types (`mixed`).
 
 A stage that hears a value of a primitive type, at formats that do not read it back, hears on the
 way to an end a value that does not read back; its tally of the types heard is none.
@@ -90,9 +91,9 @@ def isBool : GroundTy → Bool
   | .bool => true
   | _ => false
 
--- The coins: two adjacent ones at the width two, and one a block at rounds.
-example : ((alone twoCoins).tally (coinTally isBool 2) [] 0).isSome := by decide +kernel
-example : ((alone rounds).tally (coinTally isBool 1) [3] 0).isSome := by decide +kernel
+-- The demand of coins: two adjacent ones are the widest run, and one a block at rounds.
+example : ((alone twoCoins).tally demandTally [] {}).map (·.widest) = some 2 := by decide +kernel
+example : ((alone rounds).tally demandTally [3] {}).map (·.widest) = some 1 := by decide +kernel
 
 -- The types heard: Booleans alone at the challenge, and the empty tuple alone at the call. A handle
 -- is of no type known to read back.
@@ -111,7 +112,8 @@ example : (hearingOfBy I read (meaning I (hearerOf challengeLinked) [] [claim]))
   challenge_stage.heard read (by decide +kernel) claim
 example : (hearingOfBy I read (meaning I (hearerOf (alone twoCoins)) [] [claim])).permits
     (fun type => isBool type.val = true) 2 :=
-  twoCoins_stage.permits read (by decide +kernel) claim
+  twoCoins_stage.permits read (demand := ⟨1, 2, [.bool]⟩) (by kernel_rfl) le_rfl
+    (fun _ member => List.mem_singleton.mp member ▸ rfl) claim
 example (profile : Nat) : (hearingOfBy I (decode I.carrier)
     (meaning I (hearerOf challengeLinked) [] [claim])).HearsOnly (ReadsBack (I := I) profile) :=
   challenge_stage.readable profile (by decide +kernel) claim
@@ -302,10 +304,31 @@ example : ¬ (heard countedCallerLinked []).blocksAtMost 0 :=
 example : ¬ (heard callerLinked []).heardAtMost 0 :=
   not_heard [.heard (.tuple [])] (by kernel_rfl) (by decide)
 
--- The tally of the coins refuses the width one at two adjacent coins, and zero at one.
-example : (alone twoCoins).tally (coinTally isBool 1) [] 0 = none := by decide +kernel
-example : challengeLinked.tally (coinTally isBool 0) [] 0 = none := by decide +kernel
-example : (challengeLinked.tally (coinTally isBool 1) [] 0).isSome := by decide +kernel
+-- The widest run of the demand is that bound: two at two adjacent coins, and one at one.
+example : ((alone twoCoins).tally demandTally [] {}).map (·.widest) = some 2 := by decide +kernel
+example : (challengeLinked.tally demandTally [] {}).map (·.widest) = some 1 := by decide +kernel
+
+/-! ### A branch whose arms draw coins of two types -/
+
+/-- A bit heard selects the type of the one coin: a bit, or a natural below four. -/
+def mixed : Description :=
+  described [proverBit, verifier] unit
+    (.tuple [.bool, .variant [.tuple [.bool], .tuple [.bounded (.literal 4)]]])
+    [.send 0 .bool 1, .branch .everyone .boolean 0 [] [.mk [.coin 1 .bool] [],
+        .mk [.coin 1 (.bounded (.literal 4))] []],
+      .shared (.compute unit (.tuple []))] [0, 0, 0]
+
+theorem mixed_stage : StageHears vocabulary (alone mixed) (hearerOf (alone mixed)) [] :=
+  stage _ (by decide +kernel) rfl
+
+-- The demand has the types of both arms, and its widest run is the one coin of each path, not
+-- the two of both arms: the hearing permits the width one, and not zero.
+example : (hearingOfBy I read (meaning I (hearerOf (alone mixed)) [] [claim])).permits
+    (fun type => (fun _ => true) type.val = true) 1 :=
+  mixed_stage.permits read (demand := ⟨1, 1, [.bool, .bounded 4]⟩) (by kernel_rfl) le_rfl
+    (fun _ _ => rfl) claim
+example : ¬ (heard (alone mixed) []).permits (fun _ => True) 0 :=
+  not_permits [say false, bit false] (by kernel_rfl) (by decide)
 
 /-! ### A join that exceeds every path -/
 
@@ -411,8 +434,7 @@ theorem marking_unread (profile : Nat) :
 
 /-! ## Where the fold is none -/
 
--- The tally refuses: a coin of a type outside the test, and a type heard outside it.
-example : challengeLinked.tally (coinTally (fun _ => false) 1) [] 0 = none := by decide +kernel
+-- The tally refuses a type heard outside its test.
 example : challengeLinked.tally (typeTally fun _ => false) [] () = none := by decide +kernel
 
 /-- A tally that refuses every join. -/

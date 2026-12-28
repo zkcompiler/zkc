@@ -116,11 +116,11 @@ theorem programs (count top : Nat) :
 
 /-! ## Admission at every count and top value -/
 
-/-- The demand of coins of the protocol at every count and top value: a run a round, each of one
-coin below the size. -/
+/-- The demand of coins of the protocol at every count and top value: where there is a round, a run
+of one coin below the size. -/
 theorem repeated_demand (count top : Nat) : Repeated.linked.demand [count, top] =
-    some { each := if count = 0 then [] else [(.bounded (challengeSize top), 1)],
-           widest := if count = 0 then 0 else 1, runs := count } := by
+    some (if count = 0 then {}
+      else { opened := 1, widest := 1, types := [.bounded (challengeSize top)] }) := by
   rw [ResolvedDescription.demand, ite_eq_left (by decide +kernel), Loop.demand_tally]
 
 /-- What the claim's hearer needs of its coins: one coin at a time, below the size, where there is a

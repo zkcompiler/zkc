@@ -132,13 +132,9 @@ theorem atMost (stated : El (carrier F) claimG) :
     ((interaction checked F presented).hearing stated).blocksAtMost 1 :=
   stageHears.blocks (last := (1, false)) _ rfl _
 
-/-- The coins of the description: one to a block, a field element. -/
-theorem coins_tally {ok : GroundTy → Bool} (fits : ok fieldG = true) :
-    (Exchange.linked.tally (coinTally ok 1) [] 0).isSome := by
-  have computed : Exchange.linked.tally (coinTally ok 1) [] 0 =
-      (if ok fieldG && decide (0 < 1) then some 1 else none).bind fun _ => some 0 := rfl
-  rw [computed, fits]
-  rfl
+/-- The demand of coins of the description: one to a block, a field element. -/
+theorem demand_tally :
+    Exchange.linked.tally demandTally [] {} = some { widest := 1, types := [fieldG] } := rfl
 
 /-- **The slot permits the hearing** where its bytes reduce to the number of elements: a block holds
 one coin, a field element. -/
@@ -148,7 +144,7 @@ theorem slot_permits (fits : reduces width presented.ranked.size = true)
       (fun type => slotSupports (interpretation width checked F presented) width type = true) 1 :=
   stageHears.permits
     (ok := coinReduces (interpretation width checked F presented).ranks.sizes width) _
-    (coins_tally fits) _
+    demand_tally le_rfl (fun _ member => List.mem_singleton.mp member ▸ fits) _
 
 /-- **What is heard reads back**: every value reads back from its chunk, those that the hearing
 hears among them. -/

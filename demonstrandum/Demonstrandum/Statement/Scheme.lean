@@ -168,7 +168,7 @@ the most coins of one block on any path, and the types of coins that it draws. N
 does not stand at the naturals. -/
 def needs : Option (Nat × List GroundTy) :=
   (scheme.claimStage.bind (·.demand scheme.naturals)).map fun demand =>
-    (demand.widest, demand.each.map (·.1))
+    (demand.widest, demand.types)
 
 /-- The widest block of coins that the claim's hearer draws is within the capacity of a
 deployment. -/

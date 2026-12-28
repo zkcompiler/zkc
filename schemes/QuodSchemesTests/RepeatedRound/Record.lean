@@ -179,13 +179,11 @@ example : stageShape { Rounds.scheme with stages := Rounds.stages ++ Rounds.stag
 example : stageShape { Rounds.scheme with relation := QuodSchemes.EqualRatioLine.Line.relation }
     [2, 255] = false := by decide +kernel
 
--- The numbers: a slot of one byte has room for a coin below 256 and not for one below 251, a
--- block of one coin does not fit a capacity of none, and at one static natural the blocks are not
--- counted.
-example : numbersFit (fun _ => none) Rounds.scheme [2, 255] 1 1 = true := by decide +kernel
-example : numbersFit (fun _ => none) Rounds.scheme [2, 250] 1 1 = false := by decide +kernel
-example : numbersFit (fun _ => none) Rounds.scheme [2, 255] 1 0 = false := by decide +kernel
-example : numbersFit (fun _ => none) Rounds.scheme [2] 1 1 = false := by decide +kernel
+-- The numbers: a slot of one byte has room for a coin below 256 and not for one below 251, and at
+-- one static natural the blocks are not counted.
+example : numbersFit (fun _ => none) Rounds.scheme [2, 255] 1 = true := by decide +kernel
+example : numbersFit (fun _ => none) Rounds.scheme [2, 250] 1 = false := by decide +kernel
+example : numbersFit (fun _ => none) Rounds.scheme [2] 1 = false := by decide +kernel
 
 -- The prover: the program that speaks takes a witness of the relation's type. With the relation
 -- of another text the check for completeness refuses.

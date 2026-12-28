@@ -73,20 +73,20 @@ theorem stageShape_parts (text : Scheme) (naturals : List Nat) :
 
 /-- The parts of what is decided of the numbers, in its order. -/
 def numberParts (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
-    (width capacity : Nat) : List Bool :=
+    (width : Nat) : List Bool :=
   match text.stages, text.relation.signature.parameters with
   | [stage], [claim, _] =>
     [(stage.tally blockTally naturals (0, false)).isSome,
-      (stage.tally (coinTally (coinReduces sizesOf width) capacity) naturals 0).isSome,
+      (stage.demand naturals).any fun demand => demand.types.all (coinReduces sizesOf width),
       valuedAt naturals claim]
   | _, _ => []
 
 /-- **The check of the numbers is the conjunction of its parts.** -/
 theorem numbersFit_parts (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
-    (width capacity : Nat) :
-    numbersFit sizesOf text naturals width capacity =
-      ((numberParts sizesOf text naturals width capacity).all id &&
-        !(numberParts sizesOf text naturals width capacity).isEmpty) := by
+    (width : Nat) :
+    numbersFit sizesOf text naturals width =
+      ((numberParts sizesOf text naturals width).all id &&
+        !(numberParts sizesOf text naturals width).isEmpty) := by
   unfold numbersFit numberParts
   generalize text.stages = stages
   generalize text.relation.signature.parameters = parameters
@@ -206,11 +206,11 @@ for the coin, and a claim of a type with no value is no claim. At one static nat
 protocol of the repeated round does not stand, neither the blocks are counted nor a slot is found
 to have room. -/
 example :
-    [numberParts sizes plain [] 64 1, numberParts sizes plain [] 1 1,
+    [numberParts sizes plain [] 64, numberParts sizes plain [] 1,
       numberParts sizes
         { related (fun s => { s with parameters := empty :: s.parameters.drop 1 }) with
-          stages := [Unclaimed.linked] } [] 64 1,
-      numberParts sizes RepeatedRound.Rounds.scheme [2] 64 1] =
+          stages := [Unclaimed.linked] } [] 64,
+      numberParts sizes RepeatedRound.Rounds.scheme [2] 64] =
     [[true, true, true], [true, false, true], [true, true, false], [false, false, true]] := by
   decide +kernel
 
