@@ -552,6 +552,10 @@ example (count : Nat) : ((alone rounds).tally blockTally [count] (0, false)).isS
 example : (countedCallerLinked.tally heardTally [] 0).isSome :=
   countedCaller_stage.tally_isSome heardTally_refusesNothing _
 
+-- The same of the demand of coins: a stage with a branch of two types of coin has one.
+example : ((alone mixed).tally demandTally [] {}).isSome :=
+  mixed_stage.tally_isSome demandTally_refusesNothing _
+
 -- The controls: a tally that refuses a type is none at a stage (above). The three descriptions
 -- with no tally are no stages: the verifiers of the first do not only hear, the naturals of the
 -- second are not as many, and the third is not checked, since its child is not linked.

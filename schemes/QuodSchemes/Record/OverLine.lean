@@ -26,8 +26,9 @@ drawn, about the hearer, the decision and the program that speaks of the record'
 that the relation computes the published one, and a record of soundness round by round for the
 claims that have a witness (`Argues`), or that an honest run passes (`Honest`).
 
-The check decides the form of the protocol and of the relation, and the numbers: the blocks of
-coins, and that a slot has room for each coin. That the protocol is checked code and that the
+The check decides the form of the protocol and of the relation, and the numbers: that the protocol
+has a demand of coins, that a slot has room for each type of coin of it, and that the claim's type
+has a value. That the protocol is checked code and that the
 verifier cannot stop is part of making the instance (`Quod.Datum.Scheme.of_made`).
 -/
 
@@ -66,7 +67,6 @@ def stageShape (text : Scheme) (naturals : List Nat) : Bool :=
     decide (text.decision.signature.interface.keys = [])
   | _, _ => false
 
-open Demonstrandum.Source in
 /-- **What is decided of the numbers**: the protocol has a demand of coins, a slot has room for
 each type of coin of it, and there is a claim. -/
 def numbersFit (sizesOf : Key → Option Nat) (text : Scheme) (naturals : List Nat)
