@@ -197,10 +197,11 @@ The record of a unit is in the folder's `Datum`: what a text names and a deploym
 of the folder is that record with its meaning, and with a proof of what is asked of what the unit
 supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
 records of the library and `Catalogue` (a module) the units with their meanings, and the records of
-the second list are the first list by definition. `Provers` (a module) lists what a prover runs of
-the units: what makes the provers of a transport, and the programs that commit and present of a
-commitment. This is in no digest of a unit or of an instance: a prover that is made in another way
-has another digest itself, and a statement of completeness names it.
+the second list are the first list by definition. `Catalogue/Placed` says what the catalogue places
+at a use of the line, of the arithmetic and of the group. `Provers` (a module) lists what a prover
+runs of the units: what makes the provers of a transport, and the programs that commit and present
+of a commitment. This is in no digest of a unit or of an instance: a prover that is made in another
+way has another digest itself, and a statement of completeness names it.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
@@ -346,10 +347,13 @@ published one (`publishes_of_made`).
 `Record.Placed` says when the choices of a scheme are over the line alone and what they make at a
 catalogue, and `Record.OverLine` gives what is published of such a record from that, the form of its
 goal and the argument of its author. Where the one protocol of the record is a plain round,
-`Record.Round` gives that argument from the author's part of the round (`Argues.of_round`,
-`Honest.of_round`): the hearer, the decision and the program that speaks are those that the instance
-is made of (`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. These
-modules import no scheme.
+`Record.Round` gives that argument from the author's part of the round, which is one statement for
+soundness (`RoundSound`) and one for completeness (`RoundComplete`). The hearer, the decision and
+the program that speaks are those that the instance is made of
+(`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. The author states
+the part at the units that the uses of the text place, and it holds at whatever the catalogue means
+by the choices (`Argues.of_placed`, `Honest.of_placed`), so the author says nothing of an assembly.
+These modules import no scheme.
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
 the protocol, its two checks and the relation, and `Datum` is [the module of its
@@ -510,8 +514,10 @@ its data. No program and no deployment is written in Lean. `Instance` names the 
 prover that the record of the text makes at the library's catalogue (`deployed`). `Argument` is the
 author's part, at every group that the unit takes: the relation that the code of the text's relation
 computes (`Multiple`, `computes`), the conditions of the round along the wire with the error of one
-coin (`argument`), and that the run at a witness passes (`completes`). `Published` has what is so of
-the numbers of the text: the unit of the group takes them (`takes`), the order is a prime
+coin (`argument`), and that the run at a witness passes (`completes`). They are the two statements
+that the round of a record asks of its author (`sound_round`, `complete_round`). `Published` has
+what is so of the numbers of the text: the unit of the group takes them (`takes`), so the uses place
+the line and the group (`placed`), the order is a prime
 (`QuodLibrary.Arithmetic.Primes.below256_prime`), and an element of the group is not its zero
 (`other_ne`). The kernel decides the checks of the record there (`ready`, `proves`), and the module
 states the soundness and the completeness of the instance at its digest, with no premise (`sound`,

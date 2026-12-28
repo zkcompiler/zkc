@@ -220,7 +220,10 @@ the author says which model the catalogue means by the choices, since the argume
 model: two of these schemes say it by the assembly that each writes out
 (`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`), and the equality of two
 logarithms by the units that the catalogue places at the uses of its text
-(`QuodSchemes.EqualLogarithm.Published.placed`), with no assembly written.
+(`QuodSchemes.EqualLogarithm.Published.placed`), with no assembly written. The last is open to every
+record whose one protocol is a round that commits to nothing
+([`Argues.of_placed` and `Honest.of_placed`](../schemes/QuodSchemes/Record/Round.lean)): its author
+proves one statement of the round for soundness and one for completeness.
 
 Where the deployment has commitments, the scheme proves its goals, and the rest is had from the
 record as well, at a catalogue that holds the line's unit under its name
