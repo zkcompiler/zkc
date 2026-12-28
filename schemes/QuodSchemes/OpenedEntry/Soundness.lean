@@ -6,6 +6,7 @@ public import QuodLibrary.Transport.Opening.Reads
 public import Demonstrandum.Bridge.Opening.Goal
 public import Demonstrandum.Theory.Opening.Transfer
 import Demonstrandum.Semantics.Value
+import QuodSchemes.OpenedEntry.Instance
 
 /-!
 # An entry opened: soundness over the line
@@ -221,7 +222,7 @@ theorem deployed_error (budget : Budget) :
       ite_eq_right (by decide +kernel : CommitmentPackage.declared ≠ cells)]
     rfl
   have ratio : drawing.ratio = slotRatio slot ^ 3 := rfl
-  have bytes : Fintype.card (Digest digest) = 256 ^ digest := by simp [Digest]
+  have bytes : Fintype.card (Digest digest) = 256 ^ digest := by simp [QuodLibrary.Digest]
   have asked : CommitmentPackage.extractionCounts 2 (table.counts budget) treeCounted =
       budget hashCharge := by
     rw [CommitmentPackage.extractionCounts,

@@ -221,6 +221,7 @@ import Demonstrandum.Bridge.Line.Speaker
 import Demonstrandum.Bridge.Table.Completeness
 import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Publication
+import Demonstrandum.Publication.Carried
 import Demonstrandum.Publication.Goal
 import Demonstrandum.Publication.Installed
 import Demonstrandum.Publication.Services

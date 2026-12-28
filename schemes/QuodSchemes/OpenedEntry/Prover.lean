@@ -4,6 +4,7 @@ public import QuodSchemes.OpenedEntry.Speaker
 public import QuodSchemes.OpenedEntry.Stage
 public import QuodLibrary.Transport.Opening.Accepts
 public import Demonstrandum.Bridge.Opening.Complete
+import QuodSchemes.OpenedEntry.Instance
 
 /-!
 # An entry opened: completeness over the line

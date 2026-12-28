@@ -86,22 +86,8 @@ theorem fits : ∀ use ∈ uses, (runs use).serves use.code vocabulary use.kind 
 /-- The code that fills the slot of the setups, with no vocabulary: the use takes the unit. -/
 def setupsCode : Def := (plainSetups 0 .bool uses).get (by decide +kernel)
 
-theorem setupsCode_plain : plainSetups 0 .bool uses = some setupsCode := (Option.some_get _).symm
-
 /-- That code in hand, with the scheme's vocabulary. -/
 def setupsReader : Resolved := .mk { setupsCode with vocabulary } 0 [] [] [] []
-
-/-- The header of the verifier's wrapper is the scheme's vocabulary: the deployment uses each of its
-declarations. -/
-theorem verifier_header : wrapperVocabulary vocabulary slot 3 uses
-    (verifierMentions uses (lineRoot purpose) 0 slot 3 setupsCode) = vocabulary := by
-  decide +kernel
-
-/-- The header of the sender's wrapper is the scheme's vocabulary too. -/
-theorem prover_header : wrapperVocabulary vocabulary slot 3 uses
-    (senderMentions (committingUses runs uses) [] (lineRoot purpose) 0 slot 3 setupsCode) =
-      vocabulary := by
-  decide +kernel
 
 /-! ## The scheme's programs -/
 
@@ -111,34 +97,11 @@ def verifierCode : Resolved :=
   verifierInHand vocabulary uses (lineRoot purpose) 0 slot 3 hearer decision setupsReader 0
     [.bool, transcript, unit]
 
-theorem verifierCode_inHand :
-    committedVerifier vocabulary uses purpose 0 slot 3
-        (.ofStage Opening.description.signature hearer decision) =
-      some verifierCode := by
-  unfold committedVerifier
-  rw [show plainSetups (Programs.ofStage Opening.description.signature hearer decision).naturals
-      (Programs.ofStage Opening.description.signature hearer decision).claim uses = _
-        from setupsCode_plain,
-    Option.map_some, verifier_header]
-  rfl
-
 /-- The prover: the sender in hand at the sizes of the verifier in hand, around the prover's program
 and the decision. -/
 def proverCode : Resolved :=
   senderInHand vocabulary (committingUses runs uses) [] (lineRoot purpose) 0 slot 3 speaker decision
     setupsReader 0 [0, 1] [.bool, vector, transcript, unit, .tuple [unit]]
-
-theorem proverCode_inHand :
-    committedProver vocabulary (committingUses runs uses) purpose 0 slot 3
-        Opening.description.signature decision speaker =
-      some proverCode := by
-  have own : leftOf speaker = [] := by rw [leftOf, speaker_signature]; decide
-  unfold committedProver
-  rw [checkedUses_committingUses, show plainSetups Opening.description.signature.naturals
-      Opening.description.signature.claim uses = _ from setupsCode_plain,
-    Option.bind_some, own, prover_header]
-  simp only [committedProverIn, speaker_signature, own]
-  rfl
 
 end
 

@@ -94,6 +94,7 @@ import QuodLibrary.Transport.Prover
 import QuodLibrary.Transport.Proving
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Spec
+import QuodLibrary.Transport.Types
 import QuodLibrary.Transport.Unit
 import QuodLibrary.Transport.Wrapper
 import DemonstrandumTests.Support.RestsOn
