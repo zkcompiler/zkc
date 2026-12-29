@@ -78,6 +78,11 @@ test-faults *words:
 measure-native *words:
     cd erat && RUSTFLAGS="-C llvm-args=-align-all-functions=6" cargo bench --locked --package erat --bench times --target-dir target/measured -- "$@"
 
+# Time verdicts in Lean on claims of sum-check and of the tree of products, at 10 to 14 variables.
+measure-lean:
+    cd erat && cargo build --locked --release --bin erat --target-dir target
+    python3 scripts/run_main.py QuodSchemesTests.Support.TimeVerdicts erat/target/release/erat
+
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests
