@@ -82,6 +82,16 @@ def sent : Runs cells :=
       second.ask 1 0, first.ask 3 1, .compute (.tuple [second.row, first.row]) (.tuple [1, 0])],
     [([], [row [nat 1, nat 2, nat 3], row [row [nat 3, nat 4]], nat 0])]⟩
 
+/-- Two cells of one length and one type sent, and asked in the order first, second, first. The
+label does not tell the two apart, and what a cell holds is there after it is asked. -/
+def again : Runs cells :=
+  let cell : At := ⟨2, .nat⟩
+  let rows : Ty := .tuple [cell.row, cell.row, cell.row]
+  ⟨"handle.again", asking cell cell rows [
+      cell.send 2, cell.send 2, .compute empty (.tuple []),
+      cell.ask 2 0, cell.ask 2 1, cell.ask 4 2, .compute rows (.tuple [2, 1, 0])],
+    [([], [row [nat 1, nat 2], row [nat 3, nat 4], nat 0])]⟩
+
 /-- Two cells sent, and then one asked through each of some names: the first cell has the name
 zero, the second the name one, and no cell has another. It is asked at `cell`. -/
 def through (label : String) (first second : At) (rows : List Value) (cell : At) :
@@ -126,7 +136,7 @@ def steep : List (Runs cells) :=
 
 /-- The cases of handles. -/
 def lines : Except String (List String) := do
-  let made ← (sent :: steep).mapM (Runs.lines cells deployment)
+  let made ← (sent :: again :: steep).mapM (Runs.lines cells deployment)
   let runs ← (rewritten :: named).mapM (Runs.lines cells deployment · (checked := false))
   return deploymentLines "cells" deployment ++ made.flatten ++ runs.flatten
 

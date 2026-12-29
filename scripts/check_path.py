@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Run `just path` on the texts of the schemes and on others, and compare how each run ends.
+"""Run `just path` and `just instance` on the texts of the schemes and on others, and compare how
+each run ends.
 
     python3 scripts/check_path.py
 
-Each of the four results is reached at the text of the repeated round, and the equal ratio over the
-line is proved from its own. With a bound that reads the size of its field and the slot of its line
+Each of the four results is reached at the text of the repeated round. It is proved at the static
+naturals of the released scheme and at another count of rounds, and is incomplete where a premise of
+the theorem at every size does not hold, which is said. The equal ratio over the line is proved from
+its own text. With a bound that reads the size of its field and the slot of its line
 it is the same instance, and is incomplete: the published form of a goal reads the static naturals
 alone. The equality of two logarithms is proved from its text at a claim that has a witness, and is
 refused at a claim of two logarithms that differ. The opened entry is proved from its own text too,
@@ -16,11 +19,15 @@ that it makes, one rejects every proof, and one spoils its proof and then reject
 The command fails with each. It runs the tool that Cargo names. The file of the witness is gone when
 the native tool verifies.
 
+`just instance` writes the folder of the instance that `just path` runs at the same naturals, and
+`erat` proves and verifies with it. It ends as `just path` does where a goal has no theorem, writes
+nothing of a text that is refused, and leaves a folder that is there as it is.
+
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
 
 Texts other than the released ones, and these tools, are written to a folder for temporary files.
-The folder that the command makes there is gone after each run, also after one that a signal ends,
+The folder that `just path` makes there is gone after each run, also after one that a signal ends,
 and the work tree is as it was.
 """
 
@@ -43,8 +50,9 @@ from run_path import COMMAND, RESULTS, native_tool
 
 TEXT = ROOT / "schemes" / "QuodSchemes" / "RepeatedRound" / "repeated_round.quod"
 RELEASED = ("2,255", "true", r'"\xc8\x01"')
+OTHER = ("3,255", *RELEASED[1:])
 THEOREMS = "QuodSchemes.RepeatedRound.Published."
-NONE = "no theorem without a premise publishes"
+NONE = "no theorem of the library publishes"
 # What ends a run: the keyboard, `kill` and a terminal that is closed.
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 GOALS = ("    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))\n"
@@ -121,16 +129,23 @@ class Case:
 
 
 CASES = (
-    Case("another count of rounds", ("3,255", *RELEASED[1:]), 1,
-         (f"soundness: {NONE} this goal\n", f"completeness: {NONE} this goal\n",
-          f"incomplete: {NONE} soundness, completeness")),
+    Case("another count of rounds", OTHER, 0,
+         (f"soundness: {THEOREMS}sound_goal at count = 3, top = 255\n"
+          f"completeness: {THEOREMS}complete_goal at count = 3, top = 255\nproved:",)),
+    Case("naturals at which a premise does not hold", ("8,7", "true", r'"\x03"'), 1,
+         (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that 17 * count < 16 * (top + 1)"
+          ", which does not hold at count = 8, top = 7\n"
+          f"completeness: {THEOREMS}complete_goal at count = 8, top = 7\n",
+          f"incomplete: {NONE} soundness of this instance")),
     Case("a smaller bound", RELEASED, 1,
          (f"soundness: {NONE} this goal; {THEOREMS}sound_bytes_goal is about this instance with "
-          "another bound\n", f"completeness: {THEOREMS}complete_bytes_goal"),
+          f"another bound; {THEOREMS}sound_goal is about this instance with another bound\n",
+          f"completeness: {THEOREMS}complete_bytes_goal"),
          ("(17 / 16 * (1 / (top + 1)))", "(1 / (top + 1))"), True),
     Case("another relation", RELEASED, 1,
          (f"soundness: {NONE} this goal; {THEOREMS}sound_bytes_goal is about this instance with "
-          f"another relation\n", f"completeness: {NONE} this goal; {THEOREMS}complete_bytes_goal"),
+          f"another relation; {THEOREMS}sound_goal",
+          f"completeness: {NONE} this goal; {THEOREMS}complete_bytes_goal"),
          ("relation Valid of Repeated: claim", "relation Valid of Repeated: true"), True),
     Case("no goal", RELEASED, 1, ("incomplete: the scheme states no goal",), (GOALS, ""), True),
     Case("one goal of the two", RELEASED, 0,
@@ -179,6 +194,10 @@ def run(command: tuple[str, ...], temporary: Path, output: int = subprocess.PIPE
 
 def path(file: Path, scheme: str, words: tuple[str, ...]) -> tuple[str, ...]:
     return "just", "path", str(file), scheme, *words
+
+
+def instance(file: Path, naturals: str, folder: Path) -> tuple[str, ...]:
+    return "just", "instance", str(file), "Rounds", naturals, str(folder)
 
 
 def digests(ended: Ended) -> list[str]:
@@ -247,7 +266,7 @@ def main() -> int:
         def with_tool(numbered: tuple[int, tuple[str, str, int, str]]) -> Ended:
             """The command on the released scheme with another native tool, as `just path` ends."""
             number, (_, text, _, _) = numbered
-            ended = run((sys.executable, "scripts/run_main.py", COMMAND,
+            ended = run((sys.executable, "scripts/run_main.py", COMMAND, "path",
                          str(script(f"tool-{number}", "erat", text)), *released[2:]),
                         runs, ERAT=erat)
             return Ended(RESULTS.get(ended.code, ended.code), ended.output, ended.errors)
@@ -268,7 +287,8 @@ def main() -> int:
             logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
             differ = pool.submit(run, path(LOGARITHM, "Line", logarithms(1)), runs)
             tools = pool.map(with_tool, enumerate(TOOLS))
-            for case, result in zip(CASES, pool.map(ended, enumerate(CASES)), strict=True):
+            results = dict(zip(CASES, pool.map(ended, enumerate(CASES)), strict=True))
+            for case, result in results.items():
                 compare(case.name, result, case.code, case.said)
                 if case.released and digests(result) != digests(whole):
                     wrong.append(f"{case.name}: other digests than those of the released scheme")
@@ -296,6 +316,49 @@ def main() -> int:
                 f"soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
                 f"incomplete: {NONE} soundness, completeness"))
 
+        # The folder of an instance is that of the instance which is run at the same naturals.
+        folder_of = own / "instance"
+        written = run(instance(TEXT, OTHER[0], folder_of), runs)
+        compare("an instance that is written", written, 0, (
+            f"written: {folder_of}, which `erat` takes as `--release {folder_of}`\n"
+            f"soundness: {THEOREMS}sound_goal at count = 3, top = 255", "proved:"))
+        shown = digests(written)
+        if not shown or shown != next(
+                digests(result) for case, result in results.items() if case.words == OTHER):
+            wrong.append("an instance that is written: another one than that which is run")
+        else:
+            claim, witness, proof = (own / name for name in ("claim", "witness", "proof"))
+            claim.write_bytes(b"\x01")
+            witness.write_bytes(b"\xc8\x01")
+            whole_of, prover = (line.split(" ")[1] for line in shown)
+            words = ("--release", str(folder_of), "--instance", whole_of, "--claim", str(claim),
+                     "--proof", str(proof))
+            compare("`erat prove` on the folder of an instance", run(
+                (erat, "prove", *words, "--prover", prover, "--witness", str(witness)), runs), 0)
+            compare("`erat verify` on the folder of an instance", run(
+                (erat, "verify", *words), runs), 0)
+        files = {file.name: file.read_bytes() for file in folder_of.iterdir()}
+        if sorted(files) != ["items.txt", "theorems.txt"] or files["theorems.txt"]:
+            wrong.append(f"an instance that is written: the files {sorted(files)}, or a theorem")
+        compare("a folder that is there", run(instance(TEXT, RELEASED[0], folder_of), runs), 2,
+                (f"refused: {folder_of} is there",))
+        if files != {file.name: file.read_bytes() for file in folder_of.iterdir()}:
+            wrong.append("a folder that is there: it is not as it was")
+        for name, naturals, code, said in (
+                ("an instance at which a premise does not hold", "8,7", 1,
+                 (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that", "incomplete:")),
+                ("an instance with too many rounds", f"{10 ** 29},255", 2,
+                 ("refused: the transcript of Rounds has more than",)),
+                ("an instance that is none", "3,254", 2, ("refused: Rounds has no instance:",))):
+            other = own / f"instance-{naturals}"
+            compare(name, run(instance(TEXT, naturals, other), runs), code, said)
+            if (other / "items.txt").exists() != (code == 1) or other.exists() != (code == 1):
+                wrong.append(f"{name}: its folder is there, or is not")
+        nowhere = own / "none" / "instance"
+        compare("a folder in one that is not there",
+                run(instance(TEXT, OTHER[0], nowhere), runs), 3,
+                (f"failed: no such file or directory (error code: 2)\n  file: {nowhere}\n",))
+
         # Each of these ends with 3. The build that fails gives the code 1 itself, as an error of a
         # program of Python does.
         def before_others(file: Path) -> str:
@@ -305,7 +368,7 @@ def main() -> int:
                 run(released, runs, PATH=before_others(script("fails", "lake", "exit 1\n"))), 3)
         alone = own / "alone"
         alone.mkdir()
-        direct = (sys.executable, "scripts/run_path.py", *released[2:])
+        direct = (sys.executable, "scripts/run_path.py", *released[1:])
         compare("a program that is not found", run(direct, runs, PATH=str(alone)), 3)
         with open("/dev/full", "w", encoding="utf-8") as full:
             compare("an output that is not written", run(released, runs, full.fileno()), 3)
