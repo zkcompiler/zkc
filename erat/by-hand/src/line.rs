@@ -4,7 +4,7 @@
 use sha2::{Digest, Sha256};
 
 /// Append a natural in base 128, the lowest digit first.
-fn natural(mut value: usize, to: &mut Vec<u8>) {
+pub fn natural(mut value: usize, to: &mut Vec<u8>) {
     while value >= 128 {
         to.push((value % 128) as u8 + 128);
         value /= 128;

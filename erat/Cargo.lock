@@ -70,6 +70,7 @@ dependencies = [
 name = "erat-by-hand"
 version = "0.0.0"
 dependencies = [
+ "fiat-crypto",
  "num-bigint",
  "sha2",
 ]
@@ -103,6 +104,12 @@ dependencies = [
  "num-bigint",
  "num-traits",
 ]
+
+[[package]]
+name = "fiat-crypto"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "generic-array"

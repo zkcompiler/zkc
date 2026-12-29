@@ -638,12 +638,13 @@ on cases that Lean writes.
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
 | `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; the digest of a program; instances of schemes from a release; and the command `erat` |
 | `erat-cases` | `cases/` | the cases that Lean writes and what reads them, for the tests of the others |
-| `erat-by-hand` | `by-hand/` | [two protocols as a person writes them](#programs-written-by-hand), to be timed beside a run |
+| `erat-by-hand` | `by-hand/` | [four protocols as a person writes them](#programs-written-by-hand), to be timed beside a run |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
 `num-bigint` and `num-traits`, since a natural of code has no bound, on `sha2`, an
 implementation of SHA-256 that is not Lean's, and on `getrandom`, which gives the random bytes of
-the operating system.
+the operating system. `erat-by-hand` alone has `fiat-crypto` too, and nothing that makes or checks a
+proof for a user depends on it.
 
 **The reader** (`erat-code`) gives code in hand from its canonical bytes and back (`decode`,
 `encode`). Each type is one table (`code/src/code.rs`) with the order of its fields and the tags
@@ -920,14 +921,18 @@ with it (`just cases`).
 
 ### Programs written by hand
 
-`erat/by-hand` has the prover and the verifier of two schemes as a person writes them, from the text
-and from [the page on the bytes of a proof](proof-bytes.md): the equality of two logarithms and the
-repeated round. It takes no code from the other crates of the workspace, so it shows what it costs
-that `erat` runs a program from its bytes.
+`erat/by-hand` has the prover and the verifier of four schemes as a person writes them, from the
+texts and from [the page on the bytes of a proof](proof-bytes.md): the equality of two logarithms,
+the repeated round, sum-check of a table and the tree of products that calls it. It takes no code
+from the other crates of the workspace, so it shows what it costs that `erat` runs a program from
+its bytes.
 
-`just measure-native` times the two sides in one process (`tool/benches/times.rs`). It prints a
-table with a row for each instance, in microseconds: the two that are released, and the repeated
-round at 64, 1,024 and 4,096 rounds, whose records it makes, so no theorem names them.
+`just measure-native` times the two sides in one process (`tool/benches/times.rs`). It prints two
+tables with a row for each instance. The first one is in microseconds: the two instances that are
+released, and the repeated round at 64, 1,024 and 4,096 rounds, whose records it makes, so no
+theorem names them. The second one is in milliseconds, since a claim there grows as two to the
+number of variables: sum-check of a table with two columns and the tree of products, at 10 to 20
+variables. It makes these records and their claims too, and takes some minutes.
 
 - *Opened* is what `erat` takes to read the items of the release and to open the instance, once for
   any number of proofs.
@@ -936,18 +941,24 @@ round at 64, 1,024 and 4,096 rounds, whose records it makes, so no theorem names
 - *Verified* is from a claim and a proof to the verdict.
 - *More a round* is what `erat` takes more than the program by hand for a verdict, over the number
   of rounds.
+- *In words* is the program by hand with another arithmetic. It has five words of the processor for
+  an element of the field, and its products and sums are those of the crate `fiat-crypto`, which are
+  for this one modulus. *By hand* has naturals of any size there, as `erat` has, so beside it the
+  interpreter is seen alone, and *In words* shows what the arithmetic takes.
 
 Both sides take their numbers from `num-bigint` and their hash from `sha2`, and in one process they
 run one copy of that code. A verdict on two logarithms has ten powers in a group of 4,096 bits and
-little beside them. A round of the other scheme is a message, a coin and a comparison, so there the
-time is the interpreter's. It is more for each round where there are many: `erat` hashes the line
-from its front at each coin, and the program by hand goes on from the full pieces that it has
-hashed.
+little beside them. A round of the repeated round is a message, a coin and a comparison, so there
+the time is the interpreter's. It is more for each round where there are many: `erat` hashes the
+line from its front at each coin, and the program by hand goes on from the full pieces that it has
+hashed. The claim is at the front, so in the second table `erat` hashes all of it at each coin. The
+tree of products has 210 coins at 20 variables, and its claim there has 32 MiB.
 
 How long the powers take rests on where their code stands in memory, by a quarter and more. So the
 recipe builds each function at a multiple of 64 bytes, and the tables of two commits can be
-compared. The build of `cargo build --release` is another one. Nor does the table say how fast a
-program can be: these are written plainly, with a power for each thing that the text asks.
+compared. The build of `cargo build --release` is another one. Nor do the tables say how fast a
+program can be: these are written plainly, and compute each power and each product that the text
+asks for.
 
 No theorem is about a program by hand. Its tests (`tool/tests/by_hand.rs`) ask for the verdict of
 Lean on each claim and proof that the cases have at its instances, and that it and `erat` take the
@@ -1053,7 +1064,7 @@ module of them.
 | `just instance FILE SCHEME NATURALS FOLDER [SECONDS]` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
 | `just test-path` | runs `just path` on the five texts of the library whose schemes are deployed over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
 | `just test-faults [PART ...]` | makes each [known fault](#known-faults) in a copy of the file that has it, and asks that the check that is to refuse it does. With parts of names it tries those faults alone. Build the libraries first, since a check of a text or of a module of Lean builds what it needs of them |
-| `just measure-native [TURNS]` | times what `erat/` runs beside [the programs written by hand](#programs-written-by-hand), in 15 turns where none are given, and prints a table. It sets no bound on a time and changes no file |
+| `just measure-native [TURNS]` | times what `erat/` runs beside [the programs written by hand](#programs-written-by-hand), in 15 turns where none are given, and prints two tables. It sets no bound on a time and changes no file |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
@@ -1291,7 +1302,7 @@ kind of case, with bytes in hexadecimal:
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, of the opened entry, whose deployment has a commitment, of the equality of two logarithms as its text deploys it, and of two schemes of the tests: one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units; the instances that the schemes publish are among them; and at each instance the [examples](proof-bytes.md#the-examples-of-a-release) of a release | what its digests lead to, whole, and the verdict of each example |
+| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, of the opened entry, whose deployment has a commitment, of the equality of two logarithms as its text deploys it, of sum-check of a table at two instances, of the tree of products at one, and of two schemes of the tests: one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units; the instances that the schemes publish are among them; and at each instance the [examples](proof-bytes.md#the-examples-of-a-release) of a release | what its digests lead to, whole, and the verdict of each example |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 

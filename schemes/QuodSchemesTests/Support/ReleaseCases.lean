@@ -9,6 +9,8 @@ public meta import QuodSchemesTests.Support.LateOpenings.Datum
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.RunFields
 public meta import QuodSchemesTests.Support.RunGroups
+public meta import QuodSchemesTests.Support.SumCheckCases
+public meta import QuodSchemesTests.Support.Tested
 public meta import QuodSchemesTests.Support.UnevenBlocks.Datum
 
 /-!
@@ -35,7 +37,8 @@ public meta import QuodSchemesTests.Support.UnevenBlocks.Datum
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
   of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
   opened entry, where a commitment serves a kind of messages, of the equality of two logarithms in
-  the group that its text deploys, and of two schemes of these tests: one whose coins are drawn in
+  the group that its text deploys, of sum-check of a table at two choices of its naturals, of the
+  tree of products that calls it, and of two schemes of these tests: one whose coins are drawn in
   blocks of one, three and one (`uneven_blocks.quod`), and one whose proof ends with three openings
   of commitments of two units (`late_openings.quod`). The instances that the library publishes are
   among them, and `just check` refuses a digest that a scheme publishes and no case has. The items
@@ -62,8 +65,6 @@ open QuodSchemesTests.Support.RunGroups (groupUse)
 public meta section
 
 /-! ## Units and deployments -/
-
-def digestText (digest : DigestNumber) : String := "0x" ++ hex digest.write
 
 def partText : UnitPart → String
   | .transport => "transport"
@@ -425,96 +426,6 @@ def answerCase (name : String) (declaration : OperationDecl) : List String :=
     s!"answered {whole}"]
 
 /-! ## The release -/
-
-/-- An instance of the release: the record of a text at static naturals, the instance and the prover
-that are made of the two, and the name of the scheme in the names of its theorems. -/
-structure Released where
-  name : String
-  text : Scheme
-  naturals : List Nat
-  whole : Quod.Datum.Instance
-  prover : Resolved
-
-/-- The instance of a text at static naturals and its prover, at the catalogue of the library. An
-error where there is none. -/
-def Released.of (name : String) (text : Scheme) (naturals : List Nat) :
-    Except String Released := do
-  let some (whole, prover) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
-    | throw s!"{name}: the text has no instance at the naturals {naturals}"
-  return ⟨name, text, naturals, whole, prover⟩
-
-/-- The verdict at an instance of the release, at the catalogue of the library. -/
-def Released.verdict (released : Released) (claim proof : List UInt8) : Option Bool :=
-  released.whole.verdict QuodLibrary.catalogue claim proof
-
-/-- A claim at an instance with the proof that the prover gives of it, whether the verifier accepts
-the proof, and the lines of the case. -/
-structure Proved where
-  claim : List UInt8
-  proof : List UInt8
-  accepted : Bool
-  lines : List String
-
-/-- A claim at an instance, with a witness of which the prover gives a proof. An error where it
-gives none, and where the claim has no verdict. -/
-def proved {v : Vocabulary} (I : Interpretation v) (released : Released)
-    (claim witness : Val I.carrier) : Except String Proved := do
-  let { whole, prover, .. } := released
-  let choices := whole.deployment.choices
-  let deployment ← deployed QuodLibrary.records whole.deployment.capacity choices.kinds choices.all
-  let tag := runTag whole.digest []
-  let program : Program := ⟨"", prover⟩
-  let (some (.bytes proof), asked) ← runLines I deployment program "" whole.naturals
-    [.bytes ⟨tag.write.toArray⟩, claim, witness] | throw "the prover gives no proof"
-  let proof := proof.data.toList
-  let ([_, claimType, witnessType], _) := groundTypes program whole.naturals
-    | throw "a prover of another shape"
-  let format := fun (type : GroundTy) (value : Val I.carrier) =>
-    match decode I.carrier type value with
-    | some typed => .ok (writeValue I.formats 0 _ typed)
-    | none => .error "no value of its type"
-  let claim ← format claimType claim
-  let witness ← format witnessType witness
-  let some accepted := released.verdict claim proof | throw "a claim has no verdict"
-  return ⟨claim, proof, accepted, [s!"instance {digestText whole.digest}", s!"tag {digestText tag}",
-    s!"prover {digestText prover.number}", s!"claim {hex claim}", s!"witness {hex witness}",
-    s!"samples {asked.any (·.startsWith "asked ")}", s!"proof {hex proof}",
-    s!"accepted {accepted}"]⟩
-
-/-- Bytes of a claim and of a proof that are wrong for one scheme alone, by the name of what is
-wrong with them, and their verdict: none where the bytes are no claim. -/
-structure Refused where
-  name : String
-  claim : List UInt8
-  proof : List UInt8
-  verdict : Option Bool := some false
-
-/-- What is tried at an instance: claims with the proofs that its prover gives, each with a name;
-bytes that are wrong for this scheme alone; and strings of bytes that are given to its verifier in
-the place of a claim and of a proof. -/
-structure Tested where
-  released : Released
-  proofs : List (String × Proved)
-  refused : List Refused
-  pairs : List (List UInt8 × List UInt8)
-
-/-- Bytes with the number that so many of them write at a place, the low byte first, changed to
-another one. -/
-def renumbered (bytes : List UInt8) (place width : Nat) (change : Nat → Nat) : List UInt8 :=
-  let number := bytesNatural ((bytes.drop place).take width)
-  bytes.take place ++ QuodLibrary.Arithmetic.naturalBytes width (change number) ++
-    bytes.drop (place + width)
-
-/-- Bytes with the lowest bit of the one at a place turned. -/
-def turned (bytes : List UInt8) (place : Nat) : List UInt8 := bytes.modify place (· ^^^ 1)
-
-/-- Bytes with a byte more, with a byte less, and none. -/
-def lengths (bytes : List UInt8) : List (List UInt8) := [bytes ++ [0], bytes.dropLast, []]
-
-/-- The bytes of a natural in a form that is longer than the one that is read: a digit of zero
-after the others. -/
-def longer (natural : List UInt8) : List UInt8 :=
-  natural.dropLast ++ [natural.getLastD 0 + 128, 0]
 
 /-! ### The repeated round -/
 
@@ -907,11 +818,13 @@ def lateOpenings : Except String Tested := do
 
 /-- The instances of the release: of the repeated round the longest proof with the widest challenge,
 a short one and the published one, the published equal ratio, the published opened entry, the
-published equality of two logarithms, and the two schemes of these tests: the one whose blocks are
-uneven and the one whose openings come after a later message. -/
+published equality of two logarithms, sum-check of a table with two columns and of one with three,
+the product of eight values, and the two schemes of these tests: the one whose blocks are uneven and
+the one whose openings come after a later message. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
-    equalLogarithm, unevenBlocks, lateOpenings].mapM id
+    equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2, SumCheckCases.tree 3,
+    unevenBlocks, lateOpenings].mapM id
 
 /-- The verdicts at an instance. An error where one of the three is missing. -/
 def verdictLines (tested : Tested) : Except String (List String) := do
