@@ -489,8 +489,11 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
 
 At these instances every block has as many coins as `coins` says and comes after a message, the key
 of the use is `line`, and no proof has more than one opening. The cases of the native side have
-examples at more instances, [in the same form](../erat/cases/release/examples.txt). The last two of
-these are of schemes of the tests:
+examples at more instances, [in the same form](../erat/cases/release/examples.txt). Three of these
+are of the text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod), whose messages are
+elements of a field. Each has a true claim whose elements are all zero, and so are those of its
+proof, at any coins. Some of the examples there have this proof with one message changed, and one
+check alone fails. The last two instances are of schemes of the tests:
 
 - [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) has another
   key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any

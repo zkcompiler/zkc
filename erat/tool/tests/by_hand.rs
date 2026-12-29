@@ -52,10 +52,14 @@ fn both() -> Vec<Both> {
 }
 
 impl Both {
-    /// The verdict of what is written by hand.
+    /// The verdict of what is written by hand, with each arithmetic that it has.
     fn by_hand(&self, claim: &[u8], proof: &[u8]) -> Option<bool> {
         let digest = self.instance.digest();
-        self.by_hand.verify(&digest.0, claim, proof)
+        let verdict = self.by_hand.verify(&digest.0, claim, proof);
+        if let Some(words) = self.by_hand.in_words() {
+            assert_eq!(words.verify(&digest.0, claim, proof), verdict);
+        }
+        verdict
     }
 
     /// The verdict of `erat` on a claim that is a value.
@@ -67,11 +71,15 @@ impl Both {
         }
     }
 
-    /// The proof of what is written by hand.
+    /// The proof of what is written by hand, with each arithmetic that it has.
     fn made(&self, claim: &[u8], witness: &[u8]) -> Vec<u8> {
         let digest = self.instance.digest();
-        let made = self.by_hand.prove(&digest.0, claim, witness, &[7; RANDOM]);
-        made.expect("a proof")
+        let made = |form: Scheme| form.prove(&digest.0, claim, witness, &[7; RANDOM]);
+        let proof = made(self.by_hand).expect("a proof");
+        if let Some(words) = self.by_hand.in_words() {
+            assert_eq!(made(words).expect("a proof"), proof);
+        }
+        proof
     }
 }
 
@@ -90,7 +98,7 @@ fn each_verdict_is_that_of_lean() {
             }
         }
     }
-    assert_eq!(found.len(), 6, "{found:?}");
+    assert_eq!(found.len(), 12, "{found:?}");
 }
 
 /// At each claim and witness that the cases have, each side takes the proof of the other where Lean
@@ -114,7 +122,7 @@ fn each_takes_the_proofs_of_the_other() {
             tried.insert((both.name.clone(), case.accepted));
         }
     }
-    assert_eq!(tried.len(), 4, "{tried:?}");
+    assert_eq!(tried.len(), 8, "{tried:?}");
 }
 
 /// At more rounds than the cases have, so that many full pieces of the line are hashed before the

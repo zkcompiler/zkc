@@ -10,6 +10,9 @@ publish = false
 
 # Exact versions. A dependency is added with the reason for it.
 [workspace.dependencies]
+# The integers modulo 2^255 - 19 in five words, as code that a program writes with a proof: one of
+# the two arithmetics of what is written by hand.
+fiat-crypto = { version = "=0.3.0", default-features = false }
 # The random bytes of the operating system, which a prover's samples are drawn from.
 getrandom = { version = "=0.4.3", default-features = false }
 # Naturals without a bound: a literal of code has none.

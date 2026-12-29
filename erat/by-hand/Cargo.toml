@@ -9,5 +9,6 @@ publish.workspace = true
 # None is a crate of this workspace: what is written by hand shares no code with what it is timed
 # beside.
 [dependencies]
+fiat-crypto.workspace = true
 num-bigint.workspace = true
 sha2.workspace = true
