@@ -411,9 +411,9 @@ example (count : Nat) (item : Fin (count + 1) → Bool)
     cast types item position = item (position.cast (Nat.add_comm 1 count)) := by
   kernel_cases
 
-example (count : Nat) (item : Fin (2 ^ count * 2) → Fin 3 → Bool)
-    (types : (Fin (2 ^ count * 2) → Fin 3 → Bool) = (Fin (2 ^ (count + 1)) → Fin 3 → Bool)) :
-    cast types item = fun position => item (position.cast (Nat.pow_succ ..)) := by
+example (count : Nat) (item : Fin (2 * 2 ^ count) → Fin 3 → Bool)
+    (types : (Fin (2 * 2 ^ count) → Fin 3 → Bool) = (Fin (2 ^ (count + 1)) → Fin 3 → Bool)) :
+    cast types item = fun position => item (position.cast Nat.pow_succ') := by
   kernel_cases
 
 example : True := by
