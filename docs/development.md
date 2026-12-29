@@ -251,8 +251,9 @@ field takes the modulus and the bytes of an element from its use, and asks only 
 residue and that the bytes hold every residue. That the modulus is a prime is a fact about a number
 which the deployment names, so a published statement over a field proves it of that number, or takes
 it as a premise. The primes that schemes are deployed at are proved to be ones in
-`QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
-same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
+`QuodLibrary.Arithmetic.Primes`, and `QuodLibrary.Arithmetic.Primality` decides whether a number is
+one where a command decides a premise. A deployment holds one field at most: the arithmetic declares
+the same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
 scalars of a curve and its base field, has no deployment with this version of the unit.
 
 The tree of hashes and the flat hash supply the type of a digest that they say, under the key of

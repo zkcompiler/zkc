@@ -2,6 +2,7 @@ module
 
 import QuodLibrary.Arithmetic.Datum
 import QuodLibrary.Arithmetic.Format
+import QuodLibrary.Arithmetic.Primality
 import QuodLibrary.Arithmetic.Primes
 import QuodLibrary.Arithmetic.Spec
 import QuodLibrary.Arithmetic.Spec.Inverses

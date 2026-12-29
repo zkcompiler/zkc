@@ -179,6 +179,20 @@ example : [made 3 255, { made 3 255 with prover := (scheme 3 255).relation }].ma
       ([], [("QuodSchemesTests.RepeatedRound.Path.ofProver",
         .premise "prover = proverCode" [("count", 3), ("top", 255)])])] := by kernel_rfl
 
+/-- The theorem on the soundness of the released instance, under the premise that a number is a
+prime, in the form in which a field takes it. -/
+theorem ofPrime (size : Nat) [Fact (Nat.Prime size)] :
+    GoalPublished QuodLibrary.catalogue released.whole released.prover released.scheme.relation
+      QuodSchemes.RepeatedRound.goal := QuodSchemes.RepeatedRound.Published.sound_bytes_goal
+
+/-- **That a number is a prime is decided at the size of a field too**: of the prime of 255 bits
+that the library has, and of the number two above it, which is none. -/
+example : [7, 9, QuodLibrary.Arithmetic.Primes.p25519, QuodLibrary.Arithmetic.Primes.p25519 + 2].map
+      (fun size => match (published_goal% ofPrime).proves [size] proverCode with
+        | .ok _ => none
+        | .error (premise, _) => some premise) =
+    [none, some "Fact (Nat.Prime size)", none, some "Fact (Nat.Prime size)"] := by kernel_rfl
+
 /-! ## Schemes that are not proved -/
 
 example : compared released text% [2, 255] = [some (true, true, true)] := by kernel_rfl
