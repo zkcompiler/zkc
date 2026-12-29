@@ -145,9 +145,9 @@ relation Valid of Repeated: claim\n"
   `(changed_characters% "../../QuodSchemes/RepeatedRound/repeated_round.quod"
     "relation Valid of Repeated: claim\n" $(Lean.Syntax.mkStrLit more))
 
-/-- The text with a second scheme under a name, of the protocol of one round. -/
+/-- The text with a second scheme under a name, of the same protocol. -/
 local macro "twice% " name:str : term => do
-  let more := "scheme " ++ name.getString ++ " of Round:
+  let more := "scheme " ++ name.getString ++ " of Repeated:
     relation = Valid
     deployment = channel(format = 0)
 

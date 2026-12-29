@@ -295,6 +295,12 @@ example : refused .name .used (characters% "scheme ¶Known of Ask:
 example : refused .name .used (plain ++ characters% "transcript(format = 0)
 type ¶S = bool") := by kernel_rfl
 
+example : refused .name .used (plain ++ characters% "transcript(format = 0)
+
+scheme ¶S of Ask:
+    relation = Known
+    deployment = transcript(format = 0)") := by kernel_rfl
+
 -- A name stands for one thing: neither the scheme nor a declaration before it has the name of a
 -- static natural of the protocol, wherever that declaration stands.
 example : refused .name (.inScope key% "n") (characters% "scheme n of ¶Ask:
