@@ -1,0 +1,142 @@
+module
+
+public meta import Lean.DeclarationRange
+public meta import Lean.Elab.Command
+public meta import Lean.Util.FoldConsts
+public meta import QuodSchemesTests.Support.Path
+
+/-!
+# How many lines a published theorem rests on
+
+`main` prints the table of `just count-lines`. It has a row for each theorem that publishes a goal,
+of the list that `just path` looks through (`Path.published`): the lines of the text of its scheme,
+and those of the declarations that the theorem rests on in the folders of the schemes.
+
+A theorem rests on each constant that its statement or its proof names, and on what each of these
+names in turn. Lean records where a declaration stands, from its comment to its end, and a line is
+counted once (`linesUnder`): the fields of a structure stand in its lines, and what a command
+declares stands in those of the command. What leaves no name in a term is not found, such as a
+macro. The text of a module and its imports are no declarations.
+
+The module `Datum` of a scheme is written by `just data`, so its lines are apart from those that are
+written by hand. No other line is sorted.
+-/
+
+namespace QuodSchemesTests.Support.CountLines
+
+open Lean
+
+public meta section
+
+/-- The module that declares a constant. The one that is read is not among those that it imports. -/
+def moduleOf (environment : Environment) (name : Name) : Name :=
+  match environment.getModuleIdxFor? name with
+  | some index => environment.header.moduleNames[index]!
+  | none => environment.mainModule
+
+/-- **The lines of the declarations that a theorem rests on**, by the module that has them, for the
+modules under a root. In the environment of a module, a theorem of another one stands as an axiom
+does. That is refused, since what its proof names would be left out in silence. -/
+def linesUnder (root result : Name) : CoreM (Std.TreeMap Name (Std.TreeSet Nat) Name.cmp) := do
+  let environment ← getEnv
+  let mut found := {}
+  let mut waiting := #[result]
+  let mut seen : NameSet := {}
+  while !waiting.isEmpty do
+    let name := waiting.back!
+    waiting := waiting.pop
+    if seen.contains name then continue
+    seen := seen.insert name
+    let some info := environment.find? name | throwError "{name}: not in the environment"
+    waiting := waiting ++ info.getUsedConstantsAsSet.toArray
+    let module := moduleOf environment name
+    unless root.isPrefixOf module do continue
+    if info matches .axiomInfo _ then throwError "{name}: its proof is not in the environment"
+    let some place ← findDeclarationRanges? name | continue
+    found := found.alter module fun lines =>
+      (lines.getD {}).insertMany [place.range.pos.line : place.range.endPos.line + 1]
+  return found
+
+/-- Numbers of lines, each after its name, and those of one name as one. -/
+def byName (parts : List (String × Nat)) : String :=
+  let sums : Std.TreeMap String Nat := parts.foldl (init := {}) fun sums (name, count) =>
+    sums.alter name fun sum => sum.getD 0 + count
+  ", ".intercalate (sums.toList.map fun (name, count) => s!"{name} {count}")
+
+/-- What a row says of the lines of modules, for a scheme by the name of its folder: those by hand
+in the folder, the same by the module, those by hand in other folders, by the folder, and those of
+modules of data. -/
+def cells (scheme : Name) (lines : List (Name × Nat)) : List String :=
+  let (data, written) := lines.partition (·.1.getString! == "Datum")
+  let (own, others) := written.partition (scheme.isPrefixOf ·.1)
+  let sum := fun (part : List (Name × Nat)) => toString (part.map (·.2)).sum
+  let folder := fun (module : Name) =>
+    toString (module.components.getD (scheme.components.length - 1) .anonymous)
+  [sum own, byName (own.map fun (module, count) =>
+      (toString (module.replacePrefix scheme .anonymous), count)),
+    byName (others.map fun (module, count) => (folder module, count)), sum data]
+
+#guard cells `A.S [(`A.S.Datum, 5), (`A.S.Proof, 7), (`A.S.Round.Step, 2), (`A.T, 1),
+  (`A.T.Law, 3)] = ["9", "Proof 7, Round.Step 2", "T 4", "5"]
+
+/-- How many lines the text of a folder has. -/
+def textLines (folder : System.FilePath) : IO Nat := do
+  let texts := (← folder.readDir).filter (·.path.extension == some "quod")
+  let [text] := texts.toList | throw (.userError s!"{folder}: one text is to stand there")
+  return (← IO.FS.lines text.path).size
+
+/-- The row of a theorem about a scheme, whose folder has two parts in its name. -/
+def row (sources : System.FilePath) (result : Name) : CoreM String := do
+  let parts := (moduleOf (← getEnv) result).components.take 2
+  let scheme := parts.foldl (· ++ ·) .anonymous
+  let lines ← linesUnder scheme.getRoot result
+  let text ← textLines (parts.foldl (· / toString ·) sources)
+  let said := cells scheme (lines.toList.map fun (module, found) => (module, found.size))
+  return s!"| {" | ".intercalate (toString result :: toString text :: said)} |"
+
+/-- Print the table. The word is the source folder of the schemes. -/
+def main (words : List String) : IO UInt32 := do
+  let [sources] := words
+    | throw (.userError "the source folder of the schemes is needed, and nothing else")
+  let environment ← importModules #[{ module := `QuodSchemesTests.Support.Path }] {}
+  IO.println <| "| Theorem | Text | By hand in its folder | By module | " ++
+    "By hand in other folders | Data |"
+  IO.println "|---|---|---|---|---|---|"
+  let rows : CoreM Unit := Path.published.forM fun one => do
+    IO.println (← row sources one.name.toName)
+  discard <| rows.toIO { fileName := "", fileMap := default } { env := environment }
+  return 0
+
+end
+
+/-! ## An example -/
+
+/-- A structure of four lines, in which its fields stand. -/
+private structure Pair where
+  left : Nat
+  right : Nat
+
+/-- Only a proof names it. It has
+three lines. -/
+private theorem named (pair : Pair) : pair.left = pair.left := rfl
+
+/-- Nothing names it. -/
+private theorem unnamed (pair : Pair) : pair.right = pair.right := rfl
+
+/-- Two lines, and it rests on seven more. -/
+private theorem counted (pair : Pair) : pair.left = pair.left := named pair
+
+/-- info: [(`QuodSchemesTests.Support.CountLines, 9)] -/
+#guard_msgs in
+#eval show CoreM _ from do
+  let found ← linesUnder `QuodSchemesTests ``counted
+  return found.toList.map fun (module, lines) => (module, lines.size)
+
+/--
+error: QuodSchemesTests.Support.Path.published_with: its proof is not in the environment
+-/
+#guard_msgs in
+#eval show CoreM Unit from do
+  discard <| linesUnder `QuodSchemesTests ``Path.published_with
+
+end QuodSchemesTests.Support.CountLines

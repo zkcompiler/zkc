@@ -83,6 +83,10 @@ measure-lean:
     cd erat && cargo build --locked --release --bin erat --target-dir target
     python3 scripts/run_main.py QuodSchemesTests.Support.TimeVerdicts erat/target/release/erat
 
+# Count the lines that each published theorem rests on in the folders of the schemes, beside those of its text.
+count-lines:
+    python3 scripts/run_main.py QuodSchemesTests.Support.CountLines schemes
+
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests
