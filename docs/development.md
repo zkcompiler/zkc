@@ -691,7 +691,9 @@ so is a unit of the catalogue that the scheme does not use. A law that a structu
 counted with the structure, and a proof inside a definition is gone through with the definition.
 
 Not counted are the statement itself, which its module shows, and what leaves no name in a term,
-such as a notation. The rows share nearly all of their lines, so they are not to be added.
+such as a notation. Nor is what stands between declarations, such as imports, the text of a module
+and a line that names variables. The rows share nearly all of their lines, so they are not to be
+added.
 
 ### The native side
 
@@ -1143,7 +1145,7 @@ module of them.
 | `just measure-native [TURNS]` | times what `erat/` runs beside [the programs written by hand](#programs-written-by-hand), in 15 turns where none are given, and prints two tables. It sets no bound on a time and changes no file |
 | `just measure-lean` | times [verdicts in Lean](#programs-written-by-hand) at claims of three sizes, and prints a table. It builds the schemes and the command of `erat/`, sets no bound on a time and changes no file |
 | `just count-lines` | counts [the lines that each published theorem rests on](#the-lines-under-a-published-theorem) in the folders of the schemes, and prints them beside the lines of the texts. It builds the schemes and changes no file |
-| `just count-lines-to-read` | counts [the lines that the statement of each published theorem leads to](#the-lines-to-read-for-a-published-theorem), which is at most what there is to read to know what it says. It builds the schemes and changes no file |
+| `just count-lines-to-read` | counts [the lines that the statement of each published theorem leads to](#the-lines-to-read-for-a-published-theorem), an upper bound on the declarations to read to know what it says. It builds the schemes and changes no file |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
