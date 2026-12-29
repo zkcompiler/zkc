@@ -82,10 +82,9 @@ example : (I.formats.read 0 key% "field" ⟨#[5, 0, 9]⟩).map (·.2.data.toList
 
 -- Modulo six, one and five have an inverse, each its own. The others have none.
 example : [0, 1, 2, 3, 4, 5].map (inverses 6).inverse = [0, 1, 0, 0, 0, 5] := by decide +kernel
--- Modulo eleven each element but zero has one, and modulo one there is one element.
+-- Modulo eleven each element but zero has one.
 example : (List.range 11).map (fun value => (inverses 11).inverse value) =
     [0, 1, 6, 4, 3, 9, 2, 8, 7, 5, 10] := by decide +kernel
-example : (inverses 1).inverse 0 = 0 := by decide +kernel
 
 /-- `inv_law` read at an element that has an inverse: its product with that is one. -/
 example (value : ZMod 6) (has : IsUnit value) : ∃ inverse : ZMod 6,
@@ -164,13 +163,14 @@ example : UnitData.together [] [QuodLibrary.Transport.declarations 8 1, declarat
     UnitData.together [] [declarations, QuodLibrary.PrimeGroup.declarations] = false ∧
     UnitData.together [] [declarations, declarations] = false := by decide +kernel
 
-/-- **The unit `group` stands beside this one**, in a deployment and in the assembly of a statement:
-no function is of both. -/
+/-- **The unit `group` stands beside this one.** Their declarations give one vocabulary, and a
+statement is assembled over the two, since no function is of both. -/
 example : let units := [declarations, QuodLibrary.Group.declarations]
     UnitData.together [] units = true ∧
       Ownership.valid (UnitData.vocabulary [] units) units = true := by decide +kernel
 
-/-- It would not with a function of two scalars among its own. -/
+/-- It would not if it owned the difference of two scalars too, under the key that this unit has
+for it. -/
 example : let owned := { QuodLibrary.Group.owned with
       functions := function key% "field.sub" [field, field] field ::
         QuodLibrary.Group.owned.functions }

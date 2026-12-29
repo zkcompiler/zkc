@@ -195,13 +195,13 @@ In the library, `+`, `-` and `*` of `arithmetic` are the sum, the difference and
 product of two scalars, the sum of two elements, and the multiple of an element by the scalar on its left
 ([`PrimeGroup.operators`](../library/QuodLibrary/PrimeGroup/Datum.lean)).
 
-Two functions of `arithmetic` have no operator. `field::inv(x)` is the inverse of `x`, and zero where `x` has none, as
-zero has none and, where the modulus is no prime, other values. `field::of(n)` is the element that the natural `n` is. A
-number in a text is a natural, and no unit of the library has an operator on a natural and a value of the field, so
-twice `x` is `field::of(2) * x`. The function takes any value of the type `nat`: a number, a parameter, a static natural
-or the index of a loop. No unit has an operator on two of these, so `field::of(n - 1)`, `field::of(x + 1)` and
-`field::of(2 ^ 300)` are refused at the operator. A static natural takes a [size](#sizes-and-types), which has `+`, `*`
-and powers of 2. So with `def element<n: nat>() -> field: field::of(n)` the element of `n + 1` is `element<n + 1>()`.
+Two functions of `arithmetic` have no operator. `field::inv(x)` is the inverse of `x`, and zero where `x` has none.
+Modulo a prime only zero has none. `field::of(n)` is the element that the natural `n` is. A number in a text is a
+natural, and no unit of the library has an operator on a natural and a value of the field, so twice `x` is
+`field::of(2) * x`. The function takes any value of the type `nat`: a number, a parameter, a static natural or the index
+of a loop. No unit has an operator on two of these, so `field::of(n - 1)`, `field::of(x + 1)` and `field::of(2 ^ 300)`
+are refused at the operator. A static natural takes a [size](#sizes-and-types), which has `+`, `-`, `*` and powers of 2.
+So with `def element<n: nat>() -> field: field::of(n)` the element of `n + 1` is `element<n + 1>()`.
 
 The unit `group` says `+` and `*` for the sum of two elements and the multiple of one
 ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). What is done with two scalars is of `arithmetic`, which
@@ -217,10 +217,10 @@ others and asks for `just cases`, and it does not judge them. What refuses a wro
 
 | What is wrong | What refuses it |
 |---|---|
-| the record of `arithmetic` has two of its three functions exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, the one under `-` the difference, and the one under `*` the product |
+| the record of `arithmetic` has two of the functions under its operators exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, the one under `-` the difference, and the one under `*` the product |
 | the same, and the data of the texts is as it was | the test of the [data of a text](#the-data-of-a-text): the kernel finds that the text gives other values |
 | two functions of `prime_group` are exchanged | the law of this unit, `operator_law` in [`PrimeGroup`](../library/QuodLibrary/PrimeGroup/Unit.lean), for its four operators, at every two scalars and two elements |
-| the two functions of `group` are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its two operators. The reader refuses the text of the signature of Schnorr too, at an operator, since the two functions take values of different types |
+| the functions under the two operators of `group` are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its two operators. The reader refuses the text of the signature of Schnorr too, at an operator, since the two functions take values of different types |
 | a record says an operator for a function that its unit does not own, or for one that is not of two values | the reader, at the use of the unit. A test of [the records](../schemes/QuodSchemesTests/Support/Units.lean) refuses it too (`operated`), whether a text uses the unit or not |
 | a text writes an operator that no record of a unit in use has for the types of the two operands as they are written | the reader, at the operator |
 

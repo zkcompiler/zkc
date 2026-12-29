@@ -125,6 +125,15 @@ fn an_element_above_the_limit_is_refused() {
             vec![compute(field(), called(name, vec![], vec![], &[0]))],
         )
     };
+    // An element less twice itself, which is below zero where the element is one.
+    let below = doing(
+        field(),
+        0,
+        vec![
+            compute(field(), called("field.add", vec![], vec![], &[0, 0])),
+            compute(field(), called("field.sub", vec![], vec![], &[1, 0])),
+        ],
+    );
     let format = called("format.write", vec![literal(0)], vec![field()], &[0]);
     let format = doing(field(), 0, vec![compute(Ty::Bytes, format)]);
     // The size, the bytes of an element, the program, its argument, and the least limit.
@@ -157,6 +166,14 @@ fn an_element_above_the_limit_is_refused() {
             1,
             doubled("field.sub"),
             vec![254],
+            1,
+        ),
+        (
+            "a difference below zero",
+            byte.clone(),
+            1,
+            below,
+            vec![1],
             1,
         ),
         (

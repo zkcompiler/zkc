@@ -575,6 +575,12 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the limit is asked of the sum of two elements",
          "let natural = give(left, right,",
          "left.plus(right, call.limit)?;\n            let natural = give(left, right,"),
+        ("the limit is asked of a difference below zero with the modulus added",
+         "let natural = give(left, right,",
+         "if left < right {\n"
+         "                let size = ty.size().ok_or(ARGUMENTS)?.clone();\n"
+         "                left.plus(&Natural::new(size, call.limit)?, call.limit)?;\n"
+         "            }\n            let natural = give(left, right,"),
         ("the limit is asked of the product of two elements",
          "let natural = give(left, right,",
          "left.times(right, call.limit)?;\n            let natural = give(left, right,"),

@@ -12,8 +12,8 @@ a function that is computed and gives the same (`Inverses`). A ring has one such
 whatever way it is computed. In a field it is the inverse of the field (`Inverses.ofField`).
 
 In the integers modulo a positive number an element has an inverse where its residue is coprime to
-the number (`inverses`). The inverse that Mathlib writes `value⁻¹` there is another one where the
-number is no prime: at an element with no inverse it is not always zero.
+the number (`inverses`). The inverse that Mathlib writes `value⁻¹` there is not always zero at an
+element that has none: modulo six it takes two to one.
 -/
 
 namespace QuodLibrary.Arithmetic

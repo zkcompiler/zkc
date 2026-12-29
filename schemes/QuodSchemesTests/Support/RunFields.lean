@@ -92,7 +92,7 @@ def elements : List Nat :=
   [0, 1, 2, modulus / 2, modulus / 2 + 1, modulus - 2, modulus - 1].eraseDups
 
 /-- Elements whose inverse is taken: those above, some small ones, and two near a third of the
-modulus. Modulo a number that is no prime some of them have none. -/
+modulus. Modulo a composite number some of them have none. -/
 def inverted : List Nat :=
   ([3, 4, 5, 7, modulus / 3, modulus / 3 + 1].map (· % modulus) ++
     elements (modulus := modulus)).eraseDups

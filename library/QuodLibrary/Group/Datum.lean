@@ -11,8 +11,9 @@ group are compared by the core's equality of data at the group (`Core.dataEq`). 
 type: code draws a scalar and multiplies the generator by it.
 
 The unit owns the group and these three functions, and what is done with two scalars is of the
-arithmetic unit. So the two stand together in a deployment and in the assembly of a statement, where
-a function is of one unit (`Quod.Datum.UnitData.together`, `Demonstrandum.Ownership.valid`).
+arithmetic unit. So no function is of both. Their declarations give one vocabulary
+(`Quod.Datum.UnitData.together`), and a statement is assembled over the two, where each function is
+of one unit (`Demonstrandum.Ownership.valid`).
 -/
 
 namespace QuodLibrary.Group
