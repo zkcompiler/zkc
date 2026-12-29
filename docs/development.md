@@ -22,7 +22,7 @@
 | `releases/` | [what is released](#releases): for each released scheme its published theorems, the bytes behind their digests, and proofs as examples, written from Lean |
 | `erat/` | [the native side](#the-native-side), a Cargo workspace: what reads code in hand from its canonical bytes and runs it, and the cases that Lean writes for its tests |
 | `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals, the bytes of a proof and the list of holes |
-| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the check of the rules for the bytes of a proof, the list of modules, the check of the index of the native cases, and the check that the native tests find a mistake, with the mistakes |
+| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the check of the rules for the bytes of a proof, the list of modules, the check of the index of the native cases, the check that the native tests find a mistake, with the mistakes, and the check that known faults are refused, with their list |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -1007,6 +1007,7 @@ module of them.
 | `just path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
 | `just instance FILE SCHEME NATURALS FOLDER [SECONDS]` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
 | `just test-path` | runs `just path` on the texts of the four schemes over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
+| `just test-faults [PART ...]` | makes each [known fault](#known-faults) in a copy of the file that has it, and asks that the check that is to refuse it does. With parts of names it tries those faults alone. Build the libraries first, since a check of a text or of a module of Lean builds what it needs of them |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
@@ -1345,6 +1346,28 @@ files of cases.
 The same check compares the digests of the programs in `tree.txt` with those that the tests of each
 scheme pin, and refuses a scheme whose verifier or prover is not there or has another digest. The
 native side computes each digest in `tree.txt` from the bytes, so it computes each pinned one.
+
+### Known faults
+
+`just test-faults` tries faults that protocols, proofs and programs of this kind are known to have
+had. `scripts/known_faults.toml` lists them. An entry says what the fault is, where one of its kind
+was found or is described, what is changed for it in one file, and the check that is to refuse it,
+with a part of the line that the check writes then. It says too what the refusal shows:
+
+- `the text is refused`: `just instance` makes no instance of a text with the fault, and says why;
+- `a theorem is lost`: `just instance` makes an instance, and finds a goal of the text that no
+  theorem says of it, or a module of Lean with the fault does not check by itself (`lake lean`).
+  This does not say that the goal is false;
+- `the program is not Lean's`: a test of `erat/` that compares it with the cases that Lean writes
+  fails.
+
+A text or a module with its fault is written to a folder for temporary files. The sources of `erat/`
+are copied to `erat/target`, once for all faults. The recipe fails where a check passes, where it
+says something else, and where it does not pass with nothing changed. `scripts/check_faults.py` says
+the form of an entry.
+
+A mistake that `just test-native` seeds asks of the tests of `erat/` whether they see one point of a
+source. A known fault is taken from elsewhere, and names the one check that is to see it.
 
 ## CI
 

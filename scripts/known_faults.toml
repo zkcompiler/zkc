@@ -1,0 +1,198 @@
+# Faults that protocols, proofs and programs of this kind are known to have had, each with the check
+# that is to refuse it here. `check_faults.py` tries them, and says what an entry is.
+
+# In a text.
+
+[[fault]]
+name = "the prover draws the coin that is to check it"
+known = """
+Values that the one who proves is to have no hand in, made by it: the commitment parameters of a \
+shuffle in a voting system. Haines, Lewis, Pereira and Teague, How Not to Prove Your Election \
+Outcome, IEEE S&P 2020, on the soundness of the shuffle proof."""
+file = "schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod"
+old = "c <- draw field from V to P"
+new = "c <- draw field from P to V"
+check = "just instance {file} Line - {folder}"
+code = 2
+shows = "the text is refused"
+says = "the public verifier draws the coins that others see; another role samples"
+
+[[fault]]
+name = "the coin is drawn before the commitment is sent"
+known = """
+The messages in another order, which a coin that leaves out a message allows: Chaliasos and \
+others, SoK: What Don't We Know? Understanding Security Vulnerabilities in SNARKs, USENIX Security \
+2024, appendix A.2."""
+file = "schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod"
+old = """
+    commitment <- send (r * g, r * h) to V
+    c <- draw field from V to P
+"""
+new = """
+    c <- draw field from V to P
+    commitment <- send (r * g, r * h) to V
+"""
+check = "just instance {file} Line - {folder}"
+code = 1
+shows = "a theorem is lost"
+says = "incomplete: no theorem of the library publishes soundness, completeness"
+
+[[fault]]
+name = "the check is left to the prover"
+known = """
+A value that is computed where a proof is made, and that the verifier asks nothing of: Chaliasos \
+and others, SoK: What Don't We Know?, USENIX Security 2024, section 5, the first root cause."""
+file = "schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod"
+old = "guard @V check(claim, commitment, c, z)"
+new = "guard @P check(claim, commitment, c, z)"
+check = "just instance {file} Line - {folder}"
+code = 2
+shows = "the text is refused"
+says = "a check is of the one public verifier"
+
+[[fault]]
+name = "the check reads what only the prover has"
+known = """
+A variable that is private where it has to be public: Chaliasos and others, SoK: What Don't We \
+Know?, USENIX Security 2024, section 5, the eighth root cause."""
+file = "schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod"
+old = "guard @V check(claim, commitment, c, z)"
+new = "guard @V check(claim, commitment, c, x)"
+check = "just instance {file} Line - {folder}"
+code = 2
+shows = "the text is refused"
+says = "not everyone holds this: write whose the new value is"
+
+[[fault]]
+name = "one of two equations is not asked"
+known = """
+A check that a verifier leaves out: Chaliasos and others, SoK: What Don't We Know?, USENIX \
+Security 2024, section 7.2, the unsafe verifier."""
+file = "schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod"
+old = "return bool::and(z * g == a + c * u, z * h == b + c * v)"
+new = "return z * g == a + c * u"
+check = "just instance {file} Line - {folder}"
+code = 1
+shows = "a theorem is lost"
+says = "incomplete: no theorem of the library publishes soundness, completeness"
+
+[[fault]]
+name = "a coin is the residue of as many bytes as the order has"
+known = """
+Residues of too few bytes are far from uniform: RFC 9380, section 5, which asks for 128 bits more \
+than the modulus has."""
+file = "schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod"
+old = "slot = 64"
+new = "slot = 32"
+check = "just instance {file} Line - {folder}"
+code = 2
+shows = "the text is refused"
+says = "its line does not give every coin that its verifier draws at these static naturals"
+
+[[fault]]
+name = "a bound has no loss for the lines that a prover hashes"
+known = """
+The loss of the Fiat-Shamir transformation is often ignored: Attema, Fehr and Klooss, Fiat-Shamir \
+Transformation of Multi-Round Interactive Proofs, Journal of Cryptology 36, 2023, section 1.1."""
+file = "schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod"
+old = "goal soundness <= (line::queries + 1) * ("
+new = "goal soundness <= 1 * ("
+check = "just instance {file} Line - {folder}"
+code = 1
+shows = "a theorem is lost"
+says = "incomplete: no theorem of the library publishes soundness of this instance"
+
+[[fault]]
+name = "a bound leaves out what the commitment loses"
+known = """
+A bound that no proof gives, of signatures from hashes, found after four years: Barbosa and \
+others, Machine-Checked Security for XMSS as in RFC 8391 and SPHINCS+, CRYPTO 2023, section 1."""
+file = "schemes/QuodSchemes/OpenedEntry/opened_entry.quod"
+old = """
+hashes = entries::queries + 6…roots = line::queries * 2 + 2…collision = 1 / 2 ^ 256…lines * guess \
++ hashes * (3 * hashes + roots) * collision"""
+new = "………lines * guess"
+check = "just instance {file} Entry - {folder}"
+code = 1
+shows = "a theorem is lost"
+says = "incomplete: no theorem of the library publishes soundness of this instance"
+
+# In a module of Lean.
+
+[[fault]]
+name = "the order of the group is no prime"
+known = """
+Parameters of a group that nobody asked for their order: Chang-Fong and Essex, The Cloudier Side \
+of Cryptographic End-to-end Verifiable Voting, ACSAC 2016, section 4.2."""
+file = "schemes/QuodSchemes/EqualLogarithm/Published.lean"
+old = "abbrev order : Nat := QuodLibrary.Arithmetic.Primes.below256"
+new = "abbrev order : Nat := QuodLibrary.Arithmetic.Primes.below256 - 1"
+check = "lake lean {file}"
+shows = "a theorem is lost"
+says = "error: Application type mismatch"
+
+# In a source of the native side.
+
+[[fault]]
+name = "the question of a coin leaves out what was said before it"
+known = """
+Weak Fiat-Shamir. Of the equality of two logarithms: Bernhard, Pereira and Warinschi, How Not to \
+Prove Yourself, ASIACRYPT 2012, section 3; and in a voting system, Haines, Lewis, Pereira and \
+Teague, How Not to Prove Your Election Outcome, IEEE S&P 2020."""
+file = "erat/tool/src/rule.rs"
+old = "strings.into_iter().map(Pieces::new)"
+new = "strings.into_iter().take(0).map(Pieces::new)"
+check = "cargo test --locked --package erat --test agreement"
+shows = "the program is not Lean's"
+says = "test the_rule_makes_the_inputs_that_it_makes_in_lean ... FAILED"
+
+[[fault]]
+name = "a leaf and a node of a tree are hashed alike"
+known = """
+The two have to differ for no second list to have the same root: RFC 6962, section 2.1."""
+file = "erat/tool/src/rule.rs"
+old = """
+    used.arguments.write(&mut out);
+    key.write(&mut out);"""
+new = """
+    used.arguments.write(&mut out);
+    let _ = key;"""
+check = "cargo test --locked --package erat --test agreement"
+shows = "the program is not Lean's"
+says = "test the_rule_makes_the_inputs_that_it_makes_in_lean ... FAILED"
+
+[[fault]]
+name = "an element is not asked whether it has the order of its group"
+known = """
+In a verifier of the equality of two logarithms: Chang-Fong and Essex, The Cloudier Side of \
+Cryptographic End-to-end Verifiable Voting, ACSAC 2016, section 4.1."""
+file = "erat/run/src/unit.rs"
+old = "residue.modpow(order, modulus)"
+new = "residue.modpow(&(modulus - 1_u8), modulus)"
+check = "cargo test --locked --package erat-run --test agreement"
+shows = "the program is not Lean's"
+says = "test programs_over_a_group_run_as_in_lean ... FAILED"
+
+[[fault]]
+name = "an element is taken with the modulus added to it"
+known = """
+Another string for the same element of a claim: Chaliasos and others, SoK: What Don't We Know?, \
+USENIX Security 2024, appendix B.2.1."""
+file = "erat/run/src/format.rs"
+old = "if !ty.has(&natural) {"
+new = "if false {"
+check = "cargo test --locked --package erat-run --test agreement"
+shows = "the program is not Lean's"
+says = "test programs_over_a_field_run_as_in_lean ... FAILED"
+
+[[fault]]
+name = "a natural is taken in a longer form"
+known = """
+A number that is written with zeros after it, and so a second string for one transaction: Wuille, \
+BIP 62, Dealing with Malleability, the fourth source."""
+file = "erat/code/src/bytes.rs"
+old = "if digits.len() > 1 && digits.last() == Some(&0) {"
+new = "if false {"
+check = "cargo test --locked --package erat-code --test agreement"
+shows = "the program is not Lean's"
+says = "test every_damaged_copy_has_the_answer_of_lean ... FAILED"
