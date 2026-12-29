@@ -97,8 +97,9 @@ scheme (`QuodSchemesTests.Record.Said`), and no other test imports it. The comma
 text to its theorems (`QuodSchemesTests.Support.Path`, with `QuodSchemesTests.Support.Bound` for the
 bound of a goal in numbers) has a layer of its own too. It imports the frontend, which of the tests
 of the schemes the texts alone import besides it, and the published theorems of every scheme, which
-no text imports. It reaches nothing of `Text`, and nothing imports it but the command that counts
-the lines under these theorems (`QuodSchemesTests.Support.CountLines`), which is of the same layer.
+no text imports. It reaches nothing of `Text`, and nothing imports it but the commands that count
+the lines under these theorems (`QuodSchemesTests.Support.CountLines`) and the lines to read for
+them (`QuodSchemesTests.Support.CountLinesToRead`), which are of the same layer.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -635,10 +636,10 @@ many lines of `QuodSchemes` it rests on, beside those of the text. The theorems 
 is published has its rows with no change of this command. Each says a goal as the text writes it.
 The theorem of the same goal at the digest of an instance, which a release lists, has no row.
 
-A theorem rests on each declaration that its statement or its proof names, and on what each of these
-names in turn. A declaration is counted from its comment to its end, and no line is counted twice.
-What stands between declarations is not counted, such as imports and the text of a module. Nor is a
-macro, which leaves no name in a proof.
+A theorem rests on each declaration that its statement or its proof names, with what is defined in
+one block with it, and on what each of these names in turn. A declaration is counted from its
+comment to its end, and no line is counted twice. What stands between declarations is not counted,
+such as imports and the text of a module. Nor is a macro, which leaves no name in a proof.
 
 - *Text* is the lines of the text, with its comments and its empty lines. Where a text says more
   than one scheme, each row has the lines of all of it.
@@ -654,6 +655,43 @@ they rest on, and each row has all of it, so the rows are not to be added.
 The table does not say how much of a proof its author had to find: it sorts no line into a part that
 is the author's and a part that is general. And a number falls where a command generates the
 structure of a proof, or a library takes a part of it, while the theorem says the same.
+
+### The lines to read for a published theorem
+
+`just count-lines-to-read` prints a table with a row for each published theorem: how many lines a
+reader is led to who wants to know what the theorem says, and takes its proof as checked. The
+theorems are those at the digest of an instance, which [a release](#releases) lists, and those that
+publish a goal as its text writes it, which `just path` looks through.
+
+The statement of a theorem names declarations, and each of these names others: in its type, in its
+value where it is a definition, and in its constructors where it is a type. All that is reached so
+is counted, with what is defined in one block with it. A declaration is counted from its comment to
+its end, and no line is counted twice. A theorem that is named on the way is not counted, and its
+proof is not gone through. So a definition that only the proof of a theorem names has no line in the
+table.
+
+- *Form* is what the statement says of an instance: `Sound` or `Complete` at a digest, and
+  `GoalPublished` of a goal of a text.
+- *By hand* is the lines in the four libraries, and *By folder* gives them for each folder of a
+  library.
+- *Data* is the lines of the modules that `just data` writes for the schemes. A reader has the text
+  in their place, with the theorem that
+  [the code means what the text says](language.md#what-a-text-says).
+- *Constants of Lean and of other packages* is how many of these the statement and the counted
+  declarations name, by the package that has them. What these name in turn is not counted.
+
+A statement that publishes a goal leads to more lines than one at a digest. It names the instance,
+the relation and the goal as the text gives them, so the data of the text is reached, and what makes
+the code of the verifier from it (`Quod.Description`). A statement at a digest has the digest in the
+place of the instance, and says the relation and the bound itself.
+
+The number is an upper bound on the declarations to read. One is counted where a definition names
+it, whether or not the meaning hangs on it. A procedure that decides an equality is such a one, and
+so is a unit of the catalogue that the scheme does not use. A law that a structure has as a field is
+counted with the structure, and a proof inside a definition is gone through with the definition.
+
+Not counted are the statement itself, which its module shows, and what leaves no name in a term,
+such as a notation. The rows share nearly all of their lines, so they are not to be added.
 
 ### The native side
 
@@ -1105,6 +1143,7 @@ module of them.
 | `just measure-native [TURNS]` | times what `erat/` runs beside [the programs written by hand](#programs-written-by-hand), in 15 turns where none are given, and prints two tables. It sets no bound on a time and changes no file |
 | `just measure-lean` | times [verdicts in Lean](#programs-written-by-hand) at claims of three sizes, and prints a table. It builds the schemes and the command of `erat/`, sets no bound on a time and changes no file |
 | `just count-lines` | counts [the lines that each published theorem rests on](#the-lines-under-a-published-theorem) in the folders of the schemes, and prints them beside the lines of the texts. It builds the schemes and changes no file |
+| `just count-lines-to-read` | counts [the lines that the statement of each published theorem leads to](#the-lines-to-read-for-a-published-theorem), which is at most what there is to read to know what it says. It builds the schemes and changes no file |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
