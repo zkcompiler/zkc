@@ -48,15 +48,13 @@ open scoped Classical
 /-- Formats at the unit type that write every value as the byte 0 and read all bytes as the unit,
 with nothing left. -/
 def loose : Formats (fun _ => Unit) where
-  write _ _ _ := ⟨#[0]⟩
-  read _ _ _ := some ((), ⟨#[]⟩)
+  write _ _ _ := [0]
+  read _ _ _ := some ((), [])
 
 /-- `loose` is not canonical at the profile 0. -/
 theorem aliases : ¬ loose.canonical 0 := by
   intro h
-  have same := h Tag ⟨#[1]⟩ () ⟨#[]⟩ rfl
-  have diff : (⟨#[1]⟩ : ByteArray) ≠ loose.write 0 Tag () ++ ⟨#[]⟩ := by decide +kernel
-  exact diff same
+  exact absurd (h Tag [1] () [] rfl) (by decide)
 
 /-- At the library whose formats of primitive types read nothing, the chunk reader at the profile 0
 does not read back every occurrence of the tree written at the profile 0. -/

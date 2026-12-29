@@ -56,7 +56,7 @@ def write (value : F) : List UInt8 :=
 are, the low byte first. Nothing where the bytes are fewer than those of a value, and nothing
 where the natural is at or above the number of values. -/
 def read (bytes : List UInt8) : Option (F × List UInt8) :=
-  if presented.width ≤ bytes.length then
+  if (bytes.take presented.width).length = presented.width then
     if below : bytesNatural (bytes.take presented.width) < presented.ranked.size then
       some (presented.ranked.value ⟨_, below⟩, bytes.drop presented.width)
     else none
@@ -84,13 +84,11 @@ def ranks : Ranks (carrier F) := fun key =>
 bytes, and the one value of another key in none. -/
 def formats : Formats (carrier F) where
   write _ key value :=
-    if field : key = key% "field" then
-      ⟨(presented.write (cast (carrier_field F field).symm value)).toArray⟩
-    else .empty
+    if field : key = key% "field" then presented.write (cast (carrier_field F field).symm value)
+    else []
   read _ key bytes :=
     if field : key = key% "field" then
-      (presented.read bytes.data.toList).map fun (value, rest) =>
-        (cast (carrier_field F field) value, ⟨rest.toArray⟩)
+      (presented.read bytes).map fun (value, rest) => (cast (carrier_field F field) value, rest)
     else some (cast (carrier_other F field) (), bytes)
 
 end

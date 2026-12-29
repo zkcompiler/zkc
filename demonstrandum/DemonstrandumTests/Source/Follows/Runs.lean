@@ -252,7 +252,7 @@ def plain : Interpretation vocabulary where
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
   functions := ()
-  formats := ⟨fun _ _ _ => .empty, fun _ _ bytes => some ((), bytes)⟩
+  formats := ⟨fun _ _ _ => [], fun _ _ bytes => some ((), bytes)⟩
   readers := ReadersAligned.of_check (by decide +kernel)
 
 /-- A line of values at names. -/

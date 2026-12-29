@@ -392,7 +392,7 @@ def single : Carriers := fun _ => Unit
 
 /-- Formats of the carriers of one value: nothing is written. -/
 def singleFormats : Formats single where
-  write := fun _ _ _ => ByteArray.empty
+  write := fun _ _ _ => []
   read := fun _ _ bytes => some ((), bytes)
 
 -- At a Boolean we can compute an answer. At other inhabited types choose a witness.

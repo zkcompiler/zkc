@@ -36,7 +36,7 @@ open Quod.Datum Demonstrandum
 def supplied (modulus order width : Nat) [NeZero modulus] (fits : modulus ≤ 256 ^ width) :
     SuppliedType :=
   haveI : Nonempty (Element modulus order) := ⟨0⟩
-  .ofLists key% "group" (Element modulus order) (Element.write width) (Element.read width)
+  .ofFormat key% "group" (Element modulus order) (Element.write width) (Element.read width)
     (by exact Element.read_write fits) (by exact fun _ _ _ => Element.write_of_read) none
 
 /-- The types of a statement over the unit, by key: the elements of the group, its scalars, and

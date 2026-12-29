@@ -77,7 +77,7 @@ def record : UnitRecord where
     | [modulus, order, bytes, scalarBytes] =>
       if Takes modulus order bytes scalarBytes then some declarations else none
     | _ => none
-  meaning := 0x30c52294611adb73eecf25c2410d7d6e14ac71ecd6479714e30e92d93a82004a
+  meaning := 0x1c703b51fb9fd33cbe2e6a7ff53b029e12d9f121e432b4c995514cb1b6bb6ca7
 
 end
 

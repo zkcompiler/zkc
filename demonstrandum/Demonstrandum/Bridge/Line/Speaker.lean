@@ -66,7 +66,7 @@ def writeUniversal (formats : Formats carrier) (profile : Nat) : Val carrier →
   | .bool value => [bif value then 1 else 0]
   | .nat value => writeNatural value
   | .bytes value => writeNatural value.size ++ value.data.toList
-  | .primitive key value => (formats.write profile key value).data.toList
+  | .primitive key value => formats.write profile key value
   | .sequence ⟨items⟩ => writeUniversalAll formats profile items
   | .tuple items => writeUniversalAll formats profile items
   | .inject position payload => writeNatural position ++ writeUniversal formats profile payload
@@ -455,7 +455,7 @@ theorem readsBack_bytes (profile : Nat) (value : ByteArray) :
       rw [Array.length_toList]
       rfl
     simp only [chunkReader, written, readValue, read]
-    rw [ite_eq_left (le_of_eq long), long, List.take_length, List.drop_length]
+    rw [long, List.take_length, List.drop_length, ite_eq_left rfl]
   | _ => cases decoded
 
 /-- The empty tuple reads back from its chunk, which is empty, at every formats. -/

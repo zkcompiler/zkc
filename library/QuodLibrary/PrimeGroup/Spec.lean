@@ -128,7 +128,7 @@ def write (width : Nat) (x : Element modulus order) : List UInt8 := naturalBytes
 than those of an element, where the natural that they are is not below the modulus, and where its
 power by the order is not one. -/
 def read (width : Nat) (bytes : List UInt8) : Option (Element modulus order × List UInt8) :=
-  if width ≤ bytes.length then
+  if (bytes.take width).length = width then
     if inside : bytesNatural (bytes.take width) < modulus ∧
         power modulus (bytesNatural (bytes.take width)) order = 1 % modulus then
       some (⟨_, inside.1, by rw [← power_eq]; exact inside.2⟩, bytes.drop width)

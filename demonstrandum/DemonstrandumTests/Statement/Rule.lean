@@ -36,7 +36,7 @@ def vocabulary : Vocabulary := ⟨[], [], [flip, line, typed], []⟩
 bytes and read back from none. -/
 def I : Interpretation vocabulary where
   checked := by decide +kernel
-  formats := ⟨fun _ _ _ => .empty, fun _ _ bytes => some ((), bytes)⟩
+  formats := ⟨fun _ _ _ => [], fun _ _ bytes => some ((), bytes)⟩
   readers := ReadersAligned.empty rfl
   carrier := fun _ => Unit
   inhabited := fun _ => ⟨()⟩
@@ -96,8 +96,7 @@ theorem typeWrite_head (naturals : List Nat) (families : List (List Nat → Grou
 /-- The format of every type of data tells its values apart. -/
 theorem apart (operation : Operation I) : ∀ type ∈ HashRule.parameterTypes I operation,
     type.isData = true → Function.Injective (writeValue I.formats 0 type) := fun _ _ data =>
-  writeValue_injective I.formats 0
-    (fun _ _ _ => congrArg (fun bytes => some ((), bytes)) ByteArray.empty_append) data
+  writeValue_injective I.formats 0 (fun _ _ _ => rfl) data
 
 /-- Of the two uses and of all operations of the vocabulary, no input begins another. -/
 theorem prefixFree {one other : UnitUse} (placed : one ∈ choices.all)

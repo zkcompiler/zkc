@@ -263,8 +263,8 @@ example (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
     (layout : HashTree.Layout) :
     ¬ Serves QuodLibraryTests.VectorStage.unread.interpretation use key profile width types
       layout := fun served =>
-  nomatch (served.readsBack key% "word" () .empty :
-    (none : Option (Unit × ByteArray)) = some ((), .empty))
+  nomatch (served.readsBack key% "word" () [] :
+    (none : Option (Unit × List UInt8)) = some ((), []))
 
 example (answers : QueryImpl (TreeHash (List UInt8) (Digest 1)) Id) :
     ¬ TreeAnswers J matrix.key 1 (digestType 1) (fun _ => none) answers := by

@@ -87,7 +87,7 @@ theorem write_of_read {bytes : List UInt8} {value : F} {rest : List UInt8}
     split at reads
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj reads)
       have whole := naturalBytes_bytesNatural (bytes.take presented.width)
-      rw [List.length_take_of_le enough] at whole
+      rw [enough] at whole
       rw [write, presented.ranked.rank_value, whole, List.take_append_drop]
     · cases reads
   · cases reads
@@ -103,8 +103,8 @@ every profile. -/
 theorem formats_readsBack (profile : Nat) : (formats F presented).readsBack profile := by
   intro key value rest
   by_cases field : key = key% "field"
-  · simp [formats, field, ByteArray.data_append, presented.read_write]
-  · simp only [formats, field, ↓reduceDIte, ByteArray.empty_append]
+  · simp [formats, field, presented.read_write]
+  · simp only [formats, field, ↓reduceDIte, List.nil_append]
     congr 2
     exact cast_eq_iff_heq.mpr (Subsingleton.helim (carrier_other F field) () value)
 
@@ -116,9 +116,8 @@ theorem formats_canonical (profile : Nat) : (formats F presented).canonical prof
   · simp only [formats, field, ↓reduceDIte, Option.map_eq_some_iff] at reads ⊢
     obtain ⟨⟨found, left⟩, reads, same⟩ := reads
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
-    apply ByteArray.ext
-    simpa [← Array.toList_inj, ByteArray.data_append] using presented.write_of_read reads
-  · simp only [formats, field, ↓reduceDIte, ByteArray.empty_append, Option.some.injEq] at reads ⊢
+    simpa using presented.write_of_read reads
+  · simp only [formats, field, ↓reduceDIte, List.nil_append, Option.some.injEq] at reads ⊢
     exact (Prod.mk.inj reads).2
 
 /-! ## The coin of the field -/

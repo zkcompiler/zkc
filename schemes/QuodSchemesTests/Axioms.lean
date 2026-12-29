@@ -105,20 +105,20 @@ same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
 info: complete QuodSchemes.EqualLogarithm.Published.complete
-  0xbc98dfb8276024fec1d9c61621fda02761ffd7ca788d596373d66e556f341b4f
+  0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36
   0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273
 sound QuodSchemes.EqualLogarithm.Published.sound
-  0xbc98dfb8276024fec1d9c61621fda02761ffd7ca788d596373d66e556f341b4f
+  0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36
 complete QuodSchemes.EqualRatioLine.Published.complete_p25519
-  0x81ad648612f7f92fab799931c6a6df247c4ad2523ae834023aec6bfa4a90fcd2
+  0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
   0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
 sound QuodSchemes.EqualRatioLine.Published.sound_p25519
-  0x81ad648612f7f92fab799931c6a6df247c4ad2523ae834023aec6bfa4a90fcd2
+  0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
 complete QuodSchemes.OpenedEntry.Published.complete_opening
-  0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+  0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
   0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
 sound QuodSchemes.OpenedEntry.Published.sound_opening
-  0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+  0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
 complete QuodSchemes.RepeatedRound.Published.complete_bytes
   0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
   0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
@@ -310,8 +310,8 @@ next value. Where it says the same in other words, the digest alone moves here. 
 release is given out where every published statement says of its instance at least what it said. -/
 
 /--
-info: language 0: 0x39329ce3da16cb52773db89c6ce47b044c0422b55fdf05754aed1fc5a5d90847,
-over 2726 declarations
+info: language 0: 0x2f5bfd2099bc3860f2b63a5a139e33ca71d0918b9b1282ed6d245dfb587fd29a,
+over 2722 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
