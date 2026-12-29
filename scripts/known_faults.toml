@@ -196,3 +196,93 @@ new = "if false {"
 check = "cargo test --locked --package erat-code --test agreement"
 shows = "the program is not Lean's"
 says = "test every_damaged_copy_has_the_answer_of_lean ... FAILED"
+
+# In a program that is written by hand. The first three are in its prover and in its verifier.
+
+[[fault]]
+name = "the coins of a tree of products do not hang on its claim"
+known = """
+The claim is not hashed. In proofs by sum-check: Dao, Miller, Wright and Grubbs, Weak Fiat-Shamir \
+Attacks on Modern Proof Systems, IEEE S&P 2023, section VI; and in one by layers, Sheoran and Wik, \
+Unfaithful claims: breaking 6 zkVMs, OtterSec, 3 March 2026, the fifth system."""
+file = "erat/by-hand/src/product_tree.rs"
+old = "Line::new(PURPOSE, SLOT, instance, &[self.variables], claim)"
+new = "Line::new(PURPOSE, SLOT, instance, &[self.variables], &claim[..0])"
+check = "cargo test --locked --package erat --test by_hand"
+shows = "the program is not Lean's"
+says = "test each_verdict_is_that_of_lean ... FAILED"
+
+[[fault]]
+name = "the messages of the prover are not hashed before the coins after them"
+known = """
+One or more of the messages left out of what is hashed: Dao, Miller, Wright and Grubbs, Weak \
+Fiat-Shamir Attacks on Modern Proof Systems, IEEE S&P 2023, section VIII, the first of the other \
+misuses."""
+file = "erat/by-hand/src/run.rs"
+old = "self.line.hear(&message);…self.line.hear(message);"
+new = "…"
+check = "cargo test --locked --package erat --test by_hand"
+shows = "the program is not Lean's"
+says = "test each_verdict_is_that_of_lean ... FAILED"
+
+[[fault]]
+name = "two values are joined by a coin that is drawn before they are said"
+known = """
+Of the values that the layers start from: Sheoran and Wik, Unfaithful claims: breaking 6 zkVMs, \
+OtterSec, 3 March 2026, the fourth system; and of those that a layer ends with, issues 1150 and \
+1162 of its repository."""
+file = "erat/by-hand/src/product_tree.rs"
+old = """
+            run.say(&left[1..2]);
+            run.say(&left[2..]);
+            point.push(run.coin());…
+                let (low, high) = (run.hear(1)?.pop()?, run.hear(1)?.pop()?);…
+                let at = run.coin();
+"""
+new = """
+            point.push(run.coin());
+            run.say(&left[1..2]);
+            run.say(&left[2..]);…
+                let at = run.coin();
+                let (low, high) = (run.hear(1)?.pop()?, run.hear(1)?.pop()?);…
+"""
+check = "cargo test --locked --package erat --test by_hand"
+shows = "the program is not Lean's"
+says = "test each_verdict_is_that_of_lean ... FAILED"
+
+[[fault]]
+name = "a polynomial is not held to the value that the one before it has at the coin"
+known = """
+Between the first round of a proof by sum-check and the rounds after it: Kim, Breaking Jolt's \
+Verifier with an Unbound Uni-Skip Claim, ZK/SEC Quarterly, 9 May 2026."""
+file = "erat/by-hand/src/sum_check.rs"
+old = "if ends(&message) != claim {"
+new = "if point.is_empty() && ends(&message) != claim {"
+check = "cargo test --locked --package erat --test by_hand"
+shows = "the program is not Lean's"
+says = "test each_verdict_is_that_of_lean ... FAILED"
+
+[[fault]]
+name = "a polynomial of sum-check is taken with any degree"
+known = """
+Of the last polynomial of another protocol: Missing final polynomial degree check in FRI verifier, \
+advisory GHSA-f69f-5fx9-w9r9, 3 June 2025. A verifier of sum-check asks the degree in each round: \
+Thaler, Proofs, Arguments, and Zero-Knowledge, section 4.1."""
+file = "erat/by-hand/src/sum_check.rs"
+old = "run.hear(columns + 1)?"
+new = "(1..256).find_map(|count| run.hear(count))?"
+check = "cargo test --locked --package erat --test by_hand"
+shows = "the program is not Lean's"
+says = "test each_verdict_is_that_of_lean ... FAILED"
+
+[[fault]]
+name = "the value that sum-check ends with is not asked of the table"
+known = """
+Where a commitment stands for the table, its opening was not held to the point of the coins: Veria \
+Labs, A Technical Breakdown of Jolt's Cryptography, 13 July 2026."""
+file = "erat/by-hand/src/sum_check.rs"
+old = "product(&table) == last && "
+new = ""
+check = "cargo test --locked --package erat --test by_hand"
+shows = "the program is not Lean's"
+says = "test each_verdict_is_that_of_lean ... FAILED"

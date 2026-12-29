@@ -14,8 +14,10 @@ coefficients of a polynomial. So both are given here by the residues of their el
 
 **Each check fails alone somewhere.** Where all values are zero, so are all messages of the prover,
 whatever the coins are. With one message changed such a proof is right in all but the check that
-this message goes into next, and a verifier without the check would accept it. The first check is of
-the claim, and fails alone where the prover answers a claim with another result.
+this message goes into next, and a verifier without the check would accept it. With a zero more or
+less in one message it is right in all but the number of elements there, which is the check of the
+degree where the message is a polynomial. The first check is of the claim, and fails alone where the
+prover answers a claim with another result.
 -/
 
 namespace QuodSchemesTests.Support.SumCheckCases
@@ -39,18 +41,27 @@ def saying (messages : List (List Nat)) : List UInt8 :=
 def unlike (count : Nat) : List Nat :=
   (List.range count).map fun place => (2 ^ 200 + 7) ^ place * (large - 1) % large
 
-/-- The proofs of zeros where one message is changed, at messages with so many elements each. A
-polynomial becomes `2 * X - 1`, whose values at zero and at one have the sum zero and which is zero
-at one half alone, and an element becomes one. -/
-def changedZeros (sizes : List Nat) : List (List UInt8) :=
-  (List.range sizes.length).map fun place => saying <| sizes.zipIdx.map fun (size, here) =>
-    if here != place then List.replicate size 0
-    else if size == 1 then [1] else [large - 1, 2] ++ List.replicate (size - 2) 0
+/-- The proofs of zeros where one message is another one, at messages with so many elements each, by
+what is wrong with the message:
+
+* `changed`: a polynomial is `2 * X - 1`, whose values at zero and at one have the sum zero and
+  which is zero at one half alone, and an element is one;
+* `longer`: the message has a zero more;
+* `shorter`: it has a zero less. -/
+def otherZeros (sizes : List Nat) : List (String × List UInt8) :=
+  let others : List (String × (Nat → List Nat)) :=
+    [("changed", fun size =>
+        if size == 1 then [1] else [large - 1, 2] ++ List.replicate (size - 2) 0),
+      ("longer", fun size => List.replicate (size + 1) 0),
+      ("shorter", fun size => List.replicate (size - 1) 0)]
+  others.flatMap fun (wrong, message) => (List.range sizes.length).map fun place =>
+    (s!"zeros-{wrong}-at-message-{place + 1}", saying <| sizes.zipIdx.map fun (size, here) =>
+      if here == place then message size else List.replicate size 0)
 
 /-- A scheme of the text at static naturals, with claims by their elements: some values with their
 result, which is the true one, the values with one more than it, and zeros. An error where the proof
-of a true claim is refused, where that of the false one is accepted or a proof of zeros that is
-changed, and where the messages have other numbers of elements than `sizes` says.
+of a true claim is refused, where that of the false one is accepted or a proof of zeros with another
+message, and where the messages have other numbers of elements than `sizes` says.
 
 The pairs are each claim with each proof; the true claim with its proof changed: the lowest bit
 turned at each length and at each element, a byte more, a byte less, and no byte; the claim changed,
@@ -73,9 +84,9 @@ def tested (name : String) (text : Scheme) (naturals sizes values : List Nat) (r
   unless related.accepted && zeros.accepted do throw "a true claim has a proof that is refused"
   if other.accepted then throw "the proof of a false claim is accepted"
   unless zeros.proof == saying (sizes.map (List.replicate · 0)) do throw "a proof of another form"
-  let changed := changedZeros sizes
-  if changed.any (released.verdict zeros.claim · != some false) then
-    throw "a proof is accepted where one message is changed"
+  let others := otherZeros sizes
+  if others.any (released.verdict zeros.claim ·.2 != some false) then
+    throw "a proof is accepted where one message is another one"
   let raised := fun (bytes : List UInt8) (place : Nat) => renumbered bytes place 32 (· + large)
   let places := (List.range (values.length + 1)).map (32 * ·)
   -- A message has so many bytes after its length. The places are of its length and its elements.
@@ -91,8 +102,7 @@ def tested (name : String) (text : Scheme) (naturals sizes values : List Nat) (r
         verdict := none },
       { name := "claim-modulus-for-zero", claim := raised zeros.claim 0, proof := zeros.proof,
         verdict := none }] ++
-      changed.zipIdx.map fun (proof, place) =>
-        { name := s!"zeros-changed-at-message-{place + 1}", claim := zeros.claim, proof }
+      others.map fun (name, proof) => { name, claim := zeros.claim, proof }
   return ⟨released, proofs, refused,
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
       (parts.map (turned related.proof) ++ lengths related.proof).map (related.claim, ·) ++
