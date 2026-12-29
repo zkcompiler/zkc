@@ -2,9 +2,10 @@ module
 
 import Demonstrandum.Semantics.Loops
 import Demonstrandum.Semantics.Types.Size
-import Demonstrandum.Text.Meaning
-import QuodSchemes.OpenedEntry.Datum
-import QuodSchemesTests.Support.Units
+public import Demonstrandum.Text.Meaning
+public import Quod.Description.Hearer
+public import QuodSchemes.OpenedEntry.Datum
+public import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
 import QuodTests.Support.TextLines
 
@@ -24,7 +25,7 @@ open Demonstrandum.Text QuodSchemes.OpenedEntry
 
 /-- **The code means what the text says**, in the check, the protocol and the relation of
 `opened_entry.quod`. -/
-theorem code_as_said : Says opened_entry.vocabulary textRecords
+public theorem code_as_said : Says opened_entry.vocabulary textRecords
     (file_characters% "../../../QuodSchemes/OpenedEntry/opened_entry.quod") [
       ⟨.definition key% "accepts", accepts.linked⟩,
       ⟨.live key% "Opening" [key% "P"],
