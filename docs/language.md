@@ -744,7 +744,8 @@ An expression gives what literals, the functions in use and the definitions of t
 So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. Neither
 has the claim or the witness of a protocol that takes elements of the field.
 [`just path`](#from-a-text-to-a-verdict-and-its-theorems) reads a claim and a witness as such expressions, and takes the
-[canonical bytes](development.md#the-native-side) of a value that has none, as `erat` does of each.
+[canonical bytes](proof-bytes.md#values) of a value that has none, as `erat` does of each. It takes them from a file as
+well.
 
 ## From a text to a verdict and its theorems
 
@@ -766,15 +767,16 @@ there with the naturals that it is taken at.
 The claim and the witness are [values beside the text](#a-value-beside-a-text). Where no expression gives a value, as
 is so of an index, of an element of the field and of what holds one, it is written as its canonical bytes, an expression
 of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with no words says how a value of
-each type is written. The words of a command can be read by others on the same computer, so the witness is to be no
-secret.
+each type is written. Or the word is `@` and the path of a file, which has the
+[canonical bytes](proof-bytes.md#values) of the value and nothing else. The words of a command can be read by others on
+the same computer, so a witness that is a secret is to be in a file that they cannot read.
 
 | The code of the exit | Where |
 |---|---|
 | 0, proved | both verdicts accept the proof, and for every goal that the text states of the scheme a theorem publishes it of this instance |
 | 1, incomplete | both verdicts accept the proof, and no theorem publishes some goal, as with a smaller bound or at static naturals at which a premise does not hold, or the scheme states no goal |
 | 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, or their types and that of the transcript are too large |
-| 3, failed | anything else: a build that fails, the native tool gives no proof that it accepts where the relation holds, or the two verdicts differ, and then both are said |
+| 3, failed | anything else: a build that fails, the native tool gives no proof that it accepts where the relation holds, the two verdicts differ, and then both are said, or Lean is not done in time |
 
 The output has a line that begins with `proved:` or with `incomplete:` where the code is 0 or 1. Where it is 2 or 3 the
 errors say why. Where the command does not start, `just` ends with a code of its own, which is 1 where it finds no
@@ -807,7 +809,14 @@ where a goal is incomplete, this list has no theorem for it, and no more is said
 
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
-one is refused before anything is made for its rounds. How long a run takes is not bounded, and grows with the rounds.
+one is refused before anything is made for its rounds. Lean is slow at such a size, since it hashes the claim and what
+was said again for each block of coins: it took a minute and a half for the verdict on 4,095 repeated rounds. The
+command waits 600 seconds until Lean has read the claim and the witness and asked the relation of them, and as long
+again for its verdict. Another number of seconds can stand as a last word, and near the largest size one has to: Lean
+had no verdict on 16,000 repeated rounds in 600 seconds. Where Lean is not done, the command fails and says so, whatever
+the native verdict is. How long the native tool takes is not bounded, nor is how long Lean looks for the theorems. The
+native tool is given a limit on the bytes of a file and of a value, which stands in the line `accepted:`. By itself it
+has one of 1 MiB, so for a larger claim `erat verify` is to be given one too.
 
 **An instance without a run.** `just instance` takes the file, the scheme, the static naturals and a folder that is not
 there. It says the digests and the theorems as `just path` does, ends with the same codes, and runs nothing:
