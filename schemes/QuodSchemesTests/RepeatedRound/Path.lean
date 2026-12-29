@@ -431,11 +431,15 @@ meta def naturalsIn (word : String) : String :=
 
 /-! ## A value beside the text -/
 
-/-- The canonical bytes of an expression beside the text at a type, or why it has none. -/
-meta def written (type : Ty) (text : String) : Except String (List UInt8) := do
+/-- The canonical bytes of a value beside the text at a type, or why it has none. -/
+meta def handed (type : Ty) (value : Handed) : Except String (List UInt8) := do
   let environment ← (read text%).mapError (·.shown)
   let I := QuodSchemes.RepeatedRound.assembly.library.interpretation
-  (valueOf I 0 environment type (.written (text.toList.map (·.toNat)))).map (·.2.data.toList)
+  (valueOf I 0 environment type value).map (·.2.data.toList)
+
+/-- The canonical bytes of an expression, or why it has none. -/
+meta def written (type : Ty) (text : String) : Except String (List UInt8) :=
+  handed type (.written (text.toList.map (·.toNat)))
 
 -- What an expression has at its type, it has from its canonical bytes as well.
 #guard (written .nat "3").toOption = some [3]
@@ -450,6 +454,60 @@ meta def written (type : Ty) (text : String) : Except String (List UInt8) := do
 #guard (written (.bounded (.literal 256)) "\"\\xc8\\x01\"").toOption = some [200, 1]
 #guard (written (.tuple [.bounded (.literal 256), .bool]) "\"\\xc8\\x01\\x01\"").toOption =
   some [200, 1, 1]
+
+/-! ## A long natural
+
+A natural in a claim or a witness has 16,384 digits to the base 128 at the most. A longer one is
+refused before it is read or written. -/
+
+/-- The digits of a natural of so many: each but the last with its high bit set. -/
+meta def digits (count : Nat) : List UInt8 := List.replicate (count - 1) 255 ++ [1]
+
+/-- Whether a value has canonical bytes. That a natural in it is too long is said, and any other
+reason is an error. -/
+meta def isTaken : Except String (List UInt8) → Except String Bool
+  | .ok _ => .ok true
+  | .error why => if why = "a natural in it has more than 16384 digits to the base 128, and " ++
+      "this command takes none so long" then .ok false else .error why
+
+-- What an expression gives, at the most digits and at one more.
+#guard [2 ^ 114687, 2 ^ 114688].map (fun value =>
+    (isTaken (written .nat (toString (value : Nat)))).toOption) = [some true, some false]
+-- The bytes of a file, also 512 KiB, which Lean cannot write in the memory of most computers.
+#guard [16384, 16385, 2 ^ 19].map (fun count =>
+    (isTaken (handed .nat (.held ⟨(digits count).toArray⟩))).toOption) =
+  [some true, some false, some false]
+
+/-- One value for each byte is what a primitive type has here. -/
+meta def formats : Formats (fun _ => UInt8) where
+  write _ _ value := [value]
+  read _ _ | [] => none | byte :: rest => some (byte, rest)
+
+/-- The strings of at most so many of a few bytes. -/
+meta def strings : Nat → List (List UInt8)
+  | 0 => [[]]
+  | length + 1 => [] :: [0, 1, 2, 127, 128, 255].flatMap fun byte =>
+    (strings length).map (byte :: ·)
+
+-- **What goes past a value goes as `readValue` does**, which no theorem says. Wherever one of these
+-- strings begins with a value of a type, it stops exactly where a natural of the value has more
+-- digits, and else gives the bytes after the value.
+#guard [GroundTy.nat, .bounded 300, .bytes, .bool, .primitive key% "one",
+    .sequence 2 fun position => if position.val = 0 then .bytes else .nat,
+    .tuple [.bool, .nat, .nat], .variant [.bool, .nat]].all fun type =>
+  (strings 5).all fun bytes => [1, 2, 4].all fun digits =>
+    match readValue formats 0 type bytes with
+    | some (value, rest) => past digits formats 0 type bytes ==
+        if allShort digits (encode _ type value) then some rest else none
+    | none => true
+
+-- The length of a string and the position of a case are such naturals, also those of no value.
+#guard [GroundTy.bounded 2, .bytes, .variant [.bool], .tuple [.bool, .nat]].map (fun type =>
+    [2, 3].map fun digits => (past digits formats 0 type [1, 200, 200, 1]).isSome) =
+  [[true, true], [true, true], [true, true], [false, true]]
+#guard [GroundTy.bounded 2, .bytes, .variant [.bool]].map (fun type =>
+    [2, 3].map fun digits => (past digits formats 0 type [200, 200, 1]).isSome) =
+  [[false, true], [false, true], [false, true]]
 
 /-! ## The two verdicts on a proof -/
 

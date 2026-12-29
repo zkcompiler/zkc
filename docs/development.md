@@ -244,13 +244,15 @@ every coin would be the same.
 
 A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
 that stands at its key, the equality of its values, their format with its two laws, and their ranks
-where coins are drawn from it. The types of the units of a deployment are together the carriers of
-its model, so a unit is given at any carriers that hold its own types at their keys. Two units that
-supply one type do not stand together, and the deployment then has no meaning. The arithmetic of a
-field takes the modulus and the bytes of an element from its use, and asks only that there is a
-residue and that the bytes hold every residue. That the modulus is a prime is a fact about a number
-which the deployment names, so a published statement over a field proves it of that number, or takes
-it as a premise. The primes that schemes are deployed at are proved to be ones in
+where coins are drawn from it. A read is to look at no more bytes than its value has, which no law
+says: a test reads a long sequence of the values of each type of the catalogue, and fails where that
+is slow (`QuodLibraryTests.Catalogue.Reads`). The types of the units of a deployment are together
+the carriers of its model, so a unit is given at any carriers that hold its own types at their keys.
+Two units that supply one type do not stand together, and the deployment then has no meaning. The
+arithmetic of a field takes the modulus and the bytes of an element from its use, and asks only that
+there is a residue and that the bytes hold every residue. That the modulus is a prime is a fact
+about a number which the deployment names, so a published statement over a field proves it of that
+number, or takes it as a premise. The primes that schemes are deployed at are proved to be ones in
 `QuodLibrary.Arithmetic.Primes`, and `QuodLibrary.Arithmetic.Primality` decides whether a number is
 one where a command decides a premise. A deployment holds one field at most: the arithmetic declares
 the same keys at every use, so closing refuses a second one. A scheme over two fields, such as the

@@ -43,7 +43,10 @@ structure SuppliedType where
   equal : DecidableEq carrier
   /-- The bytes of a value at a profile. -/
   write : (profile : Nat) → carrier → List UInt8
-  /-- The value that bytes begin with at a profile, and the bytes after it. -/
+  /-- The value that bytes begin with at a profile, and the bytes after it. It is to look at no more
+  bytes than the value has: the items of a sequence are read one after the other, each from all that
+  is left, so with a read that goes through what is left the time grows as the square of the bytes.
+  The two laws say nothing of this. -/
   read : (profile : Nat) → List UInt8 → Option (carrier × List UInt8)
   /-- What is written reads back, whatever follows it. -/
   readsBack : ∀ profile value rest, read profile (write profile value ++ rest) = some (value, rest)

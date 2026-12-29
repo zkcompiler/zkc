@@ -488,6 +488,53 @@ fn a_rank_that_no_element_has_is_none() {
     }
 }
 
+/// A world can reply a value whose natural is that of no element, since the variant is public. The
+/// sum and the difference with such a one are the element that the remainder is, or a fault. With
+/// two elements they are no fault. Below a size of zero there is no element.
+#[test]
+fn a_sum_with_what_is_no_element_is_an_element_or_a_fault() {
+    let made = |ty: &Rc<Primitive>, natural: u32| match Value::natural(natural, LIMIT) {
+        Ok(Value::Nat(natural)) => Value::Primitive(ty.clone(), natural),
+        other => panic!("a natural: {other:?}"),
+    };
+    let mut faults = 0;
+    for size in [5_u32, 0] {
+        let of_five = type_of(&ARITHMETIC, &[5_u8.into(), 1_u8.into()]);
+        let values = Values::Ranked(size.into());
+        let ty = Rc::new(Primitive { values, ..of_five });
+        for (left, right) in (0..16_u32).flat_map(|left| (0..16).map(move |right| (left, right))) {
+            for (name, remainder) in [
+                ("field.add", (left + right).checked_rem(size)),
+                ("field.sub", (left + 15 - right).checked_rem(size)),
+            ] {
+                let function = (ARITHMETIC.function)(&key("arithmetic"), name.as_bytes());
+                let given = function.expect("a function of the unit")(Call {
+                    naturals: &[],
+                    families: &[],
+                    arguments: vec![made(&ty, left), made(&ty, right)],
+                    types: slice::from_ref(&ty),
+                    limit: LIMIT,
+                });
+                match given {
+                    Ok(Value::Primitive(_, natural)) => {
+                        assert_eq!(remainder.map(BigUint::from).as_ref(), Some(&*natural));
+                    }
+                    Err(End::Fault(_)) => {
+                        assert!(
+                            left >= size || right >= size,
+                            "{name} of {left} and {right}"
+                        );
+                        faults += 1;
+                    }
+                    other => panic!("{name} of {left} and {right}: {other:?}"),
+                }
+            }
+        }
+    }
+    // Each of the 512 at the size of zero is one, and some at the size of five.
+    assert!(faults > 512, "{faults}");
+}
+
 /// Two types of as many elements in as many bytes are two, and an element of one is none of the
 /// other. No checked code brings two such elements together, so it is asked of the functions here,
 /// and of a run of code that the check refuses.

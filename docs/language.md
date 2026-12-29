@@ -832,7 +832,7 @@ read.
 |---|---|
 | 0, proved | both verdicts accept the proof, and for every goal that the text states of the scheme a theorem publishes it of this instance |
 | 1, incomplete | both verdicts accept the proof, and no theorem publishes some goal, as with a smaller bound or at static naturals at which a premise does not hold, or the scheme states no goal |
-| 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, or their types and that of the transcript are too large |
+| 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, a natural in one of them is too long, or their types and that of the transcript are too large |
 | 3, failed | anything else: a build that fails, the native tool gives no proof that it accepts where the relation holds, the two verdicts differ, and then both are said, or Lean is not done in time |
 
 The output has a line that begins with `proved:` or with `incomplete:` where the code is 0 or 1. Where it is 2 or 3 the
@@ -899,6 +899,12 @@ seconds. Where Lean is not done, the command fails and says so, whatever the nat
 takes is not bounded. The native tool is given a limit on the bytes of a file and of a value, which stands in the line
 `accepted:`. By itself it has one of 1 MiB, so for a larger claim `erat verify` is to be given one too. Lean reads the
 proof as it reads a file of the caller: where it has more than 64 MiB, the command fails.
+
+A natural in the claim or in the witness has at most 16,384 digits to the base 128, which are the bytes of its
+[canonical form](proof-bytes.md#values), and so has the length of a string. Lean reads and writes a natural by a step on
+the whole of it for each digit, so the time grows as the square of the digits, and so does the memory of a write. A
+longer one is refused before it is read. In a proof there is no such bound: a natural there is read and not written, and
+the wait for the verdict bounds the time.
 
 Of the rounds of a loop those are counted there that give the transcript a part. The stack of Lean has nothing of a
 round that performs no operation, such as each in a function of a text that asks nothing, so it does not bound their

@@ -155,10 +155,17 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the sum of two elements that is the size is not zero",
          "sum.checked_sub(size).unwrap_or(sum)",
          "sum.checked_sub(size).filter(|rest| rest.bits() > 0).unwrap_or(sum)"),
+        ("a sum above the size is given", "Self(sum.checked_sub(size).unwrap_or(sum)).below(size)",
+         "Ok(Self(sum.checked_sub(size).unwrap_or(sum)))"),
+        ("a difference above the size is given", "return rest.below(size);", "return Ok(rest);"),
+        ("a sum or a difference that is the size is given", "if self.0 < *size {",
+         "if self.0 <= *size {"),
         ("the first of two elements is taken from the second",
-         "if let Some(rest) = self.minus(other) {\n            return Ok(rest);\n        }\n"
+         "if let Some(rest) = self.minus(other) {\n"
+         "            return rest.below(size);\n        }\n"
          "        let over = Self([&self.0, size].into_iter().sum());\n        over.minus(other)",
-         "if let Some(rest) = other.minus(self) {\n            return Ok(rest);\n        }\n"
+         "if let Some(rest) = other.minus(self) {\n"
+         "            return rest.below(size);\n        }\n"
          "        let over = Self([&other.0, size].into_iter().sum());\n        over.minus(self)"),
         ("a difference below zero is a fault",
          "let over = Self([&self.0, size].into_iter().sum());", "let over = self.clone();"),
