@@ -7,6 +7,7 @@ meta import DemonstrandumTests.Support.Published
 meta import QuodSchemes.EqualRatioLine.Published
 meta import QuodSchemes.OpenedEntry.Published
 meta import QuodSchemes.RepeatedRound.Published
+meta import QuodSchemesTests.Support.Bound
 meta import QuodSchemesTests.Support.Path
 
 /-!
@@ -22,12 +23,14 @@ bound, with another relation and with no goal, where its instance is the release
 Each thing that the command refuses is refused here, with the sentence that it says. The list that a
 goal is looked up in is compared with the published theorems of the schemes. Those that state a goal
 and have no entry in the list are named, with why. A theorem has none where it rests on an axiom
-beside the given ones, or where what decides a premise of it does.
+beside the given ones, or where what decides a premise of it does. How large a bound is said to be
+is evaluated at its edges.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Path
 
 open Demonstrandum Quod.Datum Quod.Frontend QuodSchemesTests.Support.Path
+open QuodSchemesTests.Support.Bound (Magnitude magnitude magnitudeAt)
 open QuodSchemes.RepeatedRound (scheme deployed proverCode)
 
 /-- The text of the scheme. -/
@@ -359,6 +362,40 @@ and the witness have one each. So at 16,383 rounds they have as many together as
 -- six parts.
 #guard [true, false].map (bounded { scheme 16383 255 with
   relation := QuodSchemes.OpenedEntry.scheme.relation }) = [false, true]
+
+/-! ## How large a bound is
+
+It lies between two powers of two whose exponents are a tenth apart, or it is zero or above one. -/
+
+#guard [(0, 7), (8, 7), (7, 7), (1, 2), (2 ^ 64, 2 ^ 255), (2 ^ 64 + 1, 2 ^ 255)].map magnitude =
+  [.zero, .aboveOne, .power 0, .power 10, .power 1910, .power 1909]
+
+/-- How large the bounds of the scheme's goals are at the released naturals and a number of
+queries. -/
+meta def magnitudesAt (queries : Nat) : List (Option Magnitude) :=
+  (scheme 2 255).goals.map fun goal => magnitudeAt [2, 255] (fun _ => queries) goal.error
+
+-- One coin is a byte, so 239 queries are enough for a bound of soundness that is above one.
+#guard [0, 238, 239].map magnitudesAt =
+  [[some (.power 69), some .zero], [some (.power 0), some .zero], [some .aboveOne, some .zero]]
+
+/-- The error `1 / 2 ^ exponent`. -/
+meta def halves (exponent : NatExpr) : Quod.Datum.Error :=
+  .ratio (.literal 1) (.pow (.literal 2) exponent)
+
+-- No power and no product is computed that can have more than 2^20 bits. At an exponent of 2^32
+-- Lean would end with an error of its own.
+#guard [2 ^ 19, 2 ^ 19 + 1, 2 ^ 32].map (magnitudeAt [·] (fun _ => 0) (halves (.parameter 0))) =
+  [some (.power (10 * 2 ^ 19)), none, none]
+#guard [2 ^ 19 - 1, 2 ^ 19].map (magnitudeAt [·] (fun _ => 0)
+    (.mul (halves (.parameter 0)) (halves (.literal (2 ^ 19 - 1))))) =
+  [some (.power (10 * (2 ^ 20 - 2))), none]
+
+-- What has no value has no magnitude, and neither has a square root or an advantage.
+#guard [.ratio (.literal 1) (.parameter 1), .ratio (.literal 1) (.parameter 2),
+    .squareRoot (.ratio (.literal 1) (.literal 4)),
+    .add (.count (key% "line.queries")) (.advantage 0)].all
+  fun error => magnitudeAt [2, 0] (fun _ => 1) error = none
 
 /-! ## The static naturals of a word -/
 

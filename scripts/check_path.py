@@ -23,7 +23,12 @@ A claim and a witness in files give what they give as expressions. Two schemes, 
 here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
 together. A table with an entry that is false is refused, and so are bytes that are no table. The
 other one takes a string that is longer than the native tool takes by itself, and its verifier can
-be made as slow as is wanted. The command fails where Lean is not done in the time that is given.
+be made as slow as is wanted. The command fails where Lean is not done in the time that is given,
+and with a file of more than 64 MiB. An error that is longer than what a pipe holds is written
+whole.
+
+Under a theorem stands how large its bound is at 2^64 and at 2^80 queries. Each such line is
+computed here as well, from the bound of the text, with fractions of Python.
 
 `just instance` writes the folder of the instance that `just path` runs at the same naturals, and
 `erat` proves and verifies with it. It ends as `just path` does where a goal has no theorem, writes
@@ -39,8 +44,10 @@ and the work tree is as it was.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from fractions import Fraction
 import json
 import os
 from pathlib import Path
@@ -75,9 +82,35 @@ def elements(*numbers: int, size: int = 32) -> str:
     return '"' + "".join(chr(byte) if byte in shown else f"\\x{byte:02x}" for byte in written) + '"'
 
 
+def bound(value: Callable[[int], Fraction], *classes: str) -> str:
+    """The line on the bound of a goal, whose value is a function of the queries of each class. A
+    number is at most a power of two where its tenth power is at most the tenth power of this."""
+    def said(queries: int) -> str:
+        worth = value(queries)
+        if worth == 0 or worth > 1:
+            return "above 1" if worth else "0"
+        tenths = 0
+        while worth ** 10 * 2 ** (tenths + 1) <= 1:
+            tenths += 1
+        return f"at most 2^-{tenths // 10}.{tenths % 10}" if tenths else "at most 1"
+    names = " = ".join(f"`{name}::queries`" for name in classes)
+    return f"  bound: {said(2 ** 64)} at {names} = 2^64, {said(2 ** 80)} at 2^80\n"
+
+
+def rounds_bound(count: int, top: int) -> str:
+    """The line on the soundness of the repeated round. One coin is a byte, so its bound is above
+    one at each number of queries that is said."""
+    return bound(lambda queries: (queries + count) * Fraction(17, 16 * (top + 1)), "line")
+
+
+# The line on the bound of a completeness.
+NOTHING = "  bound: 0\n"
+
 RATIO = ROOT / "schemes" / "QuodSchemes" / "EqualRatioLine" / "equal_ratio_line.quod"
 RELATED = ("-", elements(3, 5, 7 * 3, 7 * 5), elements(7))
 RATIO_THEOREMS = "QuodSchemes.EqualRatioLine.Published."
+RATIO_BOUND = bound(lambda queries: (queries + 1) * (
+    Fraction(2 ** 256 + 1, 2 ** 256) * Fraction(1, 2 ** 255 - 19)), "line")
 LOGARITHM_THEOREMS = "QuodSchemes.EqualLogarithm.Published."
 # Its bound with two numbers that no program reads.
 COUNTED = """    share = 2 ^ (4 * line::slot)
@@ -85,16 +118,18 @@ COUNTED = """    share = 2 ^ (4 * line::slot)
 """
 
 LOGARITHM = ROOT / "schemes" / "QuodSchemes" / "EqualLogarithm" / "equal_logarithm.quod"
+MODULUS, ORDER = (int(re.search(rf"{name} = (\d+)", LOGARITHM.read_text(encoding="utf-8"))[1])
+                  for name in ("modulus", "order"))
+LOGARITHM_BOUND = bound(
+    lambda queries: (queries + 1) * Fraction(2 ** 256 + 1, 2 ** 256 * ORDER), "line")
 
 
 def logarithms(other: int = 0) -> tuple[str, str, str]:
     """The words of a claim of the equality of two logarithms and of its witness, at the group of
     the text: two elements of the order, and their multiples by seven, or the second by seven and
     another number."""
-    text = LOGARITHM.read_text(encoding="utf-8")
-    modulus, order = (int(re.search(rf"{name} = (\d+)", text)[1]) for name in ("modulus", "order"))
-    g, h = (pow(base, (modulus - 1) // order, modulus) for base in (2, 3))
-    claim = (g, h, pow(g, 7, modulus), pow(h, 7 + other, modulus))
+    g, h = (pow(base, (MODULUS - 1) // ORDER, MODULUS) for base in (2, 3))
+    claim = (g, h, pow(g, 7, MODULUS), pow(h, 7 + other, MODULUS))
     return ("-", elements(*claim, size=512), elements(7))
 
 
@@ -146,11 +181,15 @@ scheme String of Hear:
 def accepted(claim: int, witness: int) -> str:
     """The line on a proof that both verdicts accept, of a claim and a witness of some bytes. The
     limit is twice these, and 1,024 bytes for each part of the largest scheme."""
-    limit = 1024 * 65536 + 2 * (claim + witness)
+    limit = LARGEST + 2 * (claim + witness)
     return (f"accepted: `erat verify --limit {limit}` takes the proof of `erat prove`, and so does "
             "the instance in Lean\n")
 
 
+# The most bytes of a file that is read, and a name that is longer than what a pipe holds of what is
+# written to it and not read yet.
+LARGEST = 1024 * 65536
+LONG = "x" * 120000
 # The entries of the largest table that is taken, each of one byte.
 MOST = 65536 - 5
 # Each table by its number of entries and by its last one, as a byte of the file, with the code that
@@ -170,6 +209,14 @@ LATE = "at these static naturals\n"
 OPENED = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
 VECTOR = ("-", "true", "[0, 0, 0, 0]")
 OPENED_THEOREMS = "QuodSchemes.OpenedEntry.Published."
+
+
+def opened(queries: int) -> Fraction:
+    """The bound of its soundness, where a player asks as many hashes of the tree as lines."""
+    hashes = queries + 6
+    return ((queries + 4) * Fraction((2 ** 128 + 1) ** 3, 2 ** (384 + 128))
+            + hashes * (3 * hashes + 2 * queries + 2) * Fraction(1, 2 ** 256))
+
 
 # Native tools that are not `erat`, each with the code that the command ends with and what it says.
 # The claim of the released scheme is true, so any coin accepts it, and a proof with a byte more is
@@ -209,13 +256,14 @@ class Case:
 
 CASES = (
     Case("another count of rounds", OTHER, 0,
-         (f"soundness: {THEOREMS}sound_goal at count = 3, top = 255\n"
-          f"completeness: {THEOREMS}complete_goal at count = 3, top = 255\nproved:",)),
+         (f"soundness: {THEOREMS}sound_goal at count = 3, top = 255\n{rounds_bound(3, 255)}"
+          f"completeness: {THEOREMS}complete_goal at count = 3, top = 255\n{NOTHING}proved:",)),
     Case("naturals at which a premise does not hold", ("8,7", "true", r'"\x03"'), 1,
          (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that 17 * count < 16 * (top + 1)"
           ", which does not hold at count = 8, top = 7\n"
-          f"completeness: {THEOREMS}complete_goal at count = 8, top = 7\n",
-          f"incomplete: {NONE} soundness of this instance")),
+          f"completeness: {THEOREMS}complete_goal at count = 8, top = 7\n{NOTHING}incomplete:",
+          f"incomplete: {NONE} soundness of this instance as the text states it\n\n"
+          "The theorems are about the instance", "nothing is said of time")),
     Case("a smaller bound", RELEASED, 1,
          (f"soundness: {NONE} this goal; {THEOREMS}sound_bytes_goal is about this instance with "
           f"another bound; {THEOREMS}sound_goal is about this instance with another bound\n",
@@ -228,7 +276,8 @@ CASES = (
          ("relation Valid of Repeated: claim", "relation Valid of Repeated: true"), True),
     Case("no goal", RELEASED, 1, ("incomplete: the scheme states no goal",), (GOALS, ""), True),
     Case("one goal of the two", RELEASED, 0,
-         (f"soundness: {THEOREMS}sound_bytes_goal\nproved: every goal that the text states",
+         (f"soundness: {THEOREMS}sound_bytes_goal\n{rounds_bound(2, 255)}proved: every goal that "
+          "the text states",
           "Where the text states no goal of a property"),
          ("    goal completeness <= 0\n", ""), True),
     Case("a claim that the relation does not hold of", ("2,255", "false", RELEASED[2]), 2,
@@ -366,8 +415,11 @@ def main() -> int:
         for file, held in ((claim, b"\x01"), (witness, b"\xc8\x01"), (longer, b"\xc8\x01\x00"),
                            (string, STRING)):
             file.write_bytes(held)
-        pipe = own / "pipe"
+        pipe, large = own / "pipe", own / "large"
         os.mkfifo(pipe)
+        # This file takes no room on the disk.
+        with large.open("wb") as file:
+            file.truncate(LARGEST + 1)
 
         def with_table(numbered: tuple[int, tuple[int, int, int, str]]) -> Ended:
             number, (size, last, _, _) = numbered
@@ -382,7 +434,7 @@ def main() -> int:
         with ThreadPoolExecutor(max_workers=4) as pool:
             ratio = pool.submit(run, path(RATIO, "Line", RELATED), runs)
             numbers = pool.submit(run, path(counted, "Line", RELATED), runs)
-            opened = pool.submit(run, path(OPENED, "Entry", VECTOR), runs)
+            entry = pool.submit(run, path(OPENED, "Entry", VECTOR), runs)
             flatly = pool.submit(run, path(flat, "Entry", VECTOR), runs)
             logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
             differ = pool.submit(run, path(LOGARITHM, "Line", logarithms(1)), runs)
@@ -400,6 +452,11 @@ def main() -> int:
                  (f"failed: {pipe} is no regular file",)),
                 ("a text with no end", Path("/dev/zero"), "Rounds", RELEASED, 3,
                  ("failed: /dev/zero is no regular file",)),
+                ("a file with a byte more than is read", TEXT, "Rounds",
+                 (RELEASED[0], f"@{large}", RELEASED[2]), 3,
+                 (f"failed: {large} has more than {LARGEST} bytes",)),
+                ("a scheme of a long name that the text does not have", TEXT, LONG, RELEASED, 2,
+                 (f"{LONG}; its schemes are Rounds\n",)),
                 ("a string that is longer than the native tool takes by itself", claims, "String",
                  ("0", f"@{string}", "()"), 1, (accepted(len(STRING), 0),)),
                 ("a claim that Lean does not read in time", TEXT, "Rounds", (*RELEASED, "0"), 3,
@@ -423,8 +480,8 @@ def main() -> int:
             for (size, last, code, said), result in zip(TABLES, tables, strict=True):
                 compare(f"a table of {size} entries, the last one {last}", result, code, (said,))
             compare("the equal ratio over the line", ratio.result(), 0, (
-                f"soundness: {RATIO_THEOREMS}sound_p25519_goal",
-                f"completeness: {RATIO_THEOREMS}complete_p25519_goal", "proved:"))
+                f"soundness: {RATIO_THEOREMS}sound_p25519_goal\n{RATIO_BOUND}completeness: "
+                f"{RATIO_THEOREMS}complete_p25519_goal\n{NOTHING}proved:",))
             compare("a bound that reads the size of a field", numbers.result(), 1, (
                 f"soundness: {NONE} this goal; {RATIO_THEOREMS}sound_p25519_goal is about this "
                 f"instance with another bound\ncompleteness: {RATIO_THEOREMS}complete_p25519_goal",
@@ -432,13 +489,14 @@ def main() -> int:
             if digests(numbers.result()) != digests(ratio.result()):
                 wrong.append("a bound that reads the size of a field: another instance")
             compare("the equality of two logarithms", logarithm.result(), 0, (
-                f"{accepted(2048, 32)}soundness: {LOGARITHM_THEOREMS}sound_goal\n"
-                f"completeness: {LOGARITHM_THEOREMS}complete_goal", "proved:"))
+                f"{accepted(2048, 32)}soundness: {LOGARITHM_THEOREMS}sound_goal\n{LOGARITHM_BOUND}"
+                f"completeness: {LOGARITHM_THEOREMS}complete_goal\n{NOTHING}proved:",))
             compare("two logarithms that differ", differ.result(), 2,
                     ("refused: the relation SameLogarithm does not hold",))
-            compare("a scheme with a commitment", opened.result(), 0, (
-                f"soundness: {OPENED_THEOREMS}sound_opening_goal",
-                f"completeness: {OPENED_THEOREMS}complete_opening_goal", "proved:"))
+            compare("a scheme with a commitment", entry.result(), 0, (
+                f"soundness: {OPENED_THEOREMS}sound_opening_goal\n"
+                f"{bound(opened, 'line', 'entries')}"
+                f"completeness: {OPENED_THEOREMS}complete_opening_goal\n{NOTHING}proved:",))
             compare("another commitment", flatly.result(), 1, (
                 f"soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
                 f"incomplete: {NONE} soundness, completeness"))

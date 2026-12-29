@@ -1,6 +1,7 @@
 module
 
 import DemonstrandumTests.Support.KernelRfl
+import QuodSchemesTests.Support.Bound
 import QuodSchemesTests.Support.Path
 import QuodTests.Support.SourceText
 meta import QuodSchemesTests.Support.Path
@@ -21,7 +22,7 @@ scheme.
 
 namespace QuodSchemesTests.OpenedEntry.Path
 
-open Demonstrandum Quod.Datum QuodSchemesTests.Support.Path
+open Demonstrandum Quod.Datum QuodSchemesTests.Support.Bound QuodSchemesTests.Support.Path
 open QuodSchemes.OpenedEntry (scheme deployed proverCode)
 
 /-- The text of the scheme. -/
@@ -45,6 +46,25 @@ example (goal : Goal Resolved) (stated : goal ∈ released.scheme.goals) :
     GoalPublished QuodLibrary.catalogue released.whole released.prover released.scheme.relation
       goal :=
   (published_of_proved released_proved).2 goal stated
+
+/-! ## The bound of its soundness
+
+It reads the queries of the line and those of the tree's hash. -/
+
+example : released.scheme.goals.map (classes ·.error) =
+    [[key% "line.queries", key% "entries.queries"], []] := by kernel_rfl
+
+/-- How large it is, and the bound of completeness, where a player asks at most 2^64, and where it
+asks at most 2^80, queries of both. -/
+example : [64, 80].map (fun bits => released.scheme.goals.map (boundOf released.whole · bits)) =
+    [[some (.power 639), some .zero], [some (.power 479), some .zero]] := by kernel_rfl
+
+/-- How large it is at 2^80 queries of both, at as many of the line and none of the tree's hash, and
+at as many of this one and none of the line. -/
+example : [(2 ^ 80, 2 ^ 80), (2 ^ 80, 0), (0, 2 ^ 80)].map (fun (line, entries) =>
+      released.scheme.goals.head?.bind fun goal => magnitudeAt []
+        (fun key => if key = key% "line.queries" then line else entries) goal.error) =
+    [some (.power 479), some (.power 479), some (.power 944)] := by kernel_rfl
 
 /-! ## Schemes that are not proved -/
 

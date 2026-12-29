@@ -91,10 +91,10 @@ neither imports it. The tests of a unit reach neither of the two, not through ot
 units, the bridges and what is published, and no scheme; a scheme imports it.
 `Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
 library imports it. The tests put the code that the frontend gives beside it. The command from a
-text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
-too. It imports the frontend, which of the tests of the schemes the texts alone import besides it,
-and the published theorems of every scheme, which no text imports. It reaches nothing of `Text`, and
-nothing imports it.
+text to its theorems (`QuodSchemesTests.Support.Path`, with `QuodSchemesTests.Support.Bound` for the
+bound of a goal in numbers) has a layer of its own too. It imports the frontend, which of the tests
+of the schemes the texts alone import besides it, and the published theorems of every scheme, which
+no text imports. It reaches nothing of `Text`, and nothing imports it.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
