@@ -390,7 +390,7 @@ pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
     part: Part::Commitment,
-    meaning: Digest::named("0x84bf8d062a850f2aab8391a1683c8bf1fad2c34a0593b987bde7c4ffa6448b1f"),
+    meaning: Digest::named("0xdba05b157b44bd94d2904b6488facda93c591db64445c8054be14ac64d371974"),
     types: |key, arguments| digest(within(key, "tree.digest"), arguments),
     function: |key, name| match under(key, name)? {
         b"tree.pack" => Some(packed),
@@ -402,7 +402,7 @@ pub static TREE: Unit = Unit {
 /// The unit of a hash of the whole payload as a commitment, whose digest is as that of the tree.
 pub static FLAT: Unit = Unit {
     name: "flat",
-    meaning: Digest::named("0x06e880b204e2cfba38667f66cbc642c299608f7ba3addbadca1ed3e4de93aabb"),
+    meaning: Digest::named("0x87a33214676d1ee5a267b634cc231bb4e22620480fe721e0274a3a22a9723e6b"),
     types: |key, arguments| digest(within(key, "flat.digest"), arguments),
     function: |key, name| match under(key, name)? {
         b"flat.pack" => Some(packed),
@@ -467,7 +467,7 @@ pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,
     part: Part::Protocol,
-    meaning: Digest::named("0xb09121421af9be6673e3a0013726828ab0579ea969b7e70b6da45ba68a7b3140"),
+    meaning: Digest::named("0xd097c45e5b3eb3637fe558c5e740bdaeaebd37aa9617506e8155cfc44f31b891"),
     types: |_, arguments| {
         let [modulus, width] = arguments else {
             return None;
@@ -511,7 +511,7 @@ pub static PRIME_GROUP: Unit = Unit {
     name: "prime_group",
     version: 1,
     part: Part::Protocol,
-    meaning: Digest::named("0x30c52294611adb73eecf25c2410d7d6e14ac71ecd6479714e30e92d93a82004a"),
+    meaning: Digest::named("0x1c703b51fb9fd33cbe2e6a7ff53b029e12d9f121e432b4c995514cb1b6bb6ca7"),
     types: |_, arguments| {
         let [modulus, order, width, scalar_width] = arguments else {
             return None;

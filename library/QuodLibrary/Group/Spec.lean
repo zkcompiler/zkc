@@ -93,7 +93,7 @@ noncomputable def library :
   inhabited := inhabited F G
   units := [arithmetic F G, entry F G generator]
   equal := equal F G
-  formats := ⟨fun _ _ _ => .empty, fun _ _ _ => none⟩
+  formats := ⟨fun _ _ _ => [], fun _ _ _ => none⟩
   readers := ReadersAligned.empty rfl
   supplied := rfl
 

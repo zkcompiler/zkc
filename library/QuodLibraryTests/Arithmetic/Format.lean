@@ -53,17 +53,16 @@ example (profile : Nat) : (formats _ largeField).canonical profile := formats_ca
 /-- The formats that write as the field's and read a natural at or above the number of elements as
 its residue. -/
 def reducing : Formats (fun _ => ZMod small) where
-  write _ _ value := ⟨(smallField.write value).toArray⟩
+  write _ _ value := smallField.write value
   read _ _ bytes :=
-    if smallField.width ≤ bytes.size then
-      some ((bytesNatural (bytes.data.toList.take 4) : ZMod small),
-        ⟨(bytes.data.toList.drop 4).toArray⟩)
+    if (bytes.take smallField.width).length = smallField.width then
+      some ((bytesNatural (bytes.take 4) : ZMod small), bytes.drop 4)
     else none
 
 -- **The refusal is needed**: that reader gives zero at the bytes of the number of elements, which
 -- are not the bytes of zero, so an element has two sequences of bytes there.
 example : ¬ reducing.canonical 0 := fun canonical =>
-  absurd (canonical key% "field" ⟨#[255, 255, 255, 127]⟩ 0 .empty (by decide +kernel))
+  absurd (canonical key% "field" [255, 255, 255, 127] 0 [] (by decide +kernel))
     (by decide +kernel)
 
 /-! ## The core functions of the formats -/

@@ -118,14 +118,13 @@ example : ¬ OperatorLaw 23 11 1 1 (by decide) (by decide) (operators.drop 3) :=
 /-! ## The formats and the coin -/
 
 -- A scalar is written in the fourth number of bytes and read below the order.
-example : (I.formats.write 0 key% "field" (4 : ZMod 11)).data.toList = [4] ∧
-    (I.formats.read 0 key% "field" ⟨#[10, 9]⟩).map (·.2.data.toList) = some [9] ∧
-    (I.formats.read 0 key% "field" ⟨#[11, 9]⟩).isNone = true := by decide +kernel
+example : I.formats.write 0 key% "field" (4 : ZMod 11) = [4] ∧
+    (I.formats.read 0 key% "field" [10, 9]).map (·.2) = some [9] ∧
+    (I.formats.read 0 key% "field" [11, 9]).isNone = true := by decide +kernel
 -- An element is its residue in the third, and five is no element.
-example : (I.formats.write 0 key% "group" (⟨9, by decide, by decide⟩ : Element 23 11)).data.toList =
-      [9] ∧
-    (I.formats.read 0 key% "group" ⟨#[9, 7]⟩).map (·.2.data.toList) = some [7] ∧
-    (I.formats.read 0 key% "group" ⟨#[5, 7]⟩).isNone = true := by decide +kernel
+example : I.formats.write 0 key% "group" (⟨9, by decide, by decide⟩ : Element 23 11) = [9] ∧
+    (I.formats.read 0 key% "group" [9, 7]).map (·.2) = some [7] ∧
+    (I.formats.read 0 key% "group" [5, 7]).isNone = true := by decide +kernel
 
 -- A scalar is drawn from one byte and not from none. No number of bytes gives a coin of the group.
 example : coinReduces I.ranks.sizes 1 (.primitive key% "field") = true ∧

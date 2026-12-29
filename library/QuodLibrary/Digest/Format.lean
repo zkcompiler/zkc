@@ -23,11 +23,10 @@ theorem write_length (value : Digest width) : (write value).length = width := Li
 theorem read_write (value : Digest width) (rest : List UInt8) :
     read width (write value ++ rest) = some (value, rest) := by
   have long := write_length value
+  have front : (write value ++ rest).take width = write value := List.take_left' long
   unfold read
-  rw [dite_eq_left_of_eq_true (eq_true (by rw [List.length_append]; omega))]
+  rw [dite_eq_left_of_eq_true (eq_true (by rw [front, long]))]
   refine congrArg some (Prod.ext (funext fun place => ?_) (List.drop_left' long))
-  dsimp only
-  rw [List.getElem_append_left (by rw [long]; exact place.isLt)]
   simp [write]
 
 /-- What reads was written so: the bytes are those of the digest, followed by the bytes left. -/
@@ -35,11 +34,11 @@ theorem write_of_read {bytes : List UInt8} {value : Digest width} {rest : List U
     (reads : read width bytes = some (value, rest)) : bytes = write value ++ rest := by
   unfold read at reads
   split at reads
-  · next enough =>
+  · next whole =>
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj reads)
     refine (List.take_append_drop width bytes).symm.trans (congrArg (· ++ bytes.drop width) ?_)
     refine List.ext_getElem ?_ fun place inside _ => ?_
-    · rw [write_length, List.length_take_of_le enough]
+    · rw [write_length, whole]
     · simp [write]
   · cases reads
 

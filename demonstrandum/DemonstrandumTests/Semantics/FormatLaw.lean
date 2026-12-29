@@ -29,7 +29,7 @@ example : Function.Injective (writeValue trits 1 mixed) :=
 
 /-- Formats that write every trit as the byte of zero, and read as the formats of trits. -/
 def flat : Formats (fun _ => Fin 3) :=
-  { trits with write := fun profile _ _ => ⟨#[tritByte profile 0]⟩ }
+  { trits with write := fun profile _ _ => [tritByte profile 0] }
 
 /-- A Boolean and a trit, and the value of the two at a trit. -/
 def marked : GroundTy := .tuple [.bool, .primitive key% "trit"]

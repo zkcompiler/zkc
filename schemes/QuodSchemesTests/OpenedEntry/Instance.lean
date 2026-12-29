@@ -143,7 +143,7 @@ example : proverCode.signature.interface.keys.all served.contains = true ∧
 /--
 info: declared 0x5e704103431135df15549e5c157535158dd6ba26d37982520fbad32af9cdcf85
 declared 0x6db4b251913918bd228e1fb9b4460a44613171bc123884b672c2f9222a1e70a6
-instance 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694
+instance 0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
 -/
 #guard_msgs in
 #eval show IO Unit from do
