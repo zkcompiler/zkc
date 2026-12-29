@@ -86,7 +86,8 @@ Additional rules for imports and coverage
   and the module `Path` of a scheme, which tests the first two at its text) imports what the texts
   do, what is published and the schemes with their proofs, and reaches nothing of the meaning of a
   text. It imports the published theorems of every scheme, since it finds no other, and nothing
-  imports it;
+  imports it. The command that counts the lines under these theorems (`Support.CountLines`) takes
+  them from it, so it is of the same layer;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -250,9 +251,10 @@ ALLOWED: dict[str, frozenset[str]] = {
 
 # The command from a text to its theorems imports what a text of a scheme does, and the theorems.
 # Of the tests of the formal library it takes the list of what is published, to compare it with its
-# own.
+# own. The command that counts the lines under the theorems takes the list of them from it.
 COMMAND = "path"
-COMMANDS = (["Support", "Path"], ["Support", "Bound"], ["Support", "RunPath"])
+COMMANDS = (
+    ["Support", "Path"], ["Support", "Bound"], ["Support", "RunPath"], ["Support", "CountLines"])
 ALLOWED[COMMAND] = (
     ALLOWED["texts of the schemes"] | ALLOWED["published"] | ALLOWED["scheme"]
     | {"tests of the formal library", COMMAND})
@@ -1253,6 +1255,7 @@ ACCEPTED: dict[str, list[Import]] = {
     "QuodSchemesTests.Support.RunPath": [
         (THEOREMS, False), ("QuodSchemesTests.Support.Bound", False),
         ("Quod.Codec.Instance", False)],
+    "QuodSchemesTests.Support.CountLines": [(THEOREMS, False)],
     "QuodSchemesTests.Example.Path": [
         (THEOREMS, False), ("QuodTests.Support.SourceText", False)],
     "QuodLibrary.Example.Wrapper": [
