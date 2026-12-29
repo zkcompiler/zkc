@@ -1446,7 +1446,8 @@ def main() -> int:
         print(f"{root} reaches {len(read)} project modules, all in the permitted layers")
     for root in published_roots(modules):
         beside = ", proofs among them" if root in PUBLISHED_WITH_PROOFS else ""
-        print(f"{root} imports {len(publicly_read(public, root))} project modules in public{beside}")
+        count = len(publicly_read(public, root))
+        print(f"{root} imports {count} project modules in public{beside}")
     return 0
 
 
