@@ -94,10 +94,10 @@ library imports it. The tests put the code that the frontend gives beside it. Wh
 the instance of its record (`QuodSchemesTests.Support.InstanceAsSaid`) needs both `Text` and
 `QuodSchemes.Record`, so it has a layer of its own, with the test that uses it at each published
 scheme (`QuodSchemesTests.Record.Said`), and no other test imports it. The command from a
-text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
-too. It imports the frontend, which of the tests of the schemes the texts alone import besides it,
-and the published theorems of every scheme, which no text imports. It reaches nothing of `Text`, and
-nothing imports it.
+text to its theorems (`QuodSchemesTests.Support.Path`, with `QuodSchemesTests.Support.Bound` for the
+bound of a goal in numbers) has a layer of its own too. It imports the frontend, which of the tests
+of the schemes the texts alone import besides it, and the published theorems of every scheme, which
+no text imports. It reaches nothing of `Text`, and nothing imports it.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -1000,7 +1000,7 @@ module of them.
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again. It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
-| `just instance FILE SCHEME NATURALS FOLDER` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
+| `just instance FILE SCHEME NATURALS FOLDER [SECONDS]` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
 | `just test-path` | runs `just path` on the texts of the four schemes over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
