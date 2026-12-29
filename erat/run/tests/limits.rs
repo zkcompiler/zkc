@@ -6,8 +6,8 @@ use erat_cases::build::{
 };
 use erat_cases::runs::{LIMIT, UseLine, deployments, key};
 use erat_code::{
-    Atom, Bytes, Expression, NatExpr, Resolved, ResolvedPackage, Size, Statement, StaticArgs, Ty,
-    TypeDecl, decode,
+    Atom, Bytes, Expression, NatExpr, OperationDecl, OperationKey, OperationStatics, Resolved,
+    ResolvedPackage, Size, Statement, StaticArgs, Ty, TypeDecl, decode,
 };
 use erat_run::{End, Limit, Operation, Program, Refused, Run, Units, Value, World};
 use num_bigint::BigUint;
@@ -198,7 +198,7 @@ impl World for Measuring {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
         for bytes in [
             operation.static_bytes()?,
-            operation.argument_pieces()?.concat(),
+            operation.argument_strings()?.concat(),
         ] {
             self.0 = self.0.max(bytes.len());
         }
@@ -233,24 +233,60 @@ fn an_operation_of_more_bytes_than_the_limit_is_refused() {
         let mut at = |limit| program.run(&mut world, &[], &[&[0]], Limit(limit));
         assert_eq!(at(LIMIT.0), Ok(vec![]));
         let longest = world.0;
-        assert!(longest > 1024);
+        assert!(longest >= 1024);
         let mut at = |limit| program.run(&mut world, &[], &[&[0]], Limit(limit));
         assert_eq!(at(longest), Ok(vec![]));
         assert_eq!(at(longest - 1), OVER_LIMIT);
     }
 }
 
-/// A world that looks for each string that it is asked at among the pieces that a hash is given: at
-/// the place where the argument holds it, and not a copy.
+/// The bytes of all arguments together are within the limit, and not those of each alone.
+#[test]
+fn arguments_of_more_bytes_than_the_limit_are_refused() {
+    let both = OperationDecl {
+        key: OperationKey::Declared { key: key("both") },
+        statics: OperationStatics {
+            naturals: 0_u8.into(),
+            types: vec![],
+        },
+        parameters: vec![Ty::Bytes; 2],
+        reply: empty(),
+    };
+    let text = Expression::Bytes {
+        value: Bytes(vec![7; 1024]),
+    };
+    let asked = Statement::Op {
+        r#type: empty(),
+        key: both.key.clone(),
+        statics: StaticArgs {
+            naturals: vec![],
+            families: vec![],
+        },
+        arguments: positions(&[0, 0]),
+    };
+    let mut code = doing(Ty::Bool, 0, vec![compute(Ty::Bytes, text), asked]);
+    code.code.header.vocabulary.operations = vec![both.clone()];
+    let mut declaring = UseLine::first("hashes.txt", "hashes");
+    declaring.declared.operations = vec![both];
+    let declaring = declaring.supplied().expect("a unit of the tests");
+    let units = Units::new(vec![], vec![declaring]).expect("one unit");
+    let program = Program::new(&code, &units).expect("a program of the unit");
+    let at = |limit| program.run(&mut Measuring(0), &[], &[&[0]], Limit(limit));
+    assert_eq!(at(2048), Ok(vec![]));
+    assert_eq!(at(2047), OVER_LIMIT);
+}
+
+/// A world that looks for each string that it is asked at among the bytes of the arguments: at the
+/// place where the argument holds it, and not a copy.
 struct Looking(Vec<bool>);
 
 impl World for Looking {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        let pieces = operation.argument_pieces()?;
+        let strings = operation.argument_strings()?;
         for argument in &operation.arguments {
             if let Value::Bytes(text) = argument {
-                let mut pieces = pieces.iter();
-                let found = pieces.any(|piece| std::ptr::eq(&**piece, text.as_slice()));
+                let mut strings = strings.iter();
+                let found = strings.any(|string| std::ptr::eq(&**string, text.as_slice()));
                 self.0.push(found);
             }
         }
@@ -454,7 +490,7 @@ struct Writing;
 
 impl World for Writing {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        operation.argument_pieces()?;
+        operation.argument_strings()?;
         Ok(Value::tuple(vec![]))
     }
 }

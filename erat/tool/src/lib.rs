@@ -42,4 +42,5 @@ pub use instance::Instance;
 pub use outcome::Outcome;
 pub use refusal::Refusal;
 pub use release::{Goal, ITEMS, Release, THEOREMS, Theorem, theorems};
+pub use rule::Input;
 pub use sample::{ProverWorld, Random, System};

@@ -70,11 +70,11 @@ theorem rejected :
 -- instance, the claim and the value.
 example : ([0, 1, 2].map fun said =>
     (deployed 1 2).verdict QuodLibrary.catalogue [0] [1, said]) =
-      [some false, some false, some true] := by
+      [some false, some true, some false] := by
   decide +kernel
 example : ([0, 1, 2, 3, 4].map fun said =>
     (deployed 1 4).verdict QuodLibrary.catalogue [0] [1, said]) =
-      [some false, some false, some false, some true, some false] := by
+      [some false, some false, some false, some false, some true] := by
   decide +kernel
 
 /-- **The verdicts are of the unit that the deployment names**: at the transport alone each is the

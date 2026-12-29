@@ -1,7 +1,7 @@
 //! The files of runs, whose lines `QuodSchemesTests.Support.RunCases` describes in Lean.
 
 use crate::{file, unhex};
-use erat_code::{Bytes, Key, KindDecl, OperationKey, UnitName, Vocabulary, decode};
+use erat_code::{Bytes, Canonical, Key, KindDecl, OperationKey, UnitName, Vocabulary, decode};
 use erat_run::{
     Declared, End, Function, LIBRARY, Limit, Operation, Part, Refused, Run, Unit, Units, Use,
     Value, read_value,
@@ -295,13 +295,14 @@ fn operation_name(key: &OperationKey) -> String {
     }
 }
 
-/// What an operation asks: its static values and its arguments.
+/// What an operation asks: its static values, and the bytes of each argument after their number.
 fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
-    Ok([
-        operation.static_bytes()?,
-        operation.argument_pieces()?.concat(),
-    ]
-    .concat())
+    let mut out = operation.static_bytes()?;
+    for string in operation.argument_strings()? {
+        BigUint::from(string.len()).write(&mut out);
+        out.extend_from_slice(&string);
+    }
+    Ok(out)
 }
 
 /// The reply to an operation that a case tells as the format of the reply.

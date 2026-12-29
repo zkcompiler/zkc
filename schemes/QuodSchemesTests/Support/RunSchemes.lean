@@ -128,7 +128,7 @@ def vectors : List (List Nat) :=
 
 /-- The input of the run at a place of this list. Its first byte is one at which the second vector
 is opened at an entry zero, and at another entry at the other input of the run. -/
-def inputAt (place : Nat) : List UInt8 := [11, place.toUInt8]
+def inputAt (place : Nat) : List UInt8 := [8, place.toUInt8]
 
 /-- The runs of the scheme's programs, at the deployment that its text chooses. -/
 def lines : Except String (List String) := do

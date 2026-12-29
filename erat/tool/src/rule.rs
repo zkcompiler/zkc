@@ -2,10 +2,14 @@
 //! is `Demonstrandum.HashRule.input`. That the two make the same bytes is not proved: the cases
 //! compare them at each operation that a run asks of a hash.
 //!
-//! The input is the frame of a tag, which says whose operation it is; the static naturals and
-//! types of the operation; the number of bytes of its reply; and the frame of the format of each
-//! argument. Each part ends where its own bytes say, so no input begins another: that is a theorem
-//! of Lean's rule (`Demonstrandum.HashRule.eq_of_prefix`).
+//! The input is the frame of a tag, which says whose operation it is; each argument in pieces; the
+//! static naturals and types of the operation; and the number of bytes of its reply. Each part ends
+//! where its own bytes say, so no input begins another: that is a theorem of Lean's rule
+//! (`Demonstrandum.HashRule.eq_of_prefix`).
+//!
+//! The pieces of an argument say where it ends without its length in front. So where a line goes
+//! on, the next input begins with the bytes that this one has up to the last full piece of the line
+//! (`Demonstrandum.HashRule.write_of_front`).
 //!
 //! Whether an operation has an input is decided at the types that it is asked at: its arguments
 //! are to be data and its reply bytes. An operation that is declared at any type may have an input
@@ -13,8 +17,78 @@
 
 use crate::deployment::Use;
 use erat_code::{Canonical, OperationKey};
-use erat_run::{Ground, Operation, Piece, Refused, Run, Value};
+use erat_run::{Ground, Operation, Refused, Run, Value};
 use num_bigint::BigUint;
+use std::borrow::Cow;
+use std::iter::once;
+
+/// How many bytes a full piece has.
+const FULL: usize = 127;
+
+/// What stands before a full piece: the number of its bytes.
+const BEFORE_FULL: &[u8] = &[127];
+
+/// An argument in pieces: 127 bytes after their number as long as there are so many, and then what
+/// is left, fewer or none, after the number of these.
+#[derive(Debug)]
+struct Pieces<'a> {
+    /// The bytes of the argument.
+    bytes: Cow<'a, [u8]>,
+    /// The last piece, with the number before it.
+    last: Vec<u8>,
+}
+
+impl<'a> Pieces<'a> {
+    fn new(bytes: Cow<'a, [u8]>) -> Self {
+        let (_, left) = bytes.as_chunks::<FULL>();
+        let mut last = vec![];
+        BigUint::from(left.len()).write(&mut last);
+        last.extend(left);
+        Self { bytes, last }
+    }
+
+    fn strings(&self) -> impl Iterator<Item = &[u8]> {
+        let (full, _) = self.bytes.as_chunks::<FULL>();
+        full.iter()
+            .flat_map(|piece| [BEFORE_FULL, piece])
+            .chain(once(&*self.last))
+    }
+}
+
+/// What a hash is asked at. The bytes of an argument stand where the run holds them.
+#[derive(Debug)]
+pub struct Input<'a> {
+    /// The frame of the tag.
+    tag: Vec<u8>,
+    arguments: Vec<Pieces<'a>>,
+    /// The static values, and the number of bytes of the reply.
+    rest: Vec<u8>,
+}
+
+impl<'a> Input<'a> {
+    /// The input of an operation of a use, whose reply has some number of bytes.
+    pub(crate) fn new(of: &Use, operation: &'a Operation<'_>, count: usize) -> Run<Self> {
+        let own = tag(of, operation.key);
+        let mut framed = vec![];
+        BigUint::from(own.len()).write(&mut framed);
+        framed.extend(own);
+        let strings = operation.argument_strings()?;
+        let arguments = strings.into_iter().map(Pieces::new).collect();
+        let mut rest = operation.static_bytes()?;
+        BigUint::from(count).write(&mut rest);
+        Ok(Self {
+            tag: framed,
+            arguments,
+            rest,
+        })
+    }
+
+    /// Its bytes, in strings that stand one after the other.
+    pub fn strings(&self) -> impl Iterator<Item = &[u8]> {
+        let arguments = self.arguments.iter().flat_map(Pieces::strings);
+        once(&*self.tag).chain(arguments).chain(once(&*self.rest))
+    }
+}
 
 /// The tag of an operation: the key of the use, the unit with its version, the arguments of the
 /// use, and the key of the operation.
@@ -26,23 +100,6 @@ fn tag(of: &Use, key: &OperationKey) -> Vec<u8> {
     used.arguments.write(&mut out);
     key.write(&mut out);
     out
-}
-
-/// The input of an operation of a use, whose reply has some number of bytes, in pieces.
-pub(crate) fn input<'a>(
-    of: &Use,
-    operation: &'a Operation<'_>,
-    count: usize,
-) -> Run<Vec<Piece<'a>>> {
-    let tag = tag(of, operation.key);
-    let mut out = vec![];
-    BigUint::from(tag.len()).write(&mut out);
-    out.extend(tag);
-    out.extend(operation.static_bytes()?);
-    BigUint::from(count).write(&mut out);
-    let mut pieces = vec![out.into()];
-    pieces.extend(operation.argument_pieces()?);
-    Ok(pieces)
 }
 
 /// The number of bytes that fill the type of a reply: sequences of naturals below 256, however

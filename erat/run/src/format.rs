@@ -5,7 +5,7 @@ use crate::ground::Ground;
 use crate::natural::{Limit, Natural};
 use crate::primitive::Primitive;
 use crate::value::{Text, Value};
-use alloc::{borrow::Cow, rc::Rc, vec, vec::Vec};
+use alloc::{rc::Rc, vec, vec::Vec};
 use core::borrow::Borrow;
 use erat_code::{Canonical, natural_prefix};
 use num_bigint::BigUint;
@@ -137,27 +137,6 @@ impl Written {
 pub fn write_value(ty: &Ground, value: &Value, limit: Limit) -> Run<Vec<u8>> {
     let mut out = Written::new(limit);
     out.value(ty, value)?;
-    Ok(out.finish())
-}
-
-/// One of the pieces that some bytes are in, which stand one after the other. A piece may be held
-/// elsewhere, so that a long string need not be copied.
-pub type Piece<'a> = Cow<'a, [u8]>;
-
-/// The format of a value at a type, in pieces. That of a string is its length and the string, which
-/// is a piece and is not copied.
-pub(crate) fn value_pieces<'a>(ty: &Ground, value: &'a Value, limit: Limit) -> Run<Vec<Piece<'a>>> {
-    let (Ground::Bytes, Value::Bytes(text)) = (ty, value) else {
-        return Ok(vec![write_value(ty, value, limit)?.into()]);
-    };
-    let text = text.as_slice();
-    Ok(vec![counted(text.len(), limit)?.into(), text.into()])
-}
-
-/// The bytes of a number of bytes.
-pub(crate) fn counted(count: usize, limit: Limit) -> Run<Vec<u8>> {
-    let mut out = Written::new(limit);
-    out.count(count)?;
     Ok(out.finish())
 }
 

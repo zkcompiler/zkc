@@ -3,13 +3,13 @@
 use crate::hash::{Hash, hash_named};
 use crate::refusal::Refusal;
 use crate::release::Release;
-use crate::rule;
+use crate::rule::{Input, byte_count, filled};
 use crate::sample::is_sample;
 use erat_code::{
     Carrier, ClosedDeployment, CommitmentUse, Digest, Implementation, InterfaceUse, KindDecl,
     OperationKey, Pin, Resolved, UnitUse,
 };
-use erat_run::{Declared, Operation, Part, Piece, Program, Refused, Run, Unit, Units, Value};
+use erat_run::{Declared, Operation, Part, Program, Refused, Run, Unit, Units, Value};
 use std::collections::BTreeSet;
 use std::iter;
 
@@ -179,18 +179,18 @@ impl Deployment {
         unanswered.map_or(Ok(()), |key| Err(Refused::Operation(key.clone())))
     }
 
-    /// The hash function that computes an operation, with the bytes that it is asked at, in pieces,
-    /// and the number of bytes that it gives. An operation that takes what may hold a handle, or
-    /// whose reply is not bytes, is refused at the types that it is asked at.
+    /// The hash function that computes an operation, with what it is asked at and the number of
+    /// bytes that it gives. An operation that takes what may hold a handle, or whose reply is not
+    /// bytes, is refused at the types that it is asked at.
     pub fn asked<'a>(
         &self,
         operation: &'a Operation<'_>,
-    ) -> Run<(&'static Hash, Vec<Piece<'a>>, usize)> {
+    ) -> Run<(&'static Hash, Input<'a>, usize)> {
         let serving = self.serving(operation.key);
         let (of, hash) = serving.ok_or_else(|| Refused::Operation(operation.key.clone()))?;
         let mut left = operation.limit().0;
-        let count = rule::byte_count(&operation.reply()?, operation.key, &mut left)?;
-        Ok((hash, rule::input(of, operation, count)?, count))
+        let count = byte_count(&operation.reply()?, operation.key, &mut left)?;
+        Ok((hash, Input::new(of, operation, count)?, count))
     }
 }
 
@@ -201,7 +201,7 @@ pub struct World<'a>(pub &'a Deployment);
 impl erat_run::World for World<'_> {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
         let (hash, input, count) = self.0.asked(operation)?;
-        let output = (hash.expand)(&input, count);
-        rule::filled(&operation.reply()?, &mut output.into_iter(), operation)
+        let output = (hash.expand)(&mut input.strings(), count);
+        filled(&operation.reply()?, &mut output.into_iter(), operation)
     }
 }
