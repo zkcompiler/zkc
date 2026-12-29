@@ -1,8 +1,10 @@
-"""The mistakes that `check_native_tests.py` seeds in copies of the command `erat`.
+"""The mistakes that `check_native_tests.py` seeds in copies of the command `erat`, and of the
+programs that are written by hand.
 
 They are written as those of `native_mistakes.py`. Of the hash rule each leaves one part out of an
 input, or takes what is to be refused. Of the command each gives one outcome for another, takes a
-file for what it is not, or says less than there is.
+file for what it is not, or says less than there is. Of a program by hand each leaves out a check
+that the text asks for, without which it would be faster, or draws other coins.
 """
 
 from __future__ import annotations
@@ -44,6 +46,38 @@ def of_node(node: str, part: str) -> tuple[Place, ...]:
 
 
 MISTAKES: dict[str, tuple[Place, ...]] = {
+    "by-hand/src/equal_logarithm.rs": (
+        ("a residue that is not below the modulus is an element", "found < self.modulus && ", ""),
+        ("a residue whose power is not one is an element",
+         " && self.times(&self.order, &found) == BigUint::from(1u8)", ""),
+        ("a number that is not below the order is a scalar", " && found < self.order", ""),
+        ("a scalar has any number of bytes", "bytes.len() == SCALAR && ", ""),
+        ("the first equation is not asked", "holds(&g, &a, &u) && ", ""),
+        ("the second equation is not asked", " && holds(&h, &b, &v)", ""),
+        ("a proof that is none has no verdict", "Some(accepted().unwrap_or(false))", "accepted()"),
+        ("the line has another purpose", "PURPOSE: &[u8] = &[5]", "PURPOSE: &[u8] = &[4]"),
+    ),
+    "by-hand/src/line.rs": (
+        ("the claim is not hashed", "frame(claim, &mut given)", "frame(&[], &mut given)"),
+        ("the naturals are not hashed", "frame(&numbers, &mut given)", "frame(&[], &mut given)"),
+        ("a full piece stands after no number", "self.front.update([127]);", ""),
+        ("a full piece has 126 bytes", "as_chunks::<127>()", "as_chunks::<126>()"),
+        ("the full pieces are hashed again after each message", "self.left = left.to_vec();", ""),
+        ("the last piece is left out", "frame(&self.left, &mut rest);", ""),
+        ("the blocks of a reply are counted from one", "(0..).flat_map", "(1..).flat_map"),
+    ),
+    "by-hand/src/repeated_round.rs": (
+        ("a claim that is no Boolean is true", "[1] => Some(true)", "[_] => Some(true)"),
+        ("a natural above the top is taken", "(value <= self.top).then_some(value)", "Some(value)"),
+        ("a natural is taken in a longer form", " || *last == 0 && !front.is_empty()", ""),
+        ("a coin is drawn before the message that it is after",
+         "line.hear(said);\n                running |= self.drawn(&line)? == value;",
+         "running |= self.drawn(&line)? == value;\n                line.hear(said);"),
+        ("the claim that comes out at last is not asked", "Some(running && rest.is_empty())",
+         "Some(rest.is_empty())"),
+        ("bytes after the last message are taken", "Some(running && rest.is_empty())",
+         "Some(running)"),
+    ),
     "tool/src/digest.rs": (
         ("a definition is hashed as a package", "const DEFINITION: u8 = 0;",
          "const DEFINITION: u8 = 1;"),

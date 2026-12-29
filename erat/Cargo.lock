@@ -56,12 +56,21 @@ dependencies = [
 name = "erat"
 version = "0.0.0"
 dependencies = [
+ "erat-by-hand",
  "erat-cases",
  "erat-code",
  "erat-run",
  "getrandom",
  "num-bigint",
  "num-traits",
+ "sha2",
+]
+
+[[package]]
+name = "erat-by-hand"
+version = "0.0.0"
+dependencies = [
+ "num-bigint",
  "sha2",
 ]
 
