@@ -50,14 +50,16 @@ Lean's on cases that Lean writes.
 | `Publication` | what do the statement of a goal and the run of its game say of an instance that a digest names? |
 
 A reader who wants to know what a theorem says reads `Statement`, the data in `Quod` and the
-definitions of meaning under `Semantics/Spec`. A reader who wants to know whether the code of a
-scheme means what its text says reads the text and `Text`: a theorem of each text says so of its
-definitions, of its relations and of the programs of its protocols
-([what a text says](language.md#what-a-text-says)). One law for every text says that the instance
-which the record of the text makes is made of these programs. Nothing under `Statement` imports the
-theory or a bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a proof
-that a definition holds. Such an import is private and the module hides no body, so Lean refuses
-whatever the module says with the law. `scripts/check_layers.py` lists the import and asks for both.
+definitions of meaning under `Semantics/Spec`. The module `Turns` there gives nothing a meaning:
+compiled code goes through the rounds of a loop by it, and a theorem says that these are the rounds
+of the meaning. A reader who wants to know whether the code of a scheme means what its text says
+reads the text and `Text`: a theorem of each text says so of its definitions, of its relations and
+of the programs of its protocols ([what a text says](language.md#what-a-text-says)). One law for
+every text says that the instance which the record of the text makes is made of these programs.
+Nothing under `Statement` imports the theory or a bridge, and nothing there but `Statement/Rule` a
+law of the meaning, save for a proof that a definition holds. Such an import is private and the
+module hides no body, so Lean refuses whatever the module says with the law.
+`scripts/check_layers.py` lists the import and asks for both.
 
 What a scheme publishes is read in the same way. Its module `Published` imports in public only what
 its statements are said with: the statement that a goal is published
