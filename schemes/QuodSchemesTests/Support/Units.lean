@@ -25,9 +25,9 @@ open Quod.Datum Quod.Frontend QuodTests.Frontend
 /-- **The units beside which the text of a scheme is read**, with the records of `textRecords`.
 `just data` and `just path` read it beside the two lists, and so do the tests of its data. -/
 def textUnits : List UnitData :=
-  [QuodLibrary.Arithmetic.declarations, QuodLibrary.Arithmetic.Version2.declarations,
-    QuodLibrary.Group.declarations, QuodLibrary.PrimeGroup.declarations,
-    QuodLibrary.Hash.declarations, QuodLibrary.MessageHash.declarations]
+  [QuodLibrary.Arithmetic.declarations, QuodLibrary.Group.declarations,
+    QuodLibrary.PrimeGroup.declarations, QuodLibrary.Hash.declarations,
+    QuodLibrary.MessageHash.declarations]
 
 /-- A record of the group, with the operators that the library says. The library has no record of
 it. A text reads neither what a unit declares at a use nor the digest of its meaning, and this
@@ -56,6 +56,10 @@ def operated (units : List UnitData) (record : UnitRecord) : Bool :=
 not. -/
 example : textRecords.all (operated textUnits) = true := by kernel_rfl
 
+/-- **Each function that one of the units owns has a value at all arguments**: none is declared to
+have a domain. -/
+example : (textUnits.all fun unit => unit.owned.functions.all (!·.guarded)) = true := by kernel_rfl
+
 /-- The settings and the classes of queries of each record have different names, so a deployment of
 a text can use each unit. -/
 example : (textRecords.all fun record => decide (record.settings ++ record.classes).Nodup) =
@@ -63,9 +67,11 @@ example : (textRecords.all fun record => decide (record.settings ++ record.class
 
 /-- It is not so with an operator for a function that the unit does not own, or for one of a single
 value, nor with a record of operators whose unit is not listed. -/
-example : [key% "nowhere", key% "field.inv", key% "group.add"].map (fun function =>
-    operated textUnits { group with operators := [(.plus, function)] }) =
-      [false, false, true] ∧ operated [] group = false := by
+example :
+    let others := [key% "nowhere", key% "group.add", key% "field.inv", key% "field.of"]
+    (key% "field.sub" :: others).map (fun function => operated textUnits
+        { QuodLibrary.Arithmetic.record with operators := [(.plus, function)] }) =
+      true :: List.replicate 4 false ∧ operated [] group = false := by
   constructor <;> kernel_rfl
 
 /-- Nor is it so with a function of two values that takes static arguments, as that of the transport

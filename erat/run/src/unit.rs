@@ -317,14 +317,7 @@ impl Units {
 }
 
 /// What computes the units of the library.
-pub static LIBRARY: [&Unit; 6] = [
-    &ARITHMETIC,
-    &ARITHMETIC_2,
-    &FLAT,
-    &PRIME_GROUP,
-    &TRANSPORT,
-    &TREE,
-];
+pub static LIBRARY: [&Unit; 5] = [&ARITHMETIC, &FLAT, &PRIME_GROUP, &TRANSPORT, &TREE];
 
 /// The unit of the line. Its argument is the width of a slot of a seed. It takes no slots of no
 /// bytes, of which every coin would be the same.
@@ -468,12 +461,13 @@ fn unpacked(call: Call<'_>) -> Run<Value> {
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
 /// that an integer is written in, which hold each of them. Whether the modulus is a prime is not
 /// asked, here or in Lean's library: a theorem over a field proves it of the modulus that it names.
-/// A number of bytes that no `usize` holds is refused here, and Lean's library takes it.
+/// So an integer may have no inverse, and there `field.inv` gives zero. A number of bytes that no
+/// `usize` holds is refused here, and Lean's library takes it.
 pub static ARITHMETIC: Unit = Unit {
     name: "arithmetic",
     version: 1,
     part: Part::Protocol,
-    meaning: Digest::named("0x1a8f7e7728861c3d314af4a07322e877926e10ac8d704a06bfb2bbea6ef7e91f"),
+    meaning: Digest::named("0xb09121421af9be6673e3a0013726828ab0579ea969b7e70b6da45ba68a7b3140"),
     types: |_, arguments| {
         let [modulus, width] = arguments else {
             return None;
@@ -486,37 +480,17 @@ pub static ARITHMETIC: Unit = Unit {
     },
     function: |_, name| {
         let found: Function = match name {
-            b"field.add" => |call| elements(&call, 0, Natural::sum_modulo),
-            b"field.mul" => |call| elements(&call, 0, Natural::product_modulo),
-            _ => return None,
-        };
-        Some(found)
-    },
-};
-
-/// The second version of that unit. Its arguments and its type are those of the first, and it has
-/// two functions more: the element that a natural is, which is its remainder, and the difference of
-/// two elements.
-pub static ARITHMETIC_2: Unit = Unit {
-    name: "arithmetic",
-    version: 2,
-    part: Part::Protocol,
-    meaning: Digest::named("0x0b068a45448c9efe7ff46f4ad4f8670f8aa90713555ddb2cf63e33c827fd274e"),
-    types: ARITHMETIC.types,
-    function: |_, name| {
-        let found: Function = match name {
-            b"field.of" => |call| {
-                let [Value::Nat(value)] = call.arguments.as_slice() else {
-                    return Err(ARGUMENTS);
-                };
-                let ty = call.types.first().ok_or(ARGUMENTS)?;
-                let size = ty.size().ok_or(ARGUMENTS)?;
-                Ok(Value::Primitive(
-                    ty.clone(),
-                    value.sum_modulo(&Natural::default(), size)?,
-                ))
+            b"field.of" => |call| match call.arguments.as_slice() {
+                [Value::Nat(natural)] => element(&call, natural, Natural::modulo),
+                _ => Err(ARGUMENTS),
             },
             b"field.add" => |call| elements(&call, 0, Natural::sum_modulo),
+            b"field.inv" => |call| match call.arguments.as_slice() {
+                [Value::Primitive(ty, natural)] if call.types.first() == Some(ty) => {
+                    element(&call, natural, Natural::inverse_modulo)
+                }
+                _ => Err(ARGUMENTS),
+            },
             b"field.mul" => |call| elements(&call, 0, Natural::product_modulo),
             b"field.sub" => |call| elements(&call, 0, Natural::difference_modulo),
             _ => return None,
@@ -589,6 +563,18 @@ fn multiple(call: Call<'_>) -> Run<Value> {
         }
         _ => Err(ARGUMENTS),
     }
+}
+
+/// The value of the first type of the unit whose natural one natural gives, reduced by the size of
+/// the type.
+fn element(
+    call: &Call<'_>,
+    natural: &Natural,
+    give: fn(&Natural, &BigUint) -> Run<Natural>,
+) -> Run<Value> {
+    let ty = call.types.first().ok_or(ARGUMENTS)?;
+    let natural = give(natural, ty.size().ok_or(ARGUMENTS)?)?;
+    Ok(Value::Primitive(ty.clone(), natural))
 }
 
 /// The value whose natural two values give, reduced by the size of their type, which is the one at

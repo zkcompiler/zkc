@@ -181,7 +181,7 @@ the line reaches the line's wrapper, and nothing of the codec, the laws, the the
 
 | Folder | Content |
 |---|---|
-| `Arithmetic` | the unit of a field, in the catalogue at a modulus and the bytes of an element, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number; under `Version2` the second version of the unit |
+| `Arithmetic` | the unit of a field, in the catalogue at a modulus and the bytes of an element, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number, with the inverses of those that have one |
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
@@ -198,11 +198,10 @@ of the folder is that record with its meaning, and with a proof of what is asked
 supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
 records of the library and `Catalogue` (a module) the units with their meanings, and the records of
 the second list are the first list by definition. `Catalogue/Placed` says what the catalogue places
-at a use of the line, of the arithmetic at each of its versions and of the group. `Provers` (a
-module) lists what a prover runs of the units: what makes the provers of a transport, and the
-programs that commit and present of a commitment. This is in no digest of a unit or of an instance:
-a prover that is made in another way has another digest itself, and a statement of completeness
-names it.
+at a use of the line, of the arithmetic and of the group. `Provers` (a module) lists what a prover
+runs of the units: what makes the provers of a transport, and the programs that commit and present
+of a commitment. This is in no digest of a unit or of an instance: a prover that is made in another
+way has another digest itself, and a statement of completeness names it.
 
 What an author chooses of a deployment is data over the records: the profile of the formats, how the
 proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
@@ -249,19 +248,9 @@ field takes the modulus and the bytes of an element from its use, and asks only 
 residue and that the bytes hold every residue. That the modulus is a prime is a fact about a number
 which the deployment names, so a published statement over a field proves it of that number, or takes
 it as a premise. The primes that schemes are deployed at are proved to be ones in
-`QuodLibrary.Arithmetic.Primes`.
-
-The arithmetic has two versions, each a unit with a record and a meaning of its own. The first has
-the sum and the product of two elements. The second (`QuodLibrary.Arithmetic.Version2`) takes the
-same two numbers and supplies the same field, and has the difference of two elements and the element
-of a natural besides. The code of a program names the functions that it calls and not their unit, so
-a text whose code calls the first two functions alone gives the same programs at both versions, and
-another deployment. The first has no function under the names of the other two, so a text that uses
-no other unit is refused where it calls one.
-
-A deployment holds one field at most: the arithmetic declares the key of the field at every use and
-at both versions, so closing refuses a second one. A scheme over two fields, such as the scalars of
-a curve and its base field, has no deployment with these versions of the unit.
+`QuodLibrary.Arithmetic.Primes`. A deployment holds one field at most: the arithmetic declares the
+same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
+scalars of a curve and its base field, has no deployment with this version of the unit.
 
 The tree of hashes and the flat hash supply the type of a digest that they say, under the key of
 their use (`QuodLibrary.Digest`). Its values and its format are the bytes of a digest, so a root and
@@ -295,10 +284,7 @@ audit does not open the module (`import all`). A version counts from the first r
 the unit and is [given out](#releases): from then on a change that gives the unit another meaning
 takes another version of the unit. A change before that, and one that says the same in other words,
 takes the new digest in the record under the same version, and moves the digests of the instances
-that use the unit. A version is also added beside another one that stays as it is, where a scheme
-needs a function that the unit does not have and other schemes over the unit are to keep their
-instances. So the arithmetic has a second version, though no release is given out. Every other unit
-is at version 1 alone.
+that use the unit. No release is given out, and each unit is at version 1.
 
 The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
 declarations of `Quod` and of `Demonstrandum` that give code its meaning, a published statement its
@@ -324,12 +310,12 @@ Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
 these modules. Arithmetic supplies a coin type and the operations of a field.
 Its folder `Spec` holds what a deployment needs of the field besides: one object (`Presented`)
-gives the ranks, from which a coin of the field is reduced from bytes, and the formats. The second
-version has no `Spec`: no statement is about code that calls its functions.
+gives the ranks, from which a coin of the field is reduced from bytes, and the formats, and another
+one (`Inverses`) computes the inverses.
 Hash supplies a random oracle port on a typed claim and commitment. Its
 fragment refers to the field without taking ownership of it. Group supplies a
-group over the field, written additively, with a generator, the subtraction and
-the inverse of the field, and the problem of the discrete logarithm. MessageHash
+group over the field, written additively, with a generator, and the problem of the discrete
+logarithm. MessageHash
 supplies a random oracle port on a group element and a message. HashTree supplies the hash of a
 leaf and of a node as one random function at two ports, beside the line's hash in one model,
 each with a class of its own. Separate ports
@@ -742,10 +728,10 @@ values:
 A use is refused where no natural is below the size, or where the bytes do not hold each that is.
 
 The unit `arithmetic` has one type, the field, with ranks, and takes both numbers from its use. It
-adds and multiplies ranks and reduces them by the first number, so its elements are the integers
-modulo that number. At version 2 it has a difference too: it adds the first number before it
-subtracts, so that a natural is left to reduce. The element of a natural there is the remainder of
-the natural.
+computes with ranks modulo the first number, so its elements are the integers modulo that number.
+The element of a natural is the remainder of the natural. An inverse is found by the extended
+algorithm of Euclid, and where an element has none it is zero, as in Lean
+(`QuodLibrary.Arithmetic.inverses`): the modulus may be no prime.
 
 The unit `prime_group` has two, and takes four numbers: a modulus, an order, and the bytes of an
 element and of a scalar. The scalars are such a field modulo the order. An element of the group is a
@@ -1245,7 +1231,7 @@ kind of case, with bytes in hexadecimal:
 | `names.txt` | the names of the functions of a hash that are known, each with the greatest number of bytes that it gives | the names and the numbers in `HASHES` |
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
-| `fields.txt` | modulo five primes and modulo 1, 6, 256 and 2^65 + 6, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed; and modulo the nine numbers the functions of the second version of the unit, in a deployment with a line | the same |
+| `fields.txt` | modulo five primes and modulo 1, 6, 256 and 2^65 + 6, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many; and the prover and the verifier of the equality of two logarithms over the line at the first two of the groups, as in `schemes.txt`, but for the proof at the longer one, of which one byte in 210 is changed | the same |
 | `digests.txt` | at digests of 1, 2, 32 and 33 bytes: the two functions of the units `tree` and `flat` between a digest and its bytes, each alone and after the other, the equality of digests, and their format at digests, at bytes with more after them, at bytes too few and at none; and that no coin gives a digest | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |

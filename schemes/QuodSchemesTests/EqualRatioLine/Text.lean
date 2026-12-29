@@ -150,47 +150,38 @@ example : refusedIn (elaborateWith textUnits · (operating [(.times, key% "field
 def response(r: field, c: field, x: field) -> field: r ¶+ c * x
 ") = true := by kernel_rfl
 
-/-! ## The second version of the arithmetic -/
+/-! ## The other functions of the arithmetic -/
 
-/-- **At the second version of the arithmetic the text says the same check, the same protocol and
-the same relation**, and another deployment. Code names the functions that it calls, and no unit
-that has them. -/
-example : agrees (changed_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod"
-    "use arithmetic 1" "use arithmetic 2" "= arithmetic 1 (" "= arithmetic 2 (") =
-    some (true, true, true, false, true) := by kernel_rfl
+/-- What a text writes with the difference of two elements, with the inverse of one and with the
+element of a natural. -/
+def written : List Nat := characters% "module written
+use arithmetic 1
 
-/-- The deployment of a text has the version that the text uses. -/
-example : refusedText (elaborateWith textUnits · textRecords) .scheme
-    (.twoVersions key% "arithmetic" 1 2) (changed% "= arithmetic 1 (" "= ¶arithmetic 2 (") =
-    true := by kernel_rfl
-
-/-- What a text writes with the difference of two elements and with the element of a natural. -/
-def written : List Nat := characters% "
 def rest(z: field, g: field, c: field, u: field) -> field: z * g - c * u
+
+def quotient(x: field, y: field) -> field: x * field::inv(y)
 
 def twice(x: field) -> field: field::of(2) * x
 "
 
 open QuodLibrary.Arithmetic (field) in
-/-- **The second version has a function for each**: `field.sub` takes the second from the first, and
-`field.of` takes a natural. The unit `group` has the difference under the same name. A text may use
-the two units, and says the same there. -/
-example : [characters% "module written\nuse arithmetic 2\n",
-      characters% "module written\nuse arithmetic 2\nuse group 1\n"].map (fun head =>
-        seen textRecords (·.definitions.map (·.code.map (·.body))) (head ++ written)) =
-    List.replicate 2 (some [
-      some (.mk [.compute field (.function key% "field.mul" ⟨[], []⟩ [3, 2]),
-        .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 1]),
-        .compute field (.function key% "field.sub" ⟨[], []⟩ [1, 0])] 0),
-      some (.mk [.compute .nat (.natural (.literal 2)),
-        .compute field (.function key% "field.of" ⟨[], []⟩ [0]),
-        .compute field (.function key% "field.mul" ⟨[], []⟩ [0, 2])] 0)]) := by kernel_rfl
+/-- **The unit has a function for each**: `field.sub` takes the second from the first, `field.inv`
+takes one element, and `field.of` takes a natural. -/
+example : seen textRecords (·.definitions.map (·.code.map (·.body))) written = some [
+    some (.mk [.compute field (.function key% "field.mul" ⟨[], []⟩ [3, 2]),
+      .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 1]),
+      .compute field (.function key% "field.sub" ⟨[], []⟩ [1, 0])] 0),
+    some (.mk [.compute field (.function key% "field.inv" ⟨[], []⟩ [0]),
+      .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 0])] 0),
+    some (.mk [.compute .nat (.natural (.literal 2)),
+      .compute field (.function key% "field.of" ⟨[], []⟩ [0]),
+      .compute field (.function key% "field.mul" ⟨[], []⟩ [0, 2])] 0)] := by kernel_rfl
 
 /-- **`field::of` takes any value of the type `nat`** that a text has: a parameter, a static natural
 or the index of a loop, beside a number. A static natural takes a size, so a definition over one
 gives the element of a size. -/
 example : seen textRecords (·.definitions.length) (characters% "module written
-use arithmetic 2
+use arithmetic 1
 
 def lifted(x: nat) -> field: field::of(x)
 
@@ -208,38 +199,22 @@ def product<n: nat>() -> field:
 ") = some 5 := by kernel_rfl
 
 /-- **No unit has an operator on two values of the type `nat`**, so a text that writes one there is
-refused. -/
-example : [characters% "use arithmetic 2
+refused. A number is no element of the field either. -/
+example : [characters% "use arithmetic 1
 def previous<n: nat>() -> field: field::of(n ¶- 1)
-", characters% "use arithmetic 2
+", characters% "use arithmetic 1
 def next(x: nat) -> field: field::of(x ¶+ 1)
-", characters% "use arithmetic 2
+", characters% "use arithmetic 1
 def large() -> field: field::of(2 ¶^ 300)
-"].map (refusedIn (elaborateWith textUnits · textRecords) .type .operator) =
-    [true, true, true] := by kernel_rfl
-
-/-- The first version has neither. At the second a number is no element of the field either. -/
-example : refusedIn (elaborateWith textUnits · textRecords) .type .operator
-      (characters% "use arithmetic 1
-
-def rest(x: field, y: field) -> field: x ¶- y
-") = true ∧
-    refusedIn (elaborateWith textUnits · textRecords) .name (.unknown .function)
-      (characters% "use arithmetic 1
-
-def two() -> field: ¶field::of(2)
-") = true ∧
-    refusedIn (elaborateWith textUnits · textRecords) .type .operator
-      (characters% "use arithmetic 2
-
+", characters% "use arithmetic 1
 def twice(x: field) -> field: 2 ¶* x
-") = true := by
-  refine ⟨?_, ?_, ?_⟩ <;> kernel_rfl
+"].map (refusedIn (elaborateWith textUnits · textRecords) .type .operator) =
+    [true, true, true, true] := by kernel_rfl
 
-/-- A text uses one of the two. -/
-example : refusedIn (elaborateWith textUnits · textRecords) .tree .twice
+/-- The unit has no operator for the inverse. -/
+example : refusedIn (elaborateWith textUnits · textRecords) .type .operator
     (characters% "use arithmetic 1
-use ¶arithmetic 2
+def quotient(x: field, y: field) -> field: x ¶/ y
 ") = true := by kernel_rfl
 
 end QuodSchemesTests.EqualRatioLine.Text

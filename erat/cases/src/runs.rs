@@ -250,16 +250,11 @@ impl Deployment {
 }
 
 impl UseLine {
-    /// The first use of a unit at its version 1 in a file.
+    /// The first use of a unit in a file.
     pub fn first(file: &str, unit: &str) -> Self {
-        Self::first_at(file, unit, 1)
-    }
-
-    /// The first use of a unit at a version in a file.
-    pub fn first_at(file: &str, unit: &str, version: u32) -> Self {
         let mut uses = deployments(file).into_iter().flat_map(|one| one.uses);
-        let found = uses.find(|one| one.unit == key(unit) && one.version == version.into());
-        found.unwrap_or_else(|| panic!("{file}: no use of {unit} {version}"))
+        let found = uses.find(|one| one.unit == key(unit));
+        found.unwrap_or_else(|| panic!("{file}: no use of {unit}"))
     }
 
     /// The use, of a unit of the library or of the tests.

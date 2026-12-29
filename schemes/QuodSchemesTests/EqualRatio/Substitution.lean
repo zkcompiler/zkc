@@ -22,9 +22,9 @@ variable (F : Type) [Field F] [DecidableEq F]
 private def annihilating : UnitSpec (carrier F) where
   declarations := QuodLibrary.Arithmetic.declarations
   functions :=
-    ((interpretation F).functions.1,
-     (.total fun _ _ => (0 : F) :
-       FunctionMeaning (carrier F) (function (key% "field.mul") [field, field] field)), ())
+    let own := (QuodLibrary.Arithmetic.entry F).functions
+    (own.1, own.2.1, own.2.2.1, (.total fun _ _ => (0 : F) :
+      FunctionMeaning (carrier F) (function (key% "field.mul") [field, field] field)), own.2.2.2.2)
 
 private def otherLibrary : Library vocabulary where
   checked := rfl

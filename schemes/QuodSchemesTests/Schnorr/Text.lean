@@ -18,8 +18,10 @@ and the goal, are stated in `QuodSchemes.Schnorr.Spec`.
 Then one passage of the text is changed at a time, and each test says which of the values that the
 text gives are those of the module.
 
-The operators of the group are those of its record. Beside a record in which two of the functions
-are exchanged the text is refused, and so is a text with the group beside records without it.
+The operators of a unit are those of its record. Beside a record of the group in which its two
+functions are exchanged the text is refused, and so is a text with the group beside records without
+it. Beside one of the arithmetic in which the sum and the difference are exchanged it gives other
+values.
 -/
 
 namespace QuodSchemesTests.Schnorr.Text
@@ -33,13 +35,13 @@ file_gives_data "../../QuodSchemes/Schnorr/schnorr.quod" textUnits textRecords Q
 /-- Which of these a text gives as the module has them: the check of a response, the check of a
 signature and the extraction, the two protocols without the checks that they call, and the
 relation. -/
-def agrees (text : List Nat) : Option (List Bool × List Bool × Bool) :=
+def agrees (text : List Nat) (records := textRecords) : Option (List Bool × List Bool × Bool) :=
   valueOf (fun made => (List.zipWith (· == ·) (made.definitions.map (·.code))
       [some check.code, some check_signature.code, some extract.code],
     List.zipWith (· == ·) (made.protocols.map (·.code))
       [KeyGeneration.description, Signing.description],
     made.relations.map (·.definition.code) == [some KeyPair.code]))
-    (elaborateWith textUnits text textRecords)
+    (elaborateWith textUnits text records)
 
 /-- The text with one passage changed. -/
 local macro "changed% " old:str new:str : term =>
@@ -70,7 +72,7 @@ example : agrees (changed% "return key == x * group::generator()"
     "return key == group::generator()") =
     some ([true, true, true], [true, true], false) := by kernel_rfl
 
-/-! ## The operators of the group -/
+/-! ## The operators of the units -/
 
 /-- **A text of a scheme writes the operators of the group.** `just data` and `just path` read a
 text beside these units and these records. -/
@@ -100,33 +102,22 @@ def image(x: field) -> group: group::generator() ¶* x
 ") = true := by
   kernel_rfl
 
-/-- The records of the texts, with these functions under `-`, `+` and `*` in that of the group. -/
-def operating (minus plus times : Key) : List UnitRecord :=
-  textRecords.map fun record =>
-    if record.name = group.name then
-      { record with operators := [(.minus, minus), (.plus, plus), (.times, times)] }
-    else record
+/-- The records of the texts, with these operators in that of a unit. -/
+def operating (unit : UnitName) (operators : List (UnitOperator × Key)) : List UnitRecord :=
+  textRecords.map fun record => if record.name = unit then { record with operators } else record
 
-example : operating key% "field.sub" key% "group.add" key% "group.scale" = textRecords := by
-  kernel_rfl
-
-/-- **Where two functions of the group are exchanged, the text is refused.** The difference of two
-scalars under `+` or `*` is a second meaning beside the sum or the product of the arithmetic, and
-the use of the group is refused. -/
-example : refusedText
-    (elaborateWith textUnits · (operating key% "group.add" key% "field.sub" key% "group.scale"))
-    .name (.twoMeanings key% "field.sub") (changed% "use group 1" "use ¶group 1") = true := by
-  kernel_rfl
-
-example : refusedText
-    (elaborateWith textUnits · (operating key% "group.scale" key% "group.add" key% "field.sub"))
-    .name (.twoMeanings key% "field.sub") (changed% "use group 1" "use ¶group 1") = true := by
-  kernel_rfl
-
-/-- With the sum and the multiple exchanged, the first multiple that the text writes is refused. -/
-example : refusedText
-    (elaborateWith textUnits · (operating key% "field.sub" key% "group.scale" key% "group.add"))
+/-- **Where the two functions of the group are exchanged, the text is refused**, at the first
+multiple that it writes. -/
+example : refusedText (elaborateWith textUnits · (operating group.name
+      [(.plus, key% "group.scale"), (.times, key% "group.add")]))
     .type .operator (changed% "z * group::generator() ==" "z ¶* group::generator() ==") = true := by
   kernel_rfl
+
+/-- **Where the sum and the difference of the arithmetic are exchanged**, the text gives another
+extraction and another signing of a message. -/
+example : agrees (file_characters% "../../QuodSchemes/Schnorr/schnorr.quod")
+      (operating QuodLibrary.Arithmetic.record.name
+        [(.plus, key% "field.sub"), (.minus, key% "field.add"), (.times, key% "field.mul")]) =
+    some ([true, true, false], [true, false], true) := by kernel_rfl
 
 end QuodSchemesTests.Schnorr.Text

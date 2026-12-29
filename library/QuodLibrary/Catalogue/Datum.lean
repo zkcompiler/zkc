@@ -1,7 +1,6 @@
 module
 
 public import QuodLibrary.Arithmetic.Datum
-public import QuodLibrary.Arithmetic.Version2.Datum
 public import QuodLibrary.Clear.Datum
 public import QuodLibrary.Flat.Datum
 public import QuodLibrary.HashTree.Datum
@@ -22,8 +21,8 @@ namespace QuodLibrary
 
 /-- **The records of the units of the library.** -/
 def records : List Quod.Datum.UnitRecord :=
-  [Transport.record, Arithmetic.record, Arithmetic.Version2.record, PrimeGroup.record,
-    HashTree.record, Flat.record, Clear.record]
+  [Transport.record, Arithmetic.record, PrimeGroup.record, HashTree.record, Flat.record,
+    Clear.record]
 
 end
 

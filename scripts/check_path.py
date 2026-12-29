@@ -9,9 +9,9 @@ naturals of the released scheme and at another count of rounds, and is incomplet
 the theorem at every size does not hold, which is said. The equal ratio over the line is proved from
 its own text. With a bound that reads the size of its field and the slot of its line
 it is the same instance, and is incomplete: the published form of a goal reads the static naturals
-alone. Over the second version of the arithmetic, with a difference in each equation of its check,
-it is run on a claim and a witness that are written as elements of naturals, and is incomplete: no
-theorem is about that instance.
+alone. With a difference in one equation of its check and an inverse in the other it is run on a
+claim and a witness that are written as elements of naturals, and is incomplete: no theorem is about
+that instance.
 
 The equality of two logarithms is proved from its text at a claim that has a witness, and is refused
 at a claim of two logarithms that differ. The opened entry is proved from its own text too, whose
@@ -87,10 +87,10 @@ LOGARITHM_THEOREMS = "QuodSchemes.EqualLogarithm.Published."
 COUNTED = """    share = 2 ^ (4 * line::slot)
     goal soundness <= (line::queries + 1) * ((share + 1) / share * (1 / size<field>))
 """
-# Its text over the second version of the arithmetic, whose operators have a difference, and the
-# words of the claim above as expressions.
-SECOND = (("use arithmetic 1", "use arithmetic 2"), ("= arithmetic 1 (", "= arithmetic 2 ("),
-          ("z * g == a + c * u, z * h == b + c * v", "z * g - c * u == a, z * h - c * v == b"))
+# The two equations of its check, others that say the same where `h` is not zero, and the words of
+# the claim above as expressions.
+EQUATIONS = "z * g == a + c * u, z * h == b + c * v"
+OTHERS = "z * g - c * u == a, z == (b + c * v) * field::inv(h)"
 WRITTEN = ("-", "(field::of(3), field::of(5), field::of(21), field::of(35))", "field::of(7)")
 
 LOGARITHM = ROOT / "schemes" / "QuodSchemes" / "EqualLogarithm" / "equal_logarithm.quod"
@@ -368,12 +368,10 @@ def main() -> int:
         start, end = (whole_ratio.index(f"    goal {name}") for name in ("soundness", "complete"))
         counted = own / "counted.quod"
         counted.write_text(whole_ratio[:start] + COUNTED + whole_ratio[end:], encoding="utf-8")
-        second = own / "second.quod"
-        for old, new in SECOND:
-            if whole_ratio.count(old) != 1:
-                wrong.append(f"`{old}` stands {whole_ratio.count(old)} times")
-            whole_ratio = whole_ratio.replace(old, new)
-        second.write_text(whole_ratio, encoding="utf-8")
+        otherwise = own / "otherwise.quod"
+        if whole_ratio.count(EQUATIONS) != 1:
+            wrong.append(f"`{EQUATIONS}` does not stand once in the text")
+        otherwise.write_text(whole_ratio.replace(EQUATIONS, OTHERS), encoding="utf-8")
         claims = own / "claims.quod"
         claims.write_text(CLAIMS, encoding="utf-8")
         claim, witness, longer, string = (own / name for name in (
@@ -397,7 +395,7 @@ def main() -> int:
         with ThreadPoolExecutor(max_workers=4) as pool:
             ratio = pool.submit(run, path(RATIO, "Line", RELATED), runs)
             numbers = pool.submit(run, path(counted, "Line", RELATED), runs)
-            differences = pool.submit(run, path(second, "Line", WRITTEN), runs)
+            equations = pool.submit(run, path(otherwise, "Line", WRITTEN), runs)
             opened = pool.submit(run, path(OPENED, "Entry", VECTOR), runs)
             flatly = pool.submit(run, path(flat, "Entry", VECTOR), runs)
             logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
@@ -447,7 +445,7 @@ def main() -> int:
                 f"incomplete: {NONE} soundness"))
             if digests(numbers.result()) != digests(ratio.result()):
                 wrong.append("a bound that reads the size of a field: another instance")
-            compare("a check with differences", differences.result(), 1, (
+            compare("a check with a difference and an inverse", equations.result(), 1, (
                 f"{accepted(128, 32)}soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
                 f"incomplete: {NONE} soundness, completeness"))
             compare("the equality of two logarithms", logarithm.result(), 0, (

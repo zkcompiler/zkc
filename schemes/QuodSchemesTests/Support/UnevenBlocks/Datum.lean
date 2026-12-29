@@ -22,9 +22,13 @@ def fileDigest : Nat := 0x0fea04c29485a7171669eda0263c21cce278040e8495fdb45d1de8
 def uneven_blocks.vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩]
   functions := [
+    ⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩,
     ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
       .primitive key% "field", false, false⟩,
+    ⟨key% "field.inv", ⟨0, []⟩, [.primitive key% "field"], .primitive key% "field", false, false⟩,
     ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩,
+    ⟨key% "field.sub", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
       .primitive key% "field", false, false⟩]
   operations := []
   kinds := []

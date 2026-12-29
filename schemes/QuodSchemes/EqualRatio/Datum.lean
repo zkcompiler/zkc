@@ -22,9 +22,13 @@ def fileDigest : Nat := 0x73d5b80340484ef4257bc86cad4a9dfd06ebb8fd7ad918e5f97bad
 def equal_ratio.vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩]
   functions := [
+    ⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩,
     ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
       .primitive key% "field", false, false⟩,
+    ⟨key% "field.inv", ⟨0, []⟩, [.primitive key% "field"], .primitive key% "field", false, false⟩,
     ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩,
+    ⟨key% "field.sub", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
       .primitive key% "field", false, false⟩]
   operations := [
     ⟨.declared key% "challenge", ⟨0, []⟩, [.tuple [.primitive key% "field", .primitive key% "field",
@@ -100,7 +104,18 @@ def check_proof.linked : Resolved := .mk check_proof.code 0 [] [] [(check.linked
 
 /-- The protocol `Proving(claim, x)` of the roles `P`, `V`. -/
 def Proving.description : Description where
-  vocabulary := equal_ratio.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [
+      ⟨.declared key% "challenge", ⟨0, []⟩, [.tuple [.primitive key% "field",
+        .primitive key% "field", .primitive key% "field", .primitive key% "field"],
+        .tuple [.primitive key% "field", .primitive key% "field"]], .primitive key% "field"⟩],
+    kinds := [] }
   families := []
   interfaces := []
   slots := [check_proof.code.signature]

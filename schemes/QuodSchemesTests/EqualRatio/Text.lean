@@ -57,6 +57,10 @@ example : agrees (changed% "return check(claim, commitment, c, proof.1)"
 example : agrees (changed% "k + c * x" "k + x * c") =
     some ([true, true], false, true) := by kernel_rfl
 
+/-- With a response that takes the multiple of the witness away from the nonce. -/
+example : agrees (changed% "k + c * x" "k - c * x") =
+    some ([true, true], false, true) := by kernel_rfl
+
 /-- With a relation of the first pair alone. -/
 example : agrees (changed% "bool::and(u == first, v == second)" "u == first") =
     some ([true, true], true, false) := by kernel_rfl
@@ -71,12 +75,11 @@ def drawn(claim: (field, field, field, field), commitment: (field, field)) -> fi
 ") = true := by
   kernel_rfl
 
-/-- A response that takes the challenge away from the nonce is refused: no unit in use gives the
-field a difference. -/
+/-- A power of an element is refused: no unit in use gives the field one. -/
 example : refusedIn (elaborateWith textUnits · textRecords) .type .operator
     (characters% "use arithmetic 1
 
-def response(k: field, c: field, x: field) -> field: k ¶- c * x
+def response(k: field, c: field, x: field) -> field: k ¶^ c * x
 ") = true := by
   kernel_rfl
 

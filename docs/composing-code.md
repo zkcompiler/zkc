@@ -155,8 +155,8 @@ naturals and values, also where the code ends with a fault, and also under packa
 So what the code of a text means is computed once, at the vocabulary of the text, and is said of
 every deployment that has this vocabulary with the same meanings. The
 [equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/OwnVocabulary.lean) is
-computed so over any field, where the text has two functions, and is read at the deployment with the
-transport beside them.
+computed so over any field, where the text has the functions of the field alone, and is read at the
+deployment with the transport beside them.
 
 Two things are asked beside that the deployment has the vocabulary of the code, and
 [each is needed](../demonstrandum/DemonstrandumTests/Semantics/Over.lean).

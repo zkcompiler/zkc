@@ -11,8 +11,8 @@ What `just path` decides without the native tool, at the text of the equal ratio
 text gives the instance and the prover of the published theorems over the integers modulo
 `2 ^ 255 - 19`, and each of its goals has a theorem. With a smaller bound, a relation of one pair or
 another prover its instance is the same, and it is not proved: with another prover its soundness has
-a theorem, and its completeness has none. With another purpose or slot, or over the second version
-of the arithmetic, it has another instance.
+a theorem, and its completeness has none. With another purpose or slot, or another check, it has
+another instance. A unit that the text uses besides, and says nothing of, changes nothing.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Path
@@ -66,20 +66,15 @@ example : ((placed (changed% "send r + c * x to V" "send c * x + r to V") []).re
         [("QuodSchemes.EqualRatioLine.Published.complete_p25519_goal", .others ["prover"])])] := by
   kernel_rfl
 
-/-- Over the second version of the arithmetic, which is another deployment: another instance, of the
-same prover. No theorem is about it. -/
-example : compared released
-    (changed_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod"
-      "use arithmetic 1" "use arithmetic 2" "= arithmetic 1 (" "= arithmetic 2 (") [] =
+/-- The two equations of the check with a difference in the first and an inverse in the second. They
+say the same where `h` is not zero, and the instance is another one, of the same prover. -/
+example : compared released (changed% "z * g == a + c * u, z * h == b + c * v"
+    "z * g - c * u == a, z == (b + c * v) * field::inv(h)") [] =
     [some (false, true, false)] := by kernel_rfl
 
-/-- The same of a text that uses the unit `group` besides and has a difference in its check. Its
-deployment does not have that unit, and the scheme has an instance. -/
-example : compared released
-    (changed_characters% "../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod"
-      "use arithmetic 1" "use arithmetic 2\nuse group 1" "= arithmetic 1 (" "= arithmetic 2 ("
-      "z * g == a + c * u" "z * g - c * u == a") [] =
-    [some (false, true, false)] := by kernel_rfl
+/-- The unit `group` besides. The deployment does not have it. -/
+example : compared released (changed% "use arithmetic 1" "use arithmetic 1\nuse group 1") [] =
+    [some (true, true, true)] := by kernel_rfl
 
 /-- Another purpose. -/
 example : compared released (changed% "x04" "x05") [] = [some (false, false, false)] := by
