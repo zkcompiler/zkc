@@ -58,6 +58,19 @@ bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a 
 definition holds. Such an import is private and the module hides no body, so Lean refuses whatever
 the module says with the law. `scripts/check_layers.py` lists the import and asks for both.
 
+What a scheme publishes is read in the same way. Its module `Published` imports in public only what
+its statements are said with: the statement that a goal is published
+(`Statement/Published/Goal`), the data of the scheme, its relation, and what these import in public.
+It imports its proofs in private. Lean refuses a statement, and a body that is shown, where it names
+something of a private import. It takes a proof that does, and a body that is hidden: the audit of
+the published theorems (`#published_theorems`) refuses a statement over a definition whose body is
+not seen, and it needs a build.
+`scripts/check_layers.py` needs none. It asks of each module of a scheme that is named `Published`
+or lies under one that it imports in public nothing of the theory, of the sources, of the bridges,
+of the laws of the meaning or of the passage to what is published. It lists the three schemes over
+an installation, whose modules import these in public: of their imports it does not hold, and what
+their statements mention is not asked there.
+
 Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says at which bytes a
 deployed program asks a hash and which value the reply is, and proves that no input of a hash begins
 another and that each reply is given by one string of bytes. `Statement/Rule/Answer` says which
@@ -176,12 +189,12 @@ asks nothing. Soundness takes a claim that has no witness, and completeness one 
 generated prover, which runs alone.
 
 That what is published is a goal as it is written is a statement of its own,
-[`GoalPublished`](../demonstrandum/Demonstrandum/Publication/Goal.lean), about data: an instance, a
-prover, the code of a relation, and a goal with the expression of its error. It says that the
-instance has the goal's property for the relation that the code computes, with the value of that
-error as the bound. With a smaller error, or the code of another relation, it is another statement,
-which the proof does not give. Each published theorem of a scheme has its goal beside it, under its
-own name with `_goal`, as `sound_bytes_goal`.
+[`GoalPublished`](../demonstrandum/Demonstrandum/Statement/Published/Goal.lean), about data: an
+instance, a prover, the code of a relation, and a goal with the expression of its error. It says
+that the instance has the goal's property for the relation that the code computes, with the value
+of that error as the bound. With a smaller error, or the code of another relation, it is another
+statement, which the proof does not give. Each published theorem of a scheme has its goal beside
+it, under its own name with `_goal`, as `sound_bytes_goal`.
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
 text gives
@@ -220,8 +233,8 @@ the author says which model the catalogue means by the choices, since the argume
 model: two of these schemes say it by the assembly that each writes out
 (`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`), and the equality of two
 logarithms by the units that the catalogue places at the uses of its text
-(`QuodSchemes.EqualLogarithm.Published.placed`), with no assembly written. The last is open to every
-record whose one protocol is a round that commits to nothing
+(`placed`, a private theorem of `QuodSchemes.EqualLogarithm.Published`), with no assembly written.
+The last is open to every record whose one protocol is a round that commits to nothing
 ([`Argues.of_placed` and `Honest.of_placed`](../schemes/QuodSchemes/Record/Round.lean)): its author
 proves one statement of the round for soundness and one for completeness.
 

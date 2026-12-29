@@ -4,6 +4,7 @@ public import Quod.Codec.Digest
 public import Quod.Codec.Vocabulary
 public import Quod.Datum.Deployment
 public import Quod.Datum.Joined
+import Quod.Bytes.Digest.Laws
 
 /-!
 # The canonical bytes of a deployment, its digests and its closing

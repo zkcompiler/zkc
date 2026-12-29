@@ -30,12 +30,16 @@ set_option maxRecDepth 100000
 
 public section
 
-/-- The record makes its instance and passes the checks for soundness and for completeness: the
-published module has the three, and its statements rest on them. -/
+/-- The record makes its instance and passes the checks for soundness and for completeness. -/
 example : (Line.scheme.made [] QuodLibrary.catalogue QuodLibrary.provers).isSome = true :=
   Published.made ▸ rfl
-example := Published.ready
-example := Published.proves
+example : (QuodSchemes.OverLine.overLine QuodLibrary.catalogue Line.scheme.choices &&
+    plainGoal Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)]
+      Property.soundness) = true := by decide +kernel
+example : (QuodSchemes.OverLine.overLine QuodLibrary.catalogue Line.scheme.choices &&
+    QuodSchemes.OverLine.lineProves Line.scheme &&
+    plainGoal Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)]
+      Property.completeness) = true := by decide +kernel
 
 /-! ## The vocabulary of the protocol is not the one of its programs -/
 

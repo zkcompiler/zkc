@@ -12,6 +12,7 @@ public import QuodLibrary.PrimeGroup.Module
 public import QuodLibrary.PrimeGroup.Unit
 public import QuodLibrary.Transport.Unit
 public import QuodSchemes.EqualLogarithm.Datum
+public import QuodSchemes.EqualLogarithm.Relation
 public import QuodSchemes.Record.Round
 
 /-!
@@ -77,21 +78,6 @@ abbrev units (fits : modulus ≤ 256 ^ bytes) (scalarFits : order ≤ 256 ^ scal
     (width capacity : Nat) (line : Key) : List PlacedUnit :=
   [QuodLibrary.Transport.placed width capacity line,
     QuodLibrary.PrimeGroup.placed modulus order bytes scalarBytes fits scalarFits]
-
-/-- The type of a scalar. -/
-abbrev scalarType : GroundTy := .primitive key% "field"
-
-/-- The type of an element of the group. -/
-abbrev elementType : GroundTy := .primitive key% "group"
-
-/-- The type of a claim: two bases and their two multiples. -/
-abbrev claimType : GroundTy := .tuple [elementType, elementType, elementType, elementType]
-
-/-- **The relation**: the witness `x` of a claim `(g, h, u, w)` multiplies `g` to `u` and `h` to
-`w`. In the group of residues, where the multiple is the power, it is the logarithm of `u` to the
-base `g` and of `w` to the base `h`. -/
-def Multiple (K M : Type) [SMul K M] : M × M × M × M × Unit → K → Prop :=
-  fun (g, h, u, w, _) x => u = x • g ∧ w = x • h
 
 variable (together : PlacedUnit.Together [] (units fits scalarFits width capacity line))
 
