@@ -23,6 +23,12 @@ rejects every proof, and one spoils its proof and then rejects it, as Lean does.
 with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
 verifies.
 
+A claim and a witness in files give what they give as expressions. Two schemes, whose text stands
+here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
+together. A table with an entry that is false is refused, and so are bytes that are no table. The
+other one takes a string that is longer than the native tool takes by itself, and its verifier can
+be made as slow as is wanted. The command fails where Lean is not done in the time that is given.
+
 `just instance` writes the folder of the instance that `just path` runs at the same naturals, and
 `erat` proves and verifies with it. It ends as `just path` does where a goal has no theorem, writes
 nothing of a text that is refused, and leaves a folder that is there as it is.
@@ -57,6 +63,8 @@ RELEASED = ("2,255", "true", r'"\xc8\x01"')
 OTHER = ("3,255", *RELEASED[1:])
 THEOREMS = "QuodSchemes.RepeatedRound.Published."
 NONE = "no theorem of the library publishes"
+# How many seconds a run is waited for.
+LONGEST = 900
 # What ends a run: the keyboard, `kill` and a terminal that is closed.
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 GOALS = ("    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))\n"
@@ -99,6 +107,74 @@ def logarithms(other: int = 0) -> tuple[str, str, str]:
     return ("-", elements(*claim, size=512), elements(7))
 
 
+# Two schemes with a claim of any size. The types of the first have five parts together, and one for
+# each entry of the table.
+CLAIMS = """module claims
+
+def whole<size: nat>(table: [bool; size]) -> bool:
+    mut found = true
+    for i in 0..size:
+        found := found and table[i]
+    return found
+
+def slowly<count: nat>() -> bool:
+    mut found = true
+    for i in 0..count:
+        for j in 0..count:
+            found := not found
+    return found
+
+pub protocol Look<size: nat> roles(P, public V)(table: [bool; size] @(P, V), nothing: () @P):
+    said <- send whole<size>(table) from P to V
+    drawn <- draw index<2> from V to P
+    guard @V said and whole<size>(table)
+
+pub protocol Hear<count: nat> roles(P, public V)(said: bytes @(P, V), nothing: () @P):
+    drawn <- draw index<2> from V to P
+    guard @V slowly<count>()
+
+relation Whole of Look: whole<size>(table)
+relation Any of Hear: true
+
+scheme Table of Look:
+    relation = Whole
+    deployment = line(purpose = "table", format = 0):
+        line = transport 1 (slot = 1, hash = "sha2-256.mgf1")
+    goal soundness <= 0
+    goal completeness <= 0
+
+scheme String of Hear:
+    relation = Any
+    deployment = line(purpose = "string", format = 0):
+        line = transport 1 (slot = 1, hash = "sha2-256.mgf1")
+    goal soundness <= 0
+    goal completeness <= 0
+"""
+
+
+def accepted(claim: int, witness: int) -> str:
+    """The line on a proof that both verdicts accept, of a claim and a witness of some bytes. The
+    limit is twice these, and 1,024 bytes for each part of the largest scheme."""
+    limit = 1024 * 65536 + 2 * (claim + witness)
+    return (f"accepted: `erat verify --limit {limit}` takes the proof of `erat prove`, and so does "
+            "the instance in Lean\n")
+
+
+# The entries of the largest table that is taken, each of one byte.
+MOST = 65536 - 5
+# Each table by its number of entries and by its last one, as a byte of the file, with the code that
+# the command ends with and what it says. No theorem is about this scheme.
+TABLES = (
+    (MOST, 1, 1, accepted(MOST, 0)),
+    (MOST, 0, 2, "refused: the relation Whole does not hold of the claim and the witness"),
+    (MOST, 2, 2, "refused: the claim: these bytes are the canonical bytes of no value"),
+    (MOST + 1, 1, 2, "refused: the claim, the witness and the transcript of Table have more than "
+     "65536 parts at these static naturals"),
+)
+# A string of 1 MiB with its length before it, as the digits of the natural to the base 128.
+STRING = bytes([0x80, 0x80, 0x40]) + bytes(2 ** 20)
+LATE = "at these static naturals\n"
+
 # Its deployment has a tree of hashes as a commitment beside the line.
 OPENED = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
 VECTOR = ("-", "true", "[0, 0, 0, 0]")
@@ -119,6 +195,9 @@ TOOLS = (
     ("a tool that spoils its proof", """"$ERAT" "$@" || exit $?
 [ "$1" = verify ] || printf 0 >> "$9"
 """, 3, "failed: the proof of `erat prove` is rejected"),
+    ("a tool whose proof is a pipe", """[ "$1" = verify ] && exit 0
+mkfifo "$9"
+""", 3, "/proof is no regular file"),
     ("a tool that looks for the witness", """[ "$1" = verify ] && [ -e "$3/witness" ] && exit 3
 "$ERAT" "$@"
 """, 0, "proved:"),
@@ -189,7 +268,8 @@ class Ended:
 def run(command: tuple[str, ...], temporary: Path, output: int = subprocess.PIPE,
         ended_by: signal.Signals | None = None, **given: str) -> Ended:
     """Run a command with a folder for temporary files, up to the end of all that writes for it.
-    Where a signal is to end it, it is sent when the witness has been written."""
+    Where a signal is to end it, it is sent when the witness has been written. A command that does
+    not end by itself is ended, which is another end than any that is asked for."""
     with subprocess.Popen(
             command, cwd=ROOT, env={**os.environ, "TMPDIR": str(temporary), **given}, text=True,
             stdout=output, stderr=subprocess.PIPE) as running:
@@ -197,7 +277,11 @@ def run(command: tuple[str, ...], temporary: Path, output: int = subprocess.PIPE
             while running.poll() is None and not list(temporary.glob("*/witness")):
                 time.sleep(0.01)
             running.send_signal(ended_by)
-        said, errors = running.communicate()
+        try:
+            said, errors = running.communicate(timeout=LONGEST)
+        except subprocess.TimeoutExpired:
+            running.terminate()
+            said, errors = running.communicate()
     return Ended(running.returncode, said or "", errors)
 
 
@@ -290,6 +374,22 @@ def main() -> int:
                 wrong.append(f"`{old}` stands {whole_ratio.count(old)} times")
             whole_ratio = whole_ratio.replace(old, new)
         second.write_text(whole_ratio, encoding="utf-8")
+        claims = own / "claims.quod"
+        claims.write_text(CLAIMS, encoding="utf-8")
+        claim, witness, longer, string = (own / name for name in (
+            "claim", "witness", "longer", "string"))
+        for file, held in ((claim, b"\x01"), (witness, b"\xc8\x01"), (longer, b"\xc8\x01\x00"),
+                           (string, STRING)):
+            file.write_bytes(held)
+        pipe = own / "pipe"
+        os.mkfifo(pipe)
+
+        def with_table(numbered: tuple[int, tuple[int, int, int, str]]) -> Ended:
+            number, (size, last, _, _) = numbered
+            file = own / f"table-{number}"
+            file.write_bytes(b"\x01" * (size - 1) + bytes([last]))
+            return run(path(claims, "Table", (str(size), f"@{file}", "()")), runs)
+
         flat = own / "flat.quod"
         flat.write_text(OPENED.read_text(encoding="utf-8").replace("= tree 1", "= flat 1"),
                         encoding="utf-8")
@@ -302,6 +402,28 @@ def main() -> int:
             flatly = pool.submit(run, path(flat, "Entry", VECTOR), runs)
             logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
             differ = pool.submit(run, path(LOGARITHM, "Line", logarithms(1)), runs)
+            others = [(name, pool.submit(run, path(file, scheme, words), runs), code, said)
+                      for name, file, scheme, words, code, said in (
+                ("a claim and a witness in files", TEXT, "Rounds",
+                 (RELEASED[0], f"@{claim}", f"@{witness}"), 0, (accepted(1, 2), "proved:")),
+                ("a file with a byte more", TEXT, "Rounds",
+                 (RELEASED[0], f"@{claim}", f"@{longer}"), 2,
+                 ("refused: the witness: these bytes are the canonical bytes of no value",)),
+                ("a file that is not there", TEXT, "Rounds",
+                 (RELEASED[0], f"@{claim}", f"@{own / 'none'}"), 3, ("failed:",)),
+                ("a pipe that nothing writes to", TEXT, "Rounds",
+                 (RELEASED[0], f"@{pipe}", RELEASED[2]), 3,
+                 (f"failed: {pipe} is no regular file",)),
+                ("a text with no end", Path("/dev/zero"), "Rounds", RELEASED, 3,
+                 ("failed: /dev/zero is no regular file",)),
+                ("a string that is longer than the native tool takes by itself", claims, "String",
+                 ("0", f"@{string}", "()"), 1, (accepted(len(STRING), 0),)),
+                ("a claim that Lean does not read in time", TEXT, "Rounds", (*RELEASED, "0"), 3,
+                 ("failed: Lean does not read the claim and the witness, and ask the relation of "
+                  f"them, within 0 seconds {LATE}",)),
+                ("a time that is no number", TEXT, "Rounds", (*RELEASED, "soon"), 2,
+                 ("refused: the words are not those",)))]
+            tables = pool.map(with_table, enumerate(TABLES))
             tools = pool.map(with_tool, enumerate(TOOLS))
             results = dict(zip(CASES, pool.map(ended, enumerate(CASES)), strict=True))
             for case, result in results.items():
@@ -310,6 +432,12 @@ def main() -> int:
                     wrong.append(f"{case.name}: other digests than those of the released scheme")
             for (name, _, code, said), result in zip(TOOLS, tools, strict=True):
                 compare(name, result, code, (said,))
+            for name, result, code, said in others:
+                compare(name, result.result(), code, said)
+            if digests(others[0][1].result()) != digests(whole):
+                wrong.append("a claim and a witness in files: another instance")
+            for (size, last, code, said), result in zip(TABLES, tables, strict=True):
+                compare(f"a table of {size} entries, the last one {last}", result, code, (said,))
             compare("the equal ratio over the line", ratio.result(), 0, (
                 f"soundness: {RATIO_THEOREMS}sound_p25519_goal",
                 f"completeness: {RATIO_THEOREMS}complete_p25519_goal", "proved:"))
@@ -320,12 +448,10 @@ def main() -> int:
             if digests(numbers.result()) != digests(ratio.result()):
                 wrong.append("a bound that reads the size of a field: another instance")
             compare("a check with differences", differences.result(), 1, (
-                "accepted: `erat verify` takes the proof of `erat prove`, and so does the instance "
-                f"in Lean\nsoundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
+                f"{accepted(128, 32)}soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
                 f"incomplete: {NONE} soundness, completeness"))
             compare("the equality of two logarithms", logarithm.result(), 0, (
-                "accepted: `erat verify` takes the proof of `erat prove`, and so does the instance "
-                f"in Lean\nsoundness: {LOGARITHM_THEOREMS}sound_goal\n"
+                f"{accepted(2048, 32)}soundness: {LOGARITHM_THEOREMS}sound_goal\n"
                 f"completeness: {LOGARITHM_THEOREMS}complete_goal", "proved:"))
             compare("two logarithms that differ", differ.result(), 2,
                     ("refused: the relation SameLogarithm does not hold",))
@@ -347,9 +473,7 @@ def main() -> int:
                 digests(result) for case, result in results.items() if case.words == OTHER):
             wrong.append("an instance that is written: another one than that which is run")
         else:
-            claim, witness, proof = (own / name for name in ("claim", "witness", "proof"))
-            claim.write_bytes(b"\x01")
-            witness.write_bytes(b"\xc8\x01")
+            proof = own / "proof"
             whole_of, prover = (line.split(" ")[1] for line in shown)
             words = ("--release", str(folder_of), "--instance", whole_of, "--claim", str(claim),
                      "--proof", str(proof))
@@ -392,12 +516,24 @@ def main() -> int:
         compare("a program that is not found", run(direct, runs, PATH=str(alone)), 3)
         with open("/dev/full", "w", encoding="utf-8") as full:
             compare("an output that is not written", run(released, runs, full.fileno()), 3)
-        # This `cargo` builds nothing, and names a tool that rejects every proof.
-        named = {"reason": "compiler-artifact", "target": {"name": "erat"},
-                 "executable": str(own / "tool-1" / "erat")}
-        cargo = script("names", "cargo", f"echo '{json.dumps(named)}'\n")
+
+        def naming(folder: str, tool: Path) -> str:
+            """The folders of programs, with a `cargo` that builds nothing and names a tool."""
+            named = {"reason": "compiler-artifact", "target": {"name": "erat"},
+                     "executable": str(tool)}
+            return before_others(script(folder, "cargo", f"echo '{json.dumps(named)}'\n"))
+
+        # The first of these tools rejects every proof. The second one runs no verifier, and that of
+        # the scheme takes Lean longer than a day.
         compare("the tool that Cargo names",
-                run(direct, runs, PATH=before_others(cargo), ERAT=erat), 3, (TOOLS[1][3],))
+                run(direct, runs, PATH=naming("names", own / "tool-1" / "erat"), ERAT=erat), 3,
+                (TOOLS[1][3],))
+        blind = script("blind", "erat", '[ "$1" = verify ] || : > "$9"\n')
+        endless = path(claims, "String", ("100000", '"ab"', "()", "1"))
+        compare("a verifier that Lean is not done with in time",
+                run((*direct[:2], *endless[1:]), runs, PATH=naming("late", blind)), 3,
+                ("failed: `erat verify` gives accepted, and the instance in Lean gives no verdict "
+                 f"within 1 seconds {LATE}",))
         # This `lake` builds nothing. In the place of the command it runs a program that writes the
         # witness for some seconds, also where the folder is gone.
         writes = script("writes", "lake", """[ "$1" = build ] && exit 0

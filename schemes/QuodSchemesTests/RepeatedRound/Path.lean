@@ -380,7 +380,7 @@ meta def naturalsIn (word : String) : String :=
 meta def written (type : Ty) (text : String) : Except String (List UInt8) := do
   let environment ← (read text%).mapError (·.shown)
   let I := QuodSchemes.RepeatedRound.assembly.library.interpretation
-  (valueOf I 0 environment type (text.toList.map (·.toNat))).map (·.2)
+  (valueOf I 0 environment type (.written (text.toList.map (·.toNat)))).map (·.2.data.toList)
 
 -- What an expression has at its type, it has from its canonical bytes as well.
 #guard (written .nat "3").toOption = some [3]
@@ -418,20 +418,25 @@ the verdicts on the proof differ: `erat verify` gives rejected, and the instance
 
 /-! ## What is refused -/
 
+meta instance : Coe String Handed := ⟨fun text => .written (text.toList.map (·.toNat))⟩
+
 /-- What the command says of a text, where it is to run `Rounds` at two naturals. -/
-meta def answer (claim witness : String) (naturals : List Nat := [2, 255])
+meta def answer (claim witness : Handed) (naturals : List Nat := [2, 255])
     (name : String := "Rounds") (text : List Nat := text%) : String :=
-  let characters := fun (text : String) => text.toList.map (·.toNat)
-  match prepare text name naturals (characters claim) (characters witness) with
+  match prepare text name naturals claim witness with
   | .error why => why
-  | .ok made => s!"runs at {made.claim} and {made.witness}"
+  | .ok made => s!"runs at {made.claim.data} and {made.witness.data}"
+
+/-- The bytes of a file. -/
+meta def file (bytes : Array UInt8) : Handed := .held ⟨bytes⟩
 
 /-- The witness 200, below 256, by its canonical bytes. -/
 meta def known : String := "\"\\xc8\\x01\""
 
 /--
-info: runs at [1] and [200, 1]
-runs at [1] and [200, 1]
+info: runs at #[1] and #[200, 1]
+runs at #[1] and #[200, 1]
+runs at #[1] and #[200, 1]
 the text has no scheme Round; its schemes are Rounds
 Rounds has the static naturals count, top
 Rounds has no instance: its line does not give every coin that its verifier draws at these static
@@ -444,13 +449,16 @@ the witness: 1:1: type: this has another type than what is to be given here; nor
 of the type `bytes`
 the witness: these bytes are the canonical bytes of no value of the type
 the witness: these bytes are the canonical bytes of no value of the type
+the witness: these bytes are the canonical bytes of no value of the type
+the relation Valid does not hold of the claim and the witness
 the relation Valid does not hold of the claim and the witness
 -/
 #guard_msgs (whitespace := lax) in
 #eval show IO Unit from do
   IO.println (answer "true" known)
-  -- An expression that calls a definition of the text.
+  -- An expression that calls a definition of the text, and the bytes of files.
   IO.println (answer "holds(not false)" known)
+  IO.println (answer (file #[1]) (file #[200, 1]))
   -- A scheme that is not there, a natural too few, a challenge that a byte does not give, and more
   -- rounds than the command runs.
   IO.println (answer "true" known (name := "Round"))
@@ -461,9 +469,11 @@ the relation Valid does not hold of the claim and the witness
   IO.println (answer "3" known)
   IO.println (answer "true" "200")
   IO.println (answer "true" "\"\\xc8\\x01\\x00\"")
+  IO.println (answer "true" (file #[200, 1, 0]))
   IO.println (answer "true" "\"\\x80\\x02\"")
   -- A claim that the relation does not hold of.
   IO.println (answer "false" known)
+  IO.println (answer (file #[0]) known)
 
 /--
 info: Rounds is not over a line, and this command runs no other deployment

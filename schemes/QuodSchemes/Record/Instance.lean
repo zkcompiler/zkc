@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Publication
+public import Demonstrandum.Source.Supported
 public import QuodLibrary.Transport.Proving
 public import QuodSchemes.Record
 import Demonstrandum.Publication.Carried
@@ -227,6 +228,62 @@ theorem prover_of_made
   cases takes
   exact generated.prover proves (by simp [Catalogue.deployment]) given gives
     (hasValue_eval _ naturals [] (fun _ none => by cases none) known [] inhabited)
+
+end
+
+public section
+
+variable {text : Scheme} {naturals : List Nat} {catalogue : Catalogue} {provers : Provers}
+  {whole : Instance} {prover : Resolved}
+
+/-- **Every protocol of a record that makes an instance is in the class** that the theorems of a
+round and of a hearing ask (`Demonstrandum.Source.Supported`), at the vocabulary that the catalogue
+means by the choices: its author proves of no protocol that it is typed jointly or that its
+verifiers only hear. -/
+theorem supported_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
+    {stage : ResolvedDescription} (member : stage ∈ text.stages) : Source.Supported v stage := by
+  obtain ⟨-, -, -, -, v', a', means', -, -, admitted, -⟩ := of_made made
+  obtain ⟨rfl, -⟩ := Sigma.mk.inj_iff.mp (Option.some.inj (means.symm.trans means'))
+  simp only [CheckedScheme.admitted, Bool.and_eq_true, List.all_eq_true] at admitted
+  have one := admitted.1.1.1.1.1.1.1.2 stage member
+  simp only [CheckedScheme.stageAdmitted, Bool.and_eq_true] at one
+  exact .of_checked one.1.1 one.1.2
+
+/-- **The one protocol of a record that makes an instance**: at the vocabulary that the catalogue
+means, projection gives the hearer, the decision and the program that speaks of the record, and the
+protocol takes as many static naturals as are given, none of them an argument of an instance of
+it. -/
+theorem protocol_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v}
+    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
+    {stage : ResolvedDescription} (one : text.stages = [stage]) :
+    stage.hearer? v = some text.hearer ∧ stage.roleProgram? v .decide = some text.decision ∧
+      stage.roleProgram? v (.live (CheckedScheme.speakers stage.source.signature)) =
+        some text.speaker ∧
+      stage.source.signature.naturals = naturals.length ∧
+        naturals.length = Source.naturalsOf stage := by
+  obtain ⟨final, ending, heard, decided, spoke⟩ := programs_of_made made means
+  rw [one, List.getLast?_singleton] at ending
+  obtain rfl := Option.some.inj ending
+  obtain ⟨-, -, -, -, _, _, -, -, -, admitted, -⟩ := of_made made
+  have last : (text.checkedAt naturals).claimStage = some stage := by
+    simp [CheckedScheme.claimStage, checkedAt, one]
+  simp only [CheckedScheme.admitted, CheckedScheme.claimShaped, last, Bool.and_eq_true,
+    beq_iff_eq, List.all_eq_true] at admitted
+  have counted : stage.source.signature.naturals = naturals.length := admitted.1.1.1.1.2.1
+  refine ⟨heard, decided, spoke, counted, ?_⟩
+  have own := admitted.1.1.1.1.1.1.1.2 stage
+    (by change stage ∈ text.stages; rw [one]; exact List.mem_singleton_self _)
+  simp only [CheckedScheme.stageAdmitted, Bool.and_eq_true] at own
+  obtain ⟨-, closed⟩ := own
+  cases stage with
+  | mk =>
+    simp only [CheckedScheme.stageClosed, Bool.and_eq_true, beq_iff_eq] at closed
+    obtain ⟨⟨rfl, -⟩, -⟩ := closed
+    rw [Source.naturalsOf, Nat.zero_add]
+    exact counted.symm
 
 end
 

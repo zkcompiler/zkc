@@ -43,9 +43,9 @@ ones (`entryOf`), by its proof or by what decides a premise. And it leaves out a
 goal in other words, as one at the digest of the instance, or through a definition. So a goal
 without a theorem is one for which this list has none.
 
-**The claim and the witness** are expressions beside the text (`valueOf`), and the relation of the
-scheme is run on them. It gives the value true exactly where it holds of them as a game asks it
-(`holds_iff`).
+**The claim and the witness** are expressions beside the text, or the canonical bytes of values
+(`valueOf`), and the relation of the scheme is run on them. It gives the value true exactly where it
+holds of them as a game asks it (`holds_iff`).
 
 **A scheme is run up to a size** (`most`), which bounds the types of its claim, its witness and its
 transcript at the static naturals, written out. An instance is made up to that size of its
@@ -537,31 +537,41 @@ def holds {v : Vocabulary} (I : Interpretation v) (relation : Resolved) (natural
   | some (.bool true) => true
   | _ => false
 
-/-- **A value that is written beside a text**, at a type, and its canonical bytes in a format. The
+/-- A value as a word of the command gives it: an expression, or the bytes of a file. -/
+inductive Handed where
+  | written (text : List Nat)
+  | held (bytes : ByteArray)
+
+/-- **A value that stands beside a text**, at a type, and its canonical bytes in a format. An
 expression is read at the type. Where that refuses it, it is read at `bytes`, and what it gives is
-the canonical bytes. So a value is written that no expression gives, as a number below a bound. -/
+the canonical bytes, as the bytes of a file are. So a value is written that no expression gives, as
+a number below a bound. -/
 def valueOf {v : Vocabulary} (I : Interpretation v) (format : Nat) (environment : Environment)
-    (type : Ty) (text : List Nat) : Except String (Val I.carrier × List UInt8) := do
+    (type : Ty) (handed : Handed) : Except String (Val I.carrier × ByteArray) := do
   let ground := type.eval [] [] []
-  match environment.value type text with
-  | .ok whole =>
-    let some typed := (given (meaning I whole [] [])).bind (decode I.carrier ground)
-      | throw "the expression gives no value"
-    return (encode I.carrier ground typed, writeValue I.formats format ground typed)
-  | .error refusal =>
-    let .ok whole := environment.value .bytes text
-      | throw s!"{refusal.shown}; nor is it an expression of the type `bytes`"
-    let some (.bytes written) := given (meaning I whole [] [])
-      | throw "the expression gives no value"
-    let some (typed, []) := readValue I.formats format ground written.data.toList
+  let canonical := fun (bytes : ByteArray) => do
+    let some (typed, []) := readValue I.formats format ground bytes.data.toList
       | throw "these bytes are the canonical bytes of no value of the type"
-    return (encode I.carrier ground typed, written.data.toList)
+    return (encode I.carrier ground typed, bytes)
+  match handed with
+  | .held bytes => canonical bytes
+  | .written text => match environment.value type text with
+    | .ok whole =>
+      let some typed := (given (meaning I whole [] [])).bind (decode I.carrier ground)
+        | throw "the expression gives no value"
+      return (encode I.carrier ground typed, ⟨(writeValue I.formats format ground typed).toArray⟩)
+    | .error refusal =>
+      let .ok whole := environment.value .bytes text
+        | throw s!"{refusal.shown}; nor is it an expression of the type `bytes`"
+      let some (.bytes written) := given (meaning I whole [] [])
+        | throw "the expression gives no value"
+      canonical written
 
 /-- What is run: a scheme at its instance, and the canonical bytes of a claim and a witness. -/
 structure Prepared where
   placed : Placed
-  claim : List UInt8
-  witness : List UInt8
+  claim : ByteArray
+  witness : ByteArray
 
 /-- The declarations of a text, and the scheme that it says under a name at static naturals, with
 its instance and its prover, or why there is none (`place`). -/
@@ -575,7 +585,7 @@ def placeIn (text : List Nat) (name : String) (naturals : List Nat) (run : Bool 
 
 /-- The scheme that a text says under a name, at static naturals, with a claim and a witness that
 the relation of the scheme holds of, or why there is nothing to run. -/
-def prepare (text : List Nat) (name : String) (naturals : List Nat) (claim witness : List Nat) :
+def prepare (text : List Nat) (name : String) (naturals : List Nat) (claim witness : Handed) :
     Except String Prepared := do
   let (environment, made, placed) ← placeIn text name naturals (run := true)
   let choices := placed.whole.deployment.choices
@@ -585,8 +595,8 @@ def prepare (text : List Nat) (name : String) (naturals : List Nat) (claim witne
   let types := placed.scheme.relation.signature.parameters.map
     (Ty.instantiate (naturals.map .literal) [])
   let [claimed, known] := types | throw "the relation is not of a claim and a witness"
-  let given := fun (what : String) (type : Ty) (text : List Nat) =>
-    (valueOf I choices.format environment type text).mapError (s!"the {what}: {·}")
+  let given := fun (what : String) (type : Ty) (handed : Handed) =>
+    (valueOf I choices.format environment type handed).mapError (s!"the {what}: {·}")
   let (stated, claim) ← given "claim" claimed claim
   let (known, witness) ← given "witness" known witness
   unless holds I placed.scheme.relation naturals stated known do

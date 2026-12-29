@@ -1,12 +1,13 @@
 module
 
+public import Demonstrandum.Statement.Published.Goal
 public import QuodLibrary.Arithmetic.Primes
-public import QuodLibrary.Catalogue.Line
-public import QuodLibrary.Catalogue.Placed
-public import QuodLibrary.Provers
-public import QuodSchemes.EqualLogarithm.Argument
 public import QuodSchemes.EqualLogarithm.Instance
-public import QuodSchemes.Record.Round
+public import QuodSchemes.EqualLogarithm.Relation
+import QuodLibrary.Catalogue.Line
+import QuodLibrary.Catalogue.Placed
+import QuodSchemes.EqualLogarithm.Argument
+import QuodSchemes.Record.Round
 
 /-!
 # The equality of two logarithms, as it is published
@@ -60,7 +61,7 @@ instance : NeZero order := ⟨Nat.ne_zero_of_lt takes.2.2.1⟩
 
 /-- **What the uses of the text place** at the library's catalogue: the transport of the line at
 slots of 64 bytes, and the group at its four numbers. -/
-theorem placed : Line.scheme.choices.all.mapM
+private theorem placed : Line.scheme.choices.all.mapM
       (QuodLibrary.catalogue.place (Line.scheme.capacity [])) =
     some (units takes.2.1 takes.2.2.2 64 (Line.scheme.capacity []) key% "line") :=
   List.mapM_eq_some_iff_forall₂.mpr (.cons (QuodLibrary.place_line rfl rfl (by decide))
@@ -73,13 +74,14 @@ theorem made : Line.scheme.made [] QuodLibrary.catalogue QuodLibrary.provers =
   exact (Option.some_get _).symm
 
 /-- The deployment is over the line alone, and the first goal is one of soundness. -/
-theorem ready : (overLine QuodLibrary.catalogue Line.scheme.choices &&
+private theorem ready : (overLine QuodLibrary.catalogue Line.scheme.choices &&
     plainGoal Line.scheme.goals[(⟨0, Nat.zero_lt_two⟩ : Fin Line.scheme.goals.length)]
       Property.soundness) = true := by decide +kernel
 
 /-- The program that speaks is one of the line's prover, and the second goal is one of
 completeness. -/
-theorem proves : (overLine QuodLibrary.catalogue Line.scheme.choices && lineProves Line.scheme &&
+private theorem proves :
+    (overLine QuodLibrary.catalogue Line.scheme.choices && lineProves Line.scheme &&
     plainGoal Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)]
       Property.completeness) = true := by decide +kernel
 
@@ -115,7 +117,8 @@ the ratio of a slot of 64 bytes, over the order. -/
     ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * (1 / (2 ^ 256 - 189 : Nat)))
 
 /-- The ratio of a slot of 64 bytes, as the text writes it. -/
-theorem slot : slotRatio 64 = ((2 ^ 256 + 1 : Nat) : ENNReal) / ((2 ^ 256 : Nat) : ENNReal) := by
+private theorem slot :
+    slotRatio 64 = ((2 ^ 256 + 1 : Nat) : ENNReal) / ((2 ^ 256 : Nat) : ENNReal) := by
   rw [slotRatio, show (16 : Nat) ^ 64 = 2 ^ 256 by norm_num]
 
 /-- **The error of soundness of the text** at a budget is the bound. -/
@@ -140,7 +143,7 @@ theorem error_complete (budget : Budget) :
   simp [errorAt, ratioTerms, NatExpr.eval?]
 
 /-- The bound of the text is at least what the line gives of one block of one coin. -/
-theorem enough (budget : Budget) :
+private theorem enough (budget : Budget) :
     ((budget (queriesOf Line.scheme.choices) + blocks Line.scheme [] : Nat) : ENNReal) *
         (slotRatio (slotOf Line.scheme.choices) ^ Line.scheme.capacity [] *
           (1 / (order : ENNReal))) ≤ bound budget := by

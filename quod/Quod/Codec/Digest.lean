@@ -1,7 +1,9 @@
 module
 
+public import Quod.Bytes.Digest
+public import Quod.Bytes.Digest.Packed
 public import Quod.Codec.Packed
-public import Quod.Bytes.Digest.Laws
+import Quod.Bytes.Digest.Laws
 
 /-!
 # The digest of code in hand
