@@ -952,13 +952,22 @@ little beside them. A round of the repeated round is a message, a coin and a com
 the time is the interpreter's. It is more for each round where there are many: `erat` hashes the
 line from its front at each coin, and the program by hand goes on from the full pieces that it has
 hashed. The claim is at the front, so in the second table `erat` hashes all of it at each coin. The
-tree of products has 210 coins at 20 variables, and its claim there has 32 MiB.
+tree of products has 210 coins at 20 variables, and its claim there has 32 MiB. At 18 variables
+this hash takes about half of a verdict on it.
 
 How long the powers take rests on where their code stands in memory, by a quarter and more. So the
 recipe builds each function at a multiple of 64 bytes, and the tables of two commits can be
 compared. The build of `cargo build --release` is another one. Nor do the tables say how fast a
 program can be: these are written plainly, and compute each power and each product that the text
 asks for.
+
+`just measure-lean` times the verdict that an instance has in Lean, which `just path` compares with
+that of `erat`. Its table has the two schemes whose claims grow, at 10, 12 and 14 variables, in
+seconds. The claims are made for it, so they are not those of the other table, and `erat` makes the
+proofs. Lean interprets the code of this project, so a verdict takes more than a thousand times as
+long as with `erat`. With one variable more it takes more than twice as long, and the tree of
+products at 15 variables is beyond the 600 seconds for which `just path` waits. The recipe takes
+some twelve minutes where the schemes are built.
 
 No theorem is about a program by hand. Its tests (`tool/tests/by_hand.rs`) ask for the verdict of
 Lean on each claim and proof that the cases have at its instances, and that it and `erat` take the
@@ -1065,6 +1074,7 @@ module of them.
 | `just test-path` | runs `just path` on the five texts of the library whose schemes are deployed over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
 | `just test-faults [PART ...]` | makes each [known fault](#known-faults) in a copy of the file that has it, and asks that the check that is to refuse it does. With parts of names it tries those faults alone. Build the libraries first, since a check of a text or of a module of Lean builds what it needs of them |
 | `just measure-native [TURNS]` | times what `erat/` runs beside [the programs written by hand](#programs-written-by-hand), in 15 turns where none are given, and prints two tables. It sets no bound on a time and changes no file |
+| `just measure-lean` | times [verdicts in Lean](#programs-written-by-hand) at claims of three sizes, and prints a table. It builds the schemes and the command of `erat/`, sets no bound on a time and changes no file |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |

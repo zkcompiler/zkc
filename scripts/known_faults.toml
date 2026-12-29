@@ -279,7 +279,7 @@ says = "test each_verdict_is_that_of_lean ... FAILED"
 name = "the value that sum-check ends with is not asked of the table"
 known = """
 Where a commitment stands for the table, its opening was not held to the point of the coins: Veria \
-Labs, A Technical Breakdown of Jolt's Cryptography, 13 July 2026."""
+Labs, A Technical Breakdown of Jolt's Cryptography (and the exploit), 13 July 2026."""
 file = "erat/by-hand/src/sum_check.rs"
 old = "product(&table) == last && "
 new = ""
