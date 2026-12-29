@@ -15,4 +15,11 @@ num-traits.workspace = true
 sha2.workspace = true
 
 [dev-dependencies]
+erat-by-hand = { path = "../by-hand" }
 erat-cases = { path = "../cases", features = ["runs"] }
+
+# A program that times what it runs. The tests run it once, without times.
+[[bench]]
+name = "times"
+harness = false
+test = true

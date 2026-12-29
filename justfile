@@ -73,6 +73,11 @@ test-path:
 test-faults *words:
     python3 scripts/check_faults.py "$@"
 
+# Time runs of `erat` beside programs that are written by hand, each function at a multiple of 64 bytes.
+[positional-arguments]
+measure-native *words:
+    cd erat && RUSTFLAGS="-C llvm-args=-align-all-functions=6" cargo bench --locked --package erat --bench times --target-dir target/measured -- "$@"
+
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests

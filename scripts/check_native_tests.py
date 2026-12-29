@@ -67,6 +67,7 @@ TESTS = {
               ("erat", "digest"), ("erat", "command"), ("erat", "files"), ("erat", "agreement"),
               ("erat", "instance")),
     "run/src/end.rs": (("erat", "outcome"),),
+    "by-hand/": (("erat", "by_hand"),),
     "tool/src/digest.rs": (("erat", "digest"), ("erat", "instance")),
 }
 # The sources that hold tables of canonical bytes.

@@ -1,5 +1,5 @@
 [workspace]
-members = ["cases", "code", "run", "tool"]
+members = ["by-hand", "cases", "code", "run", "tool"]
 resolver = "3"
 
 [workspace.package]
