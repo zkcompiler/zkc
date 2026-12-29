@@ -56,8 +56,22 @@ def operated (units : List UnitData) (record : UnitRecord) : Bool :=
 not. -/
 example : textRecords.all (operated textUnits) = true := by kernel_rfl
 
-/-- **Each function that one of the units owns has a value at all arguments**: none is declared to
-have a domain. -/
+/-- **Each function that a unit of the library owns has a value at all arguments**, whatever a use
+gives the unit: none is declared to have a domain. -/
+example (record : UnitRecord) (listed : record ∈ QuodLibrary.records) (key : Key)
+    (arguments : List Nat) (capacity : Nat) (unit : UnitData)
+    (declared : record.declares key arguments capacity = some unit) :
+    (unit.owned.functions.all (!·.guarded)) = true := by
+  simp only [QuodLibrary.records, List.mem_cons, List.not_mem_nil, or_false] at listed
+  rcases listed with rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals
+    simp only [QuodLibrary.Transport.record, QuodLibrary.Arithmetic.record,
+      QuodLibrary.PrimeGroup.record, QuodLibrary.HashTree.record, QuodLibrary.Flat.record,
+      QuodLibrary.Clear.record] at declared
+    repeat' split at declared
+  all_goals first | (cases declared; rfl) | cases declared
+
+/-- So it is with the units beside which a text is read, of which three are in no catalogue. -/
 example : (textUnits.all fun unit => unit.owned.functions.all (!·.guarded)) = true := by kernel_rfl
 
 /-- The settings and the classes of queries of each record have different names, so a deployment of
