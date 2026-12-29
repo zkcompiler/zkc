@@ -33,6 +33,7 @@ namespace QuodTests.Frontend
 
 open Lean Meta Elab Tactic
 open Quod.Frontend hiding Name Part Position
+open KernelCases (KernelM)
 
 public section
 
@@ -67,7 +68,7 @@ terms_of Quod.Datum.Request Quod.Datum.Key Quod.Frontend.Position Quod.Frontend.
 /-! ## What the statement is of -/
 
 /-- The members of a list that the kernel computes, each with the list after it. -/
-def membersOf (list : Expr) : MetaM (Array (Expr × Expr)) := do
+def membersOf (list : Expr) : KernelM (Array (Expr × Expr)) := do
   let mut rest := list
   let mut found := #[]
   repeat
@@ -80,13 +81,13 @@ def membersOf (list : Expr) : MetaM (Array (Expr × Expr)) := do
   return found
 
 /-- The tree of a text, whose characters the kernel computes. -/
-def treeOf (text : Expr) : MetaM File := do
+def treeOf (text : Expr) : KernelM File := do
   let characters ← (← membersOf text).mapM fun (character, _) => KernelCases.numeral character
   let .ok file := parse characters.toList | throwError "the parser refuses the text"
   return file
 
 /-- The name that a key stands for. -/
-def nameOf (key : Expr) : MetaM String := do
+def nameOf (key : Expr) : KernelM String := do
   let (``Quod.Datum.Key.mk, #[code]) := (← KernelCases.computed key).getAppFnArgs
     | throwError "the kernel does not compute the name {key}"
   let some name := (Quod.Datum.Key.mk (← KernelCases.numeral code)).name?
@@ -102,7 +103,7 @@ inductive LineSubject where
 deriving BEq
 
 /-- The subject that the kernel computes. -/
-def subjectOf (subject : Expr) : MetaM LineSubject := do
+def subjectOf (subject : Expr) : KernelM LineSubject := do
   match (← KernelCases.computed subject).getAppFnArgs with
   | (`Demonstrandum.Text.Subject.definition, #[name]) => return .definition (← nameOf name)
   | (`Demonstrandum.Text.Subject.live, #[protocol, group]) =>
@@ -120,7 +121,7 @@ def LineSubject.shown : LineSubject → String
   | .decision protocol => s!"the decision of `{protocol}`"
 
 /-- A member of a list, for a message: the subject of a line, or the first of a list of subjects. -/
-def shown (member : Expr) : MetaM MessageData := do
+def shown (member : Expr) : KernelM MessageData := do
   let subject := match (← KernelCases.computed member).getAppFnArgs with
     | (`Demonstrandum.Text.Line.mk, #[subject, _]) => subject
     | (``List.cons, #[_, subject, _]) => subject
@@ -172,21 +173,22 @@ elab "of_the_data" : tactic => do
     let #[vocabulary, _, characters, lines] := statement.getAppArgs | unreachable!
     let .const (.str (.str data _) "vocabulary") _ := vocabulary
       | throwError "this is not the vocabulary in the data of a text: {vocabulary}"
-    let file ← treeOf characters
-    let lines ← (← membersOf lines).mapM fun (line, _) => do
-      let (`Demonstrandum.Text.Line.mk, #[subject, code]) :=
-        (← KernelCases.computed line).getAppFnArgs | throwError "this is no line: {line}"
-      return (← subjectOf subject, code)
-    for (subject, code) in lines do
-      let there ← subject.code data vocabulary file
-      unless ← KernelCases.same code there do
-        throwError "at {subject.shown}: the code is {code}, and in the data it is {there}"
-      if let .live protocol group := subject then
-        let verifiers := (rolesOf file protocol).filter (·.isPublic)
-        let heard := LineSubject.heard protocol
-        if verifiers.map (·.name.key.name?) == group.map some && !lines.any (·.1 == heard) then
-          if (← KernelCases.computed (← heard.code data vocabulary file)).isAppOf ``some then
-            throwError "at {subject.shown}: these roles only hear, and the line is to be of that"
+    KernelM.make do
+      let file ← treeOf characters
+      let lines ← (← membersOf lines).mapM fun (line, _) => do
+        let (`Demonstrandum.Text.Line.mk, #[subject, code]) :=
+          (← KernelCases.computed line).getAppFnArgs | throwError "this is no line: {line}"
+        return (← subjectOf subject, code)
+      for (subject, code) in lines do
+        let there ← subject.code data vocabulary file
+        unless ← KernelCases.same code there do
+          throwError "at {subject.shown}: the code is {code}, and in the data it is {there}"
+        if let .live protocol group := subject then
+          let verifiers := (rolesOf file protocol).filter (·.isPublic)
+          let heard := LineSubject.heard protocol
+          if verifiers.map (·.name.key.name?) == group.map some && !lines.any (·.1 == heard) then
+            if (← KernelCases.computed (← heard.code data vocabulary file)).isAppOf ``some then
+              throwError "at {subject.shown}: these roles only hear, and the line is to be of that"
 
 /-! ## The proof -/
 
@@ -215,7 +217,7 @@ elab "at_all_naturals" : tactic => do
     let .forallE name type (.forallE _ counted statement _) _ ← instantiateMVars (← goal.getType)
       | throwError "the goal is not of all lists of so many naturals"
     let some (_, _, count) := counted.eq? | throwError "nothing says how many naturals there are"
-    let count ← KernelCases.numeral count
+    let count ← (KernelCases.numeral count).make
     let property := Expr.lam name type (statement.lowerLooseBVars 1 1) .default
     let natural := Expr.const ``Nat []
     let names := (Array.range count).map fun place => (Name.mkSimple s!"n{place}", natural)
@@ -227,11 +229,14 @@ elab "at_all_naturals" : tactic => do
       return next.mvarId!
     replaceMainGoal [next]
 
-/-- What proves a statement as a theorem of its own, over all that is given where it stands. -/
+/-- What proves a statement as a theorem of its own, over all that is given where it stands. Terms
+that are equal are one in the proof: a step after another has much of the same made again, and the
+kernel goes through each once. -/
 def asTheorem (statement proof : Expr) : MetaM Expr := do
   let given := (← getLCtx).foldl (init := #[]) fun given one =>
     if one.isImplementationDetail then given else given.push one.toExpr
-  let name ← mkAuxLemma [] (← mkForallFVars given statement) (← mkLambdaFVars given proof)
+  let whole := ShareCommon.shareCommon' (← mkLambdaFVars given proof)
+  let name ← mkAuxLemma [] (← mkForallFVars given statement) whole
   return mkAppN (.const name []) given
 
 /-- The proof that a tactic finds of a statement. -/
@@ -255,7 +260,7 @@ elab "each_member " atOnce:(&"at_once ")? proof:tactic : tactic => do
     let .forallE _ member statement _ := rest
       | throwError "each_member: the goal is not of the members of a list"
     let property := Expr.lam name type (statement.lowerLooseBVars 1 1) .default
-    let members ← membersOf member.getAppArgs[3]!
+    let members ← (membersOf member.getAppArgs[3]!).make
     let finds ← members.mapM fun (first, _) => do
       let find := proofBy proof (property.beta #[first])
       if atOnce.isNone then return find
@@ -267,7 +272,7 @@ elab "each_member " atOnce:(&"at_once ")? proof:tactic : tactic => do
         let proved ← asTheorem (property.beta #[first]) (← find)
         IO.setNumHeartbeats before
         return proved
-      catch problem => throwError "at {← shown first}: {problem.toMessageData}"
+      catch problem => throwError "at {← (shown first).make}: {problem.toMessageData}"
     let all ← (members.zip proofs).foldrM (init := ← mkAppM ``List.forall_mem_nil #[property])
       fun ((first, others), here) there => do
         let both ← mkAppOptM ``List.forall_mem_cons #[type, property, first, others]

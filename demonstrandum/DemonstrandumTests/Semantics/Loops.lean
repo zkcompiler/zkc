@@ -152,10 +152,33 @@ example (carrier : Carriers) :
     itemsAt [.sequence (Array.ofFn fun position : Fin 2 => (.nat position.val : Val carrier))] 2 =
       none := rfl
 
-/-! ## What the tactic proves -/
+/-! ## After a process -/
 
 def say (value : Bool) : Operation I := ⟨Core.send, [], [.bool], rfl, (value, ())⟩
 def hear : Operation I := ⟨Core.receive, [], [.bool], rfl, ()⟩
+
+/-- What follows a process that gives a value goes on at the value, and what follows one that asks
+goes on at each answer. A function of what a process gives does so too. -/
+example (next : Bool → Process I Nat) : (pure true : Process I Bool).bind next = next true :=
+  bind_of_value rfl next
+
+example (next : Bool → Process I Nat) :
+    (perform (hear I)).bind next = .liftBind (.inl (hear I)) next :=
+  bind_of_question rfl next
+
+example (made : Bool → Nat) :
+    PFunctor.FreeM.map made (pure true : Process I Bool) = pure (made true) :=
+  map_of_value rfl made
+
+example (made : Bool → Nat) :
+    PFunctor.FreeM.map made (perform (hear I)) =
+      .liftBind (.inl (hear I)) fun answer => pure (made answer) :=
+  map_of_question rfl made
+
+/-- At another value the process that follows is another one. -/
+example : (pure true : Process I Bool).bind (fun value => pure value) ≠ pure false := nofun
+
+/-! ## What the tactic proves -/
 
 /-- In each round it hears a bit and says whether it differs from the last that it said. -/
 def answers (count : Nat) : Process I Bool := do
@@ -182,6 +205,12 @@ def speaksFirst (count : Nat) : Process I Bool := do
     pure (xor said heard, ())) false
   pure said
 
+/-- In each round it says a bit, and it passes on what it begins with. -/
+def keeps {α : Type} (count : Nat) (first : α) : Process I (α × (Fin count → Unit)) :=
+  rounds count (fun _ held => do
+    let _ : Unit ← perform (say I true)
+    pure (held, ())) first
+
 example (count : Nat) : answers I count = answers' I count := by kernel_cases
 
 /-- Two numbers of rounds are compared as sums. -/
@@ -189,13 +218,24 @@ example (count more : Nat) :
     answers I (1 + (more + 2 * count)) = answers' I (count + (1 + more + count)) := by
   kernel_cases
 
-/-- Two loops are refused where a round does another thing, where one has a round more, and where
-one goes on with another value. -/
+/-- Two loops can begin with values that are equal and do not compute to one. -/
+example (count more : Nat) (values : List (Val I.carrier)) :
+    keeps I count (I.apply key% "last" ⟨[count + more], []⟩ values) =
+      keeps I count (I.apply key% "last" ⟨[more + count], []⟩ values) := by
+  kernel_cases
+
+/-- Two loops are refused where a round does another thing, where one has a round more, where they
+begin with two values, and where one goes on with another value. -/
 example : True := by
   fail_if_success
     have (count : Nat) : answers I count = speaksFirst I count := by kernel_cases
   fail_if_success
     have (count : Nat) : answers I (1 + count) = answers' I count := by kernel_cases
+  fail_if_success
+    have (count more : Nat) (values : List (Val I.carrier)) :
+        keeps I count (I.apply key% "last" ⟨[count + more], []⟩ values) =
+          keeps I count (I.apply key% "last" ⟨[more], []⟩ values) := by
+      kernel_cases
   fail_if_success
     have (count : Nat) : answers I count = Bool.not <$> answers' I count := by kernel_cases
   trivial
@@ -258,6 +298,13 @@ example (count more : Nat) (values : List (Val I.carrier)) :
       I.apply key% "last" ⟨[more ^ 2 + 2 ^ count + 1], []⟩ values := by
   kernel_cases
 
+/-- In a round the rounds before it and those after it are one less than all of them. -/
+example (count : Nat) (values : List (Val I.carrier)) :
+    (fun round : Fin count =>
+      I.apply key% "last" ⟨[count - round.val - 1 + round.val], []⟩ values) =
+      fun round => I.apply key% "last" ⟨[round.val + (count - round.val - 1)], []⟩ values := by
+  kernel_cases
+
 /-- So are types, and the kernel can stop in one: here at the test whether a position is below the
 number of positions. -/
 def tested (count : Nat) (one other : GroundTy) : GroundTy :=
@@ -307,6 +354,24 @@ example (carrier : Carriers) (count : Nat) (item : Fin (2 ^ (count - count)) →
 example (count : Nat) (type : GroundTy) :
     GroundTy.sequence (2 ^ (count - count)) (fun _ => type) = .sequence 1 fun _ => type := by
   kernel_cases
+
+example (count : Nat) (round : Fin count) (type : GroundTy) :
+    GroundTy.sequence (2 * 2 ^ (round.val + (count - round.val - 1))) (fun _ => type) =
+      .sequence (2 ^ count) fun _ => type := by
+  kernel_cases
+
+example : True := by
+  fail_if_success
+    have (count : Nat) (round : Fin count) (type : GroundTy) :
+        GroundTy.sequence (2 ^ (round.val + (count - round.val - 1))) (fun _ => type) =
+          .sequence (2 ^ count) fun _ => type := by
+      kernel_cases
+  fail_if_success
+    have (count round : Nat) (type : GroundTy) :
+        GroundTy.sequence (2 * 2 ^ (round + (count - round - 1))) (fun _ => type) =
+          .sequence (2 ^ count) fun _ => type := by
+      kernel_cases
+  trivial
 
 example : True := by
   fail_if_success

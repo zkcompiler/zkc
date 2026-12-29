@@ -18,7 +18,8 @@ one datum, and that the kernel does compute.
 A size has no difference. As the reader of a text does (`Quod.Frontend.difference`), a number is
 read as two sizes with `number + minus = plus`. What the two share is taken away. The position of a
 round that is left in `minus` is written with the rounds after it, which with the position and one
-more are all rounds. Where nothing is left there, `plus` is the number.
+more are all rounds. Where no position is left there, all rounds in `plus` are written so. Where
+nothing is left in `minus`, `plus` is the number.
 
 The laws of the values of sizes are named here and stand in a library that this module does not
 import: `Quod.Datum.Size.eval_add` and those beside it.
@@ -100,7 +101,7 @@ deriving instance Lean.ToExpr for Quod.Datum.Size, Quod.Datum.Term, Quod.Datum.A
 def natural : Sorted := ⟨.const ``Nat [], .succ .zero⟩
 
 /-- The number that the kernel computes. -/
-def numeral (number : Expr) : MetaM Nat := do
+def numeral (number : Expr) : KernelM Nat := do
   let number ← computed number
   if number.isConstOf ``Nat.zero then return 0
   let some value := number.rawNatLit? | throwError "the kernel does not compute the number {number}"
@@ -116,9 +117,16 @@ def operated (number : Expr) : Expr :=
   | (``Nat.pow, #[one, other]) => mkNatPow one other
   | _ => number
 
+/-- What is given to what reads numbers. -/
+structure Given where
+  /-- The variable that stands for the list of what is not known in the numbers. -/
+  list : Expr
+  /-- Whether a variable that is the number of the rounds of a loop is read by a round of it. -/
+  byRounds : Bool := false
+
 /-- What reads numbers. The state has what is not known in them, each at the position of the natural
 parameter that stands for it in a size. While they are read a variable stands for the list. -/
-abbrev Reader := ReaderT Expr (StateT (Array Expr) MetaM)
+abbrev Reader := ReaderT Given (StateT (Array Expr) KernelM)
 
 /-- The value of a size. -/
 def valueOf (list : Expr) (size : Size) : Expr :=
@@ -136,19 +144,19 @@ structure Sized where
 
 /-- A size as a number: its value. -/
 def Sized.of (size : Size) : Reader Sized := do
-  let number := valueOf (← read) size
+  let number := valueOf (← read).list size
   return ⟨number, size, natural.refl number⟩
 
 /-- A number that is known. -/
 def Sized.literal (value : Nat) : Reader Sized := do
-  let list ← read
+  let list := (← read).list
   let number := mkRawNatLit value
   return ⟨number, .literal value, natural.symm (valueOf list (.literal value)) number
     (sizeLaw `Quod.Datum.Size.eval_literal list #[number])⟩
 
 /-- A number that is not known. -/
 def Sized.unknown (number : Expr) : Reader Sized := do
-  let list ← read
+  let list := (← read).list
   let position ← match (← get).idxOf? number with
     | some position => pure position
     | none => modifyGet fun numbers => (numbers.size, numbers.push number)
@@ -158,7 +166,7 @@ def Sized.unknown (number : Expr) : Reader Sized := do
 /-- A number made of two. -/
 def Sized.both (law proof : Name) (number : Expr → Expr → Expr) (size : Size → Size → Size)
     (one other : Sized) : Reader Sized := do
-  let list ← read
+  let list := (← read).list
   let both := size one.size other.size
   return ⟨number one.number other.number, both, mkAppN (.const proof [])
     #[one.number, other.number, valueOf list one.size, valueOf list other.size, valueOf list both,
@@ -174,7 +182,7 @@ def Sized.mul : (one other : Sized) → Reader Sized :=
 
 /-- Two to a number. -/
 def Sized.two (exponent : Sized) : Reader Sized := do
-  let list ← read
+  let list := (← read).list
   let size := Size.two exponent.size
   return ⟨mkNatPow (mkNatLit 2) exponent.number, size, mkAppN (.const ``power_sized [])
     #[exponent.number, valueOf list exponent.size, valueOf list size, exponent.proof,
@@ -190,7 +198,7 @@ structure Reading where
 
 /-- The value of a size at these lists of numbers, written with the operations on numbers. It
 computes to that. -/
-def spread (naturals indices : Expr) : (fuel : Nat) → (size : Expr) → MetaM Expr
+def spread (naturals indices : Expr) : (fuel : Nat) → (size : Expr) → KernelM Expr
   | 0, size => throwError "a size that is too deep: {size}"
   | fuel + 1, size => do
     let some (_, _, #[terms]) ← constructor? (← computed size) | throwError "no size: {size}"
@@ -211,7 +219,7 @@ def spread (naturals indices : Expr) : (fuel : Nat) → (size : Expr) → MetaM 
     return whole
 where
   /-- The members of a list, computed. -/
-  members : (fuel : Nat) → (list : Expr) → MetaM (Array Expr)
+  members : (fuel : Nat) → (list : Expr) → KernelM (Array Expr)
     | 0, _ => return #[]
     | fuel + 1, list => do
       let some (_, _, #[first, rest]) ← constructor? (← computed list) | return #[]
@@ -221,7 +229,7 @@ where
 the proof. The kernel finds by itself that the two are one number. But on the way it can compare the
 types of two positions, and where a variable stands in these it counts the positions. With this
 proof it compares two positions of one type. -/
-def placed? (number : Expr) : MetaM (Option (Expr × Expr)) := do
+def placed? (number : Expr) : KernelM (Option (Expr × Expr)) := do
   let position ← match number with
     | .proj ``Fin 0 position => pure position
     | _ => if number.isAppOfArity ``Fin.val 2 then pure number.appArg! else return none
@@ -231,7 +239,7 @@ def placed? (number : Expr) : MetaM (Option (Expr × Expr)) := do
     mkApp2 (.const ``Eq.refl [1]) (.app (.const ``Fin []) count) made])
 
 /-- The round whose position a number is, and how many rounds there are. -/
-def roundOf? (number : Expr) : MetaM (Option (FVarId × Expr)) := do
+def roundOf? (number : Expr) : KernelM (Option (FVarId × Expr)) := do
   let .proj ``Fin 0 (.fvar id) := number | return none
   let .app (.const ``Fin _) count ← computed (← id.getType) | return none
   return some (id, count)
@@ -248,6 +256,20 @@ def innermost? (size : Size) : Reader (Option (Nat × FVarId × Expr)) := do
       if depth ≤ before then continue
     found := some (position, id, count, depth)
   return found.map fun (position, id, count, _) => (position, id, count)
+
+/-- A variable that is the number of the rounds of a loop, read by a round of it: that one, those
+after it and one more are all rounds. -/
+def byRound? (number : Expr) : Reader (Option Sized) := do
+  unless (← read).byRounds do return none
+  for index in ← get do
+    let some (round, count) ← roundOf? index | continue
+    unless count == number do continue
+    let after ← Sized.unknown (mkNatSub (mkNatSub number index) (mkNatLit 1))
+    let every ← (← Sized.unknown index).add (← after.add (← Sized.literal 1))
+    return some ⟨number, every.size, natural.trans number every.number
+      (valueOf (← read).list every.size) (mkApp2 (.const ``rounds_are []) number (.fvar round))
+      every.proof⟩
+  return none
 
 mutual
 
@@ -307,9 +329,11 @@ def readNumber : (fuel : Nat) → (number : Expr) → Reader Reading
       let some (size, proof) ← sizeOf fuel exponent | whole (← Sized.unknown number)
       let power ← Sized.two (← Sized.of size)
       return ⟨power, ← Sized.literal 0,
-        mkAppN (.const ``power_read []) #[exponent, valueOf (← read) size, proof]⟩
+        mkAppN (.const ``power_read []) #[exponent, valueOf (← read).list size, proof]⟩
     | _ =>
-      if number.isFVar then return ← whole (← Sized.unknown number)
+      if number.isFVar then
+        if let some rounds ← byRound? number then return ← whole rounds
+        return ← whole (← Sized.unknown number)
       let next ← whnfCore number
       if next != number then return ← readNumber fuel next
       if let some next ← unfoldDefinition? number then return ← readNumber fuel next
@@ -326,15 +350,16 @@ def settle : (fuel : Nat) → (plus minus : Sized) → Reader (Option (Sized × 
     let one ← (← rest.add minus).add all
     let other ← plus.add whole
     unless one.size = other.size do return none
-    let same := natural.trans one.number (valueOf (← read) one.size) other.number one.proof
-      (natural.symm other.number (valueOf (← read) one.size) other.proof)
+    let same := natural.trans one.number (valueOf (← read).list one.size) other.number one.proof
+      (natural.symm other.number (valueOf (← read).list one.size) other.proof)
     return some (rest, mkAppN (.const ``rest_in_rounds [])
       #[minus.number, plus.number, rest.number, all.number, whole.number, rounds, same])
 
 /-- What is left of `plus - minus`. For it the position of each round in `minus` is written with the
-rounds after it. The sums are of these multiples of all rounds, which are added on both sides: as a
-number of rounds, and as a round with those after it and one more. The proof is that the two are the
-same. -/
+rounds after it. Where no position stands there, a number of rounds in `plus` is written with a
+round, those after it and one more: so `n - 1` is a natural where `i` is one of `n` rounds. The sums
+are of these multiples of all rounds, which are added on both sides: as a number of rounds, and as a
+round with those after it and one more. The proof is that the two are the same. -/
 def around : (fuel : Nat) → (plus minus : Size) → Reader (Option (Size × Sized × Sized × Expr))
   | 0, _, _ => return none
   | fuel + 1, plus, minus => do
@@ -342,22 +367,40 @@ def around : (fuel : Nat) → (plus minus : Size) → Reader (Option (Size × Si
     if minus.terms.isEmpty then
       let none ← Sized.literal 0
       return some (.mk rest, none, none, natural.refl none.number)
-    let some (position, round, many) ← innermost? minus | return none
-    let some (size, is) ← sizeOf fuel many | return none
+    let found? ← do
+      if let some (position, round, many) ← innermost? minus then
+        let some (size, is) ← sizeOf fuel many | return none
+        pure (some (minus, position, position, round, many, size, is))
+      else counted? fuel (.mk rest)
+    let some (within, factored, position, round, many, size, is) := found? | return none
     let count : Sized := ⟨many, size, is⟩
     let index ← Sized.unknown (← get)[position]!
     let after ← Sized.unknown (mkNatSub (mkNatSub many index.number) (mkNatLit 1))
-    let later ← after.add (← Sized.literal 1)
-    let (its, others) := minus.terms.partition (·.atoms.contains (.parameter position))
-    let factor ← Sized.of <| .mk <| its.map fun term =>
-      .mk term.coefficient (term.atoms.erase (.parameter position)) term.exponent
+    let every ← index.add (← after.add (← Sized.literal 1))
+    let factor ← Sized.of <| .mk <|
+      (within.terms.filter (·.atoms.contains (.parameter factored))).map fun term =>
+        .mk term.coefficient (term.atoms.erase (.parameter factored)) term.exponent
     let some (rest, all, whole, proof) ← around fuel
-        ((Size.mk rest).add (factor.size.mul later.size))
-        ((Size.mk others).add (factor.size.mul size)) | return none
-    let every ← index.add later
+        ((Size.mk rest).add (factor.size.mul every.size))
+        (minus.add (factor.size.mul size)) | return none
     return some (rest, ← (← factor.mul count).add all, ← (← factor.mul every).add whole,
       mkAppN (.const ``multiple_of_rounds []) #[factor.number, many, every.number, all.number,
         whole.number, mkApp2 (.const ``rounds_are []) many (.fvar round), proof])
+
+/-- A number of rounds that stands in a size, where the position of a round is not known either: the
+size, the parameter for the number, that for the position, the round, and how many rounds there are,
+with their size. The outermost such round is taken. -/
+def counted? : (fuel : Nat) → (size : Size) →
+    Reader (Option (Size × Nat × Nat × FVarId × Expr × Size × Expr))
+  | 0, _ => return none
+  | fuel + 1, size => do
+    for position in [0:(← get).size] do
+      let some (round, many) ← roundOf? (← get)[position]! | continue
+      let some (count, is) ← sizeOf fuel many | continue
+      let [.mk 1 [.parameter factored] (.mk [])] := count.terms | continue
+      if size.terms.any (·.atoms.contains (.parameter factored)) then
+        return some (size, factored, position, round, many, count, is)
+    return none
 
 /-- The size that a number is the value of, with the proof. -/
 def sizeOf : (fuel : Nat) → (number : Expr) → Reader (Option (Size × Expr))
@@ -379,7 +422,7 @@ def listed (numbers : Array Expr) : Expr :=
 
 /-- What stands for the variables in some numbers, in the order in which the variables came: a
 natural for itself, and for a round its position and how many are after it. -/
-def unknownsOf (numbers : Array Expr) : MetaM (Array Expr) := do
+def unknownsOf (numbers : Array Expr) : KernelM (Array Expr) := do
   let mut found : Array FVarId := #[]
   let mut rest := (numbers.foldl collectFVars {}).fvarIds
   repeat
@@ -397,12 +440,13 @@ def unknownsOf (numbers : Array Expr) : MetaM (Array Expr) := do
     if (← computed (← id.getType)).isConstOf ``Nat then return #[.fvar id] else return #[]
 
 /-- Reads numbers, with what gives a number and a proof about it. The list of what is not known is
-put into the proof. -/
-def reading (numbers : Array Expr) (read : Reader (Option (Expr × Expr))) :
-    MetaM (Option (Expr × Expr)) := do
+put into the proof. Where the laws of sizes are not imported, nothing is read. -/
+def reading (numbers : Array Expr) (read : Reader (Option (Expr × Expr)))
+    (byRounds : Bool := false) : KernelM (Option (Expr × Expr)) := do
+  unless (← getEnv).contains `Quod.Datum.Size.eval_literal do return none
   let start ← unknownsOf numbers
   withVariable `list (.app (.const ``List [.zero]) natural.type) fun list => do
-    let (made, unknowns) ← (read.run list).run start
+    let (made, unknowns) ← (read.run { list, byRounds }).run start
     return made.map fun (number, proof) => (number, proof.replaceFVar list (listed unknowns))
 
 /-- Numbers put together one after the other, and `none` where there is none. -/
@@ -428,21 +472,31 @@ def written : (fuel : Nat) → (size : Size) → Reader Sized
     let known ← if known = 0 then pure [] else pure [← Sized.literal known]
     Sized.all Sized.add 0 (terms ++ known)
 
+/-- The proof that two numbers are one, closed. It stands in every position that is taken from the
+one number of positions to the other, and so in the values that a program passes on. -/
+def oneNumber (one other proof : Expr) : KernelM Expr :=
+  closedProof (natural.equation one other) proof
+
 /-- A number written in one way, with the proof that it is the same number. -/
-def plain (number : Expr) : MetaM (Expr × Expr) := do
+def plain (number : Expr) : KernelM (Expr × Expr) := do
   unless number.hasFVar do return (mkRawNatLit (← numeral number), natural.refl number)
+  if let some made := (← get).plain[number]? then return made
   let made ← reading #[number] do
     let some (size, proof) ← sizeOf deepest number | return none
     let written ← written deepest size
     unless written.size = size do return none
-    let whole := valueOf (← read) size
+    let whole := valueOf (← read).list size
     return some (written.number, natural.trans number whole written.number proof
       (natural.symm written.number whole written.proof))
-  return made.getD (number, natural.refl number)
+  let made ← match made with
+    | some (written, proof) => pure (written, ← oneNumber number written proof)
+    | none => pure (number, natural.refl number)
+  modify fun answers => { answers with plain := answers.plain.insert number made }
+  return made
 
 /-- A number of which a part is known and a part is not, written with the known part in front. The
 kernel counts by the last part of a sum, so it stops at this one. -/
-def knownFirst? (number : Expr) : MetaM (Option (Expr × Expr)) := do
+def knownFirst? (number : Expr) : KernelM (Option (Expr × Expr)) := do
   unless number.hasFVar do return none
   reading #[number] do
     let some (size, proof) ← sizeOf deepest number | return none
@@ -450,36 +504,43 @@ def knownFirst? (number : Expr) : MetaM (Option (Expr × Expr)) := do
     if known = 0 || rest = .zero then return none
     let written ← (← Sized.literal known).add (← written deepest rest)
     unless written.size = size do return none
-    let whole := valueOf (← read) size
+    let whole := valueOf (← read).list size
     return some (written.number, natural.trans number whole written.number proof
       (natural.symm written.number whole written.proof))
 
 /-- Whether the kernel does not compute a number, since a variable stands in it. So `n - n` is such
 a number too, though it is the same at each `n`. -/
-def isOpen (number : Expr) : MetaM Bool := do
+def isOpen (number : Expr) : KernelM Bool := do
   unless number.hasFVar do return false
   return (← computed number).rawNatLit?.isNone
 
-/-- A proof that two numbers are the same, where they are the values of one size. -/
-def numbers? (one other : Expr) : MetaM (Option Expr) := do
+/-- A proof that two numbers are the same, where they are the values of one size. That can be so
+only where the number of the rounds of a loop is read by a round of it: `i + (n - i - 1)` is a
+natural where `i` is one of `n` rounds, and `2 * 2 ^ (i + (n - i - 1))` is `2 ^ n`. -/
+def numbers? (one other : Expr) : KernelM (Option Expr) := do
   if one == other then return some (natural.refl one)
-  let made ← reading #[one, other] do
+  if let some made? := (← get).numbers[(one, other)]? then return made?
+  let both : Reader (Option (Expr × Expr)) := do
     let some (size, left) ← sizeOf deepest one | return none
     let some (size', right) ← sizeOf deepest other | return none
     unless size = size' do return none
-    let whole := valueOf (← read) size
+    let whole := valueOf (← read).list size
     return some (whole, natural.trans one whole other left (natural.symm other whole right))
-  return made.map (·.2)
+  let made? ← reading #[one, other] both
+  let made? ← if made?.isSome then pure made? else reading #[one, other] both (byRounds := true)
+  let made? ← made?.mapM fun (_, proof) => oneNumber one other proof
+  modify fun answers => { answers with numbers := answers.numbers.insert (one, other) made? }
+  return made?
 
 /-- A datum computed all through, also below a variable, with each number that a variable stands in
 written in one way. Where the kernel stops at another value, `value` is asked for what it is. The
 state says whether there is such a number or such a value. -/
-def plainly (value : Expr → MetaM (Option Expr)) :
-    (fuel : Nat) → (term : Expr) → StateT Bool MetaM Expr
+def plainly (value : Expr → KernelM (Option Expr)) :
+    (fuel : Nat) → (term : Expr) → StateT Bool KernelM Expr
   | 0, term => return term
   | fuel + 1, term => do
     let whole ← computed term
-    let below (name : Name) (type function : Expr) (at' : Expr → Expr) : StateT Bool MetaM Expr :=
+    let below (name : Name) (type function : Expr) (at' : Expr → Expr) : StateT Bool KernelM Expr :=
       fun known => withVariable name type fun position => do
         let (body, known) ← (plainly value fuel (function.beta #[at' position])).run known
         return (← mkLambdaFVars #[position] body, known)
@@ -510,7 +571,9 @@ def isData (type : Expr) : Bool :=
 /-- A proof that a position is below a number: the position is a variable of so many, or what is
 left of the number without the position and one more is the value of a size, or the kernel computes
 it. -/
-def below? (position count : Expr) : MetaM (Option Expr) := do
+def below? (position count : Expr) : KernelM (Option Expr) := do
+  let statement := mkApp4 (.const ``LT.lt [.zero]) (.const ``Nat []) (.const ``instLTNat [])
+    position count
   let round? := match ← computed position with
     | .app (.app (.const ``Fin.val _) _) round | .proj ``Fin 0 round => some round
     | _ => none
@@ -529,9 +592,7 @@ def below? (position count : Expr) : MetaM (Option Expr) := do
       return some (count, mkAppN (.const ``below_read []) #[count, position, whole.minus.number,
         part.minus.number, whole.plus.number, part.plus.number, rest.number, whole.proof,
         part.proof, proof])
-    return made.map (·.2)
-  let statement := mkApp4 (.const ``LT.lt [.zero]) (.const ``Nat []) (.const ``instLTNat [])
-    position count
+    return ← made.mapM fun (_, proof) => closedProof statement proof
   decided? statement (mkApp2 (.const ``Nat.decLt []) position count)
 
 end
