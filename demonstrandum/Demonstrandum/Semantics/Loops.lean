@@ -13,9 +13,11 @@ Two loops with states and items of other types do the same where a round of each
 on with its result, and the states of the two are two forms of the same values, as are the items. So
 a round is compared at values that are in both, of the types that they have before that round.
 
-`rounds_values` says what a loop gives of which each round only gives a value. A sequence that is
-given by its items is read as a value of its type by `decode_ofFn`, `ofFn_eq_encode` says that it is
-such a value written, and `itemsAt_ofFn` says what a loop reads of it at a round.
+`rounds_values` says what a loop gives of which each round only gives a value, and `rounds_states`
+what one gives of which each round goes from one of given states to the next. `loopMeaning_states`
+is the second for a loop of code. A sequence that is given by its items is read as a value of its
+type by `decode_ofFn`, `ofFn_eq_encode` says that it is such a value written, and `itemsAt_ofFn`
+says what a loop reads of it at a round.
 -/
 
 namespace Demonstrandum
@@ -256,6 +258,49 @@ theorem rounds_values {vocabulary : Quod.Datum.Vocabulary} {I : Interpretation v
   unfold rounds collect
   rw [all]
   simp
+
+/-- **A loop of which each round goes from one of given states to the next** and gives an item: it
+gives the state after the last round, and the items. A round is asked at the state before it
+alone. -/
+theorem rounds_states {vocabulary : Quod.Datum.Vocabulary} {I : Interpretation vocabulary}
+    {σ ι : Type} {count : Nat} (one : Fin count → σ → Process I (σ × ι)) (state : Nat → σ)
+    (item : Fin count → ι)
+    (each : ∀ round : Fin count,
+      one round (state round.val) = pure (state (round.val + 1), item round)) :
+    rounds count (ι := fun _ => ι) one (state 0) = pure (state count, item) := by
+  have all := rounds_alike (C := Unit) (fun done held (_ : Unit) => held = state done)
+    (fun round given _ => given = item round) one (fun _ _ => pure ((), ()))
+    (fun round held _ is _ _ _ agree => by
+      rw [is, each, pure_bind, pure_bind]
+      exact agree _ _ _ _ rfl rfl)
+    (state 0) () rfl pure (fun _ => pure (state count, item)) fun after _ given _ is items => by
+      rw [is, funext items]
+  rw [bind_pure] at all
+  rw [all, rounds_values _ () (fun _ => ()) fun _ => rfl, pure_bind]
+
+/-- **A loop of code of which each round goes from one of given states to the next**: the value that
+it carries after the last round, and the items of the rounds as a sequence. A round is given the
+rounds before it, the rounds after it, the state before it and what is read of the sequences that
+the loop goes over (`given`). -/
+theorem loopMeaning_states {vocabulary : Quod.Datum.Vocabulary} {I : Interpretation vocabulary}
+    {naturals indices : List Nat} {values read : List (Val I.carrier)} {bound : Quod.Datum.Size}
+    {initial : Nat} {over : List Nat}
+    {round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)}
+    {count : Nat} (state : Nat → Val I.carrier) (given : Fin count → List (Val I.carrier))
+    (item : Fin count → Val I.carrier) (start : values[initial]? = some (state 0))
+    (counted : sized naturals indices bound = .ok count)
+    (reads : valuesAt values over = some read)
+    (here : ∀ index : Fin count, itemsAt read index.val = some (given index))
+    (each : ∀ index : Fin count,
+      round index.val (count - index.val - 1) (state index.val) (given index) =
+        pure (.tuple [state (index.val + 1), item index])) :
+    loopMeaning naturals indices values bound initial over round =
+      pure (.tuple [state count, .sequence (Array.ofFn item)]) := by
+  unfold loopMeaning
+  rw [start, counted, reads]
+  refine (congrArg (Functor.map _) (rounds_states _ state item fun index => ?_)).trans rfl
+  rw [here]
+  exact (congrArg (· >>= _) (each index)).trans rfl
 
 /-- **A sequence that is given by its items is read** as a sequence of a type where each item is
 read as one, whatever its length is. -/
