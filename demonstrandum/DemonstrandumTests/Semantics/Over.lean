@@ -11,7 +11,8 @@ import QuodTests.Description.Role
 # What code means at a larger vocabulary
 
 A vocabulary of one function of a Boolean and one operation, held by one that has another function
-beside them. The law at code that calls the function, at code that asks the operation, and at code
+beside them. First the meanings that the interpretation of the larger one gives the function of the
+smaller. Then the law at code that calls the function, at code that asks the operation, and at code
 that runs a body under a package that answers it. Then each premise of the law. Code that calls the
 function which only the larger vocabulary has is not checked in the smaller one: it has a value at
 the larger, and ends with a fault at the smaller. And where the larger interpretation gives the
@@ -70,6 +71,20 @@ def calling (key : Key) : Resolved := code [.compute .bool (.function key ⟨[],
 /-- The operation, and then the function at its answer. -/
 def asking : Resolved :=
   code [.op .bool ask.key ⟨[], []⟩ [], .compute .bool (.function key% "test.flip" ⟨[], []⟩ [0])]
+
+/-! ## The meanings at the larger interpretation -/
+
+/-- The larger interpretation gives the functions of the smaller vocabulary meanings, and they are
+the ones above. -/
+example : ∃ functions, (wholeAt not).Has small.functions functions ∧ functions = flips :=
+  have ⟨functions, given⟩ := (wholeAt not).exists_has held
+  ⟨functions, given, given.unique has⟩
+
+/-- It gives none to a function that the larger vocabulary does not have. That one holds no
+vocabulary with such a function. -/
+example : whole.holds { small with functions := [declared key% "test.other"] } = false ∧
+    ¬ ∃ functions, (wholeAt not).Has [declared key% "test.other"] functions :=
+  ⟨by decide +kernel, fun ⟨_, given, _⟩ => nomatch given⟩
 
 /-! ## The law -/
 

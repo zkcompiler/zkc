@@ -172,6 +172,14 @@ example : refused .tree .twice
     (characters% "protocol t roles(P, public V)(y: field @all) -> (z: field @all, ¶z: field @P):
     return (y, y)") := by kernel_rfl
 
+-- Two protocols have two names.
+example : refused .name .used
+    (characters% "protocol c roles(P, public V)(x: field @P):
+    a <- send x to V
+
+protocol ¶c roles(P, public V)(x: field @P):
+    a <- send x to V") := by kernel_rfl
+
 -- The name of a protocol is no name of a value.
 example : refused .name .used
     (characters% "protocol c roles(P, public V)(x: field @P):
