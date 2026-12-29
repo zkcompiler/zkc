@@ -22,16 +22,28 @@ def fileDigest : Nat := 0x44a2be5fa3c60456bc22c8abc1d1374c791a168f1b1ca02e65f330
 def equal_ratio_line.vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩]
   functions := [
+    ⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩,
     ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
       .primitive key% "field", false, false⟩,
+    ⟨key% "field.inv", ⟨0, []⟩, [.primitive key% "field"], .primitive key% "field", false, false⟩,
     ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field", false, false⟩,
+    ⟨key% "field.sub", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
       .primitive key% "field", false, false⟩]
   operations := []
   kinds := []
 
 /-- The definition `check(claim, commitment, c, z)`. -/
 def check.code : Def where
-  vocabulary := equal_ratio_line.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := []
@@ -62,7 +74,15 @@ def check.linked : Resolved := .mk check.code 0 [] [] [] []
 
 /-- The protocol `Exchange(claim, x)` of the roles `P`, `V`. -/
 def Exchange.description : Description where
-  vocabulary := equal_ratio_line.vocabulary
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
   families := []
   interfaces := []
   slots := [check.code.signature]

@@ -13,11 +13,15 @@ unit's type and at types that hold it, and a sample. Then the prover and the ver
 over the line, at the two widths of a slot that the scheme is run at in Lean. Each is run in the
 model that the library's catalogue means by the deployment (`QuodSchemes.EqualRatioLine.meant`).
 
-The numbers are the two primes of the tests, of 31 bits and of 255; three small primes: two, whose
-coin is from one byte, and three and 257 in more bytes than their elements need, so that a padded
-format is read and written; and two that are no primes, since the unit takes any number: six, where
-a product of two elements that are not zero may be zero, and 256 in one byte, where every byte is
-an element.
+The unit takes any number, so six of the numbers are primes and nine are none. The primes are the
+two of the tests, of 31 bits and of 255, one of 521 bits, and three small ones: two, whose coin is
+from one byte, and three and 257 in more bytes than their elements need, so that a padded format is
+read and written. Of the others one has one element, which is written in no bytes. Modulo four, six,
+nine and fifteen a product of two elements that are not zero may be zero, and some have no inverse;
+nine and fifteen are odd. Modulo 256 in one byte every byte is an element. The elements of
+`2 ^ 64 + 1` and of `2 ^ 65 + 6` are longer than a machine's word, and those of `2 ^ 4095 + 1` have
+4,096 bits. At this one and at the prime of 521 bits fewer values are run, and no type that holds an
+element is tried, since a case has each value written out.
 -/
 
 namespace QuodSchemesTests.Support.RunFields
@@ -77,7 +81,7 @@ def called (name : String) (declaration : FunctionDecl) (naturals : List Nat) (f
   let written := Ty.instantiate statics.naturals statics.families
   let parameters := declaration.parameters.map written
   let result := written declaration.result
-  ⟨s!"field.{name}", program parameters result [.compute result
+  ⟨name, program parameters result [.compute result
       (.function declaration.key statics (List.range parameters.length).reverse)],
     arguments.map (([], ·))⟩
 
@@ -86,9 +90,25 @@ def sampled (name : String) (type : Ty) : Runs (At takes) :=
   ⟨s!"field.sample.{name}", program [] type [.op type Core.sample.key ⟨[], [type]⟩ []]
     [Core.sample.key], [([], [])]⟩
 
+/-- Whether the modulus is so long that fewer values are run. -/
+def long : Bool := 2 ^ 256 < modulus
+
 /-- Elements at both ends of the residues and between. -/
 def elements : List Nat :=
-  [0, 1, 2, modulus / 2, modulus / 2 + 1, modulus - 2, modulus - 1].eraseDups
+  if long (modulus := modulus) then [1, modulus / 2, modulus - 1]
+  else [0, 1, 2, modulus / 2, modulus / 2 + 1, modulus - 2, modulus - 1].eraseDups
+
+/-- Elements whose inverse is taken: those above, some small ones, and two near a third of the
+modulus. Modulo a composite number some of them have none. -/
+def inverted : List Nat :=
+  ([3, 4, 5, 7, modulus / 3, modulus / 3 + 1].map (· % modulus) ++
+    elements (modulus := modulus)).eraseDups
+
+/-- Naturals whose elements are taken: those beside the modulus, a multiple of it with one more, and
+some that are longer than an element and than a machine's word. -/
+def naturals : List Nat :=
+  [0, 1, 2, modulus - 1, modulus, modulus + 1, 5 * modulus + 1, 2 ^ 32 + 3, 2 ^ 64, 2 ^ 70 + 5,
+    modulus ^ 3 + modulus / 2].eraseDups
 
 /-- Types that hold an element, with a value of each. -/
 def shapes : List (String × Ty × Value (modulus := modulus)) := [
@@ -109,6 +129,16 @@ def readings (type : Ty) (value : Value (modulus := modulus)) : List (List UInt8
     [written, written ++ [9, 8]] ++ places.map written.take ++
       places.flatMap fun place => [1, 0x80].map fun mask => written.modify place (· ^^^ mask)
 
+/-- Whether the inverse of an element is the element of a natural. Modulo one an element is written
+in no bytes, so there this program alone shows what the inverse is. -/
+def inverseIs : Runs (At takes) :=
+  ⟨"field.inv.is", program [field, .nat] .bool [
+      .compute field (.function key% "field.inv" ⟨[], []⟩ [1]),
+      .compute field (.function key% "field.of" ⟨[], []⟩ [1]),
+      .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [1, 0])],
+    (inverted (modulus := modulus)).flatMap fun value =>
+      [0, 1].map fun natural => ([], [element value, .nat natural])⟩
+
 def functions : List (Runs (At takes)) :=
   let raw := QuodLibrary.Arithmetic.naturalBytes bytes
   let given := fun raw : List UInt8 => [(Val.bytes ⟨raw.toArray⟩ : Value (modulus := modulus))]
@@ -119,20 +149,23 @@ def functions : List (Runs (At takes)) :=
     [List.replicate length 255, (List.range length).map fun place => (place * 37 + 1).toUInt8,
       raw modulus ++ List.replicate (length - bytes) 0]
   let others := [modulus, modulus + 1, 256 ^ bytes - 1].map raw
-  [called takes "add" (QuodLibrary.Arithmetic.function key% "field.add" [field, field] field)
-      [] [] pairs,
-    called takes "mul" (QuodLibrary.Arithmetic.function key% "field.mul" [field, field] field)
-      [] [] pairs,
-    called takes "eq" Core.dataEq [] [field] pairs,
-    called takes "coin" Core.coinDecode [] [field] (strings.map given),
-    called takes "read" Core.formatRead [0] [field] (others.map given),
+  let own := QuodLibrary.Arithmetic.declarations.owned.functions.map fun declaration =>
+    called takes (keyName declaration.key) declaration [] [] <|
+      if declaration.parameters == [.nat] then (naturals (modulus := modulus)).map ([.nat ·])
+      else if declaration.parameters == [field] then
+        (inverted (modulus := modulus)).map ([element ·])
+      else pairs
+  let elementwise := own ++ [inverseIs takes, called takes "field.eq" Core.dataEq [] [field] pairs,
+    called takes "field.coin" Core.coinDecode [] [field] (strings.map given),
+    called takes "field.read" Core.formatRead [0] [field] (others.map given)]
+  if long (modulus := modulus) then elementwise else elementwise ++ [
     sampled takes "element" field,
     sampled takes "mixed" (.tuple [field, .bool, .sequence field (.literal 2),
       .bounded (.literal 5)])] ++
   shapes.flatMap fun (name, type, value) => [
-    called takes s!"eq.{name}" Core.dataEq [] [type] [[value, value]],
-    called takes s!"write.{name}" Core.formatWrite [0] [type] [[value]],
-    called takes s!"read.{name}" Core.formatRead [0] [type]
+    called takes s!"field.eq.{name}" Core.dataEq [] [type] [[value, value]],
+    called takes s!"field.write.{name}" Core.formatWrite [0] [type] [[value]],
+    called takes s!"field.read.{name}" Core.formatRead [0] [type]
       ((readings takes type value).map given)]
 
 /-- The lines of the functions modulo a number, which has a name in the file. -/
@@ -185,6 +218,26 @@ theorem takes_small : Takes small 4 := by decide +kernel
 /-- The unit takes the prime of 255 bits in 32 bytes. -/
 theorem takes_large : Takes large 32 := by decide +kernel
 
+/-- The unit takes a number of 66 bits that is no prime in nine bytes. -/
+theorem takes_composite : Takes (2 ^ 65 + 6) 9 := by decide +kernel
+
+/-- It takes an odd one of 65 bits. -/
+theorem takes_odd : Takes (2 ^ 64 + 1) 9 := by decide +kernel
+
+/-- A prime of 521 bits. -/
+def larger : Nat := 2 ^ 521 - 1
+
+/-- An odd number of 4,096 bits, which three divides. -/
+def longest : Nat := 2 ^ 4095 + 1
+
+theorem takes_larger : Takes larger 66 := by decide +kernel
+
+theorem takes_longest : Takes longest 512 := by decide +kernel
+
+instance : NeZero larger := ⟨by decide +kernel⟩
+
+instance : NeZero longest := ⟨by decide +kernel⟩
+
 /-- The lines of the file. -/
 def lines : Except String (List String) := do
   let functions ← [functionLines (modulus := 2) (bytes := 1) (by decide) "2",
@@ -192,7 +245,14 @@ def lines : Except String (List String) := do
     functionLines (modulus := 6) (bytes := 1) (by decide) "6",
     functionLines (modulus := 256) (bytes := 1) (by decide) "256",
     functionLines (modulus := 257) (bytes := 3) (by decide) "257",
-    functionLines takes_small "31-bits", functionLines takes_large "255-bits"].mapM id
+    functionLines takes_small "31-bits", functionLines takes_large "255-bits",
+    functionLines (modulus := 1) (bytes := 0) (by decide) "1",
+    functionLines takes_composite "66-bits",
+    functionLines (modulus := 4) (bytes := 1) (by decide) "4",
+    functionLines (modulus := 9) (bytes := 1) (by decide) "9",
+    functionLines (modulus := 15) (bytes := 1) (by decide) "15",
+    functionLines takes_odd "65-bits", functionLines takes_larger "521-bits",
+    functionLines takes_longest "4096-bits"].mapM id
   return functions.flatten ++
     (← schemeRuns narrow takes_small "equal-ratio-31-bits" [0, 7, small - 1]) ++
     (← schemeRuns wide takes_large "equal-ratio-255-bits" [2 ^ 200 + 7])

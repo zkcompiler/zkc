@@ -545,7 +545,7 @@ inductive Handed where
 /-- **A value that stands beside a text**, at a type, and its canonical bytes in a format. An
 expression is read at the type. Where that refuses it, it is read at `bytes`, and what it gives is
 the canonical bytes, as the bytes of a file are. So a value is written that no expression gives, as
-a number below a bound or an element of a field. -/
+a number below a bound or an element of a group. -/
 def valueOf {v : Vocabulary} (I : Interpretation v) (format : Nat) (environment : Environment)
     (type : Ty) (handed : Handed) : Except String (Val I.carrier × ByteArray) := do
   let ground := type.eval [] [] []

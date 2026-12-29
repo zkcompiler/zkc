@@ -8,9 +8,9 @@ import QuodSchemes.EqualRatioLine.Generated
 # The equal ratio over the line, computed at its own vocabulary
 
 What the code of the text means is computed at the vocabulary of the text, which has the field and
-its two operations and nothing else. The law of the meaning at a larger vocabulary
+its functions and nothing else. The law of the meaning at a larger vocabulary
 (`Demonstrandum.meaning_over`) says it at every interpretation that holds this vocabulary and gives
-the operations the meanings of the field: of the relation and the check, which are values, and of
+the functions the meanings of the field: of the relation and the check, which are values, and of
 the prover's program, which draws, speaks and hears.
 
 The deployment over the line has such an interpretation, at every width of the slot at which its
@@ -29,9 +29,9 @@ abbrev Element := I.carrier key% "field"
 
 variable [Field (Element I)]
 
-/-- The two operations of the field of an interpretation. -/
+/-- The functions of the field of an interpretation. -/
 abbrev operations : FunctionMeanings I.carrier equal_ratio_line.vocabulary.functions :=
-  QuodLibrary.Arithmetic.functionsAt (carrier := I.carrier) rfl
+  QuodLibrary.Arithmetic.functionsAt (carrier := I.carrier) (.ofField (Element I)) rfl
 
 /-- An interpretation has the vocabulary of the text, with the operations of the field. -/
 structure Stands : Prop where
@@ -123,12 +123,12 @@ instance : Field (Element (interpretation width checked F presented)) := inferIn
 
 /-- The interpretation of the scheme has the vocabulary of the text, at every width that has one. -/
 theorem stands_line : Stands (interpretation width checked F presented) :=
-  ⟨rfl, rfl, rfl, trivial⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
 
--- Its vocabulary has two functions of the line and the hash beside the two of the field.
+-- Its vocabulary has two functions of the line and the hash beside the five of the field.
 example : ((vocabulary 64).functions.length, (vocabulary 64).operations.length,
     equal_ratio_line.vocabulary.functions.length, equal_ratio_line.vocabulary.operations.length) =
-      (4, 1, 2, 0) := rfl
+      (7, 1, 5, 0) := rfl
 
 example (g h u w x : F) :
     meaning (interpretation width checked F presented) SameRatio.linked []

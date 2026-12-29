@@ -184,7 +184,7 @@ the line reaches the line's wrapper, and nothing of the codec, the laws, the the
 
 | Folder | Content |
 |---|---|
-| `Arithmetic` | the unit of a field, in the catalogue at a modulus and the bytes of an element, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number |
+| `Arithmetic` | the unit of a field, in the catalogue at a modulus and the bytes of an element, and a field presented for a deployment: its elements ranked, their format in a fixed number of bytes and its two laws, and the integers modulo a number, with the inverses of those that have one |
 | `Group` | the unit of a group over the field, with the problem of the discrete logarithm |
 | `Hash` | the unit of a random oracle on a claim and a commitment of field elements |
 | `MessageHash` | the unit of a random oracle on a group element and a message |
@@ -313,11 +313,12 @@ Each unit has a `Datum` for declarations and versioned references, and a `Spec`
 for the interpretation that a statement may use. Auxiliary proofs live outside
 these modules. Arithmetic supplies a coin type and the operations of a field.
 Its folder `Spec` holds what a deployment needs of the field besides: one object (`Presented`)
-gives the ranks, from which a coin of the field is reduced from bytes, and the formats.
+gives the ranks, from which a coin of the field is reduced from bytes, and the formats, and another
+one (`Inverses`) computes the inverses.
 Hash supplies a random oracle port on a typed claim and commitment. Its
 fragment refers to the field without taking ownership of it. Group supplies a
-group over the field, written additively, with a generator, the subtraction and
-the inverse of the field, and the problem of the discrete logarithm. MessageHash
+group over the field, written additively, with a generator, and the problem of the discrete
+logarithm. MessageHash
 supplies a random oracle port on a group element and a message. HashTree supplies the hash of a
 leaf and of a node as one random function at two ports, beside the line's hash in one model,
 each with a class of its own. Separate ports
@@ -730,8 +731,10 @@ values:
 A use is refused where no natural is below the size, or where the bytes do not hold each that is.
 
 The unit `arithmetic` has one type, the field, with ranks, and takes both numbers from its use. It
-adds and multiplies ranks and reduces them by the first number, so its elements are the integers
-modulo that number.
+computes with ranks modulo the first number, so its elements are the integers modulo that number.
+The element of a natural is the remainder of the natural. An inverse is found by the extended
+algorithm of Euclid, and where an element has none it is zero, as in Lean
+(`QuodLibrary.Arithmetic.inverses`): the modulus may be no prime.
 
 The unit `prime_group` has two, and takes four numbers: a modulus, an order, and the bytes of an
 element and of a scalar. The scalars are such a field modulo the order. An element of the group is a
@@ -1237,7 +1240,7 @@ kind of case, with bytes in hexadecimal:
 | `names.txt` | the names of the functions of a hash that are known, each with the greatest number of bytes that it gives | the names and the numbers in `HASHES` |
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
-| `fields.txt` | modulo five primes, modulo 6 and modulo 256, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
+| `fields.txt` | modulo five primes and modulo 1, 6, 256 and 2^65 + 6, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many; and the prover and the verifier of the equality of two logarithms over the line at the first two of the groups, as in `schemes.txt`, but for the proof at the longer one, of which one byte in 210 is changed | the same |
 | `digests.txt` | at digests of 1, 2, 32 and 33 bytes: the two functions of the units `tree` and `flat` between a digest and its bytes, each alone and after the other, the equality of digests, and their format at digests, at bytes with more after them, at bytes too few and at none; and that no coin gives a digest | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |

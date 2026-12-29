@@ -37,7 +37,8 @@ example : [[0], [], [32, 32]].map (placed Transport.record.name) = List.replicat
 instance : NeZero 251 := ⟨by decide⟩
 
 example : catalogue.place 3 (use Arithmetic.record.name [251, 1]) =
-    some (Arithmetic.placed (ZMod 251) (Arithmetic.residuesIn 251 1 (by decide))) :=
+    some (Arithmetic.placed (ZMod 251) (Arithmetic.inverses 251)
+      (Arithmetic.residuesIn 251 1 (by decide))) :=
   place_arithmetic rfl rfl (by decide)
 
 -- At a modulus that is zero, at bytes that do not hold the residues, and at one number.

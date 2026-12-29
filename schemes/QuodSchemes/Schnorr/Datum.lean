@@ -22,6 +22,7 @@ def fileDigest : Nat := 0x490e4dcbcbf48dfba7b443ddee50dbb3c0b3ddc3b5b0c95c6be1e9
 def schnorr.vocabulary : Vocabulary where
   types := [⟨key% "field", true⟩, ⟨key% "group", false⟩]
   functions := [
+    ⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩,
     ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
       .primitive key% "field", false, false⟩,
     ⟨key% "field.inv", ⟨0, []⟩, [.primitive key% "field"], .primitive key% "field", false, false⟩,

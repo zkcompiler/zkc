@@ -34,7 +34,7 @@ theorem place_arithmetic {modulus bytes : Nat} [NeZero modulus]
     (named : use.unit = Arithmetic.record.name) (given : use.arguments = [modulus, bytes])
     (takes : Arithmetic.Takes modulus bytes) :
     catalogue.place capacity use = some (Arithmetic.placed (ZMod modulus)
-      (Arithmetic.residuesIn modulus bytes takes.2)) := by
+      (Arithmetic.inverses modulus) (Arithmetic.residuesIn modulus bytes takes.2)) := by
   rw [Catalogue.place, named, show catalogue.find? (·.record.name = Arithmetic.record.name) =
     some Arithmetic.unit from rfl]
   change Arithmetic.meaning use capacity = _

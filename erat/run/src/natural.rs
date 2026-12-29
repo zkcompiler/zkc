@@ -87,6 +87,16 @@ impl Natural {
         Self([&self.0, &other.0].into_iter().sum()).modulo(size)
     }
 
+    /// The first less the second, modulo the size, which is above both.
+    pub(crate) fn difference_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
+        if let Some(rest) = self.minus(other) {
+            return Ok(rest);
+        }
+        let over = Self([&self.0, size].into_iter().sum());
+        over.minus(other)
+            .ok_or(End::Fault("a natural above the size"))
+    }
+
     /// Their product modulo the size.
     pub(crate) fn product_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
         Self([&self.0, &other.0].into_iter().product()).modulo(size)
@@ -102,7 +112,18 @@ impl Natural {
         Ok(Self(self.0.modpow(&exponent.0, size)))
     }
 
-    fn modulo(&self, size: &BigUint) -> Run<Self> {
+    /// The inverse of the natural modulo the size, by the extended algorithm of Euclid. It is zero
+    /// where the natural has none.
+    pub(crate) fn inverse_modulo(&self, size: &BigUint) -> Run<Self> {
+        // Modulo zero the dependency's function panics.
+        if size.bits() == 0 {
+            return Err(End::Fault("a remainder by zero"));
+        }
+        Ok(Self(self.0.modinv(size).unwrap_or_default()))
+    }
+
+    /// The remainder by the size.
+    pub(crate) fn modulo(&self, size: &BigUint) -> Run<Self> {
         let (_, rest) = self
             .divided(size)
             .ok_or(End::Fault("a remainder by zero"))?;

@@ -34,7 +34,7 @@ published.
 namespace QuodSchemes.EqualRatioLine
 
 open Demonstrandum Quod.Datum
-open QuodLibrary.Arithmetic (Presented Takes carrier residuesIn supplied)
+open QuodLibrary.Arithmetic (Inverses Presented Takes carrier inverses residuesIn supplied)
 
 @[expose] public section
 
@@ -59,7 +59,7 @@ def presented : Presented (ZMod modulus) := residuesIn modulus bytes takes.2
 /-- The two units that the deployment places. -/
 def units : List PlacedUnit :=
   [QuodLibrary.Transport.placed width 1 lineService,
-    QuodLibrary.Arithmetic.placed (ZMod modulus) (presented modulus bytes takes)]
+    QuodLibrary.Arithmetic.placed (ZMod modulus) (inverses modulus) (presented modulus bytes takes)]
 
 end
 
@@ -148,7 +148,8 @@ theorem placed [NeZero modulus] (takes : Takes modulus bytes) (wide : 0 < width)
     (choices width modulus bytes).all.mapM (QuodLibrary.catalogue.place 1) =
     some (units width modulus bytes takes) := by
   have field : QuodLibrary.catalogue.place 1 (fieldUse modulus bytes) =
-      some (QuodLibrary.Arithmetic.placed (ZMod modulus) (presented modulus bytes takes)) :=
+      some (QuodLibrary.Arithmetic.placed (ZMod modulus) (inverses modulus)
+        (presented modulus bytes takes)) :=
     dite_eq_left takes
   change [lineUse width, fieldUse modulus bytes].mapM (QuodLibrary.catalogue.place 1) = _
   simp only [List.mapM_cons, List.mapM_nil, field, line_placed wide]
@@ -232,6 +233,14 @@ variable [Fact modulus.Prime] [NeZero modulus] (takes : Takes modulus bytes)
     SampleableType (ZMod modulus) :=
   (QuodLibrary.Arithmetic.residues modulus).sampleable ⟨0⟩
 
+/-- The assembly of the deployment, by a function that computes the inverses. -/
+private def assemblyBy (inverses : Inverses (ZMod modulus)) : Assembly (vocabulary width) :=
+  have together : PlacedUnit.Together [] [QuodLibrary.Transport.placed width 1 lineService,
+      QuodLibrary.Arithmetic.placed (ZMod modulus) inverses (presented modulus bytes takes)] :=
+    ⟨List.nodup_singleton _, decided.checked, rfl⟩
+  ⟨PlacedUnit.library together, PlacedUnit.sampling together,
+    [QuodLibrary.Transport.oracle _ (found width) lineService queries]⟩
+
 /-- A model over the scheme's units and its one service, by its formats, its ranks and its draws. -/
 private def modelBy (decided : Decided width) (formats : Formats (carrier (ZMod modulus)))
     (ranks : Ranks (carrier (ZMod modulus)))
@@ -250,6 +259,10 @@ theorem model_eq :
     (deployedAssembly takes decided).model =
       model width decided.checked (ZMod modulus) (presented modulus bytes takes) := by
   let := uniform modulus
+  have inverted : inverses modulus =
+      ⟨fun value => value⁻¹, fun value => (Ring.inverse_eq_inv value).symm⟩ :=
+    Subsingleton.elim ..
+  refine (congrArg (fun computed => (assemblyBy takes decided computed).model) inverted).trans ?_
   have draws : (PlacedUnit.sampling (together takes decided)).primitive =
       (sampling width decided.checked (ZMod modulus)
         (presented modulus bytes takes)).primitive := by

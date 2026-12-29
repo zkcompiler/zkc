@@ -190,16 +190,31 @@ type of an argument is compared with that of a parameter. Where a unit gives `+`
 values of the type `[index<2 ^ i> for i in 0..2]` have no `+`, though the two are one type of values: the operator is
 refused there, and so is the call of the function by its name.
 
-In the library, `+` and `*` of `arithmetic` are the sum and the product of two values of the field. Those of
-`prime_group` are the sum and the product of two scalars, the sum of two elements, and the multiple of an element by the
-scalar on its left ([`PrimeGroup.operators`](../library/QuodLibrary/PrimeGroup/Datum.lean)).
+In the library, `+`, `-` and `*` of `arithmetic` are the sum, the difference and the product of two values of the field
+([`Arithmetic.operators`](../library/QuodLibrary/Arithmetic/Datum.lean)). Those of `prime_group` are the sum and the
+product of two scalars, the sum of two elements, and the multiple of an element by the scalar on its left
+([`PrimeGroup.operators`](../library/QuodLibrary/PrimeGroup/Datum.lean)).
 
-The unit `group` says `-` for the difference of two scalars, and `+` and `*` for the sum of two elements and the
-multiple of one ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). It is in no catalogue and has no record
-in the library: its functions take values of the arithmetic's field, and a unit of a catalogue knows only of the types
-that it supplies itself what they stand for. So [the records](../schemes/QuodSchemesTests/Support/Units.lean) beside
-which `just data` and `just path` read the texts of the schemes (`textRecords`) have one of this unit, with these
-operators, beside those of the library.
+Two functions of `arithmetic` have no operator. `field::inv(x)` is the inverse of `x`, and zero where `x` has none.
+Modulo a prime only zero has none. No element is refused, so an interpolation gives a value even where two of its places
+are equal. Whether `x` has an inverse is what `x * field::inv(x) == field::of(1)` says, and a verifier that divides by
+what a prover sent is to ask it.
+
+`field::of(n)` is the element that the natural `n` is. A number in a text is a natural, and no unit of the library has
+an operator on a natural and a value of the field, so twice `x` is `field::of(2) * x`. The function takes any value of
+the type `nat`: a number, a parameter, a static natural or the index of a loop. No unit has an operator on two of these,
+so `field::of(x + 1)` is refused at the operator. The core has functions for their sum and their product, `nat::add` and
+`nat::mul`, so the element of `x + 1` is `field::of(nat::add(x, 1))`. It has none for a difference. What a text computes
+from static naturals alone can be a [size](#sizes-and-types), which has differences and powers of 2: with
+`def element<n: nat>() -> field: field::of(n)` the element of `n - i - 1` under `for i in 0..n` is
+`element<n - i - 1>()`.
+
+The unit `group` says `+` and `*` for the sum of two elements and the multiple of one
+([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). What is done with two scalars is of `arithmetic`, which
+a text uses beside it. The unit is in no catalogue and has no record in the library: its functions take values of the
+arithmetic's field, and a unit of a catalogue knows only of the types that it supplies itself what they stand for. So
+[the records](../schemes/QuodSchemesTests/Support/Units.lean) beside which `just data` and `just path` read the texts of
+the schemes (`textRecords`) have one of this unit, with these operators, beside those of the library.
 
 The operators are in no bytes, so no digest of the language, of a program, of an instance or of a release tells a
 record from one with other operators. The operators of a unit stand in the module of its declarations. The native cases
@@ -208,10 +223,10 @@ others and asks for `just cases`, and it does not judge them. What refuses a wro
 
 | What is wrong | What refuses it |
 |---|---|
-| the record of `arithmetic` has its two functions exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, and the one under `*` the product |
+| the record of `arithmetic` has two of the functions under its operators exchanged, and the data of the texts is written again | the law of the unit, `operator_law` in [`Arithmetic`](../library/QuodLibrary/Arithmetic/Unit.lean): over the meaning of the unit, at every two values, the function under `+` gives the sum by the operation of the type, the one under `-` the difference, and the one under `*` the product |
 | the same, and the data of the texts is as it was | the test of the [data of a text](#the-data-of-a-text): the kernel finds that the text gives other values |
 | two functions of `prime_group` are exchanged | the law of this unit, `operator_law` in [`PrimeGroup`](../library/QuodLibrary/PrimeGroup/Unit.lean), for its four operators, at every two scalars and two elements |
-| two functions of `group` are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its three operators. The reader refuses the text of the signature of Schnorr too, at `use group 1` or at an operator, since no two of the three functions take values of the same types |
+| the functions under the two operators of `group` are exchanged | the law of this unit, `operator_law` in [`Group`](../library/QuodLibrary/Group/Spec.lean), for its two operators. The reader refuses the text of the signature of Schnorr too, at an operator, since the two functions take values of different types |
 | a record says an operator for a function that its unit does not own, or for one that is not of two values | the reader, at the use of the unit. A test of [the records](../schemes/QuodSchemesTests/Support/Units.lean) refuses it too (`operated`), whether a text uses the unit or not |
 | a text writes an operator that no record of a unit in use has for the types of the two operands as they are written | the reader, at the operator |
 
@@ -365,9 +380,10 @@ protocol and, for each loop around it, the rounds done and the rounds left; its 
 reads, in the order in which they were bound. A choice between two expressions is made one in the same way.
 
 Everyone computes the arguments that `guard @V f(…)` gives the definition `f`, and the decision alone computes the rest
-of a check. So where a function has no value, as `field::inv` has none at zero, it makes a difference how a check is
-written. At `h` zero the prover stops at `guard @V near(field::inv(h), a, h)` and sends no message after it, and it goes
-on after `guard @V field::inv(h) * a == h`.
+of a check. So where a function of a unit has no value at some arguments, it makes a difference how a check is written.
+With an `inverse` that has none at zero, the prover stops at `guard @V near(inverse(h), a, h)` where `h` is zero, and
+sends no message after it, and it goes on after `guard @V inverse(h) * a == h`. No unit of the library has such a
+function: `field::inv` gives zero at zero.
 
 **Loops.** A loop carries its `mut` names, each held as before the loop. `collect (point = c)` is the sequence of
 what the rounds say or draw under the name `c`, which everyone takes out of the transcripts after the loop. A
@@ -772,12 +788,15 @@ An expression gives what literals, the functions in use and the definitions of t
 
 - No literal is an element of `index<n>` or of a type of a unit. `bounded::of`, `coin::decode` and `format::read` make
   an index or an element of the field from values without one. Each gives it as a case of a variant, and no expression
-  opens a variant. The arithmetic and the group have no function that makes one.
+  opens a variant. Of the units of the library's catalogue, `arithmetic` has a function that makes an element of the
+  field from a natural, `field::of`. No other has one that makes an element of a field or of a group from values without
+  one.
 - A sequence that is written out has an item: `[]` is no expression, and a value of the type `[t; 0]` is what a
   definition of the text gives, by a loop of no rounds. Its items have one type, so `[[1], [1, 2]]` is refused.
 
-So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. Neither
-has the claim or the witness of a protocol that takes elements of the field.
+So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. The claim
+of a protocol that takes two elements of the field of `arithmetic` has one, such as `(field::of(3), field::of(5))`. A
+claim with an element of the group of `prime_group`, or with a scalar of it, has none.
 [`just path`](#from-a-text-to-a-verdict-and-its-theorems) reads a claim and a witness as such expressions, and takes the
 [canonical bytes](proof-bytes.md#values) of a value that has none, as `erat` does of each. It takes them from a file as
 well.
@@ -800,11 +819,12 @@ the name of the theorem that publishes it, which is that it states `GoalPublishe
 there with the naturals that it is taken at.
 
 The claim and the witness are [values beside the text](#a-value-beside-a-text). Where no expression gives a value, as
-is so of an index, of an element of the field and of what holds one, it is written as its canonical bytes, an expression
-of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with no words says how a value of
-each type is written. Or the word is `@` and the path of a file, which has the [canonical bytes](proof-bytes.md#values)
-of the value and nothing else. A file of more than 64 MiB is not read. The words of a command can be read by others on
-the same computer, so a witness that is a secret is to be in a file that they cannot read.
+is so of an index, of an element of a group and of what holds one of these, it is written as its canonical bytes, an
+expression of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with no words says how a
+value of each type is written. Or the word is `@` and the path of a file, which has the [canonical
+bytes](proof-bytes.md#values) of the value and nothing else. A file of more than 64 MiB is not read. The words of a
+command can be read by others on the same computer, so a witness that is a secret is to be in a file that they cannot
+read.
 
 | The code of the exit | Where |
 |---|---|

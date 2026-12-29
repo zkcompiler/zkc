@@ -3,11 +3,12 @@ module
 import QuodLibrary.Group.Spec
 
 /-!
-# The operators of the group
+# The operators of the group, and the arithmetic beside it
 
-`operator_law` at one module, and the control: the law holds of no list in which the functions under
-two of the three operators are exchanged. No two of these functions take values of the same types,
-so one of an exchanged pair is an error at the operands of the other operator.
+`operator_law` at one module, and its controls: the law does not hold with the functions under the
+two operators exchanged. The two take values of different types, so each is an error at the operands
+of the other operator. Nor does it hold with a function of two scalars under `+`. The five functions
+of the arithmetic, which are beside the group what they are alone, are those of the field.
 -/
 
 namespace QuodLibraryTests.Group.Operators
@@ -22,30 +23,36 @@ example (x : F) (g : G) :
     (library F G generator).interpretation.apply key% "group.scale" ⟨[], []⟩
         [.primitive key% "field" x, .primitive key% "group" g] =
       .ok (.primitive key% "group" (x • g)) := by
-  have law := operator_law F G generator x 0 g 0
-  exact congrArg Prod.snd (List.cons.inj (List.cons.inj (List.cons.inj law).2).2).1
+  have law := operator_law F G generator x g 0
+  exact congrArg Prod.snd (List.cons.inj (List.cons.inj law).2).1
 
-/-- The operators with these functions under `-`, `+` and `*`. -/
-def operating (minus plus times : Key) : List (UnitOperator × Key) :=
-  [(.minus, minus), (.plus, plus), (.times, times)]
+/-- **The functions of the arithmetic beside the group are those of the field**, at every natural
+and every two scalars. -/
+example (natural : Nat) (x y : F) :
+    let I := (library F G generator).interpretation
+    let scalar (value : F) : Val I.carrier := .primitive key% "field" value
+    I.apply key% "field.of" ⟨[], []⟩ [.nat natural] = .ok (scalar natural) ∧
+    I.apply key% "field.add" ⟨[], []⟩ [scalar x, scalar y] = .ok (scalar (x + y)) ∧
+    I.apply key% "field.inv" ⟨[], []⟩ [scalar x] = .ok (scalar x⁻¹) ∧
+    I.apply key% "field.mul" ⟨[], []⟩ [scalar x, scalar y] = .ok (scalar (x * y)) ∧
+    I.apply key% "field.sub" ⟨[], []⟩ [scalar x, scalar y] = .ok (scalar (x - y)) :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-example : operating key% "field.sub" key% "group.add" key% "group.scale" = operators := rfl
+/-- The operators with these functions under `+` and `*`. -/
+def operating (plus times : Key) : List (UnitOperator × Key) := [(.plus, plus), (.times, times)]
 
-/-- With the functions under `-` and `+` exchanged, a text would write the sum of two elements
-`g - h`. -/
-theorem difference_sum_refused : ¬ OperatorLaw F G generator
-    (operating key% "group.add" key% "field.sub" key% "group.scale") := by
+example : operating key% "group.add" key% "group.scale" = operators := rfl
+
+/-- With the two functions exchanged, a text would write the multiple of an element `x + g`. -/
+theorem exchanged_refused :
+    ¬ OperatorLaw F G generator (operating key% "group.scale" key% "group.add") := by
   intro law
-  cases congrArg Prod.snd (List.cons.inj (law 0 0 0 0)).1
+  cases congrArg Prod.snd (List.cons.inj (law 0 0 0)).1
 
-theorem difference_multiple_refused : ¬ OperatorLaw F G generator
-    (operating key% "group.scale" key% "group.add" key% "field.sub") := by
+/-- The sum of two scalars, which is a function of the arithmetic, is no sum of elements. -/
+theorem scalars_refused :
+    ¬ OperatorLaw F G generator (operating key% "field.add" key% "group.scale") := by
   intro law
-  cases congrArg Prod.snd (List.cons.inj (law 0 0 0 0)).1
-
-theorem sum_multiple_refused : ¬ OperatorLaw F G generator
-    (operating key% "field.sub" key% "group.scale" key% "group.add") := by
-  intro law
-  cases congrArg Prod.snd (List.cons.inj (List.cons.inj (law 0 0 0 0)).2).1
+  cases congrArg Prod.snd (List.cons.inj (law 0 0 0)).1
 
 end QuodLibraryTests.Group.Operators

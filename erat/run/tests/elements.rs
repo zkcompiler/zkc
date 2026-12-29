@@ -103,8 +103,8 @@ fn doubled(name: &str) -> Resolved {
 
 /// The limit of a run is asked of the number of the elements, which is an argument of the unit, so
 /// the lowest element is refused where the highest is; and of the format of an element, in all of
-/// its bytes. It is not asked of a sum or a product before it is reduced, nor of the bytes of an
-/// element that is read.
+/// its bytes. It is not asked of a sum, a difference or a product before it is reduced, nor of the
+/// bytes of an element that is read.
 #[test]
 fn an_element_above_the_limit_is_refused() {
     let two = BigUint::from(2_u8);
@@ -118,6 +118,22 @@ fn an_element_above_the_limit_is_refused() {
         (doing(Ty::Bytes, 0, vec![compute(coin, value)]), text)
     };
     let nothing = || doing(field(), 0, vec![]);
+    let of_one = |name, ty| {
+        doing(
+            ty,
+            0,
+            vec![compute(field(), called(name, vec![], vec![], &[0]))],
+        )
+    };
+    // An element less twice itself, which is below zero where the element is one.
+    let below = doing(
+        field(),
+        0,
+        vec![
+            compute(field(), called("field.add", vec![], vec![], &[0, 0])),
+            compute(field(), called("field.sub", vec![], vec![], &[1, 0])),
+        ],
+    );
     let format = called("format.write", vec![literal(0)], vec![field()], &[0]);
     let format = doing(field(), 0, vec![compute(Ty::Bytes, format)]);
     // The size, the bytes of an element, the program, its argument, and the least limit.
@@ -132,12 +148,67 @@ fn an_element_above_the_limit_is_refused() {
             [&[254][..], &[255; 99]].concat(),
             100,
         ),
-        ("the lowest", long, 100, nothing(), vec![0; 100], 100),
+        (
+            "the lowest",
+            long.clone(),
+            100,
+            nothing(),
+            vec![0; 100],
+            100,
+        ),
         ("one element", 1_u8.into(), 0, nothing(), vec![], 1),
         ("more bytes", byte.clone(), 100, nothing(), vec![0; 100], 1),
         ("a format", byte.clone(), 100, format, vec![0; 100], 100),
         ("a sum", byte.clone(), 1, doubled("field.add"), vec![254], 1),
-        ("a product", byte, 1, doubled("field.mul"), vec![254], 1),
+        (
+            "a difference",
+            byte.clone(),
+            1,
+            doubled("field.sub"),
+            vec![254],
+            1,
+        ),
+        (
+            "a difference below zero",
+            byte.clone(),
+            1,
+            below,
+            vec![1],
+            1,
+        ),
+        (
+            "a product",
+            byte.clone(),
+            1,
+            doubled("field.mul"),
+            vec![254],
+            1,
+        ),
+        (
+            "an inverse",
+            byte.clone(),
+            1,
+            of_one("field.inv", field()),
+            vec![254],
+            1,
+        ),
+        // The first of the two naturals has more bytes than an element, and the second has fewer.
+        (
+            "a natural",
+            byte,
+            1,
+            of_one("field.of", Ty::Nat),
+            vec![128, 2],
+            2,
+        ),
+        (
+            "a short natural",
+            long,
+            100,
+            of_one("field.of", Ty::Nat),
+            vec![7],
+            100,
+        ),
         ("a coin", greatest(8), 8, coin(8).0, coin(8).1, 8),
         ("a longer coin", greatest(8), 8, coin(9).0, coin(9).1, 9),
     ];
@@ -507,6 +578,10 @@ fn a_function_takes_values_of_the_types_of_its_unit() {
     for (unit, types, name, taken) in [
         (&ARITHMETIC, &field, "field.add", vec![0, 0]),
         (&ARITHMETIC, &field, "field.mul", vec![0, 0]),
+        (&ARITHMETIC, &field, "field.sub", vec![0, 0]),
+        (&ARITHMETIC, &field, "field.inv", vec![0]),
+        // It takes a natural, and no value of a primitive type.
+        (&ARITHMETIC, &field, "field.of", vec![]),
         (&PRIME_GROUP, &group, "field.add", vec![0, 0]),
         (&PRIME_GROUP, &group, "field.mul", vec![0, 0]),
         (&PRIME_GROUP, &group, "group.add", vec![1, 1]),

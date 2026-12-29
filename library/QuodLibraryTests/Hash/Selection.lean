@@ -91,12 +91,13 @@ example : shared.resolve { shared.names with services :=
     [{ service with ports := [{ direct with projection := key% "constant" }, group] }] } = none :=
   Assembly.refused (by decide +kernel)
 
--- The field unit owns the field and two separate counters. The hash
+-- The field unit owns the field and a separate counter of each function. The hash
 -- owner uses its field declaration but supplies only the typed operation.
 
 example (F : Type) [Field F] [DecidableEq F] :
     (QuodLibrary.Arithmetic.entry F).counters =
-      [.function (key% "field.add"), .function (key% "field.mul")] := rfl
+      [key% "field.of", key% "field.add", key% "field.inv", key% "field.mul", key% "field.sub"].map
+        .function := rfl
 
 example : Ownership.valid { QuodLibrary.Arithmetic.vocabulary with operations := [QuodLibrary.Hash.challenge] }
     [QuodLibrary.Arithmetic.declarations, QuodLibrary.Hash.declarations] = true := by decide +kernel

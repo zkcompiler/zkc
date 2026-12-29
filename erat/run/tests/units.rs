@@ -101,7 +101,7 @@ fn a_unit_declares_what_is_computed() {
         ("arithmetic", |own| own.types[0].coin = false),
         ("arithmetic", |own| own.types[0].key = key("elements")),
         ("arithmetic", |own| own.types.push(own.types[0].clone())),
-        ("arithmetic", |own| own.functions[0].key = key("field.sub")),
+        ("arithmetic", |own| own.functions[0].key = key("field.div")),
         ("arithmetic", |own| {
             own.functions[1].key = key("frames.valid")
         }),
@@ -147,7 +147,7 @@ fn a_unit_declares_what_is_computed() {
 /// messages.
 #[test]
 fn what_is_declared_stands_in_what_it_is_written_over() {
-    // A type, two functions and an operation, and the same of other names.
+    // A type, some functions and an operation, and the same of other names.
     let (tests, tree) = (case("tests").declared, case("tree").declared);
     let own = Vocabulary {
         operations: tests.operations,
