@@ -841,7 +841,10 @@ errors say why. Where the command does not start, `just` ends with a code of its
 Some are about one instance. Others are about the instance at every size: they are over as many naturals as the scheme
 has static ones, in the same order, and may have premises. Each is the static natural itself, or counts it from another
 start, as `n` does where the instance is that of `n + 1` rounds. A program decides each premise where the instance is
-that of the scheme, and where all hold the theorem is taken there. In
+that of the scheme, and where all hold the theorem is taken there. That a number is a prime is decided at once for the
+primes in [`QuodLibrary/Arithmetic/Primes.lean`](../library/QuodLibrary/Arithmetic/Primes.lean) and for nearly every
+number that is none (`Primes.decided`). Any other is tried by the numbers below its root, so at a large prime that the
+library does not have the command ends at its wait. In
 [`QuodSchemes/RepeatedRound/Published.lean`](../schemes/QuodSchemes/RepeatedRound/Published.lean) `sound_goal` is over
 the rounds and the largest challenge and asks that `17 * count < 16 * (top + 1)`, and `sound_bytes_goal` is about the
 released instance alone. Those about one instance are looked at first.

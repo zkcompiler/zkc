@@ -5,6 +5,7 @@ public import Demonstrandum.Statement.Published.Scheme
 public import Quod.Cli.Data
 public import Quod.Datum.Equality
 public import Quod.Frontend.Beside
+public import QuodLibrary.Arithmetic.Primality
 public import QuodLibrary.Provers
 public import QuodLibrary.Transport.Wrapper
 public import QuodSchemes.EqualLogarithm.Published
@@ -110,11 +111,17 @@ public meta def restsBeside? (names : Array Lean.Name) (axioms : List Lean.Name 
       unless axioms.contains used do return some m!"{name} rests on the axiom {used}"
   return none
 
-/-- What a proposition is decided by, where that is a program: none where it is a choice. -/
+/-- What a proposition is decided by, where that is a program: none where it is a choice. Whether a
+number is a prime is decided as the library does it (`Primes.decided`), since the decision of
+Mathlib does not end at the size of a field. -/
 meta def decided? (proposition : Expr) : MetaM (Option Expr) := do
-  let some decided ← synthInstance? (mkApp (mkConst ``Decidable) proposition) | return none
-  let environment ← getEnv
-  return if decided.getUsedConstants.any (isNoncomputable environment) then none else some decided
+  let primes := mkConst ``QuodLibrary.Arithmetic.Primes.decided
+  withLocalDecl `primes .instImplicit (← inferType primes) fun known => do
+    let some decided ← synthInstance? (mkApp (mkConst ``Decidable) proposition) | return none
+    let decided := decided.replaceFVar known primes
+    let environment ← getEnv
+    return if decided.getUsedConstants.any (isNoncomputable environment) then none
+      else some decided
 
 /-- **What a theorem says, as an entry of the list** (`Publishing`), or why it has none. The theorem
 says `GoalPublished` at the library's catalogue, and what it is over is of three kinds: naturals, in
