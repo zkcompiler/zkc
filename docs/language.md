@@ -848,9 +848,10 @@ The bound is computed with nothing rounded, and lies between two powers of two w
 one is above 2^-192. That the bound of the theorem lies there, and that nothing else which the command can compute is
 true of it, is proved (`boundOf_holds` and `Magnitude.Holds.unique`, in `QuodSchemesTests.Support.Bound`). Nothing is
 proved of the words that it makes of that, which tests compare with examples. A bound above 1 says nothing of a
-probability, and `above 1` stands there. So it does for the repeated round, whose coin is a byte. No product and no
-power is computed that can have more than 2^20 bits, and `not computed` stands there: a bound of `1 / 2 ^ n` has a
-number for `n` up to 524,288. A goal that no theorem publishes has no such line.
+probability, and `above 1` stands there. So it does for the repeated round, whose coin is a byte. Where a product or a
+power in the bound is estimated at more than 2^20 bits, from the bits of its factors or of its base, it is not computed
+and the line says so: a bound of `1 / 2 ^ n` has a number for `n` up to 524,288. A goal that no theorem publishes has no
+such line.
 
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
@@ -861,7 +862,8 @@ for its verdict, and as long again until it has found the theorems and computed 
 can stand as a last word, and near the largest size one has to: Lean had no verdict on 16,000 repeated rounds in 600
 seconds. Where Lean is not done, the command fails and says so, whatever the native verdict is. How long the native tool
 takes is not bounded. The native tool is given a limit on the bytes of a file and of a value, which stands in the line
-`accepted:`. By itself it has one of 1 MiB, so for a larger claim `erat verify` is to be given one too.
+`accepted:`. By itself it has one of 1 MiB, so for a larger claim `erat verify` is to be given one too. Lean reads the
+proof as it reads a file of the caller: where it has more than 64 MiB, the command fails.
 
 **An instance without a run.** `just instance` takes the file, the scheme, the static naturals and a folder that is not
 there. It says the digests and the theorems as `just path` does, ends with the same codes, and runs nothing:
@@ -874,8 +876,9 @@ To the folder it writes what [`erat`](development.md#the-native-side) reads of t
 `erat prove`, `erat verify` and `erat show` take it as `--release rounds-3`. Its list of theorems has no line, since a
 line there names a theorem at a digest, and the theorems that are found here state goals. So `erat check` refuses the
 folder. The transcript alone is to have at most 65,536 parts, and the claim and the witness can be larger. The command
-waits 600 seconds until Lean has made the instance, and as long again for the theorems and their bounds. A folder is
-left behind where writing it fails, and one that is whole where the theorems are not found in time.
+waits 600 seconds until Lean has made the instance, and as long again for the theorems and their bounds. Here too
+another number can stand as a last word. A folder is left behind where writing it fails, and one that is whole where the
+theorems are not found in time.
 
 **What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms each rests on,
 with what decides its premises, and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask

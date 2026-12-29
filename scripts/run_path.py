@@ -3,7 +3,7 @@
 `just instance` run.
 
     python3 scripts/run_path.py path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]
-    python3 scripts/run_path.py instance FILE SCHEME NATURALS FOLDER
+    python3 scripts/run_path.py instance FILE SCHEME NATURALS FOLDER [SECONDS]
 
 The commands themselves are written in Lean (`QuodSchemesTests.Support.RunPath`), since what is
 proved is decided there. They are built here, with the native tool that the first one calls, and run

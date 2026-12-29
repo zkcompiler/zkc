@@ -23,16 +23,17 @@ A claim and a witness in files give what they give as expressions. Two schemes, 
 here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
 together. A table with an entry that is false is refused, and so are bytes that are no table. The
 other one takes a string that is longer than the native tool takes by itself, and its verifier can
-be made as slow as is wanted. The command fails where Lean is not done in the time that is given,
-and with a file of more than 64 MiB. An error that is longer than what a pipe holds is written
-whole.
+be made as slow as is wanted. The command fails where Lean is not done in the time that is given.
+A file of 64 MiB is read, and with one of a byte more the command fails. An error that is longer
+than what a pipe holds is written whole.
 
 Under a theorem stands how large its bound is at 2^64 and at 2^80 queries. Each such line is
 computed here as well, from the bound of the text, with fractions of Python.
 
 `just instance` writes the folder of the instance that `just path` runs at the same naturals, and
 `erat` proves and verifies with it. It ends as `just path` does where a goal has no theorem, writes
-nothing of a text that is refused, and leaves a folder that is there as it is.
+nothing of a text that is refused or where Lean is not done in time, and leaves a folder that is
+there as it is.
 
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
@@ -66,6 +67,8 @@ RELEASED = ("2,255", "true", r'"\xc8\x01"')
 OTHER = ("3,255", *RELEASED[1:])
 THEOREMS = "QuodSchemes.RepeatedRound.Published."
 NONE = "no theorem of the library publishes"
+# What is said after the goals, where one of them has a theorem.
+ABOUT = "The theorems are about the instance, and none is about one claim.\n"
 # How many seconds a run is waited for.
 LONGEST = 900
 # What ends a run: the keyboard, `kill` and a terminal that is closed.
@@ -262,8 +265,8 @@ CASES = (
          (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that 17 * count < 16 * (top + 1)"
           ", which does not hold at count = 8, top = 7\n"
           f"completeness: {THEOREMS}complete_goal at count = 8, top = 7\n{NOTHING}incomplete:",
-          f"incomplete: {NONE} soundness of this instance as the text states it\n\n"
-          "The theorems are about the instance", "nothing is said of time")),
+          f"incomplete: {NONE} soundness of this instance as the text states it\n\n{ABOUT}"
+          "The bound of completeness is of the chance", "nothing is said of time")),
     Case("a smaller bound", RELEASED, 1,
          (f"soundness: {NONE} this goal; {THEOREMS}sound_bytes_goal is about this instance with "
           f"another bound; {THEOREMS}sound_goal is about this instance with another bound\n",
@@ -278,7 +281,9 @@ CASES = (
     Case("one goal of the two", RELEASED, 0,
          (f"soundness: {THEOREMS}sound_bytes_goal\n{rounds_bound(2, 255)}proved: every goal that "
           "the text states",
-          "Where the text states no goal of a property"),
+          "Where the text states no goal of a property, soundness or completeness, it is not "
+          f"claimed.\n{ABOUT}The bound of soundness is of the chance",
+          "witness is related to.\nIn the theorems the hash"),
          ("    goal completeness <= 0\n", ""), True),
     Case("a claim that the relation does not hold of", ("2,255", "false", RELEASED[2]), 2,
          ("refused: the relation Valid does not hold",)),
@@ -329,8 +334,8 @@ def path(file: Path, scheme: str, words: tuple[str, ...]) -> tuple[str, ...]:
     return "just", "path", str(file), scheme, *words
 
 
-def instance(file: Path, naturals: str, folder: Path) -> tuple[str, ...]:
-    return "just", "instance", str(file), "Rounds", naturals, str(folder)
+def instance(file: Path, naturals: str, folder: Path, *seconds: str) -> tuple[str, ...]:
+    return "just", "instance", str(file), "Rounds", naturals, str(folder), *seconds
 
 
 def digests(ended: Ended) -> list[str]:
@@ -415,11 +420,12 @@ def main() -> int:
         for file, held in ((claim, b"\x01"), (witness, b"\xc8\x01"), (longer, b"\xc8\x01\x00"),
                            (string, STRING)):
             file.write_bytes(held)
-        pipe, large = own / "pipe", own / "large"
+        pipe, largest, large = own / "pipe", own / "largest", own / "large"
         os.mkfifo(pipe)
-        # This file takes no room on the disk.
-        with large.open("wb") as file:
-            file.truncate(LARGEST + 1)
+        # These files take no room on the disk.
+        for zeros, size in ((largest, LARGEST), (large, LARGEST + 1)):
+            with zeros.open("wb") as file:
+                file.truncate(size)
 
         def with_table(numbered: tuple[int, tuple[int, int, int, str]]) -> Ended:
             number, (size, last, _, _) = numbered
@@ -455,6 +461,10 @@ def main() -> int:
                 ("a file with a byte more than is read", TEXT, "Rounds",
                  (RELEASED[0], f"@{large}", RELEASED[2]), 3,
                  (f"failed: {large} has more than {LARGEST} bytes",)),
+                # The claim is read before the scheme is looked for.
+                ("a file of as many bytes as are read", TEXT, "Round",
+                 (RELEASED[0], f"@{largest}", RELEASED[2]), 2,
+                 ("refused: the text has no scheme Round;",)),
                 ("a scheme of a long name that the text does not have", TEXT, LONG, RELEASED, 2,
                  (f"{LONG}; its schemes are Rounds\n",)),
                 ("a string that is longer than the native tool takes by itself", claims, "String",
@@ -527,14 +537,18 @@ def main() -> int:
                 (f"refused: {folder_of} is there",))
         if files != {file.name: file.read_bytes() for file in folder_of.iterdir()}:
             wrong.append("a folder that is there: it is not as it was")
-        for name, naturals, code, said in (
-                ("an instance at which a premise does not hold", "8,7", 1,
+        for name, naturals, seconds, code, said in (
+                ("an instance at which a premise does not hold", "8,7", (), 1,
                  (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that", "incomplete:")),
-                ("an instance with too many rounds", f"{10 ** 29},255", 2,
+                ("an instance with too many rounds", f"{10 ** 29},255", (), 2,
                  ("refused: the transcript of Rounds has more than",)),
-                ("an instance that is none", "3,254", 2, ("refused: Rounds has no instance:",))):
+                ("an instance that is none", "3,254", (), 2, ("refused: Rounds has no instance:",)),
+                ("an instance that Lean does not make in time", "4,255", ("0",), 3,
+                 ("failed: Lean does not make the instance within 0 seconds\n",)),
+                ("an instance with a time that is no number", "5,255", ("soon",), 2,
+                 ("refused: the words are not those",))):
             other = own / f"instance-{naturals}"
-            compare(name, run(instance(TEXT, naturals, other), runs), code, said)
+            compare(name, run(instance(TEXT, naturals, other, *seconds), runs), code, said)
             if (other / "items.txt").exists() != (code == 1) or other.exists() != (code == 1):
                 wrong.append(f"{name}: its folder is there, or is not")
         nowhere = own / "none" / "instance"

@@ -5,6 +5,7 @@ import QuodSchemesTests.Support.Bound
 import QuodSchemesTests.Support.Path
 import QuodTests.Support.SourceText
 meta import QuodSchemesTests.Support.Path
+meta import QuodSchemesTests.Support.RunPath
 
 /-!
 # The opened entry from its text to its theorems
@@ -18,6 +19,9 @@ flat hash or a tree with shorter digests, it has another instance, of which noth
 A text has no instance where its deployment has no commitment to the message, or names no function
 for the hash of the tree. A commitment to a message that the protocol does not send is no text of a
 scheme.
+
+The lines of the command on the goals are compared as they are printed. The bound of each of the two
+goals is another one, and that of soundness reads two classes of queries.
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Path
@@ -129,5 +133,22 @@ the text:42:9: scheme: the protocol of the scheme has no oracle message of a kin
 #guard_msgs (whitespace := lax) in
 #eval show IO Unit from do
   for text in [whole, nameless, without, elsewhere] do IO.println (answer text)
+
+/-! ## What the command says of the goals
+
+Under each theorem stands the bound of its own goal, at every class of queries that this bound
+reads. -/
+
+/--
+info: soundness: QuodSchemes.OpenedEntry.Published.sound_opening_goal
+  bound: at most 2^-63.9 at `line::queries` = `entries::queries` = 2^64, at most 2^-47.9 at 2^80
+completeness: QuodSchemes.OpenedEntry.Published.complete_opening_goal
+  bound: 0
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  match placeIn whole "Entry" [] with
+  | .error why => throw (.userError why)
+  | .ok (_, _, placed) => for line in (Support.RunPath.goalLines placed).1 do IO.println line
 
 end QuodSchemesTests.OpenedEntry.Path

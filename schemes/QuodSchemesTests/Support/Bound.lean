@@ -19,11 +19,14 @@ sound, or complete, at this bound (`Demonstrandum.GoalPublished.sound_iff`,
 (`ratioAt`), with nothing rounded, and it depends on the budget at the classes of queries that the
 bound reads and at no other (`magnitudeAt_congr`).
 
-Some bounds have no magnitude here. No product and no power is computed that can have more than
-`mostBits` bits, so what this takes is bounded, whatever the static naturals are: `1 / 2 ^ n` has a
-magnitude for `n` up to `2 ^ 19`, and a sum of 4,000 numbers over a field of 255 bits has one. A
-bound with a square root is no ratio of two naturals, and one with an advantage against a problem is
-no number. No text says either of these.
+Some bounds have no magnitude here. A product in a bound is computed where its factors have at most
+`mostBits` bits together, and a power where its base has, taken as often as the exponent says:
+`1 / 2 ^ n` has a magnitude for `n` up to `2 ^ 19`, and a sum of 4,000 numbers over a field of 255
+bits has one. The literals and the static naturals are taken as they are. The tenth powers of the
+two naturals of the ratio are computed too (`magnitude`), and have at most ten times as many bits.
+So what this takes is bounded by the size of the text and of the static naturals, and by `mostBits`.
+A bound with a square root is no ratio of two naturals, and one with an advantage against a problem
+is no number. No text says either of these.
 
 These are laws on the value of an expression, and none is one of a game.
 -/
@@ -34,7 +37,8 @@ open Demonstrandum Quod.Datum
 
 @[expose] public section
 
-/-- The most bits of a product and of a power that is computed for a bound. -/
+/-- The most bits at which a product or a power in a bound is computed, as they are estimated from
+its factors or from its base. -/
 def mostBits : Nat := 2 ^ 20
 
 /-- A product, where the bits of the two factors are at most `mostBits` together. -/
