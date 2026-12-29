@@ -47,9 +47,9 @@ abbrev carrier : Carriers := fun _ => Unit
 
 /-- The bit as the one byte `code`, read back from that byte alone. -/
 def numbered (code : UInt8) : Formats carrier where
-  write := fun _ _ _ => ⟨#[code]⟩
-  read := fun _ _ bytes => match bytes.data.toList with
-    | first :: after => if first = code then some ((), ⟨after.toArray⟩) else none
+  write _ _ _ := [code]
+  read _ _
+    | first :: after => if first = code then some ((), after) else none
     | [] => none
 
 /-- Each numbering reads back what it writes. -/
@@ -64,8 +64,7 @@ theorem numbered_canonical (code : UInt8) (profile : Nat) :
     (numbered code).canonical profile := by
   intro key bytes value rest read
   cases value
-  obtain ⟨⟨list⟩⟩ := bytes
-  cases list with
+  cases bytes with
   | nil => simp [numbered] at read
   | cons first after =>
     simp only [numbered] at read
@@ -73,7 +72,6 @@ theorem numbered_canonical (code : UInt8) (profile : Nat) :
     · cases read
       rename_i same
       subst same
-      apply ByteArray.ext
       simp [numbered]
     · cases read
 

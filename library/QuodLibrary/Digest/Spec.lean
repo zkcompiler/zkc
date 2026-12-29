@@ -32,8 +32,8 @@ def write {width : Nat} (value : Digest width) : List UInt8 :=
 /-- The digest at the front of bytes, with the bytes after it: none where there are fewer bytes than
 a digest has. -/
 def read (width : Nat) (bytes : List UInt8) : Option (Digest width × List UInt8) :=
-  if enough : width ≤ bytes.length then
-    some (fun place => (bytes[place.val]'(Nat.lt_of_lt_of_le place.isLt enough)).toFin,
+  if whole : (bytes.take width).length = width then
+    some (fun place => ((bytes.take width)[place.val]'(whole.symm ▸ place.isLt)).toFin,
       bytes.drop width)
   else none
 

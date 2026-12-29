@@ -223,13 +223,7 @@ theorem readValue_writeValue (formats : Formats carrier) (profile : Nat)
     simp only [writeValue, readValue, List.append_assoc, readNatural_writeNatural]
     rw [ite_eq_left (by simp [long]), long, List.take_left, List.drop_left]
     rfl
-  | .primitive key, _, value, rest => by
-    have reads := readsBack key value ⟨rest.toArray⟩
-    have bytes : (⟨((formats.write profile key value).data.toList ++ rest).toArray⟩ : ByteArray) =
-        formats.write profile key value ++ ⟨rest.toArray⟩ := by
-      apply ByteArray.ext
-      simp [ByteArray.data_append, ← Array.toList_inj]
-    simp only [writeValue, readValue, bytes, reads, Option.map_some]
+  | .primitive key, _, value, rest => readsBack key value rest
   | .sequence _ item, data, value, rest =>
     readValue_writeValue_sequence formats profile (fun position =>
       readValue_writeValue formats profile readsBack (item position)
@@ -323,19 +317,7 @@ theorem readValue_canonical (formats : Formats carrier) (profile : Nat)
         simp
       · cases read
     · cases read
-  | .primitive key, bytes, value, rest, read => by
-    simp only [readValue] at read
-    cases reads : formats.read profile key ⟨bytes.toArray⟩ with
-    | none => rw [reads] at read; cases read
-    | some pair =>
-      obtain ⟨found, after⟩ := pair
-      simp only [reads, Option.map_some, Option.some.injEq] at read
-      obtain ⟨sameValue, sameRest⟩ := Prod.mk.inj read
-      subst value rest
-      have whole := congrArg (fun array : ByteArray => array.data.toList)
-        (canonical key _ found after reads)
-      simp only [ByteArray.data_append, Array.toList_append] at whole
-      exact whole
+  | .primitive key, bytes, value, rest, read => canonical key bytes value rest read
   | .sequence _ item, bytes, value, rest, read => by
     rw [writeValue]
     exact collect_canonical (fun position => readValue formats profile (item position))

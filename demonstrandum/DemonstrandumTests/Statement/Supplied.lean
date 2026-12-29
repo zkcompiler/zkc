@@ -25,21 +25,14 @@ def bit (key : Key) : SuppliedType where
   carrier := Bool
   inhabited := ⟨false⟩
   equal := inferInstance
-  write _ value := ⟨#[if value then 1 else 0]⟩
-  read _ bytes := match bytes.data.toList with
-    | 0 :: rest => some (false, ⟨rest.toArray⟩)
-    | 1 :: rest => some (true, ⟨rest.toArray⟩)
+  write _ value := [if value then 1 else 0]
+  read _
+    | 0 :: rest => some (false, rest)
+    | 1 :: rest => some (true, rest)
     | _ => none
-  readsBack _ value rest := by cases value <;> simp [ByteArray.data_append]
+  readsBack _ value rest := by cases value <;> rfl
   canonical _ bytes value rest reads := by
-    split at reads
-    · rename_i front
-      cases reads
-      exact ByteArray.ext (Array.toList_inj.mp (by simpa [ByteArray.data_append] using front))
-    · rename_i front
-      cases reads
-      exact ByteArray.ext (Array.toList_inj.mp (by simpa [ByteArray.data_append] using front))
-    · cases reads
+    split at reads <;> cases reads <;> rfl
   ranked := some .bool
 
 /-- A natural below three under a key, in one byte, with no rank. -/
@@ -48,24 +41,17 @@ def side (key : Key) : SuppliedType where
   carrier := Fin 3
   inhabited := ⟨0⟩
   equal := inferInstance
-  write _ value := ⟨#[value.val.toUInt8]⟩
-  read _ bytes := match bytes.data.toList with
-    | 0 :: rest => some (0, ⟨rest.toArray⟩)
-    | 1 :: rest => some (1, ⟨rest.toArray⟩)
-    | 2 :: rest => some (2, ⟨rest.toArray⟩)
+  write _ value := [value.val.toUInt8]
+  read _
+    | 0 :: rest => some (0, rest)
+    | 1 :: rest => some (1, rest)
+    | 2 :: rest => some (2, rest)
     | _ => none
   readsBack _ value rest := by
     match value with
-    | 0 | 1 | 2 => simp [ByteArray.data_append]
+    | 0 | 1 | 2 => rfl
   canonical _ bytes value rest reads := by
-    split at reads <;> rename_i front
-    · cases reads
-      exact ByteArray.ext (Array.toList_inj.mp (by simpa [ByteArray.data_append] using front))
-    · cases reads
-      exact ByteArray.ext (Array.toList_inj.mp (by simpa [ByteArray.data_append] using front))
-    · cases reads
-      exact ByteArray.ext (Array.toList_inj.mp (by simpa [ByteArray.data_append] using front))
-    · cases reads
+    split at reads <;> cases reads <;> rfl
   ranked := none
 
 /-- The two types, at two keys. -/
@@ -96,7 +82,7 @@ example : ¬ ∀ type ∈ clash, type.carrier = SuppliedType.carriers clash type
 
 /-- What a read at a key gives of bytes, with the number of the bytes that are left. -/
 def left (key : Key) (bytes : List UInt8) : Option Nat :=
-  ((SuppliedType.formats types).read 0 key ⟨bytes.toArray⟩).map fun found => found.2.size
+  ((SuppliedType.formats types).read 0 key bytes).map fun found => found.2.length
 
 example : left key% "bit" [1, 7] = some 1 ∧ left key% "bit" [2, 7] = none ∧
     left key% "side" [2, 7] = some 1 ∧ left key% "side" [3, 7] = none := by decide +kernel

@@ -92,9 +92,9 @@ theorem reversed_refused : ¬ RemainderLaw 6 reversed := fun law =>
   absurd (law 0) (by decide +kernel)
 
 -- Four is written in two bytes, the low one first. Six is no residue.
-example : (I.formats.write 0 key% "field" (4 : ZMod 6)).data.toList = [4, 0] := by decide +kernel
-example : (I.formats.read 0 key% "field" ⟨#[5, 0, 9]⟩).map (·.2.data.toList) = some [9] ∧
-    (I.formats.read 0 key% "field" ⟨#[6, 0, 9]⟩).isNone = true := by decide +kernel
+example : I.formats.write 0 key% "field" (4 : ZMod 6) = [4, 0] := by decide +kernel
+example : (I.formats.read 0 key% "field" [5, 0, 9]).map (·.2) = some [9] ∧
+    (I.formats.read 0 key% "field" [6, 0, 9]).isNone = true := by decide +kernel
 
 /-! ## The inverse -/
 

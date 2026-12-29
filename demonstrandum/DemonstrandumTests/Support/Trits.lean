@@ -27,10 +27,9 @@ def tritOfByte (profile : Nat) (byte : UInt8) : Option (Fin 3) :=
 
 /-- The formats of trits at every key: one byte, read only where it is a trit at the profile. -/
 def trits : Formats (fun _ => Fin 3) where
-  write profile _ value := ⟨#[tritByte profile value]⟩
-  read profile _ bytes :=
-    match bytes.data.toList with
-    | byte :: rest => (tritOfByte profile byte).map fun value => (value, ⟨rest.toArray⟩)
+  write profile _ value := [tritByte profile value]
+  read profile _
+    | byte :: rest => (tritOfByte profile byte).map fun value => (value, rest)
     | [] => none
 
 /-- A trit is read back from its byte at every profile. -/
@@ -44,7 +43,7 @@ theorem tritOfByte_tritByte (profile : Nat) (value : Fin 3) :
 /-- The formats of trits read back what they write, at every profile. -/
 theorem trits_readsBack (profile : Nat) : trits.readsBack profile := by
   intro key value rest
-  simp [trits, ByteArray.data_append, tritOfByte_tritByte]
+  simp [trits, tritOfByte_tritByte]
 
 /-- A byte that is a trit at a profile is the byte of that trit. -/
 theorem tritByte_of_tritOfByte (profile : Nat) (byte : UInt8) (value : Fin 3)
@@ -68,16 +67,14 @@ theorem trits_canonical (profile : Nat) : trits.canonical profile := by
   intro key bytes value rest read
   simp only [trits] at read
   split at read
-  · rename_i byte after whole
+  · rename_i byte after
     cases reads : tritOfByte profile byte with
     | none => simp [reads] at read
     | some found =>
       simp only [reads, Option.map_some, Option.some.injEq] at read
       obtain ⟨sameValue, sameRest⟩ := Prod.mk.inj read
       subst value rest
-      apply ByteArray.ext
-      rw [ByteArray.data_append, ← Array.toList_inj]
-      simp [whole, trits, tritByte_of_tritOfByte profile byte found reads]
+      simp [trits, tritByte_of_tritOfByte profile byte found reads]
   · cases read
 
 end DemonstrandumTests

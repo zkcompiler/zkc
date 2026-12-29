@@ -40,7 +40,7 @@ theorem write_of_read {bytes : List UInt8} {x : Element modulus order} {rest : L
     split at reads
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj reads)
       have whole := naturalBytes_bytesNatural (bytes.take width)
-      rw [List.length_take_of_le enough] at whole
+      rw [enough] at whole
       rw [write, whole, List.take_append_drop]
     · cases reads
   · cases reads

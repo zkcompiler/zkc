@@ -379,8 +379,8 @@ example (use : Use) (key : Key) (profile width : Nat) (types : List TypeDecl)
     (functions : List FunctionDecl) :
     ¬ Flat.Serves QuodLibraryTests.VectorStage.unread.interpretation use key profile width types
       functions := fun served =>
-  nomatch (served.readsBack key% "word" () .empty :
-    (none : Option (Unit × ByteArray)) = some ((), .empty))
+  nomatch (served.readsBack key% "word" () [] :
+    (none : Option (Unit × List UInt8)) = some ((), []))
 
 -- Fixed functions that answer nothing are not the theory's answers.
 example (answers : QueryImpl Hashes Id) : ¬ Flat.Answers J layer.key 1 (fun _ => none) answers := by

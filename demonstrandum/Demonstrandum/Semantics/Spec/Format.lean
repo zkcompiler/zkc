@@ -39,10 +39,12 @@ the number of values of half of their bits, so that a residue has at most its sh
 share of a value of those bits more (`reduces`). No other type has a coin: a primitive type that
 the interpretation does not rank, a sequence and a tuple are not drawn from bytes here.
 
-The bytes are a list here, and an array of bytes only where a value is one and at the
-formats of the primitive types: the functions are structural recursions, which the kernel
-evaluates and a proof unfolds. A natural is written and read by the one writer and reader of
-a natural (`Quod.Bytes.Natural`), which the canonical bytes of the datum use too.
+The bytes are a list here, also at the formats of the primitive types, and an array of bytes
+only where a value is one: the functions are structural recursions, which the kernel evaluates
+and a proof unfolds. A read that gives a value looks at no byte after those of the value, so the
+time that a sequence takes to read grows as its bytes do, where the formats of the primitive
+types do as much. A natural is written and read by the one writer and reader of a natural
+(`Quod.Bytes.Natural`), which the canonical bytes of the datum use too.
 
 SKELETON: real. The laws that a read of what was written gives the value and the bytes after
 it, and that a read which gives a value has read the bytes of that value and no other, are in
@@ -62,14 +64,14 @@ core functions of formats and of coins are these at the primitive types: the byt
 value at a profile, and the value that a prefix of bytes is the format of, with the bytes after
 it. A read may give nothing, which is the first case of the core function. -/
 structure Formats (carrier : Carriers) where
-  write : (profile : Nat) → (key : Key) → carrier key → ByteArray
-  read : (profile : Nat) → (key : Key) → ByteArray → Option (carrier key × ByteArray)
+  write : (profile : Nat) → (key : Key) → carrier key → List UInt8
+  read : (profile : Nat) → (key : Key) → List UInt8 → Option (carrier key × List UInt8)
 
 /-- The formats at a profile read back what they write: the read at a key of the bytes of a
 value, followed by any bytes, is the value and those bytes. So two values of a primitive type
 are not written as the same bytes, and a value is written as no prefix of another's bytes. -/
 def Formats.readsBack {carrier : Carriers} (formats : Formats carrier) (profile : Nat) : Prop :=
-  ∀ (key : Key) (value : carrier key) (rest : ByteArray),
+  ∀ (key : Key) (value : carrier key) (rest : List UInt8),
     formats.read profile key (formats.write profile key value ++ rest) = some (value, rest)
 
 /-- The formats at a profile accept nothing but what they write: where the read at a key of
@@ -78,7 +80,7 @@ those bytes. So a value of a primitive type has one sequence of bytes, and a rea
 every other. -/
 def Formats.canonical {carrier : Carriers} (formats : Formats carrier) (profile : Nat) :
     Prop :=
-  ∀ (key : Key) (bytes : ByteArray) (value : carrier key) (rest : ByteArray),
+  ∀ (key : Key) (bytes : List UInt8) (value : carrier key) (rest : List UInt8),
     formats.read profile key bytes = some (value, rest) →
       bytes = formats.write profile key value ++ rest
 
@@ -99,7 +101,7 @@ def writeValue (formats : Formats carrier) (profile : Nat) :
   | .nat, value => writeNatural value
   | .bounded _, value => writeNatural value.val
   | .bytes, value => writeNatural value.size ++ value.data.toList
-  | .primitive key, value => (formats.write profile key value).data.toList
+  | .primitive key, value => formats.write profile key value
   | .sequence _ item, value =>
     (List.ofFn fun position => writeValue formats profile (item position) (value position)).flatten
   | .tuple items, value => writeAll formats profile items value
@@ -147,11 +149,11 @@ def readValue (formats : Formats carrier) (profile : Nat) :
   | .bytes, bytes =>
     match readNatural bytes with
     | some (length, rest) =>
-      if length ≤ rest.length then some (⟨(rest.take length).toArray⟩, rest.drop length)
+      if (rest.take length).length = length then
+        some (⟨(rest.take length).toArray⟩, rest.drop length)
       else none
     | none => none
-  | .primitive key, bytes =>
-    (formats.read profile key ⟨bytes.toArray⟩).map fun (value, rest) => (value, rest.data.toList)
+  | .primitive key, bytes => formats.read profile key bytes
   | .sequence length item, bytes =>
     collect (m := Reading) length (fun position => readValue formats profile (item position)) bytes
   | .tuple items, bytes => readAll formats profile items bytes

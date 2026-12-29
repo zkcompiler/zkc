@@ -40,7 +40,7 @@ open QuodLibraryTests.Transport.Opening.ItemFormat (atom item pair joint hearer 
 /-- The items: the naturals below 128, each the byte of its number. A byte from 128 on is no
 item. -/
 def items : SuppliedType :=
-  .ofLists atom.key (Fin 128) (inhabited := ⟨0⟩) (fun value => [UInt8.ofNat value.val])
+  .ofFormat atom.key (Fin 128) (inhabited := ⟨0⟩) (fun value => [UInt8.ofNat value.val])
     (fun
       | first :: rest =>
         if small : first.toNat < 128 then some (⟨first.toNat, small⟩, rest) else none
@@ -64,9 +64,9 @@ def items : SuppliedType :=
 def types : List SuppliedType := [items, digests]
 
 /-- Bytes with the high bit of the first cleared. -/
-def lowered (bytes : ByteArray) : ByteArray := match bytes.data.toList with
-  | first :: rest => ⟨(UInt8.ofNat (first.toNat % 128) :: rest).toArray⟩
-  | [] => bytes
+def lowered : List UInt8 → List UInt8
+  | first :: rest => UInt8.ofNat (first.toNat % 128) :: rest
+  | [] => []
 
 /-- The formats of the types of the stage. Where `low` is set, an item is read by the low seven bits
 of its byte. -/
@@ -102,11 +102,10 @@ theorem readsBack (low : Bool) : (J low).formats.readsBack 0 := by
   · next both =>
     obtain rfl := of_decide_eq_true (Bool.and_eq_true_iff.mp both).2
     obtain ⟨number, small⟩ := (value : Fin 128)
-    have kept : lowered (⟨#[UInt8.ofNat number]⟩ ++ rest) = ⟨#[UInt8.ofNat number]⟩ ++ rest := by
+    have kept : lowered (UInt8.ofNat number :: rest) = UInt8.ofNat number :: rest := by
       have same : (UInt8.ofNat number).toNat = number := by
         simp [Nat.mod_eq_of_lt (Nat.lt_trans small (by decide : 128 < 256))]
-      apply ByteArray.ext
-      simp [lowered, same, Nat.mod_eq_of_lt small, ← Array.toList_inj]
+      simp only [lowered, same, Nat.mod_eq_of_lt small]
     exact (congrArg ((SuppliedType.formats types).read 0 atom.key) kept).trans back
   · exact back
 
@@ -114,8 +113,7 @@ theorem readsBack (low : Bool) : (J low).formats.readsBack 0 := by
 zero. -/
 theorem not_canonical : ¬ (J true).formats.canonical 0 := by
   intro canonical
-  have same := canonical atom.key ⟨#[128]⟩ (⟨0, by decide⟩ : Fin 128) ⟨#[]⟩ rfl
-  exact absurd (congrArg ByteArray.data same) (by decide)
+  exact absurd (canonical atom.key [128] (⟨0, by decide⟩ : Fin 128) [] rfl) (by decide)
 
 /-! ## The occurrences and the commitments, at the tree and in the clear -/
 

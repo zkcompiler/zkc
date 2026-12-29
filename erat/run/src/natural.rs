@@ -81,10 +81,12 @@ impl Natural {
         Self::new([&self.0, &other.0].into_iter().product::<BigUint>(), limit)
     }
 
-    /// The sum of the naturals of two values of a primitive type, modulo the size of the type. The
-    /// limit was asked of the greatest below that size, so it is not asked here.
+    /// The sum of the naturals of two values of a primitive type, modulo the size of the type,
+    /// which is above both. The limit was asked of the greatest below that size, so it is not asked
+    /// here.
     pub(crate) fn sum_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
-        Self([&self.0, &other.0].into_iter().sum()).modulo(size)
+        let sum: BigUint = [&self.0, &other.0].into_iter().sum();
+        Ok(Self(sum.checked_sub(size).unwrap_or(sum)))
     }
 
     /// The first less the second, modulo the size, which is above both.

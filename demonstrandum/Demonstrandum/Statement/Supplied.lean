@@ -11,8 +11,8 @@ A unit that declares a primitive type supplies it (`SuppliedType`): the type of 
 its key, the decision of equality, the bytes of a value with the two laws of a format, and, of a
 type that coins are drawn from, its values ranked. What the unit declares of the type follows
 (`SuppliedType.declaration`): its key, and that it is a coin type exactly where it is ranked. A
-type whose values are written as lists of bytes is supplied from that format
-(`SuppliedType.ofLists`).
+type that is written alike at every profile is supplied from that one format
+(`SuppliedType.ofFormat`).
 
 The types of all the units of a deployment together are one family of carriers (`carriers`): each
 type at its key, and the type of one value at every other key. Everything that a library asks of its
@@ -42,9 +42,9 @@ structure SuppliedType where
   inhabited : Nonempty carrier
   equal : DecidableEq carrier
   /-- The bytes of a value at a profile. -/
-  write : (profile : Nat) → carrier → ByteArray
+  write : (profile : Nat) → carrier → List UInt8
   /-- The value that bytes begin with at a profile, and the bytes after it. -/
-  read : (profile : Nat) → ByteArray → Option (carrier × ByteArray)
+  read : (profile : Nat) → List UInt8 → Option (carrier × List UInt8)
   /-- What is written reads back, whatever follows it. -/
   readsBack : ∀ profile value rest, read profile (write profile value ++ rest) = some (value, rest)
   /-- What reads was written so. -/
@@ -58,9 +58,9 @@ abbrev plainCarriers : Carriers := fun _ => Unit
 
 namespace SuppliedType
 
-/-- **A type supplied from a format over lists of bytes**, one at every profile: how a value is
-written, what is read at the front of bytes with the bytes after it, and the two laws. -/
-def ofLists (key : Key) (carrier : Type) [inhabited : Nonempty carrier]
+/-- **A type supplied from one format at every profile**: how a value is written, what is read at
+the front of bytes with the bytes after it, and the two laws. -/
+def ofFormat (key : Key) (carrier : Type) [inhabited : Nonempty carrier]
     [equal : DecidableEq carrier] (write : carrier → List UInt8)
     (read : List UInt8 → Option (carrier × List UInt8))
     (readsBack : ∀ value rest, read (write value ++ rest) = some (value, rest))
@@ -70,14 +70,10 @@ def ofLists (key : Key) (carrier : Type) [inhabited : Nonempty carrier]
   carrier := carrier
   inhabited := inhabited
   equal := equal
-  write _ value := ⟨(write value).toArray⟩
-  read _ bytes := (read bytes.data.toList).map fun (value, after) => (value, ⟨after.toArray⟩)
-  readsBack _ value after := by simp [ByteArray.data_append, readsBack]
-  canonical _ bytes value after reads := by
-    obtain ⟨⟨found, left⟩, front, same⟩ := Option.map_eq_some_iff.mp reads
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
-    apply ByteArray.ext
-    simpa [← Array.toList_inj, ByteArray.data_append] using canonical _ _ _ front
+  write _ := write
+  read _ := read
+  readsBack _ := readsBack
+  canonical _ := canonical
   ranked := ranked
 
 /-- What a unit declares of a type that it supplies: a coin type is one whose values are ranked. -/
@@ -127,7 +123,7 @@ def equals : (types : List SuppliedType) → (key : Key) → DecidableEq (carrie
 
 /-- The formats: that of the type at each key, and no bytes for the type of one value. -/
 def formats : (types : List SuppliedType) → Formats (carriers types)
-  | [] => ⟨fun _ _ _ => .empty, fun _ _ bytes => some ((), bytes)⟩
+  | [] => ⟨fun _ _ _ => [], fun _ _ bytes => some ((), bytes)⟩
   | type :: rest => {
       write := fun profile key value =>
         if same : key = type.key then
@@ -177,8 +173,7 @@ namespace SuppliedType
 /-- **The formats of types supplied read back what they write**, at every profile. -/
 theorem formats_readsBack : (types : List SuppliedType) → (profile : Nat) →
     (formats types).readsBack profile
-  | [], _ => fun _ _ rest =>
-    congrArg (fun after => some ((), after)) (ByteArray.empty_append (b := rest))
+  | [], _ => fun _ _ _ => rfl
   | type :: rest, profile => fun key value after => by
     by_cases same : key = type.key
     · simp [formats, same, type.readsBack]
@@ -189,8 +184,7 @@ theorem formats_readsBack : (types : List SuppliedType) → (profile : Nat) →
 /-- **The formats of types supplied accept nothing but what they write**, at every profile. -/
 theorem formats_canonical : (types : List SuppliedType) → (profile : Nat) →
     (formats types).canonical profile
-  | [], _ => fun _ _ _ _ reads =>
-    (congrArg Prod.snd (Option.some.inj reads)).trans ByteArray.empty_append.symm
+  | [], _ => fun _ _ _ _ reads => congrArg Prod.snd (Option.some.inj reads)
   | type :: rest, profile => fun key bytes value after reads => by
     by_cases same : key = type.key
     · simp only [formats, same, ↓reduceDIte, Option.map_eq_some_iff] at reads ⊢

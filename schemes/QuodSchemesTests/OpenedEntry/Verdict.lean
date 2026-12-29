@@ -42,7 +42,7 @@ def proof : List UInt8 :=
 
 /-- **The verifier of the published digest accepts the true claim and the proof.** -/
 theorem accepted : ∃ whole : Quod.Datum.Instance,
-    whole.digest = 0xcc236de053537bc15963f28beb063c2450858656fc7a863b2cd30410aadc3694 ∧
+    whole.digest = 0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c ∧
       whole.verdict catalogue [1] proof = some true :=
   ⟨deployed, digest_opening, by decide +kernel⟩
 

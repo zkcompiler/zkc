@@ -23,7 +23,7 @@ open Quod.Datum Demonstrandum
 /-- The digests of a width at the key of their type. No coin is drawn of one, so they are not
 ranked. -/
 def supplied (names : Names) (width : Nat) : SuppliedType :=
-  .ofLists names.type (Digest width) write (read width) (by exact read_write)
+  .ofFormat names.type (Digest width) write (read width) (by exact read_write)
     (by exact fun _ _ _ => write_of_read) none
 
 section Meanings

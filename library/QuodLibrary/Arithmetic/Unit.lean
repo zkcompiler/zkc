@@ -44,7 +44,7 @@ open Quod.Datum Demonstrandum
 
 /-- A presented type at the key of the unit's field, as the unit supplies it. -/
 def supplied (F : Type) [Nonempty F] [DecidableEq F] (presented : Presented F) : SuppliedType :=
-  .ofLists key% "field" F presented.write presented.read (by exact presented.read_write)
+  .ofFormat key% "field" F presented.write presented.read (by exact presented.read_write)
     (by exact fun _ _ _ => presented.write_of_read) (some presented.ranked)
 
 /-! ## The unit alone -/
@@ -71,7 +71,7 @@ theorem formats_supplied : SuppliedType.formats [supplied F presented] = formats
   funext profile key bytes
   by_cases here : key = key% "field"
   · subst here
-    exact Option.map_map ..
+    rfl
   · refine (dite_eq_right here).trans ?_
     refine Eq.trans ?_ (dite_eq_right here).symm
     rfl
