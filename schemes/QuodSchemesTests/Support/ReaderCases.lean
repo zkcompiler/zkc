@@ -8,6 +8,7 @@ public meta import QuodSchemesTests.EqualRatioLine.Programs
 public meta import QuodSchemesTests.OpenedEntry.Programs
 public meta import QuodSchemesTests.RepeatedRound.Programs
 public meta import QuodSchemesTests.Schnorr.Programs
+public meta import QuodSchemesTests.SumCheck.Programs
 public meta import QuodTests.Codec.Forms
 
 /-!
@@ -27,8 +28,9 @@ the folder that is given:
 
 The programs are small ones that hold every form of the language
 (`QuodTests.Codec.Forms`) and those of the schemes. Of each scheme they are the verifier and the
-prover whose digests its tests pin, named by the folder of the scheme:
-`scripts/check_native_cases.py` compares the digests here with the pinned ones.
+prover whose digests its tests pin, named by the folder of the scheme, and by the scheme too where
+the text of the folder has two: `scripts/check_native_cases.py` compares the digests here with the
+pinned ones.
 
 A copy that is read is also written, and no file is written unless each gives its own bytes
 again.
@@ -56,7 +58,11 @@ def programs : List (String × Resolved) := Forms.programs ++ [
   ("Schnorr.verifier", Schnorr.Programs.verifier),
   ("Schnorr.prover", Schnorr.Programs.prover),
   ("Schnorr.check", QuodSchemes.Schnorr.check_signature.linked),
-  ("Schnorr.extractor", QuodSchemes.Schnorr.extract.linked)]
+  ("Schnorr.extractor", QuodSchemes.Schnorr.extract.linked),
+  ("SumCheck.Table.verifier", SumCheck.Programs.Table.verifier),
+  ("SumCheck.Table.prover", SumCheck.Programs.Table.prover),
+  ("SumCheck.Tree.verifier", SumCheck.Programs.Tree.verifier),
+  ("SumCheck.Tree.prover", SumCheck.Programs.Tree.prover)]
 
 def stored (code : Resolved) : List UInt8 := Bytes.encode Resolved.write code
 

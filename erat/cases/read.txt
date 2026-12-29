@@ -11566,3 +11566,247 @@ turned:4 257 truncated
 turned:128 257 truncated
 dropped 257 truncated
 cut 257 truncated
+program SumCheck.Table.verifier
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 894 unknownTag type 108
+turned:2 894 unknownTag class_of_a_type 102
+turned:4 894 unknownTag type 105
+turned:128 894 unknownTag type 645
+dropped 894 unknownTag type 102
+cut 894 truncated
+turned:1 1788 read f16f6486abe92c63 45a96e7d1cd96983
+turned:2 1788 read cffb06d1458d7493 78e1da00a6f7da7e
+turned:4 1788 read b26f04f86a628e04 ac3a6f17ec1083fe
+turned:128 1788 read eae281f8dc2d4dea 69b8450055c653c4
+dropped 1788 unknownTag atom_of_a_size 105
+cut 1788 truncated
+turned:1 2682 unknownTag atom_of_a_size 105
+turned:2 2682 unknownTag atom_of_a_size 101
+turned:4 2682 unknownTag type 108
+turned:128 2682 unknownTag type 102
+dropped 2682 unknownTag type 102
+cut 2682 truncated
+turned:1 3576 read 079328769fd1f2d9 f1e45eb6be1d1ce4
+turned:2 3576 read 1fedd95bd4c16d73 6c8fa5e9c90fc5b7
+turned:4 3576 read 1184c9a4db48518b 77672d09a2e78c4c
+turned:128 3576 read 41031d5d6a08037c ca3bb7c7c8b2840a
+dropped 3576 unknownTag type 12
+cut 3576 truncated
+turned:1 4470 read 0d47f5dd55c1b997 3aa3ff2492ad9e95
+turned:2 4470 unknownTag atom_of_a_size 105
+turned:4 4470 unknownTag atom_of_a_size 4
+turned:128 4470 unknownTag atom_of_a_size 128
+dropped 4470 unknownTag atom_of_a_size 105
+cut 4470 truncated
+turned:1 5364 read ce1142505bacf85f d95d04f2ab9e1142
+turned:2 5364 read dfa58fd5dc2dd2c4 b1aa60cafd532608
+turned:4 5364 read 77ef6d6e45f5b3ca df068c1381ad8b78
+turned:128 5364 read 04e58cd00ec3d9eb f189efa0bc956a3f
+dropped 5364 unknownTag statement 105
+cut 5364 truncated
+turned:1 6258 read f3ece1c95c40d710 37e922fba17f05ca
+turned:2 6258 read 0adbb3acef6cad19 7180f38f5bc111fd
+turned:4 6258 read b49b71a7e6266ef8 65ee97f0d5d0bd67
+turned:128 6258 unknownTag atom_of_a_size 102
+dropped 6258 unknownTag atom_of_a_size 102
+cut 6258 truncated
+turned:1 7152 read 2775691d72c8764c 7ec8608ecc1e4e0a
+turned:2 7152 read 58a32809b68a64f6 640e1f268912c652
+turned:4 7152 read 7251a4b6c9f86cdd 3207cc861133e933
+turned:128 7152 read 41ffdbfb4e86824e 84d732e931d6a09c
+dropped 7152 unknownTag statement 108
+cut 7152 truncated
+turned:1 8046 read 7597dc494efb6ef5 411257cbc3744724
+turned:2 8046 read 35713ee3e4527853 83c5374483d712ac
+turned:4 8046 read 85933b403c5c088b 51c09216d917c88d
+turned:128 8046 longNatural
+dropped 8046 read f9640ee4b6b6f76c 141b3e73975887ff
+cut 8046 truncated
+program SumCheck.Table.prover
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 726 unknownTag atom_of_a_size 6
+turned:2 726 unknownTag atom_of_a_size 6
+turned:4 726 unknownTag atom_of_a_size 6
+turned:128 726 unknownTag atom_of_a_size 6
+dropped 726 unknownTag atom_of_a_size 6
+cut 726 truncated
+turned:1 1452 read 38fad06605f4e0f8 6ba2a8351a8e98b1
+turned:2 1452 read 5e5492a042728a73 ee8fbf369621cea6
+turned:4 1452 read a585c3265c69c2e3 150b8e21c0f8dd45
+turned:128 1452 read e7e2f00ab54fb789 56798128e19609cb
+dropped 1452 unknownTag name_of_an_operation 5
+cut 1452 truncated
+turned:1 2178 read 6fc15ee37b75c807 20bdc72e1a245ec4
+turned:2 2178 read c04297ee70ea5e83 15f28a0c884121aa
+turned:4 2178 read 1911bf0b9dbe7d80 7b4fc7bfa358482a
+turned:128 2178 read f41af6abcecf5657 374abe1e173ed5aa
+dropped 2178 unknownTag atom_of_a_size 105
+cut 2178 truncated
+turned:1 2904 unknownTag atom_of_a_size 5
+turned:2 2904 unknownTag use_of_an_interface 2
+turned:4 2904 unknownTag atom_of_a_size 100
+turned:128 2904 truncated
+dropped 2904 unknownTag use_of_an_interface 2
+cut 2904 truncated
+turned:1 3630 read 2a9f465fb36bde69 86ae9e4ecaaff6bd
+turned:2 3630 read f568db878b6f55a5 6cd5150fa435896d
+turned:4 3630 read 3029448e91389760 16147baa44fe3277
+turned:128 3630 read e2efae0b9b7fb90f afe17e5733d54d71
+dropped 3630 unknownTag type 102
+cut 3630 truncated
+turned:1 4356 read 5b4bd8723007ab94 b170e20a15f9e784
+turned:2 4356 read 7262a819ac49101c 3d95396fd83458a4
+turned:4 4356 read 67eec9623b4e49da 06ef97b64b77b78b
+turned:128 4356 unknownTag atom_of_a_size 4
+dropped 4356 unknownTag atom_of_a_size 4
+cut 4356 truncated
+turned:1 5082 unknownTag atom_of_a_size 105
+turned:2 5082 unknownTag class_of_a_type 102
+turned:4 5082 unknownTag class_of_a_type 101
+turned:128 5082 truncated
+dropped 5082 unknownTag class_of_a_type 105
+cut 5082 truncated
+turned:1 5808 read b81fdba68f99d87d b68516b0f12175fd
+turned:2 5808 read cbbe3fedab7374ce 0b9f676233365ecf
+turned:4 5808 read 8d304da5cb154a9c 6bc9dbe426929aad
+turned:128 5808 read ef75438c7ddc80dc 152b063ae461fb81
+dropped 5808 unknownTag atom_of_a_size 105
+cut 5808 truncated
+turned:1 6534 unknownTag statement 12
+turned:2 6534 unknownTag statement 12
+turned:4 6534 read c0b8b06997997089 bbcd3527e6e4a5d9
+turned:128 6534 unknownTag expression 261
+dropped 6534 read 8bda5f81754be816 25f1c52dad4f9568
+cut 6534 truncated
+program SumCheck.Tree.verifier
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 1391 read 920b289c14d14324 216b85aa0bdd22fb
+turned:2 1391 read 0591c6de04e0ea3c c39bc11ee8dd15c1
+turned:4 1391 read 70f058dee1b0d5d8 5f948ae8225ee03e
+turned:128 1391 read a921267b97791fcd 1c723c75669e5142
+dropped 1391 unknownTag atom_of_a_size 102
+cut 1391 truncated
+turned:1 2782 read 09e1efe85b7709db 550b4441b31c81da
+turned:2 2782 read 73be375cc0b77113 ba6034c0cc11b094
+turned:4 2782 read b5a7ba0ede0f6def fcd3222f8644889b
+turned:128 2782 read 4119d69c44284cdf f9e12241ff19d431
+dropped 2782 unknownTag name_of_an_operation 3
+cut 2782 truncated
+turned:1 4173 read 2ae413c256fca63f d360f5ed33b13c33
+turned:2 4173 read 2a062a78d40ff36f f0d86375bd12ac3a
+turned:4 4173 read 4083936bd7ab7be0 fa524e6ebcfb5ebe
+turned:128 4173 read 4837fa14f54ab73f 2e252d3a1a1788a7
+dropped 4173 unknownTag atom_of_a_size 5
+cut 4173 truncated
+turned:1 5564 read 350f773077ec1249 f77857cdaad48613
+turned:2 5564 unknownTag type 102
+turned:4 5564 unknownTag atom_of_a_size 4
+turned:128 5564 unknownTag type 262
+dropped 5564 unknownTag atom_of_a_size 5
+cut 5564 truncated
+turned:1 6955 read 00e4aa83e3460794 af475b5d466db58e
+turned:2 6955 unknownTag atom_of_a_size 102
+turned:4 6955 unknownTag atom_of_a_size 4
+turned:128 6955 unknownTag type 134
+dropped 6955 unknownTag type 102
+cut 6955 truncated
+turned:1 8346 read a8e8d0feecf18b56 3bd12cbedfef7fc0
+turned:2 8346 unknownTag type 102
+turned:4 8346 unknownTag atom_of_a_size 101
+turned:128 8346 unknownTag atom_of_a_size 4
+dropped 8346 unknownTag atom_of_a_size 102
+cut 8346 truncated
+turned:1 9737 unknownTag type 102
+turned:2 9737 unknownTag type 102
+turned:4 9737 unknownTag statement 101
+turned:128 9737 unknownTag type 644
+dropped 9737 unknownTag type 102
+cut 9737 truncated
+turned:1 11128 read de33113d603cf820 d23df4f26f9a626a
+turned:2 11128 read cfe0c4bc9b4386d1 31576640741f2c06
+turned:4 11128 read 934cac43db832218 429ac620385efa4c
+turned:128 11128 read 5b2548fa5eb86402 5fd5d29125fe17e9
+dropped 11128 unknownTag atom_of_a_size 101
+cut 11128 truncated
+turned:1 12519 unknownTag type 115
+turned:2 12519 unknownTag type 115
+turned:4 12519 unknownTag type 115
+turned:128 12519 longNatural
+dropped 12519 unknownTag class_of_a_type 115
+cut 12519 truncated
+program SumCheck.Tree.prover
+turned:1 0 version 1
+turned:2 0 version 2
+turned:4 0 version 4
+turned:128 0 longNatural
+dropped 0 unknownTag Boolean 2
+cut 0 truncated
+turned:1 1252 unknownTag atom_of_a_size 105
+turned:2 1252 read c90645d85cb663ca b669afe4883dac27
+turned:4 1252 unknownTag atom_of_a_size 100
+turned:128 1252 truncated
+dropped 1252 unknownTag atom_of_a_size 105
+cut 1252 truncated
+turned:1 2504 unknownTag atom_of_a_size 4
+turned:2 2504 unknownTag atom_of_a_size 4
+turned:4 2504 unknownTag atom_of_a_size 4
+turned:128 2504 unknownTag atom_of_a_size 5
+dropped 2504 unknownTag atom_of_a_size 5
+cut 2504 truncated
+turned:1 3756 read 846170fdc09c78ad 8ff5cd9c95f56ea2
+turned:2 3756 unknownTag atom_of_a_size 4
+turned:4 3756 unknownTag atom_of_a_size 4
+turned:128 3756 longNatural
+dropped 3756 unknownTag atom_of_a_size 4
+cut 3756 truncated
+turned:1 5008 read 21ff9f88bc2aa943 d63787a0d5de7eea
+turned:2 5008 read cf931b1931d08bcc 4d4727444a48e3e4
+turned:4 5008 read 4fc7dbb27d68c1cb e9bed76a7d35e44e
+turned:128 5008 read a43f11f465487759 66408f0666bdb095
+dropped 5008 unknownTag statement 100
+cut 5008 truncated
+turned:1 6260 unknownTag atom_of_a_size 6
+turned:2 6260 unknownTag atom_of_a_size 6
+turned:4 6260 unknownTag atom_of_a_size 6
+turned:128 6260 unknownTag atom_of_a_size 105
+dropped 6260 unknownTag atom_of_a_size 105
+cut 6260 truncated
+turned:1 7512 read 221e0e6d532ccf48 b1040570f2b8c810
+turned:2 7512 read 23011d866a77b1e3 d8ca36e8cafd27fe
+turned:4 7512 read 283fc5b79d550f87 b79bf193c73b04d6
+turned:128 7512 longNatural
+dropped 7512 unknownTag atom_of_a_size 102
+cut 7512 truncated
+turned:1 8764 read 17582ab7012354e9 1aedbaff2f15c989
+turned:2 8764 read 77997ea0dc0c124d 085f6f7a6c277656
+turned:4 8764 read 418429ad06dda9df 5d6e7c52c1419279
+turned:128 8764 read 57e51f1597f9842b 20f9e0211b442d1e
+dropped 8764 unknownTag atom_of_a_size 4
+cut 8764 truncated
+turned:1 10016 read 866580421222746c 1f844859c3a3706f
+turned:2 10016 read 0cb2ecefef95804c 83f833d73f02ae53
+turned:4 10016 read d7e9107907d6f5a9 8ae1f4760ae2c0ad
+turned:128 10016 read 4f937fc9d185316d 1c32dbd29a5945bb
+dropped 10016 unknownTag type 102
+cut 10016 truncated
+turned:1 11268 unknownTag type 15
+turned:2 11268 unknownTag atom_of_a_size 5
+turned:4 11268 unknownTag atom_of_a_size 5
+turned:128 11268 longNatural
+dropped 11268 unknownTag type 15
+cut 11268 truncated

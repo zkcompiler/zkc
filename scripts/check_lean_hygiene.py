@@ -12,12 +12,18 @@ It also refuses a source file of more than `MAX_LINES` lines, and a public name 
 declare. The toolchain's check of the project (`lake check`) imports every module into one
 environment, which holds a name once, and a build does so only where one module imports both. It
 reads the names that a source writes: not those that Lean makes for a declaration or for a macro.
-Before it reads the sources it reads its own cases, so a rule on names that stopped refusing
-fails the check.
+
+The limit of lines is for a source that a person writes. The modules that `just data` writes from
+texts may be longer. Which these are the recipe says, with the folders that it gives its commands.
+Every other rule holds of them.
+
+Before it reads the sources it reads its own cases, so a rule on names or on lengths that stopped
+refusing fails the check.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -27,6 +33,14 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 
 MAX_LINES = 1000
+
+# What the file of a text of the language ends with, and the name of the module of its data, which
+# `just data` writes beside it.
+TEXT_SUFFIX = ".quod"
+DATA_MODULE = "Datum.lean"
+# The recipe that writes these modules, with its lines, and how it runs a command of Lean.
+DATA_RECIPE = re.compile(r"^data:\n((?:[ \t].*\n)+)", re.MULTILINE)
+RUN_COMMAND = ["python3", "scripts/run_main.py"]
 
 # Commands that log when they are elaborated. Each is refused unless `#guard_msgs` consumes
 # what it logs. After `#exit` nothing of a source is compiled.
@@ -327,13 +341,40 @@ def tokenize(text: str) -> list[Token]:
     return tokens
 
 
-def lean_sources() -> list[Path]:
-    """The Lean files that git tracks or would track: ignored files are not sources."""
+def tracked(suffix: str) -> list[Path]:
+    """The files with this suffix that git tracks or would track: ignored files are no sources."""
     listing = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.lean"],
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", f"*{suffix}"],
         cwd=ROOT, check=True, capture_output=True).stdout
     paths = [ROOT / name.decode() for name in listing.split(b"\0") if name]
     return sorted(path for path in paths if path.is_file())
+
+
+def lean_sources() -> list[Path]:
+    """The sources in Lean."""
+    return tracked(".lean")
+
+
+def texts() -> list[Path]:
+    """The texts of the language, each by its path from the root."""
+    return [path.relative_to(ROOT) for path in tracked(TEXT_SUFFIX)]
+
+
+def written_modules(justfile: str, sources: Iterable[Path]) -> set[Path]:
+    """The modules that `just data` writes: one beside each of these texts that stands below a
+    folder which the recipe gives a command. A recipe that is not read gives none."""
+    recipe = DATA_RECIPE.search(justfile)
+    commands = [line.split() for line in recipe[1].splitlines()] if recipe else []
+    folders = [folder for words in commands if words[:2] == RUN_COMMAND for folder in words[3:]]
+    return {text.with_name(DATA_MODULE) for text in sources
+            if any(text.is_relative_to(folder) for folder in folders)}
+
+
+def too_long(path: Path, lines: int, written: set[Path]) -> list[str]:
+    """The finding on a source with more lines than a person's may have."""
+    if lines <= MAX_LINES or path in written:
+        return []
+    return [f"{path}: {lines} lines; a source file has at most {MAX_LINES}"]
 
 
 def _name_at(tokens: list[Token], at: int) -> list[str]:
@@ -416,6 +457,44 @@ NAMED: tuple[tuple[str, set[str]], ...] = (
      {"One", "Two", "three"}),
     ("public theorem one : a.end = 1 := rfl\npublic\n  def two := 0\n", {"one", "two"}),
 )
+
+
+# A recipe that writes the modules of the texts below two folders, before another recipe with a
+# folder, and texts of which it writes the first two modules.
+RECIPES = """data:
+    python3 scripts/run_main.py One.Write one
+    python3 scripts/run_main.py Two.Write two/first two/second
+    python3 scripts/check_texts.py
+
+other:
+    python3 scripts/run_main.py Three.Write three
+"""
+TEXTS = tuple(Path(name) for name in (
+    "one/some/one.quod", "two/second/two.quod", "two/three.quod", "three/four.quod",
+    "scripts/five.quod"))
+WRITTEN = {Path("one/some/Datum.lean"), Path("two/second/Datum.lean")}
+# Sources by their number of lines, each with whether it is refused.
+LENGTHS = (
+    ("one/some/Datum.lean", MAX_LINES + 1, False),
+    ("one/some/Other.lean", MAX_LINES, False),
+    ("one/some/Other.lean", MAX_LINES + 1, True),
+    ("one/other/Datum.lean", MAX_LINES + 1, True),
+    ("two/Datum.lean", MAX_LINES + 1, True),
+    ("three/Datum.lean", MAX_LINES + 1, True),
+)
+
+
+def length_test() -> list[str]:
+    """What the rule on lengths reads wrongly in its own cases."""
+    failures = []
+    if (found := written_modules(RECIPES, TEXTS)) != WRITTEN:
+        failures.append(f"self-test: `just data` is read as writing {sorted(map(str, found))}")
+    if written_modules(RECIPES.replace("data:", "data other:"), TEXTS):
+        failures.append("self-test: a module is written by a recipe that is not there")
+    return failures + [
+        f"self-test: {path} with {lines} lines is {'taken' if refused else 'refused'}"
+        for path, lines, refused in LENGTHS
+        if bool(too_long(Path(path), lines, WRITTEN)) != refused]
 
 
 def self_test() -> list[str]:
@@ -597,16 +676,13 @@ def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
     return findings
 
 
-def check_file(path: Path) -> tuple[list[str], dict[str, int]]:
+def check_file(path: Path, written: set[Path]) -> tuple[list[str], dict[str, int]]:
     """What is refused in one source, and the names that it declares."""
-    rel = str(path.relative_to(ROOT))
+    rel = path.relative_to(ROOT)
     text = path.read_text(encoding="utf-8")
     tokens = tokenize(text)
-    findings = check_tokens(tokens, rel)
-    lines = len(text.splitlines())
-    if lines > MAX_LINES:
-        findings.append(f"{rel}: {lines} lines; a source file has at most {MAX_LINES}")
-    return findings, public_names(tokens)
+    return (check_tokens(tokens, str(rel)) + too_long(rel, len(text.splitlines()), written),
+            public_names(tokens))
 
 
 def main() -> int:
@@ -614,10 +690,11 @@ def main() -> int:
     if not sources:
         print("lean hygiene: no Lean source found", file=sys.stderr)
         return 1
-    findings = self_test()
+    findings = self_test() + length_test()
+    written = written_modules((ROOT / "justfile").read_text(encoding="utf-8"), texts())
     names: dict[str, dict[str, int]] = {}
     for path in sources:
-        refused, names[str(path.relative_to(ROOT))] = check_file(path)
+        refused, names[str(path.relative_to(ROOT))] = check_file(path, written)
         findings.extend(refused)
     findings.extend(declared_twice(names))
     if findings:

@@ -123,10 +123,19 @@ structure Given where
   list : Expr
   /-- Whether a variable that is the number of the rounds of a loop is read by a round of it. -/
   byRounds : Bool := false
+  /-- Where the number of the rounds of a loop is read for a round of it, the place of this round
+  among the variables. The number does not depend on the round, and only rounds before it are asked
+  for what the number is. -/
+  before : Option Nat := none
 
 /-- What reads numbers. The state has what is not known in them, each at the position of the natural
 parameter that stands for it in a size. While they are read a variable stands for the list. -/
 abbrev Reader := ReaderT Given (StateT (Array Expr) KernelM)
+
+/-- Reads the number of the rounds of a loop, for this round of it. -/
+def forRound {α : Type} (round : FVarId) (read : Reader α) : Reader α := do
+  let place := (← round.getDecl).index
+  withReader (fun given => { given with before := some place }) read
 
 /-- The value of a size. -/
 def valueOf (list : Expr) (size : Size) : Expr :=
@@ -369,7 +378,7 @@ def around : (fuel : Nat) → (plus minus : Size) → Reader (Option (Size × Si
       return some (.mk rest, none, none, natural.refl none.number)
     let found? ← do
       if let some (position, round, many) ← innermost? minus then
-        let some (size, is) ← sizeOf fuel many | return none
+        let some (size, is) ← forRound round (sizeOf fuel many) | return none
         pure (some (minus, position, position, round, many, size, is))
       else counted? fuel (.mk rest)
     let some (within, factored, position, round, many, size, is) := found? | return none
@@ -396,7 +405,9 @@ def counted? : (fuel : Nat) → (size : Size) →
   | fuel + 1, size => do
     for position in [0:(← get).size] do
       let some (round, many) ← roundOf? (← get)[position]! | continue
-      let some (count, is) ← sizeOf fuel many | continue
+      if let some place := (← read).before then
+        if place ≤ (← round.getDecl).index then continue
+      let some (count, is) ← forRound round (sizeOf fuel many) | continue
       let [.mk 1 [.parameter factored] (.mk [])] := count.terms | continue
       if size.terms.any (·.atoms.contains (.parameter factored)) then
         return some (size, factored, position, round, many, count, is)

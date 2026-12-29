@@ -47,6 +47,7 @@ import QuodSchemes.EqualLogarithm.Instance
 import QuodSchemes.EqualLogarithm.Relation
 import QuodSchemes.EqualLogarithm.Argument
 import QuodSchemes.EqualLogarithm.Published
+import QuodSchemes.SumCheck.Datum
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol

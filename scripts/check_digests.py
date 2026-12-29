@@ -6,10 +6,11 @@ with no build.
 (`schemes/QuodSchemesTests/<scheme>/Digest.lean`), which the kernel computes from the code. Next to
 them, `digest-items.txt` holds the sequences of bytes that are hashed for the two, each once, one on
 a line, in hexadecimal: a definition, a package, or a node, which names by digest its definition or
-package and what fills it (`Quod.Codec.Digest` says the form). Every scheme has such tests. The
-items stand in the order in which the digests lead to them, as Lean lists them
-(`Quod.Datum.Resolved.inputs`): of a part first its definition or package, then its node, then what
-fills it.
+package and what fills it (`Quod.Codec.Digest` says the form). Every scheme has such tests. Where
+the text of a folder says more schemes than one, its tests pin the two programs of each, below the
+name of the scheme, and the file has the items of all of them. The items stand in the order in which
+the digests lead to them, as Lean lists them (`Quod.Datum.Resolved.inputs`): of a part first its
+definition or package, then its node, then what fills it.
 
 **A release** (`releases/<scheme>/`) holds what is needed to run what a scheme publishes, and proofs
 as examples (`examples.txt`), which no digest covers and `scripts/check_proof_bytes.py` reads.
@@ -50,7 +51,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from check_lean_hygiene import ROOT, tokenize
+from check_lean_hygiene import DATA_MODULE, ROOT, tokenize
 
 SCHEMES = ROOT / "schemes" / "QuodSchemes"
 # The folder of what holds of the scheme of every record: no one scheme, so it pins no digest.
@@ -404,6 +405,22 @@ def self_test() -> list[str]:
                         ("twice", f"example : {pin} decide\n" * 2)):
         if taken(pin_in, other, "verifier"):
             findings.append(f"a pin {what} is taken")
+    if not taken(pin_in, f"theorem one : One.{pin} decide", "One.verifier"):
+        findings.append("the digest of a program of one of two schemes is no pin")
+    for text, other in ((f"theorem one : One.{pin} decide", "verifier"),
+                        (f"theorem one : One.{pin} decide", "Two.verifier"),
+                        (f"theorem one : {pin} decide", "One.verifier")):
+        if taken(pin_in, text, other):
+            findings.append(f"another program is taken for the {other}")
+    one, two = (f"def {name}.scheme : Scheme where\n" for name in ("One", "Two"))
+    both = ["One.verifier", "One.prover", "Two.verifier", "Two.prover"]
+    for what, data, programs in (("with no scheme", "def one : Nat := 1\n", [*PROGRAMS]),
+                                 ("with one scheme", one, [*PROGRAMS]),
+                                 ("with one scheme and one in a comment", f"{one}-- {two}",
+                                  [*PROGRAMS]),
+                                 ("with two schemes", one + two, both)):
+        if (found := programs_of(data)) != programs:
+            findings.append(f"the programs of a text {what} are read as {found}")
     return findings
 
 
@@ -441,7 +458,7 @@ def in_code(pattern: str, text: str) -> list[re.Match[str]]:
 
 def pin_in(text: str, program: str) -> bytes:
     """The digest of a program that a theorem or an example of a test says."""
-    found = in_code(rf"\b(?P<word>theorem|example)( \w+)? : {program}\.digestNumber =\s+"
+    found = in_code(rf"\b(?P<word>theorem|example)( \w+)? : {re.escape(program)}\.digestNumber =\s+"
                     r"0x(?P<digest>[0-9a-f]{64}) := by", text)
     if len(found) != 1:
         raise Refused(f"{len(found)} digests of the {program}")
@@ -454,11 +471,25 @@ def scheme_folders() -> list[str]:
         path.name for path in SCHEMES.iterdir() if path.is_dir() and path.name != EVERY_RECORD)
 
 
-def pins(test: Path) -> list[bytes]:
-    """The digests that a test pins, one for each program of a scheme."""
+def programs_of(data: str) -> list[str]:
+    """The programs whose digests the tests of a folder pin, by the module of its data: a verifier
+    and a prover, and where a text says more schemes than one, those of each below its name."""
+    schemes = in_code(r"(?m)^(?P<word>def) (?P<name>\w+)\.scheme : Scheme\b", data)
+    places = [f"{scheme['name']}." for scheme in schemes] if len(schemes) > 1 else [""]
+    return [place + program for place in places for program in PROGRAMS]
+
+
+def programs_in(scheme: str) -> list[str]:
+    """The programs of the folder of a scheme."""
+    return programs_of(text_of(SCHEMES / scheme / DATA_MODULE))
+
+
+def pins(scheme: str) -> dict[str, bytes]:
+    """The digests that the tests of a folder pin, by the names of its programs."""
+    test = TESTS / scheme / "Digest.lean"
     try:
         text = text_of(test)
-        return [pin_in(text, program) for program in PROGRAMS]
+        return {program: pin_in(text, program) for program in programs_in(scheme)}
     except Refused as error:
         raise Refused(f"{test.relative_to(ROOT)}: {error}") from error
 
@@ -468,7 +499,8 @@ def check_scheme(scheme: str) -> list[str]:
     if not test.is_file():
         return [f"{scheme}: the scheme has no test that pins its digests ({test.name})"]
     try:
-        return check_file(TESTS / scheme / ITEMS, [(pin, DEFINITION_NODE) for pin in pins(test)])
+        return check_file(TESTS / scheme / ITEMS,
+                          [(pin, DEFINITION_NODE) for pin in pins(scheme).values()])
     except Refused as error:
         return [str(error)]
 
@@ -627,8 +659,9 @@ def self_test_releases() -> list[str]:
 def write(scheme: str) -> None:
     """Write the items of a scheme's programs, each once, and print the digests of the programs."""
     module = f"QuodSchemesTests.{scheme}.Programs"
+    programs = programs_in(scheme)
     source = f"import {module}\nimport Quod.Codec.Digest\nopen Quod.Datum\n"
-    for program in PROGRAMS:
+    for program in programs:
         source += (f"#eval show IO Unit from do\n"
                    f"  IO.println s!\"{program} {{{module}.{program}.digest.hex}}\"\n"
                    f"  for bytes in {module}.{program}.inputs do\n"
@@ -640,7 +673,7 @@ def write(scheme: str) -> None:
     items = []
     for line in run.stdout.splitlines():
         words = line.split()
-        if words[0] in PROGRAMS:
+        if words[0] in programs:
             print(f"{scheme}: the digest of the {words[0]} is\n    0x{words[1]}")
         elif words[0] not in items:
             items.append(words[0])
