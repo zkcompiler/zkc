@@ -2,7 +2,7 @@ module
 
 public import Quod.Datum.Binders
 public import Quod.Datum.NatExpr
-public import Quod.Frontend.Refusal
+public import Quod.Frontend.Magnitude
 public import Quod.Frontend.Tree
 
 /-!
@@ -149,7 +149,7 @@ def product (scope : Scope) (first second : Size × Size) : Size × Size :=
 /-- An expression as a size and what is taken from it, so that it cancels with what stands beside
 it. Each difference in it is known to be a natural. -/
 def difference (scope : Scope) : Exp → Except Refusal (Size × Size)
-  | .number _ value => .ok (.literal value, .zero)
+  | .number position value => do return (← takenSize position (.literal value), .zero)
   | .use name [] none =>
     match scope.find? name.key with
     | some natural => .ok (natural.size, .zero)
@@ -158,25 +158,27 @@ def difference (scope : Scope) : Exp → Except Refusal (Size × Size)
   | .binary operator place left right => do
     let (a, b) ← difference scope left
     let (c, d) ← difference scope right
-    match operator with
-    | .plus => return (a.add c, b.add d)
-    | .minus =>
-      -- What is taken away is there: the difference is a natural by itself.
-      if (settle scope.rounds (a.add d) (b.add c)).isNone then refuse left.position .difference
-      return (a.add d, b.add c)
-    | .times => return product scope (a, b) (c, d)
-    | .power =>
-      let some base := settle scope.rounds a b | refuse left.position .difference
-      let some exponent := settle scope.rounds c d | refuse right.position .difference
-      if base = .literal 2 then return (.two exponent, .zero) else refuse left.position .base
-    | _ => refuse place .size
+    let made ← match operator with
+      | .plus => pure (a.add c, b.add d)
+      | .minus => do
+        -- What is taken away is there: the difference is a natural by itself.
+        if (settle scope.rounds (a.add d) (b.add c)).isNone then refuse left.position .difference
+        pure (a.add d, b.add c)
+      | .times => pure (product scope (a, b) (c, d))
+      | .power => do
+        let some base := settle scope.rounds a b | refuse left.position .difference
+        let some exponent := settle scope.rounds c d | refuse right.position .difference
+        if base ≠ .literal 2 then refuse left.position .base
+        pure (← powerOf right.position exponent, .zero)
+      | _ => refuse place .size
+    return (← takenSize place made.1, ← takenSize place made.2)
   | other => refuse other.position .size
 
 /-- **The size that an expression is**, in a scope. -/
 def sizeOf (scope : Scope) (expression : Exp) : Except Refusal Size := do
   let (plus, minus) ← difference scope expression
   match settle scope.rounds plus minus with
-  | some size => return size
+  | some size => takenSize expression.position size
   | none => refuse expression.position .difference
 
 /-- The sizes that expressions are. -/
