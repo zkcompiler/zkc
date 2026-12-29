@@ -193,8 +193,8 @@ That what is published is a goal as it is written is a statement of its own,
 instance, a prover, the code of a relation, and a goal with the expression of its error. It says
 that the instance has the goal's property for the relation that the code computes, with the value
 of that error as the bound. With a smaller error, or the code of another relation, it is another
-statement, which the proof does not give. Each published theorem of a scheme has its goal beside it, under its
-own name with `_goal`, as `sound_bytes_goal`.
+statement, which the proof does not give. Each published theorem of a scheme has its goal beside
+it, under its own name with `_goal`, as `sound_bytes_goal`.
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
 text gives
