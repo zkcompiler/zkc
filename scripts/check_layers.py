@@ -373,8 +373,8 @@ PUBLISHED_LAWS = frozenset({"Law", "Laws"})
 # The schemes whose module `Published` imports its proofs in public: the passage to what is
 # published, and an instance over an installation, which imports the theory and the bridges. So it
 # is read against more than `PUBLISHED_READ`. A scheme is taken off this list once nothing of
-# another layer is among what its module imports in public, which asks that its instance and its
-# installation are cut into data and laws. The script refuses one that stands here without need.
+# another layer is among what its module imports in public. The script refuses one that stands here
+# without need.
 PUBLISHED_WITH_PROOFS = frozenset({
     "QuodSchemes.EqualRatioLine.Published", "QuodSchemes.OpenedEntry.Published",
     "QuodSchemes.RepeatedRound.Published",
