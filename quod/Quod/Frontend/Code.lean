@@ -220,8 +220,9 @@ def Site.starts (site : Site) (position : Position) (inside : Scope) (bound : Si
     let level ← site.settled position key
     let before ← typeAt level
     let type ← site.betweenRounds inside carried key before
-    if type.atRound (.literal 0) bound ≠ before then
-      reject (carriedPlace position carried key) .between
+    let place := carriedPlace position carried key
+    if !loopFits bound type then reject place (.large mostExponent)
+    if type.atRound (.literal 0) bound ≠ before then reject place .between
     let (levels, types) ← site.starts position inside bound carried rest
     return (level :: levels, type :: types)
 

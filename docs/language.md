@@ -270,6 +270,10 @@ datum. Each difference is a size by itself, at all values of the static naturals
 `n - 1` is refused, and so are `n - 1 + 1` and `(0 - 1) * (0 - 1)`, and `n + 1 - 1` is `n`. Under `for i in 0..n`,
 `n - i` is at least 1, so `n - i - 1` is a size, which is written in this order: `n - 1` is refused there too.
 
+The numbers in a size are computed when the text is read. No size is taken that is above `2 ^ 65536` where each natural
+in it is one: `2 ^ 65537`, `2 ^ (n + 65536)` and `(2 ^ 65536) * (2 ^ 65536)` are refused, and so is a use of a
+declaration that makes such a size. `2 ^ n` is a size.
+
 The types are `bool`, `nat`, `bytes`, `index<n>` (the naturals below `n`), tuples, `[t; n]`, sequences whose
 type depends on the position, `[t for i in 0..n]`, `Oracle<kind<…>>`, the types of the units and the types that
 the file names. Each static natural of a named type makes a difference to it.

@@ -113,7 +113,7 @@ def Site.oracle (site : Site) (kind : Exp) : Elab (Key × StaticArgs × Ty) := d
     | some found =>
       let given ← static
         (staticsOf site.environment · name.position found.statics.signature statics)
-      return (name.key, given, found.payload.instantiate given.naturals given.families)
+      return (name.key, given, ← typeOfUse name.position given found.payload)
   | other => reject other.position .kind
 
 /-- A message: the level of what it binds. -/
@@ -209,15 +209,15 @@ def Site.bundle (site : Site) (frame : Frame) (position : Position) (who : Optio
 def heldBy {α : Type} (who : Option Nat) (entries : List (Option Nat × α)) : List α :=
   (entries.filter (·.1 = who)).map (·.2)
 
-/-- The arguments of a call in order, each for whom of the protocol called: it is computed by who
-plays that role, or by everyone. -/
-def Site.given (site : Site) (sizes : List Size) (players : List Nat) :
-    List (HeldPort × Exp) → Elab (List (Option Nat × Nat))
+/-- The arguments of a call in order, each for whom of the protocol called and of the type of the
+port: it is computed by who plays that role, or by everyone. -/
+def Site.given (site : Site) (players : List Nat) :
+    List ((Option Nat × Ty) × Exp) → Elab (List (Option Nat × Nat))
   | [] => return []
-  | (port, argument) :: rest => do
-    let level ← (site.of (port.who.bind (players[·]?))).value argument
-    if (← typeAt level) ≠ port.type.instantiate sizes [] then reject argument.position .argument
-    return (port.who, level) :: (← site.given sizes players rest)
+  | ((who, type), argument) :: rest => do
+    let level ← (site.of (who.bind (players[·]?))).value argument
+    if (← typeAt level) ≠ type then reject argument.position .argument
+    return (who, level) :: (← site.given players rest)
 
 /-- Who plays each role of a protocol that is called: the role that the text names, and a role of
 the same name where it names none. -/
@@ -278,20 +278,21 @@ def Site.call (site : Site) (frame : Frame) (name : Name) (statics arguments : L
     if statics.length ≠ signature.naturals then
       reject name.position (.statics signature.naturals)
     let sizes ← static (sizesOf · statics)
+    let used (type : Ty) : Elab Ty := typeOfUse name.position ⟨sizes, []⟩ type
     if arguments.length ≠ found.ports.length then
       reject name.position (.arguments found.ports.length)
     if let some (formal, _) := players.find? fun entry => !found.roles.contains entry.1.key then
       reject formal.position (.unknown .role)
     let actors ← frame.players name.position players found.roles
-    let given ← site.given sizes actors (found.ports.zip arguments)
+    let ports ← found.ports.mapM fun port => return (port.who, ← used port.type)
+    let given ← site.given actors (ports.zip arguments)
     let claim ← site.bundle frame name.position none (heldBy none given)
     let witnesses ← site.witnesses frame name.position given actors.zipIdx
     let slot ← protocolSlot found
     performed signature actors
     let level ← site.step frame name.position (.invoke slot sizes actors (← placeOf claim)
-      (← placesOf witnesses) (signature.output.instantiate sizes [])
-      (signature.roles.map fun role => role.result.instantiate sizes [])
-      (signature.transcript.instantiate sizes []))
+      (← placesOf witnesses) (← used signature.output)
+      (← signature.roles.mapM (used ·.result)) (← used signature.transcript))
     return resultBindings level (found.results.map (·.who))
 
 /-- Give the results of a call their names. Where there are several, a name that nothing reads is

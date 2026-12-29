@@ -153,6 +153,8 @@ inductive Rule where
   | difference
   /-- A power whose base is not two. -/
   | base
+  /-- A size that is above two to this number where each natural in it is one. -/
+  | large (most : Nat)
   /-- An index that is not known to be below the length. -/
   | below
   | type
@@ -300,7 +302,7 @@ def Rule.stage : Rule → Stage
   | .unknown _ | .used | .inScope _ | .otherVersion _ | .twoUnits | .twoDeclarations _
   | .twoMeanings _ | .twoSettings | .ownKind _ | .owned _ | .operatorOf _ | .twoOperations
   | .fixed | .neverUpdated | .idle | .asks => .name
-  | .size | .difference | .base | .below => .size
+  | .size | .difference | .base | .large _ | .below => .size
   | .type | .ofClass _ | .statics _ | .arguments _ | .argument | .kind | .reader | .declines
   | .statementsAlone | .oracleInside | .emptyAnswer | .constant | .value | .operator | .alike
   | .truth | .tuple | .parts _ | .sequence | .staticIndex | .gives => .type
@@ -468,6 +470,8 @@ def Rule.message : Rule → String
   | .size => "a size is expected: a number, a static natural, or `+`, `-`, `*` and `2 ^` of sizes"
   | .difference => "this difference is not known to be a natural"
   | .base => "a power in a size has the base 2"
+  | .large most => s!"a size here is above 2 ^ {most} with one for each natural in it, and no " ++
+      "such size is read"
   | .below => "the index is not known to be below the length"
   | .type => "a type is expected"
   | .ofClass .any => "the type here, which at an index is that of the items, does not show by " ++
