@@ -35,12 +35,19 @@ def scheme : CheckedScheme := QuodSchemes.SumCheck.Table.scheme.checkedAt [2, 2]
 
 def deployment : Deployment := over QuodSchemes.SumCheck.Table.choices
 
-/-- The generated verifier and prover, which are the same at every number of columns and at every
-number of variables above zero. -/
+/-- The generated verifier and prover. -/
 def verifier : Resolved := (scheme.verifier sum_check.vocabulary deployment).get (by decide +kernel)
 def prover : Resolved := (scheme.prover sum_check.vocabulary deployment).get (by decide +kernel)
 
 example : programs QuodSchemes.SumCheck.Table.scheme [2, 2] = some (verifier, prover) := by
+  decide +kernel
+
+/-- They are the same at a table of three columns and 32 rows, -/
+example : programs QuodSchemes.SumCheck.Table.scheme [3, 5] = some (verifier, prover) := by
+  decide +kernel
+
+/-- and others at one with a row alone, where there is no variable. -/
+example : programs QuodSchemes.SumCheck.Table.scheme [2, 0] ≠ some (verifier, prover) := by
   decide +kernel
 
 end Table
@@ -52,11 +59,19 @@ def scheme : CheckedScheme := QuodSchemes.SumCheck.Tree.scheme.checkedAt [2]
 
 def deployment : Deployment := over QuodSchemes.SumCheck.Tree.choices
 
-/-- The generated verifier and prover, which are the same at every depth above zero. -/
+/-- The generated verifier and prover. -/
 def verifier : Resolved := (scheme.verifier sum_check.vocabulary deployment).get (by decide +kernel)
 def prover : Resolved := (scheme.prover sum_check.vocabulary deployment).get (by decide +kernel)
 
 example : programs QuodSchemes.SumCheck.Tree.scheme [2] = some (verifier, prover) := by
+  decide +kernel
+
+/-- They are the same at a tree of 16 values, -/
+example : programs QuodSchemes.SumCheck.Tree.scheme [4] = some (verifier, prover) := by
+  decide +kernel
+
+/-- and others at one value, which has no layer below the output. -/
+example : programs QuodSchemes.SumCheck.Tree.scheme [0] ≠ some (verifier, prover) := by
   decide +kernel
 
 end Tree
