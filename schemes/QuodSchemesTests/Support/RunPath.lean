@@ -14,7 +14,7 @@ theorem that publishes it. `QuodSchemesTests.Support.Path` says what the instanc
 proved of it.
 
 * `just path` takes a claim and a witness too. `erat prove` makes a proof, and `erat verify` and the
-  instance in Lean each say whether it is accepted.
+  instance in Lean each say whether it is accepted. Lean is waited for up to a time (`inTime`).
 * `just instance` writes what the native tool reads of the instance to a folder, and runs nothing.
 
 Each ends with one of four results (`Result`). What a command says is written out before it ends,
@@ -42,16 +42,17 @@ inductive Result where
   and the proof is accepted. -/
   | incomplete (why : String)
   /-- There is nothing to run or to write: the reason is in the words, in the text, in a claim and a
-  witness that the relation does not hold of, or in a folder that is there. -/
+  witness that are no values of their types or that the relation does not hold of, or in a folder
+  that is there. -/
   | refused (why : String)
   /-- Anything else: a file is not read or not written, what is said is not written, the native tool
-  gives no proof that it accepts of a claim and a witness that the relation holds of, or its verdict
-  on the proof is not that of the instance in Lean. -/
+  gives no proof that it accepts of a claim and a witness that the relation holds of, its verdict on
+  the proof is not that of the instance in Lean, or Lean is not done in time. -/
   | failed (why : String)
 
 /-- The code of the exit. No two results share one, and none of them is 1, the code of a program of
 Lean that ends with an error and of a build that fails. -/
-def Result.code : Result → UInt32
+def Result.code : Result → UInt8
   | .proved => 10
   | .incomplete _ => 11
   | .refused _ => 12
@@ -76,17 +77,23 @@ The premises of a theorem at every size are decided at the naturals that it is t
 these or count them from another start, and are said with its name. A theorem that says the goal in
 other words is not looked for."
 
+/-- How many seconds Lean is waited for where the caller does not say it. -/
+def waited : Nat := 600
+
 /-- How `just path` is called, and how a claim and a witness are written. -/
 def usage : String :=
-s!"just path FILE SCHEME NATURALS CLAIM WITNESS
+s!"just path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]
 
 FILE      a text
 SCHEME    a scheme of the text
 NATURALS  its static naturals, as a text has them, with a comma between two, or - where it has none
-CLAIM     an expression over the declarations of the text, of the type of the claim
+CLAIM     an expression over the declarations of the text, of the type of the claim, or @FILE, a
+          file with the canonical bytes of the claim
 WITNESS   the same, of the type of the witness
+SECONDS   how long Lean is waited for, {waited} where it is not given
 
-An expression is one word of the shell. A value is written so, by its type:
+A path that is not absolute starts at the root of the repository. An expression is one word of the
+shell. A value is written so, by its type:
 
   nat, bool     3, true
   bytes         '\"\\x02a b\"': a space and a character of ASCII that is shown are themselves, but
@@ -101,12 +108,16 @@ An expression is one word of the shell. A value is written so, by its type:
                 is 7, and '\"\\xc8\\x01\"' is 200. An element of the arithmetic is its
                 number in the bytes of an element, the lowest first.
 
-The words of a command can be read by others on the same computer, so the witness is to be no
-secret.
+The words of a command can be read by others on the same computer, so a witness that is written in
+one is to be no secret.
 
 A scheme is run where the types of its claim, its witness and its transcript have no more than
-{most} parts together at the static naturals, a sequence with one for each item. How long a run
-takes is not bounded, and grows with the rounds.
+{most} parts together at the static naturals, a sequence with one for each item. Lean is slow at
+such a size. The command waits SECONDS until it has read the claim and the witness and asked whether
+the relation holds of them, and as long again for its verdict. It fails where Lean is not done.
+
+The line `accepted:` has the limit that the native tool was given. By itself it has one of 1 MiB, so
+for a larger claim it is to be given one again.
 
 The code of the exit is 0 where the scheme is proved, 1 where it is incomplete, 2 where nothing is
 run, and 3 where the command failed. {goalsSaid}"
@@ -132,6 +143,12 @@ written, and 3 where the command failed. {goalsSaid}"
 
 def characters (text : String) : List Nat := text.toList.map (·.toNat)
 
+/-- The bytes of a file. Only a regular file is read, or a link to one: another may have no end, or
+be a pipe that nothing writes to. -/
+def bytesOf (file : System.FilePath) : IO ByteArray := do
+  unless (← file.metadata).type == .file do throw (.userError s!"{file} is no regular file")
+  IO.FS.readBinFile file
+
 /-- Run the native tool on words. It is done with the code 0, and with the code 1 it rejects. Any
 other end is a failure of this command. -/
 def native (tool : String) (words : List String) : ExceptT Result IO Bool := do
@@ -148,25 +165,43 @@ def writeItems (folder : System.FilePath) (placed : Placed) : ExceptT Result IO 
   IO.FS.writeFile (folder / "items.txt")
     (String.join (items.map fun item => hex ⟨item.toArray⟩ ++ "\n"))
 
+/-- The limit that the native tool is given, for each string and each natural of a run: room for the
+claim and the witness, each twice, and for 1,024 bytes a part of the largest transcript. It is above
+the limit of 1 MiB that the tool has by itself. -/
+def limit (made : Prepared) : Nat := 2 ^ 10 * most + 2 * (made.claim.size + made.witness.size)
+
+/-- What a function gives, where it is done within some seconds. It runs in a thread of its own. One
+that is not done in time runs on, and ends with this program (`main`). -/
+def inTime {α : Type} (seconds : Nat) (value : Unit → α) : IO (Option α) := do
+  let task := Task.spawn value .dedicated
+  let last := (← IO.monoMsNow) + 1000 * seconds
+  while !(← IO.hasFinished task) do
+    if last ≤ (← IO.monoMsNow) then return none
+    IO.sleep 10
+  return some task.get
+
 /-- Have the native tool make a proof, and ask it and the instance in Lean for their verdict on the
-same bytes. The files lie in a folder that is removed afterwards. -/
-def verify (tool : String) (made : Prepared) : ExceptT Result IO Unit := do
+same bytes, Lean within some seconds. The files lie in a folder that is removed afterwards. -/
+def verify (tool : String) (made : Prepared) (seconds : Nat) : ExceptT Result IO Unit := do
   IO.FS.withTempDir fun folder => do
     let file := fun (name : String) => (folder / name).toString
     writeItems folder made.placed
-    IO.FS.writeBinFile (file "claim") ⟨made.claim.toArray⟩
-    IO.FS.writeBinFile (file "witness") ⟨made.witness.toArray⟩
+    IO.FS.writeBinFile (file "claim") made.claim
+    IO.FS.writeBinFile (file "witness") made.witness
     let whole := shownDigest made.placed.whole.digest.val
     let prover := shownDigest made.placed.prover.number.val
     let words := ["--release", folder.toString, "--instance", whole, "--claim", file "claim",
-      "--proof", file "proof"]
+      "--proof", file "proof", "--limit", toString (limit made)]
     unless ← native tool ("prove" :: words ++ ["--prover", prover, "--witness", file "witness"]) do
       throw (.failed "`erat prove` gives no proof that its verifier accepts")
     IO.FS.removeFile (file "witness")
     let accepted ← native tool ("verify" :: words)
-    let proof ← (IO.FS.readBinFile (file "proof") : IO _)
-    match oneVerdict accepted
-        (made.placed.whole.verdict QuodLibrary.catalogue made.claim proof.data.toList) with
+    let proof ← (bytesOf (file "proof") : IO _)
+    let some inLean ← (inTime seconds fun _ => made.placed.whole.verdict QuodLibrary.catalogue
+        made.claim.data.toList proof.data.toList : IO _)
+      | throw (.failed (s!"`erat verify` gives {shownVerdict (some accepted)}, and the instance " ++
+          s!"in Lean gives no verdict within {seconds} seconds at these static naturals"))
+    match oneVerdict accepted inLean with
     | .ok true => return
     | .ok false => throw (.failed "the proof of `erat prove` is rejected")
     | .error why => throw (.failed why)
@@ -207,21 +242,35 @@ def textAt (file naturals : String) : ExceptT Result IO (List Nat × List Nat) :
   let naturals ← match naturalsOf (characters naturals) with
     | .error why => throw (.refused s!"the static naturals: {why}")
     | .ok naturals => pure naturals
-  let some text := String.fromUTF8? (← (IO.FS.readBinFile file : IO _))
+  let some text := String.fromUTF8? (← (bytesOf file : IO _))
     | throw (.refused "the text is not in UTF-8")
   return (characters text, naturals)
 
+/-- What a word of the caller gives as a claim or a witness: the bytes of a file where it begins
+with `@`, and else an expression. No expression begins so. -/
+def handedBy (word : String) : IO Handed := do
+  let some file := word.dropPrefix? '@' | return .written (characters word)
+  return .held (← bytesOf file.toString)
+
 /-- `just path`: run a scheme on a claim and a witness. -/
 def runPath (words : List String) : ExceptT Result IO Result := do
-  let [tool, file, name, naturals, claim, witness] := words
+  let tool :: file :: name :: naturals :: claim :: witness :: last := words
+    | throw (.refused s!"the words are not those of the command\n\n{usage}")
+  let some seconds := match last with
+      | [] => some waited
+      | [seconds] => seconds.toNat?
+      | _ => none
     | throw (.refused s!"the words are not those of the command\n\n{usage}")
   let (text, naturals) ← textAt file naturals
-  let made ← match prepare text name naturals (characters claim) (characters witness) with
-    | .error why => throw (.refused why)
-    | .ok made => pure made
+  let (claim, witness) := (← handedBy claim, ← handedBy witness)
+  let made ← match ← inTime seconds fun _ => prepare text name naturals claim witness with
+    | none => throw (.failed (s!"Lean does not read the claim and the witness, and ask the " ++
+        s!"relation of them, within {seconds} seconds at these static naturals"))
+    | some (.error why) => throw (.refused why)
+    | some (.ok made) => pure made
   sayDigests made.placed
-  verify tool made
-  IO.println ("accepted: `erat verify` takes the proof of `erat prove`, " ++
+  verify tool made seconds
+  IO.println (s!"accepted: `erat verify --limit {limit made}` takes the proof of `erat prove`, " ++
     "and so does the instance in Lean")
   sayGoals made.placed
 
@@ -260,16 +309,18 @@ def Result.say (result : Result) : IO Unit := do
   (← IO.getStdout).flush
 
 /-- **Run a command**, and end with the code of its result. The words are the name of the command,
-for `just path` the native tool, and those of the caller. -/
+for `just path` the native tool, and those of the caller. A program that returns waits for each of
+its threads, and one can be left that is not done in time. So this one is ended here. -/
 def main (words : List String) : IO UInt32 := do
-  try
-    let result ← match ← (run words).run with
-      | .ok result | .error result => pure result
-    result.say
-    return result.code
-  catch error =>
-    IO.eprintln s!"failed: {error}"
-    return (Result.failed "").code
+  let result ← try
+      let result ← match ← (run words).run with
+        | .ok result | .error result => pure result
+      result.say
+      pure result
+    catch error =>
+      IO.eprintln s!"failed: {error}"
+      pure (.failed "")
+  IO.Process.exit result.code
 
 end
 

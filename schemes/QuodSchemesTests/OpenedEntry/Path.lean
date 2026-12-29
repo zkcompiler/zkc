@@ -71,10 +71,10 @@ example : compared released (changed% "entries = tree 1" "entries = flat 1") [] 
 
 /-- What the command says of a text at the true claim and four zeros. -/
 meta def answer (text : List Nat) : String :=
-  let characters := fun (text : String) => text.toList.map (·.toNat)
+  let characters := fun (text : String) => Handed.written (text.toList.map (·.toNat))
   match prepare text "Entry" [] (characters "true") (characters "[0, 0, 0, 0]") with
   | .error why => why
-  | .ok made => s!"runs at {made.claim} and {made.witness}"
+  | .ok made => s!"runs at {made.claim.data} and {made.witness.data}"
 
 /-- The text itself. -/
 meta def whole : List Nat := text%
@@ -99,7 +99,7 @@ meta def without : List Nat := changed%
 meta def elsewhere : List Nat := changed% "        entries = tree 1" "        others = tree 1"
 
 /--
-info: runs at [1] and [0, 0, 0, 0]
+info: runs at #[1] and #[0, 0, 0, 0]
 the library does not close the deployment of Entry, with 3 as the most coins of a block
 Entry has no instance: its deployment does not have entries as the text has it, and each unit that
 its protocol, its relation or what they call mentions needs a line there, as does each kind of
