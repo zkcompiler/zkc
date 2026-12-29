@@ -20,7 +20,7 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 | unit | a part of the library that a text uses by its name and version, such as `arithmetic`, which is a field, or `transport`, which reads coins from a hash |
 | static natural | a number that an instance fixes and that stands in no proof, such as how many rounds there are |
 | instance | what a theorem is about: the verifier of a scheme at its static naturals, with the units that it uses |
-| claim | what a proof is to show. In the text it is what the protocol gives to all its roles. The verifier is given it beside the proof |
+| claim | what a proof is to show. In the text it is what everyone is given at the ports of the protocol: the port itself, or a tuple of several. The verifier is given it beside the proof |
 | coin | a random value that the verifier draws |
 | line | the bytes that say which instance and claim the proof is for, and then each message so far. A coin comes from the hash of these, with [more in front of them](#the-question-and-the-reply) |
 | commitment | a message that a unit such as `tree` makes, and that stands for values which the prover keeps. What the text of equal ratio calls a commitment is a message like any other |
@@ -225,22 +225,25 @@ evidence. The unit says what the evidence is. That of `tree` is the digests besi
 entry up to the root, the lowest first, with no number before them. An opening does not say which
 entry it is of: the verifier knows what it asks for. The openings come after all other messages,
 wherever the checks stand in the text, and in the order in which the checks ask for them. An entry
-that is asked for twice is opened twice. Every coin is drawn before the first opening, so no line
-has an opening.
+that is asked for twice is opened twice. An opening that is heard joins [the line](#the-line) as any
+other message does. But every coin is drawn before the first one, so nothing is asked at a line with
+an opening.
 
 This is the proof of the example `places-falling` of
 [a scheme of the tests](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod), in
 which one check stands before the second commitment. The prover commits to four naturals of two
 bytes each, and then to four of one byte. The first check asks the first vector for its entry at a
 place that is drawn after the first commitment. The second check asks the second vector and then the
-first one, both at a place that is drawn after the second commitment:
+first one, both at a place that is drawn after the second commitment. A row has the number of the
+bytes of a chunk, the first of them, which in an opening are the answer, and `…` for those that are
+left:
 
 ```text
-10 …    the first commitment, 16 bytes
-10 …    the second commitment
-22 …    the first vector at the first place: an answer of two bytes, and 32 bytes of evidence
-21 …    the second vector at the second place: an answer of one byte, and the evidence
-22 …    the first vector at the second place
+10 38 1d …    the first commitment, 16 bytes
+10 7a 73 …    the second commitment
+22 f2 01 …    the first vector at the first place: an answer of two bytes, and 32 bytes of evidence
+21 71 …       the second vector at the second place: an answer of one byte, and the evidence
+22 f1 01 …    the first vector at the second place
 ```
 
 In Lean: `isChunked` of
@@ -293,7 +296,10 @@ message before the block. Where no coin is drawn between two messages, nothing i
 The question has more than the line. An operation is what a program asks for by a name: the hash of
 the line is one, and the unit `tree` has two, for a leaf and for a node. One rule makes the question
 of every operation of every unit, so that no question is another's, nor the beginning of another's.
-That of the line has, one after the other:
+In that for a node the two digests stand in another form than in a message: each of their bytes is a
+natural there, so one from 128 up takes two (`nodeHash` in
+[`QuodLibrary.HashTree.Datum`](../library/QuodLibrary/HashTree/Datum.lean)). That of the line has,
+one after the other:
 
 1. the frame of the operation: the key of the use and the name of the unit, each as a name; the
    version; the list of the arguments; `00`, which says that the operation is a unit's; and the name
