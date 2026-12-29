@@ -162,7 +162,7 @@ def stacked<n: nat>(inputs: [field; 2 ^ n]) -> Stack<0, n>:
         xs := above<2 ^ (n - i - 1)>(sequence::chunks<2, 2 ^ (n - i - 1), field>(xs))
     return stack
 
-// The stack is the same in each round, and what says the number of its layers is another.
+// The stack as it is. Only the two numbers in its type are others in each round.
 def same<m: nat, k: nat>(stack: Stack<m, k>) -> Stack<m, k>: stack
 
 // The same layers in their order, from layer 1 on: the layer that a round of the protocol reads

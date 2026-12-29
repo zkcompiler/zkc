@@ -64,22 +64,23 @@ local macro "changed% " old:str new:str : term =>
 
 example : others (changed% "module sum_check" "module another") = some [] := by kernel_rfl
 
-/-- With a round whose polynomial is not asked for the claim. -/
+/-- With a round whose polynomial is not compared with the claim. -/
 example : others (changed% "guard @V ends<d>(message) == claim.1" "guard @V claim.1 == claim.1") =
     some [key% "Round"] := by kernel_rfl
 
-/-- With a round that keeps the claim, and with one at the value at zero for that at the coin. -/
+/-- With a round that keeps the claimed value, and with the value of the polynomial at one for that
+at the coin. -/
 example : others (changed% "[r]), value<d>(message, r))" "[r]), claim.1)") =
     some [key% "Round"] := by kernel_rfl
 
 example : others (changed% "sum := sum + p[i] * power" "sum := sum + p[i]") =
     some [key% "value"] := by kernel_rfl
 
-/-- With the value at zero alone in the place of the sum of the two. -/
+/-- With the value at one alone for the sum of those at zero and at one. -/
 example : others (changed% "mut sum = p[0]" "mut sum = field::of(0)") =
     some [key% "ends"] := by kernel_rfl
 
-/-- With a table in which the variable is fixed at the difference to the coin. -/
+/-- With a table whose variable is fixed at one minus the coin. -/
 example : others (changed% "x = low[k] + r * (high[k] - low[k])"
     "x = high[k] + r * (low[k] - high[k])") = some [key% "fixed"] := by kernel_rfl
 
