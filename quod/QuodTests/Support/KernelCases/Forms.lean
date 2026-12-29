@@ -26,7 +26,7 @@ def typeList (types : Array Expr) : Expr :=
   types.foldr (mkApp3 (.const ``List.cons [.zero]) type) (.app (.const ``List.nil [.zero]) type)
 
 /-- How many positions there are, where a number is one of them. -/
-def amongPositions? (number : Expr) : MetaM (Option Expr) := do
+def amongPositions? (number : Expr) : KernelM (Option Expr) := do
   let position ← match ← computed number with
     | .app (.app (.const ``Fin.val _) _) position | .proj ``Fin 0 position => pure position
     | _ => return none
@@ -36,7 +36,7 @@ def amongPositions? (number : Expr) : MetaM (Option Expr) := do
 mutual
 
 /-- The type at which a value of the datum is written, where its constructors say it. -/
-def typeOf? : (fuel : Nat) → (value : Expr) → MetaM (Option Expr)
+def typeOf? : (fuel : Nat) → (value : Expr) → KernelM (Option Expr)
   | 0, _ => return none
   | fuel + 1, value => do
     match (← computed value).getAppFnArgs with
@@ -68,7 +68,7 @@ def typeOf? : (fuel : Nat) → (value : Expr) → MetaM (Option Expr)
     | _ => return none
 
 /-- The types of the values in a list. -/
-def typesOf? : (fuel : Nat) → (values : Expr) → MetaM (Option (Array Expr))
+def typesOf? : (fuel : Nat) → (values : Expr) → KernelM (Option (Array Expr))
   | 0, _ => return none
   | fuel + 1, values => do
     match (← computed values).getAppFnArgs with
@@ -136,11 +136,11 @@ is a value, or a list of such types for a list of values. In a pair of a name an
 type of the value. Where `infers` holds the type of a value of the datum is read off it if none is
 given. -/
 def opened (infers : Bool) :
-    (fuel : Nat) → (type? : Option Expr) → (term : Expr) → StateT (Array Leaf) MetaM Expr
+    (fuel : Nat) → (type? : Option Expr) → (term : Expr) → StateT (Array Leaf) KernelM Expr
   | 0, _, term => return term
   | fuel + 1, type?, term => do
     let leaf (type value : Expr) (ground? : Option Expr := none) :
-        StateT (Array Leaf) MetaM Expr := do
+        StateT (Array Leaf) KernelM Expr := do
       let id ← mkFreshFVarId
       modify (·.push ⟨.fvar id, { type, ground? }, value⟩)
       return .fvar id
@@ -179,7 +179,7 @@ def opened (infers : Bool) :
     | _ => leaf (← inferType term) term
 where
   /-- The type of such a value, read off it and written in one way. -/
-  inferred? (value : Expr) : MetaM (Option Expr) := do
+  inferred? (value : Expr) : KernelM (Option Expr) := do
     unless [`Demonstrandum.Val.sequence, `Demonstrandum.Val.nat, `Demonstrandum.Val.bytes,
       `Demonstrandum.Val.handle].any value.isAppOf do return none
     let some type ← typeOf? deepest value | return none
@@ -187,7 +187,7 @@ where
 
 /-- The form of a term, with the values in it that are not known. -/
 def formOf (term : Expr) (type? : Option Expr := none) (infers : Bool := false) :
-    MetaM (Form × Array Expr) := do
+    KernelM (Form × Array Expr) := do
   let (term, leaves) ← (opened infers deepest type? term).run #[]
   return (⟨leaves.map (·.place), term.abstract (leaves.map (·.name))⟩, leaves.map (·.value))
 
@@ -195,7 +195,7 @@ def formOf (term : Expr) (type? : Option Expr := none) (infers : Bool := false) 
 def Form.at (form : Form) (values : Array Expr) : Expr := form.term.instantiateRev values
 
 /-- Whether two forms are one, whatever the types are at which their values stand. -/
-def Form.same (form other : Form) : MetaM Bool := do
+def Form.same (form other : Form) : KernelM Bool := do
   let closed (form : Form) : Expr :=
     form.places.foldr (fun place term => .lam `value place.type term .default) form.term
   return form.places.size = other.places.size && (← KernelCases.same (closed form) (closed other))
@@ -205,7 +205,7 @@ def Form.among (form : Form) (places : Array Place) (among : Array Nat) : Form :
   ⟨places, form.term.instantiateRev (among.map fun place => .bvar (places.size - 1 - place))⟩
 
 /-- Those of some values that are not one, each with its place, and which of them each value is. -/
-def distinct (values : Array (Place × Expr)) : MetaM (Array (Place × Expr) × Array Nat) :=
+def distinct (values : Array (Place × Expr)) : KernelM (Array (Place × Expr) × Array Nat) :=
   values.foldlM (init := (#[], #[])) fun (found, among) (place, value) => do
     match ← (List.range found.size).findM? (KernelCases.same found[·]!.2 value) with
     | some which => return (found, among.push which)
@@ -217,7 +217,7 @@ a form twice is taken once. Where one still has more, two are paired that comput
 the first two that stand at one type. Any other is a value of both, which one form does not mention:
 so is what the rounds of a loop in a definition say, which is nothing. -/
 def together (one other : Form) (ours theirs : Array Expr) :
-    MetaM (Form × Form × Array Expr × Array Expr) := do
+    KernelM (Form × Form × Array Expr × Array Expr) := do
   if ours.size = theirs.size then return (one, other, ours, theirs)
   let (ours, among) ← distinct (one.places.zip ours)
   let (theirs, among') ← distinct (other.places.zip theirs)
