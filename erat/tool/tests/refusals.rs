@@ -8,7 +8,7 @@ use erat_code::{
     OperationDecl, OperationKey, OperationStatics, Resolved, Signature, Statement, StaticArgs, Ty,
     TypeClass, UnitName, Vocabulary,
 };
-use erat_run::{Declared, End, Limit, Piece, Refused};
+use erat_run::{Declared, End, Limit, Refused};
 
 fn sha256() -> Option<&'static Hash> {
     Some(hash_named(&key("sha2-256.mgf1")).expect("a known hash"))
@@ -72,23 +72,20 @@ fn nothing_at_all() -> Expression {
     Expression::Tuple { items: vec![] }
 }
 
-fn cut(input: &[&'static [u8]]) -> Vec<Piece<'static>> {
-    input.iter().copied().map(Piece::Borrowed).collect()
-}
-
 #[test]
 fn the_hash_is_mgf1_with_sha256() {
     let hash = sha256().expect("a hash");
     let whole = "382576a7841021cc28fc4c0948753fb8312090cea942ea4c4e735d10dc724b15\
                  5f9f6069f289d61daca0cb814502ef04eae1";
-    // However an input is cut, its pieces are hashed one after the other.
-    for pieces in [&[&b"bar"[..]][..], &[b"b", b"ar"], &[b"", b"ba", b"", b"r"]] {
-        assert_eq!(hex(&(hash.expand)(&cut(pieces), 50)), whole);
+    let given = |strings: &[&[u8]], count| hex(&(hash.expand)(&mut strings.iter().copied(), count));
+    // However an input is cut, its strings are hashed one after the other.
+    for strings in [&[&b"bar"[..]][..], &[b"b", b"ar"], &[b"", b"ba", b"", b"r"]] {
+        assert_eq!(given(strings, 50), whole);
     }
     for count in [0, 1, 31, 32, 33] {
         let start = &whole[..2 * count];
         let start = if start.is_empty() { "-" } else { start };
-        assert_eq!(hex(&(hash.expand)(&cut(&[b"bar"]), count)), start);
+        assert_eq!(given(&[b"bar"], count), start);
     }
 }
 

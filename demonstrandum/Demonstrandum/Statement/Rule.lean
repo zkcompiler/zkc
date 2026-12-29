@@ -16,9 +16,16 @@ bytes. **The rule** has two parts. The input (`HashRule.input`) makes bytes from
 
 * the frame of a tag, which says whose operation it is: the key of the use of the unit that declares
   it, the unit with its version, the arguments of the use, and the key of the operation;
+* each argument in pieces, in order: of bytes the bytes themselves, and of another type the bytes
+  of its format;
 * its static naturals and its static types;
-* the number of bytes of its reply;
-* the frame of the format of each argument, in order.
+* the number of bytes of its reply.
+
+**Bytes in pieces** (`HashRule.writePieces`): as long as 127 bytes or more are left, a piece is 127
+of them after the byte 127, and the last piece has the fewer that are left then, maybe none, after
+the byte of their number. So the number of the bytes of an argument does not stand before them, and
+where bytes begin others, the full pieces of the first are the first pieces of the others
+(`HashRule.writePieces_append`).
 
 Only an operation whose arguments are data has an input, since a handle has no format, and only one
 whose reply is bytes. The profile of the formats is a part of the rule: it is 0, whatever profile a
@@ -31,6 +38,13 @@ beginning of the input of another, the two are one operation of one use. So two 
 asked at one string of bytes, and a hash function that goes through its input from the front, as
 SHA-256 does, is at the end of an input never within another. The law is of all operations of all
 uses at once, since one function may answer the hashes of a whole deployment.
+
+**A hash goes on from where it was** (`HashRule.write_of_front`): where the one argument of an
+operation is bytes, its input begins with the frame of its tag and the full pieces of any front of
+those bytes. What stands there says nothing of the static values, of the number of bytes of the
+reply or of the bytes behind that front. So a hash function that goes through its input from the
+front, and has gone through the full pieces of a line, answers each later question of that line
+from there, whatever the reply, and goes through no full piece of the line twice.
 
 **Each reply is given by one string** (`HashRule.exists_reply_iff`, `HashRule.reply_from_one`): the
 strings that are as long as the input says, and no others, give a value, and each value of the type
@@ -49,6 +63,25 @@ open Quod.Datum Quod.Datum.Bytes
 @[expose] public section
 
 /-! ## The rule -/
+
+/-- **Bytes in pieces**: 127 bytes after the byte 127 as long as so many are left, and then the
+fewer that are left, maybe none, after the byte of their number. It takes the next 127 bytes and
+asks how many they are, so it goes through the bytes once. -/
+def writePieces (bytes : List UInt8) : List UInt8 :=
+  if (bytes.take 127).length < 127 then UInt8.ofNat (bytes.take 127).length :: bytes.take 127
+  else UInt8.ofNat 127 :: (bytes.take 127 ++ writePieces (bytes.drop 127))
+termination_by bytes.length
+decreasing_by simp only [List.length_take, List.length_drop] at *; omega
+
+/-- So many full pieces of bytes. -/
+def fullPieces : Nat → List UInt8 → List UInt8
+  | 0, _ => []
+  | count + 1, bytes => UInt8.ofNat 127 :: (bytes.take 127 ++ fullPieces count (bytes.drop 127))
+
+/-- Strings of bytes in pieces, one after the other. -/
+def writeAllPieces : List (List UInt8) → List UInt8
+  | [] => []
+  | first :: rest => writePieces first ++ writeAllPieces rest
 
 /-- The tag of an operation that a use declares. -/
 def tag (use : UnitUse) (key : OperationKey) : List UInt8 :=
@@ -98,11 +131,19 @@ def declaredCount : Ty → Option Nat
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
-/-- The bytes of arguments: the frame of the format of each. -/
-def argumentsWrite : (types : List GroundTy) → ElAll I.carrier types → List UInt8
+/-- The bytes of an argument: of bytes, the bytes themselves, and of another type, its format. -/
+def argumentBytes : (type : GroundTy) → El I.carrier type → List UInt8
+  | .bytes, value => value.data.toList
+  | type, value => writeValue I.formats 0 type value
+
+/-- The bytes of each argument, in order. -/
+def argumentStrings : (types : List GroundTy) → ElAll I.carrier types → List (List UInt8)
   | [], _ => []
-  | type :: rest, (first, others) =>
-    writeBytes (writeValue I.formats 0 type first) ++ argumentsWrite rest others
+  | type :: rest, (first, others) => argumentBytes I type first :: argumentStrings rest others
+
+/-- The bytes of arguments: each in pieces. -/
+def argumentsWrite (types : List GroundTy) (values : ElAll I.carrier types) : List UInt8 :=
+  writeAllPieces (argumentStrings I types values)
 
 /-- The ground types of the arguments of an operation. -/
 def parameterTypes (operation : Operation I) : List GroundTy :=
@@ -116,8 +157,9 @@ def staticsWrite (operation : Operation I) : List UInt8 :=
 
 /-- The bytes of an operation of a use whose reply has some number of bytes. -/
 def write (use : UnitUse) (operation : Operation I) (count : Nat) : List UInt8 :=
-  writeBytes (tag use operation.declaration.key) ++ staticsWrite I operation ++
-    writeNatural count ++ argumentsWrite I (parameterTypes I operation) operation.arguments
+  writeBytes (tag use operation.declaration.key) ++
+    argumentsWrite I (parameterTypes I operation) operation.arguments ++
+    staticsWrite I operation ++ writeNatural count
 
 /-- **The rule**: the bytes that a hash is asked at for an operation of a use. None where an
 argument may hold a handle, or where the reply is not bytes. -/
@@ -289,21 +331,115 @@ end
 
 variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 
-/-- Arguments that are data can be taken off the front of two equal strings of bytes, where the
-format of each tells its values apart. -/
-theorem taken_arguments : (types : List GroundTy) → GroundTy.isDataAll types = true →
-    (∀ type ∈ types, type.isData = true → Function.Injective (writeValue I.formats 0 type)) →
-    {first second : ElAll I.carrier types} → {rest rest' : List UInt8} →
-    argumentsWrite I types first ++ rest = argumentsWrite I types second ++ rest' →
+theorem writePieces_last {bytes : List UInt8} (small : bytes.length < 127) :
+    writePieces bytes = UInt8.ofNat bytes.length :: bytes := by
+  rw [writePieces.eq_def bytes, List.take_of_length_le (Nat.le_of_lt small)]; simp [small]
+
+theorem writePieces_more {bytes : List UInt8} (large : ¬ bytes.length < 127) :
+    writePieces bytes = UInt8.ofNat 127 :: (bytes.take 127 ++ writePieces (bytes.drop 127)) := by
+  rw [writePieces.eq_def bytes]
+  split
+  · rename_i short; simp only [List.length_take] at short; omega
+  · rfl
+
+theorem pieceByte_eq {first second : Nat} (small : first ≤ 127) (small' : second ≤ 127)
+    (same : UInt8.ofNat first = UInt8.ofNat second) : first = second := by
+  have numbers := congrArg UInt8.toNat same
+  simp only [UInt8.toNat_ofNat', Nat.reducePow] at numbers
+  omega
+
+/-- Bytes in pieces can be taken off the front of two equal strings of bytes. -/
+theorem taken_pieces (first second rest rest' : List UInt8)
+    (same : writePieces first ++ rest = writePieces second ++ rest') :
+    first = second ∧ rest = rest' := by
+  by_cases small : first.length < 127 <;> by_cases small' : second.length < 127
+  · rw [writePieces_last small, writePieces_last small'] at same
+    simp only [List.cons_append, List.cons.injEq] at same
+    exact List.append_inj same.2 (pieceByte_eq (by omega) (by omega) same.1)
+  · rw [writePieces_last small, writePieces_more small'] at same
+    simp only [List.cons_append, List.cons.injEq] at same
+    have := pieceByte_eq (by omega) (by omega) same.1
+    omega
+  · rw [writePieces_more small, writePieces_last small'] at same
+    simp only [List.cons_append, List.cons.injEq] at same
+    have := pieceByte_eq (by omega) (by omega) same.1
+    omega
+  · rw [writePieces_more small, writePieces_more small'] at same
+    simp only [List.cons_append, List.append_assoc, List.cons.injEq] at same
+    obtain ⟨fronts, rests⟩ := List.append_inj same.2 (by simp only [List.length_take]; omega)
+    obtain ⟨backs, ends⟩ := taken_pieces (first.drop 127) (second.drop 127) rest rest' rests
+    have whole := congrArg₂ (· ++ ·) fronts backs
+    exact ⟨by simpa [List.take_append_drop] using whole, ends⟩
+termination_by first.length
+decreasing_by simp only [List.length_drop]; omega
+
+/-- As many strings in pieces can be taken off the front of two equal strings of bytes. -/
+theorem taken_allPieces : (first second : List (List UInt8)) → first.length = second.length →
+    {rest rest' : List UInt8} → writeAllPieces first ++ rest = writeAllPieces second ++ rest' →
       first = second ∧ rest = rest'
-  | [], _, _, _, _, _, _, same => ⟨rfl, same⟩
-  | type :: types, data, apart, (first, others), (second, others'), _, _, same => by
+  | [], [], _, _, _, same => ⟨rfl, same⟩
+  | [], _ :: _, lengths, _, _, _ => by simp at lengths
+  | _ :: _, [], lengths, _, _, _ => by simp at lengths
+  | head :: tail, head' :: tail', lengths, _, _, same => by
+    simp only [writeAllPieces, List.append_assoc] at same
+    obtain ⟨rfl, later⟩ := taken_pieces _ _ _ _ same
+    obtain ⟨rfl, rests⟩ := taken_allPieces tail tail' (by simpa using lengths) later
+    exact ⟨rfl, rests⟩
+
+/-- The writing of bytes with more appended is so many full pieces of the bytes, then the writing
+of what is after them. -/
+theorem writePieces_append : ∀ (count : Nat) (bytes tail : List UInt8),
+    bytes.length = 127 * count →
+      writePieces (bytes ++ tail) = fullPieces count bytes ++ writePieces tail := by
+  intro count
+  induction count with
+  | zero =>
+    intro bytes tail full
+    obtain rfl : bytes = [] := List.length_eq_zero_iff.mp (by omega)
+    simp [fullPieces]
+  | succ count ih =>
+    intro bytes tail full
+    have large : ¬ (bytes ++ tail).length < 127 := by simp only [List.length_append]; omega
+    rw [writePieces_more large, fullPieces, List.take_append_of_le_length (by omega),
+      List.drop_append_of_le_length (by omega), ih _ _ (by simp only [List.length_drop]; omega)]
+    simp
+
+/-- As many ground types as written types. -/
+theorem length_evalAll (naturals : List Nat) (families : List (List Nat → GroundTy))
+    (indices : List Nat) : (types : List Ty) →
+    (Ty.evalAll naturals families indices types).length = types.length
+  | [] => by simp only [Ty.evalAll, List.length_nil]
+  | _ :: rest => by
+    simp only [Ty.evalAll, List.length_cons, length_evalAll naturals families indices rest]
+
+/-- As many strings as arguments. -/
+theorem argumentStrings_length : (types : List GroundTy) → (values : ElAll I.carrier types) →
+    (argumentStrings I types values).length = types.length
+  | [], _ => rfl
+  | _ :: rest, (_, others) => congrArg (· + 1) (argumentStrings_length rest others)
+
+/-- The bytes of an argument tell its values apart, where its format does. -/
+theorem argumentBytes_injective (type : GroundTy)
+    (apart : Function.Injective (writeValue I.formats 0 type)) :
+    Function.Injective (argumentBytes I type) := by
+  intro first second same
+  cases type with
+  | bytes => exact ByteArray.ext (Array.ext' same)
+  | _ => exact apart same
+
+/-- Arguments that are data are told by their bytes, where the format of each tells its values
+apart. -/
+theorem argumentStrings_injective : (types : List GroundTy) → GroundTy.isDataAll types = true →
+    (∀ type ∈ types, type.isData = true → Function.Injective (writeValue I.formats 0 type)) →
+    {first second : ElAll I.carrier types} →
+    argumentStrings I types first = argumentStrings I types second → first = second
+  | [], _, _, _, _, _ => rfl
+  | type :: types, data, apart, (first, others), (second, others'), same => by
     obtain ⟨own, rest⟩ := Bool.and_eq_true_iff.mp data
-    simp only [argumentsWrite, List.append_assoc] at same
-    obtain ⟨here, later⟩ := taken bytes_readsBack same
-    obtain ⟨rfl, rests⟩ := taken_arguments types rest
-      (fun type inside => apart type (List.mem_cons_of_mem _ inside)) later
-    exact ⟨Prod.ext (apart type List.mem_cons_self own here) rfl, rests⟩
+    simp only [argumentStrings, List.cons.injEq] at same
+    obtain rfl := argumentStrings_injective types rest
+      (fun type inside => apart type (List.mem_cons_of_mem _ inside)) same.2
+    exact Prod.ext (argumentBytes_injective type (apart type List.mem_cons_self own) same.1) rfl
 
 /-- A tag is the tag of one key of a use, one unit, one list of arguments and one operation. -/
 theorem tag_injective {use use' : UnitUse} {key key' : OperationKey}
@@ -339,16 +475,12 @@ theorem eq_of_prefix {use use' : UnitUse} {left right : Operation I} {first seco
   obtain ⟨data, count, -, rfl⟩ := here
   obtain ⟨-, count', -, rfl⟩ := there
   rw [← List.append_nil (write I use' right count')] at same
-  simp only [write, staticsWrite, List.append_assoc] at same
-  obtain ⟨tags, same⟩ := taken bytes_readsBack same
-  obtain ⟨keys, units, arguments, operations⟩ := tag_injective tags
-  obtain ⟨naturals, same⟩ := taken_naturals same
-  obtain ⟨lengths, same⟩ := taken natural_readsBack same
-  obtain ⟨types, same⟩ := taken_types _ _ lengths same
-  obtain ⟨counts, same⟩ := taken natural_readsBack same
-  refine ⟨⟨keys, units, arguments⟩, ?_⟩
   obtain ⟨declaration, naturals, types, admitted, arguments⟩ := left
   obtain ⟨declaration', naturals', types', admitted', arguments'⟩ := right
+  simp only [write, staticsWrite, argumentsWrite, List.append_assoc] at same
+  obtain ⟨tags, same⟩ := taken bytes_readsBack same
+  obtain ⟨keys, units, uses, operations⟩ := tag_injective tags
+  refine ⟨⟨keys, units, uses⟩, ?_⟩
   have declared : declaration = declaration' := by
     have one := admitted
     have other := admitted'
@@ -356,10 +488,28 @@ theorem eq_of_prefix {use use' : UnitUse} {left right : Operation I} {first seco
     have both := one.1.1.1
     rw [show declaration.key = declaration'.key from operations, other.1.1.1] at both
     exact (Option.some.inj both).symm
-  dsimp only at naturals types
-  subst declared naturals types
-  obtain ⟨rfl, -⟩ := taken_arguments _ data apart same
+  subst declared
+  obtain ⟨strings, same⟩ := taken_allPieces _ _
+    (by simp only [argumentStrings_length, parameterTypes, length_evalAll]) same
+  obtain ⟨sameNaturals, same⟩ := taken_naturals same
+  obtain ⟨lengths, same⟩ := taken natural_readsBack same
+  obtain ⟨sameTypes, -⟩ := taken_types _ _ lengths same
+  subst sameNaturals sameTypes
+  obtain rfl := argumentStrings_injective _ data apart strings
   rfl
+
+/-- **A hash goes on from where it was.** Where the one argument of an operation is bytes, its input
+begins with the frame of its tag and the full pieces of any front of those bytes that has so many
+times 127 of them. What stands there says nothing of the static values, of the number of bytes of
+the reply or of the bytes after that front. -/
+theorem write_of_front (use : UnitUse) (operation : Operation I) (count pieces : Nat)
+    {front after : List UInt8} (full : front.length = 127 * pieces)
+    (one : argumentStrings I (parameterTypes I operation) operation.arguments = [front ++ after]) :
+    write I use operation count =
+      (writeBytes (tag use operation.declaration.key) ++ fullPieces pieces front) ++
+        (writePieces after ++ staticsWrite I operation ++ writeNatural count) := by
+  simp only [write, argumentsWrite, one, writeAllPieces, writePieces_append pieces front after full,
+    List.append_assoc, List.append_nil]
 
 /-- **Of one deployment**: where the keys of the uses are in order, as those of a closed deployment
 are, the input of an operation of a use begins the input of another only where the two uses and the

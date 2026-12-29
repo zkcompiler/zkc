@@ -770,9 +770,10 @@ two blocks with unlike numbers of coins, or a block before the first message.
 
 The prover says each coin again, so a proof is accepted at its own coins alone. Two of the coins are
 Booleans, and each is another one at the second true claim than at the first: a verifier that takes
-one value for granted refuses one of the two proofs. A proof says these coins at its bytes 1 and 9,
-and the last coin, an `index<200>`, from its byte 10 on. An error where no claim is like the second,
-where the proof of a true claim is refused, and where that of the false one is accepted.
+one value for granted refuses one of the two proofs. A proof says the first of them at its byte 1,
+the second one right before its last chunk, and there the last coin, an `index<200>`. An error where
+no claim is like the second, where the proof of a true claim is refused, and where that of the false
+one is accepted.
 
 The pairs are each claim with each proof; the first claim with its proof changed: the lowest bit of
 each byte turned, one at a time, a byte more, a byte less, and no byte; and bytes that are no claim,
@@ -782,7 +783,10 @@ def unevenBlocks : Except String Tested := do
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
       released.whole.deployment.capacity | throw "a deployment with no meaning"
   let I := a.model.interpretation
-  let element := fun number : Nat => QuodLibrary.Arithmetic.naturalBytes 2 number
+  let width := 15
+  let element := fun number : Nat => QuodLibrary.Arithmetic.naturalBytes width number
+  -- Chunks of a Boolean, of an element, and of an index with an element and a Boolean.
+  let last := 2 + (1 + width) + (1 + 1 + width + 1)
   let [type, _] := parametersAt released.text.relation released.naturals
     | throw "a relation of another shape"
   let value := fun number : Nat => match readValue I.formats 0 type (element number) with
@@ -792,19 +796,19 @@ def unevenBlocks : Except String Tested := do
   let known ← said 50 50
   let some exchanged := (List.range 50).findSome? fun number =>
       (said number number).toOption.filter fun one =>
-        [1, 9].all fun place => one.proof[place]? != known.proof[place]?
+        [1, last - 1].all fun place => one.proof[place]? != known.proof[place]?
     | throw "no true claim has the other value of each Boolean coin"
   let other ← said 51 50
   unless known.accepted && exchanged.accepted do throw "a true claim has a proof that is refused"
   if other.accepted then throw "the proof of a false claim is accepted"
-  let some last := (List.range 200).find? fun value => known.proof.drop 10 == saying value
+  let some repeated := (List.range 200).find? fun value => known.proof.drop last == saying value
     | throw "the last message is no coin of its type"
   let proofs := [("true-claim", known), ("true-claim-other-coins", exchanged),
     ("false-claim", other)]
   let changed := (List.range known.proof.length).map (turned known.proof)
   return ⟨released, proofs,
     [{ name := "index-too-large", claim := known.claim,
-       proof := known.proof.take 10 ++ saying (last + 200) },
+       proof := known.proof.take last ++ saying (repeated + 200) },
       { name := "claim-residue-too-large", claim := element (50 + 97), proof := known.proof,
         verdict := none }],
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++

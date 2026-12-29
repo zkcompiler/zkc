@@ -750,15 +750,15 @@ two numbers are primes nor whether it has as many elements as its order. A theor
 for it.
 
 **The rule of a hash** (`tool/src/rule.rs`). An operation of a unit whose use names a hash is
-answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types
-of the operation; the number of bytes of its reply; and the frame of the format of each argument,
-where the frame of some bytes is their number and then the bytes. The tag is the key of the use,
-the name of the unit and its version, the arguments of the use, and the key of the operation, as
-the data of the deployment has them (`Quod.Datum.UnitUse`). Whether an operation has an input is
-decided at the types that it is asked at: where an argument may hold a handle, or the reply is not
-bytes, it has none and is refused. The format of an argument is that of profile 0, whatever profile
-the deployment has for the bytes of its claims and proofs: the profile is a part of the rule. Closing
-and `erat` take no other.
+answered by that hash at one sequence of bytes: the frame of a tag, which is the number of its bytes
+and then the bytes; each argument in pieces; the static naturals and types of the operation; and
+the number of bytes of its reply. The tag is the key of the use, the name of the unit and its
+version, the arguments of the use, and the key of the operation, as the data of the deployment has
+them (`Quod.Datum.UnitUse`). Whether an operation has an input is decided at the types that it is
+asked at: where an argument may hold a handle, or the reply is not bytes, it has none and is
+refused. An argument that is bytes is taken as these bytes, and another one as the bytes of its
+format. That is the format of profile 0, whatever profile the deployment has for the bytes of its
+claims and proofs: the profile is a part of the rule. Closing and `erat` take no other.
 
 In Lean the rule is `Demonstrandum.HashRule.input`. Each part of an input ends where its own bytes
 say, so no input begins another (`Demonstrandum.HashRule.eq_of_prefix`): where the input of an
@@ -767,9 +767,14 @@ of all operations of a deployment at once, wherever the format of each argument 
 apart. A hash that takes its input from the front, as SHA-256 does, would otherwise let the reply at
 one input tell of the reply at a longer one.
 
-The hash function takes an input in pieces, one after the other, and an argument that is a string of
-bytes is a piece as the run holds it. So the line of a proof, which has the whole claim in it and is
-asked at each block of coins, is hashed each time from its front and is not copied for that.
+An argument in pieces is 127 bytes after their number as long as there are so many, and then what is
+left, which may be no byte, after the number of these. So the number of all its bytes does not stand
+before them. Where a line goes on, the full pieces that it has stay at the front of the input, with
+the tag before them, and nothing that stands there tells the static values or the reply
+(`Demonstrandum.HashRule.write_of_front`). A hash that takes its input from the front could answer
+the next question of a line from where it was. `erat` does not do so: the line of a proof, which has
+the whole claim in it and is asked at each block of coins, is hashed each time from its front. It is
+not copied for that: a full piece is hashed where the run holds the line.
 
 The items of a reply are the bytes that the hash gives, in order (`Demonstrandum.HashRule.reply`).
 The strings that are as long as the input says give a value, no others do, and each value is given
