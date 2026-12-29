@@ -41,10 +41,12 @@ the interpretation does not rank, a sequence and a tuple are not drawn from byte
 
 The bytes are a list here, also at the formats of the primitive types, and an array of bytes
 only where a value is one: the functions are structural recursions, which the kernel evaluates
-and a proof unfolds. A read that gives a value looks at no byte after those of the value, so the
-time that a sequence takes to read grows as its bytes do, where the formats of the primitive
-types do as much. A natural is written and read by the one writer and reader of a natural
-(`Quod.Bytes.Natural`), which the canonical bytes of the datum use too.
+and a proof unfolds. A read that gives a value looks at no byte after those of the value. So the
+time that a sequence of items of a bounded length takes to read grows as its bytes do, where the
+formats of the primitive types do as much. A natural is written and read by the one writer and
+reader of a natural (`Quod.Bytes.Natural`), which the canonical bytes of the datum use too. They
+take a step on the whole of a natural for each digit of it, so the time of one natural grows as the
+square of its digits, also where it is the length of bytes or the position of a case.
 
 SKELETON: real. The laws that a read of what was written gives the value and the bytes after
 it, and that a read which gives a value has read the bytes of that value and no other, are in

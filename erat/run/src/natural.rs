@@ -38,6 +38,9 @@ impl Limit {
     }
 }
 
+/// The natural of an argument is that of no value of its type.
+const ABOVE: End = End::Fault("a natural above the size");
+
 /// A natural of a run. The operations that make a longer one take the limit. A sum or a product of
 /// two naturals within it is computed and then looked at; a power is first bounded from below,
 /// since it may be longer than any memory.
@@ -82,21 +85,26 @@ impl Natural {
     }
 
     /// The sum of the naturals of two values of a primitive type, modulo the size of the type,
-    /// which is above both. The limit was asked of the greatest below that size, so it is not asked
-    /// here.
+    /// which is above both, by one subtraction. The limit was asked of the greatest below that
+    /// size, so it is not asked here.
     pub(crate) fn sum_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
         let sum: BigUint = [&self.0, &other.0].into_iter().sum();
-        Ok(Self(sum.checked_sub(size).unwrap_or(sum)))
+        Self(sum.checked_sub(size).unwrap_or(sum)).below(size)
     }
 
     /// The first less the second, modulo the size, which is above both.
     pub(crate) fn difference_modulo(&self, other: &Self, size: &BigUint) -> Run<Self> {
         if let Some(rest) = self.minus(other) {
-            return Ok(rest);
+            return rest.below(size);
         }
         let over = Self([&self.0, size].into_iter().sum());
-        over.minus(other)
-            .ok_or(End::Fault("a natural above the size"))
+        over.minus(other).ok_or(ABOVE)
+    }
+
+    /// The natural, where it is below the size. Nobody asks a world whether the natural of a value
+    /// that it replies is, so the sum and the difference of two may be above: that is a fault.
+    fn below(self, size: &BigUint) -> Run<Self> {
+        if self.0 < *size { Ok(self) } else { Err(ABOVE) }
     }
 
     /// Their product modulo the size.

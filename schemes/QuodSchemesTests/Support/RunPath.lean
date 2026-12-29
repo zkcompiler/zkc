@@ -136,10 +136,11 @@ The words of a command can be read by others on the same computer, so a witness 
 one is to be no secret.
 
 A scheme is run where the types of its claim, its witness and its transcript have no more than
-{most} parts together at the static naturals, a sequence with one for each item. Lean is slow at
-such a size. The command waits SECONDS until it has read the claim and the witness and asked whether
-the relation holds of them, as long again for its verdict, and as long again for the theorems of the
-goals and their bounds. It fails where Lean is not done.
+{most} parts together at the static naturals, a sequence with one for each item. A natural in the
+claim or in the witness, as which the length of a string counts, has no more than {mostDigits}
+digits to the base 128. Lean is slow at such a size. The command waits SECONDS until it has read the
+claim and the witness and asked whether the relation holds of them, as long again for its verdict,
+and as long again for the theorems of the goals and their bounds. It fails where Lean is not done.
 
 The line `accepted:` has the limit that the native tool was given. By itself it has one of 1 MiB, so
 for a larger claim it is to be given one again.
