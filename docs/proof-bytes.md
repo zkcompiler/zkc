@@ -222,33 +222,35 @@ def chunks(proof):
 
 A commitment is one message. So is each **opening** of it: one frame, with the answer and then the
 evidence. The unit says what the evidence is. That of `tree` is the digests beside the way from the
-entry up to the root, the lowest first, with no number before them. An opening does not say which
-entry it is of: the verifier knows what it asks for. The openings come after all other messages,
-wherever the checks stand in the text, and in the order in which the checks ask for them. An entry
-that is asked for twice is opened twice. An opening that is heard joins [the line](#the-line) as any
-other message does. But every coin is drawn before the first one, so nothing is asked at a line with
-an opening.
+entry up to the root, the lowest first, with no number before them. That of `flat` is all that is
+committed to, as one value. An opening does not say which entry it is of: the verifier knows what it
+asks for. The openings come after all other messages, wherever the checks stand in the text, and in
+the order in which the checks ask for them. An entry that is asked for twice is opened twice. An
+opening that is heard joins [the line](#the-line) as any other message does. But every coin is drawn
+before the first one, so nothing is asked at a line with an opening.
 
 This is the proof of the example `places-falling` of
 [a scheme of the tests](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod), in
-which one check stands before the second commitment. The prover commits to four naturals of two
-bytes each, and then to four of one byte. The first check asks the first vector for its entry at a
-place that is drawn after the first commitment. The second check asks the second vector and then the
-first one, both at a place that is drawn after the second commitment. A row has the number of the
-bytes of a chunk, the first of them, which in an opening are the answer, and `…` for those that are
-left:
+which one check stands before two more messages. The prover commits to four naturals of two bytes
+each with `tree`, and the first check asks for the entry at a place that is drawn then. After it the
+prover says the natural 128, and commits with `flat` to what each of the four has over it, which are
+naturals of one byte. The second check asks the second vector and then the first one, both at a
+place that is drawn after the second commitment. A row has the number of the bytes of a chunk, the
+first of them, which in an opening are the answer, and `…` where some are left:
 
 ```text
-10 38 1d …    the first commitment, 16 bytes
-10 7a 73 …    the second commitment
-22 f2 01 …    the first vector at the first place: an answer of two bytes, and 32 bytes of evidence
-21 71 …       the second vector at the second place: an answer of one byte, and the evidence
-22 f1 01 …    the first vector at the second place
+10 38 1d …           the first commitment, 16 bytes
+02 80 01             the natural 128
+20 0c 13 …           the second commitment, 32 bytes
+22 f3 01 …           the first vector at the first place: two bytes of an answer, 32 of evidence
+05 70 70 71 72 73    the second vector at the second place: its answer, and the whole vector
+22 f0 01 …           the first vector at the second place
 ```
 
 In Lean: `isChunked` of
 [`QuodLibrary.Transport.Spec`](../library/QuodLibrary/Transport/Spec.lean), and for an opening
-[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean), `siblingsType` of
+[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean), `code` of
+[`QuodLibrary.Flat.Datum`](../library/QuodLibrary/Flat/Datum.lean), `siblingsType` of
 [`QuodLibrary.HashTree.Datum`](../library/QuodLibrary/HashTree/Datum.lean) and `senderCode` of
 [`QuodLibrary.Transport.Opening.Datum`](../library/QuodLibrary/Transport/Opening/Datum.lean).
 
@@ -479,13 +481,14 @@ these are of schemes of the tests:
   key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any
   message. Its two true claims show both values of each `bool` that is drawn;
 - [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod) has the
-  proof that is [shown above](#a-proof), with three openings of two commitments. The places are its
-  two coins. The first is the higher one in `places-falling` and the lower one in `places-rising`.
-  In `places-equal` they are the same, so one opening stands twice. These three are accepted, and a
-  verifier that takes the openings in another order, or each entry once, rejects at least one of
-  them. Three more have the openings of the first proof in other places and are rejected:
-  `openings-by-commitment`, `openings-by-place` and `opening-beside-its-check`. In
-  `first-check-fails` and `second-check-fails` each opening is right, and one check alone fails.
+  proof that is [shown above](#a-proof), with three openings of two commitments, one of each unit
+  that hashes what it commits to. The places are its two coins. The first is the higher one in
+  `places-falling` and the lower one in `places-rising`. In `places-equal` they are the same, so one
+  opening stands twice. These three are accepted, and a verifier that takes the openings in another
+  order, or each entry once, rejects at least one of them. Three more have the openings of the first
+  proof in other places and are rejected: `openings-by-commitment`, `openings-by-place` and
+  `opening-beside-its-check`. In `first-check-fails` and `second-check-fails` each opening is right,
+  and one check alone fails.
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the
