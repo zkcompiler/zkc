@@ -98,6 +98,56 @@ example : (rounds 2 (fun _ state => (pure (state + 1, state) : Process I _)) 0) 
     pure (2, fun round => round.val) := by
   kernel_cases
 
+/-- A loop of which each round goes from one of given states to the next gives the state after the
+last round, whatever the number of rounds is. Here the state counts them. -/
+example (count : Nat) :
+    rounds count (fun _ state => (pure (state + 1, state) : Process I _)) 0 =
+      pure (count, fun round => round.val) :=
+  rounds_states _ id (fun round => round.val) fun _ => rfl
+
+/-- What a process gives in place of a state, where it gives something. -/
+def stateOf {α : Type} : Process I (Nat × α) → Nat
+  | .pure given => given.1
+  | .liftBind _ _ => 0
+
+/-- A round after the first is asked too: the first round of this loop goes from 0 to 1, the second
+does not go from 1 to 2, and the loop does not give 2. -/
+example :
+    let one : Fin 2 → Nat → Process I (Nat × Unit) := fun _ _ => pure (1, ())
+    one 0 0 = pure (0 + 1, ()) ∧ rounds 2 one 0 ≠ pure (2, fun _ => ()) :=
+  ⟨rfl, fun same => absurd (congrArg (stateOf I) same) (show 1 ≠ 2 by decide)⟩
+
+/-- A round of code that counts the rounds and gives the item that it is given, beside the number
+of the rounds after it. -/
+def countsItems (_ after : Nat) : Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)
+  | .nat held, [item] => pure (.tuple [.nat (held + 1), .tuple [item, .nat after]])
+  | _, _ => exit .fault
+
+/-- So does a loop of code of such rounds, at every number of rounds: here it goes over a
+sequence. -/
+example (count : Nat) (item : Fin count → Val I.carrier) :
+    loopMeaning [count] [] [.nat 0, .sequence (Array.ofFn item)] (.parameter 0) 0 [1]
+        (countsItems I) =
+      pure (.tuple [.nat count, .sequence (Array.ofFn fun round =>
+        .tuple [item round, .nat (count - round.val - 1)])]) :=
+  loopMeaning_states .nat (fun round => [item round])
+    (fun round => .tuple [item round, .nat (count - round.val - 1)]) rfl
+    (congrArg Except.ok (Size.eval_parameter _ _ 0)) rfl
+    (fun round => itemsAt_ofFn item [] rfl round.isLt) fun _ => rfl
+
+/-- The first of two rounds has one round after it, and the last has none. -/
+example (first second : Val I.carrier) :
+    loopMeaning [] [] [.nat 0, .sequence #[first, second]] (.literal 2) 0 [1] (countsItems I) =
+      pure (.tuple [.nat 2, .sequence #[.tuple [first, .nat 1], .tuple [second, .nat 0]]]) := by
+  kernel_cases
+
+/-- Where the sequence has fewer items than there are rounds, no round is given an item there and
+the loop ends with a fault. -/
+example (first : Val I.carrier) :
+    loopMeaning [] [] [.nat 0, .sequence #[first]] (.literal 2) 0 [1] (countsItems I) =
+      exit .fault := by
+  kernel_cases
+
 /-- A sequence that is given by its items is read, whatever its length is. -/
 example (carrier : Carriers) (count : Nat) (item : Fin count → Nat) :
     decode carrier (.sequence count fun _ => .nat) (.sequence (Array.ofFn fun position =>
