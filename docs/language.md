@@ -270,9 +270,13 @@ datum. Each difference is a size by itself, at all values of the static naturals
 `n - 1` is refused, and so are `n - 1 + 1` and `(0 - 1) * (0 - 1)`, and `n + 1 - 1` is `n`. Under `for i in 0..n`,
 `n - i` is at least 1, so `n - i - 1` is a size, which is written in this order: `n - 1` is refused there too.
 
-The numbers in a size are computed when the text is read. No size is taken that is above `2 ^ 65536` where each natural
-in it is one: `2 ^ 65537`, `2 ^ (n + 65536)` and `(2 ^ 65536) * (2 ^ 65536)` are refused, and so is a use of a
-declaration that makes such a size. `2 ^ n` is a size.
+The numbers in a size are computed when the text is read, so no size is taken that is above `2 ^ 65536`. A static
+natural counts as one there, and so does zero: `2 ^ n` is a size, and `2 ^ 65537`, `2 ^ (n + 65536)` and
+`(2 ^ 65536) * (2 ^ 65536)` are refused. Under `for i in 0..n` the items or rounds before this one count as one, and so
+do those after it, so `i` counts as 1 and `n - i` as 2, whatever `n` is. What a loop carries is asked also before the
+first round, after the last, and where two rounds are done or two are left. And where a declaration is used, its types
+are asked at the static arguments: what a type stands for, what a definition takes and gives, and what a protocol
+takes, gives and says. The sizes in the body of a definition are not asked at a use.
 
 The types are `bool`, `nat`, `bytes`, `index<n>` (the naturals below `n`), tuples, `[t; n]`, sequences whose
 type depends on the position, `[t for i in 0..n]`, `Oracle<kind<…>>`, the types of the units and the types that
@@ -840,7 +844,9 @@ where a goal is incomplete, this list has no theorem for it, and no more is said
 
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
-one is refused before anything is made for its rounds. Lean is slow at such a size, since it hashes the claim and what
+one is refused before anything is made for its rounds. How large the numbers are that these types have there is not
+asked, nor is the setting of a deployment. So at the type `index<2 ^ n>` and an `n` of eleven digits, or at a `slot` of
+eleven digits, Lean ends and the code is 3. Lean is slow at the largest size, since it hashes the claim and what
 was said again for each block of coins: it took a minute and a half for the verdict on 4,095 repeated rounds. The
 command waits 600 seconds until Lean has read the claim and the witness and asked the relation of them, and as long
 again for its verdict. Another number of seconds can stand as a last word, and near the largest size one has to: Lean
