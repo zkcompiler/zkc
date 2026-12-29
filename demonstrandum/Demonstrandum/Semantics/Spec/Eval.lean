@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Kind
+public import Demonstrandum.Semantics.Spec.Turns
 public import Quod.Datum.Resolved
 
 /-!
@@ -310,6 +311,75 @@ def searchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
             | _ => exit .fault
         | none => exit .fault) start
   | .error which => exit which
+
+/-! ### A loop and a search, as compiled code computes them
+
+Each of the two has its rounds by `loopTurns` or by `turns`, so a program keeps nothing of a round
+that performs no operation, and a theorem says that it is the function above. The two theorems stand
+before the interpreter, since the compiler uses them in what it compiles after them alone. -/
+
+/-- The meaning of a loop, as compiled code computes it. -/
+def loopMeaningCompiled {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
+    (initial : Nat) (over : List Nat)
+    (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)) :
+    Process I (Val I.carrier) :=
+  match (do
+      let start ← inScope values[initial]?
+      let count ← sized naturals indices bound
+      let read ← inScope (valuesAt values over)
+      pure (start, count, read) : Except Ending _) with
+  | .ok (start, count, read) =>
+    (fun result => Val.tuple [result.1, .sequence result.2]) <$>
+      loopTurns count (fun index carried =>
+        match itemsAt read index with
+        | some items =>
+          round index (count - index - 1) carried items >>= fun
+            | .tuple [next, item] => pure (next, item)
+            | _ => exit .fault
+        | none => exit .fault) start
+  | .error which => exit which
+
+/-- The kernel and compiled code have one meaning of a loop. -/
+@[csimp] theorem loopMeaning_eq : @loopMeaning = @loopMeaningCompiled := by
+  funext vocabulary I naturals indices values bound initial over round
+  unfold loopMeaning loopMeaningCompiled
+  split
+  · rw [← rounds_eq_loopTurns, Functor.map_map]
+  · rfl
+
+/-- The meaning of a search, as compiled code computes it. -/
+def searchMeaningCompiled {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
+    (initial : Nat) (over : List Nat)
+    (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)) :
+    Process I (Val I.carrier) :=
+  match (do
+      let start ← inScope values[initial]?
+      let count ← sized naturals indices bound
+      let read ← inScope (valuesAt values over)
+      pure (start, count, read) : Except Ending _) with
+  | .ok (start, count, read) =>
+    (fun
+      | .inl last => Val.inject 0 last
+      | .inr result => Val.inject 1 result) <$>
+      turns (fun index carried =>
+        match itemsAt read index with
+        | some items =>
+          round index (count - index - 1) carried items >>= fun
+            | .inject 0 next => pure (.inl next)
+            | .inject 1 result => pure (.inr result)
+            | _ => exit .fault
+        | none => exit .fault) count 0 start
+  | .error which => exit which
+
+/-- The kernel and compiled code have one meaning of a search. -/
+@[csimp] theorem searchMeaning_eq : @searchMeaning = @searchMeaningCompiled := by
+  funext vocabulary I naturals indices values bound initial over round
+  unfold searchMeaning searchMeaningCompiled
+  split
+  · rw [search_eq_turns]
+  · rfl
 
 /-- The meaning of a body under a package, of the meaning of the body: the package installed
 at the naturals and the values that the statement gives, the body's operations answered by

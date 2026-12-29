@@ -16,10 +16,10 @@ meta import QuodSchemesTests.Support.Units
 
 `late_openings.quod` is a scheme of these tests and of no release. The native side is tried on its
 proofs (`QuodSchemesTests.Support.ReleaseCases.lateOpenings`), and so are the rules for the bytes of
-a proof: three openings of two commitments stand at the end of a proof in the order in which the
-checks ask for them, though the first check stands before the second commitment. The kernel finds
-that the text gives the values of `QuodSchemesTests.Support.LateOpenings.Datum`, and that the code
-means what the text says.
+a proof: three openings stand at the end of a proof in the order in which the checks ask for them,
+though the first check stands before a natural that is said and before the second commitment. The
+two commitments are of two kinds, by two units. The kernel finds that the text gives the values of
+`QuodSchemesTests.Support.LateOpenings.Datum`, and that the code means what the text says.
 -/
 
 namespace QuodSchemesTests.Support.LateOpenings.Text

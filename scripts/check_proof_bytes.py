@@ -30,9 +30,9 @@ and asks a question. More of the page is compared:
 * the table of naturals;
 * the two drawings, each of the example that the page names last before it: the proof of one
   (`PROOF`), and the first question of another (`QUESTION`). A row of the proof draws a whole chunk:
-  the number of its bytes, the first of them, and `…` where some are left. The answers of openings
-  are drawn, and these rest on the coins. So where the digest of the instance changes, the page has
-  to draw other rows, and what is said then has them;
+  the number of its bytes, the first of them, at least one where it has any, and `…` where some are
+  left. The answers of openings are drawn, and these rest on the coins. So where the digest of the
+  instance changes, the page has to draw other rows, and what is said then has them;
 * each name of the form `NAME` that stands as code. It is that of an example of some release or,
   where a paragraph or an item links a scheme of the tests (`TESTED`), of this scheme in the native
   cases.
@@ -46,10 +46,10 @@ nothing of a kind is tried:
 * a change of one file by hand (`by_hand`): at each instance of a release an example left out, a
   verdict exchanged or the instance left out, in the release or in the cases; and on the page
   another row of naturals, another digit of the question, each byte of the proof with another digit,
-  each row of the proof left out, with its mark alone and without the mark, each two rows exchanged,
-  another example named before a drawing, the name of no example, and an example of a release, of
-  one scheme of the tests or of another where only the others can stand. Each is given to the whole
-  of the comparison (`differs`), so the script fails where a part of that is not done;
+  each row of the proof left out, with no byte, with its number alone and without its mark, each two
+  rows exchanged, another example named before a drawing, the name of no example, and an example of
+  a release, of one scheme of the tests or of another where only the others can stand. Each is given
+  to the whole of the comparison (`differs`), so the script fails where a part of that is not done;
 * one digit changed in the examples at each instance of the cases, which have those of each release:
   at the front, in the middle and at the end of each line that a question rests on, and of a proof
   in its first message (`changed`).
@@ -339,10 +339,15 @@ def drawn(text: str, drawing: str) -> str:
     return last(names_on(text[:text.index(drawing)]))
 
 
+def front(line: str) -> str:
+    """The bytes that a line of a drawing begins with, and `…` for others. What is said of them
+    comes after two spaces or more."""
+    return re.split(" {2,}", line.strip())[0]
+
+
 def rows(drawing: str) -> list[list[str]]:
-    """What a drawing has at the front of each of its lines: bytes, and `…` for others. What is said
-    of them comes after two spaces or more."""
-    return [re.split(" {2,}", line.strip())[0].split(" ") for line in drawing.splitlines()]
+    """The bytes and marks of each line of a drawing."""
+    return [front(line).split(" ") for line in drawing.splitlines()]
 
 
 # ---------------------------------------------------------------------------------------- the files
@@ -595,13 +600,13 @@ def misnamed(text: str, given: list[Release], cases: Release) -> Iterator[str]:
 
 def rows_differ(page: SimpleNamespace, lines: list[list[str]], proof: bytes) -> Iterator[str]:
     """What is wrong with the rows that draw a proof, one for each chunk. A row has the number of
-    the bytes of its chunk, the first of them, and `…` where some are left."""
+    the bytes of its chunk, the first of them, one or more, and `…` where some are left."""
     chunks = page.chunks(proof)
     if len(lines) != len(chunks):
         yield f"the page draws {len(lines)} chunks, and the proof has {len(chunks)}"
     for row, chunk in zip(lines, chunks):
         number = page.natural(len(chunk))
-        first = chunk[:max(0, sum(word != "…" for word in row) - len(number))]
+        first = chunk[:max(1, sum(word != "…" for word in row) - len(number))]
         right = [*(number + first).hex(" ").split(" "), *(["…"] if len(first) < len(chunk) else [])]
         if row != right:
             yield f"the page draws `{' '.join(row)}`, and this chunk is `{' '.join(right)}`"
@@ -726,11 +731,17 @@ def drawn_by_hand(text: str) -> Iterator[Change]:
                 [*lines[:one], lines[other], *lines[one + 1:other], lines[one], *lines[other + 1:]])
                for one, other in combinations(range(len(lines)), 2)]
     for at, line in enumerate(lines):
-        standing = re.match("([0-9a-f]{2} )*", line).end()
-        others = [("left out", ""), ("with its mark alone", line[standing:]),
-                  ("without its mark", line.replace("…", "", 1)),
-                  *(("with another digit", turned(line, digit)) for digit in range(0, standing, 3))]
-        # A row that has all bytes of its chunk has no mark.
+        # The bytes of the row, its mark, which one with all bytes of its chunk does not have, and
+        # the number at its front, which ends with the first byte below 128.
+        shown = front(line).removesuffix(" …")
+        mark = front(line)[len(shown):]
+        number = re.match("([89a-f][0-9a-f] )*[0-9a-f]{2}", shown)[0]
+        others = [("left out", ""), *(
+            (what, line.replace(front(line), other, 1)) for what, other in (
+                ("with no byte", mark.strip()), ("with its number alone", number + mark),
+                ("without its mark", shown),
+                *(("with another digit", turned(shown, digit) + mark)
+                  for digit in range(0, len(shown), 3))))]
         changes += [(f"row {at + 1} of the proof {what}", [*lines[:at], other, *lines[at + 1:]])
                     for what, other in others if other != line]
     for what, other in changes:

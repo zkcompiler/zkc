@@ -82,10 +82,11 @@ Additional rules for imports and coverage
   schemes and their proofs. It reaches neither the printer nor the command line. No other test
   imports it, nor does a text;
 - the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
-  `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
-  text) imports what the texts do, what is published and the schemes with their proofs, and reaches
-  nothing of the meaning of a text. It imports the published theorems of every scheme, since it
-  finds no other, and nothing imports it;
+  `Support.Bound`, which gives the bound of a goal in numbers, `Support.RunPath`, which runs them,
+  and the module `Path` of a scheme, which tests the first two at its text) imports what the texts
+  do, what is published and the schemes with their proofs, and reaches nothing of the meaning of a
+  text. It imports the published theorems of every scheme, since it finds no other, and nothing
+  imports it;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -251,6 +252,7 @@ ALLOWED: dict[str, frozenset[str]] = {
 # Of the tests of the formal library it takes the list of what is published, to compare it with its
 # own.
 COMMAND = "path"
+COMMANDS = (["Support", "Path"], ["Support", "Bound"], ["Support", "RunPath"])
 ALLOWED[COMMAND] = (
     ALLOWED["texts of the schemes"] | ALLOWED["published"] | ALLOWED["scheme"]
     | {"tests of the formal library", COMMAND})
@@ -431,7 +433,7 @@ def layer(module: str) -> str:
                 return data
             return rest
     if parts[0] == "QuodSchemesTests":
-        if parts[1:] in (["Support", "Path"], ["Support", "RunPath"]) or parts[2:] == ["Path"]:
+        if parts[1:] in COMMANDS or parts[2:] == ["Path"]:
             return COMMAND
         if parts[1:] in (["Support", "InstanceAsSaid"], ["Record", "Said"]):
             return "texts and instances"
@@ -1131,6 +1133,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a test of a scheme imports the command from a text to its theorems",
      {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Path", False)]},
      "which its layer does not"),
+    ("a test of a scheme imports the bound of a goal in numbers",
+     {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Bound", False)]},
+     "which its layer does not"),
     ("the command from a text to its theorems imports the meaning of a text",
      {THEOREMS: [("Demonstrandum.Text.Meaning", False)]},
      "of the layer 'meaning of a text' it reaches nothing"),
@@ -1244,7 +1249,10 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Quod.Frontend.File", False), ("QuodSchemes.Example.Published", False),
         ("Demonstrandum.Publication", False), ("QuodLibrary.Example.Law", False),
         ("DemonstrandumTests.Support.Example", False)],
-    "QuodSchemesTests.Support.RunPath": [(THEOREMS, False), ("Quod.Codec.Instance", False)],
+    "QuodSchemesTests.Support.Bound": [("Demonstrandum.Statement.Published.Goal", False)],
+    "QuodSchemesTests.Support.RunPath": [
+        (THEOREMS, False), ("QuodSchemesTests.Support.Bound", False),
+        ("Quod.Codec.Instance", False)],
     "QuodSchemesTests.Example.Path": [
         (THEOREMS, False), ("QuodTests.Support.SourceText", False)],
     "QuodLibrary.Example.Wrapper": [
