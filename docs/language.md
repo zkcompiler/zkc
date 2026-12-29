@@ -196,12 +196,18 @@ product of two scalars, the sum of two elements, and the multiple of an element 
 ([`PrimeGroup.operators`](../library/QuodLibrary/PrimeGroup/Datum.lean)).
 
 Two functions of `arithmetic` have no operator. `field::inv(x)` is the inverse of `x`, and zero where `x` has none.
-Modulo a prime only zero has none. `field::of(n)` is the element that the natural `n` is. A number in a text is a
-natural, and no unit of the library has an operator on a natural and a value of the field, so twice `x` is
-`field::of(2) * x`. The function takes any value of the type `nat`: a number, a parameter, a static natural or the index
-of a loop. No unit has an operator on two of these, so `field::of(n - 1)`, `field::of(x + 1)` and `field::of(2 ^ 300)`
-are refused at the operator. A static natural takes a [size](#sizes-and-types), which has `+`, `-`, `*` and powers of 2.
-So with `def element<n: nat>() -> field: field::of(n)` the element of `n + 1` is `element<n + 1>()`.
+Modulo a prime only zero has none. No element is refused, so an interpolation gives a value even where two of its places
+are equal. Whether `x` has an inverse is what `x * field::inv(x) == field::of(1)` says, and a verifier that divides by
+what a prover sent is to ask it.
+
+`field::of(n)` is the element that the natural `n` is. A number in a text is a natural, and no unit of the library has
+an operator on a natural and a value of the field, so twice `x` is `field::of(2) * x`. The function takes any value of
+the type `nat`: a number, a parameter, a static natural or the index of a loop. No unit has an operator on two of these,
+so `field::of(x + 1)` is refused at the operator. The core has functions for their sum and their product, `nat::add` and
+`nat::mul`, so the element of `x + 1` is `field::of(nat::add(x, 1))`. It has none for a difference. What a text computes
+from static naturals alone can be a [size](#sizes-and-types), which has differences and powers of 2: with
+`def element<n: nat>() -> field: field::of(n)` the element of `n - i - 1` under `for i in 0..n` is
+`element<n - i - 1>()`.
 
 The unit `group` says `+` and `*` for the sum of two elements and the multiple of one
 ([`Group.operators`](../library/QuodLibrary/Group/Datum.lean)). What is done with two scalars is of `arithmetic`, which
