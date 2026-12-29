@@ -11,9 +11,13 @@ value is at given naturals and a given budget (`magnitudeAt`): it is zero, it is
 lies between two powers of two whose exponents are a tenth apart. `just path` and `just instance`
 say it in words of each goal that has a theorem, at two budgets (`boundOf`).
 
-**The magnitude holds of the bound of the theorem** (`holds_of_published`). The value is computed as
-a ratio of two naturals (`ratioAt`), with nothing rounded, and it depends on the budget at the
-classes of queries that the bound reads and at no other (`magnitudeAt_congr`).
+**The magnitude is that of the bound of the theorem.** It holds of the value of the goal's error, at
+any reading of the goal (`boundOf_holds`), and no other magnitude does (`Magnitude.Holds.unique`). A
+theorem that publishes the goal is at this value: at the same reading it says that the instance is
+sound, or complete, at this bound (`Demonstrandum.GoalPublished.sound_iff`,
+`Demonstrandum.GoalPublished.complete_iff`). The value is computed as a ratio of two naturals
+(`ratioAt`), with nothing rounded, and it depends on the budget at the classes of queries that the
+bound reads and at no other (`magnitudeAt_congr`).
 
 Some bounds have no magnitude here. No product and no power is computed that can have more than
 `mostBits` bits, so what this takes is bounded, whatever the static naturals are: `1 / 2 ^ n` has a
@@ -248,23 +252,37 @@ theorem magnitudeAt_holds {naturals : List Nat} {budget : Budget} {error : Quod.
   obtain ⟨below, valued⟩ := errorAt_of_ratioAt ratio
   exact ⟨_, valued, magnitude_holds below⟩
 
-/-- **The magnitude of a goal's bound holds of the bound of its theorem**, where the goal is
-published: the instance has the property that the goal names at a bound which is as large as that
-for a player of at most `2 ^ bits` queries of each class. -/
-theorem holds_of_published {catalogue : Catalogue} {whole : Instance} {prover relation : Resolved}
-    {goal : Goal Resolved} {bits : Nat} {said : Magnitude}
-    (published : GoalPublished catalogue whole prover relation goal)
-    (found : boundOf whole goal bits = some said) :
-    ∃ (types : Carriers) (claim witness : GroundTy) (related : Relates types claim witness)
-      (bound : Budget → ENNReal), said.Holds (bound fun _ => 2 ^ bits) ∧
-        (goal.property = Property.soundness ∧
-            whole.Sound catalogue types claim witness related bound ∨
-          goal.property = Property.completeness ∧
-            whole.Complete catalogue prover types claim witness related bound) := by
-  obtain ⟨-, _, _, types, claim, witness, related, bound, -, -, -, valued, property⟩ := published
+/-- **What is said of the bound of a goal holds of its value**, at any reading of the goal: `bound`
+is the value of the goal's error at each budget, as it is in the statement that the goal is
+published (`Demonstrandum.GoalPublished.iff`). -/
+theorem boundOf_holds {whole : Instance} {goal : Goal Resolved} {bound : Budget → ENNReal}
+    (valued : ∀ budget, errorAt whole.naturals budget [] goal.error = some (bound budget))
+    {bits : Nat} {said : Magnitude} (found : boundOf whole goal bits = some said) :
+    said.Holds (bound fun _ => 2 ^ bits) := by
   obtain ⟨value, is, holds⟩ := magnitudeAt_holds found
-  exact ⟨types, claim, witness, related, bound, Option.some.inj (is.symm.trans (valued _)) ▸
-    holds, property⟩
+  exact Option.some.inj (is.symm.trans (valued _)) ▸ holds
+
+/-- **One magnitude holds of a number.** -/
+theorem Magnitude.Holds.unique {value : ENNReal} {said other : Magnitude}
+    (holds : said.Holds value) (also : other.Holds value) : said = other := by
+  have falling {few many : Nat} (order : few ≤ many) :
+      (2 : ENNReal) ^ (-(many / 10) : ℝ) ≤ 2 ^ (-(few / 10) : ℝ) :=
+    ENNReal.rpow_le_rpow_of_exponent_le one_le_two (by gcongr)
+  have within {tenths : Nat} (is : (Magnitude.power tenths).Holds value) : value ≠ 0 ∧ value ≤ 1 :=
+    ⟨(pos_of_gt is.2).ne', is.1.trans (by simpa using falling tenths.zero_le)⟩
+  have apart {few many : Nat} (first : (Magnitude.power few).Holds value)
+      (second : (Magnitude.power many).Holds value) : ¬few < many := fun order =>
+    (first.2.trans_le second.1).not_ge (falling order)
+  cases said <;> cases other
+  case zero.zero | aboveOne.aboveOne => rfl
+  case zero.aboveOne => exact absurd (also.trans_eq holds) not_lt_zero
+  case aboveOne.zero => exact absurd (holds.trans_eq also) not_lt_zero
+  case zero.power => exact absurd holds (within also).1
+  case power.zero => exact absurd also (within holds).1
+  case aboveOne.power => exact absurd (within also).2 holds.not_ge
+  case power.aboveOne => exact absurd (within holds).2 also.not_ge
+  case power.power => exact congrArg _ (Nat.le_antisymm (Nat.le_of_not_lt (apart also holds))
+    (Nat.le_of_not_lt (apart holds also)))
 
 /-- **A bound reads no other class of queries**: at two budgets that agree at its classes it is the
 same. -/

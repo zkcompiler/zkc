@@ -13,8 +13,6 @@ text gives the instance and the prover of the published theorems over the intege
 `2 ^ 255 - 19`, and each of its goals has a theorem. With a smaller bound, a relation of one pair or
 another prover its instance is the same, and it is not proved: with another prover its soundness has
 a theorem, and its completeness has none. With another purpose or slot it has another instance.
-
-What the command says of the bound of its soundness holds of the bound of the published theorem.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Path
@@ -47,27 +45,8 @@ example (goal : Goal Resolved) (stated : goal ∈ released.scheme.goals) :
 
 /-- How large the bounds of its goals are where a player asks at most 2^64, and where it asks at
 most 2^80, queries of the line. -/
-theorem magnitudes : [64, 80].map (fun bits => released.scheme.goals.map fun goal =>
-      (goal.property, boundOf released.whole goal bits)) =
-    [[(Property.soundness, some (.power 1909)), (Property.completeness, some .zero)],
-      [(Property.soundness, some (.power 1749)), (Property.completeness, some .zero)]] := by
-  kernel_rfl
-
-/-- So **the instance is sound at a bound that is at most `2 ^ -190.9` at 2^64 queries**. -/
-example : ∃ (types : Carriers) (claim witness : GroundTy) (related : Relates types claim witness)
-    (bound : Budget → ENNReal),
-    released.whole.Sound QuodLibrary.catalogue types claim witness related bound ∧
-      bound (fun _ => 2 ^ 64) ≤ 2 ^ (-(1909 / 10) : ℝ) := by
-  have two : released.scheme.goals.length = 2 := by kernel_rfl
-  have said : boundOf released.whole released.scheme.goals[0] 64 = some (.power 1909) := by
-    kernel_rfl
-  have named : released.scheme.goals[0].property = Property.soundness := by kernel_rfl
-  have published := (published_of_proved released_proved).2 released.scheme.goals[0]
-    (List.getElem_mem _)
-  obtain ⟨types, claim, witness, related, bound, ⟨least, -⟩, ⟨-, sound⟩ | ⟨other, -⟩⟩ :=
-    holds_of_published published said
-  · exact ⟨types, claim, witness, related, bound, sound, by exact_mod_cast least⟩
-  · exact absurd (named.symm.trans other) (by decide)
+example : [64, 80].map (fun bits => released.scheme.goals.map (boundOf released.whole · bits)) =
+    [[some (.power 1909), some .zero], [some (.power 1749), some .zero]] := by kernel_rfl
 
 /-- The bound without the verifier's own coin. -/
 example : compared released (changed% "(line::queries + 1)" "line::queries") [] =

@@ -845,12 +845,12 @@ soundness: QuodSchemes.EqualLogarithm.Published.sound_goal
 ```
 
 The bound is computed with nothing rounded, and lies between two powers of two whose exponents are a tenth apart: this
-one is above 2^-192. That the bound of the theorem lies there is proved of what the command computes
-(`holds_of_published`, in `QuodSchemesTests.Support.Bound`). Nothing is proved of the words that it makes of that, which
-tests compare with examples. A bound above 1 says nothing of a probability, and `above 1` stands there. So it does for
-the repeated round, whose coin is a byte. No product and no power is computed that can have more than 2^20 bits, and
-`not computed` stands there: a bound of `1 / 2 ^ n` has a number for `n` up to 524,288. A goal that no theorem publishes
-has no such line.
+one is above 2^-192. That the bound of the theorem lies there, and that nothing else which the command can compute is
+true of it, is proved (`boundOf_holds` and `Magnitude.Holds.unique`, in `QuodSchemesTests.Support.Bound`). Nothing is
+proved of the words that it makes of that, which tests compare with examples. A bound above 1 says nothing of a
+probability, and `above 1` stands there. So it does for the repeated round, whose coin is a byte. No product and no
+power is computed that can have more than 2^20 bits, and `not computed` stands there: a bound of `1 / 2 ^ n` has a
+number for `n` up to 524,288. A goal that no theorem publishes has no such line.
 
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
