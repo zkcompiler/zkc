@@ -56,6 +56,11 @@ Additional rules for imports and coverage
   reader must inspect. Of byte modules they may reach only the natural writer, and nothing of
   the codec;
 - the approved statement reaches the generic statement and its chosen unit specifications.
+- a published statement is read against what its module imports in public: the statement that a
+  goal is published, the record of a scheme and the module `Published` of each scheme import in
+  public, themselves or through a module, only the layers that a reader of the statement reads,
+  and no law of the digest. A proof is imported in private. The schemes whose module imports its
+  proofs in public are listed, and are refused on the list where they need no place there.
 - the two equal-ratio proofs reach the same statement and neither imports the other.
 - the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
@@ -353,6 +358,39 @@ APPROVED = {
     }),
 }
 STATEMENTS = {STATEMENT: frozenset(), **APPROVED}
+# What is said in public of a published goal: the statement that a goal is published, the record of
+# a scheme, and the module `Published` of each scheme, which `published_roots` adds.
+PUBLISHED_SAID = ("Demonstrandum.Statement.Published", "Demonstrandum.Statement.Published.Goal",
+                  "QuodSchemes.Record")
+# The layers that these import in public, themselves or through a module: nothing of the theory, of
+# the sources, of the bridges, of the laws of the meaning or of the passage to what is published.
+# The layers of the units and of the schemes are permitted whole, so a module of proofs there is
+# taken unless its last name says that it is one of laws. A library outside the project is not
+# asked.
+PUBLISHED_READ = READ | frozenset({
+    "bytes", "codec", "inputs of a hash", "published", "unit", "scheme", "scheme of a record",
+})
+# Every other layer of the table, said once more: a layer is in one of the two lists, so one that is
+# added to the table is put in one of them, and one that is permitted by mistake stands in both.
+PUBLISHED_NOT_READ = frozenset({
+    "bridges", "challenge", "command line", "constructions", "frontend", "game laws", "gate",
+    "meaning of a text", "meaning, laws", "metaprogram", "path", "printer", "publication",
+    "sources", "tests of the compiler", "tests of the formal library", "tests of the schemes",
+    "tests of the schemes, data", "tests of the units", "texts and instances",
+    "texts of the schemes", "theory, definitions", "theory, proofs",
+})
+# The last name of a module of laws. One in a permitted layer is refused all the same: a proof
+# imports it, and no published statement does in public.
+PUBLISHED_LAWS = frozenset({"Law", "Laws"})
+# The schemes whose module `Published` imports its proofs in public: the passage to what is
+# published, and an instance over an installation, which imports the theory and the bridges. So it
+# is read against more than `PUBLISHED_READ`. A scheme is taken off this list once nothing of
+# another layer is among what its module imports in public. The script refuses one that stands here
+# without need.
+PUBLISHED_WITH_PROOFS = frozenset({
+    "QuodSchemes.EqualRatioLine.Published", "QuodSchemes.OpenedEntry.Published",
+    "QuodSchemes.RepeatedRound.Published",
+})
 # Check independence wherever the two proofs are meant to stand separately.
 INDEPENDENT_PROOFS = {
     "QuodSchemes.EqualRatio.Spec": (
@@ -680,6 +718,55 @@ def check_theorems(modules: dict[str, list[Import]]) -> list[str]:
         and module not in covered]
 
 
+def published_roots(modules: Iterable[str]) -> list[str]:
+    """The modules that say a published goal in public: the generic ones, and each module of a
+    scheme that is named `Published` or lies under one. A published theorem in a module of another
+    name is not found here."""
+    return [*PUBLISHED_SAID, *sorted(
+        module for module in modules
+        if module.startswith("QuodSchemes.") and "Published" in module.split(".")[2:])]
+
+
+def publicly_read(public: dict[str, frozenset[str]], root: str) -> set[str]:
+    """The project modules that a module imports in public, itself or through a module."""
+    graph: dict[str, list[Import]] = {
+        module: [(target, False) for target in targets] for module, targets in public.items()}
+    return (reached(graph, root) - {root}) & public.keys()
+
+
+def check_published_read(
+        modules: dict[str, list[Import]], public: dict[str, frozenset[str]]) -> list[str]:
+    """What a module of published statements imports in public is of the layers of `PUBLISHED_READ`
+    and has no module of laws by its name (`PUBLISHED_LAWS`), so nothing of the theory, of the
+    sources, of the bridges or of the passage to what is published stands among it. What a statement
+    mentions is not asked here: Lean and the audit of the published theorems bound it. A scheme
+    whose module imports its proofs in public is listed, and is refused on the list where it needs
+    no place there."""
+    findings: list[str] = []
+    for root in published_roots(modules):
+        if root not in modules:
+            findings.append(f"{root} says what is published and is not among the sources")
+            continue
+        beside = sorted(
+            f"{target} ({layer(target)})" for target in publicly_read(public, root)
+            if layer(target) not in PUBLISHED_READ
+            or target.rsplit(".", 1)[-1] in PUBLISHED_LAWS)
+        if root in PUBLISHED_WITH_PROOFS:
+            if not beside:
+                findings.append(
+                    f"{root} imports in public what a published statement is read against and "
+                    "nothing else, so it is to be taken off the list of schemes that import "
+                    "proofs in public")
+        else:
+            findings += [
+                f"{root} imports {target} in public, itself or through a module, and a published "
+                "statement is not read against it" for target in beside]
+    absent = sorted(PUBLISHED_WITH_PROOFS - set(published_roots(modules)))
+    return findings + [
+        f"{module} is listed as a scheme that imports proofs in public and is no module "
+        "`Published` of a scheme" for module in absent]
+
+
 def check_modules(
         modules: dict[str, list[Import]], public: dict[str, frozenset[str]]) -> list[str]:
     """Every rule on what the sources import, with the lists of this script."""
@@ -693,6 +780,7 @@ def check_modules(
         findings += check_proofs(modules, statement, proofs)
     for root, required in STATEMENTS.items():
         findings += check_statement(read, root, required)
+    findings += check_published_read(modules, public)
     return findings + check_tests(modules)
 
 
@@ -1167,6 +1255,67 @@ ACCEPTED: dict[str, list[Import]] = {
 }
 
 
+def published_self_test() -> list[str]:
+    """What `check_published_read` takes and what it refuses, on small graphs of public imports."""
+    said = "QuodSchemes.Example.Published"
+    goal, relation = "Demonstrandum.Statement.Published.Goal", "QuodSchemes.Example.Relation"
+    listed = sorted(PUBLISHED_WITH_PROOFS)
+    generic = {module: frozenset() for module in (*PUBLISHED_SAID, relation)}
+    over = {module: frozenset({"Demonstrandum.Publication.Goal"}) for module in listed}
+
+    def refused(public: dict[str, frozenset[str]]) -> list[str]:
+        whole = {**generic, **public}
+        whole.update({target: frozenset() for targets in public.values()
+                      for target in targets if target not in whole})
+        return check_published_read({module: [] for module in whole}, whole)
+
+    failures = []
+    if PUBLISHED_READ & PUBLISHED_NOT_READ or PUBLISHED_READ | PUBLISHED_NOT_READ != set(ALLOWED):
+        failures.append(
+            "self-test: a layer of the table is not in exactly one of the lists of what a "
+            "published statement is read against and what it is not: "
+            f"{sorted((PUBLISHED_READ | PUBLISHED_NOT_READ) ^ set(ALLOWED))} "
+            f"{sorted(PUBLISHED_READ & PUBLISHED_NOT_READ)}")
+    if found := refused({**over, said: frozenset({goal, relation})}):
+        failures.append(f"self-test: a published statement over its relation is refused: {found}")
+    # A module of each layer that a published statement is not read against, by the table of the
+    # layers, and a module of laws in a layer that it is read against.
+    beside = [(f"a module of the layer {layer(prefix + '.Example')}", prefix + ".Example", None)
+              for prefix, _ in PREFIXES if layer(prefix + ".Example") not in PUBLISHED_READ]
+    for label, target, through in (
+            *beside,
+            ("a law of the digest", "Quod.Bytes.Digest.Laws", None),
+            ("a law of a unit", "QuodLibrary.Example.Law", None),
+            ("a proof of the theory through a module of the scheme",
+             "Demonstrandum.Theory.Route", relation),
+            ("a proof of the theory under a module `Published`",
+             "Demonstrandum.Theory.Route", None)):
+        asked = f"{said}.Part" if "under" in label else said
+        public = {**over, asked: frozenset({through or target})}
+        if through:
+            public[through] = frozenset({target})
+        if not any(found.startswith(f"{asked} imports {target} ") for found in refused(public)):
+            failures.append(f"self-test: not refused in a published statement: {label}")
+    # Each generic module is asked, and the check is among those that are run on the sources.
+    passage = "Demonstrandum.Publication.Goal"
+    for name in ("Demonstrandum.Statement.Published", "Demonstrandum.Statement.Published.Goal",
+                 "QuodSchemes.Record"):
+        if not any(found.startswith(f"{name} imports {passage} ")
+                   for found in refused({**over, name: frozenset({passage})})):
+            failures.append(f"self-test: not asked what it imports in public: {name}")
+    whole = {**generic, **over, said: frozenset({passage}), passage: frozenset()}
+    if not any(found.startswith(f"{said} imports {passage} ")
+               for found in check_modules({module: [] for module in whole}, whole)):
+        failures.append("self-test: the rules on the sources do not ask the published statements")
+    if not any(found.startswith(f"{listed[0]} imports in public what") for found in refused(
+            {**over, listed[0]: frozenset({goal})})):
+        failures.append("self-test: a scheme that is listed without need is not refused")
+    if not any(found.startswith(f"{listed[0]} is listed") for found in refused(
+            {module: targets for module, targets in over.items() if module != listed[0]})):
+        failures.append("self-test: a listed scheme that is not there is not refused")
+    return failures
+
+
 def self_test() -> list[str]:
     """The cases that the rules refuse and accept; a failure is a broken check."""
     failures: list[str] = []
@@ -1340,6 +1489,7 @@ def self_test() -> list[str]:
     ):
         if not check_package(text)[1]:
             failures.append(f"self-test: not refused in the package file: {label}")
+    failures += published_self_test()
     return failures
 
 
@@ -1372,6 +1522,10 @@ def main() -> int:
     for root in STATEMENTS:
         read = reached(without_proofs(modules, PROOF_IMPORTS), root) & modules.keys()
         print(f"{root} reaches {len(read)} project modules, all in the permitted layers")
+    for root in published_roots(modules):
+        beside = ", proofs among them" if root in PUBLISHED_WITH_PROOFS else ""
+        count = len(publicly_read(public, root))
+        print(f"{root} imports {count} project modules in public{beside}")
     return 0
 
 

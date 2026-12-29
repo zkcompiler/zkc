@@ -5,6 +5,7 @@ public meta import QuodLibrary.Catalogue
 public meta import QuodLibrary.Provers
 public meta import QuodSchemes.OpenedEntry.Spec
 public meta import QuodSchemes.Record
+public meta import QuodSchemesTests.Support.LateOpenings.Datum
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.RunFields
 public meta import QuodSchemesTests.Support.RunGroups
@@ -34,8 +35,9 @@ public meta import QuodSchemesTests.Support.UnevenBlocks.Datum
 * `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
   of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
   opened entry, where a commitment serves a kind of messages, of the equality of two logarithms in
-  the group that its text deploys, and of a scheme of these tests whose coins are drawn in blocks of
-  one, three and one (`uneven_blocks.quod`). The instances that the library publishes are among
+  the group that its text deploys, and of two schemes of these tests: one whose coins are drawn in
+  blocks of one, three and one (`uneven_blocks.quod`), and one whose proof ends with three openings
+  of two commitments (`late_openings.quod`). The instances that the library publishes are among
   them, and `just check` refuses a digest that a scheme publishes and that no case has. The items
   are those of the instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of
   their provers, each once. The command shows the names of theorems and looks for none of them, so
@@ -809,14 +811,101 @@ def unevenBlocks : Except String Tested := do
       (changed ++ lengths known.proof).map (known.claim, ·) ++
       (element 97 :: lengths known.claim).map (·, known.proof)⟩
 
+/-! ### Openings that come after a later message -/
+
+/-- The scheme of `late_openings.quod`, whose proof ends with three openings of two commitments. The
+first check asks for one of four naturals, which is to be above the claim. Then the prover commits
+to what each has over 128, and the second check asks for this and then for the natural, both at one
+place. No scheme of the library opens more than one entry, or has a message after a check that asks.
+
+An opening begins with its answer, and no two of the eight entries are alike. So the answers say
+what is opened and at which two places. There are three proofs: at the first claim where the place
+drawn first is the higher of the two, where it is the lower, and where the two are the same. An
+error where the answers of a proof are not what the checks ask for, in the order in which they ask,
+and where the openings of the first proof are not rejected in each other order.
+
+A vector whose entries are alike has one opening for every place. So a proof of such vectors has the
+right openings at any coins, and each check is seen to fail alone: the first one at a claim that is
+the entry, and the second one where the second vector is that of another such proof. An error where
+such a proof is not accepted at each claim that is tried.
+
+The pairs are each claim with each proof; the first claim with its proof changed: the openings in
+each other order, the first of them where its check stands, before the second commitment, and before
+both, the lowest bit turned of one byte in five, a byte more, a byte less, and no byte; and bytes
+that are no claim, with the first proof: the claim in a longer form, with a byte more, with a byte
+less, and none. -/
+def lateOpenings : Except String Tested := do
+  let released ← Released.of "LateOpenings" LateOpenings.Line.scheme []
+  let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
+      released.whole.deployment.capacity | throw "a deployment with no meaning"
+  let places := List.range 4
+  let vector := fun entry : Nat → Nat => Val.sequence (places.map (.nat ∘ entry)).toArray
+  -- The proof of a claim, by what each entry has over 128, and its five messages.
+  let said := fun (claim : Nat) (over : Nat → Nat) => do
+    let one ← proved a.model.interpretation released (.nat claim)
+      (.tuple [vector (128 + over ·), vector over])
+    let .ok parts := Bytes.readWhole (Bytes.items Bytes.bytes 5) one.proof
+      | throw "a proof of another form"
+    return (one, parts)
+  let claims := (List.range 32).map (200 + ·)
+  let tried ← claims.mapM fun claim => do
+    let (one, parts) ← said claim (112 + ·)
+    let answers := (parts.drop 2).map fun opening => (Bytes.natural.run opening).toOption.map (·.1)
+    let some (first, second) := (places.flatMap fun first => places.map (first, ·)).find?
+        fun (first, second) => answers == [240 + first, 112 + second, 240 + second].map some
+      | throw "the openings are not those that the checks ask for, in their order"
+    return (one, parts, compare first second)
+  let having := fun order : Ordering => match tried.find? (·.2.2 == order) with
+    | some (one, parts, _) => .ok (one, parts)
+    | none => .error "no claim has two places in such an order"
+  let (falling, parts) ← having .gt
+  let (rising, _) ← having .lt
+  let (equal, _) ← having .eq
+  let (alike, messages) ← said 200 fun _ => 116
+  let (_, others) ← said 200 fun _ => 117
+  let proofs := [("places-falling", falling), ("places-rising", rising), ("places-equal", equal),
+    ("entries-alike", alike)]
+  unless proofs.all (·.2.accepted) do throw "a true claim has a proof that is refused"
+  let written := fun parts : List (List UInt8) => parts.flatMap Bytes.writeBytes
+  unless claims.all fun claim => [messages, others].all fun parts =>
+      released.verdict (Bytes.writeNatural claim) (written parts) == some true do
+    throw "an opening is not right at each place where the entries are alike"
+  -- The second vector is said by the second message and opened by the fourth.
+  let mixed := (messages.zip others).zipIdx.map fun ((one, other), place) =>
+    if place % 2 == 0 then one else other
+  let [whole, rest, one, two, three] := parts | throw "a proof of another form"
+  let ordered := fun openings => written (whole :: rest :: openings)
+  let orders := [[one, three, two], [two, one, three], [two, three, one], [three, one, two],
+    [three, two, one]].map ordered
+  if orders.any (released.verdict falling.claim · != some false) then
+    throw "the openings are accepted in another order"
+  let beside := written [whole, one, rest, two, three]
+  let changed := ((List.range falling.proof.length).filter (· % 5 == 0)).map (turned falling.proof)
+  let refused : List Refused :=
+    [{ name := "openings-by-commitment", claim := falling.claim,
+        proof := ordered [one, three, two] },
+      { name := "openings-by-place", claim := falling.claim, proof := ordered [two, three, one] },
+      { name := "opening-beside-its-check", claim := falling.claim, proof := beside },
+      { name := "answer-in-long-form", claim := falling.claim,
+        proof := ordered [one, longer (two.take 1) ++ two.drop 1, three] },
+      { name := "other-claim", claim := rising.claim, proof := falling.proof },
+      { name := "first-check-fails", claim := Bytes.writeNatural 244, proof := alike.proof },
+      { name := "second-check-fails", claim := alike.claim, proof := written mixed }]
+  return ⟨released, proofs, refused,
+    proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
+      (orders ++ [beside, written [one, whole, rest, two, three]] ++ changed ++
+        lengths falling.proof).map (falling.claim, ·) ++
+      (longer falling.claim :: lengths falling.claim).map (·, falling.proof)⟩
+
 /-! ### The files -/
 
 /-- The instances of the release: of the repeated round the longest proof with the widest challenge,
 a short one and the published one, the published equal ratio, the published opened entry, the
-published equality of two logarithms, and the scheme of these tests whose blocks are uneven. -/
+published equality of two logarithms, and the two schemes of these tests: the one whose blocks are
+uneven and the one whose openings come after a later message. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
-    equalLogarithm, unevenBlocks].mapM id
+    equalLogarithm, unevenBlocks, lateOpenings].mapM id
 
 /-- The verdicts at an instance. An error where one of the three is missing. -/
 def verdictLines (tested : Tested) : Except String (List String) := do

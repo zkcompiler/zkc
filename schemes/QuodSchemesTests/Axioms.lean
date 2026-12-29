@@ -44,6 +44,7 @@ import QuodSchemes.RepeatedRound.Instance
 import QuodSchemes.RepeatedRound.Published
 import QuodSchemes.EqualLogarithm.Datum
 import QuodSchemes.EqualLogarithm.Instance
+import QuodSchemes.EqualLogarithm.Relation
 import QuodSchemes.EqualLogarithm.Argument
 import QuodSchemes.EqualLogarithm.Published
 import QuodSchemes.OpenedEntry.Datum

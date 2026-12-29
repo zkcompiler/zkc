@@ -949,6 +949,14 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a handle that nothing is held of is a stop", "_ => return Err(End::Reject),",
          "_ => return Err(End::Stop),"),
         ("the label of a handle is not looked at", "if of.same(label)? =>", "if of.same(of)? =>"),
+        ("what is held of a handle is lost when it is asked",
+         "        frame.held.set(table);\n        operation.arguments = vec![found",
+         "        let mut table = table;\n"
+         "        let place = usize::try_from(&**name).ok();\n"
+         "        if let Some(held) = place.and_then(|place| table.get_mut(place)) {\n"
+         "            held.1 = Value::Nat(Natural::default());\n"
+         "        }\n"
+         "        frame.held.set(table);\n        operation.arguments = vec![found"),
         ("a query has the index before what is held", "vec![found, index.clone()]",
          "vec![index.clone(), found]"),
         ("a kind that a package holds is as one that it provides", "if holds(kind) =>",

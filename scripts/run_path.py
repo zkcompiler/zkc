@@ -2,7 +2,7 @@
 """From a text to a native verdict or to an instance, with its theorems: what `just path` and
 `just instance` run.
 
-    python3 scripts/run_path.py path FILE SCHEME NATURALS CLAIM WITNESS
+    python3 scripts/run_path.py path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]
     python3 scripts/run_path.py instance FILE SCHEME NATURALS FOLDER
 
 The commands themselves are written in Lean (`QuodSchemesTests.Support.RunPath`), since what is

@@ -224,6 +224,7 @@ import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Publication
 import Demonstrandum.Publication.Carried
 import Demonstrandum.Publication.Goal
+import Demonstrandum.Statement.Published.Goal
 import Demonstrandum.Publication.Installed
 import Demonstrandum.Publication.Services
 import Demonstrandum.Publication.Verdict

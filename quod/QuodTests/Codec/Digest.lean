@@ -1,5 +1,6 @@
 module
 
+import Quod.Bytes.Digest.Laws
 import Quod.Codec.Digest
 
 /-!
