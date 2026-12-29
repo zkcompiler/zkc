@@ -23,6 +23,12 @@ rejects every proof, and one spoils its proof and then rejects it, as Lean does.
 with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
 verifies.
 
+One text has two schemes: sum-check of a table, and a tree of products that calls it. Each is run at
+a claim that holds, and is incomplete: no theorem of the library is about it. A claim of another sum
+is refused, and so is one of another product. With relations that hold of every claim the native
+tool makes a proof of neither. The first scheme is the same instance in a text that ends before the
+second one.
+
 A claim and a witness in files give what they give as expressions. Two schemes, whose text stands
 here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
 together. A table with an entry that is false is refused, and so are bytes that are no table. The
@@ -143,6 +149,34 @@ def logarithms(other: int = 0) -> tuple[str, str, str]:
     g, h = (pow(base, (MODULUS - 1) // ORDER, MODULUS) for base in (2, 3))
     claim = (g, h, pow(g, 7, MODULUS), pow(h, 7 + other, MODULUS))
     return ("-", elements(*claim, size=512), elements(7))
+
+
+# Sum-check, and a tree of products whose layers are checked by it: a text of two schemes, of which
+# the second begins at this line. Their relations stand as the first of each pair, and hold of every
+# claim as the second.
+SUMS = ROOT / "schemes" / "QuodSchemes" / "SumCheck" / "sum_check.quod"
+TREE = "// The tree of products."
+RELATIONS = (
+    ("relation Adds of Sum: total<d, 2 ^ n>(table) == sum\n", "relation Adds of Sum: true\n"),
+    ("relation Multiplies of Product: multiplied<2 ^ n>(inputs) == output\n",
+     "relation Multiplies of Product: true\n"),
+)
+
+
+def numbers_of(*numbers: int) -> str:
+    """The expression of a sequence of elements of a field."""
+    return f"[{', '.join(f'field::of({number})' for number in numbers)}]"
+
+
+def added(total: int) -> tuple[str, str, str]:
+    """The words of the claim that this is the sum of the products of the rows of a table."""
+    rows = ", ".join(numbers_of(*row) for row in ((3, 5), (4, 6), (7, 8), (9, 10)))
+    return ("2,2", f"([{rows}], field::of({total}))", "()")
+
+
+def multiplied(product: int) -> tuple[str, str, str]:
+    """The words of the claim that this is the product of four numbers."""
+    return ("2", f"({numbers_of(3, 4, 5, 6)}, field::of({product}))", "()")
 
 
 # Two schemes with a claim of any size. The types of the first have five parts together, and one for
@@ -446,6 +480,19 @@ def main() -> int:
             file.write_bytes(b"\x01" * (size - 1) + bytes([last]))
             return run(path(claims, "Table", (str(size), f"@{file}", "()")), runs)
 
+        both = SUMS.read_text(encoding="utf-8")
+        any_claim, no_tree = own / "any-claim.quod", own / "no-tree.quod"
+        for words, count in ((TREE, both.count(TREE)),
+                             *((stated, both.count(stated)) for stated, _ in RELATIONS)):
+            if count != 1:
+                wrong.append(f"`{words}` stands {count} times in the text of sum-check")
+        no_tree.write_text(both.split(TREE)[0], encoding="utf-8")
+        for stated, other in RELATIONS:
+            both = both.replace(stated, other)
+        any_claim.write_text(both, encoding="utf-8")
+        no_goal = f"completeness: {NONE} this goal\n"
+        rejected = "failed: `erat prove` gives no proof that its verifier accepts"
+
         flat = own / "flat.quod"
         flat.write_text(OPENED.read_text(encoding="utf-8").replace("= tree 1", "= flat 1"),
                         encoding="utf-8")
@@ -483,6 +530,20 @@ def main() -> int:
                  (f"{LONG}; its schemes are Rounds\n",)),
                 ("a string that is longer than the native tool takes by itself", claims, "String",
                  ("0", f"@{string}", "()"), 1, (accepted(len(STRING), 0),)),
+                ("sum-check of a table", SUMS, "Table", added(185), 1,
+                 (accepted(9 * 32, 0) + no_goal, "incomplete:")),
+                ("sum-check in a text with no tree", no_tree, "Table", added(185), 1,
+                 (accepted(9 * 32, 0) + no_goal, "incomplete:")),
+                ("another sum", SUMS, "Table", added(186), 2,
+                 ("refused: the relation Adds does not hold",)),
+                ("another sum that the relation holds of", any_claim, "Table", added(186), 3,
+                 (rejected,)),
+                ("a tree of products", SUMS, "Tree", multiplied(360), 1,
+                 (accepted(5 * 32, 0) + no_goal, "incomplete:")),
+                ("another product", SUMS, "Tree", multiplied(361), 2,
+                 ("refused: the relation Multiplies does not hold",)),
+                ("another product that the relation holds of", any_claim, "Tree", multiplied(361),
+                 3, (rejected,)),
                 ("a claim that Lean does not read in time", TEXT, "Rounds", (*RELEASED, "0"), 3,
                  ("failed: Lean does not read the claim and the witness, and ask the relation of "
                   f"them, within 0 seconds {LATE}",)),
@@ -499,8 +560,12 @@ def main() -> int:
                 compare(name, result, code, (said,))
             for name, result, code, said in others:
                 compare(name, result.result(), code, said)
-            if digests(others[0][1].result()) != digests(whole):
+            made = {name: digests(result.result()) for name, result, _, _ in others}
+            if made["a claim and a witness in files"] != digests(whole):
                 wrong.append("a claim and a witness in files: another instance")
+            if not made["sum-check of a table"] or (
+                    made["sum-check of a table"] != made["sum-check in a text with no tree"]):
+                wrong.append("sum-check in a text with no tree: another instance")
             for (size, last, code, said), result in zip(TABLES, tables, strict=True):
                 compare(f"a table of {size} entries, the last one {last}", result, code, (said,))
             compare("the equal ratio over the line", ratio.result(), 0, (

@@ -50,6 +50,22 @@ theorem tested_itself (test : Nat → Nat → Bool) (itself : ∀ number, test n
     {x y number : Nat} (one : x = number) (other : y = number) : test x y = true := by
   rw [one, other, itself]
 
+/-- A value that is carried over an equation is that value, at another type. -/
+theorem carried_same.{u, v} {α : Sort u} {one other : α} {there : (x : α) → one = x → Sort v}
+    (value : there one rfl) (equation : one = other) :
+    HEq (Eq.rec (motive := there) value equation) value := by
+  subst equation
+  exact HEq.rfl
+
+/-- Items at positions that are the same up to the way in which their number is written are the same
+at each position. -/
+theorem items_alike {α : Type} {count count' : Nat} (same : count' = count)
+    {items : Fin count → α} {items' : Fin count' → α} (alike : HEq items' items)
+    (position : Fin count') : items' position = items (position.cast same) := by
+  subst same
+  cases alike
+  rfl
+
 end
 
 public meta section
@@ -526,6 +542,38 @@ def itemsLaw? (term : Expr) : KernelM (Option Law) := do
   let some (_, _, is) := (← inferType proof).eq? | return none
   return some (is, proof)
 
+/-- The number of positions and the type of what is there, where a type is that of a function of
+positions that gives one type at each. -/
+def atPositionsOf? (type : Expr) : KernelM (Option (Expr × Expr)) := do
+  let .forallE _ positions rest _ ← computed type | return none
+  let .app (.const ``Fin _) count ← computed positions | return none
+  withVariable `position positions fun position => do
+    let there ← computed (rest.instantiate1 position)
+    return if there.containsFVar position.fvarId! then none else some (count, there)
+
+/-- The law of the items of a sequence that are carried over an equation of two types, at a
+position. The kernel goes past the equation only where its two sides compute to one, and the number
+of the items can be written in two ways in them. The item is the one at the same position. -/
+def carriedLaw? (term : Expr) : KernelM (Option Law) := do
+  let (.const ``Eq.rec [level, other], arguments) := (term.getAppFn, term.getAppArgs) | return none
+  let some position := arguments[6]? | return none
+  let carried := mkAppN term.getAppFn (arguments.extract 0 6)
+  let items := arguments[3]!
+  let some (count, type) ← atPositionsOf? (← inferType items) | return none
+  let some (count', type') ← atPositionsOf? (← inferType carried) | return none
+  unless ← same type type' do return none
+  let some equal ← numbers? count' count | return none
+  let item := Expr.app items (mkApp4 (.const ``Fin.cast []) count' count equal position)
+  let alike := mkAppN (.const ``carried_same [other, level])
+    #[arguments[0]!, arguments[1]!, arguments[4]!, arguments[2]!, items, arguments[5]!]
+  let proof := mkAppN (.const ``items_alike [])
+    #[type, count, count', equal, items, carried, alike, position]
+  let rest := arguments.extract 7 arguments.size
+  if rest.isEmpty then return some (item, proof)
+  let hole ← holeOf term
+  return some (mkAppN item rest, ← Sorted.congr ⟨hole.type, hole.level⟩ type (.app carried position)
+    item (.lam `item type (mkAppN (.bvar 0) rest) .default) proof)
+
 /-- The law of whether a position is below a number, where a variable stands in them: it is. -/
 def belowLaw? (term : Expr) : KernelM (Option Law) := do
   unless term.hasFVar do return none
@@ -815,6 +863,7 @@ def reached (prover : Prover) (statics : Statics) :
       let arguments := term.getAppArgs
       let some value := arguments[info.getMajorIdx]? | done
       if info.k then
+        if let some law ← carriedLaw? term then return ← byLaw stand (← holeOf term) law
         let some position ← positionIn? (← inferType value) | return ← stopped term
         return (.position position, stand)
       let layer := .recursor term.getAppFn info arguments

@@ -1,0 +1,269 @@
+// Sum-check, and a tree of products whose layers are checked by it: the protocol of Goldwasser,
+// Kalai and Rothblum for the circuit that multiplies its inputs two by two.
+//
+// A column of 2 ^ n values gives a polynomial in n variables, of degree at most one in each. It has
+// these values at the points whose coordinates are zeros and ones, and there the first coordinate
+// is the lowest digit of the place in the column. A table has d columns, and stands for the product
+// of their d polynomials.
+module sum_check
+
+use arithmetic 1
+
+// A point of n coordinates, and the value that is claimed there.
+type Claim<n: nat> = ([field; n], field)
+
+def repeated<n: nat>(x: field) -> [field; n]:
+    for i in 0..n collect (xs = y):
+        y = x
+    return xs
+
+// The table with its first variable fixed at r. The rows are given in pairs, that at zero and that
+// at one.
+def fixed<d: nat, m: nat>(pairs: [[[field; d]; 2]; m], r: field) -> [[field; d]; m]:
+    for j in 0..m collect (rows = row):
+        pair = pairs[j]
+        low = pair[0]
+        high = pair[1]
+        for k in 0..d collect (row = x):
+            x = low[k] + r * (high[k] - low[k])
+    return rows
+
+// A polynomial in one variable is the sequence of its coefficients, the constant one first. This is
+// the product of one with low + slope * X.
+def times<k: nat>(p: [field; k + 1], low: field, slope: field) -> [field; k + 2]:
+    zero = field::of(0)
+    kept = sequence::append<k + 1, 1, field>(p, [zero])
+    moved = sequence::append<1, k + 1, field>([zero], p)
+    for i in 0..k + 2 collect (out = c):
+        c = kept[i] * low + moved[i] * slope
+    return out
+
+// The product of the table, summed over zero and one in all variables but the first: a polynomial
+// in the first one.
+def summed<d: nat, m: nat>(pairs: [[[field; d]; 2]; m]) -> [field; d + 1]:
+    mut sum = repeated<d + 1>(field::of(0))
+    for j in 0..m:
+        pair = pairs[j]
+        low = pair[0]
+        high = pair[1]
+        mut p = [field::of(1)]
+        for k in 0..d carry (p: [field; k + 1]):
+            p := times<k>(p, low[k], high[k] - low[k])
+        for i in 0..d + 1 collect (next = c):
+            c = sum[i] + p[i]
+        sum := next
+    return sum
+
+// The value of a polynomial at r.
+def value<d: nat>(p: [field; d + 1], r: field) -> field:
+    mut sum = field::of(0)
+    mut power = field::of(1)
+    for i in 0..d + 1:
+        sum := sum + p[i] * power
+        power := power * r
+    return sum
+
+// The sum of its values at zero and at one: the constant coefficient, and all of them.
+def ends<d: nat>(p: [field; d + 1]) -> field:
+    mut sum = p[0]
+    for i in 0..d + 1:
+        sum := sum + p[i]
+    return sum
+
+// One round, after i variables are fixed. The claim is the sum of the product of a table over the
+// 2 * m points that are left. The prover says that sum as a polynomial in the next variable. The
+// claim comes down to the value of the polynomial at a coin, and the table to the one with the
+// variable fixed there.
+pub protocol Round<d: nat, i: nat, m: nat> roles(P, public V)(
+        claim: Claim<i> @all, pairs: [[[field; d]; 2]; m] @P) -> (
+        next: Claim<i + 1> @all, rows: [[field; d]; m] @P):
+    message <- send summed<d, m>(pairs) to V
+    guard @V ends<d>(message) == claim.1
+    r <- draw field from V to P
+    next = (sequence::append<i, 1, field>(claim.0, [r]), value<d>(message, r))
+    rows @P = fixed<d, m>(pairs, r)
+    return (next, rows)
+
+// Sum-check. The claim is the sum of the product of a table over all 2 ^ n points, and it comes
+// down to the value of the product at a point of coins. The prover is left with the row of the d
+// values whose product this is.
+pub protocol SumCheck<d: nat, n: nat> roles(P, public V)(
+        sum: field @all, table: [[field; d]; 2 ^ n] @P) -> (
+        last: Claim<n> @all, left: [[field; d]; 1] @P):
+    mut claim = (repeated<0>(sum), sum)
+    mut rows @P = table
+    for i in 0..n carry (claim: Claim<i>, rows: [[field; d]; 2 ^ (n - i)]):
+        (next, rest) <- Round<d, i, 2 ^ (n - i - 1)>(
+            claim, sequence::chunks<2 ^ (n - i - 1), 2, [field; d]>(rows))
+        claim := next
+        P:
+            rows := rest
+    return (claim, rows)
+
+// The value of the product of a table at a point.
+def product<d: nat, n: nat>(table: [[field; d]; 2 ^ n], point: [field; n]) -> field:
+    mut rows = table
+    for i in 0..n carry (rows: [[field; d]; 2 ^ (n - i)]):
+        rows := fixed<d, 2 ^ (n - i - 1)>(
+            sequence::chunks<2 ^ (n - i - 1), 2, [field; d]>(rows), point[i])
+    row = rows[0]
+    mut p = field::of(1)
+    for k in 0..d:
+        p := p * row[k]
+    return p
+
+// Sum-check of a table that both sides have: the verifier computes the last value itself.
+pub protocol Sum<d: nat, n: nat> roles(P, public V)(
+        table: [[field; d]; 2 ^ n] @all, sum: field @all):
+    (last, _) <- SumCheck<d, n>(sum, table)
+    guard @V product<d, n>(table, last.0) == last.1
+
+// The sum of the products of the rows.
+def total<d: nat, m: nat>(table: [[field; d]; m]) -> field:
+    mut sum = field::of(0)
+    for j in 0..m:
+        row = table[j]
+        mut p = field::of(1)
+        for k in 0..d:
+            p := p * row[k]
+        sum := sum + p
+    return sum
+
+relation Adds of Sum: total<d, 2 ^ n>(table) == sum
+
+scheme Table of Sum:
+    relation = Adds
+    deployment = line(purpose = "\x06", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        // The prime 2 ^ 255 - 19, whose elements take 32 bytes. A slot has twice as many, so a coin
+        // is close to uniform.
+        arithmetic = arithmetic 1 (
+            modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
+            bytes = 32)
+    goal completeness <= 0
+
+// The tree of products. Layer m has 2 ^ m values, and each is the product of two of layer m + 1,
+// those at its place in the two halves. The inputs are the last layer, and layer 0 is the output.
+def above<m: nat>(halves: [[field; m]; 2]) -> [field; m]:
+    low = halves[0]
+    high = halves[1]
+    for j in 0..m collect (items = item):
+        item = low[j] * high[j]
+    return items
+
+// The layers without the output, the last one first. Where a loop goes through them, m of them are
+// done and k are left.
+type Stack<m: nat, k: nat> = [[field; 2 ^ (m + k - j)] for j in 0..m + k]
+
+def stacked<n: nat>(inputs: [field; 2 ^ n]) -> Stack<0, n>:
+    mut xs = inputs
+    for i in 0..n carry (xs: [field; 2 ^ (n - i)]) collect (stack = ys):
+        ys = xs
+        xs := above<2 ^ (n - i - 1)>(sequence::chunks<2, 2 ^ (n - i - 1), field>(xs))
+    return stack
+
+// The stack is the same in each round, and what says the number of its layers is another.
+def same<m: nat, k: nat>(stack: Stack<m, k>) -> Stack<m, k>: stack
+
+// The same layers in their order, from layer 1 on: the layer that a round of the protocol reads
+// stands at the round.
+def layers<n: nat>(inputs: [field; 2 ^ n]) -> [[field; 2 ^ (i + 1)] for i in 0..n]:
+    mut stack = stacked<n>(inputs)
+    for i in 0..n carry (stack: Stack<i, n - i>) collect (ordered = xs):
+        xs = stack[n - i - 1]
+        stack := same<i, n - i>(stack)
+    return ordered
+
+def scaled<m: nat>(xs: [field; m], x: field) -> [field; m]:
+    for j in 0..m collect (items = item):
+        item = xs[j] * x
+    return items
+
+// For each point of zeros and ones the polynomial that is one there and zero at the others, at the
+// place that is given. The value of a column at the place is the sum of its values, each times the
+// weight of its point.
+def weights<m: nat>(place: [field; m]) -> [field; 2 ^ m]:
+    mut xs = [field::of(1)]
+    for i in 0..m carry (xs: [field; 2 ^ i]):
+        xs := sequence::append<2 ^ i, 2 ^ i, field>(
+            scaled<2 ^ i>(xs, field::of(1) - place[i]), scaled<2 ^ i>(xs, place[i]))
+    return xs
+
+// The value of the column of these weights at another point.
+def weight<m: nat>(place: [field; m], point: [field; m]) -> field:
+    one = field::of(1)
+    mut p = field::of(1)
+    for i in 0..m:
+        x = place[i]
+        y = point[i]
+        p := p * (x * y + (one - x) * (one - y))
+    return p
+
+def evaluate<n: nat>(column: [field; 2 ^ n], point: [field; n]) -> field:
+    weighted = weights<n>(point)
+    mut sum = field::of(0)
+    for j in 0..2 ^ n:
+        sum := sum + weighted[j] * column[j]
+    return sum
+
+def columns<m: nat>(xs: [field; m], halves: [[field; m]; 2]) -> [[field; 3]; m]:
+    low = halves[0]
+    high = halves[1]
+    for j in 0..m collect (rows = row):
+        row = [xs[j], low[j], high[j]]
+    return rows
+
+def layered<m: nat>(place: [field; m], point: [field; m], low: field, high: field,
+        last: field) -> bool:
+    return weight<m>(place, point) * low * high == last
+
+// The end of the sum-check of layer i. The prover says the values of the two halves of the next
+// layer at the point, and a coin makes the two one claim on that layer: its last coordinate says
+// the half.
+pub protocol Join<i: nat> roles(P, public V)(
+        place: [field; i] @all, last: Claim<i> @all, left: [[field; 3]; 1] @P) -> (
+        next: Claim<i + 1> @all):
+    row @P = left[0]
+    low <- send row[1] to V
+    high <- send row[2] to V
+    guard @V layered<i>(place, last.0, low, high, last.1)
+    u <- draw field from V to P
+    return (sequence::append<i, 1, field>(last.0, [u]), low + u * (high - low))
+
+// A claim on layer i, where the prover has the values of the next layer. It is a sum over the
+// points of the layer, of the weight of the point times the two values that are multiplied there.
+// It comes down to a claim on the next layer.
+pub protocol Layer<i: nat> roles(P, public V)(
+        claim: Claim<i> @all, values: [field; 2 ^ (i + 1)] @P) -> (next: Claim<i + 1> @all):
+    halves @P = sequence::chunks<2, 2 ^ i, field>(values)
+    (last, left) <- SumCheck<3, i>(claim.1, columns<2 ^ i>(weights<i>(claim.0), halves))
+    next <- Join<i>(claim.0, last, left)
+    return next
+
+// The product of 2 ^ n values that both sides have. The prover computes the layers once, before
+// the first round. The verifier computes none: it takes the output as a claim on layer 0, and at
+// the end the value of the inputs at a point.
+pub protocol Product<n: nat> roles(P, public V)(inputs: [field; 2 ^ n] @all, output: field @all):
+    mut claim = (repeated<0>(output), output)
+    values @P = layers<n>(inputs)
+    for i in 0..n carry (claim: Claim<i>):
+        next <- Layer<i>(claim, values[i])
+        claim := next
+    guard @V evaluate<n>(inputs, claim.0) == claim.1
+
+def multiplied<m: nat>(xs: [field; m]) -> field:
+    mut p = field::of(1)
+    for j in 0..m:
+        p := p * xs[j]
+    return p
+
+relation Multiplies of Product: multiplied<2 ^ n>(inputs) == output
+
+scheme Tree of Product:
+    relation = Multiplies
+    deployment = line(purpose = "\x07", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        arithmetic = arithmetic 1 (
+            modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
+            bytes = 32)
+    goal completeness <= 0

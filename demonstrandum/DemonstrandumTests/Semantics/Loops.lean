@@ -360,7 +360,23 @@ example (count : Nat) (round : Fin count) (type : GroundTy) :
       .sequence (2 ^ count) fun _ => type := by
   kernel_cases
 
+/-- A number of items can have a difference in it that is not known, and the number of what is in an
+item can be read by the position of the item. -/
+def shorter (count done : Nat) (type : GroundTy) : GroundTy :=
+  .sequence (done + (count - done)) fun position =>
+    .sequence (done + (count - done) - position.val) fun _ => type
+
+example (count done : Nat) (type : GroundTy) :
+    shorter count done type = .sequence (count - done + done) fun position =>
+      .sequence (count - done + done - position.val - 1 + 1) fun _ => type := by
+  kernel_cases
+
 example : True := by
+  fail_if_success
+    have (count done : Nat) (type : GroundTy) :
+        shorter count done type = .sequence (count - done + done) fun position =>
+          .sequence (count - position.val) fun _ => type := by
+      kernel_cases
   fail_if_success
     have (count : Nat) (round : Fin count) (type : GroundTy) :
         GroundTy.sequence (2 ^ (round.val + (count - round.val - 1))) (fun _ => type) =
@@ -385,6 +401,31 @@ example : True := by
         decodeAll carrier [.sequence 2 fun _ => .sequence (count + 1) fun _ => .nat]
           [.sequence (Array.ofFn fun row => .sequence (Array.ofFn fun position =>
             .nat (item row position)))] = some (fun _ position => item 0 position, ()) := by
+      kernel_cases
+  trivial
+
+/-- Items that are carried over an equation of two types are the items at the same positions,
+however their number is written in the two. -/
+example (count : Nat) (item : Fin (count + 1) → Bool)
+    (types : (Fin (count + 1) → Bool) = (Fin (1 + count) → Bool)) (position : Fin (1 + count)) :
+    cast types item position = item (position.cast (Nat.add_comm 1 count)) := by
+  kernel_cases
+
+example (count : Nat) (item : Fin (2 ^ count * 2) → Fin 3 → Bool)
+    (types : (Fin (2 ^ count * 2) → Fin 3 → Bool) = (Fin (2 ^ (count + 1)) → Fin 3 → Bool)) :
+    cast types item = fun position => item (position.cast (Nat.pow_succ ..)) := by
+  kernel_cases
+
+example : True := by
+  fail_if_success
+    have (count : Nat) (item : Fin (count + 1) → Bool)
+        (types : (Fin (count + 1) → Bool) = (Fin (1 + count) → Bool))
+        (position : Fin (1 + count)) : cast types item position = item 0 := by
+      kernel_cases
+  fail_if_success
+    have (count more : Nat) (item : Fin count → Bool)
+        (types : (Fin count → Bool) = (Fin more → Bool)) (same : more = count)
+        (position : Fin more) : cast types item position = item (position.cast same) := by
       kernel_cases
   trivial
 

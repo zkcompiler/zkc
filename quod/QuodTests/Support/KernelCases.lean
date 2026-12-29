@@ -29,7 +29,9 @@ the proof goes on by what is met there.
   equation.
 - It is what such a loop reads of a sequence at a round (`Demonstrandum.itemsAt_ofFn`), a value that
   is read at its type and has a sequence in it of a length that is not known
-  (`Demonstrandum.decode_ofFn`), or whether a position is below a number that is not known.
+  (`Demonstrandum.decode_ofFn`), an item of a sequence that is carried over an equation of two
+  types, in which the number of the items is written in two ways (`carriedLaw?`), or whether a
+  position is below a number that is not known.
 - It is a position in a sequence of a known length. Then there is a proof for each position.
 
 A number in which a variable stands is compared as a sum of products (`Numbers`). The tactics name

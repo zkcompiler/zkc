@@ -55,13 +55,10 @@ from hashlib import sha256
 from pathlib import Path
 import os
 import re
-import subprocess
 import sys
 
-from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
-
-SUFFIX = ".quod"
-MODULE = "Datum.lean"
+from check_lean_hygiene import (
+    DATA_MODULE as MODULE, ROOT, Token, lean_sources, texts as language_texts, tokenize)
 
 # The command of a test that compares the module beside a text with what the text gives.
 COMMAND = "file_gives_data"
@@ -106,11 +103,7 @@ class Tree:
 
 def read_tree() -> Tree:
     """The files that git tracks or would track."""
-    listed = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-         f"*{SUFFIX}"], cwd=ROOT, check=True, capture_output=True).stdout
-    texts = {Path(name): (ROOT / name).read_bytes()
-             for name in listed.decode().split("\0") if name and (ROOT / name).is_file()}
+    texts = {path: (ROOT / path).read_bytes() for path in language_texts()}
     modules, compared, speaking = {}, set(), {}
     for path in lean_sources():
         source = path.read_text(encoding="utf-8")

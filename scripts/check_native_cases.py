@@ -55,7 +55,7 @@ import shutil
 import sys
 from tempfile import TemporaryDirectory
 
-from check_digests import PROGRAMS as PROGRAMS_PINNED, SCHEMES, TESTS, pins, scheme_folders
+from check_digests import SCHEMES, TESTS, pins, scheme_folders
 from check_layers import SOURCE_FOLDERS
 from check_lean_hygiene import ROOT
 from check_texts import DIGEST as DIGEST_OF_TEXT, MODULE as MODULE_OF_DATA
@@ -216,12 +216,9 @@ def sources_in(digests: dict[str, str]) -> list[str]:
 
 def pinned() -> dict[str, str]:
     """The digests that the tests of the schemes pin, by the names that the cases have for the
-    programs."""
-    found = {}
-    for scheme in scheme_folders():
-        for program, pin in zip(PROGRAMS_PINNED, pins(TESTS / scheme / "Digest.lean"), strict=True):
-            found[f"{scheme}.{program}"] = pin.hex()
-    return found
+    programs: the folder, and the name of the program in it."""
+    return {f"{scheme}.{program}": pin.hex()
+            for scheme in scheme_folders() for program, pin in pins(scheme).items()}
 
 
 def not_as_pinned(trees: str, digests_pinned: dict[str, str]) -> list[str]:

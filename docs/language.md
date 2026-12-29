@@ -28,15 +28,24 @@ definitions and the relations and the programs of the protocols mean what the te
 [a theorem of each text](#what-a-text-says) of the repository, and not of every text. That a bound says what the text
 says is compared in tests and not proved.
 
-Six schemes of the repository are written as texts, and each text is the source of its scheme: the
-[module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of the scheme speaks of that
+Seven texts of the repository say its schemes, and each is the source of what it says: the
+[module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of a scheme speaks of that
 module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod), of the
 [equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod), of the
 [equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod) and of the
 [opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. Those of the
 [equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
-[signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the
-relation, and their goals are stated in Lean.
+[signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the relation,
+and their goals are stated in Lean. The text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says two
+whole schemes, and no theorem of the library is about either.
+
+The first scheme of the text of sum-check, `Table`, is about a table with `2 ^ n` rows that both sides have, and the sum
+of the products of its rows. In each round the prover sends a polynomial by its coefficients, and at the coin the table
+becomes one with half as many rows, so the types of what the loop carries change with the round. The second scheme,
+`Tree`, is about the product of `2 ^ n` values. Its protocol takes the layers of a tree of products one after the other,
+and calls sum-check once for each, with as many variables as the number of the layer. Its prover computes the layers
+once and keeps them in one sequence, whose item at each place is twice as long as the one before it. Its verifier
+computes no layer.
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
@@ -554,13 +563,14 @@ beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.qu
 [equal ratio](../schemes/QuodSchemes/EqualRatio/Datum.lean), of the
 [signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean), of the
 [opened entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean), of the
-[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean) and of two schemes of the tests,
+[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean), of
+[sum-check](../schemes/QuodSchemes/SumCheck/Datum.lean) and of two schemes of the tests,
 [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Datum.lean) and
 [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Datum.lean). `just data` writes these modules, and
-nobody edits them. The texts of these eight schemes are read beside
-[one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A
-module declares the digest, the kinds of the text and the vocabulary, and then what the definitions, the protocols, the
-relations and the schemes give, of each sort in the order of the text:
+nobody edits them, so the limit on the lines of a source does not hold of them. The texts of the schemes and of their
+tests are read beside [one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean)
+(`textUnits`, `textRecords`). A module declares the digest, the kinds of the text and the vocabulary, and then what the
+definitions, the protocols, the relations and the schemes give, of each sort in the order of the text:
 
 | Name | Value |
 |---|---|
@@ -589,6 +599,7 @@ ratio over the line takes them from there in its module
 [signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean), of the
 [opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), of the
 [equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean), of
+[sum-check](../schemes/QuodSchemesTests/SumCheck/Text.lean), of
 [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and of
 [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean)) reads the file, and the kernel finds
 that under each of its names the text gives the values that the module declares there. The test also asks that the
@@ -639,7 +650,8 @@ of projection, and `just check` keeps it so.
 [equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text/Meaning.lean), the
 [signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean), the
 [opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean), the
-[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean), and two schemes of the
+[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean),
+[sum-check](../schemes/QuodSchemesTests/SumCheck/Text/Meaning.lean), and two schemes of the
 tests, [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and
 [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean). For the equal ratio over the line it is
 the first of the two theorems that follow:
