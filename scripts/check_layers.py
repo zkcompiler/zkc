@@ -76,11 +76,17 @@ Additional rules for imports and coverage
   there, which the tests alone import;
 - a command that writes the modules of data beside the texts below some roots reaches no module
   `Datum` of these roots, since it is run where one of them is damaged;
+- the passage from what a text says of its code to the instance of its record
+  (`Support.InstanceAsSaid`, and `Record.Said`, which uses it at each scheme that is published)
+  imports both sides: the meaning of a text with the texts of the schemes, and the records with the
+  schemes and their proofs. It reaches neither the printer nor the command line. No other test
+  imports it, nor does a text;
 - the command from a text to its theorems (`Support.Path`, which says what is proved of a text,
-  `Support.RunPath`, which runs it, and the module `Path` of a scheme, which tests the first at its
-  text) imports what the texts do, what is published and the schemes with their proofs, and reaches
-  nothing of the meaning of a text. It imports the published theorems of every scheme, since it
-  finds no other, and nothing imports it;
+  `Support.Bound`, which gives the bound of a goal in numbers, `Support.RunPath`, which runs them,
+  and the module `Path` of a scheme, which tests the first two at its text) imports what the texts
+  do, what is published and the schemes with their proofs, and reaches nothing of the meaning of a
+  text. It imports the published theorems of every scheme, since it finds no other, and nothing
+  imports it;
 - a test module says by its place what it is of: it lies under the name of a folder or a
   module of the library that it tests, or under `Support`, which holds what tests share and
   is no test, or it is the test of what the libraries rest on.
@@ -236,12 +242,17 @@ ALLOWED: dict[str, frozenset[str]] = {
         "meaning of a text", "unit, data", "scheme, data", "scheme, read", "tests of the compiler",
         "tests of the schemes, data",
         "texts of the schemes"}),
+    "texts and instances": frozenset({
+        "meaning, laws", "meaning of a text", "scheme of a record", "scheme",
+        "tests of the compiler", "tests of the schemes", "texts of the schemes",
+        "texts and instances"}),
 }
 
 # The command from a text to its theorems imports what a text of a scheme does, and the theorems.
 # Of the tests of the formal library it takes the list of what is published, to compare it with its
 # own.
 COMMAND = "path"
+COMMANDS = (["Support", "Path"], ["Support", "Bound"], ["Support", "RunPath"])
 ALLOWED[COMMAND] = (
     ALLOWED["texts of the schemes"] | ALLOWED["published"] | ALLOWED["scheme"]
     | {"tests of the formal library", COMMAND})
@@ -256,7 +267,8 @@ WRAPPER = "unit, wrapper"
 # it; the text of a scheme knows of the laws of the meaning those by which code and a text are
 # compared at every static natural, of two loops and of sums and products of sizes; the tests of a
 # unit know nothing of what is published; the tests of a scheme that are of no text know nothing of
-# what reads and prints one.
+# what reads and prints one; what is said of the instance of a record knows nothing of what prints
+# the data of a text.
 NATURAL = "Quod.Bytes.Natural"
 PARSER = frozenset(f"Quod.Frontend.{name}" for name in (
     "Token", "Tree", "Tokens", "Refusal", "Text", "Parse"))
@@ -276,6 +288,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("texts of the schemes", "meaning, laws"): frozenset({
         "Demonstrandum.Semantics.Loops", "Demonstrandum.Semantics.Types.Size"}),
     (COMMAND, "meaning of a text"): frozenset(),
+    ("texts and instances", "printer"): frozenset(),
+    ("texts and instances", "command line"): frozenset(),
     ("tests of the units", "published"): frozenset(),
     ("tests of the units", "publication"): frozenset(),
     ("tests of the schemes", "frontend"): frozenset(),
@@ -364,8 +378,8 @@ PUBLISHED_NOT_READ = frozenset({
     "bridges", "challenge", "command line", "constructions", "frontend", "game laws", "gate",
     "meaning of a text", "meaning, laws", "metaprogram", "path", "printer", "publication",
     "sources", "tests of the compiler", "tests of the formal library", "tests of the schemes",
-    "tests of the schemes, data", "tests of the units", "texts of the schemes",
-    "theory, definitions", "theory, proofs",
+    "tests of the schemes, data", "tests of the units", "texts and instances",
+    "texts of the schemes", "theory, definitions", "theory, proofs",
 })
 # The last name of a module of laws. One in a permitted layer is refused all the same: a proof
 # imports it, and no published statement does in public.
@@ -419,8 +433,10 @@ def layer(module: str) -> str:
                 return data
             return rest
     if parts[0] == "QuodSchemesTests":
-        if parts[1:] in (["Support", "Path"], ["Support", "RunPath"]) or parts[2:] == ["Path"]:
+        if parts[1:] in COMMANDS or parts[2:] == ["Path"]:
             return COMMAND
+        if parts[1:] in (["Support", "InstanceAsSaid"], ["Record", "Said"]):
+            return "texts and instances"
         shared = parts[1:2] == ["Support"]
         if shared and parts[-1] == "Datum":
             return "tests of the schemes, data"
@@ -878,6 +894,24 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a statement imports the meaning of a text",
      {"Demonstrandum.Statement.GoalStatement": [("Demonstrandum.Text.Meaning", False)]},
      "which its layer does not"),
+    ("the test of a scheme's text imports what is said of the instance of its record",
+     {"QuodSchemesTests.Example.Text.Meaning": [
+         ("QuodSchemesTests.Support.InstanceAsSaid", False)]},
+     "which its layer does not"),
+    ("a test of a scheme that is of no text imports what its text says of its instance",
+     {"QuodSchemesTests.Example.Soundness": [("QuodSchemesTests.Record.Said", False)]},
+     "which its layer does not"),
+    ("what is said of the instance of a record imports the reader of a text",
+     {"QuodSchemesTests.Support.InstanceAsSaid": [("Quod.Frontend.File", False)]},
+     "which its layer does not"),
+    ("what is said of the instance of a record reaches the command that writes the data of a text",
+     {"QuodSchemesTests.Record.Said": [("QuodSchemesTests.Support.WriteData", False)],
+      "QuodSchemesTests.Support.WriteData": [("Quod.Cli.Write", False)]},
+     "of the layer 'command line' it reaches nothing"),
+    ("what is said of the instance of a record reaches the printer through a test of the compiler",
+     {"QuodSchemesTests.Support.InstanceAsSaid": [("QuodTests.Support.PrintedText", False)],
+      "QuodTests.Support.PrintedText": [("Quod.Printer.Datum", False)]},
+     "of the layer 'printer' it reaches nothing"),
     ("a scheme imports the meaning of a text",
      {"QuodSchemes.Example.Sound": [("Demonstrandum.Text.Meaning", False)]},
      "which its layer does not"),
@@ -1099,6 +1133,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a test of a scheme imports the command from a text to its theorems",
      {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Path", False)]},
      "which its layer does not"),
+    ("a test of a scheme imports the bound of a goal in numbers",
+     {"QuodSchemesTests.Example.Programs": [("QuodSchemesTests.Support.Bound", False)]},
+     "which its layer does not"),
     ("the command from a text to its theorems imports the meaning of a text",
      {THEOREMS: [("Demonstrandum.Text.Meaning", False)]},
      "of the layer 'meaning of a text' it reaches nothing"),
@@ -1196,6 +1233,12 @@ ACCEPTED: dict[str, list[Import]] = {
         ("QuodSchemesTests.Support.Units", False), ("QuodSchemes.Example.Datum", False)],
     "QuodSchemesTests.Example.Datum": [("QuodSchemes.Example.Datum", False)],
     "QuodSchemesTests.Support.Example.Datum": [("Quod.Description.Scheme", False)],
+    "QuodSchemesTests.Support.InstanceAsSaid": [
+        ("Demonstrandum.Text.Meaning", False), ("Demonstrandum.Semantics.Over.Meaning", False),
+        ("QuodSchemes.Record", False)],
+    "QuodSchemesTests.Record.Said": [
+        ("QuodSchemesTests.Support.InstanceAsSaid", False),
+        ("QuodSchemesTests.Example.Text.Meaning", False), ("QuodSchemes.Example.Sound", False)],
     "QuodSchemesTests.Support.Example.Text": [
         ("Demonstrandum.Text.Meaning", False), ("QuodSchemesTests.Support.Units", False),
         ("QuodSchemesTests.Support.Example.Datum", False)],
@@ -1206,7 +1249,10 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Quod.Frontend.File", False), ("QuodSchemes.Example.Published", False),
         ("Demonstrandum.Publication", False), ("QuodLibrary.Example.Law", False),
         ("DemonstrandumTests.Support.Example", False)],
-    "QuodSchemesTests.Support.RunPath": [(THEOREMS, False), ("Quod.Codec.Instance", False)],
+    "QuodSchemesTests.Support.Bound": [("Demonstrandum.Statement.Published.Goal", False)],
+    "QuodSchemesTests.Support.RunPath": [
+        (THEOREMS, False), ("QuodSchemesTests.Support.Bound", False),
+        ("Quod.Codec.Instance", False)],
     "QuodSchemesTests.Example.Path": [
         (THEOREMS, False), ("QuodTests.Support.SourceText", False)],
     "QuodLibrary.Example.Wrapper": [

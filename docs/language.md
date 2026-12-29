@@ -285,6 +285,14 @@ datum. Each difference is a size by itself, at all values of the static naturals
 `n - 1` is refused, and so are `n - 1 + 1` and `(0 - 1) * (0 - 1)`, and `n + 1 - 1` is `n`. Under `for i in 0..n`,
 `n - i` is at least 1, so `n - i - 1` is a size, which is written in this order: `n - 1` is refused there too.
 
+The numbers in a size are computed when the text is read, so no size is taken that is above `2 ^ 65536`. A static
+natural counts as one there, and so does zero: `2 ^ n` is a size, and `2 ^ 65537`, `2 ^ (n + 65536)` and
+`(2 ^ 65536) * (2 ^ 65536)` are refused. Under `for i in 0..n` the items or rounds before this one count as one, and so
+do those after it, so `i` counts as 1 and `n - i` as 2, whatever `n` is. What a loop carries is asked also before the
+first round, after the last, and where two rounds are done or two are left. And where a declaration is used, its types
+are asked at the static arguments: what a type stands for, what a definition takes and gives, and what a protocol
+takes, gives and says. The sizes in the body of a definition are not asked at a use.
+
 The types are `bool`, `nat`, `bytes`, `index<n>` (the naturals below `n`), tuples, `[t; n]`, sequences whose
 type depends on the position, `[t for i in 0..n]`, `Oracle<kind<…>>`, the types of the units and the types that
 the file names. Each static natural of a named type makes a difference to it.
@@ -711,6 +719,32 @@ and of a static natural, the kernel counts up to that number: at `index<4000 + n
 of records, of the characters of the file and of lines, with nothing before the statement and nothing after it. And the
 proof is this tactic alone. Right after the theorem of a scheme's text it asks for the second one, at the number one.
 
+**What is published of a scheme is tied to its text.** The record of the text makes the instance and its prover at a
+catalogue, and these run at what the catalogue means by the choices, which has more units than the text names. One law
+takes the theorem of a text there, for every text and every record (`MadeAsSaid.of_says`, in
+[`InstanceAsSaid`](../schemes/QuodSchemesTests/Support/InstanceAsSaid.lean)). What it gives of an instance and a prover
+(`MadeAsSaid`) is this. The record makes the two at the naturals of the instance. The text declares a scheme under a
+name that the statement gives, and no two declarations with one name. The programs of which the record makes the
+verifier and the prover mean what the text says of the protocol of that scheme, and the relation of the record means
+what the text says of its relation. There an operator stands for the function that the record of its unit says, and the
+records are those that the catalogue has of the units of the instance. Each function has the meaning that the catalogue
+gives it, and each operation that the text asks is the same one of the larger vocabulary, by the definitions of
+[`Semantics/Over`](../demonstrandum/Demonstrandum/Semantics/Over.lean). Of the scheme the kernel decides that its record
+makes the two, that the catalogue has the declarations of the text and gives it the same operators, and that the theorem
+of the text has the lines. A [test](../schemes/QuodSchemesTests/Record/Said.lean) has this of each of the four schemes
+that the library publishes, and of the repeated round at every size at which its record makes an instance.
+
+The law does not say that the choices of the record, the numbers in its bounds and its goals are those of the text. The
+test of the [data of a text](#the-data-of-a-text) compares them with what the frontend makes of it. What a deployment
+makes of the programs stands in no text, and the law says nothing of it.
+
+A text says one thing of a subject: two programs that mean it take arguments of the same types and are one process at
+each, at static naturals that both take (`SaysAt.unique`). That matters for the relation, since what it says does not
+show in what a record makes: with a relation that always holds, the record of the repeated round makes the same instance
+and the same prover. The test shows that this record is not of the text. Nor do the operators of a unit show there: at a
+catalogue whose records say none, the record of the equal ratio makes the same two, and they are not made as its text
+says.
+
 **What the theorem does not say.** Of some of these limits the tests have
 [a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).
 
@@ -722,8 +756,9 @@ proof is this tactic alone. Right after the theorem of a scheme's text it asks f
   its place asks for. And some of what stands in a text is not compared, since no value and no question depends on it:
   what a definition lists after `asks`, the words `pub` and `mut`, to whom a message or a coin goes that everyone hears,
   and the role of a check.
-- It says nothing of a scheme. Nor does it say what holds of the programs of a protocol: that a decision accepts what an
-  honest prover said, or that it seldom accepts what another one said, is what the goals of a scheme say.
+- It says nothing of a scheme by itself. Nor does it say what holds of the programs of a protocol: that a decision
+  accepts what an honest prover said, or that it seldom accepts what another one said, is what the goals of a scheme
+  say.
 - Of a protocol with several roles beside its public verifiers it asks no line of what one of them does by itself, with
   its messages in private to the others. A theorem may have such a line.
 - Where a parameter has a type with no value, as `index<0>`, there are no arguments, and the line says no more than the
@@ -786,9 +821,10 @@ there with the naturals that it is taken at.
 The claim and the witness are [values beside the text](#a-value-beside-a-text). Where no expression gives a value, as
 is so of an index, of an element of a group and of what holds one of these, it is written as its canonical bytes, an
 expression of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with no words says how a
-value of each type is written. Or the word is `@` and the path of a file, which has the
-[canonical bytes](proof-bytes.md#values) of the value and nothing else. The words of a command can be read by others on
-the same computer, so a witness that is a secret is to be in a file that they cannot read.
+value of each type is written. Or the word is `@` and the path of a file, which has the [canonical
+bytes](proof-bytes.md#values) of the value and nothing else. A file of more than 64 MiB is not read. The words of a
+command can be read by others on the same computer, so a witness that is a secret is to be in a file that they cannot
+read.
 
 | The code of the exit | Where |
 |---|---|
@@ -826,16 +862,42 @@ stand in another order, or are neither these nor counts of them from another sta
 round names the theorems of the library that state a goal and have such a premise, such an argument or such an axiom. So
 where a goal is incomplete, this list has no theorem for it, and no more is said.
 
+**The bound in numbers.** Under the theorem of a goal stands how large its bound is at these static naturals: where a
+player asks at most 2^64, and where it asks at most 2^80, queries of each class that the bound reads, of all these
+classes at once. Each class is of queries to a hash: that of the line, or that of a commitment. The equality of two
+logarithms has
+
+```text
+soundness: QuodSchemes.EqualLogarithm.Published.sound_goal
+  bound: at most 2^-191.9 at `line::queries` = 2^64, at most 2^-175.9 at 2^80
+```
+
+The bound is computed with nothing rounded, and lies between two powers of two whose exponents are a tenth apart: this
+one is above 2^-192. That the bound of the theorem lies there, and that nothing else which the command can compute is
+true of it, is proved (`boundOf_holds` and `Magnitude.Holds.unique`, in `QuodSchemesTests.Support.Bound`). Nothing is
+proved of the words that it makes of that, which tests compare with examples. A bound above 1 says nothing of a
+probability, and `above 1` stands there. So it does for the repeated round, whose coin is a byte. Where a product or a
+power in the bound is estimated at more than 2^20 bits, from the bits of its factors or of its base, it is not computed
+and the line says so: a bound of `1 / 2 ^ n` has a number for `n` up to 524,288. A goal that no theorem publishes has no
+such line.
+
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
 together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
-one is refused before anything is made for its rounds. Lean is slow at such a size, since it hashes the claim and what
+one is refused before anything is made for its rounds. How large the numbers are that these types have there is not
+asked, nor is the setting of a deployment. So at the type `index<2 ^ n>` and an `n` of eleven digits, or at a `slot` of
+eleven digits, Lean ends and the code is 3. Lean is slow at the largest size, since it hashes the claim and what
 was said again for each block of coins: it took a minute and a half for the verdict on 4,095 repeated rounds. The
-command waits 600 seconds until Lean has read the claim and the witness and asked the relation of them, and as long
-again for its verdict. Another number of seconds can stand as a last word, and near the largest size one has to: Lean
-had no verdict on 16,000 repeated rounds in 600 seconds. Where Lean is not done, the command fails and says so, whatever
-the native verdict is. How long the native tool takes is not bounded, nor is how long Lean looks for the theorems. The
-native tool is given a limit on the bytes of a file and of a value, which stands in the line `accepted:`. By itself it
-has one of 1 MiB, so for a larger claim `erat verify` is to be given one too.
+command waits 600 seconds until Lean has read the claim and the witness and asked the relation of them, as long again
+for its verdict, and as long again until it has found the theorems and computed their bounds. Another number of seconds
+can stand as a last word, and near the largest size one has to: Lean had no verdict on 16,000 repeated rounds in 600
+seconds. Where Lean is not done, the command fails and says so, whatever the native verdict is. How long the native tool
+takes is not bounded. The native tool is given a limit on the bytes of a file and of a value, which stands in the line
+`accepted:`. By itself it has one of 1 MiB, so for a larger claim `erat verify` is to be given one too. Lean reads the
+proof as it reads a file of the caller: where it has more than 64 MiB, the command fails.
+
+Of the rounds of a loop those are counted there that give the transcript a part. Of a round that performs no operation,
+such as each in a function of a text, Lean keeps nothing, so its stack does not bound their number. With a loop of
+4,194,304 such rounds in what the verifier checks, the command ended within a minute.
 
 **An instance without a run.** `just instance` takes the file, the scheme, the static naturals and a folder that is not
 there. It says the digests and the theorems as `just path` does, ends with the same codes, and runs nothing:
@@ -847,8 +909,10 @@ just instance schemes/QuodSchemes/RepeatedRound/repeated_round.quod Rounds 3,255
 To the folder it writes what [`erat`](development.md#the-native-side) reads of the instance and of its prover, so
 `erat prove`, `erat verify` and `erat show` take it as `--release rounds-3`. Its list of theorems has no line, since a
 line there names a theorem at a digest, and the theorems that are found here state goals. So `erat check` refuses the
-folder. The transcript alone is to have at most 65,536 parts, and the claim and the witness can be larger. A folder is
-left behind where writing it fails.
+folder. The transcript alone is to have at most 65,536 parts, and the claim and the witness can be larger. The command
+waits 600 seconds until Lean has made the instance, and as long again for the theorems and their bounds. Here too
+another number can stand as a last word. A folder is left behind where writing it fails, and one that is whole where the
+theorems are not found in time.
 
 **What "proved" rests on.** The command takes the theorems as the build leaves them. It asks what axioms each rests on,
 with what decides its premises, and takes `propext`, `Classical.choice` and `Quot.sound` and no other. It does not ask
@@ -860,9 +924,10 @@ Whether the instance, the relation and the goal are those of a theorem, and whet
 Lean's evaluator, which is a program beside the kernel. In the tests the kernel decides it too, at the static naturals
 that stand there: at 2,255, 3,255, 8,7 and 0,255 for the text of the repeated round, and for the texts of the equal
 ratio over the line and of the opened entry, which have none (the module `Path` of each). At other naturals, and for the
-equality of two logarithms, "proved" rests on the evaluator alone. For a definition the evaluator can run other code:
-where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone names it
-(`implemented_by`, `extern`), which `just check` refuses.
+equality of two logarithms, "proved" rests on the evaluator alone. It computes the bounds in numbers too, and in the
+tests the kernel computes those of the three texts that have no static natural. For a definition the evaluator can run
+other code: where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone
+names it (`implemented_by`, `extern`), which `just check` refuses.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The

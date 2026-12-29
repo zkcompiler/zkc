@@ -16,7 +16,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `uneven_blocks.quod`. -/
-def fileDigest : Nat := 0x0fea04c29485a7171669eda0263c21cce278040e8495fdb45d1de86e244b0234
+def fileDigest : Nat := 0x68c0b67b3f6518f200156c0487e8c859b0cf4af806248be78f5d5a6db6207556
 
 /-- What the units in use declare. -/
 def uneven_blocks.vocabulary : Vocabulary where
@@ -143,10 +143,11 @@ def Line.relation : Resolved := Same.linked
 /-- What is chosen of the deployment of the scheme `Line`. -/
 def Line.choices : DeploymentChoices where
   format := 0
-  carrier := .line [0, 255, 117, 110, 101, 118, 101, 110]
-    ⟨key% "heard", ⟨key% "transport", 1⟩, [129], [.named key% "sha2-256.mgf1"]⟩
+  carrier := .line [0, 255, 99, 111, 105, 110, 115, 32, 105, 110, 32, 98, 108, 111, 99, 107, 115,
+    32, 111, 102, 32, 111, 110, 101, 44, 32, 116, 104, 114, 101, 101, 32, 97, 110, 100, 32, 111,
+    110, 101] ⟨key% "heard", ⟨key% "transport", 1⟩, [129], [.named key% "sha2-256.mgf1"]⟩
   commitments := []
-  uses := [⟨key% "arithmetic", ⟨key% "arithmetic", 1⟩, [97, 2], []⟩]
+  uses := [⟨key% "arithmetic", ⟨key% "arithmetic", 1⟩, [97, 15], []⟩]
 
 /-- The goals of the scheme `Line`. -/
 def Line.goals : List (Goal Resolved) := []

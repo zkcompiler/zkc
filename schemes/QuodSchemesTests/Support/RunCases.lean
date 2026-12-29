@@ -135,8 +135,9 @@ def answer (deployment : Deployed) (number : Nat) (operation : Operation I) :
     Option (El I.carrier operation.reply × String) := do
   if !GroundTy.isDataAll (HashRule.parameterTypes I operation) then none
   let key := operation.declaration.key
-  let question := brief (HashRule.staticsWrite I operation ++
-    HashRule.argumentsWrite I (HashRule.parameterTypes I operation) operation.arguments)
+  let arguments :=
+    HashRule.argumentStrings I (HashRule.parameterTypes I operation) operation.arguments
+  let question := brief (HashRule.staticsWrite I operation ++ arguments.flatMap writeBytes)
   match (HashRule.owner deployment.owned key).filter (!·.implementations.isEmpty) with
   | some use =>
     let input ← HashRule.input I use operation

@@ -229,7 +229,7 @@ where
       | some found =>
         let count := found.naturals.length
         if statics.length ≠ count then refuse name.position (.statics count)
-        else return found.type.instantiate (← sizesOf scope statics) []
+        else typeOfUse name.position ⟨← sizesOf scope statics, []⟩ found.type
       | none =>
         if (environment.vocabulary.type? name.key).isSome then plain (.primitive name.key)
         else refuse name.position (.unknown .type)

@@ -99,11 +99,12 @@ def callee (name : Name) (found : Definition) (statics arguments : List Exp)
   let signature := found.signature
   if statics.length ≠ signature.naturals then reject name.position (.statics signature.naturals)
   let sizes ← static (sizesOf · statics)
-  let types := signature.parameters.map (Ty.instantiate sizes [])
+  let types ← typesOfUse name.position ⟨sizes, []⟩ signature.parameters
+  let result ← typeOfUse name.position ⟨sizes, []⟩ signature.result
   counted name arguments types
   let levels ← values
   matched arguments levels types
-  return (← slotOf found, sizes, levels, signature.result.instantiate sizes [])
+  return (← slotOf found, sizes, levels, result)
 
 /-- A name applied to values that are computed: a definition of the file, or a function that a
 unit declares. -/
@@ -119,12 +120,12 @@ def Site.apply (site : Site) (name : Name) (statics arguments : List Exp)
     | some found =>
       if found.statementOnly then reject name.position .statementsAlone
       let given ← static (staticsOf site.environment · name.position found.statics statics)
-      let types := found.parameters.map (Ty.instantiate given.naturals given.families)
+      let types ← typesOfUse name.position given found.parameters
+      let result ← typeOfUse name.position given found.result
       counted name arguments types
       let levels ← values
       matched arguments levels types
-      site.compute name.position (found.result.instantiate given.naturals given.families)
-        (.function name.key given (← placesOf levels))
+      site.compute name.position result (.function name.key given (← placesOf levels))
 
 /-- The item of a sequence at an index made of static naturals. -/
 def Site.item (site : Site) (place : Position) (level : Nat) (index : Exp) : Elab Nat := do
@@ -136,7 +137,7 @@ def Site.item (site : Site) (place : Position) (level : Nat) (index : Exp) : Ela
       | reject index.position .below
     if (position.add after).add (.literal 1) ≠ length then reject index.position .below
     site.takes Core.sequenceGet.statics place item
-    site.compute place (item.atRound position after)
+    site.compute place (← typeOfItem index.position position after item)
       (.function Core.sequenceGet.key ⟨[position, after], [item]⟩ [← placeOf level])
   | _ => reject place .sequence
 
@@ -260,12 +261,12 @@ def Environment.operation (environment : Environment) (name : Name) :
 def Site.ask (site : Site) (name : Name) (statics arguments : List Exp) : Elab Nat := do
   let found ← site.environment.operation name
   let given ← static (staticsOf site.environment · name.position found.statics.signature statics)
-  let types := found.parameters.map (Ty.instantiate given.naturals given.families)
+  let types ← typesOfUse name.position given found.parameters
+  let reply ← typeOfUse name.position given found.reply
   counted name arguments types
   let levels ← site.values arguments
   matched arguments levels types
-  site.make name.position (.op (found.reply.instantiate given.naturals given.families) found.key
-    given (← placesOf levels))
+  site.make name.position (.op reply found.key given (← placesOf levels))
 
 end
 

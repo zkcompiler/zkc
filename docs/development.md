@@ -69,7 +69,7 @@ The folders of `Demonstrandum`:
 |---|---|
 | `Substrate`, `Probability` (modules) | the requirements that the meaning of code and the statements read; they define nothing |
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
-| `Semantics/Spec` | the meaning of code: the definitions that a statement is read against |
+| `Semantics/Spec` | the meaning of code: the definitions that a statement is read against; and in `Turns` the rounds of a loop and of a search as compiled code goes through them, which no statement reads |
 | `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
 | `Text` | [what a text says](language.md#what-a-text-says): its definitions, its relations and what each side of its protocols does as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, what a deployment makes of the programs of a scheme, the statement of a goal at a deployment, and a catalogue of units with their meanings and the primitive types that they supply, which gives the choices of an author their vocabulary, their model and their verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
@@ -90,11 +90,14 @@ neither imports it. The tests of a unit reach neither of the two, not through ot
 `QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record imports the
 units, the bridges and what is published, and no scheme; a scheme imports it.
 `Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
-library imports it. The tests put the code that the frontend gives beside it. The command from a
-text to its theorems (`QuodSchemesTests.Support.Path`) has a layer of its own
-too. It imports the frontend, which of the tests of the schemes the texts alone import besides it,
-and the published theorems of every scheme, which no text imports. It reaches nothing of `Text`, and
-nothing imports it.
+library imports it. The tests put the code that the frontend gives beside it. What a text says of
+the instance of its record (`QuodSchemesTests.Support.InstanceAsSaid`) needs both `Text` and
+`QuodSchemes.Record`, so it has a layer of its own, with the test that uses it at each published
+scheme (`QuodSchemesTests.Record.Said`), and no other test imports it. The command from a
+text to its theorems (`QuodSchemesTests.Support.Path`, with `QuodSchemesTests.Support.Bound` for the
+bound of a goal in numbers) has a layer of its own too. It imports the frontend, which of the tests
+of the schemes the texts alone import besides it, and the published theorems of every scheme, which
+no text imports. It reaches nothing of `Text`, and nothing imports it.
 
 An interaction of a description is composed from those of its parts by the rules under
 `Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
@@ -750,15 +753,15 @@ two numbers are primes nor whether it has as many elements as its order. A theor
 for it.
 
 **The rule of a hash** (`tool/src/rule.rs`). An operation of a unit whose use names a hash is
-answered by that hash at one sequence of bytes: the frame of a tag; the static naturals and types
-of the operation; the number of bytes of its reply; and the frame of the format of each argument,
-where the frame of some bytes is their number and then the bytes. The tag is the key of the use,
-the name of the unit and its version, the arguments of the use, and the key of the operation, as
-the data of the deployment has them (`Quod.Datum.UnitUse`). Whether an operation has an input is
-decided at the types that it is asked at: where an argument may hold a handle, or the reply is not
-bytes, it has none and is refused. The format of an argument is that of profile 0, whatever profile
-the deployment has for the bytes of its claims and proofs: the profile is a part of the rule. Closing
-and `erat` take no other.
+answered by that hash at one sequence of bytes: the frame of a tag, which is the number of its bytes
+and then the bytes; each argument in pieces; the static naturals and types of the operation; and
+the number of bytes of its reply. The tag is the key of the use, the name of the unit and its
+version, the arguments of the use, and the key of the operation, as the data of the deployment has
+them (`Quod.Datum.UnitUse`). Whether an operation has an input is decided at the types that it is
+asked at: where an argument may hold a handle, or the reply is not bytes, it has none and is
+refused. An argument that is bytes is taken as these bytes, and another one as the bytes of its
+format. That is the format of profile 0, whatever profile the deployment has for the bytes of its
+claims and proofs: the profile is a part of the rule. Closing and `erat` take no other.
 
 In Lean the rule is `Demonstrandum.HashRule.input`. Each part of an input ends where its own bytes
 say, so no input begins another (`Demonstrandum.HashRule.eq_of_prefix`): where the input of an
@@ -767,9 +770,14 @@ of all operations of a deployment at once, wherever the format of each argument 
 apart. A hash that takes its input from the front, as SHA-256 does, would otherwise let the reply at
 one input tell of the reply at a longer one.
 
-The hash function takes an input in pieces, one after the other, and an argument that is a string of
-bytes is a piece as the run holds it. So the line of a proof, which has the whole claim in it and is
-asked at each block of coins, is hashed each time from its front and is not copied for that.
+An argument in pieces is 127 bytes after their number as long as there are so many, and then what is
+left, which may be no byte, after the number of these. So the number of all its bytes does not stand
+before them. Where a line goes on, the full pieces that it has stay at the front of the input, with
+the tag before them, and nothing that stands there tells the static values or the reply
+(`Demonstrandum.HashRule.write_of_front`). A hash that takes its input from the front could answer
+the next question of a line from where it was. `erat` does not do so: the line of a proof, which has
+the whole claim in it and is asked at each block of coins, is hashed each time from its front. It is
+not copied for that: a full piece is hashed where the run holds the line.
 
 The items of a reply are the bytes that the hash gives, in order (`Demonstrandum.HashRule.reply`).
 The strings that are as long as the input says give a value, no others do, and each value is given
@@ -1000,7 +1008,7 @@ module of them.
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again. It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
 | `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
-| `just instance FILE SCHEME NATURALS FOLDER` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
+| `just instance FILE SCHEME NATURALS FOLDER [SECONDS]` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
 | `just test-path` | runs `just path` on the texts of the four schemes over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
@@ -1239,7 +1247,7 @@ kind of case, with bytes in hexadecimal:
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, of the opened entry, whose deployment has a commitment, of the equality of two logarithms as its text deploys it, and of two schemes of the tests: one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of two commitments; the instances that the schemes publish are among them; and at each instance the [examples](proof-bytes.md#the-examples-of-a-release) of a release | what its digests lead to, whole, and the verdict of each example |
+| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, of the opened entry, whose deployment has a commitment, of the equality of two logarithms as its text deploys it, and of two schemes of the tests: one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units; the instances that the schemes publish are among them; and at each instance the [examples](proof-bytes.md#the-examples-of-a-release) of a release | what its digests lead to, whole, and the verdict of each example |
 | `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 

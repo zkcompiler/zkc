@@ -1,12 +1,12 @@
 //! The operations that a run performs, and what answers them.
 
 use crate::end::{End, Refused, Run};
-use crate::format::{Piece, Written, counted, value_pieces};
+use crate::format::{Written, write_value};
 use crate::ground::{Family, Ground, Scope};
 use crate::natural::{Limit, Natural};
 use crate::primitive::Basis;
 use crate::value::Value;
-use alloc::{rc::Rc, vec, vec::Vec};
+use alloc::{borrow::Cow, rc::Rc, vec, vec::Vec};
 use erat_code::{OperationKey, Ty, Vocabulary};
 
 /// An operation with its static values and its arguments.
@@ -44,12 +44,6 @@ pub(crate) fn core_operation(name: &[u8]) -> Option<(Vec<Ty>, Ty)> {
         b"receive" | b"coin" | b"getCoin" | b"receiveFrom" | b"sample" => Some((vec![], one())),
         _ => None,
     }
-}
-
-/// How many bytes some pieces have.
-fn length(pieces: &[Piece<'_>]) -> usize {
-    let lengths = pieces.iter().map(|piece| piece.len());
-    lengths.fold(0, usize::saturating_add)
 }
 
 impl Operation<'_> {
@@ -103,26 +97,29 @@ impl Operation<'_> {
         Ok(out.finish())
     }
 
-    /// The arguments, each as the length of its format and the format, in pieces. A string that is
-    /// an argument is not copied: a line has a whole claim in it, and is asked at each block of
-    /// coins. An operation that takes what may hold a handle is refused, since a handle has no
-    /// bytes.
-    pub fn argument_pieces(&self) -> Run<Vec<Piece<'_>>> {
+    /// The bytes of each argument: of a string the string, and of another value its format. A
+    /// string is not copied: a line has a whole claim in it, and is asked at each block of coins.
+    /// An operation that takes what may hold a handle is refused, since a handle has no bytes.
+    pub fn argument_strings(&self) -> Run<Vec<Cow<'_, [u8]>>> {
         let limit = self.limit();
         let (parameters, _) = self.types()?;
         if parameters.len() != self.arguments.len() {
             return Err(End::Fault("another number of arguments of an operation"));
         }
-        let mut pieces = vec![];
+        let mut strings = vec![];
+        let mut length = 0_usize;
         for (ty, value) in parameters.iter().zip(&self.arguments) {
             if ty.holds_handle()? {
                 return Err(Refused::NotBytes(self.key.clone()).into());
             }
-            let format = value_pieces(ty, value, limit)?;
-            pieces.push(counted(length(&format), limit)?.into());
-            pieces.extend(format);
-            limit.admit(length(&pieces))?;
+            let string = match (ty, value) {
+                (Ground::Bytes, Value::Bytes(text)) => Cow::Borrowed(text.as_slice()),
+                _ => Cow::Owned(write_value(ty, value, limit)?),
+            };
+            length = length.saturating_add(string.len());
+            limit.admit(length)?;
+            strings.push(string);
         }
-        Ok(pieces)
+        Ok(strings)
     }
 }

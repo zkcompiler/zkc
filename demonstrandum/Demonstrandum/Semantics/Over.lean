@@ -154,6 +154,34 @@ theorem Interpretation.Has.find : {declarations : List FunctionDecl} →
       rw [has.2.find named]
       simp [FunctionMeanings.find, same]
 
+/-- An interpretation gives each function of a smaller vocabulary that it holds a meaning. -/
+theorem Interpretation.exists_has (I : Interpretation v) (held : v.holds small = true) :
+    ∃ functions : FunctionMeanings I.carrier small.functions, I.Has small.functions functions := by
+  have each : ∀ declaration ∈ small.functions,
+      v.function? declaration.key = some declaration := by
+    simp only [Vocabulary.holds, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at held
+    exact held.1.1.2
+  generalize small.functions = declarations at each
+  induction declarations with
+  | nil => exact ⟨(), trivial⟩
+  | cons declaration rest others =>
+    obtain ⟨meanings, has⟩ := others fun one member => each one (.tail _ member)
+    have law := FunctionMeanings.find_declaration v.functions I.functions declaration.key
+    rw [show v.functions.find? (·.key = declaration.key) = some declaration from
+      each declaration (.head _), Option.map_eq_some_iff] at law
+    obtain ⟨⟨_, meaning⟩, there, rfl⟩ := law
+    exact ⟨(meaning, meanings), there, has⟩
+
+/-- These meanings are one. -/
+theorem Interpretation.Has.unique : {declarations : List FunctionDecl} →
+    {one other : FunctionMeanings I.carrier declarations} → I.Has declarations one →
+    I.Has declarations other → one = other
+  | [], _, _, _, _ => rfl
+  | _ :: _, (_, _), (_, _), first, second => by
+    have same := first.1.symm.trans second.1
+    simp only [Option.some.injEq, Sigma.mk.injEq, heq_eq_eq, true_and] at same
+    exact Prod.ext same (first.2.unique second.2)
+
 /-- A function that the smaller vocabulary has in scope has one value at both, on any values. -/
 theorem Interpretation.apply_over (has : I.Has small.functions functions) {key : Key}
     {declaration : FunctionDecl} (found : small.functionInScope? key = some declaration) :

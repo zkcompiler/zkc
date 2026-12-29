@@ -93,6 +93,17 @@ def widths : List (Runs hashes) :=
     ⟨s!"hash.sized.{width}", asking words sized [width] [], [([], [bytes [1, 2, 3]])]⟩) ++
   [⟨"hash.byte", asking words single [] [], [([], [bytes [1, 2, 3]])]⟩]
 
+/-- Arguments whose bytes are as many as a full piece has, or two of them, and one byte fewer or
+more: a string alone, a string with another one after it, and a row of naturals of one byte. -/
+def pieces : List (Runs hashes) :=
+  let long : Nat → Value := fun length => bytes ((List.range length).map UInt8.ofNat)
+  let lengths := [126, 127, 128, 253, 254, 255]
+  [⟨"hash.piece", asking words sized [32] [], lengths.map fun length => ([], [long length])⟩,
+    ⟨"hash.piece.first", asking words typed [] [.bytes],
+      lengths.map fun length => ([], [long length, bytes [1, 2, 3]])⟩,
+    ⟨"hash.piece.row", asking words typed [] [.sequence .nat (.literal 127)],
+      [([], [row (List.replicate 127 (nat 5)), bytes [1, 2, 3]])]⟩]
+
 /-- Replies whose items differ in their lengths, the first of no byte. -/
 def steps : List (Runs hashes) :=
   [1, 2, 5].map fun count =>
@@ -232,7 +243,7 @@ def line (width capacity : Nat) : Except String (List String) :=
 
 /-- The cases of the rule. -/
 def lines : Except String (List String) := do
-  let direct ← (types ++ widths ++ steps ++ asked).mapM (Runs.lines hashes hashesUse)
+  let direct ← (types ++ widths ++ pieces ++ steps ++ asked).mapM (Runs.lines hashes hashesUse)
   return deploymentLines "hashes" hashesUse ++ direct.flatten ++
     (← [102, 103, 274].mapM tagged).flatten ++ (← line 2 3) ++ (← line 16 40)
 

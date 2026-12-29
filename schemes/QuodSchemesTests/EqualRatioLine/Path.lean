@@ -1,6 +1,7 @@
 module
 
 import DemonstrandumTests.Support.KernelRfl
+import QuodSchemesTests.Support.Bound
 import QuodSchemesTests.Support.Path
 import QuodTests.Support.SourceText
 
@@ -17,7 +18,7 @@ another instance. A unit that the text uses besides, and says nothing of, change
 
 namespace QuodSchemesTests.EqualRatioLine.Path
 
-open Demonstrandum Quod.Datum QuodSchemesTests.Support.Path
+open Demonstrandum Quod.Datum QuodSchemesTests.Support.Bound QuodSchemesTests.Support.Path
 open QuodSchemes.EqualRatioLine (scheme deployed proverCode)
 
 /-- The text of the scheme. -/
@@ -42,6 +43,11 @@ example (goal : Goal Resolved) (stated : goal ∈ released.scheme.goals) :
     GoalPublished QuodLibrary.catalogue released.whole released.prover released.scheme.relation
       goal :=
   (published_of_proved released_proved).2 goal stated
+
+/-- How large the bounds of its goals are where a player asks at most 2^64, and where it asks at
+most 2^80, queries of the line. -/
+example : [64, 80].map (fun bits => released.scheme.goals.map (boundOf released.whole · bits)) =
+    [[some (.power 1909), some .zero], [some (.power 1749), some .zero]] := by kernel_rfl
 
 /-- The bound without the verifier's own coin. -/
 example : compared released (changed% "(line::queries + 1)" "line::queries") [] =

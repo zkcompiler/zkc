@@ -296,6 +296,7 @@ import Demonstrandum.Semantics.Spec.Format
 import Demonstrandum.Semantics.Spec.Kind
 import Demonstrandum.Semantics.Spec.Run
 import Demonstrandum.Semantics.Spec.Signature
+import Demonstrandum.Semantics.Spec.Turns
 import Demonstrandum.Semantics.Spec.Value
 import Demonstrandum.Text.Meaning
 import Demonstrandum.Substrate
@@ -391,6 +392,7 @@ import Quod.Frontend.Code
 import Quod.Frontend.File
 import Quod.Frontend.Kind
 import Quod.Frontend.Linked
+import Quod.Frontend.Magnitude
 import Quod.Frontend.Parse
 import Quod.Frontend.Protocol
 import Quod.Frontend.Refusal

@@ -37,8 +37,8 @@ public meta import QuodSchemesTests.Support.UnevenBlocks.Datum
   opened entry, where a commitment serves a kind of messages, of the equality of two logarithms in
   the group that its text deploys, and of two schemes of these tests: one whose coins are drawn in
   blocks of one, three and one (`uneven_blocks.quod`), and one whose proof ends with three openings
-  of two commitments (`late_openings.quod`). The instances that the library publishes are among
-  them, and `just check` refuses a digest that a scheme publishes and that no case has. The items
+  of commitments of two units (`late_openings.quod`). The instances that the library publishes are
+  among them, and `just check` refuses a digest that a scheme publishes and no case has. The items
   are those of the instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of
   their provers, each once. The command shows the names of theorems and looks for none of them, so
   the two at each instance are names that no theorem has;
@@ -770,9 +770,10 @@ two blocks with unlike numbers of coins, or a block before the first message.
 
 The prover says each coin again, so a proof is accepted at its own coins alone. Two of the coins are
 Booleans, and each is another one at the second true claim than at the first: a verifier that takes
-one value for granted refuses one of the two proofs. A proof says these coins at its bytes 1 and 9,
-and the last coin, an `index<200>`, from its byte 10 on. An error where no claim is like the second,
-where the proof of a true claim is refused, and where that of the false one is accepted.
+one value for granted refuses one of the two proofs. A proof says the first of them at its byte 1,
+the second one right before its last chunk, and there the last coin, an `index<200>`. An error where
+no claim is like the second, where the proof of a true claim is refused, and where that of the false
+one is accepted.
 
 The pairs are each claim with each proof; the first claim with its proof changed: the lowest bit of
 each byte turned, one at a time, a byte more, a byte less, and no byte; and bytes that are no claim,
@@ -782,7 +783,10 @@ def unevenBlocks : Except String Tested := do
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
       released.whole.deployment.capacity | throw "a deployment with no meaning"
   let I := a.model.interpretation
-  let element := fun number : Nat => QuodLibrary.Arithmetic.naturalBytes 2 number
+  let width := 15
+  let element := fun number : Nat => QuodLibrary.Arithmetic.naturalBytes width number
+  -- Chunks of a Boolean, of an element, and of an index with an element and a Boolean.
+  let last := 2 + (1 + width) + (1 + 1 + width + 1)
   let [type, _] := parametersAt released.text.relation released.naturals
     | throw "a relation of another shape"
   let value := fun number : Nat => match readValue I.formats 0 type (element number) with
@@ -792,19 +796,19 @@ def unevenBlocks : Except String Tested := do
   let known ← said 50 50
   let some exchanged := (List.range 50).findSome? fun number =>
       (said number number).toOption.filter fun one =>
-        [1, 9].all fun place => one.proof[place]? != known.proof[place]?
+        [1, last - 1].all fun place => one.proof[place]? != known.proof[place]?
     | throw "no true claim has the other value of each Boolean coin"
   let other ← said 51 50
   unless known.accepted && exchanged.accepted do throw "a true claim has a proof that is refused"
   if other.accepted then throw "the proof of a false claim is accepted"
-  let some last := (List.range 200).find? fun value => known.proof.drop 10 == saying value
+  let some repeated := (List.range 200).find? fun value => known.proof.drop last == saying value
     | throw "the last message is no coin of its type"
   let proofs := [("true-claim", known), ("true-claim-other-coins", exchanged),
     ("false-claim", other)]
   let changed := (List.range known.proof.length).map (turned known.proof)
   return ⟨released, proofs,
     [{ name := "index-too-large", claim := known.claim,
-       proof := known.proof.take 10 ++ saying (last + 200) },
+       proof := known.proof.take last ++ saying (repeated + 200) },
       { name := "claim-residue-too-large", claim := element (50 + 97), proof := known.proof,
         verdict := none }],
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
@@ -813,10 +817,11 @@ def unevenBlocks : Except String Tested := do
 
 /-! ### Openings that come after a later message -/
 
-/-- The scheme of `late_openings.quod`, whose proof ends with three openings of two commitments. The
-first check asks for one of four naturals, which is to be above the claim. Then the prover commits
-to what each has over 128, and the second check asks for this and then for the natural, both at one
-place. No scheme of the library opens more than one entry, or has a message after a check that asks.
+/-- The scheme of `late_openings.quod`, whose proof ends with three openings of two commitments, a
+tree and a hash of the whole. The first check asks for one of four naturals, which is to be above
+the claim. Then the prover says 128 and commits to what each has over it, and the second check asks
+for this and then for the natural, both at one place. No scheme of the library opens more than one
+entry, or has a message after a check that asks.
 
 An opening begins with its answer, and no two of the eight entries are alike. So the answers say
 what is opened and at which two places. There are three proofs: at the first claim where the place
@@ -830,27 +835,27 @@ the entry, and the second one where the second vector is that of another such pr
 such a proof is not accepted at each claim that is tried.
 
 The pairs are each claim with each proof; the first claim with its proof changed: the openings in
-each other order, the first of them where its check stands, before the second commitment, and before
-both, the lowest bit turned of one byte in five, a byte more, a byte less, and no byte; and bytes
-that are no claim, with the first proof: the claim in a longer form, with a byte more, with a byte
-less, and none. -/
+each other order, the first of them where its check stands, one message later, and before all, the
+lowest bit turned of one byte in five, a byte more, a byte less, and no byte; and bytes that are no
+claim, with the first proof: the claim in a longer form, with a byte more, with a byte less, and
+none. -/
 def lateOpenings : Except String Tested := do
   let released ← Released.of "LateOpenings" LateOpenings.Line.scheme []
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
       released.whole.deployment.capacity | throw "a deployment with no meaning"
   let places := List.range 4
   let vector := fun entry : Nat → Nat => Val.sequence (places.map (.nat ∘ entry)).toArray
-  -- The proof of a claim, by what each entry has over 128, and its five messages.
+  -- The proof of a claim, by what each entry has over 128, and its six messages.
   let said := fun (claim : Nat) (over : Nat → Nat) => do
     let one ← proved a.model.interpretation released (.nat claim)
-      (.tuple [vector (128 + over ·), vector over])
-    let .ok parts := Bytes.readWhole (Bytes.items Bytes.bytes 5) one.proof
+      (.tuple [vector (128 + over ·), vector over, .nat 128])
+    let .ok parts := Bytes.readWhole (Bytes.items Bytes.bytes 6) one.proof
       | throw "a proof of another form"
     return (one, parts)
   let claims := (List.range 32).map (200 + ·)
   let tried ← claims.mapM fun claim => do
     let (one, parts) ← said claim (112 + ·)
-    let answers := (parts.drop 2).map fun opening => (Bytes.natural.run opening).toOption.map (·.1)
+    let answers := (parts.drop 3).map fun opening => (Bytes.natural.run opening).toOption.map (·.1)
     let some (first, second) := (places.flatMap fun first => places.map (first, ·)).find?
         fun (first, second) => answers == [240 + first, 112 + second, 240 + second].map some
       | throw "the openings are not those that the checks ask for, in their order"
@@ -870,16 +875,16 @@ def lateOpenings : Except String Tested := do
   unless claims.all fun claim => [messages, others].all fun parts =>
       released.verdict (Bytes.writeNatural claim) (written parts) == some true do
     throw "an opening is not right at each place where the entries are alike"
-  -- The second vector is said by the second message and opened by the fourth.
+  -- The second vector is said by the third message and opened by the fifth.
   let mixed := (messages.zip others).zipIdx.map fun ((one, other), place) =>
-    if place % 2 == 0 then one else other
-  let [whole, rest, one, two, three] := parts | throw "a proof of another form"
-  let ordered := fun openings => written (whole :: rest :: openings)
+    if place == 2 || place == 4 then other else one
+  let [whole, base, rest, one, two, three] := parts | throw "a proof of another form"
+  let ordered := fun openings => written (whole :: base :: rest :: openings)
   let orders := [[one, three, two], [two, one, three], [two, three, one], [three, one, two],
     [three, two, one]].map ordered
   if orders.any (released.verdict falling.claim · != some false) then
     throw "the openings are accepted in another order"
-  let beside := written [whole, one, rest, two, three]
+  let beside := written [whole, one, base, rest, two, three]
   let changed := ((List.range falling.proof.length).filter (· % 5 == 0)).map (turned falling.proof)
   let refused : List Refused :=
     [{ name := "openings-by-commitment", claim := falling.claim,
@@ -893,7 +898,8 @@ def lateOpenings : Except String Tested := do
       { name := "second-check-fails", claim := alike.claim, proof := written mixed }]
   return ⟨released, proofs, refused,
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
-      (orders ++ [beside, written [one, whole, rest, two, three]] ++ changed ++
+      (orders ++ [beside, written [whole, base, one, rest, two, three],
+        written [one, whole, base, rest, two, three]] ++ changed ++
         lengths falling.proof).map (falling.claim, ·) ++
       (longer falling.claim :: lengths falling.claim).map (·, falling.proof)⟩
 

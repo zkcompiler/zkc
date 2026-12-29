@@ -8,9 +8,11 @@ public import Demonstrandum.Statement.Rule
 The rule by which an operation is asked of a hash (`Demonstrandum.HashRule`) at a vocabulary of two
 hashes: the bytes of an input written out, the law at all operations of the vocabulary, and two
 rules that leave a part out, of which the law is false. One leaves out the static values. The other
-writes the string that is hashed with no length before it, so the cell of a line begins the cell of
-the line with one message more. Of a reply: the value that some bytes are, written out, its law, and
-a reading of which the law is false, since it takes a natural below ten from a byte.
+writes the string that is hashed with nothing that says where it ends, so what is asked at a line
+begins what is asked at the line with some messages more. A third rule obeys the law and has the
+number of the bytes of a string before them, so where a line goes on nothing of it stays in front.
+Of a reply: the value that some bytes are, written out, its law, and a reading of which the law is
+false, since it takes a natural below ten from a byte.
 -/
 
 namespace DemonstrandumTests.Statement.Rule
@@ -62,11 +64,18 @@ def choices : DeploymentChoices := ⟨0, .line [] (use key% "first"), [], [use k
 /-! ## The bytes of an input -/
 
 /-- The tag has 21 bytes: the key of the use, the unit at its version, one argument, and the key of
-the operation. The operation has no natural and no type; then come the number of bytes of the reply
-and the frame of the argument, a string of two bytes after its length. -/
+the operation. Then comes the argument, a string of two bytes after their number. The operation has
+no natural and no type, and the last byte is the number of those of the reply. -/
 example : HashRule.input I (use key% "first") (lineAt [7, 8]) =
     some ([21, 5, 102, 105, 114, 115, 116, 4, 117, 110, 105, 116, 2, 1, 172, 2, 0, 4, 108, 105, 110,
-      101] ++ [0, 0] ++ [32] ++ [3, 2, 7, 8]) := by
+      101] ++ [2, 7, 8] ++ [0, 0] ++ [32]) := by
+  decide +kernel
+
+/-- A piece of 127 bytes is a full one. After it stands another, though it have no byte. -/
+example : let front := List.replicate 126 7
+    HashRule.writePieces front = 126 :: front ∧
+    HashRule.writePieces (front ++ [8]) = 127 :: front ++ [8] ++ [0] ∧
+    HashRule.writePieces (front ++ [8, 9]) = 127 :: front ++ [8] ++ [1, 9] := by
   decide +kernel
 
 /-- An operation whose reply is no string of bytes has no input. -/
@@ -140,13 +149,58 @@ example : digitRead [5] = digitRead [15] ∧
     HashRule.reply I.carrier (.bounded 10) [5] = none := by
   decide +kernel
 
+/-! ## A line that goes on -/
+
+theorem length_fullPieces : (count : Nat) → (bytes : List UInt8) → bytes.length = 127 * count →
+    (HashRule.fullPieces count bytes).length = 128 * count
+  | 0, _, _ => rfl
+  | count + 1, bytes, full => by
+    simp only [HashRule.fullPieces, List.length_cons, List.length_append, List.length_take,
+      length_fullPieces count (bytes.drop 127) (by simp only [List.length_drop]; omega)]
+    omega
+
+/-- Where a line goes on, the beginning of what is asked at it stays, whatever the numbers of the
+bytes of the two replies are. It has all bytes of the line but fewer than 127. -/
+theorem goes_on (use : UnitUse) (bytes more : List UInt8) (count count' : Nat) :
+    ∃ front, front <+: HashRule.write I use (lineAt bytes) count ∧
+      front <+: HashRule.write I use (lineAt (bytes ++ more)) count' ∧
+        bytes.length < front.length + 127 := by
+  let pieces := bytes.length / 127
+  let left := bytes.drop (127 * pieces)
+  have full : (bytes.take (127 * pieces)).length = 127 * pieces := by
+    simp only [List.length_take]; omega
+  have cut : bytes = bytes.take (127 * pieces) ++ left := (List.take_append_drop _ _).symm
+  refine ⟨_, ⟨_, (HashRule.write_of_front (after := left) use (lineAt bytes) count pieces full
+      (congrArg (fun string => [string]) cut)).symm⟩,
+    ⟨_, (HashRule.write_of_front (after := left ++ more) use (lineAt (bytes ++ more)) count' pieces
+      full (congrArg (fun string => [string]) ?_)).symm⟩, ?_⟩
+  · rw [← List.append_assoc, ← cut]
+    rfl
+  · rw [List.length_append, length_fullPieces _ _ full]
+    omega
+
+/-- A rule for the hash of a string of bytes that writes their number before them. -/
+def counted (use : UnitUse) (bytes : List UInt8) : List UInt8 :=
+  writeBytes (HashRule.tag use line.key) ++ writeBytes bytes ++
+    HashRule.staticsWrite I (lineAt bytes) ++ writeNatural 32
+
+/-- The frame of the tag has 22 bytes, and a full piece 128 with its number. Where a line of 127
+bytes goes on, its input begins with the same 150 bytes, and it does so where the reply is of
+another number of bytes. Of the rule above no more than the frame of the tag is the same. -/
+example : let line := List.replicate 127 7
+    let asked := fun bytes => HashRule.write I (use key% "first") (lineAt bytes)
+    (asked line 32).take 150 = (asked (line ++ [8]) 64).take 150 ∧
+    (counted (use key% "first") line)[22]? ≠ (counted (use key% "first") (line ++ [8]))[22]? := by
+  decide +kernel
+
 /-! ## Rules that leave a part out -/
 
 /-- A rule with no static value. -/
 def untyped (use : UnitUse) (operation : Operation I) : Option (List UInt8) :=
   (HashRule.byteCount operation.reply).map fun count =>
-    writeBytes (HashRule.tag use operation.declaration.key) ++ writeNatural count ++
-      HashRule.argumentsWrite I (HashRule.parameterTypes I operation) operation.arguments
+    writeBytes (HashRule.tag use operation.declaration.key) ++
+      HashRule.argumentsWrite I (HashRule.parameterTypes I operation) operation.arguments ++
+        writeNatural count
 
 /-- Without the static values a natural and the same natural below ten are asked at one input. With
 them they are not. -/
@@ -156,18 +210,24 @@ example : untyped (use key% "first") (naturalAt 5) = untyped (use key% "first") 
       HashRule.input I (use key% "first") (digitAt 5) := by
   decide +kernel
 
-/-- A rule for the hash of a string of bytes that writes the string with no length before it. -/
+/-- A rule for the hash of a string of bytes that writes the string as it is. -/
 def bare (use : UnitUse) (bytes : List UInt8) : List UInt8 :=
-  writeBytes (HashRule.tag use line.key) ++ HashRule.staticsWrite I (lineAt bytes) ++
-    writeNatural 32 ++ bytes
+  writeBytes (HashRule.tag use line.key) ++ bytes ++ HashRule.staticsWrite I (lineAt bytes) ++
+    writeNatural 32
 
-/-- With no length before the string, what a hash is asked at after some messages of a line begins
-what it is asked at after one message more. -/
-theorem bare_begins (use : UnitUse) (root input chunk : List UInt8) (heard : List (List UInt8)) :
+/-- Where nothing says that the string ends, what a hash is asked at after some messages of a line
+begins what it is asked at after three more: two of no byte, whose frames stand where the numbers of
+the static values do, and one of as many bytes as the reply has. -/
+theorem bare_begins (use : UnitUse) (root input chunk : List UInt8) (size : chunk.length = 32)
+    (heard : List (List UInt8)) :
     bare use (addressCell root input heard) <+:
-      bare use (addressCell root input (heard ++ [chunk])) := by
-  rw [addressCell_append]
-  exact ⟨chunkFrames.frame chunk, by simp only [bare, List.append_assoc]; rfl⟩
+      bare use (addressCell root input (heard ++ [[]] ++ [[]] ++ [chunk])) := by
+  have frame : chunkFrames.frame chunk = 32 :: chunk := by
+    change writeNatural chunk.length ++ chunk = _
+    rw [size]; rfl
+  rw [addressCell_append, addressCell_append, addressCell_append, frame]
+  exact ⟨chunk ++ HashRule.staticsWrite I (lineAt []) ++ writeNatural 32, by
+    simp only [bare, List.append_assoc]; rfl⟩
 
 /-- Under the rule it does not, at any line. -/
 theorem input_not_begins (root input chunk : List UInt8) (heard : List (List UInt8))

@@ -53,8 +53,8 @@ def declaredKind (environment : Environment) (item : KindItem) : Except Refusal 
     | none => refuse name.position (.unknown .function)
     | some reader =>
       let given ← staticsOf environment scope name.position reader.statics statics
-      let written := Ty.instantiate given.naturals given.families
-      match reader.parameters.map written with
+      let answer ← typeOfUse name.position given reader.result
+      match ← typesOfUse name.position given reader.parameters with
       | [payload, index] =>
         match item.naturals.zipIdx.find? fun (_, place) => !given.dependOn place with
         | some (natural, _) => refuse natural.position .constant
@@ -64,7 +64,7 @@ def declaredKind (environment : Environment) (item : KindItem) : Except Refusal 
             statics := ⟨item.naturals.length, []⟩
             payload
             index
-            answer := written reader.result
+            answer
             read := name.key
             readArgs := given }
           match (kindRules reader kind).find? (!·.1) with
@@ -114,6 +114,8 @@ theorem says_of_declaredKind {environment : Environment} {item : KindItem} {kind
     split at accepted
     · nomatch accepted
     obtain ⟨given, -, accepted⟩ := of_bind accepted
+    obtain ⟨answer, -, accepted⟩ := of_bind accepted
+    obtain ⟨types, -, accepted⟩ := of_bind accepted
     dsimp only at accepted
     split at accepted
     case h_2 => nomatch accepted

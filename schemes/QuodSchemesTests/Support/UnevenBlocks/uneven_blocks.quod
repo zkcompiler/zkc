@@ -30,8 +30,9 @@ relation Same of Uneven: claim == known
 
 // The use of the line has another name than in the other texts. Only the first slot of a reply
 // begins where a hash does, and the lengths of a slot and of a reply are naturals of two digits.
+// The purpose and an element have so many bytes that the line has 127 before the last coin.
 scheme Line of Uneven:
     relation = Same
-    deployment = line(purpose = "\x00\xffuneven", format = 0):
+    deployment = line(purpose = "\x00\xffcoins in blocks of one, three and one", format = 0):
         heard = transport 1 (slot = 129, hash = "sha2-256.mgf1")
-        arithmetic = arithmetic 1 (modulus = 97, bytes = 2)
+        arithmetic = arithmetic 1 (modulus = 97, bytes = 15)

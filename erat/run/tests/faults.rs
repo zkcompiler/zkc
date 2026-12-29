@@ -14,7 +14,7 @@ struct Writing;
 
 impl World for Writing {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        operation.argument_pieces()?;
+        operation.argument_strings()?;
         Ok(Value::tuple(vec![]))
     }
 }

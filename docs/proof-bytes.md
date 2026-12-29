@@ -222,33 +222,35 @@ def chunks(proof):
 
 A commitment is one message. So is each **opening** of it: one frame, with the answer and then the
 evidence. The unit says what the evidence is. That of `tree` is the digests beside the way from the
-entry up to the root, the lowest first, with no number before them. An opening does not say which
-entry it is of: the verifier knows what it asks for. The openings come after all other messages,
-wherever the checks stand in the text, and in the order in which the checks ask for them. An entry
-that is asked for twice is opened twice. An opening that is heard joins [the line](#the-line) as any
-other message does. But every coin is drawn before the first one, so nothing is asked at a line with
-an opening.
+entry up to the root, the lowest first, with no number before them. That of `flat` is all that is
+committed to, as one value. An opening does not say which entry it is of: the verifier knows what it
+asks for. The openings come after all other messages, wherever the checks stand in the text, and in
+the order in which the checks ask for them. An entry that is asked for twice is opened twice. An
+opening that is heard joins [the line](#the-line) as any other message does. But every coin is drawn
+before the first one, so nothing is asked at a line with an opening.
 
 This is the proof of the example `places-falling` of
 [a scheme of the tests](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod), in
-which one check stands before the second commitment. The prover commits to four naturals of two
-bytes each, and then to four of one byte. The first check asks the first vector for its entry at a
-place that is drawn after the first commitment. The second check asks the second vector and then the
-first one, both at a place that is drawn after the second commitment. A row has the number of the
-bytes of a chunk, the first of them, which in an opening are the answer, and `…` for those that are
-left:
+which one check stands before two more messages. The prover commits to four naturals of two bytes
+each with `tree`, and the first check asks for the entry at a place that is drawn then. After it the
+prover says the natural 128, and commits with `flat` to what each of the four has over it, which are
+naturals of one byte. The second check asks the second vector and then the first one, both at a
+place that is drawn after the second commitment. A row has the number of the bytes of a chunk, the
+first of them, which in an opening are the answer, and `…` where some are left:
 
 ```text
-10 38 1d …    the first commitment, 16 bytes
-10 7a 73 …    the second commitment
-22 f2 01 …    the first vector at the first place: an answer of two bytes, and 32 bytes of evidence
-21 71 …       the second vector at the second place: an answer of one byte, and the evidence
-22 f1 01 …    the first vector at the second place
+10 5f 4d …           the first commitment, 16 bytes
+02 80 01             the natural 128
+20 b8 3b …           the second commitment, 32 bytes
+22 f3 01 …           the first vector at the first place: two bytes of an answer, 32 of evidence
+05 72 70 71 72 73    the second vector at the second place: its answer, and the whole vector
+22 f2 01 …           the first vector at the second place
 ```
 
 In Lean: `isChunked` of
 [`QuodLibrary.Transport.Spec`](../library/QuodLibrary/Transport/Spec.lean), and for an opening
-[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean), `siblingsType` of
+[`QuodLibrary.Commitment.Datum`](../library/QuodLibrary/Commitment/Datum.lean), `code` of
+[`QuodLibrary.Flat.Datum`](../library/QuodLibrary/Flat/Datum.lean), `siblingsType` of
 [`QuodLibrary.HashTree.Datum`](../library/QuodLibrary/HashTree/Datum.lean) and `senderCode` of
 [`QuodLibrary.Transport.Opening.Datum`](../library/QuodLibrary/Transport/Opening/Datum.lean).
 
@@ -294,33 +296,46 @@ hash is asked once. What it is asked at is the **question**, in which the line s
 message before the block. Where no coin is drawn between two messages, nothing is asked there.
 
 The question has more than the line. An operation is what a program asks for by a name: the hash of
-the line is one, and the unit `tree` has two, for a leaf and for a node. One rule makes the question
-of every operation of every unit, so that no question is another's, nor the beginning of another's.
-In that for a node the two digests stand in another form than in a message: each of their bytes is a
-natural there, so one from 128 up takes two (`nodeHash` in
-[`QuodLibrary.HashTree.Datum`](../library/QuodLibrary/HashTree/Datum.lean)). That of the line has,
-one after the other:
+the line is one, the unit `tree` has two, for a leaf and for a node, and `flat` has one, for all
+that is committed to. One rule makes the question of every operation of every unit, so that no
+question is another's, nor the beginning of another's. What an operation is asked at stands there
+in pieces, each argument in its own. The line is one argument, and so are the bytes of a leaf and
+those that `flat` hashes. A node has two, the digests of its sides. They stand in another form than
+in a message: each of their bytes is a natural there, so one from 128 up takes two (`nodeHash` in
+[`QuodLibrary.HashTree.Datum`](../library/QuodLibrary/HashTree/Datum.lean)). The question of the
+line has, one after the other:
 
 1. the frame of the operation: the key of the use and the name of the unit, each as a name; the
    version; the list of the arguments; `00`, which says that the operation is a unit's; and the name
-   `line.hash`. This name does not change with the key, and the two of `tree` do. The function of
-   the use is not in the frame;
-2. `00 00`: how many static naturals and how many static types the operation is taken at, none here.
+   `line.hash`. This name does not change with the key. Those of `tree` and `flat` begin with it, as
+   `entries/tree.node` does. The function of the use is not in the frame;
+2. the line in pieces. As long as 127 bytes of it or more are left, a piece is the byte `7f` and the
+   next 127 bytes. The last piece has what is left then, fewer than 127 bytes and maybe none, after
+   the byte of their number. So a line of 127 bytes is `7f`, these bytes and `00`;
+3. `00 00`: how many static naturals and how many static types the operation is taken at, none here.
    The static naturals of the protocol are in the line;
-3. the number of the bytes of the reply, as a natural. It is the slot times `coins` of the record,
-   also for a block that has fewer;
-4. the frame of the line. As a value of `bytes` the line is itself a frame, so it stands in a frame
-   within a frame.
+4. the number of the bytes of the reply, as a natural. It is the slot times `coins` of the record,
+   also for a block that has fewer.
 
 ```python
+def pieces(data):
+    full = len(data) // 127
+    cut = [data[127 * at:127 * at + 127] for at in range(full + 1)]
+    return b"".join(bytes([len(piece)]) + piece for piece in cut)
+
+
 def question(use, coins, said):
     key, unit, version, arguments, _ = use
     operation = (frame(key) + frame(unit) + natural(version) +
                  listed([natural(argument) for argument in arguments]) +
                  natural(0) + frame(b"line.hash"))
-    return (frame(operation) + natural(0) + natural(0) + natural(arguments[0] * coins) +
-            frame(frame(said)))
+    return (frame(operation) + pieces(said) + natural(0) + natural(0) +
+            natural(arguments[0] * coins))
 ```
+
+So where the line goes on, each `7f` with the 127 bytes after it stays where it is, and the bytes of
+the operation before them too. A hash that goes through a question from the front, as SHA-256 does,
+has not to go through them again.
 
 This is the first question of the example `true-claim` of the repeated round, whose claim is a
 Boolean and whose first message is an `index<256>`:
@@ -331,15 +346,15 @@ Boolean and whose first message is an `index<256>`:
    09 74 72 61 6e 73 70 6f 72 74 01    transport, 1
    01 01                               one argument, a slot of one byte
    00 09 6c 69 6e 65 2e 68 61 73 68    line.hash
+2f                                     the line, one piece of 47 bytes
+   01 02                               the purpose
+   29                                  41 bytes for the tag, the naturals and the claim
+      20 …                             the tag, 32 bytes
+      05 01 02 02 ff 01                the naturals 2 and 255
+      01 01                            the claim, true
+   02 ff 01                            the message, 255
 00 00                                  no static naturals, no static types
 01                                     one byte of the reply
-30 2f                                  a frame within a frame, and the line, 47 bytes
-01 02                                  the purpose
-29                                     41 bytes for the tag, the naturals and the claim
-   20 …                                the tag, 32 bytes
-   05 01 02 02 ff 01                   the naturals 2 and 255
-   01 01                               the claim, true
-02 ff 01                               the message, 255
 ```
 
 The function `sha2-256.mgf1` is MGF1 of RFC 8017 with SHA-256. It hashes the question with a counter
@@ -397,7 +412,8 @@ A verifier rejects a proof
 - where a message is to be heard and no chunk is left, or the chunk is not the bytes of one value of
   its type with nothing after them;
 - where a chunk is left at the end;
-- where the evidence of an opening is not right for the commitment, the place and the answer;
+- where the evidence of an opening is not right for the commitment, the place and the answer. That
+  of `flat` is right where its hash is the commitment and what it has at the place is the answer;
 - where a check of the scheme fails.
 
 A claim that is not the bytes of a value of its type has no verdict, whatever the proof is. Once the
@@ -467,8 +483,9 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
   first two coins modulo 4, which is to be zero, and the evidence is right at this place alone. That
   of `zero-everywhere` is right at each place. The third coin shows in no verdict here, unless it is
   taken for 0: then `false-claim` is accepted;
-- at the repeated round `false-claim-accepted`, by its second coin. A true claim is accepted there
-  at any coins, and no example is accepted by its first coin.
+- at the repeated round `false-claim-accepted`, by the one of its two coins that is the value in the
+  message before it. A true claim is accepted there at any coins, and no example is accepted by the
+  other coin.
 
 At these instances every block has as many coins as `coins` says and comes after a message, the key
 of the use is `line`, and no proof has more than one opening. The cases of the native side have
@@ -477,15 +494,17 @@ these are of schemes of the tests:
 
 - [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) has another
   key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any
-  message. Its two true claims show both values of each `bool` that is drawn;
+  message. Before its last coin the line has 127 bytes, so there the last piece has none. Its two
+  true claims show both values of each `bool` that is drawn;
 - [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod) has the
-  proof that is [shown above](#a-proof), with three openings of two commitments. The places are its
-  two coins. The first is the higher one in `places-falling` and the lower one in `places-rising`.
-  In `places-equal` they are the same, so one opening stands twice. These three are accepted, and a
-  verifier that takes the openings in another order, or each entry once, rejects at least one of
-  them. Three more have the openings of the first proof in other places and are rejected:
-  `openings-by-commitment`, `openings-by-place` and `opening-beside-its-check`. In
-  `first-check-fails` and `second-check-fails` each opening is right, and one check alone fails.
+  proof that is [shown above](#a-proof), with three openings of two commitments, one of each unit
+  that hashes what it commits to. The places are its two coins. The first is the higher one in
+  `places-falling` and the lower one in `places-rising`. In `places-equal` they are the same, so one
+  opening stands twice. These three are accepted, and a verifier that takes the openings in another
+  order, or each entry once, rejects at least one of them. Three more have the openings of the first
+  proof in other places and are rejected: `openings-by-commitment`, `openings-by-place` and
+  `opening-beside-its-check`. In `first-check-fails` and `second-check-fails` each opening is right,
+  and one check alone fails.
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the

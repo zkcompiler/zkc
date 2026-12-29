@@ -7,6 +7,7 @@ use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex
 use erat_cases::{declared, file};
 use erat_code::{OperationDecl, Resolved, decode};
 use erat_run::{End, Operation, Refused, Run, Value};
+use std::iter::once;
 
 fn use_of(line: &UseLine) -> Use {
     let hash = line.hash.as_ref();
@@ -35,16 +36,28 @@ impl erat_run::World for Checked<'_> {
                 return told(operation, format);
             }
         };
-        let (hash, pieces, count) = self.deployment.asked(operation)?;
-        let ours = pieces.concat();
+        let (hash, asked, count) = self.deployment.asked(operation)?;
+        let ours = asked.strings().collect::<Vec<_>>().concat();
         assert_eq!(
             brief(&ours),
             *input,
             "{name}: the input {at} is {}",
             hex(&ours)
         );
+        // The full pieces of a string are hashed where the run holds it, and no copy of them is.
+        for argument in &operation.arguments {
+            if let Value::Bytes(text) = argument {
+                let mut strings = asked.strings();
+                let (full, _) = text.as_slice().as_chunks::<127>();
+                let mut held = full.iter().map(|piece| piece.as_slice());
+                assert!(
+                    held.all(|piece| strings.any(|string| std::ptr::eq(string, piece))),
+                    "{name}: the hash {at} is asked at a copy"
+                );
+            }
+        }
         assert_eq!(
-            (hash.expand)(&pieces, count),
+            (hash.expand)(&mut asked.strings(), count),
             *output,
             "{name}: the hash {at}"
         );
@@ -114,7 +127,7 @@ fn a_hash_gives_what_it_gives_in_lean() {
         let input: Vec<u8> = (0..251).cycle().take(number(length)).collect();
         let hash = hash_named(&key(name)).expect("a hash that is known");
         assert_eq!(
-            brief(&(hash.expand)(&[input.into()], number(count))),
+            brief(&(hash.expand)(&mut once(&*input), number(count))),
             output,
             "{line}"
         );
