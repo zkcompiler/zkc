@@ -13,12 +13,15 @@ unit's type and at types that hold it, and a sample. Then the prover and the ver
 over the line, at the two widths of a slot that the scheme is run at in Lean. Each is run in the
 model that the library's catalogue means by the deployment (`QuodSchemes.EqualRatioLine.meant`).
 
-The numbers are the two primes of the tests, of 31 bits and of 255; three small primes: two, whose
-coin is from one byte, and three and 257 in more bytes than their elements need, so that a padded
-format is read and written; and four that are no primes, since the unit takes any number: six, where
-a product of two elements that are not zero may be zero; 256 in one byte, where every byte is an
-element; one, whose one element is written in no bytes; and `2 ^ 65 + 6`, whose elements are longer
-than a machine's word.
+The unit takes any number, so six of the numbers are primes and nine are none. The primes are the
+two of the tests, of 31 bits and of 255, one of 521 bits, and three small ones: two, whose coin is
+from one byte, and three and 257 in more bytes than their elements need, so that a padded format is
+read and written. Of the others one has one element, which is written in no bytes. Modulo four, six,
+nine and fifteen a product of two elements that are not zero may be zero, and some have no inverse;
+nine and fifteen are odd. Modulo 256 in one byte every byte is an element. The elements of
+`2 ^ 64 + 1` and of `2 ^ 65 + 6` are longer than a machine's word, and those of `2 ^ 4095 + 1` have
+4,096 bits. At this one and at the prime of 521 bits fewer values are run, and no type that holds an
+element is tried, since a case has each value written out.
 -/
 
 namespace QuodSchemesTests.Support.RunFields
@@ -87,9 +90,13 @@ def sampled (name : String) (type : Ty) : Runs (At takes) :=
   ⟨s!"field.sample.{name}", program [] type [.op type Core.sample.key ⟨[], [type]⟩ []]
     [Core.sample.key], [([], [])]⟩
 
+/-- Whether the modulus is so long that fewer values are run. -/
+def long : Bool := 2 ^ 256 < modulus
+
 /-- Elements at both ends of the residues and between. -/
 def elements : List Nat :=
-  [0, 1, 2, modulus / 2, modulus / 2 + 1, modulus - 2, modulus - 1].eraseDups
+  if long (modulus := modulus) then [1, modulus / 2, modulus - 1]
+  else [0, 1, 2, modulus / 2, modulus / 2 + 1, modulus - 2, modulus - 1].eraseDups
 
 /-- Elements whose inverse is taken: those above, some small ones, and two near a third of the
 modulus. Modulo a composite number some of them have none. -/
@@ -122,6 +129,16 @@ def readings (type : Ty) (value : Value (modulus := modulus)) : List (List UInt8
     [written, written ++ [9, 8]] ++ places.map written.take ++
       places.flatMap fun place => [1, 0x80].map fun mask => written.modify place (· ^^^ mask)
 
+/-- Whether the inverse of an element is the element of a natural. Modulo one an element is written
+in no bytes, so there this program alone shows what the inverse is. -/
+def inverseIs : Runs (At takes) :=
+  ⟨"field.inv.is", program [field, .nat] .bool [
+      .compute field (.function key% "field.inv" ⟨[], []⟩ [1]),
+      .compute field (.function key% "field.of" ⟨[], []⟩ [1]),
+      .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [1, 0])],
+    (inverted (modulus := modulus)).flatMap fun value =>
+      [0, 1].map fun natural => ([], [element value, .nat natural])⟩
+
 def functions : List (Runs (At takes)) :=
   let raw := QuodLibrary.Arithmetic.naturalBytes bytes
   let given := fun raw : List UInt8 => [(Val.bytes ⟨raw.toArray⟩ : Value (modulus := modulus))]
@@ -138,9 +155,10 @@ def functions : List (Runs (At takes)) :=
       else if declaration.parameters == [field] then
         (inverted (modulus := modulus)).map ([element ·])
       else pairs
-  own ++ [called takes "field.eq" Core.dataEq [] [field] pairs,
+  let elementwise := own ++ [inverseIs takes, called takes "field.eq" Core.dataEq [] [field] pairs,
     called takes "field.coin" Core.coinDecode [] [field] (strings.map given),
-    called takes "field.read" Core.formatRead [0] [field] (others.map given),
+    called takes "field.read" Core.formatRead [0] [field] (others.map given)]
+  if long (modulus := modulus) then elementwise else elementwise ++ [
     sampled takes "element" field,
     sampled takes "mixed" (.tuple [field, .bool, .sequence field (.literal 2),
       .bounded (.literal 5)])] ++
@@ -203,6 +221,23 @@ theorem takes_large : Takes large 32 := by decide +kernel
 /-- The unit takes a number of 66 bits that is no prime in nine bytes. -/
 theorem takes_composite : Takes (2 ^ 65 + 6) 9 := by decide +kernel
 
+/-- It takes an odd one of 65 bits. -/
+theorem takes_odd : Takes (2 ^ 64 + 1) 9 := by decide +kernel
+
+/-- A prime of 521 bits. -/
+def larger : Nat := 2 ^ 521 - 1
+
+/-- An odd number of 4,096 bits, which three divides. -/
+def longest : Nat := 2 ^ 4095 + 1
+
+theorem takes_larger : Takes larger 66 := by decide +kernel
+
+theorem takes_longest : Takes longest 512 := by decide +kernel
+
+instance : NeZero larger := ⟨by decide +kernel⟩
+
+instance : NeZero longest := ⟨by decide +kernel⟩
+
 /-- The lines of the file. -/
 def lines : Except String (List String) := do
   let functions ← [functionLines (modulus := 2) (bytes := 1) (by decide) "2",
@@ -212,7 +247,12 @@ def lines : Except String (List String) := do
     functionLines (modulus := 257) (bytes := 3) (by decide) "257",
     functionLines takes_small "31-bits", functionLines takes_large "255-bits",
     functionLines (modulus := 1) (bytes := 0) (by decide) "1",
-    functionLines takes_composite "66-bits"].mapM id
+    functionLines takes_composite "66-bits",
+    functionLines (modulus := 4) (bytes := 1) (by decide) "4",
+    functionLines (modulus := 9) (bytes := 1) (by decide) "9",
+    functionLines (modulus := 15) (bytes := 1) (by decide) "15",
+    functionLines takes_odd "65-bits", functionLines takes_larger "521-bits",
+    functionLines takes_longest "4096-bits"].mapM id
   return functions.flatten ++
     (← schemeRuns narrow takes_small "equal-ratio-31-bits" [0, 7, small - 1]) ++
     (← schemeRuns wide takes_large "equal-ratio-255-bits" [2 ^ 200 + 7])

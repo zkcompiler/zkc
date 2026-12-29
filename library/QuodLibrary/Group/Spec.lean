@@ -51,22 +51,11 @@ def equal (key : Key) : DecidableEq (carrier F G key) :=
       (by simp [carrier, group] : Arithmetic.carrier F key = carrier F G key))
       (Arithmetic.equal F key)
 
-/-- The arithmetic unit at the carriers of the group: its functions, which give the field where
-the arithmetic unit's carriers do. -/
+/-- The arithmetic unit at the carriers of the group, which hold the field where those of the
+arithmetic unit do: its functions, by their one writing. -/
 def arithmetic : UnitSpec (carrier F G) where
   declarations := Arithmetic.declarations
-  functions :=
-    ((.total fun _ (natural, ()) => Arithmetic.ofNatural F natural :
-        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.of" [.nat] field)),
-     (.total fun _ (left, right, ()) => Arithmetic.plus F left right :
-        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.add" [field, field] field)),
-     (.total fun _ (value, ()) => Arithmetic.inverse F value :
-        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.inv" [field] field)),
-     (.total fun _ (left, right, ()) => Arithmetic.times F left right :
-        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.mul" [field, field] field)),
-     (.total fun _ (left, right, ()) => Arithmetic.minus F left right :
-        FunctionMeaning (carrier F G) (Arithmetic.function key% "field.sub" [field, field] field)),
-     ())
+  functions := Arithmetic.functionsAt (.ofField F) rfl
 
 def plus (left right : G) : G := left + right
 def scale (scalar : F) (element : G) : G := scalar • element

@@ -170,9 +170,19 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "        Self([&self.0, &other.0].into_iter().product()).modulo(size)"),
         ("an element with no inverse is its own", "self.0.modinv(size).unwrap_or_default()",
          "self.0.modinv(size).unwrap_or_else(|| self.0.clone())"),
-        ("the inverse of an element is its power by the modulus less two",
-         "self.0.modinv(size).unwrap_or_default()",
-         "self.0.modpow(&size.checked_sub(&2_u8.into()).unwrap_or_default(), size)"),
+        ("the inverse modulo an odd number is a power by the number less two",
+         "Ok(Self(self.0.modinv(size).unwrap_or_default()))",
+         "Ok(Self(if size.bit(0) {\n"
+         "            self.0.modpow(&size.checked_sub(&2_u8.into()).unwrap_or_default(), size)\n"
+         "        } else {\n            self.0.modinv(size).unwrap_or_default()\n        }))"),
+        ("the inverse modulo one is one", "self.0.modinv(size).unwrap_or_default()",
+         "self.0.modinv(size).map_or_else(BigUint::default, |inverse| {\n"
+         "            if size.bits() == 1 { 1_u8.into() } else { inverse }\n        })"),
+        ("a difference modulo a number of more than 256 bits is a fault",
+         "fn difference_modulo…if let Some(rest) = self.minus(other) {",
+         "fn difference_modulo…if size.bits() > 256 {\n"
+         "            return Err(End::Fault(\"a natural above the size\"));\n        }\n"
+         "        if let Some(rest) = self.minus(other) {"),
         ("a power of an element is by one more", "self.0.modpow(&exponent.0, size)",
          "self.0.modpow(&(&exponent.0 + 1_u8), size)"),
         ("an exponent is reduced by the modulus", "self.0.modpow(&exponent.0, size)",

@@ -18,10 +18,10 @@ elements that have one. Whether the modulus is a prime, so that each element but
 inverse, is a fact about a number that is written in the deployment: a theorem that needs a field
 proves it of the modulus that it names, or takes it as a premise.
 
-The functions are given at any carriers that hold the integers at the key of the field
-(`functionsAt`), so the unit stands beside units that supply other types. That key is one whatever
-the key of the use, so a deployment with two uses of the unit means nothing. Alone, its type gives
-the carriers, the equality, the ranks and the formats of the unit's specification
+The functions are those of the unit's specification (`functionsAt`), at any carriers that hold the
+integers at the key of the field, so the unit stands beside units that supply other types. That key
+is one whatever the key of the use, so a deployment with two uses of the unit means nothing. Alone,
+its type gives the carriers, the equality, the ranks and the formats of the unit's specification
 (`carriers_supplied` and the laws after it).
 
 **The operators of the record are those of the ring** (`operator_law`): at every two values the
@@ -31,9 +31,9 @@ no digest of the language, of a program, of an instance or of a release tells th
 with another function under one of them, and this law refuses it.
 
 **The other two functions are those of the ring too.** `field.of` gives the element that a natural
-is (`of_law`), which modulo a number is its remainder. `field.inv` gives the inverse of an element
-that has one, and zero of an element that has none (`inv_law`). In a field that is the inverse of
-the field (`inv_law_field`).
+is (`of_law`). Modulo a number the rank of that element, which its bytes say, is the remainder of
+the natural (`remainder_law`). `field.inv` gives the inverse of an element that has one, and zero of
+an element that has none (`inv_law`). In a field that is the inverse of the field (`inv_law_field`).
 -/
 
 namespace QuodLibrary.Arithmetic
@@ -79,16 +79,6 @@ theorem formats_supplied : SuppliedType.formats [supplied F presented] = formats
 end Alone
 
 /-! ## The unit in a deployment -/
-
-/-- The meanings of the unit's functions at carriers that hold a ring at the key of the field, with
-the inverses of the ring. -/
-def functionsAt {F : Type} [Ring F] (inverses : Inverses F) {carrier : Carriers}
-    (held : F = carrier key% "field") : FunctionMeanings carrier declarations.owned.functions :=
-  (.total fun _ (natural, ()) => cast held ((show Nat from natural) : F),
-    .total fun _ (left, right, ()) => cast held (cast held.symm left + cast held.symm right),
-    .total fun _ (value, ()) => cast held (inverses.inverse (cast held.symm value)),
-    .total fun _ (left, right, ()) => cast held (cast held.symm left * cast held.symm right),
-    .total fun _ (left, right, ()) => cast held (cast held.symm left - cast held.symm right), ())
 
 /-- What the unit supplies over a presented ring, with the inverses of the ring. -/
 def placed (F : Type) [Ring F] [DecidableEq F] (inverses : Inverses F) (presented : Presented F) :
@@ -138,6 +128,19 @@ at zero, and at each next natural one more. -/
 theorem of_law (natural : Nat) :
     (interpretation F inverses presented).apply key% "field.of" ⟨[], []⟩ [.nat natural] =
       .ok (element F inverses presented natural) := rfl
+
+/-- Whether the ranks of the integers modulo a number are their remainders: the element that a
+natural is has the remainder of the natural as its rank. -/
+def RemainderLaw (modulus : Nat) (ranked : Ranked (ZMod modulus)) : Prop :=
+  ∀ natural : Nat, (ranked.rank natural).val = natural % modulus
+
+omit [DecidableEq F] in
+/-- **Modulo a number `field.of` gives the remainder**: the element that it gives (`of_law`) has the
+remainder as its rank, and an element is written as its rank. -/
+theorem remainder_law (modulus : Nat) [NeZero modulus] :
+    RemainderLaw modulus (residues modulus) := fun natural => by
+  obtain ⟨last, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne modulus)
+  exact ZMod.val_natCast (last + 1) natural
 
 /-- **The inverse of an element** is its inverse in the ring where it has one, and zero where it has
 none, which is what `Ring.inverse` says. -/

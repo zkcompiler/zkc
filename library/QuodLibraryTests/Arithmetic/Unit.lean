@@ -73,6 +73,24 @@ example (first second : Nat) : I.apply key% "field.of" ⟨[], []⟩ [.nat (first
   (of_law (ZMod 6) (inverses 6) written _).trans
     (congrArg (fun value => Except.ok (residue value)) (Nat.cast_add first second))
 
+/-- `remainder_law` read at the presentation of the unit: a natural is written as its remainder. -/
+example (natural : Nat) :
+    written.write (natural : ZMod 6) = naturalBytes 2 (natural % 6) :=
+  congrArg (naturalBytes 2) (remainder_law 6 natural)
+
+/-- The integers modulo six, each at five less its residue. -/
+def reversed : Ranked (ZMod 6) where
+  size := (residues 6).size
+  value rank := (residues 6).value rank.rev
+  rank value := ((residues 6).rank value).rev
+  value_rank value :=
+    (congrArg (residues 6).value (Fin.rev_rev _)).trans ((residues 6).value_rank value)
+  rank_value rank := (congrArg Fin.rev ((residues 6).rank_value rank.rev)).trans (Fin.rev_rev rank)
+
+/-- With these ranks the element of zero is written as five. -/
+theorem reversed_refused : ¬ RemainderLaw 6 reversed := fun law =>
+  absurd (law 0) (by decide +kernel)
+
 -- Four is written in two bytes, the low one first. Six is no residue.
 example : (I.formats.write 0 key% "field" (4 : ZMod 6)).data.toList = [4, 0] := by decide +kernel
 example : (I.formats.read 0 key% "field" ⟨#[5, 0, 9]⟩).map (·.2.data.toList) = some [9] ∧
@@ -96,6 +114,15 @@ example (value : ZMod 6) (has : IsUnit value) : ∃ inverse : ZMod 6,
 example : I.apply key% "field.inv" ⟨[], []⟩ [residue 3] = .ok (residue 0) :=
   (inv_law (ZMod 6) (inverses 6) written 3).trans
     (congrArg (fun value => Except.ok (residue value)) (Ring.inverse_non_unit _ (by decide)))
+
+/-- **The product of an element and what `field.inv` gives is one exactly where the element has an
+inverse.** So a text asks this by `x * field::inv(x) == field::of(1)`. -/
+example (value : ZMod 6) : value * (inverses 6).inverse value = 1 ↔ IsUnit value := by
+  rw [(inverses 6).inverse_eq]
+  refine ⟨fun one => ?_, Ring.mul_inverse_cancel value⟩
+  by_contra none
+  rw [Ring.inverse_non_unit _ none, mul_zero] at one
+  exact absurd one (by decide)
 
 /-- **Modulo a prime it is the inverse of the field**, by `inv_law_field`: at a prime of 255
 bits. -/

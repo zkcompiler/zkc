@@ -1,39 +1,19 @@
 module
 
-public import Mathlib.Algebra.Field.Basic
+public import QuodLibrary.Arithmetic.Spec
 public import Mathlib.Data.ZMod.Basic
 
 /-!
-# The inverses of a ring, computed
+# The inverses of the integers modulo a number
 
-An element of a ring has one inverse at most. The function `Ring.inverse` gives it, and zero where
-there is none, and it asks by choice which of the two is so. The arithmetic unit is run, so it takes
-a function that is computed and gives the same (`Inverses`). A ring has one such function, in
-whatever way it is computed. In a field it is the inverse of the field (`Inverses.ofField`).
-
-In the integers modulo a positive number an element has an inverse where its residue is coprime to
-the number (`inverses`). The inverse that Mathlib writes `value⁻¹` there is not always zero at an
-element that has none: modulo six it takes two to one.
+An integer modulo a positive number has an inverse where its residue is coprime to the number
+(`inverses`). The inverse that Mathlib writes `value⁻¹` there is not always zero at an element that
+has none: modulo six it takes two to one.
 -/
 
 namespace QuodLibrary.Arithmetic
 
 @[expose] public section
-
-/-- **The inverses of a ring, computed**: the inverse of an element that has one, and zero of an
-element that has none. -/
-structure Inverses (F : Type) [Ring F] where
-  inverse : F → F
-  inverse_eq (value : F) : inverse value = Ring.inverse value
-
-instance {F : Type} [Ring F] : Subsingleton (Inverses F) where
-  allEq := fun ⟨one, first⟩ ⟨other, second⟩ => by
-    obtain rfl : one = other := funext fun value => (first value).trans (second value).symm
-    rfl
-
-/-- The inverses of a field, where that of zero is zero. -/
-def Inverses.ofField (F : Type) [Field F] : Inverses F :=
-  ⟨fun value => value⁻¹, fun value => (Ring.inverse_eq_inv value).symm⟩
 
 /-- The inverses of the integers modulo a positive number: that of a residue which is coprime to the
 number, and zero of any other. -/
