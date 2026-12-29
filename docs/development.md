@@ -76,7 +76,7 @@ The folders of `Demonstrandum`:
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
-| `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, that a goal as it is written is published (`Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
+| `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, from the games of a goal to that it is published as it is written (`Goal`; what that says is `Statement/Published/Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
 `Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
@@ -334,10 +334,12 @@ that instance.
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
-and says what making them has checked: the record has one protocol (`stage_of_made`), which takes
-the given naturals and whose programs the two are made of (`protocol_of_made`), and its relation is
-one of what the protocol claims (`relation_of_made`).
-`Record.Instance` says what the two are where the proof goes over the line, whatever the record
+and says what making them has checked: the record has one protocol (`stage_of_made`), whose
+programs the two are made of (`programs_of_made`), and its relation is one of what the protocol
+claims (`relation_of_made`).
+`Record.Instance` says that the protocol is in the class of the sources and takes the given naturals
+(`supported_of_made`, `protocol_of_made`), and what the two are where the proof goes over the line,
+whatever the record
 commits to. A statement can be about the instance (`runsAt_of_made`), and its verifier is the one
 that the games run (`verifier_of_made`). The model runs the prover (`runsProver_of_made`), which is
 the one that the games run where it takes a witness of the relation (`prover_of_made`). Where the

@@ -14,8 +14,9 @@ given.
 
 **Making the two checks the record** (`Quod.Datum.Scheme.of_made`), so where it has them no more has
 to be decided of these: it has one protocol (`stage_of_made`), whose programs are those that the two
-are made of and which takes as many naturals as are given (`protocol_of_made`), and its relation is
-one of what the protocol claims (`relation_of_made`).
+are made of (`programs_of_made`), and its relation is one of what the protocol claims
+(`relation_of_made`). That the protocol is in the class of the sources and takes as many naturals as
+are given stands in `QuodSchemes.Record.Instance` (`supported_of_made`, `protocol_of_made`).
 -/
 
 namespace Quod.Datum.Scheme

@@ -501,9 +501,9 @@ the record of the unit has for it. An error reads the first of them as the param
 the goal is the same datum whatever the field is and however wide the slots are.
 
 A goal is published at the static naturals alone
-([`GoalPublished`](../demonstrandum/Demonstrandum/Publication/Goal.lean)), at which an error that reads a number of the
-scheme has no value. So `just path` finds a goal with such a bound incomplete, and a scheme whose goals are to be
-published writes these numbers out.
+([`GoalPublished`](../demonstrandum/Demonstrandum/Statement/Published/Goal.lean)), at which an error that reads a
+number of the scheme has no value. So `just path` finds a goal with such a bound incomplete, and a scheme whose goals
+are to be published writes these numbers out.
 
 The reader does not ask whether a bound holds, nor whether a divisor is zero. At static naturals at which one is, as
 in `1 / 0`, the bound has no value, and no model covers the goal

@@ -234,13 +234,14 @@ end
 public section
 
 variable {text : Scheme} {naturals : List Nat} {catalogue : Catalogue} {provers : Provers}
-  {whole : Instance} {prover : Resolved} {v : Vocabulary} {a : Assembly v}
+  {whole : Instance} {prover : Resolved}
 
 /-- **Every protocol of a record that makes an instance is in the class** that the theorems of a
 round and of a hearing ask (`Demonstrandum.Source.Supported`), at the vocabulary that the catalogue
 means by the choices: its author proves of no protocol that it is typed jointly or that its
 verifiers only hear. -/
 theorem supported_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v}
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     {stage : ResolvedDescription} (member : stage ∈ text.stages) : Source.Supported v stage := by
   obtain ⟨-, -, -, -, v', a', means', -, -, admitted, -⟩ := of_made made
@@ -255,6 +256,7 @@ means, projection gives the hearer, the decision and the program that speaks of 
 protocol takes as many static naturals as are given, none of them an argument of an instance of
 it. -/
 theorem protocol_of_made (made : text.made naturals catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v}
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     {stage : ResolvedDescription} (one : text.stages = [stage]) :
     stage.hearer? v = some text.hearer ∧ stage.roleProgram? v .decide = some text.decision ∧
