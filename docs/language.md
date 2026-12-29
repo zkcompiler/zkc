@@ -865,6 +865,10 @@ takes is not bounded. The native tool is given a limit on the bytes of a file an
 `accepted:`. By itself it has one of 1 MiB, so for a larger claim `erat verify` is to be given one too. Lean reads the
 proof as it reads a file of the caller: where it has more than 64 MiB, the command fails.
 
+Of the rounds of a loop those are counted there that give the transcript a part. Of a round that performs no operation,
+such as each in a function of a text, Lean keeps nothing, so its stack does not bound their number. With a loop of
+4,194,304 such rounds in what the verifier checks, the command ended within a minute.
+
 **An instance without a run.** `just instance` takes the file, the scheme, the static naturals and a folder that is not
 there. It says the digests and the theorems as `just path` does, ends with the same codes, and runs nothing:
 
