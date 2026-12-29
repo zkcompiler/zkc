@@ -1,13 +1,15 @@
-// Four naturals, each above the claim and none below 128. The prover commits to them, and the
-// verifier asks for the one at a position that it draws, which is to be above the claim. Then the
-// prover commits to what each of them has over 128, and the verifier asks for both entries at a
+// Four naturals, each above the claim. The prover commits to them, and the verifier asks for the
+// one at a position that it draws, which is to be above the claim. Then the prover says a natural
+// and commits to what each of the four has over it, and the verifier asks for both entries at a
 // position that it draws after that. It is a scheme to try a reader of proofs on, for where the
-// openings stand in a proof: the first check asks before the second commitment, the second check
-// asks the two vectors in another order than they were sent in, and the first vector is opened
-// twice. Neither check follows from the other. The scheme has no goal.
+// openings stand in a proof: the first check asks before that natural and the second commitment are
+// said, the second check asks the two vectors in another order than they were sent in, and the
+// first vector is opened twice. Each vector is of a kind of its own, one behind a tree and one
+// behind a hash of the whole. Neither check follows from the other. The scheme has no goal.
 module late_openings
 
 kind entries = sequence::item<4, nat>
+kind rests = sequence::item<4, nat>
 
 type Position = index<4>
 
@@ -15,26 +17,27 @@ def above(values: Oracle<entries>, place: Position, claim: nat) -> bool:
     entry <- ask entries::query(values, place)
     return nat::lt(claim, entry)
 
-def adds(rest: Oracle<entries>, values: Oracle<entries>, place: Position) -> bool:
-    over <- ask entries::query(rest, place)
+def adds(rest: Oracle<rests>, values: Oracle<entries>, place: Position, base: nat) -> bool:
+    over <- ask rests::query(rest, place)
     entry <- ask entries::query(values, place)
-    return entry == nat::add(128, over)
+    return entry == nat::add(base, over)
 
 pub protocol Above roles(P, public V)(
-        claim: nat @(P, V), values: [nat; 4] @P, rest: [nat; 4] @P):
+        claim: nat @(P, V), values: [nat; 4] @P, rest: [nat; 4] @P, least: nat @P):
     whole <- send values to V as oracle entries
     first <- draw Position from V to P
     guard @V above(whole, first, claim)
-    over <- send rest to V as oracle entries
+    base <- send least to V
+    over <- send rest to V as oracle rests
     second <- draw Position from V to P
-    guard @V adds(over, whole, second)
+    guard @V adds(over, whole, second, base)
 
 relation Over of Above:
     mut holds = true
     for i in 0..4:
         entry = values[i]
         holds := bool::and(holds, bool::and(
-            nat::lt(claim, entry), entry == nat::add(128, rest[i])))
+            nat::lt(claim, entry), entry == nat::add(least, rest[i])))
     return holds
 
 // The digests of the tree have 16 bytes, and not the 32 of the hash that gives them.
@@ -43,3 +46,4 @@ scheme Line of Above:
     deployment = line(purpose = "late openings", format = 0):
         line = transport 1 (slot = 32, hash = "sha2-256.mgf1")
         entries = tree 1 (digest = 16, hash = "sha2-256.mgf1")
+        rests = flat 1 (digest = 32, hash = "sha2-256.mgf1")
