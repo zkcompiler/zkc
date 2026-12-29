@@ -87,6 +87,10 @@ measure-lean:
 count-lines:
     python3 scripts/run_main.py QuodSchemesTests.Support.CountLines schemes
 
+# Count the lines that the statement of each published theorem leads to: at most what there is to read to know what it says.
+count-lines-to-read:
+    python3 scripts/run_main.py QuodSchemesTests.Support.CountLinesToRead
+
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests

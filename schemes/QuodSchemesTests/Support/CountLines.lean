@@ -12,11 +12,11 @@ public meta import QuodSchemesTests.Support.Path
 of the list that `just path` looks through (`Path.published`): the lines of the text of its scheme,
 and those of the declarations that the theorem rests on in the folders of the schemes.
 
-A theorem rests on each constant that its statement or its proof names, and on what each of these
-names in turn. Lean records where a declaration stands, from its comment to its end, and a line is
-counted once (`linesUnder`): the fields of a structure stand in its lines, and what a command
-declares stands in those of the command. What leaves no name in a term is not found, such as a
-macro. The text of a module and its imports are no declarations.
+A theorem rests on each constant that its statement or its proof names, with what is defined in one
+block with it, and on what each of these names in turn. Lean records where a declaration stands,
+from its comment to its end, and a line is counted once (`linesUnder`): the fields of a structure
+stand in its lines, and what a command declares stands in those of the command. What leaves no name
+in a term is not found, such as a macro. The text of a module and its imports are no declarations.
 
 The module `Datum` of a scheme is written by `just data`, so its lines are apart from those that are
 written by hand. No other line is sorted.
@@ -34,28 +34,48 @@ def moduleOf (environment : Environment) (name : Name) : Name :=
   | some index => environment.header.moduleNames[index]!
   | none => environment.mainModule
 
-/-- **The lines of the declarations that a theorem rests on**, by the module that has them, for the
-modules under a root. In the environment of a module, a theorem of another one stands as an axiom
-does. That is refused, since what its proof names would be left out in silence. -/
-def linesUnder (root result : Name) : CoreM (Std.TreeMap Name (Std.TreeSet Nat) Name.cmp) := do
-  let environment ← getEnv
-  let mut found := {}
-  let mut waiting := #[result]
+/-- What a declaration names: in its type, in its value or its proof, and what is defined in one
+block with it. The term of a recursion over several functions names none of the others. -/
+def namedBy (info : ConstantInfo) : Array Name :=
+  info.getUsedConstantsAsSet.toArray ++ info.all.toArray
+
+/-- The declarations that some lead to, one after the other, with themselves, where `leads` gives
+those that one leads to at once. -/
+def reached (start : Array Name) (leads : ConstantInfo → CoreM (Array Name)) : CoreM NameSet := do
+  let mut waiting := start
   let mut seen : NameSet := {}
   while !waiting.isEmpty do
     let name := waiting.back!
     waiting := waiting.pop
     if seen.contains name then continue
     seen := seen.insert name
-    let some info := environment.find? name | throwError "{name}: not in the environment"
-    waiting := waiting ++ info.getUsedConstantsAsSet.toArray
-    let module := moduleOf environment name
-    unless root.isPrefixOf module do continue
-    if info matches .axiomInfo _ then throwError "{name}: its proof is not in the environment"
-    let some place ← findDeclarationRanges? name | continue
-    found := found.alter module fun lines =>
+    let some info := (← getEnv).find? name | throwError "{name}: not in the environment"
+    waiting := waiting ++ (← leads info)
+  return seen
+
+/-- Lines of modules, by their numbers. -/
+abbrev Lines := Std.TreeMap Name (Std.TreeSet Nat) Name.cmp
+
+/-- The lines of some declarations, by the module that has them. What Lean makes for a declaration,
+such as a principle of recursion, has no place of its own and gives none. -/
+def linesOf (names : NameSet) : CoreM Lines := do
+  let environment ← getEnv
+  names.foldlM (init := {}) fun found name => do
+    let some place ← findDeclarationRanges? name | return found
+    return found.alter (moduleOf environment name) fun lines =>
       (lines.getD {}).insertMany [place.range.pos.line : place.range.endPos.line + 1]
-  return found
+
+/-- **The lines of the declarations that a theorem rests on** (`namedBy`), by the module that has
+them, for the modules under a root. In the environment of a module, a theorem of another one stands
+as an axiom does. That is refused, since what its proof names would be left out in silence. -/
+def linesUnder (root result : Name) : CoreM Lines := do
+  let environment ← getEnv
+  let under := fun (name : Name) => root.isPrefixOf (moduleOf environment name)
+  let found ← reached #[result] fun info => do
+    if info matches .axiomInfo _ && under info.name then
+      throwError "{info.name}: its proof is not in the environment"
+    return namedBy info
+  linesOf (found.filter under)
 
 /-- Numbers of lines, each after its name, and those of one name as one. -/
 def byName (parts : List (String × Nat)) : String :=
