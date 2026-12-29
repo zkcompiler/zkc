@@ -25,7 +25,8 @@ the proof goes on by what is met there.
 - It is a loop whose number of rounds is not known. Where each round only gives a value, the loop
   gives these values (`Demonstrandum.rounds_values`). Else the other side is to stop at a loop too,
   and a round of the one does what a round of the other does, by the law of two such loops
-  (`Demonstrandum.loops_alike`).
+  (`Demonstrandum.loops_alike`). That the two begin with equal values is proved like any other
+  equation.
 - It is what such a loop reads of a sequence at a round (`Demonstrandum.itemsAt_ofFn`), a value that
   is read at its type and has a sequence in it of a length that is not known
   (`Demonstrandum.decode_ofFn`), or whether a position is below a number that is not known.
@@ -50,11 +51,12 @@ type is read off the value, and else at any value. What an item has in it that t
 is known after the loop too.
 
 `kernel_cases` goes as follows. The kernel computes the left side and then the right one, and each
-is kept with the place where it stopped (`Side`), so that it goes on from there. Where the
-constructor of a value is taken, the equation that says so is kept, and every place where a side
-stops at the same value again goes on by it. Where both sides have a constructor, each field is
-compared, and two functions are compared at a variable. While the proof is made a variable stands
-for what has sizes in code and in the tree of a text (`Statics`), so that the kernel stops there.
+is kept with the place where it stopped (`Side`), so that it goes on from there. What goes on after
+a process stays as it is written until the process is known (`Stops`). Where the constructor of a
+value is taken, the equation that says so is kept, and every place where a side stops at the same
+value again goes on by it. Where both sides have a constructor, each field is compared, and two
+functions are compared at a variable. While the proof is made a variable stands for what has sizes
+in code and in the tree of a text (`Statics`), so that the kernel stops there.
 -/
 
 namespace QuodTests.KernelCases
@@ -93,14 +95,14 @@ def trail : (value : Expr) → (path : List (Option Nat)) → Option FVarId × L
   | _, path => (none, path)
 
 /-- What is known of a value. -/
-def known (facts : List Known) (value : Expr) : MetaM (Option Known) :=
+def known (facts : List Known) (value : Expr) : KernelM (Option Known) :=
   facts.findM? fun fact => do
     if trail fact.value [] == trail value [] then same fact.value value else return false
 
 /-- What the value in a hole is by what is known, with the proof. A test of naturals can be known
 where the numbers are written in another way, so it is looked for with each written in one way
 too. -/
-def knownAt (facts : List Known) (hole : Hole) : MetaM (Option (Expr × Expr)) := do
+def knownAt (facts : List Known) (hole : Hole) : KernelM (Option (Expr × Expr)) := do
   if let some fact ← known facts hole.value then return some (fact.is, fact.proof)
   let some (test, alike) ← hole.written?.bindM testInOneWay? | return none
   if (← constructor? test).isSome then return some (test, alike)
@@ -110,21 +112,41 @@ def knownAt (facts : List Known) (hole : Hole) : MetaM (Option (Expr × Expr)) :
 
 /-! ## The proof -/
 
-/-- A side of an equation. Its computation stands at `focus`, in the innermost of the layers. -/
-structure Side where
+/-- A side of an equation, and where its computation stands. -/
+structure Side extends Stand where
   whole : Expr
-  layers : List Layer := []
-  focus : Expr
 
 /-- A side of which nothing is computed. -/
-def Side.of (term : Expr) : Side := { whole := term, focus := term }
+def Side.of (term : Expr) : Side := { whole := term, term }
 
-/-- A side after it was computed, where it stopped at no value. -/
-def Reached.side (reached : Reached) (side : Side) : Side :=
+/-- How far the computation of a side came. Laws can have made it another side, with the proof that
+the two are the same. -/
+structure Come where
+  reached : Reached
+  side : Side
+  proof? : Option Expr
+
+/-- How far a side came, from how far its computation came and where that stands. A side that is not
+known is given as it is written. -/
+def Side.come (side : Side) : Reached × Stand → KernelM Come := fun (reached, stand) => do
+  let (whole, layers, proof?) ← stand.whole
   match reached with
-  | .done value | .unknown value => { side with layers := [], focus := value }
-  | .loop focus layers => { side with layers, focus }
-  | .stop .. | .position _ => side
+  | .done => return { reached, side := .of whole, proof? }
+  | .unknown _ =>
+    let whole := if stand.layers.any (·.isProcess) then whole else
+      (stand.change?.map (·.now)).getD side.whole
+    return { reached, side := .of whole, proof? }
+  | _ => return { reached, side := { whole, layers, term := stand.term }, proof? }
+
+/-- The proof that the left side is the right one, from a proof with what laws made of a side. -/
+def Come.back (come : Come) (sort : Sorted) (left right : Expr) (isLeft : Bool) (rest : Expr) :
+    Expr :=
+  match come.proof? with
+  | none => rest
+  | some proof =>
+    let made := come.side.whole
+    if isLeft then sort.trans left made right proof rest
+    else sort.trans left made right rest (sort.symm right made proof)
 
 /-- The end of a round in the proof for two loops: `next` and `next'` are variables for what follows
 the round of each, and `agree` is a variable that they agree at two forms of the same values. The
@@ -157,7 +179,7 @@ structure Met where
 
 /-- Whether what stands for a value in an item is given by the round with what is known outside of
 the loop. Then it is known after the loop too. -/
-def Ending.isKnown (ending : Ending) (value : Expr) : MetaM Bool := do
+def Ending.isKnown (ending : Ending) (value : Expr) : KernelM Bool := do
   unless ending.stays && value.hasFVar do return false
   let last := (← ending.round.fvarId!.getDecl).index
   (collectFVars {} value).fvarIds.allM fun id => return (← id.getDecl).index ≤ last
@@ -169,13 +191,13 @@ structure Context' where
   ends : List Ending := []
 
 /-- A computed term that is a name of the datum: the text of it, where it has one. -/
-def named? (term : Expr) : MetaM (Option String) := do
+def named? (term : Expr) : KernelM (Option String) := do
   let (``Quod.Datum.Key.mk, #[code]) := term.getAppFnArgs | return none
   return (← computed code).rawNatLit?.bind fun code => (Quod.Datum.Key.mk code).name?
 
 /-- The constructors at the head of a term, so many deep, for a message. A name of the datum, a
 number and a short term that has no constructor are shown as they are. -/
-def heads : (depth : Nat) → (term : Expr) → MetaM MessageData
+def heads : (depth : Nat) → (term : Expr) → KernelM MessageData
   | 0, _ => return m!"…"
   | depth + 1, term => do
     let term ← computed term
@@ -187,19 +209,19 @@ def heads : (depth : Nat) → (term : Expr) → MetaM MessageData
     return fields.foldl (fun shown field => m!"{shown} ({field})") m!"{.ofConstName info.name}"
 
 /-- What is said of two terms that are not found to be equal. -/
-def apart {α : Type} (left right : Expr) : MetaM α := do
+def apart {α : Type} (left right : Expr) : KernelM α := do
   throwError "the two sides are {← heads 5 left} and {← heads 5 right}"
 
 /-- Goes no further, since a computation goes on by the position that this variable stands for. The
 message has the variable as its tag. -/
-def waits {α : Type} (position : FVarId) : MetaM α :=
+def waits {α : Type} (position : FVarId) : KernelM α :=
   throwError .tagged position.name
     m!"a computation goes on by the position {Expr.fvar position} in a sequence"
 
 /-- A proof of a statement at every value of a type. Where a computation goes on by the position in
 a sequence of a known length, the positions are taken one by one. -/
 def atEvery (name : Name) (type : Expr) (statement : Expr → Expr)
-    (prove : (value : Expr) → MetaM Expr) : MetaM Expr :=
+    (prove : (value : Expr) → KernelM Expr) : KernelM Expr :=
   withVariable name type fun value => do
     try mkLambdaFVars #[value] (← prove value) catch problem =>
       unless problem.toMessageData.hasTag (· == value.fvarId!.name) do throw problem
@@ -214,7 +236,7 @@ def mostCounted : Nat := 1024
 /-- Whether two fields compute to one. That is not asked of functions, which are compared at a
 variable, nor of data with a variable, but for one number that is known and not large. A number can
 be known where the kernel stops, as `n - n` is. -/
-def sameAtOnce (type one other : Expr) : MetaM Bool := do
+def sameAtOnce (type one other : Expr) : KernelM Bool := do
   let type ← computed type
   if type.isForall then return false
   if isData type && (one.hasFVar || other.hasFVar) then
@@ -223,11 +245,16 @@ def sameAtOnce (type one other : Expr) : MetaM Bool := do
     unless number ≤ mostCounted && (← plain other).1.rawNatLit? = some number do return false
   same one other
 
-/-- A side that stands at the value in the hole, in these layers, with another value in its place:
-as a function of that value and of the proof that it is the same, the side after that and the proof
-that it is this side. -/
-def Side.along (sort : Sorted) (side : Side) (hole : Hole) (layers : List Layer) :
-    MetaM ((is proof : Expr) → Side × Expr) :=
+/-- A side that stands at the value in the hole, with another value in its place: as a function of
+that value and of the proof that it is the same, the side after that and the proof that it is this
+side. -/
+def Side.along (sort : Sorted) (side : Side) (hole : Hole) :
+    KernelM ((is proof : Expr) → Side × Expr) := do
+  let layers := side.layers
+  -- Mostly no type speaks of the value. Then the layers stay as they are.
+  if layers.all (·.isFree) then return fun is this =>
+    let (whole, layers) := filled layers is
+    ({ whole, toStand := .within layers is }, hole.within side.layers sort (is, this))
   withVariable `value hole.type fun value => withVariable `proof (hole.is value) fun proof => do
     let mut inner := value
     let mut layers' := #[]
@@ -239,30 +266,28 @@ def Side.along (sort : Sorted) (side : Side) (hole : Hole) (layers : List Layer)
     let property ← mkLambdaFVars #[value, proof] (sort.equation side.whole whole)
     return fun is this =>
       let made := whole.replaceFVars #[value, proof] #[is, this]
-      let after : Side := match layers'.toList.map (·.replace #[value, proof] #[is, this]) with
-        | [] => { whole := made, focus := is }
-        | layer :: rest => { whole := made, layers := rest, focus := layer.fill is }
-      (after, hole.carry property (sort.refl side.whole) is this)
+      let layers := layers'.toList.map (·.replace #[value, proof] #[is, this])
+      ({ whole := made, toStand := .within layers is },
+        hole.carry property (sort.refl side.whole) is this)
 
 /-- **A side goes on at a value**, by its law, by what is known of it, or with each of its
 constructors. `next` proves the statement with what the side becomes in its place, and `join` puts
 the proof that the side is that before it. -/
-def goOn (sort : Sorted) (statement : Expr) (side : Side) (hole : Hole) (law : Option (Expr × Expr))
-    (layers : List Layer) (context : Context') (next : Side → Context' → MetaM Expr)
-    (join : (made proof rest : Expr) → Expr) : MetaM Expr := do
-  let along ← side.along sort hole layers
-  let onward (is this : Expr) (context : Context') : MetaM Expr := do
+def goOn (sort : Sorted) (statement : Expr) (side : Side) (hole : Hole) (law? : Option Law)
+    (context : Context') (next : Side → Context' → KernelM Expr)
+    (join : (made proof rest : Expr) → Expr) : KernelM Expr := do
+  let along ← side.along sort hole
+  let onward (is this : Expr) (context : Context') : KernelM Expr := do
     let (after, proof) := along is this
     return join after.whole proof (← next after context)
-  if let some (is, proof) := law then return ← onward is proof context
+  if let some (is, proof) := law? then return ← onward is proof context
   if let some (is, proof) ← knownAt context.facts hole then return ← onward is proof context
   let test? ← hole.written?.bindM testInOneWay?
   let .const name levels := hole.type.getAppFn | throwError "no constructors: {hole.type}"
   let some (.inductInfo info) := (← getEnv).find? name
     | throwError "no constructors: {hole.type}"
   let parameters := hole.type.getAppArgs
-  let motive ← withVariable `value hole.type fun value =>
-    mkLambdaFVars #[value] (.forallE `is (hole.is value) statement .default)
+  let motive := .lam `value hole.type (.forallE `is (hole.is (.bvar 0)) statement .default) .default
   let branches ← info.ctors.toArray.mapM fun constructor => do
     let made := mkAppN (.const constructor levels) parameters
     withVariables (← getConstInfoCtor constructor).numFields (← inferType made) fun fields => do
@@ -290,14 +315,14 @@ structure Loop where
   start : Expr
 
 /-- What a loop is made of. -/
-def loopOf (loop : Expr) : MetaM Loop := do
+def loopOf (loop : Expr) : KernelM Loop := do
   let #[_, _, state, count, items, round, start] := loop.getAppArgs | throwError "no loop: {loop}"
   let .lam _ _ item _ := items | throwError "the types of the items of a loop are {items}"
   if item.hasLooseBVars then throwError "the items of a loop have several types: {items}"
   return ⟨state, item, count, round, start⟩
 
 /-- What the process of a loop is of: a vocabulary and an interpretation of it. -/
-def processOf (loop : Expr) : MetaM (Array Expr) := do
+def processOf (loop : Expr) : KernelM (Array Expr) := do
   let monad := loop.getArg! 0
   let some process := monad.find? fun term =>
       [`Demonstrandum.Process, `Demonstrandum.signature].any (term.isAppOfArity · 2)
@@ -305,7 +330,7 @@ def processOf (loop : Expr) : MetaM (Array Expr) := do
   return process.getAppArgs
 
 /-- The pairs of a name of the datum and a value in a list, each with the number of the name. -/
-def pairsOf? : (fuel : Nat) → (list : Expr) → MetaM (Option (Array (Nat × Expr)))
+def pairsOf? : (fuel : Nat) → (list : Expr) → KernelM (Option (Array (Nat × Expr)))
   | 0, _ => return none
   | fuel + 1, list => do
     match (← computed list).getAppFnArgs with
@@ -320,7 +345,7 @@ def pairsOf? : (fuel : Nat) → (list : Expr) → MetaM (Option (Array (Nat × E
 type that the text gives it before a round (`Demonstrandum.Text.Names.round`), over a variable for
 the rounds that are done. -/
 def typedNames? (prover : Prover) (loop : Loop) (done : Expr) :
-    MetaM (Option (Array (Expr × Expr))) := do
+    KernelM (Option (Array (Expr × Expr))) := do
   let some there := loop.round.find? fun part =>
       part.isAppOfArity `Demonstrandum.Text.Names.round 6 && !part.appFn!.hasLooseBVars
     | return none
@@ -335,15 +360,29 @@ def typedNames? (prover : Prover) (loop : Loop) (done : Expr) :
     return some (value, (← (plainly prover.value deepest type).run false).1)
   return typed.mapM id
 
+/-- How many parts a value of the datum has, or a type of the datum, where it is a tuple. -/
+def partsOf? (term : Expr) : KernelM (Option Nat) := do
+  let parts? := match (← computed term).getAppFnArgs with
+    | (`Demonstrandum.Val.tuple, #[_, parts]) => some parts
+    | (``Quod.Datum.GroundTy.tuple, #[parts]) => some parts
+    | _ => none
+  let some parts := parts? | return none
+  let mut rest ← computed parts
+  let mut number := 0
+  while rest.isAppOfArity ``List.cons 3 do
+    rest ← computed rest.appArg!
+    number := number + 1
+  return some number
+
 /-- The process around a loop, as a function of what stands in its place. -/
-def Side.around (side : Side) : MetaM Expr := do
-  return .lam `process (← inferType side.focus)
+def Side.around (side : Side) : KernelM Expr := do
+  return .lam `process (← inferType side.term)
     (side.layers.foldl (fun value layer => layer.fill value) (.bvar 0)) .default
 
 mutual
 
 /-- A proof that two sides of one type are equal. -/
-def equal : (fuel : Nat) → (type : Expr) → (left right : Side) → (context : Context') → MetaM Expr
+def equal : (fuel : Nat) → (type : Expr) → (left right : Side) → (context : Context') → KernelM Expr
   | 0, _, left, right, _ => apart left.whole right.whole
   | fuel + 1, type, left, right, context => do
     let sort ← sorted type
@@ -369,85 +408,82 @@ def equal : (fuel : Nat) → (type : Expr) → (left right : Side) → (context 
 
 /-- The proof for sides that are no functions: both are computed, the left one first. -/
 def sides : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (context : Context') →
-    MetaM Expr
+    KernelM Expr
   | 0, _, left, right, _ => apart left.whole right.whole
   | fuel + 1, sort, left, right, context => do
-    let statement := sort.equation left.whole right.whole
-    let one ← far fuel left context
-    if let .position position := one then return ← waits position
-    if let .stop hole law layers := one then
-      return ← goOn sort statement left hole law layers context
-        (fun side context => sides fuel sort side right context)
+    let one ← left.come (← far fuel left.toStand context)
+    if let .position position := one.reached then return ← waits position
+    let whole := left.whole
+    let left := one.side
+    -- A side goes on at a value, and the other side stays as it is.
+    let fromLeft (left right : Side) (hole : Hole) (law? : Option Law) : KernelM Expr :=
+      goOn sort (sort.equation left.whole right.whole) left hole law? context
+        (fun left context => sides fuel sort left right context)
         fun made proof rest => sort.trans left.whole made right.whole proof rest
-    let left := one.side left
-    let other ← far fuel right context
-    if let .position position := other then return ← waits position
-    if let .stop hole law layers := other then
-      return ← goOn sort statement right hole law layers context
-        (fun side context => sides fuel sort left side context)
+    let fromRight (left right : Side) (hole : Hole) (law? : Option Law) : KernelM Expr :=
+      goOn sort (sort.equation left.whole right.whole) right hole law? context
+        (fun right context => sides fuel sort left right context)
         fun made proof rest =>
           sort.trans left.whole made right.whole rest (sort.symm right.whole made proof)
-    let right := other.side right
-    match one, other with
-    | .done value, .done value' =>
-      return sort.trans left.whole value right.whole (sort.refl value)
-        (← fields fuel sort id [] value value' context)
-    | .loop .., .loop .. => loops fuel sort left right context
-    | _, _ =>
-      if let .unknown value := one then
-        if let .unknown value' := other then
-          if let some ending := context.ends.find? fun ending =>
-              value.getAppFn == ending.next && value'.getAppFn == ending.next' then
-            return ← ended fuel ending value.appArg! value'.appArg! context
+    if let .stop hole law? := one.reached then
+      return one.back sort whole right.whole true (← fromLeft left right hole law?)
+    let other ← right.come (← far fuel right.toStand context)
+    if let .position position := other.reached then return ← waits position
+    let whole' := right.whole
+    let right := other.side
+    let back (rest : Expr) : Expr :=
+      one.back sort whole whole' true (other.back sort left.whole whole' false rest)
+    if let .stop hole law? := other.reached then return back (← fromRight left right hole law?)
+    match one.reached, other.reached with
+    | .done, .done => return back (← fields fuel sort id [] left.whole right.whole context)
+    | .loop, .loop => return back (← loops fuel sort left right context)
+    | one, other =>
+      if let (.unknown value, .unknown value') := (one, other) then
+        if let some ending := context.ends.find? fun ending =>
+            value.getAppFn == ending.next && value'.getAppFn == ending.next' then
+          return back (← ended fuel ending value.appArg! value'.appArg! context)
       -- A whole side goes on by what is known of it, or as a test of naturals in one way.
-      let onward (isLeft : Bool) (value : Expr) (law : Option (Expr × Expr)) : MetaM Expr :=
-        let hole : Hole := { value, type := sort.type, level := sort.level }
-        if isLeft then
-          goOn sort statement left hole law [] context
-            (fun side context => sides fuel sort side right context)
-            fun made proof rest => sort.trans left.whole made right.whole proof rest
-        else
-          goOn sort statement right hole law [] context
-            (fun side context => sides fuel sort left side context)
-            fun made proof rest =>
-              sort.trans left.whole made right.whole rest (sort.symm right.whole made proof)
-      for (reached, isLeft) in [(one, true), (other, false)] do
-        if let .unknown value := reached then
-          if (← known context.facts value).isSome then return ← onward isLeft value none
-      if ← same left.whole right.whole then return sort.refl left.whole
+      let hole (value : Expr) : Hole := { value, type := sort.type, level := sort.level }
+      if let .unknown value := one then
+        if (← known context.facts value).isSome then
+          return back (← fromLeft left right (hole value) none)
+      if let .unknown value := other then
+        if (← known context.facts value).isSome then
+          return back (← fromRight left right (hole value) none)
+      if ← same left.whole right.whole then return back (sort.refl left.whole)
       if sort.type.isConstOf ``Bool then
-        for (side, isLeft) in [(left, true), (right, false)] do
-          if let some alike ← testInOneWay? side.whole then
-            return ← onward isLeft side.whole alike
+        if let some alike ← testInOneWay? left.whole then
+          return back (← fromLeft left right (hole left.whole) (some alike))
+        if let some alike ← testInOneWay? right.whole then
+          return back (← fromRight left right (hole right.whole) (some alike))
       apart left.whole right.whole
 
 /-- The value to which a side comes by computing, by laws and by what is known, with the proof that
 the side is that. There is none where the side goes on in several ways. -/
 def whole? : (fuel : Nat) → (sort : Sorted) → (side : Side) → (context : Context') →
-    MetaM (Option (Expr × Expr))
+    KernelM (Option (Expr × Expr))
   | 0, _, _, _ => return none
   | fuel + 1, sort, side, context => do
-    match ← far fuel side context with
-    | .done value | .unknown value => return some (value, sort.refl value)
-    | .stop hole law layers =>
-      let known? ← match law with
-        | some found => pure (some found)
-        | none => knownAt context.facts hole
-      let some (is, proof) := known? | return none
-      let (after, step) := (← side.along sort hole layers) is proof
-      let some (value, rest) ← whole? fuel sort after context | return none
-      return some (value, sort.trans side.whole after.whole value step rest)
-    | .loop .. | .position _ => return none
+    let come ← side.come (← far fuel side.toStand context)
+    let made := come.side.whole
+    let found ← match come.reached with
+      | .done | .unknown _ => pure (made, sort.refl made)
+      | .stop hole (some (is, proof)) =>
+        let (after, step) := (← come.side.along sort hole) is proof
+        let some (value, rest) ← whole? fuel sort after context | return none
+        pure (value, sort.trans made after.whole value step rest)
+      | _ => return none
+    return some (found.1, come.back sort side.whole found.1 true found.2)
 
-/-- How far the computation of a side comes. A loop that passes nothing on, and of which each round
-only gives a value, has a law: it gives the values. -/
-def far : (fuel : Nat) → (side : Side) → (context : Context') → MetaM Reached
-  | 0, side, _ => throwError "a computation that waits for too many values: {side.whole}"
-  | fuel + 1, side, context => do
-    let reached ← reached (proverAt fuel context) context.statics deepest side.layers side.focus
-    let .loop focus layers := reached | return reached
-    let loop ← loopOf focus
-    unless (← formOf loop.start).1.places.isEmpty do return reached
+/-- How far a computation comes. A loop that passes nothing on, and of which each round only gives a
+value, has a law: it gives the values. -/
+def far : (fuel : Nat) → (stand : Stand) → (context : Context') → KernelM (Reached × Stand)
+  | 0, stand, _ => throwError "a computation that waits for too many values: {stand.term}"
+  | fuel + 1, stand, context => do
+    let (come, stand) ← reached (proverAt fuel context) context.statics deepest stand
+    let .loop := come | return (come, stand)
+    let loop ← loopOf stand.term
+    unless (← formOf loop.start).1.places.isEmpty do return (come, stand)
     let law? ← withVariable `round (.app (.const ``Fin []) loop.count) fun round => do
       let there := mkApp2 loop.round round loop.start
       let some (value, is) ← whole? fuel (← sorted (← inferType there)) (.of there.headBeta) context
@@ -456,27 +492,30 @@ def far : (fuel : Nat) → (side : Side) → (context : Context') → MetaM Reac
       let .app (.app _ state) item ← computed value.appArg! | return none
       unless ← same state loop.start do return none
       return some (← mkLambdaFVars #[round] item, ← mkLambdaFVars #[round] is)
-    let some (item, only) := law? | return reached
-    let proof := mkAppN (.const `Demonstrandum.rounds_values []) ((← processOf focus) ++
-      #[loop.state, loop.count, focus.getArg! 4, loop.round, loop.start, item, only])
-    let some (_, _, is) := (← inferType proof).eq? | return reached
-    return .stop (← holeOf focus) (is, proof) layers
+    let some (item, only) := law? | return (come, stand)
+    let proof := mkAppN (.const `Demonstrandum.rounds_values []) ((← processOf stand.term) ++
+      #[loop.state, loop.count, stand.term.getArg! 4, loop.round, loop.start, item, only])
+    let some (_, _, is) := (← inferType proof).eq? | return (come, stand)
+    let hole ← holeOf stand.term
+    let some stand ← stand.by? hole (is, proof) | return (.stop hole (some (is, proof)), stand)
+    far fuel stand context
 
 /-- What a law can ask for at this place of the proof. -/
 def proverAt : (fuel : Nat) → (context : Context') → Prover
   | 0, _ =>
     { equal := fun _ one other => apart one other, read := fun _ _ _ => return none
-      value := fun _ => return none }
+      value := fun _ => return none, known := fun _ => return none }
   | fuel + 1, context =>
     { equal := fun type one other => equal fuel type (.of one) (.of other) context
       read := fun carrier types values => areAt fuel .read carrier types values context
       value := fun term => do
-        return (← whole? fuel (← sorted (← inferType term)) (.of term) context).map (·.1) }
+        return (← whole? fuel (← sorted (← inferType term)) (.of term) context).map (·.1)
+      known := knownAt context.facts }
 
 /-- What values of the datum are at types, one after the other, with the proof of what is said of
 them. -/
 def areAt : (fuel : Nat) → (saying : Saying) → (carrier types values : Expr) →
-    (context : Context') → MetaM (Option (Expr × Expr))
+    (context : Context') → KernelM (Option (Expr × Expr))
   | 0, _, _, _, _, _ => return none
   | fuel + 1, saying, carrier, types, values, context => do
     let types ← computed types
@@ -501,7 +540,7 @@ def areAt : (fuel : Nat) → (saying : Saying) → (carrier types values : Expr)
 does not compute the length of a sequence, or of one in it, this goes by the law of a sequence that
 is given by its items. Any other value is read by computing. -/
 def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) →
-    (context : Context') → MetaM (Option (Expr × Expr))
+    (context : Context') → KernelM (Option (Expr × Expr))
   | 0, _, _, _, _, _ => return none
   | fuel + 1, saying, carrier, type, value, context => do
     let type ← computed type
@@ -542,7 +581,7 @@ def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) �
 
 /-- What stands in a place for a value, with the step from the value to that. -/
 def stands? : (fuel : Nat) → (place : Place) → (index : Nat) → (value : Expr) →
-    (context : Context') → MetaM (Option (Expr × Array Step))
+    (context : Context') → KernelM (Option (Expr × Array Step))
   | 0, _, _, _, _ => return none
   | fuel + 1, place, index, value, context => do
     let some type := place.ground? | return some (value, #[])
@@ -556,7 +595,7 @@ the fields are compared. `fixed` are the types, as functions of the value, that 
 are when a part of the value is another: those of what is given after it. Where such a type changes
 with a field, the fields of that field are compared. -/
 def fields : (fuel : Nat) → (sort : Sorted) → (around : Expr → Expr) →
-    (fixed : List (Expr → Expr)) → (one other : Expr) → (context : Context') → MetaM Expr
+    (fixed : List (Expr → Expr)) → (one other : Expr) → (context : Context') → KernelM Expr
   | 0, _, _, _, one, other, _ => apart one other
   | fuel + 1, sort, around, fixed, one, other, context => do
     let some (info, parameters, ours) ← constructor? one |
@@ -601,7 +640,7 @@ def fields : (fuel : Nat) → (sort : Sorted) → (around : Expr → Expr) →
 /-- The proof for two things that are made of a number, which is not known, and of a value at each
 position below it. -/
 def made : (fuel : Nat) → (item : Expr) → (sort : Sorted) →
-    (make count count' one other : Expr) → (context : Context') → MetaM Expr
+    (make count count' one other : Expr) → (context : Context') → KernelM Expr
   | 0, _, _, _, _, _, one, other, _ => apart one other
   | fuel + 1, item, sort, make, count, count', one, other, context => do
     let some same ← numbers? count count' | apart count count'
@@ -621,7 +660,7 @@ and so are the items, which are read off the end of a round. A value of the datu
 type, where one is found and the value is read at it. A value in an item that the round alone gives
 is known after the loops too, but where two ends of a round give two of them. -/
 def loops : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (context : Context') →
-    MetaM Expr
+    KernelM Expr
   | 0, _, left, right, _ => apart left.whole right.whole
   | fuel + 1, sort, left, right, context => do
     try loopsWith fuel sort left right true context catch problem =>
@@ -631,21 +670,21 @@ def loops : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (contex
 /-- The proof for two loops, where a value in an item that a round alone gives is known after them
 too, or is not. -/
 def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (stays : Bool) →
-    (context : Context') → MetaM Expr
+    (context : Context') → KernelM Expr
   | 0, _, left, right, _, _ => apart left.whole right.whole
   | fuel + 1, sort, left, right, stays, context => withVariable `done natural.type fun done => do
-    let one ← loopOf left.focus
-    let other ← loopOf right.focus
+    let one ← loopOf left.term
+    let other ← loopOf right.term
     let some count ← numbers? one.count other.count
       | throwError "two loops have {one.count} and {other.count} rounds"
     -- The names in the state of a text have types. The state of code is the tuple of their values,
-    -- or the value of the one name.
-    let names? (loop : Loop) : MetaM (Option (Array (Expr × Expr))) :=
+    -- or the value of the one name. That one is a tuple where the type is one, of as many parts.
+    let names? (loop : Loop) : KernelM (Option (Array (Expr × Expr))) :=
       typedNames? (proverAt fuel context) loop done
     let types (names : Array (Expr × Expr)) : Expr := typeList (names.map (·.2))
-    let typeOfCode (names : Array (Expr × Expr)) (code : Loop) : MetaM Expr := do
-      if let #[(value, type)] := names then
-        if ← same value code.start then return type
+    let typeOfCode (names : Array (Expr × Expr)) (code : Loop) : KernelM Expr := do
+      if let #[(_, type)] := names then
+        if (← partsOf? type) == (← partsOf? code.start) then return type
       return .app (.const ``Quod.Datum.GroundTy.tuple []) (types names)
     let (type?, type'?) ← match ← names? one, ← names? other with
       | some names, none => pure (some (types names), some (← typeOfCode names other))
@@ -655,9 +694,12 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
     let (state', values') ← formOf other.start type'?
     unless state.places.size = state'.places.size do
       throwError "the states of two loops have {state.places.size} and {state'.places.size} values"
-    for (one, other) in values.zip values' do
-      unless ← same one other do
-        throwError "two loops begin with {← heads 5 one} and {← heads 5 other}"
+    -- Two loops begin with equal values, and the right one is brought to the left one.
+    let alike : Array (Array Step) ← (values.zip values').mapIdxM fun index (one, other) => do
+      if ← same one other then return #[]
+      let type := state.places[index]!.type
+      let proof ← equal fuel type (.of other) (.of one) context
+      return #[{ index, type, one := other, other := one, proof }]
     -- What stands for the values before the first round.
     let zero := mkRawNatLit 0
     let places := state.places.map (·.replace done zero)
@@ -666,9 +708,9 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
         | throwError "a loop does not begin with a value of the type {places[index]!.ground?}"
       return first
     let start := packed (places.map (·.given)) (first.map (·.1))
-    let begins (loop : Loop) (state : Form) (values : Array Expr) : MetaM Expr := do
-      let steps := first.flatMap (·.2.map fun step => { step with one := values[step.index]! })
-      return (← (← sorted loop.state).after state.at values steps).2
+    let begins (loop : Loop) (state : Form) (values : Array Expr) (alike : Array Step) :
+        KernelM Expr := do
+      return (← (← sorted loop.state).after state.at values (alike ++ first.flatMap (·.2))).2
     let items ← IO.mkRef none
     -- What the items are made of is known at the end of a round, so variables stand for it.
     let rounds := Expr.app (.const ``Fin []) one.count
@@ -677,19 +719,19 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
     withVariable `W (.forallE `round rounds (.sort (.succ .zero)) .default) fun given => do
     withVariable `item (form given one.item) fun item => do
     withVariable `item' (form given other.item) fun item' => do
-      let law := mkAppN (.const `Demonstrandum.loops_alike []) ((← processOf left.focus) ++
+      let law := mkAppN (.const `Demonstrandum.loops_alike []) ((← processOf left.term) ++
         #[one.state, other.state, one.item, other.item, sort.type.appArg!,
           ← mkLambdaFVars #[done] (packedType state.given), one.count, other.count, given, count,
           ← mkLambdaFVars #[done] state.function, ← mkLambdaFVars #[done] state'.function, item,
           item', one.round, other.round, ← left.around, ← right.around])
-      let premise (type : Expr) : MetaM (Expr × Expr) := do
+      let premise (type : Expr) : KernelM (Expr × Expr) := do
         let .forallE _ premise rest _ := type | throwError "the law of two loops: {type}"
         return (premise, rest)
       let (leaves, rest) ← premise (← inferType law)
       let (leaves', rest) ← premise rest
       let (step, rest) ← premise rest
       -- What stands around a loop leaves its nodes in front by computation.
-      let inFront (statement : Expr) : MetaM Expr := do
+      let inFront (statement : Expr) : KernelM Expr := do
         let .forallE _ node (.forallE _ next equation _) _ := statement
           | throwError "the law of two loops: {statement}"
         return .lam `node node (.lam `next next (sort.refl equation.appFn!.appArg!) .default)
@@ -707,8 +749,8 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
         | throwError "no round of a loop comes to its end"
       let put (term : Expr) : Expr :=
         term.replaceFVars #[given, item, item'] #[types, form, form']
-      let begun := #[one.start, other.start, start, ← begins one state values,
-        ← begins other state' values']
+      let begun := #[one.start, other.start, start, ← begins one state values #[],
+        ← begins other state' values' alike.flatten]
       let (after, _) ← premise
         (begun.foldl (fun rest given => rest.bindingBody!.instantiate1 given) (put rest))
       let after ← withVariables 2 after fun variables => do
@@ -722,7 +764,7 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
 its item. They are equal, and the left one is brought to the right one. Of an item what the round
 alone gives is known. -/
 def met : (fuel : Nat) → (ending : Ending) → (isItem : Bool) → (index : Nat) → (place : Place) →
-    (value value' : Expr) → (context : Context') → MetaM Met
+    (value value' : Expr) → (context : Context') → KernelM Met
   | 0, _, _, _, _, value, value', _ => apart value value'
   | fuel + 1, ending, isItem, index, place, value, value', context => do
     let found? ← stands? fuel place index value context
@@ -744,7 +786,7 @@ def met : (fuel : Nat) → (ending : Ending) → (isItem : Bool) → (index : Na
 /-- **The proof at the end of a round**: what follows agrees at states and items that are two forms
 of the same values. -/
 def ended : (fuel : Nat) → (ending : Ending) → (pair pair' : Expr) → (context : Context') →
-    MetaM Expr
+    KernelM Expr
   | 0, _, pair, pair', _ => apart pair pair'
   | fuel + 1, ending, pair, pair', context => do
     let (.app (.app make state) item, .app (.app make' state') item') :=
@@ -770,7 +812,7 @@ def ended : (fuel : Nat) → (ending : Ending) → (pair pair' : Expr) → (cont
     let places := found.map (·.place)
     let one : Form := { one with places := places.extract states places.size }
     let other : Form := { other with places := one.places }
-    let made (term : Expr) : MetaM Expr := mkLambdaFVars #[ending.round] term
+    let made (term : Expr) : KernelM Expr := mkLambdaFVars #[ending.round] term
     let items := (← made (packedType one.given), ← made one.function, ← made other.function)
     match ← ending.items.get with
     | none => ending.items.set (some items)
@@ -801,18 +843,18 @@ end
 /-! ## Tactics -/
 
 /-- The value to which a computation comes by computing and by laws, with the proof that it does. -/
-def comesTo? (computation : Expr) : MetaM (Option (Expr × Expr)) :=
+def comesTo? (computation : Expr) : KernelM (Option (Expr × Expr)) :=
   withStatics computation fun computation statics => do
     let sort ← sorted (← inferType computation)
     let found ← whole? deepest sort (.of computation) { statics }
     return found.map fun (value, proof) => (statics.back value, statics.back proof)
 
 /-- Gives the main goal this proof of what it says. -/
-def closed (proof : (statement : Expr) → MetaM Expr) : TacticM Unit := do
+def closed (proof : (statement : Expr) → KernelM Expr) : TacticM Unit := do
   let goal ← getMainGoal
   goal.withContext do
     withLCtx (← instantiateLCtxMVars (← getLCtx)) (← getLocalInstances) do
-      goal.assign (← proof (← instantiateMVars (← goal.getType)))
+      goal.assign (← (proof (← instantiateMVars (← goal.getType))).make)
   replaceMainGoal []
 
 /-- Closes an equation of two computations. The kernel computes both sides, and where one stops the
@@ -832,7 +874,7 @@ elab "kernel_decides" : tactic => closed fun statement => do
 /-- Gives what there is, where the goal says that there is something to which a computation comes
 (`∃ x, computation = f x ∧ …`): what `value` finds, with a proof that the computation comes to it.
 What the goal says of it besides is the goal after it. -/
-def give (value : (computation : Expr) → MetaM (Expr × Expr)) : TacticM Unit := do
+def give (value : (computation : Expr) → KernelM (Expr × Expr)) : TacticM Unit := do
   let goal ← getMainGoal
   goal.withContext do
     let target ← instantiateMVars (← goal.getType)
@@ -842,10 +884,10 @@ def give (value : (computation : Expr) → MetaM (Expr × Expr)) : TacticM Unit 
     let .lam _ _ body _ := property | throwError "nothing says what there is"
     let (``And, #[found, _]) := body.getAppFnArgs | throwError "nothing says what there is"
     let some (_, computation, _) := found.eq? | throwError "nothing says what there is"
-    let (there, proof) ← value computation
+    let (there, proof) ← (value computation).make
     let (``And, #[found, rest]) := (property.beta #[there]).getAppFnArgs | unreachable!
     let next ← mkFreshExprSyntheticOpaqueMVar rest
-    goal.assign <| mkApp4 (.const ``Exists.intro [← leveled type]) type property there <|
+    goal.assign <| mkApp4 (.const ``Exists.intro [← (leveled type).make]) type property there <|
       mkApp4 (.const ``And.intro []) found rest proof next
     replaceMainGoal [next.mvarId!]
 

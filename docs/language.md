@@ -698,12 +698,14 @@ where a message in private goes to another role, or the decision leaves out a ch
 
 Texts of the tests have the theorem too. One has [each form](../demonstrandum/DemonstrandumTests/Text/Forms.lean) that a
 relation or a definition with a body can have, one [each form](../demonstrandum/DemonstrandumTests/Text/Protocols.lean)
-of a protocol, and one [the sequences](../demonstrandum/DemonstrandumTests/Text/Sequences.lean) that the rounds of a
-loop pass on and collect. Other tests change a passage
+of a protocol, one [the sequences](../demonstrandum/DemonstrandumTests/Text/Sequences.lean) that the rounds of a loop
+pass on and collect, and one [rounds](../demonstrandum/DemonstrandumTests/Text/Layers.lean) that call a protocol with
+rounds of its own, at another size in each. Other tests change a passage
 [of the first](../demonstrandum/DemonstrandumTests/Text/Changes.lean),
-[of the second](../demonstrandum/DemonstrandumTests/Text/Protocols/Changes.lean) or
-[of the third](../demonstrandum/DemonstrandumTests/Text/Sequences/Changes.lean), and at each change a line is proved
-not to hold.
+[of the second](../demonstrandum/DemonstrandumTests/Text/Protocols/Changes.lean),
+[of the third](../demonstrandum/DemonstrandumTests/Text/Sequences/Changes.lean) or
+[of the fourth](../demonstrandum/DemonstrandumTests/Text/Layers/Changes.lean), and at each change a line is proved not
+to hold.
 
 The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses another statement, one with
 a premise, and a line with other code than the data has for its subject. Of public verifiers that only hear and draw

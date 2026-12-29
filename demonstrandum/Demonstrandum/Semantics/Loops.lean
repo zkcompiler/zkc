@@ -171,6 +171,35 @@ theorem loops_alike {vocabulary : Quod.Datum.Vocabulary} {I : Interpretation voc
     obtain rfl : all' = fun round => item' round (value round) := funext is'
     exact agree after value
 
+/-! ## What goes on after a process -/
+
+section
+
+variable {P : PFunctor.{0, 0}} {α β : Type} {process : P.FreeM α}
+
+/-- After a process that gives a value, what follows goes on at the value. -/
+theorem bind_of_value {value : α} (is : process = .pure value) (next : α → P.FreeM β) :
+    process.bind next = next value := by subst is; rfl
+
+/-- After a process that asks, what follows goes on after what it does at each answer. -/
+theorem bind_of_question {question : P.A} {rest : P.B question → P.FreeM α}
+    (is : process = .liftBind question rest) (next : α → P.FreeM β) :
+    process.bind next = .liftBind question fun answer => (rest answer).bind next := by
+  subst is; rfl
+
+/-- A function of what a process gives, where it gives a value. -/
+theorem map_of_value {value : α} (is : process = .pure value) (made : α → β) :
+    PFunctor.FreeM.map made process = .pure (made value) := by subst is; rfl
+
+/-- A function of what a process gives, where it asks. -/
+theorem map_of_question {question : P.A} {rest : P.B question → P.FreeM α}
+    (is : process = .liftBind question rest) (made : α → β) :
+    PFunctor.FreeM.map made process =
+      .liftBind question fun answer => PFunctor.FreeM.map made (rest answer) := by
+  subst is; rfl
+
+end
+
 /-! ## Rounds and items that give a value -/
 
 /-- The second part of a pair is read at the first, where it is the value there. -/
