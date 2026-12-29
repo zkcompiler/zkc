@@ -10,10 +10,13 @@ round goes on inside the monad's `bind`. A program that runs them on processes c
 round once those after it are done, so its stack has a place for every round.
 
 `turns` is `search` on processes (`search_eq_turns`), and looks at a round first. Where the round
-performs no operation, its value is there, and going on is the last thing that is computed: a
-program keeps nothing of such a round. Where a round performs one, the rest waits for the reply, as
-it does in `search`. A loop to its bound is a search that finds nothing (`loopTurns`), and carries
-the items of the rounds that are done beside its state (`rounds_eq_loopTurns`).
+performs no operation, its value is there, and going on is the last thing that is computed: the
+stack of a program has nothing of such a round. Where a round performs one, the rest waits for the
+reply, as it does in `search`. So the stack has a place for each round that asks a package, though
+the reply is there at once, until all that runs under the package is done (`runMeaning`, in
+`Demonstrandum.Semantics.Spec.Eval`). A loop to its bound is a search that finds nothing
+(`loopTurns`), and carries the items of the rounds that are done beside its state
+(`rounds_eq_loopTurns`).
 
 This module gives nothing a meaning. The interpreter is defined by `rounds` and `search`, and
 compiled code has `loopTurns` and `turns` in their places (`loopMeaning_eq` and `searchMeaning_eq`,

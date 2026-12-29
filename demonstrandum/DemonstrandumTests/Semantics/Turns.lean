@@ -7,10 +7,11 @@ meta import DemonstrandumTests.Support.Sources
 /-!
 # Many rounds that perform no operation
 
-A program keeps nothing of a round that performs no operation, so its stack does not bound the
-number of these rounds. A program that keeps something of each cannot run the tests here: it ends
-with the words `deep recursion was detected`, and the build with it. The numbers of rounds are above
-those that fill the stack that Lean gives a thread by itself.
+The stack of a program has nothing of a round that performs no operation, so it does not bound the
+number of these rounds. The number here is above that of the calls that fill the stack which Lean
+gives a thread by itself. So a program that keeps one call of each round cannot run the tests: Lean
+ends with the words `deep recursion was detected`, and the build with it. It then writes a line for
+each call on its stack, more than a million, and names no line of this module.
 -/
 
 namespace DemonstrandumTests.Semantics.Turns
@@ -43,8 +44,8 @@ def searched (count : Nat) : Option Bool :=
   | some (.inject 0 (.bool last)) => some last
   | _ => none
 
-#guard looped 400000 = some 400000
-#guard searched 400000 = some false
+#guard looped (2 ^ 21) = some (2 ^ 21)
+#guard searched (2 ^ 21) = some false
 
 /-- The state after the turns of as many rounds, each of which counts on from its state. -/
 def counted (count : Nat) : Option Nat :=
@@ -53,10 +54,9 @@ def counted (count : Nat) : Option Nat :=
   | .pure (.inl last) => some last
   | _ => none
 
-/- The turns go from round to round by a call of the function itself. Where another function stands
-between, each round keeps less than one of the interpreter does, and this number is still too
-large. -/
-#guard counted (2 ^ 20) = some (2 ^ 20)
+/- The turns go from round to round by a call of the function itself, and nothing is left to do
+after it. -/
+#guard counted (2 ^ 21) = some (2 ^ 21)
 
 end
 
