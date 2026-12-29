@@ -23,11 +23,12 @@ rejects every proof, and one spoils its proof and then rejects it, as Lean does.
 with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
 verifies.
 
-A claim and a witness in files give what they give as expressions. Two schemes, whose text stands
+A claim and a witness in files give what they give as expressions. Three schemes, whose text stands
 here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
 together. A table with an entry that is false is refused, and so are bytes that are no table. The
-other one takes a string that is longer than the native tool takes by itself, and its verifier can
-be made as slow as is wanted. The command fails where Lean is not done in the time that is given.
+second one takes a string that is longer than the native tool takes by itself, and its verifier can
+be made as slow as is wanted. The third one takes a natural, and is run up to 16,384 digits of it to
+the base 128. The command fails where Lean is not done in the time that is given.
 A file of 64 MiB is read, and with one of a byte more the command fails. An error that is longer
 than what a pipe holds is written whole.
 
@@ -145,8 +146,8 @@ def logarithms(other: int = 0) -> tuple[str, str, str]:
     return ("-", elements(*claim, size=512), elements(7))
 
 
-# Two schemes with a claim of any size. The types of the first have five parts together, and one for
-# each entry of the table.
+# Three schemes with a claim of any size. The types of the first have five parts together, and one
+# for each entry of the table.
 CLAIMS = """module claims
 
 def whole<size: nat>(table: [bool; size]) -> bool:
@@ -171,8 +172,13 @@ pub protocol Hear<count: nat> roles(P, public V)(said: bytes @(P, V), nothing: (
     drawn <- draw index<2> from V to P
     guard @V slowly<count>()
 
+pub protocol Count roles(P, public V)(number: nat @(P, V), nothing: () @P):
+    drawn <- draw index<2> from V to P
+    guard @V number == number
+
 relation Whole of Look: whole<size>(table)
 relation Any of Hear: true
+relation Every of Count: true
 
 scheme Table of Look:
     relation = Whole
@@ -184,6 +190,13 @@ scheme Table of Look:
 scheme String of Hear:
     relation = Any
     deployment = line(purpose = "string", format = 0):
+        line = transport 1 (slot = 1, hash = "sha2-256.mgf1")
+    goal soundness <= 0
+    goal completeness <= 0
+
+scheme Number of Count:
+    relation = Every
+    deployment = line(purpose = "number", format = 0):
         line = transport 1 (slot = 1, hash = "sha2-256.mgf1")
     goal soundness <= 0
     goal completeness <= 0
@@ -215,6 +228,10 @@ TABLES = (
 )
 # A string of 1 MiB with its length before it, as the digits of the natural to the base 128.
 STRING = bytes([0x80, 0x80, 0x40]) + bytes(2 ** 20)
+# The most digits of a natural in a claim. Each byte is one, and all but the last have their high
+# bit set. None is run here that is much longer: where it was not refused, Lean would take all
+# memory.
+DIGITS = 2 ** 14
 LATE = "at these static naturals\n"
 
 # Its deployment has a tree of hashes as a commitment beside the line.
@@ -430,8 +447,10 @@ def main() -> int:
         claims.write_text(CLAIMS, encoding="utf-8")
         claim, witness, longer, string = (own / name for name in (
             "claim", "witness", "longer", "string"))
+        number, digit = own / "number", own / "digit"
         for file, held in ((claim, b"\x01"), (witness, b"\xc8\x01"), (longer, b"\xc8\x01\x00"),
-                           (string, STRING)):
+                           (string, STRING), (number, b"\xff" * (DIGITS - 1) + b"\x01"),
+                           (digit, b"\xff" * DIGITS + b"\x01")):
             file.write_bytes(held)
         pipe, largest, large = own / "pipe", own / "largest", own / "large"
         os.mkfifo(pipe)
@@ -483,6 +502,11 @@ def main() -> int:
                  (f"{LONG}; its schemes are Rounds\n",)),
                 ("a string that is longer than the native tool takes by itself", claims, "String",
                  ("0", f"@{string}", "()"), 1, (accepted(len(STRING), 0),)),
+                ("a natural of as many digits as are taken", claims, "Number",
+                 ("-", f"@{number}", "()"), 1, (accepted(DIGITS, 0),)),
+                ("a natural of a digit more", claims, "Number", ("-", f"@{digit}", "()"), 2,
+                 (f"refused: the claim: a natural in it has more than {DIGITS} digits to the base "
+                  "128, and this command takes none so long\n",)),
                 ("a claim that Lean does not read in time", TEXT, "Rounds", (*RELEASED, "0"), 3,
                  ("failed: Lean does not read the claim and the witness, and ask the relation of "
                   f"them, within 0 seconds {LATE}",)),
@@ -579,7 +603,8 @@ def main() -> int:
             return f"{file.parent}{os.pathsep}{os.environ['PATH']}"
 
         compare("a build that fails",
-                run(released, runs, PATH=before_others(script("fails", "lake", "exit 1\n"))), 3)
+                run(released, runs, PATH=before_others(script("fails", "lake", "exit 1\n"))), 3,
+                ("failed: the command in Lean ended with the code 1, which no result has\n",))
         alone = own / "alone"
         alone.mkdir()
         direct = (sys.executable, "scripts/run_path.py", *released[1:])

@@ -51,7 +51,8 @@ holds of them as a game asks it (`holds_iff`).
 **A scheme is run up to a size** (`most`), which bounds the types of its claim, its witness and its
 transcript at the static naturals, written out. An instance is made up to that size of its
 transcript alone. So a count of rounds that no run goes through is refused before anything is made
-for each round.
+for each round. A natural in a claim or a witness has a number of digits at the most (`mostDigits`),
+and a longer one is refused before it is read or written (`past`, `allShort`).
 
 **The verdict on a proof is one** where the native tool and the instance in Lean give the same
 (`oneVerdict`).
@@ -544,6 +545,73 @@ def holds {v : Vocabulary} (I : Interpretation v) (relation : Resolved) (natural
   | some (.bool true) => true
   | _ => false
 
+/-- The most digits to the base 128 of a natural in a claim or a witness. The length of a string and
+the position of a case are such naturals. Lean reads and writes a natural by a step on the whole of
+it for each digit (`Quod.Bytes.Natural`), so the time grows as the square of the digits, and so does
+the memory of a write. One of so many digits is written in a quarter of a second, and one of 32
+times as many takes more memory than most computers have. -/
+def mostDigits : Nat := 2 ^ 14
+
+/-- Whether bytes begin with a natural of more than so many digits: with as many that have their
+high bit set. -/
+def longer : (digits : Nat) → List UInt8 → Bool
+  | 0, _ => true
+  | _ + 1, [] => false
+  | digits + 1, byte :: rest => decide (128 ≤ byte) && longer digits rest
+
+/-- A natural at the front of bytes and the bytes after it, none where it has more than so many
+digits. Of what is no natural nothing is left. -/
+def short (digits : Nat) (bytes : List UInt8) : Option (Nat × List UInt8) :=
+  if longer digits bytes then none else some ((Bytes.readNatural bytes).getD (0, []))
+
+variable {carrier : Carriers}
+
+mutual
+
+/-- **Go past a value of a type at the front of bytes** as `readValue` reads one, which gives the
+bytes after it. None where a natural that it would read has more than so many digits. Where the
+bytes are no value, nothing is left of them, which has no such natural: `readValue` is to refuse
+them. -/
+def past (digits : Nat) (formats : Formats carrier) (format : Nat) :
+    GroundTy → List UInt8 → Option (List UInt8)
+  | .nat, bytes | .bounded _, bytes => (short digits bytes).map (·.2)
+  | .bytes, bytes => (short digits bytes).map fun (length, rest) => rest.drop length
+  | .sequence length item, bytes =>
+    Fin.foldlM length (fun bytes position => past digits formats format (item position) bytes) bytes
+  | .tuple types, bytes => pastAll digits formats format types bytes
+  | .variant cases, bytes => match short digits bytes with
+    | some (position, rest) => pastCase digits formats format cases position rest
+    | none => none
+  | type, bytes => some (((readValue formats format type bytes).map (·.2)).getD [])
+termination_by structural type => type
+
+/-- Go past the values of a tuple. -/
+def pastAll (digits : Nat) (formats : Formats carrier) (format : Nat) :
+    List GroundTy → List UInt8 → Option (List UInt8)
+  | [], bytes => some bytes
+  | type :: rest, bytes => match past digits formats format type bytes with
+    | some bytes => pastAll digits formats format rest bytes
+    | none => none
+termination_by structural types => types
+
+/-- Go past a value of the case at a position. -/
+def pastCase (digits : Nat) (formats : Formats carrier) (format : Nat) :
+    List GroundTy → Nat → List UInt8 → Option (List UInt8)
+  | [], _, _ => some []
+  | type :: _, 0, bytes => past digits formats format type bytes
+  | _ :: rest, position + 1, bytes => pastCase digits formats format rest position bytes
+termination_by structural types => types
+
+end
+
+/-- Whether each natural of a value has at most so many digits. -/
+def allShort (digits : Nat) : Val carrier → Bool
+  | .nat value => value < 128 ^ digits
+  | .sequence items => items.all (allShort digits)
+  | .tuple items => items.all (allShort digits)
+  | .inject _ value => allShort digits value
+  | _ => true
+
 /-- A value as a word of the command gives it: an expression, or the bytes of a file. -/
 inductive Handed where
   | written (text : List Nat)
@@ -552,11 +620,15 @@ inductive Handed where
 /-- **A value that stands beside a text**, at a type, and its canonical bytes in a format. An
 expression is read at the type. Where that refuses it, it is read at `bytes`, and what it gives is
 the canonical bytes, as the bytes of a file are. So a value is written that no expression gives, as
-a number below a bound or an element of a group. -/
+a number below a bound or an element of a group. A value with a natural of more than `mostDigits`
+digits is refused. -/
 def valueOf {v : Vocabulary} (I : Interpretation v) (format : Nat) (environment : Environment)
     (type : Ty) (handed : Handed) : Except String (Val I.carrier × ByteArray) := do
   let ground := type.eval [] [] []
+  let long := s!"a natural in it has more than {mostDigits} digits to the base 128, and this " ++
+    "command takes none so long"
   let canonical := fun (bytes : ByteArray) => do
+    unless (past mostDigits I.formats format ground bytes.data.toList).isSome do throw long
     let some (typed, []) := readValue I.formats format ground bytes.data.toList
       | throw "these bytes are the canonical bytes of no value of the type"
     return (encode I.carrier ground typed, bytes)
@@ -566,6 +638,7 @@ def valueOf {v : Vocabulary} (I : Interpretation v) (format : Nat) (environment 
     | .ok whole =>
       let some typed := (given (meaning I whole [] [])).bind (decode I.carrier ground)
         | throw "the expression gives no value"
+      unless allShort mostDigits (encode I.carrier ground typed) do throw long
       return (encode I.carrier ground typed, ⟨(writeValue I.formats format ground typed).toArray⟩)
     | .error refusal =>
       let .ok whole := environment.value .bytes text

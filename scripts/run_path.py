@@ -10,8 +10,8 @@ proved is decided there. They are built here, with the native tool that the firs
 on the words.
 
 They end with a code of their own for each of four results. Here each becomes the code that the
-native tool gives the like: 0 proved, 1 incomplete, 2 refused, 3 failed. Every other code is 3 too,
-that of a build that fails among them, so no error of a program is taken for a result.
+native tool gives the like: 0 proved, 1 incomplete, 2 refused, 3 failed. Every other code is 3 too
+and is said, that of a build that fails among them, so no error of a program is taken for a result.
 
 The files that `just path` writes, the witness among them, lie in a folder that is made here. It is
 gone afterwards, also where one of the signals below ends this program: the keyboard, `kill` or a
@@ -94,10 +94,14 @@ def run_path(words: list[str]) -> int:
                 (sys.executable, "scripts/run_main.py", COMMAND, *words), cwd=ROOT,
                 env={**os.environ, "TMPDIR": folder}, start_new_session=True) as running:
             try:
-                return RESULTS.get(running.wait(), FAILED)
+                code = running.wait()
             except BaseException:
                 os.killpg(running.pid, signal.SIGKILL)
                 raise
+    if code not in RESULTS:
+        print(f"failed: the command in Lean ended with the code {code}, which no result has",
+              file=sys.stderr)
+    return RESULTS.get(code, FAILED)
 
 
 if __name__ == "__main__":
