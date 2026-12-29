@@ -80,7 +80,8 @@ private theorem ready : (overLine QuodLibrary.catalogue Line.scheme.choices &&
 
 /-- The program that speaks is one of the line's prover, and the second goal is one of
 completeness. -/
-private theorem proves : (overLine QuodLibrary.catalogue Line.scheme.choices && lineProves Line.scheme &&
+private theorem proves :
+    (overLine QuodLibrary.catalogue Line.scheme.choices && lineProves Line.scheme &&
     plainGoal Line.scheme.goals[(⟨1, Nat.one_lt_two⟩ : Fin Line.scheme.goals.length)]
       Property.completeness) = true := by decide +kernel
 
@@ -116,7 +117,8 @@ the ratio of a slot of 64 bytes, over the order. -/
     ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * (1 / (2 ^ 256 - 189 : Nat)))
 
 /-- The ratio of a slot of 64 bytes, as the text writes it. -/
-private theorem slot : slotRatio 64 = ((2 ^ 256 + 1 : Nat) : ENNReal) / ((2 ^ 256 : Nat) : ENNReal) := by
+private theorem slot :
+    slotRatio 64 = ((2 ^ 256 + 1 : Nat) : ENNReal) / ((2 ^ 256 : Nat) : ENNReal) := by
   rw [slotRatio, show (16 : Nat) ^ 64 = 2 ^ 256 by norm_num]
 
 /-- **The error of soundness of the text** at a budget is the bound. -/

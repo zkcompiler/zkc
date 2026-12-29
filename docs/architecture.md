@@ -58,6 +58,13 @@ bridge, and nothing there but `Statement/Rule` a law of the meaning, save for a 
 definition holds. Such an import is private and the module hides no body, so Lean refuses whatever
 the module says with the law. `scripts/check_layers.py` lists the import and asks for both.
 
+What a scheme publishes is read in the same way. Its module `Published` imports in public only what
+its statements are said with: the statement that a goal is published
+(`Statement/Published/Goal`), the data of the scheme, its relation, and what these import in public.
+It imports its proofs in private, so Lean refuses a statement there that is said with one of them.
+`scripts/check_layers.py` asks this of the module `Published` of every scheme. It lists the schemes
+whose instance an installation makes and no record of the text: of their modules it does not hold.
+
 Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says at which bytes a
 deployed program asks a hash and which value the reply is, and proves that no input of a hash begins
 another and that each reply is given by one string of bytes. `Statement/Rule/Answer` says which

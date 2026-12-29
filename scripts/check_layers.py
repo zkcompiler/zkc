@@ -56,6 +56,11 @@ Additional rules for imports and coverage
   reader must inspect. Of byte modules they may reach only the natural writer, and nothing of
   the codec;
 - the approved statement reaches the generic statement and its chosen unit specifications.
+- a published statement is read against what its module imports in public: the statement that a
+  goal is published, the record of a scheme and the module `Published` of each scheme import in
+  public, themselves or through a module, only the layers that a reader of the statement reads,
+  and no law of the digest. A proof is imported in private. The schemes whose instance an
+  installation makes are listed, and are refused on the list where they need no place there.
 - the two equal-ratio proofs reach the same statement and neither imports the other.
 - the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
@@ -341,18 +346,25 @@ APPROVED = {
     }),
 }
 STATEMENTS = {STATEMENT: frozenset(), **APPROVED}
-# Published statement roots whose public import closure must stay free of proof/theory/bridge layers.
-PUBLISHED_PUBLIC = (
-    "Demonstrandum.Statement.Published",
-    "Demonstrandum.Statement.Published.Goal",
-    "QuodSchemes.Record",
-    "QuodSchemes.EqualLogarithm.Published",
-)
-PUBLISHED_PUBLIC_FORBIDDEN = frozenset({
-    "meaning, laws", "theory, definitions", "theory, proofs", "bridges", "sources",
-    "publication", "constructions", "metaprogram", "gate", "game laws", "meaning of a text",
+# What is said in public of a published goal: the statement that a goal is published, the record of
+# a scheme, and the module `Published` of each scheme, which `published_roots` adds.
+PUBLISHED_SAID = ("Demonstrandum.Statement.Published", "Demonstrandum.Statement.Published.Goal",
+                  "QuodSchemes.Record")
+# The layers that these import in public, themselves or through a module. A reader of a published
+# statement reads modules of these layers and of no other.
+PUBLISHED_READ = READ | frozenset({
+    "bytes", "codec", "inputs of a hash", "published", "unit", "scheme", "scheme of a record",
 })
-PUBLISHED_PUBLIC_FORBIDDEN_MODULES = frozenset({"Quod.Bytes.Digest.Laws"})
+# Laws in one of these layers: a proof imports them, and no published statement does in public.
+PUBLISHED_LAWS = frozenset({"Quod.Bytes.Digest.Laws"})
+# The schemes whose instance is made by an installation and not by a record of the text. Their
+# module `Published` imports the proofs of the installation in public, so it is read against more
+# than `PUBLISHED_READ`. A scheme is taken off this list once its instance is that of a record, and
+# the script refuses one that stands here without need.
+PUBLISHED_OVER_AN_INSTALLATION = frozenset({
+    "QuodSchemes.EqualRatioLine.Published", "QuodSchemes.OpenedEntry.Published",
+    "QuodSchemes.RepeatedRound.Published",
+})
 # Check independence wherever the two proofs are meant to stand separately.
 INDEPENDENT_PROOFS = {
     "QuodSchemes.EqualRatio.Spec": (
@@ -678,26 +690,49 @@ def check_theorems(modules: dict[str, list[Import]]) -> list[str]:
         and module not in covered]
 
 
-def check_published_public(
-    modules: dict[str, list[Import]], public: dict[str, frozenset[str]],
-    roots: Iterable[str] = PUBLISHED_PUBLIC,
-) -> list[str]:
-    """Published statement roots must not leak proof, theory, bridge, source or publication
-    layers through their public import closure."""
+def published_roots(modules: Iterable[str]) -> list[str]:
+    """The modules that say a published goal in public: the generic ones, and the module `Published`
+    of each scheme."""
+    return [*PUBLISHED_SAID, *sorted(
+        module for module in modules
+        if module.startswith("QuodSchemes.") and module.endswith(".Published"))]
+
+
+def publicly_read(public: dict[str, frozenset[str]], root: str) -> set[str]:
+    """The project modules that a module imports in public, itself or through a module."""
     graph: dict[str, list[Import]] = {
         module: [(target, False) for target in targets] for module, targets in public.items()}
+    return (reached(graph, root) - {root}) & public.keys()
+
+
+def check_published_read(
+        modules: dict[str, list[Import]], public: dict[str, frozenset[str]]) -> list[str]:
+    """A published statement is read against what its module imports in public. That is of the
+    layers of `PUBLISHED_READ` and has no law of `PUBLISHED_LAWS`, so no proof, no theory, no bridge
+    and nothing of the passage to what is published stands among it. A scheme over an installation
+    is listed, and is refused on the list where it needs no place there."""
     findings: list[str] = []
-    for root in roots:
+    for root in published_roots(modules):
         if root not in modules:
-            findings.append(f"{root}: published statement root is not among the sources")
+            findings.append(f"{root} says what is published and is not among the sources")
             continue
-        for target in sorted(reached(graph, root) - {root}):
-            own = layer(target)
-            if own in PUBLISHED_PUBLIC_FORBIDDEN or target in PUBLISHED_PUBLIC_FORBIDDEN_MODULES:
+        beside = sorted(
+            f"{target} ({layer(target)})" for target in publicly_read(public, root)
+            if layer(target) not in PUBLISHED_READ or target in PUBLISHED_LAWS)
+        if root in PUBLISHED_OVER_AN_INSTALLATION:
+            if not beside:
                 findings.append(
-                    f"{root} publicly reaches {target} ({own}), which leaks proof machinery into "
-                    "the published statement surface")
-    return findings
+                    f"{root} imports in public what a published statement is read against and "
+                    "nothing else, so it is to be taken off the list of schemes over an "
+                    "installation")
+        else:
+            findings += [
+                f"{root} imports {target} in public, itself or through a module, and a published "
+                "statement is not read against it" for target in beside]
+    absent = sorted(PUBLISHED_OVER_AN_INSTALLATION - set(published_roots(modules)))
+    return findings + [
+        f"{module} is listed as a scheme over an installation and is no module `Published` of a "
+        "scheme" for module in absent]
 
 
 def check_modules(
@@ -713,7 +748,7 @@ def check_modules(
         findings += check_proofs(modules, statement, proofs)
     for root, required in STATEMENTS.items():
         findings += check_statement(read, root, required)
-    findings += check_published_public(modules, public)
+    findings += check_published_read(modules, public)
     return findings + check_tests(modules)
 
 
@@ -1164,6 +1199,43 @@ ACCEPTED: dict[str, list[Import]] = {
 }
 
 
+def published_self_test() -> list[str]:
+    """What `check_published_read` takes and what it refuses, on small graphs of public imports."""
+    said = "QuodSchemes.Example.Published"
+    goal, relation = "Demonstrandum.Statement.Published.Goal", "QuodSchemes.Example.Relation"
+    listed = sorted(PUBLISHED_OVER_AN_INSTALLATION)
+    generic = {module: frozenset() for module in (*PUBLISHED_SAID, relation)}
+    over = {module: frozenset({"Demonstrandum.Publication.Goal"}) for module in listed}
+
+    def refused(public: dict[str, frozenset[str]]) -> list[str]:
+        whole = {**generic, **public}
+        whole.update({target: frozenset() for targets in public.values()
+                      for target in targets if target not in whole})
+        return check_published_read({module: [] for module in whole}, whole)
+
+    failures = []
+    if found := refused({**over, said: frozenset({goal, relation})}):
+        failures.append(f"self-test: a published statement over its relation is refused: {found}")
+    for label, target, through in (
+            ("the passage to what is published", "Demonstrandum.Publication.Goal", None),
+            ("a source", "Demonstrandum.Source.Supported", None),
+            ("a law of the digest", "Quod.Bytes.Digest.Laws", None),
+            ("a proof of the theory through a module of the scheme",
+             "Demonstrandum.Theory.Route", relation)):
+        public = {**over, said: frozenset({through or target})}
+        if through:
+            public[through] = frozenset({target})
+        if not any(found.startswith(f"{said} imports {target} ") for found in refused(public)):
+            failures.append(f"self-test: not refused in a published statement: {label}")
+    if not any(found.startswith(f"{listed[0]} imports in public what") for found in refused(
+            {**over, listed[0]: frozenset({goal})})):
+        failures.append("self-test: a scheme that is listed without need is not refused")
+    if not any(found.startswith(f"{listed[0]} is listed") for found in refused(
+            {module: targets for module, targets in over.items() if module != listed[0]})):
+        failures.append("self-test: a listed scheme that is not there is not refused")
+    return failures
+
+
 def self_test() -> list[str]:
     """The cases that the rules refuse and accept; a failure is a broken check."""
     failures: list[str] = []
@@ -1337,22 +1409,7 @@ def self_test() -> list[str]:
     ):
         if not check_package(text)[1]:
             failures.append(f"self-test: not refused in the package file: {label}")
-    pub_root = "QuodSchemes.Example.Published"
-    pub_mods: dict[str, list[Import]] = {
-        pub_root: [("Demonstrandum.Statement.Published.Goal", False)],
-        "Demonstrandum.Statement.Published.Goal": [],
-    }
-    pub_clean = {pub_root: frozenset({"Demonstrandum.Statement.Published.Goal"})}
-    if check_published_public(pub_mods, pub_clean, (pub_root,)):
-        failures.append("self-test: clean published statement public closure was refused")
-    for label, leaked in (
-        ("publication leak", "Demonstrandum.Publication.Goal"),
-        ("source leak", "Demonstrandum.Source.Supported"),
-        ("digest laws leak", "Quod.Bytes.Digest.Laws"),
-    ):
-        bad_pub = {pub_root: frozenset({leaked})}
-        if not check_published_public(pub_mods, bad_pub, (pub_root,)):
-            failures.append(f"self-test: published statement {label} was accepted")
+    failures += published_self_test()
     return failures
 
 
@@ -1385,10 +1442,9 @@ def main() -> int:
     for root in STATEMENTS:
         read = reached(without_proofs(modules, PROOF_IMPORTS), root) & modules.keys()
         print(f"{root} reaches {len(read)} project modules, all in the permitted layers")
-    pub_graph = {m: [(t, False) for t in ts] for m, ts in public.items()}
-    for root in PUBLISHED_PUBLIC:
-        vis = reached(pub_graph, root) & modules.keys()
-        print(f"{root} publicly reaches {len(vis)} project modules, free of proof layers")
+    for root in published_roots(modules):
+        over = ", over an installation" if root in PUBLISHED_OVER_AN_INSTALLATION else ""
+        print(f"{root} imports {len(publicly_read(public, root))} project modules in public{over}")
     return 0
 
 
