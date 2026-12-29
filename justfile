@@ -68,6 +68,11 @@ instance *words:
 test-path:
     python3 scripts/check_path.py
 
+# Make each known fault of a list in a copy of the file that has it, and ask that the check that is to refuse it does.
+[positional-arguments]
+test-faults *words:
+    python3 scripts/check_faults.py "$@"
+
 # Write the module of data beside each text again. It builds what reads a text, and not the modules.
 data:
     python3 scripts/run_main.py QuodTests.Cli.WriteData quod/QuodTests
