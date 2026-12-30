@@ -13,7 +13,7 @@ off the round. Each round has its index, so the body may differ from round to ro
 heard at the index of its round does.
 
 The transcript of rounds is the transcript of the first round with the transcripts of the
-rest (`Rounds`), read as a list by `Rounds.toList`.
+rest (`Rounds`).
 
 The backward maps, the error and the record of the rounds are those of the sequence, round by
 round, from the record of each round, which meet at the relations of the rounds: round `round`
@@ -80,12 +80,6 @@ def RoundByRound.identity [DecidableEq CoinType] [∀ type, SampleableType (Coin
 def Rounds (Transcript : Type) : Nat → Type
   | 0 => Unit
   | rounds + 1 => Transcript × Rounds Transcript rounds
-
-/-- The transcripts of rounds as a list, the first round's first. -/
-def Rounds.toList {Transcript : Type} :
-    (rounds : Nat) → Rounds Transcript rounds → List Transcript
-  | 0, _ => []
-  | rounds + 1, transcript => transcript.1 :: Rounds.toList rounds transcript.2
 
 /-- The candidate witnesses of a number of rounds from the round `first`: one of the first
 round or one of the rest, and a witness after the last round. -/

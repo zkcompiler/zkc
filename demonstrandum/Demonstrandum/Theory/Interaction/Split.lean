@@ -1,9 +1,10 @@
 module
 
 public import Demonstrandum.Theory.Oracle
-public import Demonstrandum.Theory.StateRestoration.Ahead
+public import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Theory.Interaction.Paths
 import Demonstrandum.Theory.StateRestoration.Replay
+import Demonstrandum.Theory.StateRestoration.TableWorld
 
 /-!
 # Heard values split at the end of a hearing process

@@ -16,8 +16,10 @@ The author's evidence of soundness is a route from the ideal game, of any form. 
 record of the ideal interaction at payloads with no salt, of the interaction that says only whether
 it accepts, gives one with no target (`RoundByRound.idealRoute`): the record holds at every salt,
 and the bound of state restoration of the theory bounds the ideal game.
-It is the standard constructor of the evidence, not the only one: a protocol with no coin has no
-record (see `RoundByRound.coinless_perfect`), and its evidence is a route to a problem.
+It is the standard constructor of the evidence, not the only one. A record pays an error only at
+a coin, so a record of an interaction with no coin is perfect soundness, whatever its error: where
+such a protocol has an accepted proof of a false claim it has no record, and its evidence is a
+route to a problem.
 
 SKELETON: real.
 -/

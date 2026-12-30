@@ -15,7 +15,8 @@ and leave its state as it was.
 
 A step of a table drawn as it is asked moves through a map of tables that reads, at a key of the
 second table, the entry of the first at a key, and stores there what is stored at that key
-(`randomOracle_run_map`): so a table under other names for its cells is the table.
+(`randomOracle_run_map`): so a table under other names for its cells is the table. A cell that the
+table holds is answered from it (`randomOracle_run_held`).
 
 Where a key is not noted, a cell is the table's beside a state that it keeps (`besideState`,
 `tableWorld_cell`), so a replay in the world is the replay over the table alone
@@ -99,6 +100,15 @@ theorem simulateQ_tableWorld_ownDraws_liftComp (noted : K → Unit → Unit) {α
     (liftM ((unifSpec + Table K Seed).query (.inl asked)))).run (state, table) = _
   rw [simulateQ_spec_query, tableWorld_run_inl]
   simp [ownDraws, map_eq_bind_pure_comp]
+
+/-! ## A cell that the table holds -/
+
+/-- A cell that a table holds is answered from it, and the table is kept. -/
+theorem randomOracle_run_held {K Seed : Type} [DecidableEq K] [SampleableType Seed] {key : K}
+    {table : (Table K Seed).QueryCache} {seed : Seed} (held : table key = some seed) :
+    ((Table K Seed).randomOracle key).run table = pure (seed, table) := by
+  rw [randomOracle.run_eq]
+  simp only [held]
 
 /-! ## A world that keeps another state beside the table -/
 
