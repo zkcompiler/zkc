@@ -37,7 +37,9 @@ module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/r
 [equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
 [signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the relation,
 and their goals are stated in Lean. The text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says two
-whole schemes, and no theorem of the library is about either.
+whole schemes, and [the goals of both](../schemes/QuodSchemes/SumCheck/Published.lean) are proved over their static
+naturals: at all at which the record makes an instance, and for soundness the stated error covers the protocol. A
+program decides both.
 
 The first scheme of the text of sum-check, `Table`, is about a table with `2 ^ n` rows that both sides have, and the sum
 of the products of its rows. In each round the prover sends a polynomial by its coefficients, and at the coin the table
@@ -630,7 +632,8 @@ A proof about a protocol is by its steps: at each call, at each check and at eac
 text, so `just data` writes this part of a proof too, as modules beside the module of the data. An author is left with
 the mathematics: a relation at each call, an invariant of each loop, and a count of the coins that fail a round. The
 texts with such modules are those whose data has one of the namespaces in `ruled` and `ruledTests`
-([`WriteData`](../schemes/QuodSchemesTests/Support/WriteData.lean)). One text of the tests has them,
+([`WriteData`](../schemes/QuodSchemesTests/Support/WriteData.lean)). These are the text of
+[sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) and one of the tests,
 [`random_multiple`](../schemes/QuodSchemesTests/Support/RandomMultiple/random_multiple.quod).
 
 | Module | What it has |
@@ -666,6 +669,14 @@ Multiples.sound answers n (kept := fun _ state => state = 0)
 Its [published statements](../schemes/QuodSchemesTests/Support/RandomMultiple/Published.lean) follow, with an error of
 one over the size of the field for each round and each query of the hash, and
 [a test](../schemes/QuodSchemesTests/Record/OverLine.lean) has them at three rounds.
+
+Evidence of a protocol is used again where another one calls it. The loop of sum-check keeps that the claim of a round
+is the sum of the table with the first variables at the coins, and a polynomial that is not the right one has the same
+value at no more coins than its degree. That is
+[evidence of `SumCheck`](../schemes/QuodSchemes/SumCheck/Author/Soundness.lean) for any table, from a claim on its sum
+to a claim on its columns at the point of the coins. `Table` takes it at the table of its claim. The tree of products
+takes it at each layer, for a table of three columns, and its author adds the end of a layer, where one coin at the most
+lets a false claim pass.
 
 Nothing rests on the printer, since Lean checks each theorem of these modules like any other. What the printer has no
 rule for it leaves out, and a comment says at that place what it is and why; the command prints the same sentence.

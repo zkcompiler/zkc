@@ -140,6 +140,8 @@ scheme Table of Sum:
         arithmetic = arithmetic 1 (
             modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
             bytes = 32)
+    goal soundness <= (line::queries + n) * (
+        (2 ^ 256 + 1) / 2 ^ 256 * (d / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
     goal completeness <= 0
 
 // The tree of products. Layer m has 2 ^ m values, and each is the product of two of layer m + 1,
@@ -266,4 +268,7 @@ scheme Tree of Product:
         arithmetic = arithmetic 1 (
             modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
             bytes = 32)
+    goal soundness <= (line::queries + n * (n + 1) / 2) * (
+        (2 ^ 256 + 1) / 2 ^ 256
+        * (3 / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
     goal completeness <= 0
