@@ -4,7 +4,8 @@ public import Demonstrandum.Bridge.World.Services
 public import Demonstrandum.Theory.Route.Carried
 public import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Bridge.World.RandomOracle
-import Demonstrandum.Theory.Line.Route
+import Demonstrandum.Theory.Route.Carried
+import Demonstrandum.Theory.StateRestoration.TableWorld
 
 /-!
 # A search game with a single random function

@@ -3,6 +3,7 @@ module
 public import QuodLibrary.Commitment.Interfaces
 public import QuodLibrary.Digest.Spec
 public import QuodLibrary.HashTree.Datum
+public import Demonstrandum.Theory.Hash.Tree
 
 /-!
 # The hashes, the rows and the leaves of a tree of the theory

@@ -20,9 +20,8 @@ invoker is not part of an export: it is a condition on the invoker's role map at
 the invocation, which the description states over its data (`DescriptionSignature.protects`).
 
 The evidence of the parts gives the evidence of the whole, with no further hypothesis: of two
-interactions in sequence (`Export.seq`), of rounds of a body where the claim of each round is
-the output of the round before (`Export.iterate`), and of an interaction that accepts only an
-output with a witness (`Export.acceptedWhere`); an export carries to every interaction inside
+interactions in sequence (`Export.seq`) and of rounds of a body where the claim of each round is
+the output of the round before (`Export.iterate`); an export carries to every interaction inside
 (`Export.ofInside` in `Demonstrandum.Theory.Compose.Inside`). The bounds on
 blocks follow the interaction: a sequence has at most the blocks of its parts together
 (`Interaction.seq_blocksAtMost`) and rounds the rounds times the blocks of a round
@@ -96,19 +95,6 @@ noncomputable def Export.iterate {Transcript : Type}
   error := Interaction.iterateError body output (fun round => (each round).error) rounds first
   record := RoundByRound.iterate body output relation (fun round => (each round).record) rounds
     first
-
-/-- The export of an interaction that accepts only an output with a witness of the output
-relation: soundness of the claims that have a witness, with nothing extracted. -/
-def Export.acceptedWhere {Transcript : Type}
-    {interaction : Interaction Message CoinType Coin Claim Transcript Output}
-    (evidence : Export interaction relationIn relationOut) :
-    Export (interaction.acceptedWhere fun result => ∃ witness, relationOut result witness)
-      (fun claim (_ : Unit) => ∃ witness, relationIn claim witness)
-      (fun _ (_ : Unit) => True) where
-  Candidate := Unit
-  back := Backward.unit Message CoinType Coin Claim
-  error := evidence.error
-  record := evidence.record.acceptedWhere
 
 end
 

@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.Located
+import Demonstrandum.Theory.Compose.Seq
 
 /-!
 # The decision heard one plain value at each query

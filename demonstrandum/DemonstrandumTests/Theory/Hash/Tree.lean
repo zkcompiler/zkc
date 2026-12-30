@@ -17,7 +17,7 @@ though an honest opening passes. This is what the loss of the theorem of the tre
 (`Demonstrandum.Opening.Tree.sound`) charges.
 -/
 
-namespace DemonstrandumTests.Theory.Provider.Tree
+namespace DemonstrandumTests.Theory.Hash.Tree
 
 open Demonstrandum OracleSpec OracleComp
 
@@ -118,4 +118,4 @@ example : passes flat flatTree.digest ⟨0, true, flatTree.siblings 0⟩ = true 
 
 end
 
-end DemonstrandumTests.Theory.Provider.Tree
+end DemonstrandumTests.Theory.Hash.Tree

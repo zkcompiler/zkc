@@ -9,8 +9,7 @@ at a type outside the profile and past the capacity. The exact profile from chun
 supports the bit and not the residue: the residue is a miss of its masked decoder at every
 chunk, and a block with a residue is not permitted, which is the control of the decoder. The
 wide profile from chunks below sixteen supports both within five quarters; from one byte, a
-residue is within sixty-five sixty-fourths. The sources of the coins of a block: the line and
-a channel, each with its miss. -/
+residue is within sixty-five sixty-fourths. -/
 
 namespace DemonstrandumTests.Theory.Transport.Profile
 
@@ -143,21 +142,5 @@ example : oneByte.ratio = 1 + 1 / 64 := by
 -- The byte 200 is the residue two, and the byte 255 the residue zero.
 example : oneByte.decode true ![200] = some 2 := by decide
 example : oneByte.decode true ![255] = some 0 := by decide
-
-/-! ## Where the coins of a block come from -/
-
--- From the line under the exact profile, two bits miss with at most the capacity times its
--- miss, which is none.
-example : Pr{let drawn ← (CoinSource.line exactBits).block bits}[drawn = none] ≤ 2 * 0 :=
-  CoinSource.failure (.line exactBits) bits bits_permitted
-
--- A channel permits every block, the pair too, and misses never.
-example : Pr{let drawn ← (CoinSource.channel : CoinSource Bool Slot).block pair}[drawn = none] ≤
-    0 :=
-  CoinSource.failure .channel pair trivial
-
--- The line under the exact profile does not permit the pair.
-example : ¬ (CoinSource.line exactBits).permits pair := fun allowed =>
-  absurd (allowed.2 0).1 (by decide)
 
 end DemonstrandumTests.Theory.Transport.Profile

@@ -65,26 +65,7 @@ theorem splitAtEnd_tableWorld {Message Transcript Seed κ σ : Type} [DecidableE
       (fun result => (result.1, (state, result.2))) <$>
         (splitAtEnd draw (fun before => (Cells Claim Message Seed).randomOracle (claim, before))
           hearing before heard).run cache := by
-  let beside : {α : Type} → StateT (Cells Claim Message Seed).QueryCache ProbComp α →
-      StateT (σ × (Cells Claim Message Seed).QueryCache) ProbComp α := fun computation =>
-    StateT.mk fun state => (fun result => (result.1, (state.1, result.2))) <$>
-      computation.run state.2
-  have cells : (fun before => tableWorld world (fun _ (state : σ) => state)
-      (.inr (claim, before))) = fun before =>
-        beside ((Cells Claim Message Seed).randomOracle (claim, before)) := by
-    funext before
-    refine StateT.ext fun state => ?_
-    simp [tableWorld, beside]
-  rw [cells, splitAtEnd_of_monad_map (m := StateT (Cells Claim Message Seed).QueryCache ProbComp)
-    (n := StateT (σ × (Cells Claim Message Seed).QueryCache) ProbComp) beside ?_ ?_ draw
-    (fun before => (Cells Claim Message Seed).randomOracle (claim, before))]
-  · simp [beside]
-  · intro α value
-    refine StateT.ext fun state => ?_
-    simp [beside]
-  · intro α β first rest
-    refine StateT.ext fun state => ?_
-    simp [beside]
+  simp only [tableWorld_cell, ← splitAtEnd_mmap besideState, besideState_run]
 
 end Walk
 
@@ -146,9 +127,9 @@ theorem Rules.extractingIdeal_advantage
       Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world))
           (CommitmentPackage.notes messages)) (player ())).run ((start, [], []), ∅) >>=
         fun played => (do
-          let resolved := (resolvingPackage (Plain := Plain) (Position := Position)
-            (Reply := Reply) extract).resolve messages (played.2.1.2.2.note played.2.1.2.1
-              (Heard.handles (played.1.2.1.take messages))) 0 (played.1.2.1.take messages)
+          let resolved := (resolvingPackage extract).resolve messages
+            (played.2.1.2.2.note played.2.1.2.1 (Heard.handles (played.1.2.1.take messages))) 0
+            (played.1.2.1.take messages)
           let found ← splitAtEnd drawing.draw (fun before =>
               (Cells Claim (Heard Plain Label (Salted Com Payload)) drawing.Seed).randomOracle
                 (played.1.1, before))
@@ -163,24 +144,21 @@ theorem Rules.extractingIdeal_advantage
           pure (replayed.elim false fun found =>
             decide ((names.acceptance.ideal Com P.read).accepts played.1.1 found.2 () ∧
               ¬ valid played.1.1))).run'
-          ((resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-            extract).idealCells messages played.2.1.2.2 played.2.2)}[outcome = true] := by
+          ((resolvingPackage extract).idealCells messages played.2.1.2.2
+            played.2.2)}[outcome = true] := by
   simp only [NamedInteraction.idealGame, Interaction.stateRestoration]
   rw [stateRestoration_advantage]
   simp only [Provider.extractingIdeal, simulateQ_bind, StateT.run_bind]
   rw [show ((), (∅ : (Cells Claim (Heard Plain Label (Salted Com Payload))
       drawing.Seed).QueryCache)) =
-    ((), (resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-      extract).idealCells messages ([] : Seen prim Label Com) ∅) by
+    ((), (resolvingPackage extract).idealCells messages ([] : Seen prim Label Com) ∅) by
       rw [CommitmentPackage.idealCells_empty]]
   rw [run_simulateQ_idealHandler _ messages world (player ()) (start, [], []) ∅
     (cellsSeen_empty messages _)]
   simp only [bind_map_left, bind_assoc]
   congr 2
   refine bind_congr fun played => ?_
-  rw [← splitAtEnd_of_monad_map (fun computation => simulateQ (tableWorld ownDraws
-    fun _ (state : Unit) => state) computation) (fun value => simulateQ_pure _ value)
-    (fun first rest => simulateQ_bind _ first rest)]
+  rw [simulateQ_splitAtEnd]
   simp only [simulateQ_spec_query]
   rw [splitAtEnd_tableWorld]
   simp only [simulateQ_pure, StateT.run_pure, bind_map_left, pure_bind, StateT.run'_eq,
@@ -209,9 +187,8 @@ theorem Rules.accepted_le_of_extracts
                   entry))⟩ : (label : Label) × Salted Com Payload label)) () ∧
             ¬ valid claim))}[outcome = true] ≤
       Pr{let outcome ← (do
-          let resolved := (resolvingPackage (Plain := Plain) (Position := Position)
-            (Reply := Reply) extract).resolve messages (trace.2.2.note trace.2.1
-              (Heard.handles (heard.take messages))) 0 (heard.take messages)
+          let resolved := (resolvingPackage extract).resolve messages
+            (trace.2.2.note trace.2.1 (Heard.handles (heard.take messages))) 0 (heard.take messages)
           let found ← splitAtEnd drawing.draw (fun before =>
               (Cells Claim (Heard Plain Label (Salted Com Payload)) drawing.Seed).randomOracle
                 (claim, before))
@@ -226,8 +203,7 @@ theorem Rules.accepted_le_of_extracts
           pure (replayed.elim false fun found =>
             decide ((names.acceptance.ideal Com P.read).accepts claim found.2 () ∧
               ¬ valid claim))).run'
-          ((resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-            extract).idealCells messages trace.2.2 cache)}[outcome = true] := by
+          ((resolvingPackage extract).idealCells messages trace.2.2 cache)}[outcome = true] := by
   rcases Nat.lt_or_ge messages heard.length with long | short
   · refine le_trans (le_of_eq ?_) zero_le
     have nothing := splitAtEnd_bind_eq_none_of_heardAtMost
@@ -240,8 +216,7 @@ theorem Rules.accepted_le_of_extracts
     rw [nothing]
     simp
   rw [List.take_of_length_le short]
-  set package := resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-    extract with packageDef
+  set package := resolvingPackage extract with packageDef
   set seen := trace.2.2.note trace.2.1 (Heard.handles heard) with seenDef
   rw [CommitmentPackage.resolve_eq_map package messages seen 0 heard (by simpa using short)]
   have hearingOver : (names.over Com).hearing claim = (names.hearing claim).positioned [] := rfl

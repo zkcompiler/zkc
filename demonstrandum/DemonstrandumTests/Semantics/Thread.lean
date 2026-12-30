@@ -439,8 +439,10 @@ example (commitment : S.G) (response : S.F) :
 -- Without the wire, the same run ends with a fault at the first thing said: the code
 -- performs an operation outside the interface that it is kept to.
 example (witness : Bool) :
-    ((sampling bits).coins.or (sampling bits).samples).run
-      (confine (interpretation bits) [Core.coin.key, Core.sample.key] (joint bits witness)) = (do
+    (simulateQ (withExits ((sampling bits).coins.or (sampling bits).samples).handler)
+      (confine (interpretation bits) [Core.coin.key, Core.sample.key]
+        (joint bits witness))).run.run'
+          ((sampling bits).coins.or (sampling bits).samples).initial = (do
         let _ ← $ᵗ Bool
         pure (Except.error Ending.fault)) := by
   kernel_rfl

@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Opening.Core
-public import Demonstrandum.Theory.Compose.Seq
 
 /-!
 # Decisions positioned at handles and carried through a map of handles

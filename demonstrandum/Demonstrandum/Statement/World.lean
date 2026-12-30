@@ -4,11 +4,10 @@ public import Demonstrandum.Probability
 public import Demonstrandum.Semantics.Spec.Exits
 
 /-!
-# Worlds and adversaries
+# Worlds
 
 A game closes a process: a world answers the operations that the code leaves unbound (coins,
-samples, the idealized operations of the model). An adversary is any process over the
-operations that it is allowed, in the place of a set of roles; it has no exit.
+samples, the idealized operations of the model).
 
 What answers operations is one kind of thing: a handler with a state of its own that performs
 other operations, the probability library's `QueryImpl.Stateful`. The meaning of a package, an
@@ -79,21 +78,6 @@ def World.or {I : Interpretation vocabulary} {first second : List OperationKey}
   initial := (left.initial, right.initial)
   handler := QueryImpl.Stateful.parRoute (route first second) left.handler right.handler
 
-/-- The run of a process over an interface under a world of it, from a state of the world:
-its outcome, and the state that it leaves. A game whose referee runs code after a player runs
-it so, from the state that the player left. -/
-def World.runIn {I : Interpretation vocabulary} {provides : List OperationKey}
-    (world : World I provides) {α : Type} (process : ProcessOver I provides α) :
-    StateT world.State ProbComp (Except Ending α) :=
-  (simulateQ (withExits world.handler) process).run
-
-/-- The run of a process over an interface under a world of it: a closed computation of its
-outcome. -/
-def World.run {I : Interpretation vocabulary} {provides : List OperationKey}
-    (world : World I provides) {α : Type} (process : ProcessOver I provides α) :
-    ProbComp (Except Ending α) :=
-  (world.runIn process).run' world.initial
-
 /-- A node whose key is that of a declaration in scope is of that declaration: a key names
 one declaration in every node. -/
 theorem declaration_of_key (target declaration : OperationDecl) (naturals : List Nat)
@@ -137,22 +121,6 @@ def Lens.world {I : Interpretation vocabulary} {provides : List OperationKey}
   State := State
   initial := initial
   handler := ⟨fun operation => simulateQ implementation (lens.ask operation)⟩
-
-/-! ## Adversaries -/
-
-/-- An adversary: at its inputs, a process over the operations that `allowed` holds of. It has
-no exit: a run with an adversary ends by the code's exits or by the adversary's result. What
-it is allowed is a predicate of a node and not only of a name, so it says on which channels
-the adversary sends. -/
-structure Adversary (I : Interpretation vocabulary) (allowed : Operation I → Bool) where
-  run : List (Val I.carrier) → OracleComp (restrict I allowed) (Val I.carrier)
-
-/-- An adversary as a process, to be run with the sides that answer it and under worlds. -/
-def Adversary.process {I : Interpretation vocabulary} {allowed : Operation I → Bool}
-    (adversary : Adversary I allowed) (inputs : List (Val I.carrier)) :
-    Process I (Val I.carrier) :=
-  simulateQ (⟨fun operation => perform operation.val⟩ :
-    QueryImpl (restrict I allowed) (Process I)) (adversary.run inputs)
 
 end
 

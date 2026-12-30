@@ -2,7 +2,7 @@ module
 
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.Goal.Route
-import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Bare
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Replay
 import DemonstrandumTests.Support.KernelRfl
@@ -19,27 +19,7 @@ is no Fiat-Shamir prover: the template reads the keys, the verifier and the prov
 
 namespace DemonstrandumTests.Statement.Unforgeability
 
-open Demonstrandum Quod.Datum OracleSpec OracleComp
-
-def vocabulary : Vocabulary := ⟨[], [], [], []⟩
-
-def library : Library vocabulary where
-  checked := rfl
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := []
-  readers := ReadersAligned.empty rfl
-  formats := DemonstrandumTests.unwritten _
-  supplied := rfl
-
-def install : Assembly vocabulary :=
-  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
-    []⟩
-
-/-- Code of the vocabulary with no slot. -/
-def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
-  .mk { vocabulary, families := [], interfaces := [], slots := [], packages := []
-        signature := ⟨0, args, result, ⟨[], []⟩⟩, body } 0 [] [] [] []
+open Demonstrandum Quod.Datum OracleSpec OracleComp DemonstrandumTests.Bare
 
 def unit : Ty := Core.unit
 

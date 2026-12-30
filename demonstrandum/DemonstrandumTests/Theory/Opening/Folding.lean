@@ -5,6 +5,7 @@ public import Demonstrandum.Theory.Opening.Independent
 public import Demonstrandum.Theory.Opening.Transfer
 public import Demonstrandum.Theory.Interaction.Drawing
 public import Mathlib.Logic.Encodable.Pi
+public import Demonstrandum.Theory.Opening.HashOpenings
 
 /-!
 # A folding protocol over a committed matrix and shorter layers

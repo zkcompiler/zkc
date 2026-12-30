@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Theory.Commitment
 
 /-!
-# What the state of the hash notes, and the decision at a table
+# What the state of the hash notes
 
 A commitment taken note of keeps the log at which it was first seen: taking note of more
 commitments changes the log of none that was seen, and taking note of commitments that were
@@ -15,13 +15,8 @@ takes has its log among the roots noted (`Hashed.Checking.seen_logOf_note_mem`).
 `messages` values a commitment's payload is the one extracted from its log, so resolving heard
 values puts each commitment beside that payload, and leaving the payloads out gives the values back.
 
-The compiled decision runs the check and then the old decision, answered from the table that
-the check gives. The answers of a table ask nothing of the hash. Where the table answers each
-position of each handle heard as the payload beside the handle is read, a decision that
-accepts with the table accepts with the payloads read.
-
-The worlds of a commitment package, with what the hash logged and noted forgotten, are the worlds of
-the primitive (`CommitmentPackage.logged_run_forget`, `CommitmentPackage.committedWorld_forget`).
+The worlds of a game of commitments, with what the hash logged and noted forgotten, are the worlds
+of the primitive (`CommitmentPackage.logged_run_forget`, `CommitmentPackage.committedWorld_forget`).
 
 SKELETON: real.
 -/
@@ -165,34 +160,14 @@ theorem Seen.length_le_note (log : QueryLog hash) :
     refine le_trans ?_ (Seen.length_le_note log _ rest)
     split <;> simp
 
-/-- The log of a commitment just taken note of is the log of the note, or the one it was
-seen with before. -/
-theorem Seen.logOf_note_singleton (log : QueryLog hash) (seen : Seen hash Label Com)
-    (entry : (label : Label) × Com label) :
-    (seen.note log [entry]).logOf entry = log ∨
-      (entry, (seen.note log [entry]).logOf entry) ∈ seen := by
-  simp only [Seen.note, Seen.logOf]
-  split
-  · next found =>
-    right
-    obtain ⟨earlier, lookup⟩ := Option.isSome_iff_exists.mp found
-    rw [lookup, Option.getD_some]
-    obtain ⟨before, after, split, _⟩ := List.lookup_eq_some_iff.mp lookup
-    rw [split]
-    exact List.mem_append_right _ List.mem_cons_self
-  · next missing =>
-    left
-    rw [List.lookup_append]
-    simp [Option.not_isSome_iff_eq_none.mp missing]
-
 end Seen
 
 section Attach
 
 variable {ι : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Opening : Type}
+  {Com Payload : Label → Type}
   [DecidableEq Label] [∀ label, DecidableEq (Com label)]
-  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
+  (package : CommitmentPackage hash Label Com Payload)
 
 /-- A heard value with its commitment beside the payload extracted from the log at which the
 commitment was seen. -/
@@ -230,32 +205,6 @@ theorem CommitmentPackage.resolve_eq_map (messages : Nat) (seen : Seen hash Labe
         CommitmentPackage.payloadAt, within,
       ↓reduceIte]
     rw [CommitmentPackage.resolve_eq_map messages seen (index + 1) rest (by simp at short; omega)]
-
-/-- A path among the first `messages` heard values has its commitments beside the payloads of
-their logs. -/
-theorem CommitmentPackage.resolvePath_eq_map {CoinType : Type} {Coin : CoinType → Type} (messages :
-    Nat)
-    (seen : Seen hash Label Com) :
-    ∀ (index : Nat) (path : Path (Heard Plain Label Com) CoinType Coin),
-      index + (Path.messages path).length ≤ messages →
-      package.resolvePath messages seen index path = path.map (Path.Step.map (package.attach seen))
-  | _, [], _ => rfl
-  | index, .coin type value :: rest, short => by
-    simp only [CommitmentPackage.resolvePath, List.map_cons, Path.Step.map]
-    rw [CommitmentPackage.resolvePath_eq_map messages seen index rest (by simpa [Path.messages]
-        using short)]
-  | index, .heard (.plain value) :: rest, short => by
-    simp only [CommitmentPackage.resolvePath, List.map_cons, Path.Step.map,
-        CommitmentPackage.attach]
-    rw [CommitmentPackage.resolvePath_eq_map messages seen (index + 1) rest
-      (by simp [Path.messages] at short; omega)]
-  | index, .heard (.oracle label commitment) :: rest, short => by
-    have within : index < messages := by simp [Path.messages] at short; omega
-    simp only [CommitmentPackage.resolvePath, List.map_cons, Path.Step.map,
-        CommitmentPackage.attach, CommitmentPackage.payloadAt,
-      within, ↓reduceIte]
-    rw [CommitmentPackage.resolvePath_eq_map messages seen (index + 1) rest
-      (by simp [Path.messages] at short; omega)]
 
 /-- The handles of heard values with payloads are their handles with payloads. -/
 theorem CommitmentPackage.handles_map_attach (seen : Seen hash Label Com) :
@@ -328,143 +277,6 @@ theorem CommitmentPackage.resolve_congr (messages : Nat) (seen other : Seen hash
 
 end Attach
 
-section Decision
-
-variable {ι : Type} {hash : OracleSpec.{0, 0} ι} {Label : Type}
-  {Position Reply Com Payload : Label → Type}
-
-/-- The answers of a table, as a computation that may give nothing. -/
-def tableAnswers (table : (label : Label) → Com label → Position label → Option (Reply label)) :
-    QueryImpl (Queries Label Com Position Reply) Option :=
-  ⟨fun asked => table asked.1 asked.2.1 asked.2.2⟩
-
-/-- Queries answered from a table ask nothing of the hash: the computation gives what the
-table's answers give. -/
-theorem simulateQ_answerFrom
-    (table : (label : Label) → Com label → Position label → Option (Reply label)) {Result : Type}
-    (computation : OracleComp (Queries Label Com Position Reply) Result) :
-    simulateQ (answerFrom (hash := hash) table) computation =
-      OptionT.mk (pure (simulateQ (tableAnswers table) computation)) := by
-  induction computation using OracleComp.inductionOn with
-  | pure value => rfl
-  | query_bind asked continuation same =>
-    simp only [simulateQ_bind, simulateQ_spec_query]
-    cases found : table asked.1 asked.2.1 asked.2.2 with
-    | none =>
-      have refused : (answerFrom (hash := hash) table) asked = failure := by
-        simp [answerFrom, found]
-      have nothing : (tableAnswers table) asked = none := found
-      rw [refused, nothing]
-      rfl
-    | some reply =>
-      have given : (answerFrom (hash := hash) table) asked = pure reply := by
-        simp [answerFrom, found]
-      have answered : (tableAnswers table) asked = some reply := found
-      rw [given, answered, pure_bind, same reply]
-      rfl
-
-variable [DecidableEq Label]
-
-/-- Where a table answers each position of each handle as the payload beside it is read, a
-process that asks names gives with the table only what it gives with the payloads read. -/
-theorem simulateQ_tableAnswers_byPosition
-    (read : (label : Label) → Payload label → Position label → Reply label)
-    (table : (label : Label) → Com label → Position label → Option (Reply label))
-    (pay : (label : Label) → Com label → Payload label) (handles : Handles Label Com)
-    (faithful : ∀ entry ∈ handles, ∀ position reply,
-      table entry.1 entry.2 position = some reply →
-        reply = read entry.1 (pay entry.1 entry.2) position)
-    {Result : Type} (result : Result)
-    (computation : OracleComp (Queries Label (Name Label) Position Reply) (Option Result)) :
-    (simulateQ (tableAnswers table)
-        (Option.join <$> (simulateQ (byPosition handles) computation).run)).join = some result →
-      (simulateQ (reads read)
-        (Option.join <$> (simulateQ (byPosition (handles.map fun entry =>
-          (⟨entry.1, (entry.2, pay entry.1 entry.2)⟩ : (label : Label) × Salted Com Payload label)))
-          computation).run)).run = some result := by
-  induction computation using OracleComp.inductionOn with
-  | pure value =>
-    simp
-  | query_bind asked continuation same =>
-    obtain ⟨label, name, position⟩ := asked
-    simp only [simulateQ_bind, simulateQ_spec_query, OptionT.run_bind, Option.elimM]
-    rcases found : handles[name]? with _ | ⟨other, commitment⟩
-    · have refused : (byPosition (Reply := Reply) handles) ⟨label, (name, position)⟩ = failure := by
-        simp [byPosition, found]
-      rw [refused]
-      simp
-    · by_cases sameLabel : other = label
-      · subst sameLabel
-        have member : (⟨other, commitment⟩ : (label : Label) × Com label) ∈ handles :=
-          List.mem_of_getElem? found
-        have asks : (byPosition (Reply := Reply) handles) ⟨other, (name, position)⟩ =
-            OptionT.lift (liftM ((Queries Label Com Position Reply).query
-              ⟨other, (commitment, position)⟩)) := by
-          simp [byPosition, found]
-        have asksIdeal : (byPosition (Reply := Reply) (handles.map fun entry =>
-            (⟨entry.1, (entry.2, pay entry.1 entry.2)⟩ :
-              (label : Label) × Salted Com Payload label))) ⟨other, (name, position)⟩ =
-            OptionT.lift (liftM ((Queries Label (Salted Com Payload) Position Reply).query
-              ⟨other, ((commitment, pay other commitment), position)⟩)) := by
-          simp [byPosition, List.getElem?_map, found]
-        rw [asks, asksIdeal]
-        simp only [OptionT.run_lift, map_bind, simulateQ_bind, simulateQ_spec_query]
-        have readIdeal : (reads read) ⟨other, ((commitment, pay other commitment), position)⟩ =
-            read other (pay other commitment) position := rfl
-        have answer : (tableAnswers table) ⟨other, (commitment, position)⟩ =
-            table other commitment position := rfl
-        rw [readIdeal, answer]
-        rcases given : table other commitment position with _ | reply
-        · intro wrong
-          simp at wrong
-        · rw [← faithful _ member position reply given]
-          intro holds
-          exact same reply (by simpa using holds)
-      · have refused :
-            (byPosition (Reply := Reply) handles) ⟨label, (name, position)⟩ = failure := by
-          simp [byPosition, found, sameLabel]
-        rw [refused]
-        simp
-
-end Decision
-
-section Compiled
-
-variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
-  {Opening Claim View Output : Type} [DecidableEq Label]
-
-/-- The compiled decision under a world of the hash: the check against the commitments heard,
-and then, at the table that it gives, the old decision answered from the table. -/
-theorem CommitmentPackage.run_simulateQ_decision
-    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    {σ : Type} (world : QueryImpl hash (StateT σ ProbComp)) (claim : Claim) (view : View)
-    (handles : Handles Label Com) (last : Plain) (state : σ) :
-    (simulateQ world ((package.compile names).decision claim ((view, handles), last)).run).run
-        state =
-      match package.opening last with
-      | none => pure (none, state)
-      | some opening =>
-        (fun found : Option _ × σ => (found.1.bind fun table =>
-            (simulateQ (tableAnswers table)
-              (decideWith (byPosition handles) (names.decision claim view)).run).join, found.2)) <$>
-          (simulateQ world (package.check handles opening).run).run state := by
-  simp only [CommitmentPackage.compile]
-  cases package.opening last with
-  | none => rfl
-  | some opening =>
-    simp only [OptionT.run_bind, Option.elimM, simulateQ_bind, StateT.run_bind,
-      map_eq_bind_pure_comp]
-    refine bind_congr fun found => ?_
-    rcases found with ⟨_ | table, state'⟩
-    · rfl
-    · simp only [Option.elim_some, NamedInteraction.over, decideWith, OptionT.run_mk,
-        simulateQ_answerFrom]
-      simp
-
-end Compiled
-
 namespace Hashed
 
 namespace Checking
@@ -487,7 +299,7 @@ end Checking
 
 end Hashed
 
-/-! ## The worlds of a commitment package with their trace forgotten -/
+/-! ## The worlds of a game of commitments with their trace forgotten -/
 
 section Logged
 
@@ -512,7 +324,7 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label : Type} {Com 
   {Claim : Type} [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)]
 
-/-- A step of the world of the package's committed game, with what the hash logged and noted
+/-- A step of the world of the committed game that takes notes, with what the hash logged and noted
 forgotten, is the step of the world of the committed game beside the primitive. -/
 theorem CommitmentPackage.committedWorld_forget {Seed : Type} [SampleableType Seed]
     (world : QueryImpl prim (StateT τ ProbComp)) (messages : Nat)

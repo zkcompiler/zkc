@@ -6,11 +6,10 @@ import Demonstrandum.Probability
 import Demonstrandum.Theory.StateRestoration.BadCells
 import Demonstrandum.Theory.Route.Carried
 import Demonstrandum.Theory.Route.Keys
-import Demonstrandum.Theory.Commitment.Route
+import Demonstrandum.Theory.Route.Draws
 import Demonstrandum.Theory.Commitment.Notes
 import Demonstrandum.Theory.Commitment.Players
-import Demonstrandum.Theory.Commitment.Referee
-import Demonstrandum.Theory.Commitment.Replay
+import Demonstrandum.Theory.Commitment.World
 import Demonstrandum.Bridge.Opening.CheckedDecision
 import Demonstrandum.Bridge.Opening.CheckedHearer
 import Demonstrandum.Bridge.Opening.CheckedStage
@@ -36,7 +35,6 @@ import Demonstrandum.Bridge.Goal.Generated
 import Demonstrandum.Theory.Line.Route
 import Demonstrandum.Theory.Oracle.Salt
 import Demonstrandum.Theory.StateRestoration.Replay
-import Demonstrandum.Theory.StateRestoration.Ahead
 import Demonstrandum.Theory.Commitment
 import Demonstrandum.Statement.Games
 import Demonstrandum.Statement.Template
@@ -57,10 +55,8 @@ import Demonstrandum.Theory.Hash.Paths
 import Demonstrandum.Theory.Hash.Tree
 import Demonstrandum.Theory.Interaction.Along
 import Demonstrandum.Theory.Interaction.Split
-import Demonstrandum.Theory.Opening.Trivial
 import Demonstrandum.Theory.Oracle.Ideal
 import Demonstrandum.Theory.Oracle.Kinds
-import Demonstrandum.Theory.StateRestoration.Renamed
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Interaction.Positional
 import Demonstrandum.Theory.Interaction.Through
@@ -76,9 +72,7 @@ import Demonstrandum.Theory.Speaking.Along
 import Demonstrandum.Theory.Compose.InStep
 import Demonstrandum.Theory.Compose.Heard
 import Demonstrandum.Theory.Compose.Inside
-import Demonstrandum.Theory.Compose.InsideSeq
 import Demonstrandum.Theory.Compose.Frame
-import Demonstrandum.Theory.Compose.Restoration
 import Demonstrandum.Theory.Compose.Decided
 import Demonstrandum.Theory.Transport.Seeds
 import Demonstrandum.Theory.Transport.Stream
@@ -206,7 +200,7 @@ import Demonstrandum.Bridge.Table.Restoration
 import Demonstrandum.Bridge.Program.Restrict
 import Demonstrandum.Bridge.Program.Appended
 import Demonstrandum.Bridge.Line.Transport
-import Demonstrandum.Bridge.Goal.Deployed
+import Demonstrandum.Bridge.Goal.Line
 import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Bridge.World.Assembly
@@ -228,6 +222,7 @@ import Demonstrandum.Statement.Sampling
 import Demonstrandum.Statement.World
 import Demonstrandum.Theory.StateRestoration.Bound
 import Demonstrandum.Theory.StateRestoration.TableRuns
+import Demonstrandum.Theory.StateRestoration.TableWorld
 import Demonstrandum.Bridge.World.Worlds
 import Demonstrandum.Bridge.World.Sampled
 import Demonstrandum.Bridge.World.Store
@@ -336,7 +331,6 @@ import Demonstrandum.Theory.Opening.HashRules
 import Demonstrandum.Theory.Opening.IdealHalf
 import Demonstrandum.Theory.Opening.Independent
 import Demonstrandum.Theory.Opening.Located
-import Demonstrandum.Theory.Opening.NamedReading
 import Demonstrandum.Theory.Opening.Players
 import Demonstrandum.Theory.Opening.PrivateHandlers
 import Demonstrandum.Theory.Opening.Projection
@@ -468,7 +462,6 @@ import Quod.Datum.Ty.Facts
 import Quod.Datum.Unit
 import Quod.Datum.Vocabulary
 import DemonstrandumTests.Support.RestsOn
-import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Opening.Controls
 import DemonstrandumTests.Theory.Speaking
 import DemonstrandumTests.Theory.Speaking.Through
@@ -786,14 +779,6 @@ info: 'Demonstrandum.Opening.ServiceTable.search_never' depends on axioms: [prop
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.ServiceTable.search_never
-
-/-! The bound of the non-interactive game of a protocol with an oracle message, through a
-commitment package and a line, with no assumption left: its modules rest on no hole. -/
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
-  DemonstrandumTests.Theory.SameNumber
 
 /-! The rules of openings at a folding protocol of symbolic sizes, whose matrix is in a tree and
 whose layers are under a flat hash, with an accepting run, and the controls of the premises of what

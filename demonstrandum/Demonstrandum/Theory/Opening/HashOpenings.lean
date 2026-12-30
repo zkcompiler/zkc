@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Opening.HashBound
 public import Demonstrandum.Theory.Hash.Paths
+public import Demonstrandum.Theory.Opening.Prover
 
 /-!
 # Hash openings of flat payloads and of binary trees at any length

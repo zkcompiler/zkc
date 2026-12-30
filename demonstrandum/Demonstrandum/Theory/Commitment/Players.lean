@@ -1,23 +1,25 @@
 module
 
 public import Demonstrandum.Theory.Commitment.Notes
-import Demonstrandum.Theory.Line.Route
+public import Demonstrandum.Theory.Interaction.Split
 public import Demonstrandum.Theory.Route.Carried
+import Demonstrandum.Theory.Route.Draws
+import Demonstrandum.Theory.StateRestoration.TableWorld
 
 /-!
-# The two built players of the commitment route
+# The runs of the two built players, and what they ask
 
 The built player of the ideal game answers the hash by a world of its own and asks each cell
 at the key with the payloads of the commitments seen. Under the ideal game's world it is the
 committed game's world: the trace evolves as in the committed game, and the ideal table is
 the committed table at the keys resolved, as every key that the committed table holds has its
-commitments seen. The built player of the game of the package passes the hash on, declares
+commitments seen. The built player of the game of commitments passes the hash on, declares
 the commitments of each key as the key is asked, and answers the cells from a table of its
 own. Under the world of that game it is the committed game's world with its two states
 swapped.
 
 The built player of the ideal game asks a cell for each cell that the given player asks and
-nothing else that is counted; the built player of the game of the package asks the hash as
+nothing else that is counted; the built player of the game of commitments asks the hash as
 the given player does and declares at most `messages` commitments for each cell.
 
 SKELETON: real.
@@ -28,30 +30,6 @@ namespace Demonstrandum
 open Quod.Datum OracleSpec OracleComp
 
 @[expose] public section
-
-section Under
-
-variable {ι κ : Type} {spec : OracleSpec.{0, 0} ι} {inner : OracleSpec.{0, 0} κ} {σ ρ : Type}
-
-/-- Draws lifted beside other oracles, under a world that passes draws on, are the draws and
-keep the world's state. -/
-theorem run_simulateQ_liftComp {others : OracleSpec.{0, 0} κ}
-    (world : QueryImpl (unifSpec + others) (StateT ρ ProbComp))
-    (passes : ∀ (asked : ℕ) (state : ρ), (world (.inl asked)).run state =
-      (fun value => (value, state)) <$> (liftM (unifSpec.query asked) : ProbComp (Fin (asked + 1))))
-    {α : Type} (computation : ProbComp α) (state : ρ) :
-    (simulateQ world (liftComp computation (unifSpec + others))).run state =
-      (fun value => (value, state)) <$> computation := by
-  induction computation using OracleComp.inductionOn with
-  | pure value => simp
-  | query_bind asked continuation same =>
-    rw [liftComp_bind, liftComp_query]
-    change (simulateQ world (liftM ((unifSpec + others).query (Sum.inl asked)) >>=
-      fun value => liftComp (continuation value) (unifSpec + others))).run state = _
-    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, passes, bind_map_left,
-      same, map_bind]
-
-end Under
 
 section Extraction
 
@@ -83,7 +61,7 @@ theorem run_simulateQ_forM_declares
     rw [run_simulateQ_forM_declares declares rest]
     rfl
 
-/-- The constructed player of the game of the package and the world of that game are, as one
+/-- The constructed player of the game of commitments and the world of that game are, as one
 handler, the world of the committed game with its two states swapped. -/
 theorem run_simulateQ_extractionHandler (messages : Nat)
     (draws : ∀ (asked : ℕ) (trace : CommitmentPackage.Trace τ hash Label Com),
@@ -126,10 +104,10 @@ end Extraction
 section Ideal
 
 variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Opening Claim Seed : Type}
+  {Com Payload : Label → Type} {Claim Seed : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)] [SampleableType Seed]
-  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening) (messages : Nat)
+  (package : CommitmentPackage hash Label Com Payload) (messages : Nat)
 
 /-- The table of the ideal game that a table of the committed game is, at the commitments
 seen: a key with payloads holds the seed of the key with commitments where the payloads are
@@ -211,6 +189,30 @@ def cellsSeen (state : CommitmentPackage.Trace τ hash Label Com ×
     (Cells Claim (Heard Plain Label Com) Seed).QueryCache) : Prop :=
   ∀ key, (state.2 key).isSome → ∀ entry ∈ Heard.handles (key.2.take messages),
     (state.1.2.2.lookup entry).isSome
+
+omit [DecidableEq Plain] [DecidableEq Claim] [SampleableType Seed] in
+/-- The empty table holds no key. -/
+theorem cellsSeen_empty (trace : CommitmentPackage.Trace τ hash Label Com) :
+    cellsSeen messages (trace, (∅ : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)) :=
+  fun key present => by simp at present
+
+omit [DecidableEq Claim] [SampleableType Seed] in
+/-- Where every key of the table has its commitments seen, the table and its ideal table are
+related through the payloads of the commitments taken note of at a later log. -/
+theorem CommitmentPackage.cellsRelated_idealCells (claim : Claim)
+    (trace : CommitmentPackage.Trace τ hash Label Com) (more : Handles Label Com)
+    (cells : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
+    (held : cellsSeen messages (trace, cells)) :
+    CellsRelated (package.attach (trace.2.2.note trace.2.1 more)) messages claim cells
+      (package.idealCells messages trace.2.2 cells) := by
+  intro before short
+  rw [← CommitmentPackage.resolve_eq_map _ _ _ 0 _ (by simpa using short)]
+  rcases found : cells (claim, before) with _ | seed
+  · simp only [CommitmentPackage.idealCells, QueryCache.ofFn_apply]
+    rw [CommitmentPackage.map_withoutPayload_resolve, found]
+    simp
+  · rw [package.resolve_note_of_seen messages trace.2.2 trace.2.1 more before
+      (held (claim, before) (by simp [found])), CommitmentPackage.idealCells_resolve, found]
 
 variable (world : QueryImpl hash (StateT τ ProbComp))
 
@@ -339,31 +341,14 @@ end Ideal
 
 section Counts
 
-variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label CoinType : Type}
-  {Coin : CoinType → Type} {Position Reply Com Payload : Label → Type}
-  {Opening Claim View Output Witness OutputWitness : Type}
+variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
+  {Com Payload : Label → Type} {Claim : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
-  [∀ type, SampleableType (Coin type)]
-
-/-- A computation of draws lifted beside other oracles asks none of them. -/
-theorem isQueryBoundP_liftComp_left {κ : Type} {others : OracleSpec.{0, 0} κ} {α : Type}
-    (counted : ℕ ⊕ κ → Prop) [DecidablePred counted] (free : ∀ n, ¬ counted (.inl n))
-    (computation : ProbComp α) :
-    IsQueryBoundP (liftComp computation (unifSpec + others)) counted 0 := by
-  induction computation using OracleComp.inductionOn with
-  | pure x => simp
-  | query_bind t mx ih =>
-      rw [liftComp_bind, liftComp_query]
-      change IsQueryBoundP (liftM ((unifSpec + others).query (Sum.inl t)) >>=
-        fun u ↦ liftComp (mx u) (unifSpec + others)) counted 0
-      rw [isQueryBoundP_query_bind_iff]
-      exact ⟨Or.inl (free t), fun u ↦ by simpa [free t] using ih u⟩
 
 omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Payload label)] in
 /-- The built player of the ideal game asks no more cells than the given player. -/
-theorem toIdeal_cells (package : CommitmentPackage hash Plain Label Position Reply Com Payload
-    Opening)
+theorem toIdeal_cells (package : CommitmentPackage hash Label Com Payload)
     (messages : Nat) (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) {Seed Answer : Type}
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
       (Claim × List (Heard Plain Label Com) × Answer)) (count : Nat)
@@ -392,15 +377,7 @@ theorem isQueryBoundP_forM {κ : Type} {spec : OracleSpec.{0, 0} κ} {α : Type}
     exact isQueryBoundP_bind (single item) fun _ _ =>
       isQueryBoundP_forM counted step each single rest
 
-omit [DecidableEq Label] [DecidableEq Plain] in
-/-- Heard values have no more handles than values. -/
-theorem Heard.length_handles {Handle : Label → Type} :
-    ∀ heard : List (Heard Plain Label Handle), (Heard.handles heard).length ≤ heard.length
-  | [] => le_rfl
-  | .plain _ :: rest => (Heard.length_handles rest).trans (Nat.le_succ _)
-  | .oracle _ _ :: rest => Nat.succ_le_succ (Heard.length_handles rest)
-
-/-- The built player of the game of the package declares at most `messages` commitments for
+/-- The built player of the game of commitments declares at most `messages` commitments for
 each cell that the given player asks. -/
 theorem toExtraction_declared (messages : Nat) {Seed Answer : Type} [SampleableType Seed]
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
@@ -423,7 +400,7 @@ theorem toExtraction_declared (messages : Nat) {Seed Answer : Type} [SampleableT
     · simp [CommitmentPackage.extractionHandler]
     · simp at cell
 
-/-- The built player of the game of the package asks a class of the hash no more often than
+/-- The built player of the game of commitments asks a class of the hash no more often than
 the given player. -/
 theorem toExtraction_hash (messages : Nat) {Seed Answer : Type} [SampleableType Seed]
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
@@ -449,58 +426,6 @@ theorem toExtraction_hash (messages : Nat) {Seed Answer : Type} [SampleableType 
       (Heard.handles (key.2.take messages))
     rw [Nat.mul_zero] at bound
     exact bound
-
-/-- The built player of the ideal game keeps to the budget of a player of the committed
-game. -/
-theorem CommitmentPackage.toIdeal_within
-    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (drawing : Drawing CoinType Coin) (messages : Nat)
-    (read : (label : Label) → Payload label → Position label → Reply label)
-    (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
-    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
-    (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
-      OutputWitness → Option Witness) (budget : Budget) player
-    (held : (package.committed names drawing messages world start classes relationIn relationOut
-      extract).within budget player) :
-    (package.ideal names drawing read relationIn relationOut extract).within budget
-      (package.toIdeal messages world start player) := by
-  intro input entry member
-  simp only [CommitmentPackage.ideal, Interaction.stateRestoration, stateRestoration,
-      stateRestorationAt,
-    Game.search, List.map_nil] at member
-  obtain rfl := List.mem_singleton.mp member
-  exact toIdeal_cells package messages world start player _ (held () _ List.mem_cons_self)
-
-omit [∀ label, DecidableEq (Payload label)] in
-/-- The built player of the game of the package keeps to the counts of the budget of a player
-of the committed game. -/
-theorem CommitmentPackage.toExtraction_within
-    (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (drawing : Drawing CoinType Coin) (messages : Nat)
-    (read : (label : Label) → Payload label → Position label → Reply label)
-    (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) (classes : List (Key × (ι → Bool)))
-    (relationIn : Claim → Witness → Prop) (relationOut : Output → OutputWitness → Prop)
-    (extract : Claim → Path (Heard Plain Label (Salted Com Payload)) CoinType Coin → Output →
-      OutputWitness → Option Witness) (budget : Budget) player
-    (held : (package.committed names drawing messages world start classes relationIn relationOut
-      extract).within budget player) :
-    (package.extraction messages read world start classes).within
-      (CommitmentPackage.extractionCounts messages budget) (CommitmentPackage.toExtraction messages
-          player) := by
-  intro input entry member
-  simp only [CommitmentPackage.extraction, Game.search] at member
-  rcases List.mem_cons.mp member with rfl | member
-  · refine (toExtraction_declared messages player _ (held () _ List.mem_cons_self)).mono ?_
-    simp [CommitmentPackage.extractionCounts]
-  · obtain ⟨original, inClasses, rfl⟩ := List.mem_map.mp member
-    refine (toExtraction_hash messages player _ original.2 (held () (original.1, _) ?_)).mono ?_
-    · simp only [CommitmentPackage.committed, stateRestoration, stateRestorationAt, Game.search,
-        beside,
-        List.map_map, Function.comp_def]
-      exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨original, inClasses, rfl⟩)
-    · simp [CommitmentPackage.extractionCounts]
 
 end Counts
 

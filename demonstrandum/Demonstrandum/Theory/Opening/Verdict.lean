@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.Replay
+import Demonstrandum.Theory.Bounds
 
 /-!
 # The committed verdict at one transcript: ideal acceptance or a win of the provider's referee

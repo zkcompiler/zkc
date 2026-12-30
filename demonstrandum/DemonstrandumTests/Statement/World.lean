@@ -6,9 +6,8 @@ import DemonstrandumTests.Support.Unwritten
 import VCVio.OracleComp.QueryTracking.RandomOracle.Basic
 
 /-! Worlds provide interfaces: every node has an answer, worlds are put together along their
-interfaces with no proof, code at its interface runs under a world to a closed computation,
-and an idealized operation is answered by a construction of the probability library through
-its typed signature. -/
+interfaces with no proof, and an idealized operation is answered by a construction of the
+probability library through its typed signature. -/
 
 namespace DemonstrandumTests.Statement.World
 
@@ -60,14 +59,6 @@ def drawWorld (I : Interpretation vocabulary) (sampling : Sampling I) :
     World I [Core.coin.key, Core.sample.key] :=
   sampling.coins.or sampling.samples
 
-/-- Code in hand, kept to its interface, under the world: a closed computation of its
-outcome. -/
-example (I : Interpretation vocabulary) (sampling : Sampling I) (code : Resolved)
-    (naturals : List Nat) (inputs : List (Val I.carrier)) :
-    ProbComp (Except Ending (Val I.carrier)) :=
-  (drawWorld I sampling).run
-    (confine I [Core.coin.key, Core.sample.key] (meaning I code naturals inputs))
-
 /-- A coin of a Boolean is a uniform Boolean. -/
 example (I : Interpretation vocabulary) (sampling : Sampling I) :
     sampling.coins.handler ⟨⟨Core.coin, [], [.bool], rfl, ()⟩, rfl⟩ =
@@ -99,13 +90,6 @@ noncomputable def randomOracleWorld {whole : Vocabulary} (held : whole.holds voc
 noncomputable def model {whole : Vocabulary} (held : whole.holds vocabulary = true)
     (I : Interpretation whole) (sampling : Sampling I) : World I [Core.coin.key, hash.key] :=
   sampling.coins.or (randomOracleWorld held I)
-
-/-- An adversary over the interface, under the model: a closed computation. -/
-noncomputable example (I : Interpretation vocabulary) (sampling : Sampling I)
-    (adversary : Adversary I (within [Core.coin.key, hash.key])) (inputs : List (Val I.carrier)) :
-    ProbComp (Val I.carrier × (model (by decide) I sampling).State) :=
-  (simulateQ (model (by decide) I sampling).handler (adversary.run inputs)).run
-    (model (by decide) I sampling).initial
 
 /-- A vocabulary of a statement about code of two units: the hash, and a unit with a type
 and an operation of its own. -/

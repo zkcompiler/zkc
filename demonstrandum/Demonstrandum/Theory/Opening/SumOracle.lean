@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Theory.Opening.Trim
+public import Demonstrandum.Theory.Opening.Composition
+public import Demonstrandum.Theory.Opening.Tables
 
 /-!
 # The random oracle of a sum of two primitives at one side

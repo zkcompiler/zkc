@@ -1,7 +1,10 @@
 module
 
-public import Demonstrandum.Theory.Commitment.Replay
-public import Demonstrandum.Theory.StateRestoration.Ahead
+public import Demonstrandum.Theory.Oracle
+public import Demonstrandum.Theory.StateRestoration
+import Demonstrandum.Theory.Interaction.Paths
+import Demonstrandum.Theory.StateRestoration.Replay
+import Demonstrandum.Theory.StateRestoration.TableWorld
 
 /-!
 # Heard values split at the end of a hearing process
@@ -83,35 +86,155 @@ end
 
 public section
 
-section Morphism
-
-variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Seed : Type}
-  {m n : Type → Type} [Monad m] [Monad n] [LawfulMonad m] [LawfulMonad n]
-  (change : {α : Type} → m α → n α)
-  (change_pure : ∀ {α : Type} (value : α), change (pure value) = pure value)
-  (change_bind : ∀ {α β : Type} (first : m α) (rest : α → m β),
-    change (first >>= rest) = change first >>= fun value => change (rest value))
-  (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
-
-include change_pure change_bind in
-/-- Walking with the cells of a map of computations is the map of walking. -/
-theorem splitAtEnd_of_monad_map :
+/-- A map of monads moves through a walk: the walk whose cells are the images. -/
+theorem splitAtEnd_mmap {Message CoinType : Type} {Coin : CoinType → Type}
+    {Transcript Seed : Type} {m n : Type → Type} [Monad m] [Monad n] [LawfulMonad m]
+    [LawfulMonad n] (F : m →ᵐ n) (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+    (cell : List Message → m Seed) :
     ∀ (hearing : Hearing Message CoinType Coin Transcript) (before rest : List Message),
-      splitAtEnd draw (fun before => change (cell before)) hearing before rest =
-        change (splitAtEnd draw cell hearing before rest)
+      F (splitAtEnd draw cell hearing before rest) =
+        splitAtEnd draw (fun before => F (cell before)) hearing before rest
   | hearing, before, [] => by
-    simp only [splitAtEnd, settle_of_monad_map change change_pure change_bind, change_bind]
+    simp only [splitAtEnd, MonadHom.mmap_bind, settle_mmap]
     refine bind_congr fun found => ?_
-    split <;> exact (change_pure _).symm
+    split <;> exact MonadHom.mmap_pure _ _
   | hearing, before, message :: rest => by
-    simp only [splitAtEnd, settle_of_monad_map change change_pure change_bind, change_bind]
+    simp only [splitAtEnd, MonadHom.mmap_bind, settle_mmap]
     refine bind_congr fun found => ?_
     split
-    · exact (change_pure _).symm
-    · exact splitAtEnd_of_monad_map _ (before ++ [message]) rest
-    · exact (change_pure _).symm
+    · exact MonadHom.mmap_pure _ _
+    · exact splitAtEnd_mmap F draw cell _ (before ++ [message]) rest
+    · exact MonadHom.mmap_pure _ _
 
-end Morphism
+/-- The walk of a computation over oracles, simulated, is the walk whose cells are simulated. -/
+theorem simulateQ_splitAtEnd {Message CoinType : Type} {Coin : CoinType → Type}
+    {Transcript Seed ι : Type} {spec : OracleSpec ι} {r : Type → Type} [Monad r] [LawfulMonad r]
+    (impl : QueryImpl spec r) (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+    (cell : List Message → OracleComp spec Seed)
+    (hearing : Hearing Message CoinType Coin Transcript) (before rest : List Message) :
+    simulateQ impl (splitAtEnd draw cell hearing before rest) =
+      splitAtEnd draw (fun before => simulateQ impl (cell before)) hearing before rest :=
+  splitAtEnd_mmap (simulateQ' impl) draw cell hearing before rest
+
+section Blocks
+
+variable {Message Other CoinType : Type} {Coin : CoinType → Type} {Transcript Later Seed : Type}
+  (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+
+/-- The coins of a path, at any type of heard values: a block draws no heard value. -/
+@[expose] def Path.coins : Path Message CoinType Coin → Path Other CoinType Coin
+  | [] => []
+  | .heard _ :: rest => Path.coins rest
+  | .coin type value :: rest => .coin type value :: Path.coins rest
+
+/-- A block of a hearing process followed by one that never stands at a coin is the block of the
+first, followed by the second. -/
+theorem Hearing.blockFrom_bind (after : Transcript → Hearing Message CoinType Coin Later)
+    (noCoin : ∀ transcript, (after transcript).atCoin = false) :
+    ∀ (index : Nat) (hearing : Hearing Message CoinType Coin Transcript) (seed : Seed),
+      Hearing.blockFrom draw index (hearing.bind after) seed =
+        (Hearing.blockFrom draw index hearing seed).map fun drawn => (drawn.1, drawn.2.bind after)
+  | index, .coin type next, seed => by
+    simp only [Hearing.bind, Hearing.blockFrom]
+    cases draw index type seed with
+    | none => rfl
+    | some value =>
+      simp only
+      rw [Hearing.blockFrom_bind after noCoin (index + 1) (next value) seed]
+      cases Hearing.blockFrom draw (index + 1) (next value) seed <;> rfl
+  | index, .done transcript, seed => by
+    have notCoin := noCoin transcript
+    simp only [Hearing.bind, Hearing.blockFrom, Option.map_some]
+    cases found : after transcript with
+    | coin _ _ => simp [found, Hearing.atCoin] at notCoin
+    | done _ | reject | hear _ => rfl
+  | index, .reject, seed => rfl
+  | index, .hear next, seed => rfl
+
+end Blocks
+
+section Positioned
+
+variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {View Seed : Type}
+  {Handle : Label → Type} (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
+
+/-- A block of a positioned hearing process is the block of the one at names, positioned. -/
+theorem Hearing.blockFrom_positioned (table : Handles Label Handle) :
+    ∀ (index : Nat) (hearing : Hearing (Heard Plain Label (Name Label)) CoinType Coin View)
+      (seed : Seed),
+      Hearing.blockFrom draw index (hearing.positioned table) seed =
+        (Hearing.blockFrom draw index hearing seed).map fun drawn =>
+          (Path.coins drawn.1, drawn.2.positioned table)
+  | index, .coin type next, seed => by
+    simp only [Hearing.positioned, Hearing.blockFrom]
+    cases draw index type seed with
+    | none => rfl
+    | some value =>
+      simp only
+      rw [Hearing.blockFrom_positioned table (index + 1) (next value) seed]
+      cases Hearing.blockFrom draw (index + 1) (next value) seed <;> rfl
+  | index, .done _, seed => rfl
+  | index, .reject, seed => rfl
+  | index, .hear _, seed => rfl
+
+end Positioned
+
+/-- Two pure computations of one value are one in distribution. -/
+theorem evalDistEq_pure {α : Type} {first second : α} (same : first = second) :
+    (pure first : ProbComp α) =ᵈ (pure second : ProbComp α) :=
+  same ▸ EvalDistEq.rfl
+
+section Coupling
+
+variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {View Claim Seed : Type}
+  {Com Salted : Label → Type}
+  [DecidableEq Plain] [DecidableEq Label] [∀ label, DecidableEq (Com label)]
+  [∀ label, DecidableEq (Salted label)] [DecidableEq Claim] [SampleableType Seed]
+  (attach : Heard Plain Label Com → Heard Plain Label Salted)
+  (messages : Nat) (claim : Claim)
+
+/-- Two tables of cells that hold one seed at a key of heard values among the first
+`messages` and at the key of those values through `attach`. -/
+@[expose] def CellsRelated (committed : (Cells Claim (Heard Plain Label Com) Seed).QueryCache)
+    (ideal : (Cells Claim (Heard Plain Label Salted) Seed).QueryCache) : Prop :=
+  ∀ before : List (Heard Plain Label Com), before.length ≤ messages →
+    ideal (claim, before.map attach) = committed (claim, before)
+
+/-- A cell asked of two related tables at a key and at the key through `attach` gives one seed
+and keeps the tables related. -/
+theorem cells_coupled (injective : Function.Injective attach)
+    {committed : (Cells Claim (Heard Plain Label Com) Seed).QueryCache}
+    {ideal : (Cells Claim (Heard Plain Label Salted) Seed).QueryCache}
+    (related : CellsRelated attach messages claim committed ideal)
+    {before : List (Heard Plain Label Com)} (short : before.length ≤ messages) {α : Type}
+    (left : Seed → (Cells Claim (Heard Plain Label Com) Seed).QueryCache → ProbComp α)
+    (right : Seed → (Cells Claim (Heard Plain Label Salted) Seed).QueryCache → ProbComp α)
+    (same : ∀ seed committed' ideal', CellsRelated attach messages claim committed' ideal' →
+      left seed committed' =ᵈ right seed ideal') :
+    (((Cells Claim (Heard Plain Label Com) Seed).randomOracle (claim, before)).run committed >>=
+        fun drawn => left drawn.1 drawn.2) =ᵈ
+      (((Cells Claim (Heard Plain Label Salted) Seed).randomOracle
+        (claim, before.map attach)).run ideal >>= fun drawn => right drawn.1 drawn.2) := by
+  rw [randomOracle.run_eq, randomOracle.run_eq]
+  have held : ideal.toFn (claim, before.map attach) = committed.toFn (claim, before) :=
+    related before short
+  rw [held]
+  rcases found : committed.toFn (claim, before) with _ | seed
+  · simp only [bind_assoc, pure_bind]
+    refine EvalDistEq.bind_right _ fun seed => same seed _ _ fun other short' => ?_
+    by_cases equal : other = before
+    · subst equal
+      simp [QueryCache.cacheQuery_self]
+    · have apart : (claim, other.map attach) ≠ (claim, before.map attach) := fun same' =>
+        equal (List.map_injective_iff.mpr injective (Prod.ext_iff.mp same').2)
+      have apart' : (claim, other) ≠ (claim, before) := fun same' =>
+        equal (Prod.ext_iff.mp same').2
+      rw [QueryCache.cacheQuery_of_ne _ _ apart, QueryCache.cacheQuery_of_ne _ _ apart']
+      exact related other short'
+  · simp only [pure_bind]
+    exact same seed committed ideal related
+
+end Coupling
 
 section Cached
 
