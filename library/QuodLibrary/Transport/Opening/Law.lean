@@ -210,125 +210,6 @@ open Keeper Quod.Datum.Binders QuodLibrary.Transport
 variable {v : Vocabulary} (I : Interpretation v)
 
 set_option maxHeartbeats 1200000 in
-/-- **The verifier's wrapper at any meanings of its slots.** Where the first family is the
-claim's type, the hearing and the decision hear and ask as the stage may, and the four slots mean
-the hearer, the decision, the code of the naturals and a reader that gives the setups, the
-language's `eval` of the wrapper with the line's package and the checking package installed is the
-theory's side of the wrapper (`verifierProcess`) at the hearing and the decision. -/
-theorem verifierDef_at_calls {width capacity : Nat}
-    (install : QuodLibrary.Transport.LineInstallation I width capacity)
-    (vocabulary : Vocabulary) (holds : v.holds vocabulary = true) (uses : List Use)
-    (test : Occurrence I (groundsOf uses) → Process I Bool)
-    (serves : ∀ use ∈ uses, use.code.serves vocabulary use.kind = true)
-    (setups : SetupsOf I uses)
-    (shares : ∀ entry ∈ withSetups I setups, CheckShare I (groundsOf uses) test entry.1 entry.2)
-    (root : ByteArray) (profile : Nat) (hearer decision : Resolved) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (claim : GroundTy)
-    (typed : families.head? = some fun _ => claim)
-    (hears : ∀ stated, Effects.Only ([Core.coin.key, Core.receive.key] ++
-      uses.map (.ofKind ·.kind.key .receive)) (meaning I hearer naturals [stated]))
-    (asks : ∀ stated view, Effects.Only (uses.map (.ofKind ·.kind.key .query))
-      (meaning I decision naturals [stated, view]))
-    (given : ElAll I.carrier [.bytes, claim, .bytes])
-    (h d n r : Meaning I)
-    (hearing : h [] = meaning I hearer naturals)
-    (decisionAt : d [] = meaning I decision naturals)
-    (numbersAt : n [] [] = numbers I profile width capacity naturals [] [])
-    (carried : r [] [encode I.carrier claim given.2.1] =
-      pure (setupsValue I setups)) :
-    let keeper := checkingPackage vocabulary uses
-    let lineOf := QuodLibrary.Transport.lineInput I profile naturals claim given.1 given.2.1
-    eval I
-        ⟨families,
-          [h,d,n,r],
-          [packageMeaning I (.mk (QuodLibrary.Transport.linePackage width capacity) 0 [] [] [] []),
-            evalPackage I ⟨[], uses.map fun use => meaning I use.code.check, []⟩ keeper]⟩
-        (verifierDef vocabulary (uses.map (·.kind)) (setupsType uses) keeper.signature root
-          profile width capacity)
-        [] (encodeAll I.carrier _ given) =
-      verifierProcess I profile (QuodLibrary.Transport.lineDraw I width capacity)
-        (QuodLibrary.Transport.lineCell I install.admitted root.data.toList lineOf) (groundsOf uses)
-        test (meaning I hearer naturals [encode I.carrier claim given.2.1])
-        (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
-        given.2.2.1.data.toList := by
-  obtain ⟨tag,x,proof,⟨⟩⟩ := given
-  change ByteArray at tag proof
-  let stated := encode I.carrier claim x
-  let lineOf := lineInput I profile naturals claim tag x
-  let keeper := checkingPackage vocabulary uses
-  let line := packageMeaning I (.mk (linePackage width capacity) 0 [] [] [] [])
-  let env : Environment I := ⟨families,
-    [h,d,n,r],
-    [line, evalPackage I (checkEnv I uses) keeper]⟩
-  have same : eval I env (verifierDef vocabulary (uses.map (·.kind)) (setupsType uses)
-      keeper.signature root profile width capacity) [] [.bytes tag, stated, .bytes proof] =
-      (verifierCode root (setupsType uses) profile width capacity
-        (.bytes tag) stated (.bytes proof)).run I env [] [] := by
-    simp only [eval, verifierDef, holds, List.length_cons, List.length_nil, beq_self_eq_true,
-      Bool.and_self, ↓reduceIte, List.reverse_cons, List.reverse_nil, List.nil_append,
-        List.cons_append]
-    exact Code.adequate_body I env [] (verifier_related _ _ _ _ _ _ _ _) []
-  refine same.trans ?_
-  have prefixLine := beginLine install env root tag profile naturals (claimTy := claim) typed
-    numbersAt x
-  have carry : callAt I env [] [] 3 [] [stated] = pure (setupsValue I setups) := by
-    exact carried
-  have hear (args) : callAt I env [] [] 0 [] args = meaning I hearer naturals args :=
-    congrFun hearing args
-  have decide (args) : callAt I env [] [] 1 [] args = meaning I decision naturals args :=
-    congrFun decisionAt args
-  have guard : Expression.value I env [] [] (.function chunked.key noStatics [.bytes proof]) =
-      .ok (.bool (isChunked proof.data.toList)) := install.functions.chunked proof
-  dsimp only
-  rw [verifierCode, Code.run_compute, guard]
-  simp only [orEnd, pure_bind, Code.run_branch, Code.run_ret, bind_pure, verifierProcess]
-  cases framed : isChunked proof.data.toList with
-  | false => simp only [Bool.false_eq_true, ↓reduceIte, rejected_run]
-  | true =>
-    simp only [↓reduceIte]
-    rw [prefixLine]
-    simp only [closedState, Code.run_compute, Expression.value, orEnd,
-      pure_bind, Code.run_call, carry, Code.run_under, hear, decide, Code.run_ret, bind_pure]
-    have inside := check_both vocabulary holds uses test serves setups shares env
-      rfl _ _ (hears stated) (asks stated)
-    erw [inside]
-    obtain ⟨handler, installed⟩ := install.installed profile
-    have actual : line [profile] [] = .ok handler := by
-      unfold line
-      rw [packageMeaning_mk]
-      simp only [Nat.zero_le, ↓reduceIte, List.map_nil, List.take_zero, meanings_nil,
-        packageMeanings_nil, List.drop_zero]
-      exact installed
-    have start : Val.tuple [Val.bytes proof, Val.bytes ⟨(addressCell root.data.toList
-        (lineInput I profile naturals claim tag x) []).toArray⟩, Val.inject 0 (Val.tuple [])] =
-        packageState I width capacity root.data.toList lineOf ⟨[], none, proof.data.toList⟩ := by
-      simp only [packageState, blockValue, Array.toArray_toList]
-      rfl
-    rw [underAt_known env [] [] 0 _ [] _ _ line _ handler rfl (count profile) actual,
-      start, ← (lineSimulates install installed root.data.toList lineOf).run,
-      bind_map_left, bind_map_left]
-    refine bind_congr (m := OracleComp (signature I)) fun result => ?_
-    obtain ⟨out,s⟩ := result
-    have empty : ByteArray.empty.data.toList = [] := rfl
-    simp only [Prod.map, id, projectAt, packageState, List.getElem?_cons_zero,
-      List.getElem?_cons_succ, inScope, pure_bind, List.mapM_nil, except_pure_ok,
-      Except.bind, List.map, I.apply_dataEq_bytes, Code.run_branch, rejected_run,
-      Code.run_ret, bind_pure, readerEnd, empty]
-    simp
-
-end QuodLibrary.Transport
-
-/-! ## The verifier wrapper is the theory's side of it -/
-
-namespace QuodLibrary.Transport
-
-open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-open QuodLibrary.Commitment QuodLibrary.Commitment.Keeper
-open Keeper Quod.Datum.Binders QuodLibrary.Transport
-
-variable {v : Vocabulary} (I : Interpretation v)
-
-set_option maxHeartbeats 1200000 in
 /-- **The verifier's wrapper is the theory's side of it.** Where the first family is the claim's
 type, the hearing and the decision hear and ask as the stage may, and the reader gives the setups,
 the language's `eval` of the wrapper with the hearer, the decision, the code of the naturals and
@@ -370,11 +251,69 @@ theorem verifierDef_process {width capacity : Nat}
         test (meaning I hearer naturals [encode I.carrier claim given.2.1])
         (fun view => meaning I decision naturals [encode I.carrier claim given.2.1, view])
         given.2.2.1.data.toList := by
-  exact verifierDef_at_calls I install vocabulary holds uses test serves setups
-    shares root profile hearer decision naturals families claim typed hears asks given
-    (fun _ => meaning I hearer naturals) (fun _ => meaning I decision naturals)
-    (numbers I profile width capacity naturals) (fun _ => meaning I reader naturals)
-    rfl rfl rfl carried
+  obtain ⟨tag,x,proof,⟨⟩⟩ := given
+  change ByteArray at tag proof
+  let stated := encode I.carrier claim x
+  let lineOf := lineInput I profile naturals claim tag x
+  let keeper := checkingPackage vocabulary uses
+  let line := packageMeaning I (.mk (linePackage width capacity) 0 [] [] [] [])
+  let env : Environment I := ⟨families,
+    [fun _ => meaning I hearer naturals, fun _ => meaning I decision naturals,
+      numbers I profile width capacity naturals, fun _ => meaning I reader naturals],
+    [line, evalPackage I (checkEnv I uses) keeper]⟩
+  have same : eval I env (verifierDef vocabulary (uses.map (·.kind)) (setupsType uses)
+      keeper.signature root profile width capacity) [] [.bytes tag, stated, .bytes proof] =
+      (verifierCode root (setupsType uses) profile width capacity
+        (.bytes tag) stated (.bytes proof)).run I env [] [] := by
+    simp only [eval, verifierDef, holds, List.length_cons, List.length_nil, beq_self_eq_true,
+      Bool.and_self, ↓reduceIte, List.reverse_cons, List.reverse_nil, List.nil_append,
+        List.cons_append]
+    exact Code.adequate_body I env [] (verifier_related _ _ _ _ _ _ _ _) []
+  refine same.trans ?_
+  have prefixLine := beginLine install env root tag profile naturals (claimTy := claim) typed
+    rfl x
+  have carry : callAt I env [] [] 3 [] [stated] = pure (setupsValue I setups) := by
+    exact carried
+  have hear (args) : callAt I env [] [] 0 [] args = meaning I hearer naturals args := rfl
+  have decide (args) : callAt I env [] [] 1 [] args = meaning I decision naturals args := rfl
+  have guard : Expression.value I env [] [] (.function chunked.key noStatics [.bytes proof]) =
+      .ok (.bool (isChunked proof.data.toList)) := install.functions.chunked proof
+  dsimp only
+  rw [verifierCode, Code.run_compute, guard]
+  simp only [orEnd, pure_bind, Code.run_branch, Code.run_ret, bind_pure, verifierProcess]
+  cases framed : isChunked proof.data.toList with
+  | false => simp only [Bool.false_eq_true, ↓reduceIte, rejected_run]
+  | true =>
+    simp only [↓reduceIte]
+    rw [prefixLine]
+    simp only [closedState, Code.run_compute, Expression.value, orEnd,
+      pure_bind, Code.run_call, carry, Code.run_under, hear, decide, Code.run_ret, bind_pure]
+    have inside := check_both vocabulary holds uses test serves setups shares env
+      rfl _ _ (hears stated) (asks stated)
+    erw [inside]
+    obtain ⟨handler, installed⟩ := install.installed profile
+    have actual : line [profile] [] = .ok handler := by
+      unfold line
+      rw [packageMeaning_mk]
+      simp only [Nat.zero_le, ↓reduceIte, List.map_nil, List.take_zero, meanings_nil,
+        packageMeanings_nil, List.drop_zero]
+      exact installed
+    have start : Val.tuple [Val.bytes proof, Val.bytes ⟨(addressCell root.data.toList
+        (lineInput I profile naturals claim tag x) []).toArray⟩, Val.inject 0 (Val.tuple [])] =
+        packageState I width capacity root.data.toList lineOf ⟨[], none, proof.data.toList⟩ := by
+      simp only [packageState, blockValue, Array.toArray_toList]
+      rfl
+    rw [underAt_known env [] [] 0 _ [] _ _ line _ handler rfl (count profile) actual,
+      start, ← (lineSimulates install installed root.data.toList lineOf).run,
+      bind_map_left, bind_map_left]
+    refine bind_congr (m := OracleComp (signature I)) fun result => ?_
+    obtain ⟨out,s⟩ := result
+    have empty : ByteArray.empty.data.toList = [] := rfl
+    simp only [Prod.map, id, projectAt, packageState, List.getElem?_cons_zero,
+      List.getElem?_cons_succ, inScope, pure_bind, List.mapM_nil, except_pure_ok,
+      Except.bind, List.map, I.apply_dataEq_bytes, Code.run_branch, rejected_run,
+      Code.run_ret, bind_pure, readerEnd, empty]
+    simp
 
 end QuodLibrary.Transport
 
