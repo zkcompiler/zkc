@@ -364,7 +364,6 @@ import Quod.Codec.Instance
 import Quod.Codec.Key
 import Quod.Datum.KeyBytes
 import Quod.Codec.NatExpr
-import Quod.Codec.Packed
 import Quod.Codec.Resolved
 import Quod.Codec.Ty
 import Quod.Codec.Vocabulary

@@ -40,7 +40,7 @@ is an assumption.
 
 namespace Demonstrandum.HashRule
 
-open Quod.Datum
+open Quod.Datum Quod.Datum.Bytes
 
 @[expose] public section
 

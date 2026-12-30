@@ -75,6 +75,14 @@ open Quod.Datum.Bytes QuodTests
 #guard refuses (decode natural [version.toUInt8, 5, 0]) (.trailing 1)
 #guard refuses (decode natural []) .truncated
 
+/-! ## Pieces -/
+
+#guard (Pieces.natural 300 ++ .raw [7, 8] ++ .bool true).write == [172, 2, 7, 8, 1]
+#guard (Pieces.bytes [9, 8, 7]).write == writeBytes [9, 8, 7]
+#guard (Pieces.listOf .natural [1, 300, 0]).write == writeList writeNatural [1, 300, 0]
+#guard (Pieces.list [.natural 5, .list [], .raw []]).write == [3, 5, 0]
+#guard (Pieces.last 2 (3 * 256 ^ 2 + 258)).write == [1, 2]
+
 /-! ## By the kernel
 
 The laws of the pieces at chosen values: what is written is read back, alone and as an item. -/

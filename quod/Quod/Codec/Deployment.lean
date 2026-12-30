@@ -56,31 +56,16 @@ open Bytes
 
 @[expose] public section
 
-/-- The last `count` bytes of a natural, the first highest. -/
-def lastBytes : (count : Nat) → Nat → List UInt8
-  | 0, _ => []
-  | count + 1, value => (value / 256 ^ count % 256).toUInt8 :: lastBytes count value
+/-- The pieces of a digest that is given as a number: its 32 bytes, with no length. -/
+def DigestNumber.pieces (digest : DigestNumber) : Pieces := .last 32 digest.val
 
 /-- The bytes of a digest that is given as a number: its 32 bytes, with no length. -/
-def DigestNumber.write (digest : DigestNumber) : List UInt8 := lastBytes 32 digest.val
+abbrev DigestNumber.write (digest : DigestNumber) : List UInt8 :=
+  (DigestNumber.pieces digest).write
 
 end
 
 public section
-
-theorem length_lastBytes (count value : Nat) : (lastBytes count value).length = count := by
-  induction count with
-  | zero => rfl
-  | succ count ih => rw [lastBytes, List.length_cons, ih]
-
-theorem number_lastBytes (count value : Nat) :
-    number (lastBytes count value) = value % 256 ^ count := by
-  induction count with
-  | zero => simp [lastBytes, Nat.mod_one]
-  | succ count ih =>
-    rw [lastBytes, number_cons, ih, length_lastBytes, Nat.toUInt8_eq, UInt8.toNat_ofNat',
-      Nat.mod_mod, Nat.pow_succ, Nat.mod_mul]
-    rw [Nat.mul_comm, Nat.add_comm]
 
 theorem Digest.number_lt (digest : Digest) : digest.number < 2 ^ 256 := by
   have := Bytes.number_lt digest.write
@@ -108,15 +93,12 @@ theorem DigestNumber.write_ne_nil (digest : DigestNumber) : DigestNumber.write d
 
 /-- **The number of a digest is written as the bytes of the digest.** -/
 theorem Digest.write_toNumber (digest : Digest) :
-    DigestNumber.write digest.toNumber = digest.write := by
-  refine Bytes.number_injective ((length_lastBytes 32 _).trans digest.length_write.symm) ?_
-  rw [DigestNumber.write, number_lastBytes]
-  exact Nat.mod_eq_of_lt digest.number_lt
+    DigestNumber.write digest.toNumber = digest.write := lastBytes_number digest
 
 theorem DigestNumber.read_write : ReadsBack DigestNumber.read DigestNumber.write := by
   intro digest rest
-  simp only [DigestNumber.read, DigestNumber.write, StateT.run_bind,
-    fixed_write _ rest (length_lastBytes 32 digest.val), ok_bind]
+  simp only [DigestNumber.read, DigestNumber.write, DigestNumber.pieces, Pieces.writes,
+    StateT.run_bind, fixed_write _ rest (length_lastBytes 32 digest.val), ok_bind]
   have same : number (lastBytes 32 digest.val) = digest.val := by
     rw [number_lastBytes]
     exact Nat.mod_eq_of_lt digest.isLt
@@ -128,44 +110,68 @@ end
 
 @[expose] public section
 
+/-- The pieces of the name of a unit. -/
+def UnitName.pieces (name : UnitName) : Pieces := name.key.pieces ++ .natural name.version
+
 /-- The canonical bytes of the name of a unit. -/
-def UnitName.write (name : UnitName) : List UInt8 := name.key.write ++ writeNatural name.version
+abbrev UnitName.write (name : UnitName) : List UInt8 := name.pieces.write
+
+/-- The pieces of what answers something that a unit leaves open. -/
+def Implementation.pieces : Implementation → Pieces
+  | .named function => .natural 0 ++ function.pieces
 
 /-- The canonical bytes of what answers something that a unit leaves open. -/
-def Implementation.write : Implementation → List UInt8
-  | .named function => writeNatural 0 ++ function.write
+abbrev Implementation.write (implementation : Implementation) : List UInt8 :=
+  implementation.pieces.write
+
+/-- The pieces of a use. -/
+def UnitUse.pieces (use : UnitUse) : Pieces :=
+  use.key.pieces ++ use.unit.pieces ++ .listOf .natural use.arguments ++
+    .listOf Implementation.pieces use.implementations
 
 /-- The canonical bytes of a use. -/
-def UnitUse.write (use : UnitUse) : List UInt8 :=
-  use.key.write ++ use.unit.write ++ writeList writeNatural use.arguments ++
-    writeList Implementation.write use.implementations
+abbrev UnitUse.write (use : UnitUse) : List UInt8 := use.pieces.write
 
-/-- The canonical bytes of a commitment: the kind that it serves, whose key is the key of the use,
-and then the use without its key. -/
-def CommitmentUse.write (commitment : CommitmentUse) : List UInt8 :=
-  commitment.kind.write ++ commitment.unit.write ++
-    writeList writeNatural commitment.arguments ++
-    writeList Implementation.write commitment.implementations
+/-- The pieces of a commitment: the kind that it serves, whose key is the key of the use, and then
+the use without its key. -/
+def CommitmentUse.pieces (commitment : CommitmentUse) : Pieces :=
+  commitment.kind.pieces ++ commitment.unit.pieces ++ .listOf .natural commitment.arguments ++
+    .listOf Implementation.pieces commitment.implementations
+
+/-- The canonical bytes of a commitment. -/
+abbrev CommitmentUse.write (commitment : CommitmentUse) : List UInt8 := commitment.pieces.write
+
+/-- The pieces of how a proof is carried. -/
+def Carrier.pieces : Carrier → Pieces
+  | .transcript => .natural 0
+  | .channel => .natural 1
+  | .line purpose transport => .natural 2 ++ .bytes purpose ++ transport.pieces
 
 /-- The canonical bytes of how a proof is carried. -/
-def Carrier.write : Carrier → List UInt8
-  | .transcript => writeNatural 0
-  | .channel => writeNatural 1
-  | .line purpose transport => writeNatural 2 ++ writeBytes purpose ++ transport.write
+abbrev Carrier.write (carrier : Carrier) : List UInt8 := carrier.pieces.write
+
+/-- The pieces of what an author chooses. -/
+def DeploymentChoices.pieces (choices : DeploymentChoices) : Pieces :=
+  .natural choices.format ++ choices.carrier.pieces ++
+    .listOf CommitmentUse.pieces choices.commitments ++ .listOf UnitUse.pieces choices.uses
 
 /-- The canonical bytes of what an author chooses. -/
-def DeploymentChoices.write (choices : DeploymentChoices) : List UInt8 :=
-  writeNatural choices.format ++ choices.carrier.write ++
-    writeList CommitmentUse.write choices.commitments ++ writeList UnitUse.write choices.uses
+abbrev DeploymentChoices.write (choices : DeploymentChoices) : List UInt8 := choices.pieces.write
+
+/-- The pieces of a pin. -/
+def Pin.pieces (pin : Pin) : Pieces :=
+  DigestNumber.pieces pin.declarations ++ DigestNumber.pieces pin.meaning
 
 /-- The canonical bytes of a pin. -/
-def Pin.write (pin : Pin) : List UInt8 :=
-  DigestNumber.write pin.declarations ++ DigestNumber.write pin.meaning
+abbrev Pin.write (pin : Pin) : List UInt8 := pin.pieces.write
+
+/-- The pieces of a closed deployment. -/
+def ClosedDeployment.pieces (deployment : ClosedDeployment) : Pieces :=
+  deployment.choices.pieces ++ .natural deployment.capacity ++ .listOf Pin.pieces deployment.pins
 
 /-- **The canonical bytes of a closed deployment.** -/
-def ClosedDeployment.write (deployment : ClosedDeployment) : List UInt8 :=
-  deployment.choices.write ++ writeNatural deployment.capacity ++
-    writeList Pin.write deployment.pins
+abbrev ClosedDeployment.write (deployment : ClosedDeployment) : List UInt8 :=
+  deployment.pieces.write
 
 /-- The name of a unit. -/
 def UnitName.read : Reader UnitName := do
@@ -228,65 +234,71 @@ public section
 
 theorem UnitName.read_write : ReadsBack UnitName.read UnitName.write := by
   intro name rest
-  simp [UnitName.read, UnitName.write, StateT.run_bind, Key.read_write, natural_write, ok_bind]
+  simp [UnitName.read, UnitName.write, UnitName.pieces, Pieces.writes, StateT.run_bind,
+    Key.read_write, natural_write, ok_bind]
   rfl
 
 theorem Implementation.write_ne_nil (implementation : Implementation) :
     implementation.write ≠ [] := by
   cases implementation
-  simp [Implementation.write, writeNatural_ne_nil]
+  simp [Implementation.write, Implementation.pieces, Pieces.writes, writeNatural_ne_nil]
 
 theorem Implementation.read_write : ReadsBack Implementation.read Implementation.write := by
   intro implementation rest
   cases implementation
-  simp [Implementation.read, Implementation.write, StateT.run_bind, StateT.run_map,
-    Key.read_write, natural_write, ok_bind, map_ok]
+  simp [Implementation.read, Implementation.write, Implementation.pieces, Pieces.writes,
+    StateT.run_bind, StateT.run_map, Key.read_write, natural_write, ok_bind, map_ok]
 
 theorem UnitUse.write_ne_nil (use : UnitUse) : use.write ≠ [] := by
-  simp [UnitUse.write, UnitName.write, writeNatural_ne_nil]
+  simp [UnitUse.write, UnitUse.pieces, UnitName.pieces, Pieces.writes, writeNatural_ne_nil]
 
 theorem UnitUse.read_write : ReadsBack UnitUse.read UnitUse.write := by
   intro use rest
-  simp [UnitUse.read, UnitUse.write, StateT.run_bind, Key.read_write, UnitName.read_write, ok_bind,
-    list_readsBack natural_readsBack writeNatural_ne_nil,
+  simp [UnitUse.read, UnitUse.write, UnitUse.pieces, Pieces.writes, StateT.run_bind, Key.read_write,
+    UnitName.read_write, ok_bind, list_readsBack natural_readsBack writeNatural_ne_nil,
     list_readsBack Implementation.read_write Implementation.write_ne_nil]
   rfl
 
 theorem CommitmentUse.write_ne_nil (commitment : CommitmentUse) : commitment.write ≠ [] := by
-  simp [CommitmentUse.write, UnitName.write, writeNatural_ne_nil]
+  simp [CommitmentUse.write, CommitmentUse.pieces, UnitName.pieces, Pieces.writes,
+    writeNatural_ne_nil]
 
 theorem CommitmentUse.read_write : ReadsBack CommitmentUse.read CommitmentUse.write := by
   intro commitment rest
-  simp [CommitmentUse.read, CommitmentUse.write, StateT.run_bind, KindDecl.read_write,
-    UnitName.read_write, ok_bind, list_readsBack natural_readsBack writeNatural_ne_nil,
+  simp [CommitmentUse.read, CommitmentUse.write, CommitmentUse.pieces, Pieces.writes,
+    StateT.run_bind, KindDecl.read_write, UnitName.read_write, ok_bind,
+    list_readsBack natural_readsBack writeNatural_ne_nil,
     list_readsBack Implementation.read_write Implementation.write_ne_nil]
   rfl
 
 theorem Carrier.read_write : ReadsBack Carrier.read Carrier.write := by
   intro carrier rest
-  cases carrier <;> simp [Carrier.read, Carrier.write, StateT.run_bind, natural_write, bytes_write,
-    UnitUse.read_write, ok_bind] <;> rfl
+  cases carrier <;> simp [Carrier.read, Carrier.write, Carrier.pieces, Pieces.writes,
+    StateT.run_bind, natural_write, bytes_write, UnitUse.read_write, ok_bind] <;> rfl
 
 theorem DeploymentChoices.read_write :
     ReadsBack DeploymentChoices.read DeploymentChoices.write := by
   intro choices rest
-  simp [DeploymentChoices.read, DeploymentChoices.write, StateT.run_bind, natural_write,
-    Carrier.read_write, list_readsBack CommitmentUse.read_write CommitmentUse.write_ne_nil,
+  simp [DeploymentChoices.read, DeploymentChoices.write, DeploymentChoices.pieces, Pieces.writes,
+    StateT.run_bind, natural_write, Carrier.read_write,
+    list_readsBack CommitmentUse.read_write CommitmentUse.write_ne_nil,
     list_readsBack UnitUse.read_write UnitUse.write_ne_nil, ok_bind]
   rfl
 
 theorem Pin.write_ne_nil (pin : Pin) : pin.write ≠ [] := by
-  simp [Pin.write, DigestNumber.write_ne_nil]
+  simp [Pin.write, Pin.pieces, Pieces.writes, DigestNumber.write_ne_nil]
 
 theorem Pin.read_write : ReadsBack Pin.read Pin.write := by
   intro pin rest
-  simp [Pin.read, Pin.write, StateT.run_bind, DigestNumber.read_write, ok_bind]
+  simp [Pin.read, Pin.write, Pin.pieces, Pieces.writes, StateT.run_bind, DigestNumber.read_write,
+    ok_bind]
   rfl
 
 theorem ClosedDeployment.read_write : ReadsBack ClosedDeployment.read ClosedDeployment.write := by
   intro deployment rest
-  simp [ClosedDeployment.read, ClosedDeployment.write, StateT.run_bind, natural_write,
-    DeploymentChoices.read_write, list_readsBack Pin.read_write Pin.write_ne_nil, ok_bind]
+  simp [ClosedDeployment.read, ClosedDeployment.write, ClosedDeployment.pieces, Pieces.writes,
+    StateT.run_bind, natural_write, DeploymentChoices.read_write,
+    list_readsBack Pin.read_write Pin.write_ne_nil, ok_bind]
   rfl
 
 theorem ClosedDeployment.write_injective : Function.Injective ClosedDeployment.write :=
@@ -298,17 +310,15 @@ end
 
 @[expose] public section
 
-/-- The digest of the bytes of a record, by the byte that says what they are, as compiled code
+/-- The digest of a record by its pieces and by the byte that says what they are, as compiled code
 computes it. -/
-def recordDigestCompiled (kind : UInt8) (bytes : List UInt8) : DigestNumber :=
-  (Digest.ofBytes (partInput kind bytes)).toNumber
+def recordDigestCompiled (kind : UInt8) (record : Pieces) : DigestNumber :=
+  (Digest.ofBytes (partInput kind record.write)).toNumber
 
-/-- **The digest of the bytes of a record**, by the byte that says what they are, as the kernel
+/-- **The digest of a record** by its pieces and by the byte that says what they are, as the kernel
 computes it. -/
-noncomputable def recordDigest (kind : UInt8) (bytes : List UInt8) : DigestNumber :=
-  ⟨Sha256.packed (.of (partInput kind bytes)), by
-    rw [← Digest.number_ofBytes]
-    exact Digest.number_lt _⟩
+noncomputable def recordDigest (kind : UInt8) (record : Pieces) : DigestNumber :=
+  ⟨partNumber kind record, by rw [partNumber_eq]; exact Digest.number_lt _⟩
 
 end
 
@@ -316,14 +326,19 @@ public section
 
 /-- The kernel and compiled code compute one digest. -/
 @[csimp] theorem recordDigest_eq : @recordDigest = @recordDigestCompiled := by
-  funext kind bytes
-  exact Fin.ext (Digest.number_ofBytes _).symm
+  funext kind record
+  exact Fin.ext (partNumber_eq kind record)
+
+/-- The digest of a record is of its bytes: pieces with the same bytes have one digest. -/
+theorem recordDigest_congr (kind : UInt8) {first second : Pieces}
+    (same : first.write = second.write) : recordDigest kind first = recordDigest kind second := by
+  rw [recordDigest_eq, recordDigestCompiled, recordDigestCompiled, same]
 
 /-- The digest of a record is written as the 32 bytes that SHA-256 gives of the version of the form,
 the byte that says what follows, and the bytes. -/
-theorem write_recordDigest (kind : UInt8) (bytes : List UInt8) :
-    DigestNumber.write (recordDigest kind bytes) =
-      (Digest.ofBytes (partInput kind bytes)).write := by
+theorem write_recordDigest (kind : UInt8) (record : Pieces) :
+    DigestNumber.write (recordDigest kind record) =
+      (Digest.ofBytes (partInput kind record.write)).write := by
   rw [recordDigest_eq]
   exact Digest.write_toNumber _
 
@@ -332,9 +347,10 @@ theorem Digest.toNumber_injective : Function.Injective Digest.toNumber := fun _ 
 
 /-- Two records of one kind with one digest have the same bytes, or what was hashed for the two
 collides. -/
-theorem recordDigest_eq_or_collide {kind : UInt8} {first second : List UInt8}
+theorem recordDigest_eq_or_collide {kind : UInt8} {first second : Pieces}
     (same : recordDigest kind first = recordDigest kind second) :
-    first = second ∨ Sha256.Collide (partInput kind first) (partInput kind second) := by
+    first.write = second.write ∨
+      Sha256.Collide (partInput kind first.write) (partInput kind second.write) := by
   rw [recordDigest_eq] at same
   exact (Digest.eq_or_collide (Digest.toNumber_injective same)).imp_left
     fun equal => partInput_injective kind equal
@@ -345,13 +361,16 @@ end
 
 @[expose] public section
 
-/-- The canonical bytes of what a unit declares: its own declarations, and the fragment that they
-are written over. -/
-def UnitData.writeDeclarations (data : UnitData) : List UInt8 :=
-  data.owned.write ++ data.fragment.write
+/-- The pieces of what a unit declares: its own declarations, and the fragment that they are
+written over. -/
+def UnitData.declarationPieces (data : UnitData) : Pieces :=
+  data.owned.pieces ++ data.fragment.pieces
+
+/-- The canonical bytes of what a unit declares. -/
+abbrev UnitData.writeDeclarations (data : UnitData) : List UInt8 := data.declarationPieces.write
 
 /-- The digest of what a unit declares. -/
-def UnitData.digest (data : UnitData) : DigestNumber := recordDigest 5 data.writeDeclarations
+def UnitData.digest (data : UnitData) : DigestNumber := recordDigest 5 data.declarationPieces
 
 /-- **Closing an author's choices** at a list of records and a capacity: the pin of each use
 written out. -/
@@ -429,7 +448,7 @@ theorem ClosedDeployment.items_of_closed {records : List UnitRecord}
   refine ⟨_, congrArg (Option.map _) here, ?_⟩
   rw [congrArg ClosedDeployment.pins whole, List.map_map, List.map_map]
   exact List.map_congr_left fun one _ =>
-    (congrFun (congrFun recordDigest_eq 5) one.2.writeDeclarations).symm
+    (congrFun (congrFun recordDigest_eq 5) one.2.declarationPieces).symm
 
 end
 

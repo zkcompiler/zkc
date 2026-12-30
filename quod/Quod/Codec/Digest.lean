@@ -2,7 +2,7 @@ module
 
 public import Quod.Bytes.Digest
 public import Quod.Bytes.Digest.Packed
-public import Quod.Codec.Packed
+public import Quod.Codec.Resolved
 import Quod.Bytes.Digest.Laws
 
 /-!
@@ -43,6 +43,10 @@ open Bytes
 what it is, then its canonical bytes. -/
 def partInput (kind : UInt8) (bytes : List UInt8) : List UInt8 := encode (kind :: ·) bytes
 
+/-- The pieces of what is hashed for a part, a node or a record. -/
+def partPieces (kind : UInt8) (pieces : Pieces) : Pieces :=
+  .natural Bytes.version ++ (.raw [kind] ++ pieces)
+
 /-- The digest of a definition. -/
 def Def.digest (code : Def) : Digest := .ofBytes (partInput 0 code.write)
 
@@ -66,12 +70,24 @@ structure Node where
 
 namespace Node
 
-/-- The bytes of a node: those of code in hand, with digests for the part and the fillers. -/
-def write (node : Node) : List UInt8 :=
-  node.part.write ++ writeNatural node.naturals ++ writeList Ty.write node.families ++
-    writeList (writeList OperationKey.write) node.interfaces ++
-    writeList (writeFiller Digest.write) node.slots ++
-    writeList (writeFiller Digest.write) node.packages
+/-- The pieces of a node: those of code in hand, with digests for the part and the fillers, where
+`digest` gives the pieces of a digest. -/
+def piecesOf {δ : Type} (digest : δ → Pieces) (part : δ) (naturals : Nat) (families : List Ty)
+    (interfaces : List (List OperationKey)) (slots packages : List (δ × List Size)) : Pieces :=
+  digest part ++ .natural naturals ++ .listOf Ty.pieces families ++
+    .listOf (.listOf OperationKey.pieces) interfaces ++ .listOf (fillerPieces digest) slots ++
+    .listOf (fillerPieces digest) packages
+
+/-- The pieces of a digest: its 32 bytes, with no length. -/
+def digestPieces (digest : Digest) : Pieces := .last 32 digest.number
+
+/-- The pieces of a node. -/
+def pieces (node : Node) : Pieces :=
+  piecesOf digestPieces node.part node.naturals node.families node.interfaces node.slots
+    node.packages
+
+/-- The bytes of a node. -/
+abbrev write (node : Node) : List UInt8 := node.pieces.write
 
 /-- A node. -/
 def read : Reader Node := do
@@ -164,27 +180,21 @@ end
 
 @[expose] public noncomputable section
 
-/-- The digest of a part or a node as a natural, from its kind and its packed bytes. -/
-def partNumber (kind : Nat) (packed : Packed) : Nat :=
-  Sha256.packed (packNatural Bytes.version ++ (⟨kind, 1⟩ ++ packed))
+/-- The digest of a part or a node as a natural, from its kind and its pieces. -/
+def partNumber (kind : UInt8) (pieces : Pieces) : Nat := Sha256.packed (partPieces kind pieces).pack
 
 /-- The digest of a definition as a natural. -/
-def Def.digestNumber (code : Def) : Nat := partNumber 0 code.pack
+def Def.digestNumber (code : Def) : Nat := partNumber 0 code.pieces
 
 /-- The digest of a package as a natural. -/
-def Package.digestNumber (code : Package) : Nat := partNumber 1 code.pack
-
-/-- The packed bytes of a filler, given the natural of its digest. -/
-def packFiller (slot : Nat × List Size) : Packed :=
-  ⟨slot.1, 32⟩ ++ packList Size.pack slot.2
+def Package.digestNumber (code : Package) : Nat := partNumber 1 code.pieces
 
 /-- The digest of a node as a natural, from the naturals of the digests of the part and of the
 fillers, and the kind: 2 for a definition, 3 for a package. -/
-def nodeNumber (kind part naturals : Nat) (families : List Ty)
+def nodeNumber (kind : UInt8) (part naturals : Nat) (families : List Ty)
     (interfaces : List (List OperationKey)) (slots packages : List (Nat × List Size)) : Nat :=
-  partNumber kind (⟨part, 32⟩ ++ packNatural naturals ++ packList Ty.pack families ++
-    packList (packList OperationKey.pack) interfaces ++ packList packFiller slots ++
-    packList packFiller packages)
+  partNumber kind (Node.piecesOf (.last 32) part naturals families
+    interfaces slots packages)
 
 mutual
 
@@ -253,44 +263,33 @@ end
 
 public section
 
-private theorem partNumber_eq (kind : UInt8) (bytes : List UInt8) :
-    partNumber kind.toNat (.of bytes) = (Digest.ofBytes (partInput kind bytes)).number := by
-  have byte : Packed.of [kind] = ⟨kind.toNat, 1⟩ := by simp [Packed.of, number]
-  rw [Digest.number_ofBytes, partInput, encode, Packed.of_append, ← List.singleton_append,
-    Packed.of_append, byte, partNumber, packNatural_eq]
-
-theorem Def.number_digest (code : Def) : code.digest.number = code.digestNumber := by
-  rw [Def.digest, ← partNumber_eq, ← Def.pack_eq]
+theorem partNumber_eq (kind : UInt8) (pieces : Pieces) :
+    partNumber kind pieces = (Digest.ofBytes (partInput kind pieces.write)).number := by
+  rw [Digest.number_ofBytes, partNumber, Pieces.pack_eq]
   rfl
 
-theorem Package.number_digest (code : Package) : code.digest.number = code.digestNumber := by
-  rw [Package.digest, ← partNumber_eq, ← Package.pack_eq]
-  rfl
+theorem Def.number_digest (code : Def) : code.digest.number = code.digestNumber :=
+  (partNumber_eq 0 code.pieces).symm
 
-private theorem of_digest (digest : Digest) : Packed.of digest.write = ⟨digest.number, 32⟩ :=
-  congrArg (Packed.mk _) digest.length_write
+theorem Package.number_digest (code : Package) : code.digest.number = code.digestNumber :=
+  (partNumber_eq 1 code.pieces).symm
 
-private theorem packFillers_eq (slots : List (Digest × List Size)) :
-    packList packFiller (slots.map fun slot => (slot.1.number, slot.2)) =
-      .of (writeList (writeFiller Digest.write) slots) := by
-  have items : packItems packFiller (slots.map fun slot => (slot.1.number, slot.2)) =
-      .of (slots.flatMap (writeFiller Digest.write)) := by
-    induction slots with
-    | nil => rfl
-    | cons slot rest ih =>
-      rw [packItems, List.map_cons, List.map_cons, joined_cons, ← packItems, ih,
-        List.flatMap_cons, Packed.of_append, writeFiller, Packed.of_append, of_digest, packFiller,
-        packList_eq Size.pack_eq]
-  rw [packList, items, List.length_map, writeList, Packed.of_append, packNatural_eq]
+/-- The number of a digest gives its bytes back. -/
+theorem lastBytes_number (digest : Digest) : lastBytes 32 digest.number = digest.write := by
+  refine Bytes.number_injective ((length_lastBytes 32 _).trans digest.length_write.symm) ?_
+  have small := number_lt digest.write
+  rw [digest.length_write] at small
+  rw [number_lastBytes]
+  exact Nat.mod_eq_of_lt small
 
 private theorem nodeNumber_eq (kind : UInt8) (node : Node) :
-    nodeNumber kind.toNat node.part.number node.naturals node.families node.interfaces
+    nodeNumber kind node.part.number node.naturals node.families node.interfaces
         (node.slots.map fun slot => (slot.1.number, slot.2))
         (node.packages.map fun slot => (slot.1.number, slot.2)) =
       (Digest.ofBytes (partInput kind node.write)).number := by
-  rw [← partNumber_eq, nodeNumber, Node.write]
-  simp only [Packed.of_append, of_digest, packNatural_eq, packList_eq Ty.pack_eq,
-    packList_eq (packList_eq OperationKey.pack_eq), packFillers_eq]
+  rw [← partNumber_eq, nodeNumber, Node.pieces, Node.piecesOf, Node.piecesOf]
+  simp only [Pieces.listOf, List.map_map, Function.comp_def, fillerPieces, Node.digestPieces]
+  rfl
 
 mutual
 
@@ -300,7 +299,6 @@ theorem Resolved.number_digest : (code : Resolved) → code.digest.number = code
   | .mk code naturals families interfaces slots packages => by
     rw [Resolved.digest, Node.digest, ← nodeNumber_eq, Resolved.digestNumber, ← Def.number_digest,
       ← Resolved.number_digests slots, ← ResolvedPackage.number_digests packages]
-    rfl
 
 theorem Resolved.number_digests : (slots : List (Resolved × List Size)) →
     ((Resolved.digests slots).map fun slot => (slot.1.number, slot.2)) =
@@ -316,7 +314,6 @@ theorem ResolvedPackage.number_digest : (code : ResolvedPackage) →
     rw [ResolvedPackage.digest, Node.packageDigest, ← nodeNumber_eq, ResolvedPackage.digestNumber,
       ← Package.number_digest, ← Resolved.number_digests slots,
       ← ResolvedPackage.number_digests packages]
-    rfl
 
 theorem ResolvedPackage.number_digests : (packages : List (ResolvedPackage × List Size)) →
     ((ResolvedPackage.digests packages).map fun slot => (slot.1.number, slot.2)) =
@@ -339,13 +336,17 @@ theorem partInput_injective (kind : UInt8) : Function.Injective (partInput kind)
 
 /-- A node is read back from its bytes, followed by any bytes. -/
 theorem Node.read_write : ReadsBack Node.read Node.write := by
-  have fillers : ReadsBack (list (readFiller Digest.read))
-      (writeList (writeFiller Digest.write)) :=
-    list_readsBack (fun slot => readFiller_write slot (Digest.read_write slot.1))
-      (writeFiller_ne_nil Digest.write_ne_nil)
+  have written (digest : Digest) : (digestPieces digest).write = digest.write :=
+    lastBytes_number digest
+  have fillers : ReadsBack (list (readFiller Digest.read)) (writeList fun slot =>
+      (fillerPieces digestPieces slot).write) :=
+    list_readsBack
+      (fun slot => readFiller_write slot (by rw [written]; exact Digest.read_write slot.1))
+      (filler_ne_nil fun digest => by rw [written]; exact Digest.write_ne_nil digest)
   intro node rest
-  simp only [Node.read, Node.write, StateT.run_bind, List.append_assoc, Digest.read_write,
-    ok_bind, natural_write, list_readsBack Ty.read_write Ty.write_ne_nil,
+  simp only [Node.read, Node.write, Node.pieces, Node.piecesOf, Pieces.writes, StateT.run_bind,
+    List.append_assoc, written, Digest.read_write, ok_bind, natural_write,
+    list_readsBack Ty.read_write Ty.write_ne_nil,
     list_readsBack (list_readsBack OperationKey.read_write OperationKey.write_ne_nil)
       (writeList_ne_nil _), fillers]
   rfl

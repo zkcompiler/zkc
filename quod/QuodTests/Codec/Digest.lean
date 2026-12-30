@@ -42,10 +42,10 @@ def caller (value : Bool) (leading : List Size) : Resolved :=
 
 /-! ## The packed bytes are the canonical bytes -/
 
-example : (giving true).pack.number = number (giving true).write ∧
-    (giving true).pack.length = (giving true).write.length := by
+example : (giving true).pieces.pack.number = number (giving true).write ∧
+    (giving true).pieces.pack.length = (giving true).write.length := by
   decide +kernel
-example : (caller true []).pack = .of (caller true []).write := Resolved.pack_eq _
+example : (caller true []).pieces.pack = .of (caller true []).write := Pieces.pack_eq _
 
 /-! ## The digest of a node from its children -/
 

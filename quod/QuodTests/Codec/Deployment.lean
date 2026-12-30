@@ -70,7 +70,7 @@ example : record.write = [0] ++ written ++ [2, 2, 3] ++ List.replicate 31 0 ++ [
 /-- The digest of the record is that of the version, the byte 4 and the bytes. -/
 example : record.digest.val = Sha256.packed (.of ([0, 4] ++ record.write)) := by decide +kernel
 example : DigestNumber.write record.digest = (Digest.ofBytes ([0, 4] ++ record.write)).write :=
-  write_recordDigest 4 record.write
+  write_recordDigest 4 record.pieces
 
 example : { record with language := 1 }.digest ≠ record.digest := by decide +kernel
 example : { record with naturals := [3, 2] }.digest ≠ record.digest := by decide +kernel
@@ -92,8 +92,8 @@ example : { record with deployment := elsewhere }.digest ≠ record.digest := by
 example : runTag 1 [2, 3] =
     0x2950906873de8699e2d1af424c6dec383e98113c9c6454e8b51011e7e4499a03 := by decide +kernel
 -- Without a setup no byte follows the instance's digest, and another setup is another run.
-example : runTag record.digest [] = recordDigest 6 (DigestNumber.write record.digest) := by
-  rw [runTag, List.append_nil]
+example : runTag record.digest [] = recordDigest 6 (DigestNumber.pieces record.digest) :=
+  recordDigest_congr 6 (List.append_nil _)
 example : runTag 1 [2] ≠ runTag 1 [2, 3] ∧ runTag 1 [] ≠ runTag 1 [0] ∧
     runTag 1 [2] ≠ runTag 2 [2] := by decide +kernel
 
