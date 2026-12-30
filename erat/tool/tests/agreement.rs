@@ -71,7 +71,7 @@ impl erat_run::World for Checked<'_> {
             BigUint::from(*byte).write(&mut format);
         }
         assert_eq!(
-            write_value(&operation.reply()?, &reply, LIMIT)?,
+            write_value(operation.reply()?, &reply, LIMIT)?,
             format,
             "{name}: the hash {at}"
         );

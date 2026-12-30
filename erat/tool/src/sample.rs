@@ -55,7 +55,7 @@ impl erat_run::World for ProverWorld<'_> {
             random: self.random,
             left: operation.limit().0,
         };
-        sample.value(&operation.reply()?)
+        sample.value(operation.reply()?)
     }
 }
 

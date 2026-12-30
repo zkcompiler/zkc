@@ -123,6 +123,22 @@ def rewritten : Runs cells :=
       first.send 2, .compute empty (.tuple []), { first with item := alike }.ask 1 0],
     [([], [row [row [nat 0, nat 1]], row [row [nat 0, nat 0]], nat 0])]⟩
 
+/-- A cell of one item, found in a round through the natural that names it: what the handle and the
+question are at is one more than the number of the rounds before. -/
+def inRound : Runs cells :=
+  let cell : At := ⟨1, .nat⟩
+  let size := (Size.index 0).add (.literal 1)
+  let statics : StaticArgs := ⟨[size], [.nat]⟩
+  let item : Ty := .sequence .nat size
+  let result : Ty := .tuple [.nat, .sequence item (.literal 1)]
+  ⟨"handle.in-round", asking cell cell result [
+      cell.send 2, .compute empty (.tuple []), natural (.literal 0),
+      .loop result (.literal 1) .nat 0 [] item (.mk [
+        .compute (.handle key% "cell" [size] [.nat]) (.namedHandle key% "cell" statics 0),
+        .op item (.ofKind key% "cell" .query) statics [0, 3],
+        .compute (.tuple [.nat, item]) (.tuple [2, 0])] 0)],
+    [([], [row [nat 5], row [nat 6], nat 0])]⟩
+
 /-- A cell whose items are two naturals below bounds that no machine's word holds: one, and two to
 the power of two million. The label of its handle is the one that it was sent at, also where the
 cell has no item and nothing is read at its bounds. -/
@@ -137,7 +153,7 @@ def steep : List (Runs cells) :=
 /-- The cases of handles. -/
 def lines : Except String (List String) := do
   let made ← (sent :: again :: steep).mapM (Runs.lines cells deployment)
-  let runs ← (rewritten :: named).mapM (Runs.lines cells deployment · (checked := false))
+  let runs ← (rewritten :: inRound :: named).mapM (Runs.lines cells deployment · (checked := false))
   return deploymentLines "cells" deployment ++ made.flatten ++ runs.flatten
 
 end

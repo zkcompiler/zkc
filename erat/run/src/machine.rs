@@ -9,9 +9,9 @@ use crate::primitive::Basis;
 use crate::unit::{Call, Units};
 use crate::value::{Label, Row, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
-use core::cell::Cell;
+use core::cell::{Cell, OnceCell};
 use erat_code::{
-    Body, BranchForm, Exit, Expression, Key, KindOperation, OperationKey, Package, Resolved,
+    Body, BranchForm, Exit, Expression, KindOperation, OperationKey, Package, Resolved,
     ResolvedPackage, Size, Statement, StaticArgs, Ty, Vocabulary,
 };
 use num_bigint::BigUint;
@@ -38,25 +38,11 @@ pub const TYPE_DEPTH: usize = 128;
 struct Environment<'c> {
     /// The naturals of the instance.
     own: Vec<Natural>,
-    /// The naturals that the body reads.
-    naturals: Rc<Vec<Natural>>,
-    families: Rc<Vec<Family>>,
+    /// What the body is read in that is in no loop.
+    scope: Scope,
     slots: &'c [(Resolved, Vec<Size>)],
     packages: &'c [(ResolvedPackage, Vec<Size>)],
     vocabulary: &'c Vocabulary,
-    /// What the types and the values of the run are made with.
-    basis: Basis,
-}
-
-impl Environment<'_> {
-    fn scope(&self, indices: &[Natural]) -> Scope {
-        Scope {
-            naturals: self.naturals.clone(),
-            families: self.families.clone(),
-            indices: indices.to_vec(),
-            basis: self.basis.clone(),
-        }
-    }
 }
 
 /// A package while a body runs under it.
@@ -72,11 +58,12 @@ pub(crate) struct Frame<'f, 'c> {
     held: Cell<Vec<(Rc<Label>, Value)>>,
 }
 
-/// The place where a body runs: the environment, the indices in scope and the package around it.
+/// The place where a body runs: the environment, what the body is read in, and the package around
+/// it. One scope is made for a round, and all that the round reads is read in it.
 #[derive(Clone, Copy)]
 struct Site<'s, 'c> {
     environment: &'s Environment<'c>,
-    indices: &'s [Natural],
+    scope: &'s Scope,
     under: Option<&'s Frame<'s, 'c>>,
 }
 
@@ -87,11 +74,30 @@ pub(crate) struct Machine<'w> {
     depth: usize,
 }
 
+const SCOPE: End = End::Fault("a value out of scope");
+
 /// A value by its position: from the nearest one, which is the last.
 fn at<'v>(values: &'v [Value], position: &BigUint) -> Run<&'v Value> {
     let place = usize::try_from(position).ok();
     let found = place.and_then(|place| values.iter().rev().nth(place));
-    found.ok_or(End::SCOPE)
+    found.ok_or(SCOPE)
+}
+
+/// What is computed of the values at some positions, which stay where they are. Most functions take
+/// one value or two, and no vector is made for these.
+fn of_all<T>(
+    values: &[Value],
+    positions: &[BigUint],
+    give: impl FnOnce(&[&Value]) -> Run<T>,
+) -> Run<T> {
+    match positions {
+        [one] => give(&[at(values, one)?]),
+        [left, right] => give(&[at(values, left)?, at(values, right)?]),
+        more => {
+            let more = more.iter().map(|position| at(values, position));
+            give(&more.collect::<Run<Vec<_>>>()?)
+        }
+    }
 }
 
 fn all(values: &[Value], positions: &[BigUint]) -> Run<Vec<Value>> {
@@ -121,49 +127,29 @@ fn environment<'c>(
     vocabulary: &'c Vocabulary,
     basis: &Basis,
 ) -> Run<Environment<'c>> {
-    let own = usize::try_from(own).ok();
-    let (own, rest) = own
-        .and_then(|own| given.split_at_checked(own))
-        .ok_or(End::Fault("the naturals of an instance"))?;
+    let found = Scope::of_instance(own, families, given, basis);
+    let (own, scope) = found.ok_or(End::Fault("the naturals of an instance"))?;
     Ok(Environment {
         own: own.to_vec(),
-        naturals: Rc::new(rest.to_vec()),
-        families: Family::bound(families, own, basis),
+        scope,
         slots,
         packages,
         vocabulary,
-        basis: basis.clone(),
     })
 }
 
-impl<'s, 'c> Site<'s, 'c> {
-    fn numbers(&self) -> Numbers<'_> {
-        Numbers {
-            naturals: &self.environment.naturals,
-            indices: self.indices,
-            limit: self.environment.basis.limit,
-        }
-    }
-
-    fn types(&self, all: &[Ty]) -> Run<Vec<Ground>> {
-        Ground::all(all, &self.environment.scope(self.indices))
-    }
-
+impl Site<'_, '_> {
     /// The naturals of a filler: its leading ones, at the instance, and those of the use.
     fn naturals(&self, leading: &[Size], given: &[Size]) -> Run<Vec<Natural>> {
+        let numbers = self.scope.numbers();
         let instance = Numbers {
             naturals: &self.environment.own,
             indices: &[],
-            limit: self.environment.basis.limit,
+            ..numbers
         };
         let mut naturals = instance.sizes(leading)?;
-        naturals.extend(self.numbers().sizes(given)?);
+        naturals.extend(numbers.sizes(given)?);
         Ok(naturals)
-    }
-
-    fn label(&self, kind: &Key, statics: &StaticArgs) -> Run<Rc<Label>> {
-        let scope = self.environment.scope(self.indices);
-        Label::of(kind, &statics.naturals, &statics.families, &scope).map(Rc::new)
     }
 }
 
@@ -211,14 +197,14 @@ impl<'w> Machine<'w> {
             &definition.header.vocabulary,
             &self.basis,
         )?;
-        if definition.signature.naturals != environment.naturals.len().into()
+        if definition.signature.naturals != environment.scope.naturals.len().into()
             || definition.signature.parameters.len() != arguments.len()
         {
             return Err(End::Fault("the arguments of a definition"));
         }
         let site = Site {
             environment: &environment,
-            indices: &[],
+            scope: &environment.scope,
             under,
         };
         self.body(&definition.body, site, &mut arguments)
@@ -322,17 +308,18 @@ impl<'w> Machine<'w> {
         site: Site<'_, '_>,
         values: &[Value],
     ) -> Run<Value> {
-        let types = site.types(&statics.families)?;
+        let types = Ground::all(&statics.families, site.scope)?;
         if types.iter().any(|ty| ty.levels() > TYPE_DEPTH) {
             return Err(Refused::Depth.into());
         }
         let operation = Operation {
             key,
-            naturals: site.numbers().sizes(&statics.naturals)?,
+            naturals: site.scope.numbers().sizes(&statics.naturals)?,
             types,
             arguments: all(values, arguments)?,
             basis: self.basis.clone(),
             vocabulary: site.environment.vocabulary,
+            known: OnceCell::new(),
         };
         self.perform(operation, site.under)
     }
@@ -386,7 +373,7 @@ impl<'w> Machine<'w> {
         values: &mut Vec<Value>,
     ) -> Run<Value> {
         // The items are a sequence, so the limit is one of the rounds too.
-        let count = self.limit().count(&site.numbers().size(written.0)?)?;
+        let count = self.limit().count(&site.scope.numbers().size(written.0)?)?;
         let rounds = &over(count, written, values)?;
         let mut carried = rounds.initial.clone();
         let mut items = vec![];
@@ -405,7 +392,7 @@ impl<'w> Machine<'w> {
         site: Site<'_, '_>,
         values: &mut Vec<Value>,
     ) -> Run<Value> {
-        let count = rounds(&site.numbers().size(written.0)?)?;
+        let count = rounds(&site.scope.numbers().size(written.0)?)?;
         let rounds = &over(count, written, values)?;
         let mut carried = rounds.initial.clone();
         for round in 0..rounds.count {
@@ -418,9 +405,8 @@ impl<'w> Machine<'w> {
         Ok(Value::Inject(0, Rc::new(carried)))
     }
 
-    /// One round. Its nearest index is the number of the rounds before it, and the next one that
-    /// of the rounds after it. Its nearest value is what is carried, and then come the items of
-    /// the sequences, those of the last one first.
+    /// One round. Its nearest value is what is carried, and then come the items of the sequences,
+    /// those of the last one first.
     fn round(
         &mut self,
         rounds: &Rounds<'_>,
@@ -429,18 +415,14 @@ impl<'w> Machine<'w> {
         site: Site<'_, '_>,
         values: &mut Vec<Value>,
     ) -> Run<Value> {
-        let after = rounds.count.saturating_sub(round).saturating_sub(1);
-        let index = |count: usize| Natural::new(count, self.limit());
-        let mut indices = vec![index(round)?, index(after)?];
-        indices.extend_from_slice(site.indices);
+        let scope = &site.scope.among(round, rounds.count)?;
         let before = values.len();
         for items in &rounds.over {
             let item = items.get(round);
             values.push(item.ok_or(End::Fault("a loop over a short sequence"))?);
         }
         values.push(carried);
-        let indices = &indices;
-        let result = self.body(rounds.body, Site { indices, ..site }, values)?;
+        let result = self.body(rounds.body, Site { scope, ..site }, values)?;
         values.truncate(before);
         Ok(result)
     }
@@ -457,29 +439,29 @@ impl<'w> Machine<'w> {
                 statics,
                 arguments,
             } => {
-                let scope = site.environment.scope(site.indices);
-                let family = |ty: &Ty| Family::Written(Rc::new(ty.clone()), scope.clone());
-                let families: Vec<_> = statics.families.iter().map(family).collect();
                 let of_core =
                     core_functions::function(&key.0.0).map(|function| (function, &[][..]));
                 let (function, types) = of_core
                     .or_else(|| self.units.function(key))
                     .ok_or(End::Fault("a function that is not declared"))?;
-                function(Call {
-                    naturals: &site.numbers().sizes(&statics.naturals)?,
-                    families: &families,
-                    arguments: all(values, arguments)?,
-                    types,
-                    limit: self.limit(),
+                let naturals = &site.scope.numbers().sizes(&statics.naturals)?;
+                of_all(values, arguments, |arguments| {
+                    function(Call {
+                        naturals,
+                        families: &statics.families,
+                        scope: site.scope,
+                        arguments,
+                        types,
+                    })
                 })?
             }
-            Expression::Natural { value } => Value::Nat(site.numbers().natural(value)?),
+            Expression::Natural { value } => Value::Nat(site.scope.numbers().natural(value)?),
             Expression::Boolean { value } => Value::Bool(*value),
             Expression::Bytes { value } => Value::bytes(value.0.clone(), self.limit())?,
             Expression::Tuple { items } => Value::tuple(all(values, items)?),
             Expression::Sequence { items } => Value::sequence(all(values, items)?, self.limit())?,
             Expression::Project { tuple, position } => match at(values, tuple)? {
-                Value::Tuple(items) => at_place(items, position).cloned().ok_or(End::SCOPE)?,
+                Value::Tuple(items) => at_place(items, position).cloned().ok_or(SCOPE)?,
                 _ => return Err(End::Fault("an item of no tuple")),
             },
             Expression::Inject { position, payload } => {
@@ -496,7 +478,11 @@ impl<'w> Machine<'w> {
                 statics,
                 name,
             } => match at(values, name)? {
-                Value::Nat(name) => Value::Handle(site.label(kind, statics)?, name.clone()),
+                Value::Nat(name) => {
+                    let StaticArgs { naturals, families } = statics;
+                    let label = Label::of(kind, naturals, families, site.scope)?;
+                    Value::Handle(Rc::new(label), name.clone())
+                }
                 _ => return Err(End::Fault("a handle that no natural names")),
             },
         })
@@ -593,19 +579,25 @@ impl<'w> Machine<'w> {
         frame: &Frame<'_, '_>,
     ) -> Run<Value> {
         let around = &frame.environment;
+        let Scope {
+            naturals, families, ..
+        } = &around.scope;
         let types = operation.types.into_iter().map(Family::Constant);
         let environment = Environment {
             own: around.own.clone(),
-            naturals: Rc::new([around.naturals.as_slice(), &operation.naturals].concat()),
-            families: Rc::new(around.families.iter().cloned().chain(types).collect()),
+            scope: Scope {
+                naturals: Rc::new([naturals.as_slice(), &operation.naturals].concat()),
+                families: Rc::new(families.iter().cloned().chain(types).collect()),
+                indices: vec![],
+                basis: self.basis.clone(),
+            },
             slots: around.slots,
             packages: around.packages,
             vocabulary: around.vocabulary,
-            basis: self.basis.clone(),
         };
         let site = Site {
             environment: &environment,
-            indices: &[],
+            scope: &environment.scope,
             under: frame.outside,
         };
         let state = vec![frame.take_state()?];
@@ -644,13 +636,13 @@ fn frame<'f, 'c>(
             &filler.slots,
             &filler.packages,
             &filler.code.header.vocabulary,
-            &site.environment.basis,
+            &site.scope.basis,
         )?,
         arguments: all(values, arguments)?,
         state: Cell::new(Some(at(values, state)?.clone())),
         held: Cell::new(vec![]),
     };
-    if frame.package.naturals != frame.environment.naturals.len().into()
+    if frame.package.naturals != frame.environment.scope.naturals.len().into()
         || frame.package.parameters.len() != frame.arguments.len()
     {
         return Err(End::Fault("the arguments of a package"));

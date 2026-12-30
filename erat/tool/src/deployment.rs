@@ -186,7 +186,7 @@ impl Deployment {
         let serving = self.serving(operation.key);
         let (of, hash) = serving.ok_or_else(|| Refused::Operation(operation.key.clone()))?;
         let mut left = operation.limit().0;
-        let count = byte_count(&operation.reply()?, operation.key, &mut left)?;
+        let count = byte_count(operation.reply()?, operation.key, &mut left)?;
         Ok((hash, Input::new(of, operation, count)?, count))
     }
 }
@@ -214,6 +214,6 @@ impl erat_run::World for World<'_> {
         let front = self.fronts.entry(input.tag.clone());
         let front = front.or_insert_with(|| Front::new(hash, &input));
         let output = front.output(&input, count);
-        filled(&operation.reply()?, &mut output.into_iter(), operation)
+        filled(operation.reply()?, &mut output.into_iter(), operation)
     }
 }
