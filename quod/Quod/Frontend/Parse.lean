@@ -643,7 +643,6 @@ def parts (fuel : Nat) : Nat → Reader (List PartItem)
 
 /-- A declaration. -/
 def item (fuel : Nat) : Reader Item := do
-  let start := (← next).position
   let exported ← take? (.word key% "pub")
   let found ← next
   if found.tok = .word key% "type" then
@@ -653,7 +652,7 @@ def item (fuel : Nat) : Reader Item := do
     let _ ← symbol key% "="
     let type ← expression fuel
     lineEnd
-    return .type ⟨start, exported, name, taken, type⟩
+    return .type ⟨exported, name, taken, type⟩
   else if found.tok = .word key% "def" then
     advance
     let name ← newName
@@ -663,8 +662,7 @@ def item (fuel : Nat) : Reader Item := do
     let _ ← symbol key% "->"
     let result ← expression fuel
     let asked ← clause key% "asks" anyName (fun name => [name]) fuel
-    return .definition
-      ⟨start, exported, name, taken, parameters, result, asked, ← code fuel⟩
+    return .definition ⟨exported, name, taken, parameters, result, asked, ← code fuel⟩
   else if found.tok = .word key% "protocol" then
     advance
     let name ← newName
@@ -673,15 +671,14 @@ def item (fuel : Nat) : Reader Item := do
     let players ← distinct (fun role => [role.name]) (← bracketed roleItem fuel)
     let ports ← distinct (fun one => [one.name]) (← bracketedOrNone (port fuel) fuel)
     let yielded ← results fuel
-    return .protocol
-      ⟨start, exported, name, taken, players, ports, yielded, ← suite fuel false⟩
+    return .protocol ⟨exported, name, taken, players, ports, yielded, ← suite fuel false⟩
   else if found.tok = .name key% "relation" then
     advance
     let name ← newName
     let _ ← expect (.name key% "of")
     let protocol ← anyName
     if (← next).tok ≠ .symbol key% ":" then wrong (.expected (.symbol key% ":"))
-    return .relation ⟨start, exported, name, protocol, ← code fuel⟩
+    return .relation ⟨exported, name, protocol, ← code fuel⟩
   else if found.tok = .name key% "scheme" then
     advance
     let name ← newName
@@ -697,7 +694,7 @@ def item (fuel : Nat) : Reader Item := do
     let deployed ← deployment fuel
     let named ← parts fuel fuel
     let goals ← linesUp (goal fuel) fuel
-    return .scheme ⟨start, exported, name, protocol, relation, deployed, named, goals⟩
+    return .scheme ⟨exported, name, protocol, relation, deployed, named, goals⟩
   else refuse found.position .declaration
 
 /-- The declarations up to the end of the text. -/

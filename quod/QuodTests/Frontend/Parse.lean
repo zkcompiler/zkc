@@ -26,7 +26,6 @@ pub def f<n: nat>(x: [bool; n]) -> bool asks (tree::query):
 ") =
       .ok ⟨⟨⟨1, 8⟩, key% "m", false⟩, [], [], [
         .definition {
-          position := ⟨2, 1⟩
           exported := true
           name := ⟨⟨2, 9⟩, key% "f", false⟩
           naturals := [⟨⟨2, 11⟩, key% "n", false⟩]
@@ -356,7 +355,6 @@ pub scheme S of P:
     goal e <= f::g
 ")) =
       some [.scheme {
-        position := ⟨2, 1⟩
         exported := true
         name := ⟨⟨2, 12⟩, key% "S", false⟩
         protocol := ⟨⟨2, 17⟩, key% "P", false⟩

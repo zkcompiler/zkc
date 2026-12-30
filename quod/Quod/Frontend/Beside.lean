@@ -61,7 +61,6 @@ def Environment.value (environment : Environment) (type : Ty) (text : List Nat) 
 
 /-- The declaration `def value() -> result: e`, at the place of the expression `e`. -/
 def Exp.definition (value result : Exp) : DefItem where
-  position := value.position
   exported := false
   name := ⟨value.position, key% "value", false⟩
   naturals := []
