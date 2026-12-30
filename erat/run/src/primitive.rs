@@ -48,7 +48,8 @@ pub struct Basis {
 }
 
 impl Basis {
-    pub(crate) fn new(limit: Limit, primitives: Rc<Vec<Rc<Primitive>>>) -> Self {
+    /// What they are made with in a run with a limit where units declare some primitive types.
+    pub fn new(limit: Limit, primitives: Rc<Vec<Rc<Primitive>>>) -> Self {
         Self { limit, primitives }
     }
 

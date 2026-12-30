@@ -94,7 +94,7 @@ impl erat_run::World for Beside<'_> {
         let reply = operation.reply()?;
         let ours = self.world.answer(operation)?;
         let alone = World::new(self.deployment).answer(operation)?;
-        let [ours_format, alone] = [&ours, &alone].map(|value| write_value(&reply, value, LIMIT));
+        let [ours_format, alone] = [&ours, &alone].map(|value| write_value(reply, value, LIMIT));
         assert_eq!(ours_format?, alone?, "question {}", self.asked);
         self.asked += 1;
         Ok(ours)

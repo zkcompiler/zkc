@@ -7,6 +7,7 @@ use crate::natural::{Limit, Natural};
 use crate::primitive::Basis;
 use crate::value::{Text, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
+use core::cell::OnceCell;
 use erat_code::{OperationKey, Ty, Vocabulary};
 
 /// An operation with its static values and its arguments.
@@ -24,6 +25,8 @@ pub struct Operation<'a> {
     pub(crate) basis: Basis,
     /// The vocabulary of the code that performs it.
     pub(crate) vocabulary: &'a Vocabulary,
+    /// The types of its arguments and of its reply, once one of them was asked for.
+    pub(crate) known: OnceCell<(Vec<Ground>, Ground)>,
 }
 
 /// What answers the operations that no package of a program does.
@@ -61,9 +64,19 @@ impl Operation<'_> {
         self.basis.limit
     }
 
-    /// The types of the arguments and of the reply. A message of a kind is refused: what a kind's
-    /// operations take and give is known to the packages that provide them.
-    fn types(&self) -> Run<(Vec<Ground>, Ground)> {
+    /// The types of the arguments and of the reply.
+    fn types(&self) -> Run<&(Vec<Ground>, Ground)> {
+        match self.known.get() {
+            Some(known) => Ok(known),
+            None => self
+                .declared()
+                .map(|types| self.known.get_or_init(|| types)),
+        }
+    }
+
+    /// The same, as they are declared. A message of a kind is refused: what a kind's operations
+    /// take and give is known to the packages that provide them.
+    fn declared(&self) -> Run<(Vec<Ground>, Ground)> {
         let OperationKey::Declared { key } = self.key else {
             return Err(Refused::Operation(self.key.clone()).into());
         };
@@ -85,7 +98,7 @@ impl Operation<'_> {
     }
 
     /// The type of the reply.
-    pub fn reply(&self) -> Run<Ground> {
+    pub fn reply(&self) -> Run<&Ground> {
         self.types().map(|(_, reply)| reply)
     }
 

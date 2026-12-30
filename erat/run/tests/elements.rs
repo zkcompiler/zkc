@@ -9,8 +9,9 @@ use erat_code::{
     Vocabulary,
 };
 use erat_run::{
-    ARITHMETIC, Call, Declared, End, Ground, Label, Limit, Natural, PRIME_GROUP, Part, Primitive,
-    Program, Refused, Run, TREE, Unit, Units, Use, Value, Values, write_value,
+    ARITHMETIC, Basis, Call, Declared, End, Function, Ground, Label, Limit, Natural, PRIME_GROUP,
+    Part, Primitive, Program, Refused, Run, Scope, TREE, Unit, Units, Use, Value, Values,
+    write_value,
 };
 use num_bigint::BigUint;
 use std::{rc::Rc, slice};
@@ -28,6 +29,23 @@ fn type_of(unit: &Unit, arguments: &[BigUint]) -> Primitive {
         panic!("one type");
     };
     ty.clone()
+}
+
+/// What a function of a unit gives at no static values, where the unit declares some types.
+fn at_none(function: Function, types: &[Rc<Primitive>], arguments: &[&Value]) -> Run<Value> {
+    let scope = &Scope {
+        naturals: Rc::default(),
+        families: Rc::default(),
+        indices: vec![],
+        basis: Basis::new(LIMIT, Rc::default()),
+    };
+    function(Call {
+        naturals: &[],
+        families: &[],
+        scope,
+        arguments,
+        types,
+    })
 }
 
 /// The number that the naturals of the values of a type are below.
@@ -508,14 +526,9 @@ fn a_sum_with_what_is_no_element_is_an_element_or_a_fault() {
                 ("field.sub", (left + 15 - right).checked_rem(size)),
             ] {
                 let function = (ARITHMETIC.function)(&key("arithmetic"), name.as_bytes());
-                let given = function.expect("a function of the unit")(Call {
-                    naturals: &[],
-                    families: &[],
-                    arguments: vec![made(&ty, left), made(&ty, right)],
-                    types: slice::from_ref(&ty),
-                    limit: LIMIT,
-                });
-                match given {
+                let function = function.expect("a function of the unit");
+                let pair = [&made(&ty, left), &made(&ty, right)];
+                match at_none(function, slice::from_ref(&ty), &pair) {
                     Ok(Value::Primitive(_, natural)) => {
                         assert_eq!(remainder.map(BigUint::from).as_ref(), Some(&*natural));
                     }
@@ -571,13 +584,7 @@ fn elements_of_two_types_are_never_taken_for_each_other() {
     let add =
         (ARITHMETIC.function)(&key("arithmetic"), b"field.add").expect("a function of the unit");
     let added = |left, right| {
-        let sum = add(Call {
-            naturals: &[],
-            families: &[],
-            arguments: vec![one(left), one(right)],
-            types: slice::from_ref(left),
-            limit: LIMIT,
-        });
+        let sum = at_none(add, slice::from_ref(left), &[&one(left), &one(right)]);
         sum.and_then(|sum| write_value(&ground(left), &sum, LIMIT))
     };
     assert_eq!(added(&here, &here), Ok(vec![2, 0]));
@@ -640,14 +647,8 @@ fn a_function_takes_values_of_the_types_of_its_unit() {
         let pairs = places().flat_map(|left| places().map(move |right| vec![left, right]));
         for places in places().map(|one| vec![one]).chain(pairs) {
             let one = |place: &usize| Value::primitive(&all[*place], 1_u8, LIMIT);
-            let call = Call {
-                naturals: &[],
-                families: &[],
-                arguments: places.iter().map(one).collect::<Run<_>>().expect("ones"),
-                types,
-                limit: LIMIT,
-            };
-            match function(call) {
+            let ones: Vec<_> = places.iter().map(one).collect::<Run<_>>().expect("ones");
+            match at_none(function, types, &ones.iter().collect::<Vec<_>>()) {
                 Ok(_) => assert_eq!(places, taken, "{name}"),
                 Err(End::Fault(_)) => assert_ne!(places, taken, "{name}"),
                 Err(other) => panic!("{name}: {other:?}"),

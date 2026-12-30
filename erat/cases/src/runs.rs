@@ -223,16 +223,16 @@ pub static TESTS: Unit = Unit {
     types: |_, _| Some(vec![]),
     function: |_, name| {
         let found: Function = match name {
-            b"flag.read" => |call| match call.arguments.as_slice() {
+            b"flag.read" => |call| match call.arguments {
                 [Value::Bool(payload), Value::Tuple(_)] => Ok(Value::Bool(*payload)),
                 _ => Err(End::Fault("the arguments of a function of the tests")),
             },
-            b"count.next" => |call| match call.arguments.as_slice() {
-                [Value::Nat(count)] => Value::natural(&**count + 1_u8, call.limit),
+            b"count.next" => |call| match call.arguments {
+                [Value::Nat(count)] => Value::natural(&**count + 1_u8, call.limit()),
                 _ => Err(End::Fault("the arguments of a function of the tests")),
             },
-            b"cell.read" => |call| match call.arguments.as_slice() {
-                [payload, Value::Tuple(_)] => Ok(payload.clone()),
+            b"cell.read" => |call| match call.arguments {
+                [payload, Value::Tuple(_)] => Ok(Value::clone(payload)),
                 _ => Err(End::Fault("the arguments of a function of the tests")),
             },
             _ => return None,
@@ -308,7 +308,7 @@ fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
 
 /// The reply to an operation that a case tells as the format of the reply.
 pub fn told(operation: &Operation<'_>, format: &[u8]) -> Run<Value> {
-    let reply = read_value(&operation.reply()?, format, operation.limit())?;
+    let reply = read_value(operation.reply()?, format, operation.limit())?;
     let (value, left) = reply.expect("a reply of its type");
     assert!(left.is_empty(), "bytes after a reply: {}", hex(format));
     Ok(value)
