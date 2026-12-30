@@ -5,6 +5,7 @@ public meta import QuodSchemes.EqualLogarithm.Published
 public meta import QuodSchemes.EqualRatioLine.Published
 public meta import QuodSchemes.OpenedEntry.Published
 public meta import QuodSchemes.RepeatedRound.Published
+public meta import QuodSchemes.SumCheck.Author.Published
 public meta import QuodSchemesTests.Support.Releases
 public meta import QuodTests.Support.NativeCommand
 import QuodSchemesTests.EqualRatioLine.Published
@@ -15,9 +16,9 @@ import QuodSchemesTests.RepeatedRound.Unreleased
 # The theorems of a release, and what they lead to
 
 `Release.files` makes `theorems.txt` and `items.txt` of a release from its row
-(`QuodSchemesTests.Support.Releases`) and from the theorems of the library alone: the record makes
-the instance at each of the naturals and its prover (`Quod.Datum.Scheme.made`), and the theorems are
-those whose digest is the one of that instance. It fails where the record makes no instance, where
+(`QuodSchemesTests.Support.Releases`) and from the theorems of the library alone: the record of a
+scheme makes the instance at each of the naturals and its prover (`Quod.Datum.Scheme.made`), and the
+theorems are those whose digest is the one of an instance. It fails where a record makes none, where
 an instance has no published theorem, and where a theorem names another prover than the generated
 one. `everyTheorem` fails where a published theorem of the modules that this one imports is in no
 release. The audit lists the theorems of every module, and `scripts/check_digests.py` compares the
@@ -35,11 +36,11 @@ public meta section
 /-- The published theorems of the schemes. -/
 def published : List Published := published_theorems% QuodSchemes at QuodLibrary.catalogue
 
-/-- The theorems about the instance of a text at static naturals, each with the lines of what is
+/-- The theorems about the instance of a scheme at static naturals, each with the lines of what is
 hashed for the instance and for the prover that it names. -/
-def about (theorems : List Published) (text : Scheme) (naturals : List Nat) :
+def about (theorems : List Published) (scheme : Scheme) (naturals : List Nat) :
     Except String (List (Published × List String)) := do
-  let some (whole, prover) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
+  let some (whole, prover) := scheme.made naturals QuodLibrary.catalogue QuodLibrary.provers
     | throw s!"the record makes no instance at the naturals {naturals}"
   let own := theorems.filter (·.whole == whole.digest.val)
   if own.isEmpty then
@@ -55,8 +56,8 @@ def about (theorems : List Published) (text : Scheme) (naturals : List Nat) :
 their names, and the sequences of bytes that they lead to in that order, each once. -/
 def Release.files (theorems : List Published) (release : Release) :
     Except String (List String × List String) := do
-  let parts ← release.naturals.mapM (about theorems release.text)
-  let own := theorems.filterMap fun stated => parts.flatten.find? (·.1.name == stated.name)
+  let parts ← release.schemes.mapM fun (scheme, sizes) => sizes.mapM (about theorems scheme)
+  let own := theorems.filterMap fun stated => parts.flatten.flatten.find? (·.1.name == stated.name)
   return (own.map (·.1.line), (own.flatMap (·.2)).eraseDups)
 
 /-- Fails where a published theorem is in none of the releases, or in two. -/
@@ -108,6 +109,10 @@ QuodSchemes.OpenedEntry.Published.complete_opening rests on the axiom Classical.
 QuodSchemes.OpenedEntry.Published.sound_opening rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Published.Table.complete_2_3 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Published.Table.sound_2_3 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Published.Tree.complete_3 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Published.Tree.sound_3 rests on the axiom Classical.choice
 -/
 #guard_msgs (whitespace := lax) in
 run_meta discard (DemonstrandumTests.Support.publishedUnder `QuodSchemes ``QuodLibrary.catalogue
@@ -135,38 +140,42 @@ example : published.map (·.name) = ["QuodSchemes.EqualLogarithm.Published.compl
     "QuodSchemes.OpenedEntry.Published.complete_opening",
     "QuodSchemes.OpenedEntry.Published.sound_opening",
     "QuodSchemes.RepeatedRound.Published.complete_bytes",
-    "QuodSchemes.RepeatedRound.Published.sound_bytes"] := by decide
+    "QuodSchemes.RepeatedRound.Published.sound_bytes",
+    "QuodSchemes.SumCheck.Published.Table.complete_2_3",
+    "QuodSchemes.SumCheck.Published.Table.sound_2_3",
+    "QuodSchemes.SumCheck.Published.Tree.complete_3",
+    "QuodSchemes.SumCheck.Published.Tree.sound_3"] := by decide
 
-/-- The published theorems of the repeated round. -/
-meta def rounds : List Published :=
-  published.filter (·.name.startsWith "QuodSchemes.RepeatedRound.")
+/-- The published theorems of sum-check of a table. -/
+meta def table : List Published :=
+  published.filter (·.name.startsWith "QuodSchemes.SumCheck.Published.Table.")
 
 /-! ## The items of a release -/
 
-/-- The items of a release of the repeated round at some naturals, where the published theorems are
-the given ones. -/
+/-- The items of a release of sum-check of a table at some naturals, where the published theorems
+are the given ones. -/
 meta def itemsOf (naturals : List (List Nat)) (theorems : List Published) : List String :=
-  match (⟨"", RepeatedRound.Rounds.scheme, naturals⟩ : Release).files theorems with
+  match (⟨"", [(SumCheck.Table.scheme, naturals)]⟩ : Release).files theorems with
   | .error reason => [reason]
   | .ok (_, items) => items
 
-/-- A theorem of soundness about the instance of the repeated round with one round and the top value
-two, as it would be listed. None is published. -/
+/-- A theorem of soundness about the instance at a table with three columns and two rows, as it
+would be listed. None is published. -/
 meta def smaller : List Published :=
-  match RepeatedRound.Rounds.scheme.made [1, 2] QuodLibrary.catalogue QuodLibrary.provers with
+  match SumCheck.Table.scheme.made [3, 1] QuodLibrary.catalogue QuodLibrary.provers with
   | some (whole, _) => [⟨"smaller", whole.digest.val, none⟩]
   | none => []
 
--- A release of one text at two lists of naturals: the items of its instances stand in the order of
--- the theorems, whatever that of the naturals is, and each once: the two have items in common. What
--- a theorem of soundness alone leads to stands first in the items of an instance, and is not all of
--- them.
+-- A release of one scheme at two lists of naturals: the items of its instances stand in the order
+-- of the theorems, whatever that of the naturals is, and each once: the two have items in common.
+-- What a theorem of soundness alone leads to stands first in the items of an instance, and is not
+-- all of them.
 #guard
-  let whole := itemsOf [[2, 255]] rounds
-  let less := itemsOf [[1, 2]] smaller
-  let sound := itemsOf [[2, 255]] (rounds.filter (·.prover.isNone))
-  itemsOf [[1, 2], [2, 255]] (rounds ++ smaller) == (whole ++ less).eraseDups &&
-    itemsOf [[2, 255], [1, 2]] (smaller ++ rounds) == (less ++ whole).eraseDups &&
+  let whole := itemsOf [[2, 3]] table
+  let less := itemsOf [[3, 1]] smaller
+  let sound := itemsOf [[2, 3]] (table.filter (·.prover.isNone))
+  itemsOf [[3, 1], [2, 3]] (table ++ smaller) == (whole ++ less).eraseDups &&
+    itemsOf [[2, 3], [3, 1]] (smaller ++ table) == (less ++ whole).eraseDups &&
     less.any (whole.contains ·) && !less.all (whole.contains ·) &&
     sound.isPrefixOf whole && sound.length < whole.length
 
@@ -186,13 +195,13 @@ example {text : Scheme} {naturals : List Nat} {whole : Instance} {prover : Resol
   rw [Instance.items, show whole.deployment.items QuodLibrary.records = some items from here]
   rfl
 
-/-- What is wrong with a release of the repeated round at some naturals and at choices of the
+/-- What is wrong with a release of sum-check of a table at some naturals and at choices of the
 deployment, where the published theorems are the given ones and the release stands there a number
 of times. -/
 meta def wrong (naturals : List (List Nat))
-    (choices : DeploymentChoices := RepeatedRound.Rounds.choices)
-    (theorems : List Published := rounds) (times : Nat := 1) : String :=
-  let release : Release := ⟨"", { RepeatedRound.Rounds.scheme with choices }, naturals⟩
+    (choices : DeploymentChoices := SumCheck.Table.choices)
+    (theorems : List Published := table) (times : Nat := 1) : String :=
+  let release : Release := ⟨"", [({ SumCheck.Table.scheme with choices }, naturals)]⟩
   match release.files theorems with
   | .error reason => reason
   | .ok files => match everyTheorem theorems (List.replicate times files) with
@@ -201,31 +210,32 @@ meta def wrong (naturals : List (List Nat))
 
 /--
 info: nothing
-no published theorem names the instance at the naturals [1, 2]
+no published theorem names the instance at the naturals [3, 1]
 the record makes no instance at the naturals [2]
-no published theorem names the instance at the naturals [2, 255]
-the record makes no instance at the naturals [2, 255]
-QuodSchemes.RepeatedRound.Published.complete_bytes names another prover than the one generated from the text
+no published theorem names the instance at the naturals [2, 3]
+the record makes no instance at the naturals [2, 3]
+QuodSchemes.SumCheck.Published.Table.complete_2_3 names another prover than the one generated from the text
 another is in 0 releases
-QuodSchemes.RepeatedRound.Published.complete_bytes is in 2 releases
+QuodSchemes.SumCheck.Published.Table.complete_2_3 is in 2 releases
 -/
 #guard_msgs in
 #eval show IO Unit from do
-  let choices := RepeatedRound.Rounds.choices
-  let here := [[2, 255]]
+  let choices := SumCheck.Table.choices
+  let here := [[2, 3]]
   -- The release as it is; with an instance beside it that no theorem is about; and with naturals
   -- that are too few, where the record makes no instance.
   IO.println (wrong here)
-  IO.println (wrong (here ++ [[1, 2]]))
+  IO.println (wrong (here ++ [[3, 1]]))
   IO.println (wrong (here ++ [[2]]))
   -- Over a line at another purpose, where the record makes another instance, and at an unknown
   -- profile of formats, where it makes none.
-  IO.println (wrong here { choices with carrier := .line [3] RepeatedRound.lineUse })
+  let own := choices.carrier.transport?.elim .transcript (.line [255])
+  IO.println (wrong here { choices with carrier := own })
   IO.println (wrong here { choices with format := 1 })
   -- A theorem about another prover, one about another instance, and the release twice.
-  IO.println (wrong here (theorems := rounds.map fun stated =>
+  IO.println (wrong here (theorems := table.map fun stated =>
     { stated with prover := stated.prover.map (· + 1) }))
-  IO.println (wrong here (theorems := rounds ++ [⟨"another", 5, none⟩]))
+  IO.println (wrong here (theorems := table ++ [⟨"another", 5, none⟩]))
   IO.println (wrong here (times := 2))
 
 end QuodSchemesTests.Support.Releases

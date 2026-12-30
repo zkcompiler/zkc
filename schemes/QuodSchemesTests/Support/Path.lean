@@ -12,6 +12,7 @@ public import QuodSchemes.EqualLogarithm.Published
 public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemes.OpenedEntry.Published
 public import QuodSchemes.RepeatedRound.Published
+public import QuodSchemes.SumCheck.Author.Published
 public import QuodSchemes.SumCheck.Published
 public import QuodSchemesTests.Support.Units
 public import Lean.Elab.Term

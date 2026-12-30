@@ -14,7 +14,6 @@ use num_bigint::BigUint;
 use sha2::{Digest as _, Sha256};
 use std::fs;
 use std::hint::black_box;
-use std::path::Path;
 use std::process::Command;
 use std::time;
 
@@ -29,7 +28,8 @@ const TIMED: [(&str, &str, &[usize]); 2] = [
 type Claim = fn(&[usize]) -> Vec<u8>;
 
 /// The schemes whose claim grows with a number of variables, with the static naturals before it and
-/// what makes a claim. The release of the cases has them, and the records are made here.
+/// what makes a claim. The release of their text has each at one size, and the records at the
+/// others are made here.
 const GROWING: [(&str, &[usize], Claim); 2] = [("Table", &[2], summed), ("Tree", &[], multiplied)];
 
 /// The numbers of variables at which they are timed.
@@ -145,13 +145,14 @@ struct Row {
 }
 
 impl Released {
-    /// The scheme with a name in the release of a folder.
-    fn new(name: &'static str, folder: &Path) -> Self {
+    /// The scheme with a name in a release. The name is a part of the names of its theorems.
+    fn new(name: &'static str, release: &str) -> Self {
+        let folder = place("../../releases").join(release);
         let items = text(folder.join("items.txt"));
         let named = theorems(&text(folder.join("theorems.txt")));
         let named = named.expect("the theorems of a release");
         let complete = named.iter().find_map(|theorem| match theorem.goal {
-            Goal::Complete(prover) if theorem.name.split('.').nth(1) == Some(name) => {
+            Goal::Complete(prover) if theorem.name.split('.').any(|part| part == name) => {
                 Some((theorem.instance, prover))
             }
             _ => None,
@@ -220,8 +221,8 @@ impl Released {
 }
 
 /// The rows of a scheme of a release: one for each instance.
-fn rows(turns: usize, (folder, name, rounds): (&str, &'static str, &[usize])) -> Vec<String> {
-    let scheme = Released::new(name, &place("../../releases").join(folder));
+fn rows(turns: usize, (release, name, rounds): (&str, &'static str, &[usize])) -> Vec<String> {
+    let scheme = Released::new(name, release);
     let (claim, witness) = scheme.case();
     let naturals = scheme.record.naturals.iter();
     let naturals = naturals.map(|value| value.try_into().expect("a small natural"));
@@ -258,7 +259,7 @@ fn growing(
     (name, before, claim): (&'static str, &[usize], Claim),
     variables: &[usize],
 ) -> impl Iterator<Item = String> {
-    let scheme = Released::new(name, &place("release"));
+    let scheme = Released::new(name, "sum-check");
     variables.iter().map(move |variables| {
         let naturals = [before, &[*variables]].concat();
         let timed = scheme.timed(turns, &naturals, &claim(&naturals), &[]);

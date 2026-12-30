@@ -170,6 +170,10 @@ statements at one digest, in the group of 4,096 bits that its text deploys.
 digest, and its deployment has a commitment: a tree of hashes. Which unit commits to its message
 stands in the instance, and of the two statements only the bound speaks of it, by the queries of
 the tree's hash.
+[`QuodSchemes.SumCheck`](../schemes/QuodSchemes/SumCheck/Published.lean) has the two statements of
+each of its two schemes, sum-check of a table and a tree of products, at every size at which the
+record makes an instance and the numbers of the goal cover its protocol, and
+[at one digest of each](../schemes/QuodSchemes/SumCheck/Author/Published.lean).
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
@@ -198,7 +202,8 @@ instance, a prover, the code of a relation, and a goal with the expression of it
 that the instance has the goal's property for the relation that the code computes, with the value
 of that error as the bound. With a smaller error, or the code of another relation, it is another
 statement, which the proof does not give. Each published theorem of a scheme has its goal beside
-it, under its own name with `_goal`, as `sound_bytes_goal`.
+it, under its own name with `_goal`, as `sound_bytes_goal`. Those of sum-check have it at every
+size alone, as `Table.sound_goal`.
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
 text gives

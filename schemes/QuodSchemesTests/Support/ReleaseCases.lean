@@ -830,17 +830,17 @@ def instances : Except String (List Tested) :=
     equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2, SumCheckCases.tree 3,
     unevenBlocks, lateOpenings].mapM id
 
-/-- The instances of each release, in the order of its naturals. An error where its record makes
-none there, and where one is not tried. -/
+/-- The instances of each release, in the order of its schemes and of the naturals of each. An error
+where a record makes none there, and where one is not tried. -/
 def released (tested : List Tested) : Except String (List (String × List Tested)) :=
   Releases.releases.mapM fun release => do
-    let own ← release.naturals.mapM fun naturals => do
-      let some (whole, _) := release.text.made naturals QuodLibrary.catalogue QuodLibrary.provers
-        | throw s!"{release.name}: the record makes no instance at the naturals {naturals}"
+    let own ← release.schemes.mapM fun (scheme, sizes) => sizes.mapM fun naturals => do
+      let some (whole, _) := scheme.made naturals QuodLibrary.catalogue QuodLibrary.provers
+        | throw s!"{release.name}: a record makes no instance at the naturals {naturals}"
       match tested.find? (·.released.whole.digest == whole.digest) with
       | some one => return one
       | none => throw s!"{release.name}: nothing is tried at the naturals {naturals}"
-    return (release.name, own)
+    return (release.name, own.flatten)
 
 /-- The lines of the proofs that the prover of an instance gives. -/
 def proofLines (tested : Tested) : List String :=

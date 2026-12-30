@@ -434,7 +434,7 @@ the deployment has a commitment, and
 
 ## The examples of a release
 
-`examples.txt` in the folder of a release has proofs at its instance, to try a verifier on. No
+`examples.txt` in the folder of a release has proofs at its instances, to try a verifier on. No
 digest that a theorem names covers this file: it is a test, and no part of a statement.
 [`just check`](development.md#releases) refuses it where its examples are others than those of the
 cases of the native side, which Lean writes too, and where [a definition that writes
@@ -444,8 +444,8 @@ in the cases and in their index alike. It finds one where the Python of this pag
 else.
 
 A row is a word and what it says. Bytes are in hexadecimal, a digest with `0x` before it, and
-numbers are decimal, with commas between them. `-` stands for none. First come the rows of the
-instance:
+numbers are decimal, with commas between them. `-` stands for none. For each instance there are
+first the rows of the instance:
 
 | Word | What it says |
 |---|---|
@@ -485,15 +485,19 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
   taken for 0: then `false-claim` is accepted;
 - at the repeated round `false-claim-accepted`, by the one of its two coins that is the value in the
   message before it. A true claim is accepted there at any coins, and no example is accepted by the
-  other coin.
+  other coin;
+- at both schemes of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) `true-claim`, by
+  each coin but the last one. At that one the verifier computes a value itself, which is the one
+  that the prover's messages give wherever these are right, so it shows in no verdict.
 
 At these instances every block has as many coins as `coins` says and comes after a message, the key
-of the use is `line`, and no proof has more than one opening. The cases of the native side have
-[examples in the same form](../erat/cases/release/examples.txt) at instances that no release has.
-Three of these are of the text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod), whose
-messages are elements of a field. Each has a true claim whose elements are all zero, and so are
-those of its proof, at any coins. Some of the examples there have this proof with one message
-changed, and one check alone fails. The last two instances are of schemes of the tests:
+of the use is `line`, and no proof has more than one opening. The messages of sum-check are elements
+of a field. In `true-claim-of-zeros` all elements of the claim are zero, and so are those of the
+proof, at any coins. Some of the examples there have this proof with one message changed, and one
+check alone fails.
+
+The cases of the native side have [examples in the same form](../erat/cases/release/examples.txt) at
+instances that no release has. The last two of these are of schemes of the tests:
 
 - [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) has another
   key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any
