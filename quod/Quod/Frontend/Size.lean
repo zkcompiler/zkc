@@ -1,6 +1,5 @@
 module
 
-public import Quod.Datum.Binders
 public import Quod.Datum.NatExpr
 public import Quod.Frontend.Magnitude
 public import Quod.Frontend.Tree

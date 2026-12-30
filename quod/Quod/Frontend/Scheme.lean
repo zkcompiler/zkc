@@ -1,7 +1,6 @@
 module
 
 public import Quod.Datum.Joined
-public import Quod.Frontend.Relation
 public import Quod.Frontend.Unit
 
 /-!

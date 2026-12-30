@@ -1,5 +1,6 @@
 module
 
+public import Quod.Frontend.Linked
 public import Quod.Frontend.Scheme
 
 /-!
