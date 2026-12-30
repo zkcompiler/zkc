@@ -40,7 +40,7 @@ open QuodLibrary.Commitment QuodLibrary.Commitment.Keeper
 
 variable {v : Vocabulary} (I : Interpretation v)
 
-/-- The theory's side of the one wrapper: the framing of the proof; the stage under the handler that
+/-- The theory's side of the wrapper: the framing of the proof; the stage under the handler that
 checks, under the reader of the line; and then the bytes that are left. -/
 def verifierProcess (profile : Nat) {Seed : Type}
     (draw : Nat → (type : CoinTypeOf v) → Seed → Option (CoinOf I type))
