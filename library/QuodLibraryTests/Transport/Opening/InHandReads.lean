@@ -78,15 +78,12 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
     serves setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
     ?decides ?checked ?covered given lc cache
-  case apart => decide +kernel
+  case apart | checked | covered => decide +kernel
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
 
 end QuodLibraryTests.Commitment.Premises.Tree
 
@@ -132,15 +129,12 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
     said serves setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim Tree.typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid
     ?projected ?decides ?checked ?covered given lc cache
-  case apart => decide +kernel
+  case apart | checked | covered => decide +kernel
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
 
 end QuodLibraryTests.Commitment.Premises.Clear
 

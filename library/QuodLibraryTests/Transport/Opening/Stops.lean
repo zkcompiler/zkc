@@ -167,10 +167,8 @@ theorem hearer_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
     exact fun stated view => (Effects.of_checked J false (decisionAt 3 1) (by decide +kernel) []
       [stated, view]).mono (by decide +kernel)
   case carried => exact fun stated => Tree.carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
+  case checked | covered => decide +kernel
 
 /-- **The verifier in hand around the decision that stops accepts at most as often as its proof is
 accepted on the line of wire messages.** -/
@@ -193,10 +191,8 @@ theorem decision_reads (given : Submitted) (lc : LC) (cache : services.prim.Quer
     exact fun stated view => (Effects.of_checked J false decision (by decide +kernel) []
       [stated, view]).mono (by decide +kernel)
   case carried => exact fun stated => Tree.carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
+  case checked | covered => decide +kernel
 
 /-! ## The control at the law of the honest run -/
 
