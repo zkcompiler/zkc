@@ -67,6 +67,7 @@ import QuodSchemes.SumCheck.SpokenSteps
 import QuodSchemes.SumCheck.SpokenRules
 import QuodSchemes.SumCheck.SpokenRecords
 import QuodSchemes.SumCheck.Author.Relations
+import QuodSchemes.SumCheck.Author.Ordinary
 import QuodSchemes.SumCheck.Author.RoundPolynomial
 import QuodSchemes.SumCheck.Author.Cube
 import QuodSchemes.SumCheck.Author.Cube.Gates

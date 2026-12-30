@@ -48,17 +48,18 @@ def toRead (statement : Expr) : CoreM NameSet := do
 the lines by hand, the same by the folder in a library, the lines of the modules that `just data`
 writes, and how many constants each package has. -/
 def cells (lines : List (Name × Nat)) (others : List Name) : List String :=
-  let (data, written) := lines.partition fun (module, _) =>
-    module.getRoot == `QuodSchemes && module.getString! == "Datum"
+  let (data, written) := lines.partition (WriteData.writes ·.1)
   let sum := fun (part : List (Name × Nat)) => toString (part.map (·.2)).sum
   let folder := fun (module : Name) =>
     toString ((module.components.take 2).foldl (· ++ ·) .anonymous)
   [sum written, byName (written.map fun (module, count) => (folder module, count)), sum data,
     byName (others.map (toString ·, 1))]
 
-#guard cells [(`QuodLibrary.A.Datum, 2), (`QuodLibrary.A.Law, 3), (`QuodSchemes.B, 1),
-  (`QuodSchemes.B.C.Said, 7), (`QuodSchemes.B.Datum, 5)] [`Mathlib, `Init, `Mathlib] =
-    ["13", "QuodLibrary.A 5, QuodSchemes.B 8", "5", "Init 1, Mathlib 2"]
+-- The data of a unit is written by hand.
+#guard cells [(`QuodLibrary.A.Datum, 2), (`QuodLibrary.A.Law, 3), (`QuodSchemes.SumCheck, 1),
+    (`QuodSchemes.SumCheck.C.Said, 7), (`QuodSchemes.SumCheck.Datum, 5),
+    (`QuodSchemes.SumCheck.Stated, 4)] [`Mathlib, `Init, `Mathlib] =
+  ["13", "QuodLibrary.A 5, QuodSchemes.SumCheck 8", "9", "Init 1, Mathlib 2"]
 
 /-- The row of a published theorem. Its form is what its statement says of an instance. -/
 def row (result : Name) : CoreM String := do
