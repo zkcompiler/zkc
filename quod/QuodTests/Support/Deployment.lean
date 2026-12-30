@@ -204,11 +204,10 @@ def sides (v : Vocabulary) (root : ResolvedDescription) : Option (List Resolved)
   guard (root.checked v)
   root.source.sides.mapM (root.program? v)
 
-/-- Derive both groups and the public reading from one description in hand, and check
-the installation, including the supplied packages and initializer. -/
+/-- Derive both sides and the decision from one description in hand, and check the installation,
+including the supplied packages and initializer. -/
 def deploy (v : Vocabulary) (root : ResolvedDescription) : Option Pair := do
   let some [p, judges, decision] := sides v root | none
-  guard root.source.publicCoin
   let signature := root.source.signature
   let pair ← install signature.roles.length signature.verifiers.length
     (← p.packWitnesses v) (← judges.packWitnesses v) decision

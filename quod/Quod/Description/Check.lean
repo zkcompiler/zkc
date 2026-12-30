@@ -9,38 +9,12 @@ public import Quod.Description.Typing
 Joint typing decides whether the source may be used. Also check the generated programs
 for each role, the public verifiers together and the decision as ordinary definitions.
 Consumers check the particular programs they install, including other groups.
-
-A general decision may use declared local services. The public-coin class further
-restricts both the verifier and the decision. Classifying a record does not check its body.
+The decision may use declared local services.
 -/
 
 namespace Quod.Datum
 
 @[expose] public section
-
-/-- Only queries, even at parameters. -/
-def Interface.queriesOnly (bounds : List InterfaceBound) (interface : Interface) : Bool :=
-  interface.keys.all InterfaceBound.queries.admits &&
-    interface.parameters.all fun
-      | .direct p => bounds[p]? == some .queries
-      | .hear _ => false
-
-/-- A listener may hear a public send, including one whose kind is chosen at linking,
-or draw a coin. The latter must be explicit. -/
-def Interface.observes (bounds : List InterfaceBound) (interface : Interface) : Bool :=
-  interface.keys.all Core.heardOrDrawn &&
-    interface.parameters.all fun
-      | .hear p => bounds[p]? == some .sent
-      | .direct _ => false
-
-/-- Whether there are designated roles, their interface together lists only values heard and
-coins drawn, and that of the decision lists only queries. This reads what the description
-declares, independent of how replies are sampled. -/
-def Description.publicCoin (description : Description) : Bool :=
-  let signature := description.signature
-  let heard := signature.interface (RoleSet.of signature signature.verifiers)
-  !signature.verifiers.isEmpty && heard.observes description.interfaces &&
-    signature.decisionInterface.queriesOnly description.interfaces
 
 /-- Whether a definition that a description gives exists and is checked. -/
 def checkGiven (found : Except ProjectError Def) : Except CheckError Unit :=

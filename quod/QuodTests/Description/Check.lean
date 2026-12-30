@@ -4,8 +4,7 @@ public import Quod.Description.Check
 public import QuodTests.Datum.Instance
 
 /-!
-The source rules and the independent checks of emitted definitions. The examples also
-separate a well-typed description from one in the public-coin class.
+The source rules and the independent checks of emitted definitions.
 -/
 
 namespace QuodTests.Description.Check
@@ -184,31 +183,17 @@ example : ({ delivery false with signature := { (delivery false).signature with
     roles := [⟨false, unit, unit, ⟨[], []⟩, [], [2]⟩, ⟨false, unit, .bool, ⟨[], []⟩, [], []⟩,
       ⟨false, unit, .bool, ⟨[], []⟩, [], []⟩] } } : Description).check =
         .error (.role "step") := by decide +kernel
-/-! ## Well formed, and public-coin or not
 
-The check says that a description is well formed; `Description.publicCoin` says whether it
-is a public-coin interaction. Each description below is checked, and the predicate is stated
-of it. -/
-
-/-- Whether a description is checked, and whether it is public-coin. -/
-def classed (description : Description) : Except CheckError Unit × Bool :=
-  (description.check, description.publicCoin)
-
--- The descriptions of the tests with a public verifier that hears and draws are public-coin;
--- the ones with no public verifier are not.
-example : [schnorr, rounds, outer, watched, Instance.test].all (·.publicCoin) = true := by
-  decide +kernel
-example : [alone, delivery false, delivery true, gathering false, gathering true].any
-    (·.publicCoin) = false := by decide +kernel
+/-! ## What the public verifiers and the decision may do -/
 
 -- The public verifier samples in private, as a step of its own.
-example : classed ({ adding [.perform 1 field Core.sample.key ⟨[], [field]⟩ []] with
+example : ({ adding [.perform 1 field Core.sample.key ⟨[], [field]⟩ []] with
     signature := { schnorr.signature with
-      roles := [prover, { verifier with own := ⟨[Core.sample.key], []⟩ }] } }) =
-    (.ok (), false) := by decide +kernel
+      roles := [prover, { verifier with own := ⟨[Core.sample.key], []⟩ }] } } :
+    Description).check = .ok () := by decide +kernel
 -- The public verifier asks an oracle message as a step of its own, before the decision: the
 -- prover sends a codeword of length two, the verifier draws an index and asks there.
-example : classed {
+example : ({
     vocabulary := Instance.withCodeword, families := [], interfaces := [], slots := [],
     packages := [], protocols := []
     signature := {
@@ -225,7 +210,8 @@ example : classed {
       .sendOracle 0 key% "codeword" ⟨[.literal 2], [field]⟩ 0,
       .coin 1 (.bounded (.literal 2)),
       .perform 1 field Instance.queryCodeword ⟨[.literal 2], [field]⟩ [1, 0],
-      .shared (.compute unit (.tuple []))] [0, 0, 0] } = (.ok (), false) := by decide +kernel
+      .shared (.compute unit (.tuple []))] [0, 0, 0] } : Description).check = .ok () := by
+  decide +kernel
 
 /-- The three-move protocol where the coin is drawn by the prover and said in public: the
 public verifier gets it and draws nothing. -/
@@ -243,11 +229,10 @@ def privateResponse : Description :=
     signature := { schnorr.signature with roles := [{ prover with tells := [1] }, verifier] }
     body := .mk (steps ++ [.sendTo 0 1 field 1]) [1, 1, 1] }
 
--- Neither record of the verifier differs from a public-coin verifier's in what the role
--- itself does: what makes the program another is what the role outside does. The predicate
--- reads the program's interface, which is computed from the records of all the roles.
-example : classed proverCoin = (.ok (), false) := by decide +kernel
-example : classed privateResponse = (.ok (), false) := by decide +kernel
+-- The interface of the verifier's program is computed from the records of all the roles: it
+-- has the coin that the prover says, and the value that the prover sends in private.
+example : proverCoin.check = .ok () := by decide +kernel
+example : privateResponse.check = .ok () := by decide +kernel
 example : (proverCoin.signature.interface (RoleSet.of proverCoin.signature [1])).keys =
     [Core.receive.key, Core.getCoin.key] := by decide +kernel
 example : (privateResponse.signature.interface (RoleSet.of privateResponse.signature [1])).keys =
@@ -279,54 +264,51 @@ the verifier too. -/
     .coin 2 .bool] ++ (if toVerifier then [.sendTo 0 2 .bool 3] else []) ++
     [.shared (.compute unit (.tuple []))]) [0, 0, 0, 0]
 
--- The public verifier hears nothing of a private send between two other roles: the
--- description is public-coin. Where the dealer tells the verifier too, it is not.
-example : classed (dealt false) = (.ok (), true) := by decide +kernel
-example : classed (dealt true) = (.ok (), false) := by decide +kernel
+-- A role may send in private to the prover alone, and to the public verifier too.
+example : (dealt false).check = .ok () := by decide +kernel
+example : (dealt true).check = .ok () := by decide +kernel
 
--- A record lists more than the role does: the predicate reads the records, so the
--- description is not public-coin by its record.
-example : classed (recorded prover { verifier with says := [Core.coin.key, Core.send.key] }) =
-    (.ok (), false) := by decide +kernel
-example : classed (recorded prover { verifier with tells := [0] }) = (.ok (), false) := by
-  decide +kernel
+-- A record may list more than the role does.
+example : (recorded prover { verifier with says := [Core.coin.key, Core.send.key] }).check =
+    .ok () := by decide +kernel
+example : (recorded prover { verifier with tells := [0] }).check = .ok () := by decide +kernel
 
--- A local sample is legal in a general decision. Public sends and an unrestricted
--- parameter fail typing. None of the three is public-coin.
-example : classed { schnorr with
+-- A local sample is legal in a decision. Public sends and an unrestricted parameter fail
+-- typing.
+example : ({ schnorr with
     slots := [{ check.signature with interface := ⟨[Core.sample.key], []⟩ }]
-    signature := { schnorr.signature with decisionInterface := ⟨[Core.sample.key], []⟩ } } =
-    (.ok (), false) := by decide +kernel
-example : classed { schnorr with
+    signature := { schnorr.signature with decisionInterface := ⟨[Core.sample.key], []⟩ } } :
+    Description).check = .ok () := by decide +kernel
+example : ({ schnorr with
     slots := [{ check.signature with interface := ⟨[Core.send.key], []⟩ }]
-    signature := { schnorr.signature with decisionInterface := ⟨[Core.send.key], []⟩ } } =
-    (.error (.role "decision"), false) := by decide +kernel
-example : classed { schnorr with
+    signature := { schnorr.signature with decisionInterface := ⟨[Core.send.key], []⟩ } } :
+    Description).check = .error (.role "decision") := by decide +kernel
+example : ({ schnorr with
     interfaces := [.any]
-    signature := { schnorr.signature with decisionInterface := ⟨[], [.direct 0]⟩ } } =
-    (.error (.role "decision"), false) := by decide +kernel
+    signature := { schnorr.signature with decisionInterface := ⟨[], [.direct 0]⟩ } } :
+    Description).check = .error (.role "decision") := by decide +kernel
 
--- The class reaches a called description through the caller's records. A called description
--- whose public verifier samples in private: the caller's verifier plays that role, so its
--- record lists the sample, and the caller is not public-coin.
+-- A called description whose public verifier samples in private: the caller's verifier plays
+-- that role, so its record must list the sample.
 def sampling : Role := ⟨true, unit, unit, ⟨[Core.sample.key], []⟩, [Core.coin.key], []⟩
 
 def callingSampling : Description :=
   { watched with protocols := [{ schnorr.signature with roles := [prover, sampling] }] }
 
 example : callingSampling.check = .error (.role "interface") := by decide +kernel
-example : classed { callingSampling with signature := { watched.signature with
-    roles := watched.signature.roles.set 1 sampling } } = (.ok (), false) := by decide +kernel
+example : ({ callingSampling with signature := { watched.signature with
+    roles := watched.signature.roles.set 1 sampling } } : Description).check = .ok () := by
+  decide +kernel
 
--- A called description whose decision draws: the caller's decision lists the draw, and the
--- caller is not public-coin.
+-- A called description whose decision draws: the caller's decision must list the draw.
 def callingDrawing : Description :=
   { watched with protocols := [{ schnorr.signature with
       decisionInterface := ⟨[Core.sample.key], []⟩ }] }
 
 example : callingDrawing.check = .error (.role "interface") := by decide +kernel
-example : classed { callingDrawing with signature := { watched.signature with
-    decisionInterface := ⟨[Core.sample.key], []⟩ } } = (.ok (), false) := by decide +kernel
+example : ({ callingDrawing with signature := { watched.signature with
+    decisionInterface := ⟨[Core.sample.key], []⟩ } } : Description).check = .ok () := by
+  decide +kernel
 
 /-! ## What a description holds is in scope
 

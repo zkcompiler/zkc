@@ -284,8 +284,4 @@ example : [(false, false), (false, true), (true, false), (true, true)].map (fun 
 example : (deploy (extend Thread.vocabulary)
     (small Thread.schnorr Thread.check)).isSome = true := by decide +kernel
 
--- The caller has no verifier, so nothing is installed, though each of its programs is there.
-example : allViews shared byteVocabulary = true ∧ (deploy byteVocabulary shared).isNone = true := by
-  decide +kernel
-
 end QuodTests.Description.Filled
