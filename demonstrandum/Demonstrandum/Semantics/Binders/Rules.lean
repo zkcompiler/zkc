@@ -553,8 +553,8 @@ theorem Code.run_loop {σ α β : Type} (write : σ → Val I.carrier) (emit : �
       roundsOver step 0 list initial >>= fun result =>
         (rest (.tuple [write result.1, .sequence (result.2.map emit).toArray])).run I
           environment naturals indices := by
-  simp only [Code.run, loopMeaning, List.getElem?_cons_zero, inScope, counted, valuesAt_tail,
-    except_bind_ok, except_pure_ok]
+  simp only [Code.run, loopMeaning, loopRounds, List.getElem?_cons_zero, inScope, counted,
+    valuesAt_tail, except_bind_ok, except_pure_ok]
   rw [bind_map_left]
   simp only [← List.toArray_ofFn]
   refine (rounds_over write emit list step

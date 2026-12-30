@@ -163,10 +163,10 @@ theorem guess : bound (fun _ => 0) < 1 := by
 
 /-- The digest of the instance. -/
 theorem digest : deployed.1.digest =
-    0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36 := by decide +kernel
+    0x3f2c3560ce68149eb871ed462806dc2c8602937d8722b6d3269e3401dd53b983 := by decide +kernel
 
 /-- The digest of the prover. -/
-theorem prover_number : deployed.2.number =
+theorem prover_number : deployed.2.digestNumber =
     0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273 := by decide +kernel
 
 /-- **Soundness of the equality of two logarithms over the line, as it is published**, in the group
@@ -174,7 +174,7 @@ of the residues modulo the number of the text whose power by `2 ^ 256 - 189` is 
 hashes `q` lines makes the verifier accept a claim with no witness with a chance of at most
 `(q + 1) * (1 + 1 / 2 ^ 256) / (2 ^ 256 - 189)`. -/
 theorem sound : Sound QuodLibrary.catalogue
-    0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36
+    0x3f2c3560ce68149eb871ed462806dc2c8602937d8722b6d3269e3401dd53b983
     (QuodLibrary.PrimeGroup.carrier modulus (2 ^ 256 - 189)) claimType scalarType
     (Multiple (ZMod (2 ^ 256 - 189)) (Element modulus (2 ^ 256 - 189)))
     fun budget => (budget key% "line.queries" + 1) *
@@ -187,7 +187,7 @@ theorem sound : Sound QuodLibrary.catalogue
 /-- **Completeness of the equality of two logarithms over the line, as it is published**: the
 verifier always accepts what the prover gives of a claim and its witness. -/
 theorem complete : Complete QuodLibrary.catalogue
-    0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36
+    0x3f2c3560ce68149eb871ed462806dc2c8602937d8722b6d3269e3401dd53b983
     0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273
     (QuodLibrary.PrimeGroup.carrier modulus (2 ^ 256 - 189)) claimType scalarType
     (Multiple (ZMod (2 ^ 256 - 189)) (Element modulus (2 ^ 256 - 189))) fun _ => 0 :=

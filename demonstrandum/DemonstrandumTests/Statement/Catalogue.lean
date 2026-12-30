@@ -131,12 +131,12 @@ over 1 declarations
 #language_recorded ofLanguage
 
 /--
-error: the language: no body is seen here of [Quod.Datum.Digest.ofBytes].
+error: the language: no body is seen here of [Quod.Datum.Sha256.hash].
 A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
 definition.
 -/
 #guard_msgs (whitespace := lax) in
-#language_recorded Digest.ofBytes
+#language_recorded Sha256.hash
 
 /-- error: Unknown constant `nowhere` -/
 #guard_msgs in
@@ -145,7 +145,7 @@ definition.
 /-! ## The digest of terms -/
 
 /-- The digest of a term with declarations, none where the term is not closed. -/
-meta def digest (stated : Expr) (over : List Declared := []) : Option Digest :=
+meta def digest (stated : Expr) (over : List Declared := []) : Option DigestNumber :=
   (digestOver [] stated over).toOption
 
 -- The bytes of the numeral 5 with no declaration are the text `terms of Lean` with its length, a
@@ -155,7 +155,7 @@ meta def digest (stated : Expr) (over : List Declared := []) : Option Digest :=
   some "64e40ae38aba7a3177124eef31833c4570d923695e0d7546deb3ce283426ed4d"
 
 /-- Whether no two of some digests are equal. -/
-meta def distinct (digests : List (Option Digest)) : Bool :=
+meta def distinct (digests : List (Option DigestNumber)) : Bool :=
   digests.all (·.isSome) && digests.eraseDups.length == digests.length
 
 /-- Whether two terms are told apart, alone and as the parts of one term. -/
@@ -202,7 +202,7 @@ meta def five : Expr := mkRawNatLit 5
 /-! What a declaration says beside the same term: the six kinds, and what each holds. -/
 
 /-- The digest of the constant `a` with one declaration of it. -/
-meta def declared (said : Says) (levels : List Name := []) : Option Digest :=
+meta def declared (said : Says) (levels : List Name := []) : Option DigestNumber :=
   digest (mkConst `a) [⟨`a, levels, said⟩]
 
 #guard distinct ([.definition nat five, .proof nat, .inductiveType nat 0 [], .constructor nat,

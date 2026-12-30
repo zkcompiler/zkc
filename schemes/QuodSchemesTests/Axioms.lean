@@ -140,35 +140,35 @@ same theorems, as `scripts/check_digests.py` says with no build. -/
 
 /--
 info: complete QuodSchemes.EqualLogarithm.Published.complete
-  0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36
+  0x3f2c3560ce68149eb871ed462806dc2c8602937d8722b6d3269e3401dd53b983
   0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273
 sound QuodSchemes.EqualLogarithm.Published.sound
-  0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36
+  0x3f2c3560ce68149eb871ed462806dc2c8602937d8722b6d3269e3401dd53b983
 complete QuodSchemes.EqualRatioLine.Published.complete_p25519
-  0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+  0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
   0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
 sound QuodSchemes.EqualRatioLine.Published.sound_p25519
-  0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+  0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
 complete QuodSchemes.OpenedEntry.Published.complete_opening
-  0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+  0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
   0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
 sound QuodSchemes.OpenedEntry.Published.sound_opening
-  0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+  0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
 complete QuodSchemes.RepeatedRound.Published.complete_bytes
-  0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
+  0x313914b314dd0a2b7bb6aaf1fc3f61124ffa96ae946436a14da311e6b7151606
   0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
 sound QuodSchemes.RepeatedRound.Published.sound_bytes
-  0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
+  0x313914b314dd0a2b7bb6aaf1fc3f61124ffa96ae946436a14da311e6b7151606
 complete QuodSchemes.SumCheck.Released.Table.complete_2_3
-  0x997d4dea7d64aa4fa9d8e07d7a0ce7fff087589017aa32a498cdb165a516cfc4
+  0xee3480b13fb5fe579b0f498be6bd2b35c82138d132908e4fdfb7ae891d381f06
   0xcf5cff7aa94fd06231ccf69b20b87f4a850d8a8ae6affa3eebaf0638e5ceef05
 sound QuodSchemes.SumCheck.Released.Table.sound_2_3
-  0x997d4dea7d64aa4fa9d8e07d7a0ce7fff087589017aa32a498cdb165a516cfc4
+  0xee3480b13fb5fe579b0f498be6bd2b35c82138d132908e4fdfb7ae891d381f06
 complete QuodSchemes.SumCheck.Released.Tree.complete_3
-  0xd9aede197959e1196a93aebd905558a6dc60c606c231e9d9e6e211ffd8e4775c
+  0x656e64612094c355409a317f97554feb24ca1cb9f9be9e93e296658fd8727013
   0x6905c6e1ba2089a9f213e67d376c4e8896efda7c16f1b3f88fd37ea8dd13abc3
 sound QuodSchemes.SumCheck.Released.Tree.sound_3
-  0xd9aede197959e1196a93aebd905558a6dc60c606c231e9d9e6e211ffd8e4775c
+  0x656e64612094c355409a317f97554feb24ca1cb9f9be9e93e296658fd8727013
 -/
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
@@ -487,8 +487,8 @@ next value. Where it says the same in other words, the digest alone moves here. 
 release is given out where every published statement says of its instance at least what it said. -/
 
 /--
-info: language 0: 0x2f5bfd2099bc3860f2b63a5a139e33ca71d0918b9b1282ed6d245dfb587fd29a,
-over 2722 declarations
+info: language 0: 0xa94d417c49eb01a477787f02119a5f02a39d3beeebc0e3b72ea3d51a9cb4a9b7,
+over 2718 declarations
 -/
 #guard_msgs (whitespace := lax) in
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict

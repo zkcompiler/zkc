@@ -29,39 +29,47 @@ in normal form is a rule of the check of what holds it. -/
 
 mutual
 
-/-- The canonical bytes of a size. -/
-def Size.write : Size → List UInt8
-  | .mk terms => writeNatural terms.length ++ Term.writeAll terms
+/-- The pieces of a size. -/
+def Size.pieces : Size → Pieces
+  | .mk terms => .list (Term.piecesAll terms)
 termination_by structural size => size
 
-/-- The bytes of the terms of a list, one after another, without their count. -/
-def Term.writeAll : List Term → List UInt8
+/-- The pieces of each of some terms. -/
+def Term.piecesAll : List Term → List Pieces
   | [] => []
-  | term :: rest => term.write ++ Term.writeAll rest
+  | term :: rest => term.pieces :: Term.piecesAll rest
 termination_by structural terms => terms
 
-/-- The canonical bytes of a term. -/
-def Term.write : Term → List UInt8
+/-- The pieces of a term. -/
+def Term.pieces : Term → Pieces
   | .mk coefficient atoms exponent =>
-    writeNatural coefficient ++ writeNatural atoms.length ++ Atom.writeAll atoms ++
-      exponent.write
+    .natural coefficient ++ .list (Atom.piecesAll atoms) ++ exponent.pieces
 termination_by structural term => term
 
-/-- The bytes of the atoms of a list, one after another, without their count. -/
-def Atom.writeAll : List Atom → List UInt8
+/-- The pieces of each of some atoms. -/
+def Atom.piecesAll : List Atom → List Pieces
   | [] => []
-  | atom :: rest => atom.write ++ Atom.writeAll rest
+  | atom :: rest => atom.pieces :: Atom.piecesAll rest
 termination_by structural atoms => atoms
 
-/-- The canonical bytes of an atom. -/
-def Atom.write : Atom → List UInt8
-  | .parameter position => writeNatural 0 ++ writeNatural position
-  | .index depth => writeNatural 1 ++ writeNatural depth
-  | .select values position => writeNatural 2 ++ writeList writeNatural values ++ position.write
-  | .sum body count => writeNatural 3 ++ body.write ++ count.write
+/-- The pieces of an atom. -/
+def Atom.pieces : Atom → Pieces
+  | .parameter position => .natural 0 ++ .natural position
+  | .index depth => .natural 1 ++ .natural depth
+  | .select values position => .natural 2 ++ .listOf .natural values ++ position.pieces
+  | .sum body count => .natural 3 ++ body.pieces ++ count.pieces
 termination_by structural atom => atom
 
 end
+
+/-- The canonical bytes of a size. -/
+abbrev Size.write (size : Size) : List UInt8 := size.pieces.write
+
+/-- The canonical bytes of a term. -/
+abbrev Term.write (term : Term) : List UInt8 := term.pieces.write
+
+/-- The canonical bytes of an atom. -/
+abbrev Atom.write (atom : Atom) : List UInt8 := atom.pieces.write
 
 /-- An atom, its sizes read by `size`. -/
 def Atom.readWith (size : Reader Size) : Reader Atom := do
@@ -95,30 +103,32 @@ def Size.read : Reader Size := do
 
 mutual
 
-/-- The canonical bytes of a written type. -/
-def Ty.write : Ty → List UInt8
-  | .bool => writeNatural 0
-  | .nat => writeNatural 1
-  | .bounded bound => writeNatural 2 ++ bound.write
-  | .bytes => writeNatural 3
-  | .primitive key => writeNatural 4 ++ key.write
-  | .sequence item length => writeNatural 5 ++ item.write ++ length.write
-  | .tuple items => writeNatural 6 ++ writeNatural items.length ++ Ty.writeAll items
-  | .variant cases => writeNatural 7 ++ writeNatural cases.length ++ Ty.writeAll cases
+/-- The pieces of a written type. -/
+def Ty.pieces : Ty → Pieces
+  | .bool => .natural 0
+  | .nat => .natural 1
+  | .bounded bound => .natural 2 ++ bound.pieces
+  | .bytes => .natural 3
+  | .primitive key => .natural 4 ++ key.pieces
+  | .sequence item length => .natural 5 ++ item.pieces ++ length.pieces
+  | .tuple items => .natural 6 ++ .list (Ty.piecesAll items)
+  | .variant cases => .natural 7 ++ .list (Ty.piecesAll cases)
   | .parameter position arguments =>
-    writeNatural 8 ++ writeNatural position ++ writeList Size.write arguments
+    .natural 8 ++ .natural position ++ .listOf Size.pieces arguments
   | .handle kind sizes types =>
-    writeNatural 9 ++ kind.write ++ writeList Size.write sizes ++ writeNatural types.length ++
-      Ty.writeAll types
+    .natural 9 ++ kind.pieces ++ .listOf Size.pieces sizes ++ .list (Ty.piecesAll types)
 termination_by structural type => type
 
-/-- The bytes of the types of a list, one after another, without their count. -/
-def Ty.writeAll : List Ty → List UInt8
+/-- The pieces of each of some types. -/
+def Ty.piecesAll : List Ty → List Pieces
   | [] => []
-  | type :: rest => type.write ++ Ty.writeAll rest
+  | type :: rest => type.pieces :: Ty.piecesAll rest
 termination_by structural types => types
 
 end
+
+/-- The canonical bytes of a written type. -/
+abbrev Ty.write (type : Ty) : List UInt8 := type.pieces.write
 
 /-- A written type that is nested at most `depth` deep. -/
 def Ty.readWithin : (depth : Nat) → Reader Ty
@@ -154,60 +164,47 @@ end
 
 public section
 
-theorem Term.writeAll_eq (terms : List Term) : Term.writeAll terms = terms.flatMap Term.write := by
+theorem Term.piecesAll_eq (terms : List Term) : Term.piecesAll terms = terms.map Term.pieces := by
   induction terms with
   | nil => rfl
-  | cons term rest ih => simp [Term.writeAll, ih]
+  | cons term rest ih => rw [Term.piecesAll, ih, List.map_cons]
 
-theorem Atom.writeAll_eq (atoms : List Atom) : Atom.writeAll atoms = atoms.flatMap Atom.write := by
+theorem Atom.piecesAll_eq (atoms : List Atom) : Atom.piecesAll atoms = atoms.map Atom.pieces := by
   induction atoms with
   | nil => rfl
-  | cons atom rest ih => simp [Atom.writeAll, ih]
+  | cons atom rest ih => rw [Atom.piecesAll, ih, List.map_cons]
 
-theorem Ty.writeAll_eq (types : List Ty) : Ty.writeAll types = types.flatMap Ty.write := by
+theorem Ty.piecesAll_eq (types : List Ty) : Ty.piecesAll types = types.map Ty.pieces := by
   induction types with
   | nil => rfl
-  | cons type rest ih => simp [Ty.writeAll, ih]
+  | cons type rest ih => rw [Ty.piecesAll, ih, List.map_cons]
 
 theorem Size.write_ne_nil (size : Size) : size.write ≠ [] := by
-  cases size; simp [Size.write, writeNatural_ne_nil]
+  cases size
+  simp [Size.write, Size.pieces, Term.piecesAll_eq, Pieces.writes, writeList_ne_nil]
 
 theorem Term.write_ne_nil (term : Term) : term.write ≠ [] := by
-  cases term; simp [Term.write, writeNatural_ne_nil]
+  cases term; simp [Term.write, Term.pieces, Pieces.writes, writeNatural_ne_nil]
 
 theorem Atom.write_ne_nil (atom : Atom) : atom.write ≠ [] := by
-  cases atom <;> simp [Atom.write, writeNatural_ne_nil]
+  cases atom <;> simp [Atom.write, Atom.pieces, Pieces.writes, writeNatural_ne_nil]
 
 theorem Ty.write_ne_nil (type : Ty) : type.write ≠ [] := by
-  cases type <;> simp [Ty.write, writeNatural_ne_nil]
-
-/-- An item of a list writes no more bytes than the list. -/
-theorem length_le_flatMap_of_mem {α : Type} {write : α → List UInt8} {item : α} {items : List α}
-    (member : item ∈ items) : (write item).length ≤ (items.flatMap write).length := by
-  induction items with
-  | nil => cases member
-  | cons first rest ih =>
-    simp only [List.flatMap_cons, List.length_append]
-    rcases List.mem_cons.mp member with same | later
-    · subst same; omega
-    · have := ih later; omega
+  cases type <;> simp [Ty.write, Ty.pieces, Pieces.writes, writeNatural_ne_nil]
 
 mutual
 
 /-- A size is read back from its bytes at any depth that its bytes are within. -/
-theorem Size.readWithin_write : (size : Size) → (depth : Nat) → size.write.length ≤ depth →
-    ∀ rest, (Size.readWithin depth).run (size.write ++ rest) = .ok (size, rest)
-  | size, 0, within, _ => absurd within (by
-      have := List.length_pos_iff.mpr (Size.write_ne_nil size); omega)
+theorem Size.readWithin_write : (size : Size) → (depth : Nat) → size.pieces.write.length ≤ depth →
+    ∀ rest, (Size.readWithin depth).run (size.pieces.write ++ rest) = .ok (size, rest)
+  | size, 0, within, _ =>
+    absurd (List.length_pos_iff.mpr (Size.write_ne_nil size)) (Nat.not_lt.mpr within)
   | .mk terms, depth + 1, within, rest => by
-    have count := length_writeNatural_pos terms.length
-    simp only [Size.write, List.length_append, Term.writeAll_eq] at within
-    simp only [Size.readWithin, Size.write, StateT.run_map, Term.writeAll_eq]
-    rw [show writeNatural terms.length ++ terms.flatMap Term.write ++ rest =
-      writeList Term.write terms ++ rest from rfl, list_write terms
-        (fun term member => Term.readWith_write term depth
-          (by have := length_le_flatMap_of_mem (write := Term.write) member; omega))
-        (fun term _ => Term.write_ne_nil term) rest]
+    simp only [Size.pieces, Term.piecesAll_eq, Pieces.writes] at within ⊢
+    simp only [Size.readWithin, StateT.run_map]
+    rw [Pieces.list_write terms
+      (fun term member shorter => Term.readWith_write term depth (by omega))
+      (fun term _ => Term.write_ne_nil term) rest]
     rfl
 termination_by size => sizeOf size
 decreasing_by
@@ -215,19 +212,16 @@ decreasing_by
     | (have := List.sizeOf_lt_of_mem member; simp_wf; omega)
 
 /-- A term is read back from its bytes where its bytes are within the depth of its sizes. -/
-theorem Term.readWith_write : (term : Term) → (depth : Nat) → term.write.length ≤ depth →
-    ∀ rest, (Term.readWith (Size.readWithin depth)).run (term.write ++ rest) = .ok (term, rest)
+theorem Term.readWith_write : (term : Term) → (depth : Nat) → term.pieces.write.length ≤ depth →
+    ∀ rest, (Term.readWith (Size.readWithin depth)).run (term.pieces.write ++ rest) =
+      .ok (term, rest)
   | .mk coefficient atoms exponent, depth, within, rest => by
-    have first := length_writeNatural_pos coefficient
-    simp only [Term.write, List.length_append, Atom.writeAll_eq] at within
-    simp only [Term.readWith, Term.write, StateT.run_bind, Atom.writeAll_eq, List.append_assoc,
-      natural_write, ok_bind]
-    rw [show writeNatural atoms.length ++ (atoms.flatMap Atom.write ++ (exponent.write ++ rest)) =
-      writeList Atom.write atoms ++ (exponent.write ++ rest) by simp [writeList],
-      list_write atoms
-        (fun atom member => Atom.readWith_write atom depth
-          (by have := length_le_flatMap_of_mem (write := Atom.write) member; omega))
-        (fun atom _ => Atom.write_ne_nil atom) _]
+    simp only [Term.pieces, Atom.piecesAll_eq, Pieces.writes, List.length_append,
+      List.append_assoc] at within ⊢
+    simp only [Term.readWith, StateT.run_bind, natural_write, ok_bind]
+    rw [Pieces.list_write atoms
+      (fun atom member shorter => Atom.readWith_write atom depth (by omega))
+      (fun atom _ => Atom.write_ne_nil atom) _]
     simp only [ok_bind, Size.readWithin_write exponent depth (by omega)]
     rfl
 termination_by term => sizeOf term
@@ -237,24 +231,25 @@ decreasing_by
     | (simp_wf; omega)
 
 /-- An atom is read back from its bytes where its bytes are within the depth of its sizes. -/
-theorem Atom.readWith_write : (atom : Atom) → (depth : Nat) → atom.write.length ≤ depth →
-    ∀ rest, (Atom.readWith (Size.readWithin depth)).run (atom.write ++ rest) = .ok (atom, rest)
+theorem Atom.readWith_write : (atom : Atom) → (depth : Nat) → atom.pieces.write.length ≤ depth →
+    ∀ rest, (Atom.readWith (Size.readWithin depth)).run (atom.pieces.write ++ rest) =
+      .ok (atom, rest)
   | .parameter _, depth, _, rest => by
-    simp [Atom.readWith, Atom.write, StateT.run_bind, natural_write, ok_bind]; rfl
+    simp [Atom.readWith, Atom.pieces, Pieces.writes, StateT.run_bind, natural_write, ok_bind]; rfl
   | .index _, depth, _, rest => by
-    simp [Atom.readWith, Atom.write, StateT.run_bind, natural_write, ok_bind]; rfl
+    simp [Atom.readWith, Atom.pieces, Pieces.writes, StateT.run_bind, natural_write, ok_bind]; rfl
   | .select values position, depth, within, rest => by
-    simp only [Atom.write, List.length_append] at within
-    simp only [Atom.readWith, Atom.write, StateT.run_bind, List.append_assoc, natural_write,
-      ok_bind]
+    simp only [Atom.pieces, Pieces.writes, List.length_append] at within
+    simp only [Atom.readWith, Atom.pieces, Pieces.writes, StateT.run_bind, List.append_assoc,
+      natural_write, ok_bind]
     rw [list_write values (fun value _ rest => natural_write value rest)
       (fun value _ => writeNatural_ne_nil value)]
     simp only [ok_bind, Size.readWithin_write position depth (by omega)]
     rfl
   | .sum body count, depth, within, rest => by
-    simp only [Atom.write, List.length_append] at within
-    simp only [Atom.readWith, Atom.write, StateT.run_bind, List.append_assoc, natural_write,
-      ok_bind, Size.readWithin_write body depth (by omega),
+    simp only [Atom.pieces, Pieces.writes, List.length_append] at within
+    simp only [Atom.readWith, Atom.pieces, Pieces.writes, StateT.run_bind, List.append_assoc,
+      natural_write, ok_bind, Size.readWithin_write body depth (by omega),
       Size.readWithin_write count depth (by omega)]
     rfl
 termination_by atom => sizeOf atom
@@ -270,59 +265,49 @@ theorem Size.read_write : ReadsBack Size.read Size.write := by
 theorem Size.write_injective : Function.Injective Size.write := Size.read_write.injective
 
 /-- A written type is read back from its bytes at any depth that its bytes are within. -/
-theorem Ty.readWithin_write : (type : Ty) → (depth : Nat) → type.write.length ≤ depth →
-    ∀ rest, (Ty.readWithin depth).run (type.write ++ rest) = .ok (type, rest)
-  | type, 0, within, _ => absurd within (by
-      have := List.length_pos_iff.mpr (Ty.write_ne_nil type); omega)
+theorem Ty.readWithin_write : (type : Ty) → (depth : Nat) → type.pieces.write.length ≤ depth →
+    ∀ rest, (Ty.readWithin depth).run (type.pieces.write ++ rest) = .ok (type, rest)
+  | type, 0, within, _ =>
+    absurd (List.length_pos_iff.mpr (Ty.write_ne_nil type)) (Nat.not_lt.mpr within)
   | .bool, depth + 1, _, rest
   | .nat, depth + 1, _, rest
   | .bytes, depth + 1, _, rest => by
-    simp [Ty.readWithin, Ty.write, StateT.run_bind, natural_write, ok_bind]; rfl
+    simp [Ty.readWithin, Ty.pieces, Pieces.writes, StateT.run_bind, natural_write, ok_bind]; rfl
   | .bounded bound, depth + 1, _, rest => by
-    simp [Ty.readWithin, Ty.write, StateT.run_bind, natural_write, ok_bind, Size.read_write,
-      StateT.run_map, map_ok]
+    simp [Ty.readWithin, Ty.pieces, Pieces.writes, StateT.run_bind, natural_write, ok_bind,
+      Size.read_write, StateT.run_map, map_ok]
   | .primitive key, depth + 1, _, rest => by
-    simp [Ty.readWithin, Ty.write, StateT.run_bind, natural_write, ok_bind, Key.read_write,
-      StateT.run_map, map_ok]
+    simp [Ty.readWithin, Ty.pieces, Pieces.writes, StateT.run_bind, natural_write, ok_bind,
+      Key.read_write, StateT.run_map, map_ok]
   | .sequence item length, depth + 1, within, rest => by
     have := length_writeNatural_pos 5
-    simp only [Ty.write, List.length_append] at within
-    simp only [Ty.readWithin, Ty.write, StateT.run_bind, List.append_assoc, natural_write,
-      ok_bind, Ty.readWithin_write item depth (by omega), Size.read_write]
+    simp only [Ty.pieces, Pieces.writes, List.length_append] at within
+    simp only [Ty.readWithin, Ty.pieces, Pieces.writes, StateT.run_bind, List.append_assoc,
+      natural_write, ok_bind, Ty.readWithin_write item depth (by omega), Size.read_write]
     rfl
   | .tuple items, depth + 1, within, rest
   | .variant items, depth + 1, within, rest => by
-    have := length_writeNatural_pos 6; have := length_writeNatural_pos 7
-    simp only [Ty.write, List.length_append, Ty.writeAll_eq] at within
-    simp only [Ty.readWithin, Ty.write, StateT.run_bind, List.append_assoc, natural_write,
-      ok_bind, Ty.writeAll_eq, StateT.run_map]
-    rw [show writeNatural items.length ++ (items.flatMap Ty.write ++ rest) =
-      writeList Ty.write items ++ rest by simp [writeList],
-      list_write items
-        (fun item member => Ty.readWithin_write item depth
-          (by have := length_le_flatMap_of_mem (write := Ty.write) member; omega))
-        (fun item _ => Ty.write_ne_nil item) rest]
+    simp only [Ty.pieces, Ty.piecesAll_eq, Pieces.writes, List.length_append,
+      List.append_assoc] at within ⊢
+    simp only [Ty.readWithin, StateT.run_bind, natural_write, ok_bind, StateT.run_map]
+    rw [Pieces.list_write items
+      (fun item member shorter => Ty.readWithin_write item depth (by omega))
+      (fun item _ => Ty.write_ne_nil item) rest]
     rfl
   | .parameter position arguments, depth + 1, _, rest => by
-    simp only [Ty.readWithin, Ty.write, StateT.run_bind, List.append_assoc, natural_write,
-      ok_bind]
+    simp only [Ty.readWithin, Ty.pieces, Pieces.writes, StateT.run_bind, List.append_assoc,
+      natural_write, ok_bind]
     rw [list_write arguments (fun size _ rest => Size.read_write size rest)
       (fun size _ => Size.write_ne_nil size)]
     rfl
   | .handle kind sizes types, depth + 1, within, rest => by
-    have := length_writeNatural_pos 9
-    simp only [Ty.write, List.length_append, Ty.writeAll_eq] at within
-    simp only [Ty.readWithin, Ty.write, StateT.run_bind, List.append_assoc, natural_write,
-      ok_bind, Ty.writeAll_eq, Key.read_write]
-    rw [list_write sizes (fun size _ rest => Size.read_write size rest)
-      (fun size _ => Size.write_ne_nil size)]
-    simp only [ok_bind]
-    rw [show writeNatural types.length ++ (types.flatMap Ty.write ++ rest) =
-      writeList Ty.write types ++ rest by simp [writeList],
-      list_write types
-        (fun item member => Ty.readWithin_write item depth
-          (by have := length_le_flatMap_of_mem (write := Ty.write) member; omega))
-        (fun item _ => Ty.write_ne_nil item) rest]
+    simp only [Ty.pieces, Ty.piecesAll_eq, Pieces.writes, List.length_append,
+      List.append_assoc] at within ⊢
+    simp only [Ty.readWithin, StateT.run_bind, natural_write, ok_bind, Key.read_write,
+      list_readsBack Size.read_write Size.write_ne_nil]
+    rw [Pieces.list_write types
+      (fun item member shorter => Ty.readWithin_write item depth (by omega))
+      (fun item _ => Ty.write_ne_nil item) rest]
     rfl
 termination_by type => sizeOf type
 decreasing_by

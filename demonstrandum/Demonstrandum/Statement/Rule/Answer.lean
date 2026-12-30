@@ -2,9 +2,9 @@ module
 
 public import Demonstrandum.Semantics.Spec.Answered
 public import Demonstrandum.Statement.Rule
+public import Quod.Bytes.Digest.Pieces
 import Demonstrandum.Semantics.Checked.HeldTypes
 import Demonstrandum.Semantics.Types.Facts
-import Quod.Bytes.Digest.Laws
 
 /-!
 # What the hash of a use answers, and the hashes of a deployment
@@ -40,7 +40,7 @@ is an assumption.
 
 namespace Demonstrandum.HashRule
 
-open Quod.Datum
+open Quod.Datum Quod.Datum.Bytes
 
 @[expose] public section
 
@@ -54,20 +54,10 @@ structure ByteFunction where
   /-- They are as many as asked, up to the greatest number. -/
   length_bytes : ∀ input count, count ≤ most → (bytes input count).length = count
 
-/-- The SHA-256 of an input and the number of a block, as compiled code computes it. -/
-def sha256BlockCompiled (input : List UInt8) (number : Nat) : List UInt8 :=
-  (Digest.ofBytes (input ++ lastBytes 4 number)).write
-
 /-- **The SHA-256 of an input and the number of a block**, written in four bytes, the high byte
-first, as the kernel computes it. -/
-noncomputable def sha256Block (input : List UInt8) (number : Nat) : List UInt8 :=
-  lastBytes 32 (Sha256.packed (.of (input ++ lastBytes 4 number)))
-
-/-- The kernel and compiled code compute one block. -/
-@[csimp] theorem sha256Block_eq : @sha256Block = @sha256BlockCompiled := by
-  funext input number
-  rw [sha256Block, ← Digest.number_ofBytes]
-  exact Digest.write_toNumber _
+first. -/
+def sha256Block (input : List UInt8) (number : Nat) : List UInt8 :=
+  lastBytes 32 (.raw input ++ .last 4 number : Pieces).digest.val
 
 /-- **MGF1 with SHA-256** (RFC 8017, B.2.1): the first bytes of the blocks of an input, one after
 the other. It has as many blocks as four bytes have numbers. -/

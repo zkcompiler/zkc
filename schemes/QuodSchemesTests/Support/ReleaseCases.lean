@@ -343,7 +343,7 @@ def declarations (deployments : List (String × ClosedDeployment)) :
     (partInput 5 ·.writeDeclarations)
   let items := noBytes ++ deployments.flatMap fun (_, deployment) =>
     (deployment.items records).getD []
-  let digests := items.map fun item => (Digest.ofBytes item).toNumber
+  let digests := items.map fun item => (Bytes.Pieces.raw item).digest
   for (name, deployment) in deployments do
     if deployment.pins.all (digests.contains ·.declarations) == unnamed.contains name then
       throw s!"{name}: whether each of its pins has its item is not what is said"
@@ -847,7 +847,7 @@ def proofLines (tested : Tested) : List String :=
   let { whole, prover, .. } := tested.released
   tested.proofs.flatMap fun (name, one) =>
     [s!"instance {digestText whole.digest}", s!"example {name}",
-      s!"prover {digestText prover.number}", s!"witness {hex one.witness}",
+      s!"prover {digestText prover.digestNumber}", s!"witness {hex one.witness}",
       s!"samples {one.samples}"]
 
 /-- The lines of the verdicts at an instance, of each pair that is in none of its examples. -/
@@ -863,7 +863,7 @@ def verdictLines (tested : Tested) : Except String (List String) := do
 def theorems (released : Released) : List String :=
   let digest := digestText released.whole.digest
   [s!"sound Cases.{released.name}.sound {digest}",
-    s!"complete Cases.{released.name}.complete {digest} {digestText released.prover.number}"]
+    s!"complete Cases.{released.name}.complete {digest} {digestText released.prover.digestNumber}"]
 
 /-- Write the files to a folder, and the examples of each release to its own in the folder of the
 releases. -/

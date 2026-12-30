@@ -113,7 +113,7 @@ def answer (bytes : List UInt8) : Except String String :=
   match Bytes.decode Resolved.read bytes with
   | .ok code =>
     if stored code == bytes then
-      let digest := (code.digest.write.take 8).toByteArray
+      let digest := (code.digestNumber.write.take 8).toByteArray
       .ok s!"read {Bytes.hex ((sha256 (words code)).extract 0 8)} {Bytes.hex digest}"
     else .error "bytes that were read are written as other bytes"
   | .error error => .ok (refusal error)
@@ -137,7 +137,8 @@ def damaged (name : String) (code : Resolved) : List (Task (Except String (List 
 /-- A program with the words of its tree, in full for a short one. -/
 def tree (name : String) (code : Resolved) : List String :=
   let text := words code
-  [s!"program {name}", s!"bytes {Bytes.hex ⟨(stored code).toArray⟩}", s!"digest {code.digest.hex}",
+  [s!"program {name}", s!"bytes {Bytes.hex ⟨(stored code).toArray⟩}",
+    s!"digest {code.digestNumber.hex}",
     if short code then s!"words {text}" else s!"sha256 {Bytes.hex (sha256 text)}"]
 
 /-- The value of each task, in order, or the first error. -/

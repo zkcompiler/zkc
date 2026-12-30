@@ -218,7 +218,7 @@ theorem loop_holds (rule : ProcessRule I) {P : OracleLabel → Nat → Prop}
     context values bound typed over items overIs
   have readKnown := known.atPositions readAt
   rw [evalStatement_loop]
-  simp only [loopMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
+  simp only [loopMeaning, loopRounds, startAt, counted, readAt, inScope, bind, Except.bind, pure,
     Except.pure]
   simp only [Ty.eval, Ty.evalAll, Ty.eval_atRound, Size.eval_literal]
   generalize bound.eval naturals indices = count at roundsRead startReads ⊢
@@ -351,8 +351,8 @@ theorem search_holds (rule : ProcessRule I) {P : OracleLabel → Nat → Prop}
     context values bound typed over items overIs
   have readKnown := known.atPositions readAt
   rw [evalStatement_search]
-  simp only [searchMeaning, startAt, counted, readAt, inScope, bind, Except.bind, pure,
-    Except.pure]
+  simp only [searchMeaning, searchRounds, startAt, counted, readAt, inScope, bind, Except.bind,
+    pure, Except.pure]
   simp only [Ty.eval, Ty.evalAll, Ty.eval_atRound, Size.eval_literal]
   generalize bound.eval naturals indices = count at roundsRead startReads ⊢
   refine rule.map (p := Sum.elim

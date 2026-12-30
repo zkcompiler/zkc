@@ -13,9 +13,9 @@ import Demonstrandum.Semantics.Types.Size
 # The goal of a verifier deployed over the line
 
 A scheme over the line, whose deployment makes of it the wrapper of the line around the program that
-hears and draws and the decision of its claim's stage (`lineEntry`), as the deployment over the line
-does (`lineDeployment`, in `QuodLibrary.Transport.Wrapper`), meets its goal of soundness at a table
-of the line (`lineTable`) where its author has a round-by-round record of soundness of the two
+hears and draws and the decision of its claim's stage (`lineInstance`), as the deployment over the
+line does (`lineDeployment`, in `QuodLibrary.Transport.Wrapper`), meets its goal of soundness at a
+table of the line (`lineTable`) where its author has a round-by-round record of soundness of the two
 programs heard over universal values (`goal_of_line`). Admission at that deployment compares what
 the claim's hearer needs, read off its demand of coins, with what the deployment says of itself: its
 widest block within the capacity of the seed, and each coin type that it draws one that a slot
@@ -50,7 +50,7 @@ structure (`LineTable`), proved once (`lineTable_installs`). The record over val
 over chunks, since the program heard over chunks is the program over values read node by node.
 The run of the wrapper against the random function of the hash is the acceptance of the line of
 that interaction over chunks, with the coins of a block drawn from the slots of one seed
-(`lineEntry_reads`): it follows from the wrapper's equation, the fusion of the reader with the
+(`lineInstance_reads`): it follows from the wrapper's equation, the fusion of the reader with the
 stream of the hearing, and the world's answer to a cell. The goal then follows from that one
 equation of the verifier's run (`Demonstrandum.OracleTable.goal_of_reads`), by the bound of a check
 that is the verifier of a line (`Demonstrandum.OracleTable.line_bound`).
@@ -83,9 +83,8 @@ public section
 variable {v : Vocabulary} {width capacity : Nat}
 
 /-- What an installation of the unit in the library's own table gives: the installation of
-the package, the validity of the library, the world's answer to a cell of the line as the
-random function at the cell's bytes, with the state of the world the state of the cache, and
-the guard on the bytes of a proof as the parse of its frames. -/
+the package, the validity of the library, and the world's answer to a cell of the line as the
+random function at the cell's bytes, with the state of the world the state of the cache. -/
 structure LineTable (a : OracleTable v ByteArray (Seed width capacity)) : Prop where
   installation : LineInstallation a.model.interpretation width capacity
   valid : a.assembly.valid = true
@@ -97,7 +96,6 @@ structure LineTable (a : OracleTable v ByteArray (Seed width capacity)) : Prop w
       (fun answer => (Except.ok answer.1, a.state answer.2)) <$>
         ((ByteArray →ₒ Seed width capacity).randomOracle
           ⟨(addressCell root input before).toArray⟩).run cache
-  guard : ∀ bytes, isChunked bytes = (chunkFrames.parse bytes).isSome
 
 /-- The guard of a proof is the parse of its frames. -/
 theorem isChunked_eq (bytes : List UInt8) :
@@ -214,8 +212,7 @@ theorem lineTable_installs (a : OracleTable v ByteArray (Seed width capacity))
   simp only [OracleTable.assembly, Assembly.valid, Bool.and_eq_true] at valid
   exact ⟨.ofLibrary a.library valid.1.1 found supplied, installed,
     fun root input before cache =>
-      lineTable_answers a found line installed (hash_admitted found) root input before cache,
-    isChunked_eq⟩
+      lineTable_answers a found line installed (hash_admitted found) root input before cache⟩
 
 /-- **A scheme over the line at a table and a deployment**: what the statement layer computes of the
 scheme there, each a fact of data. The line's unit is installed in the table (`LineTable`). The
@@ -247,9 +244,9 @@ structure LineDeployed (deployment : Deployment)
   /-- The deployment makes of the scheme the verifier of the line around the hearer and the
   decision. -/
   generated : scheme.verifier v deployment =
-    some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-      [stage.source.signature.claim, stage.source.signature.transcript,
-        stage.source.signature.output] [])
+    some (lineInstance (lineRoot purpose) profile width capacity hearing decision
+      scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
+        stage.source.signature.output])
   /-- The hearer that projection gives of the stage. -/
   heard : scheme.hearer v = some hearing
   /-- The decision that projection gives of the stage. -/
@@ -275,12 +272,12 @@ variable {deployment : Deployment} {a : OracleTable v ByteArray (Seed width capa
 theorem verifier (line :
     LineDeployed deployment a scheme purpose profile stage hearing decision claim witness) :
     scheme.GeneratedVerifier v deployment
-      (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-        [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] []) ⟨claim, .bytes, witness⟩ :=
+      (lineInstance (lineRoot purpose) profile width capacity hearing decision
+        scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
+          stage.source.signature.output]) ⟨claim, .bytes, witness⟩ :=
   have types := lineInstance_types (lineRoot purpose) profile width capacity hearing decision
     scheme.naturals.length stage.source.signature.claim stage.source.signature.transcript
-    stage.source.signature.output [] scheme.naturals
+    stage.source.signature.output scheme.naturals
   .of_types line.bare line.generated (line.typed ▸ types.1) (types.2.trans line.gives)
     line.relation rfl rfl
 
@@ -405,7 +402,7 @@ theorem lineInstance_accepts (model : Model v)
     (install : LineInstallation model.interpretation width capacity) {Other : Type}
     (project : Other → Execution.State model.services) (root : ByteArray) (profile : Nat)
     (hearing decision : Resolved) (naturals : List Nat)
-    (claimType transcriptType outputType : Ty) (queries : List OperationKey) (claim : GroundTy)
+    (claimType transcriptType outputType : Ty) (claim : GroundTy)
     (typed : claim = claimType.eval naturals [] [])
     (given : ElAll model.interpretation.carrier [.bytes, claim, .bytes])
     (other : List (List UInt8) → StateT Other ProbComp (Seed width capacity))
@@ -419,7 +416,7 @@ theorem lineInstance_accepts (model : Model v)
         [encode model.interpretation.carrier claim given.2.1]))
     (state : Other) :
     (accepts <$> model.runs (lineInstance root profile width capacity hearing decision
-        naturals.length [claimType, transcriptType, outputType] queries) naturals
+        naturals.length [claimType, transcriptType, outputType]) naturals
         (encodeAll model.interpretation.carrier _ given)).run' (project state) =
       match chunkFrames.parse given.2.2.1.data.toList with
       | none => pure false
@@ -438,7 +435,7 @@ theorem lineInstance_accepts (model : Model v)
                 (project answer.2) := by
   unfold Model.runs
   rw [lineInstance_process install root profile hearing decision naturals claimType
-      transcriptType outputType queries claim typed given]
+      transcriptType outputType claim typed given]
   have framed := lineProcess_accepts model install.admitted project profile root.data.toList
     (lineInput model.interpretation profile naturals claim given.1 given.2.1)
     (meaning model.interpretation hearing naturals
@@ -459,7 +456,7 @@ function.
 It is the wrapper's run at acceptance (`lineInstance_accepts`) at the world's answer to a cell
 (`LineTable.answers`) and a decision that asks nothing. The hearing program asks only `receive`
 and `coin`; nothing is asked of how it ends. -/
-theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
+theorem lineInstance_reads (a : OracleTable v ByteArray (Seed width capacity))
     (table : LineTable a) [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (ratio : ENNReal)
     (within : ∀ {Message Transcript : Type}
@@ -480,8 +477,8 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     (accepts <$> a.model.runs
-        (lineEntry purpose profile width capacity hearing decision naturals.length
-          [claimType, transcriptType, outputType] []) naturals
+        (lineInstance (lineRoot purpose) profile width capacity hearing decision naturals.length
+          [claimType, transcriptType, outputType]) naturals
         (encodeAll a.model.interpretation.carrier _ given)).run' (a.state cache) =
       lineAccepts
         ((chunkInteraction a.model.interpretation profile hearing decision naturals
@@ -492,12 +489,8 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
           profile naturals claim)
         (taggedRead a.model.interpretation claim given) cache := by
   classical
-  rw [show lineEntry purpose profile width capacity hearing decision naturals.length
-      [claimType, transcriptType, outputType] [] = lineInstance (lineRoot purpose)
-        profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] [] from rfl,
-    lineInstance_accepts a.model table.installation a.state _ profile hearing decision naturals
-      claimType transcriptType outputType [] claim typed given
+  rw [lineInstance_accepts a.model table.installation a.state _ profile hearing decision naturals
+      claimType transcriptType outputType claim typed given
       (fun before => (ByteArray →ₒ Seed width capacity).randomOracle
         ⟨(addressCell (lineRoot purpose).data.toList
           (lineInput a.model.interpretation profile naturals claim given.1 given.2.1)
@@ -583,7 +576,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (taggedLine_injective a.model.interpretation _ profile scheme.naturals claim written)
     (taggedRead a.model.interpretation claim) (fun given => related given.2.1) ?_ stated
   intro given cache
-  exact lineEntry_reads a line.table
+  exact lineInstance_reads a line.table
     (slotRatio width ^ capacity) (slotDrawing a.model.interpretation width capacity).within
     purpose profile hearing decision scheme.naturals stage.source.signature.claim
     stage.source.signature.transcript stage.source.signature.output

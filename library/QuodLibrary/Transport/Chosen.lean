@@ -62,7 +62,7 @@ theorem runs_of_carrier {provers : Provers}
     provers.place capacity transport = some { proves := some (proves width capacity) } := by
   have positive := (place_of_carrier carried carrier named given places).1
   rw [Provers.place, named, listed, Option.bind_some]
-  simp [proving, provingAt, given, positive]
+  simp [proving, provingAt, given, Arguments.width?_of_ne_zero positive]
 
 section Alone
 
@@ -73,8 +73,9 @@ include alone
 line around the programs. -/
 theorem verifier_of_line (programs : Programs) :
     catalogue.verifier choices capacity programs =
-      some (lineEntry purpose choices.format width capacity programs.hearer programs.decision
-        programs.naturals [programs.claim, programs.transcript, programs.output] []) := by
+      some (lineInstance (lineRoot purpose) choices.format width capacity programs.hearer
+        programs.decision programs.naturals
+        [programs.claim, programs.transcript, programs.output]) := by
   obtain ⟨units, here⟩ := Option.isSome_iff_exists.mp places
   have uses : catalogue.uses (PlacedUnit.vocabulary choices.kinds units) choices capacity =
       some [] := by simp [Catalogue.uses, alone]

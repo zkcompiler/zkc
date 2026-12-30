@@ -74,7 +74,7 @@ a result type with a value at every checked call. It may rely on the classes of 
 static parameters and the values the caller must supply. -/
 def FunctionDecl.canReturn (declaration : FunctionDecl) : Bool :=
   declaration.guarded ||
-    declaration.result.inhabitedGiven (fun i => declaration.statics.families[i]?.isSome)
+    declaration.result.inhabited (fun i => declaration.statics.families[i]?.isSome)
       declaration.parameters
 
 /-- The static application must accept exactly the payload and index and return

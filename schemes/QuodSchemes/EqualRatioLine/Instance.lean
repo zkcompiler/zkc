@@ -72,7 +72,7 @@ variable {width modulus bytes : Nat}
 /-- The use of the transport places it, at slots of some bytes. -/
 theorem line_placed (wide : 0 < width) : QuodLibrary.catalogue.place 1 (lineUse width) =
     some (QuodLibrary.Transport.placed width 1 lineService) :=
-  ite_eq_right wide.ne'
+  QuodLibrary.Transport.meaning_of_width (use := lineUse width) rfl wide.ne'
 
 /-- **The choices close** at the library's catalogue, where the arithmetic unit takes the two
 numbers, at a slot of some bytes whose premises are decided. -/
@@ -90,9 +90,10 @@ theorem closes (decided : Decided width) (wide : 0 < width) (takes : Takes modul
       rfl
     have line : (lineUse width).find QuodLibrary.catalogue.records 1 .transport =
         some (QuodLibrary.Transport.record, QuodLibrary.Transport.declarations width 1) := by
-      change (if width = 0 then none else some (QuodLibrary.Transport.declarations width 1)).map
-        (fun data => (QuodLibrary.Transport.record, data)) = _
-      rw [ite_eq_right wide.ne']
+      change ((QuodLibrary.Arguments.width? [width]).map
+        (QuodLibrary.Transport.declarations · 1)).map
+          (fun data => (QuodLibrary.Transport.record, data)) = _
+      rw [QuodLibrary.Arguments.width?_of_ne_zero wide.ne']
       rfl
     change [(UnitPart.transport, lineUse width), (.protocol, fieldUse modulus bytes)].mapM
       (fun (part, use) => use.find QuodLibrary.catalogue.records 1 part) = _

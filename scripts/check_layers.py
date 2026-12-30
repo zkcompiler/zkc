@@ -349,6 +349,7 @@ APPROVED = {
     }),
     "QuodSchemes.EqualRatioLine.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.EqualRatioLine.Datum",
+        "QuodLibrary.Arguments.Datum",
         "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
         "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Transport.Datum",
         "QuodLibrary.Transport.Wrapper", "QuodLibrary.Transport.Spec",
@@ -361,11 +362,13 @@ APPROVED = {
     }),
     "QuodSchemes.RepeatedRound.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.RepeatedRound.Datum",
+        "QuodLibrary.Arguments.Datum",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec",
     }),
     "QuodSchemes.OpenedEntry.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
+        "QuodLibrary.Arguments.Datum",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",
         "QuodLibrary.Transport.Opening.Wrapper",

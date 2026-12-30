@@ -1,6 +1,6 @@
 module
 
-meta import Quod.Bytes.Digest
+meta import Quod.Bytes.Digest.Pieces
 
 /-!
 # Tests of the digest
@@ -58,33 +58,12 @@ meta def pattern (size : Nat) : ByteArray :=
 #guard Bytes.hex (Sha256.hash (pattern 8192)) =
   "79a68194a5a1dc354264d70a556ff0a6acf1478d589a98cbb22bbb81fe55b5e5"
 
-/-! A digest is the SHA-256 of the bytes alone. -/
+/-! The digest of pieces is the SHA-256 of their bytes, whatever pieces they are. -/
 
-#guard (Digest.ofBytes [97, 98, 99]).hex = Bytes.hex (Sha256.hash "abc".toUTF8)
-#guard Digest.ofBytes [97, 98, 99] != Digest.ofBytes [97, 98]
-
-/-! A digest is written as its 32 bytes and read back; fewer bytes are refused. -/
-
-#guard
-  match Digest.read.run ((Digest.ofBytes [97, 98, 99]).write) with
-  | .ok (digest, rest) => digest == Digest.ofBytes [97, 98, 99] && rest.isEmpty
-  | .error _ => false
-
-#guard
-  match Digest.read.run (pattern 31).data.toList with
-  | .error error => error == .truncated
-  | .ok _ => false
-
--- Read after one byte, leaving a trailing byte. After one byte, 31 bytes must fail even when
--- the whole input is 32 bytes long.
-#guard
-  match (Bytes.exactly 1 *> Digest.read).run (pattern 34).data.toList with
-  | .ok (digest, rest) => digest.bytes == (pattern 34).extract 1 33 && rest.length == 1
-  | .error _ => false
-
-#guard
-  match (Bytes.exactly 1 *> Digest.read).run (pattern 32).data.toList with
-  | .error error => error == .truncated
-  | .ok _ => false
+#guard Bytes.hex ⟨(Bytes.lastBytes 32 (Bytes.Pieces.raw [97, 98, 99]).digest.val).toArray⟩ =
+  Bytes.hex (Sha256.hash "abc".toUTF8)
+#guard (.natural 97 ++ (.last 1 98 ++ .raw [99]) : Bytes.Pieces).digest =
+  (Bytes.Pieces.raw [97, 98, 99]).digest
+#guard (Bytes.Pieces.raw [97, 98, 99]).digest != (Bytes.Pieces.raw [97, 98]).digest
 
 end QuodTests.Bytes.Digest

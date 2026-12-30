@@ -64,14 +64,14 @@ theorem Sound.holds_or_collides {deployed : Instance}
 /-- **A published completeness is that of the instance and the prover in hand**, where their digests
 are the ones that the statement names, or two of the sequences of bytes that are hashed collide. -/
 theorem Complete.holds_or_collides {deployed : Instance} {prover : Resolved}
-    (holds : Complete catalogue deployed.digest prover.number types claim witness relation
-      bound) :
+    (holds : Complete catalogue deployed.digest prover.digestNumber types claim witness
+      relation bound) :
     deployed.Complete catalogue prover types claim witness relation bound ∨
       (∃ other : Instance, CollisionIn other.inputs deployed.inputs) ∨
         ∃ other : Resolved, CollisionIn other.inputs prover.inputs := by
   obtain ⟨other, code, named, proves, complete⟩ := holds
   rcases Instance.eq_or_collide named with rfl | collide
-  · rcases Resolved.eq_or_collide_of_number (congrArg Fin.val proves) with rfl | collide
+  · rcases Resolved.eq_or_collide _ _ proves with rfl | collide
     · exact .inl complete
     · exact .inr (.inr ⟨code, collide⟩)
   · exact .inr (.inl ⟨other, collide⟩)

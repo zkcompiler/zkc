@@ -10,24 +10,29 @@ The one form in which a datum is written, read and hashed. A value has exactly o
 bytes: the writer is a function, and the reader refuses every sequence that the writer does not
 produce (a natural that is not in its shortest form, bytes left over).
 
-Bytes are a list. A writer gives the list of a value, and a reader reads a value off the front
-of a list and gives the bytes after it (`Reader`). Both are structural recursions with published
-bodies, so that the kernel computes canonical bytes and a proof unfolds a reader. An array of
-bytes appears only where bytes enter or leave the frame: the input and the output of the hash
-(`Quod.Bytes.Digest`), and the bytes of the name of a key (`Quod.Datum.Key`).
+Bytes are a list. A writer gives the pieces of a value in order (`Pieces`), and the canonical bytes
+of the value are those of its pieces (`Pieces.write`). So a datum has one writer, from which
+compiled code computes the bytes as a list and the kernel computes them packed
+(`Quod.Bytes.Packed`). A reader reads a value off the front of a list and gives the bytes after it
+(`Reader`). Writers and readers are structural recursions with published bodies, so that the kernel
+computes canonical bytes and a proof unfolds a reader. An array of bytes appears only where bytes
+enter or leave the frame: the input and the output of the hash (`Quod.Bytes.Digest`), and the bytes
+of the name of a key (`Quod.Datum.Key`).
 
 The pieces:
 
 * a natural: base 128, least significant digit first, every digit but the last with its high
   bit set (`Quod.Bytes.Natural`, the one writer and the one reader of a natural);
-* a sequence of bytes: its length, then the bytes; a fixed number of bytes has no length;
+* a sequence of bytes: its length, then the bytes; a fixed number of bytes has no length, and the
+  last bytes of a natural are such (`lastBytes`);
 * a list: its count, then the items;
 * a Boolean: the natural 0 or 1.
 
 A datum (`Quod.Codec`) is written from the pieces, a constructor as its tag and then its
 fields. Each piece reads back what it writes, followed by any bytes (`natural_write`,
 `bytes_write`, `items_write`, `list_write`, `boolean_write`), and so does a reader built from
-them in sequence (`ReadsBack`); then the writer is injective (`ReadsBack.injective`).
+them in sequence (`ReadsBack`); then the writer is injective (`ReadsBack.injective`). A proof goes
+from the pieces that a writer gives to their bytes by one law (`Pieces.writes`).
 
 The version of this form is written in one place: the encoding of an item that is stored or
 digested (`encode`), which puts the version first, and read by its `decode`, which checks it
@@ -138,6 +143,59 @@ def writeList {α : Type} (item : α → List UInt8) (items : List α) : List UI
 def writeBool (value : Bool) : List UInt8 :=
   writeNatural (if value then 1 else 0)
 
+/-- The last `count` bytes of a natural, the first highest: a natural of a fixed width. -/
+def lastBytes : (count : Nat) → Nat → List UInt8
+  | 0, _ => []
+  | count + 1, value => (value / 256 ^ count % 256).toUInt8 :: lastBytes count value
+
+/-- What a writer gives: the pieces of a value, one after another. The bytes of the value are those
+of its pieces (`Pieces.write`), and the kernel packs them from the pieces (`Pieces.pack`). -/
+inductive Pieces where
+  /-- A natural. -/
+  | natural (value : Nat)
+  /-- Bytes as they are, with no length. -/
+  | raw (bytes : List UInt8)
+  /-- The last bytes of a natural, as many as `count` (`lastBytes`). -/
+  | last (count value : Nat)
+  /-- Pieces, then others. -/
+  | append (first second : Pieces)
+  /-- A list by the pieces of its items: their number, then each. -/
+  | list (items : List Pieces)
+
+namespace Pieces
+
+instance : Append Pieces := ⟨append⟩
+
+/-- A Boolean: the natural 0 or 1. -/
+def bool (value : Bool) : Pieces := .natural (if value then 1 else 0)
+
+/-- A sequence of bytes: its length, then the bytes. -/
+def bytes (value : List UInt8) : Pieces := .natural value.length ++ .raw value
+
+/-- A list, the pieces of each item given by `item`. -/
+def listOf {α : Type} (item : α → Pieces) (items : List α) : Pieces := .list (items.map item)
+
+mutual
+
+/-- The bytes of pieces. -/
+def write : Pieces → List UInt8
+  | .natural value => writeNatural value
+  | .raw bytes => bytes
+  | .last count value => lastBytes count value
+  | .append first second => first.write ++ second.write
+  | .list items => writeNatural items.length ++ writeAll items
+termination_by structural pieces => pieces
+
+/-- The bytes of the items of a list, without their number. -/
+def writeAll : List Pieces → List UInt8
+  | [] => []
+  | item :: rest => item.write ++ writeAll rest
+termination_by structural items => items
+
+end
+
+end Pieces
+
 /-- The encoding of an item that is stored or digested: the version, then the value. -/
 def encode {α : Type} (write : α → List UInt8) (value : α) : List UInt8 :=
   writeNatural version ++ write value
@@ -170,6 +228,11 @@ theorem length_writeNatural_pos (value : Nat) : 0 < (writeNatural value).length 
 theorem natural_write (value : Nat) (rest : List UInt8) :
     natural.run (writeNatural value ++ rest) = .ok (value, rest) := by
   simp [natural, StateT.run, readNatural_writeNatural]
+
+theorem length_lastBytes (count value : Nat) : (lastBytes count value).length = count := by
+  induction count with
+  | zero => rfl
+  | succ count ih => rw [lastBytes, List.length_cons, ih]
 
 theorem fixed_write {count : Nat} (taken rest : List UInt8) (width : taken.length = count) :
     (fixed count).run (taken ++ rest) = .ok (⟨taken, width⟩, rest) := by
@@ -235,6 +298,45 @@ theorem writeList_ne_nil {α : Type} (item : α → List UInt8) (items : List α
 
 theorem writeBytes_ne_nil (bytes : List UInt8) : writeBytes bytes ≠ [] := by
   simp [writeBytes, writeNatural_ne_nil]
+
+/-- The bytes of each form of pieces. -/
+theorem Pieces.writes :
+    (∀ value, (natural value).write = writeNatural value) ∧
+    (∀ bytes, (raw bytes).write = bytes) ∧
+    (∀ count value, (last count value).write = lastBytes count value) ∧
+    (∀ value, (bool value).write = writeBool value) ∧
+    (∀ value, (bytes value).write = writeBytes value) ∧
+    (∀ first second : Pieces, (first ++ second).write = first.write ++ second.write) ∧
+    (∀ {α : Type} (item : α → Pieces) (items : List α),
+      (list (items.map item)).write = writeList (fun value => (item value).write) items) ∧
+    (∀ {α : Type} (item : α → Pieces) (items : List α),
+      (listOf item items).write = writeList (fun value => (item value).write) items) := by
+  have each {α : Type} (item : α → Pieces) (items : List α) :
+      writeAll (items.map item) = items.flatMap fun value => (item value).write := by
+    induction items with
+    | nil => rfl
+    | cons first rest ih => rw [List.map_cons, writeAll, ih, List.flatMap_cons]
+  have whole {α : Type} (item : α → Pieces) (items : List α) :
+      (list (items.map item)).write = writeList (fun value => (item value).write) items := by
+    rw [write, List.length_map, each, writeList]
+  exact ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl,
+    whole, whole⟩
+
+/-- A list is read back from the bytes of its pieces where each item is, whose bytes are fewer than
+those of the list. -/
+theorem Pieces.list_write {α : Type} {read : Reader α} {item : α → Pieces} (values : List α)
+    (reads : ∀ value ∈ values,
+      (item value).write.length < (writeList (fun value => (item value).write) values).length →
+      ∀ rest, read.run ((item value).write ++ rest) = .ok (value, rest))
+    (nonempty : ∀ value ∈ values, (item value).write ≠ []) (rest : List UInt8) :
+    (Bytes.list read).run (writeList (fun value => (item value).write) values ++ rest) =
+      .ok (values, rest) := by
+  refine Bytes.list_write values (fun value member => reads value member ?_) nonempty rest
+  have count := length_writeNatural_pos values.length
+  have fits := (List.sublist_flatten_of_mem
+    (List.mem_map_of_mem (f := fun value => (item value).write) member)).length_le
+  rw [writeList, List.length_append, List.flatMap]
+  omega
 
 theorem natural_readsBack : ReadsBack natural writeNatural := natural_write
 

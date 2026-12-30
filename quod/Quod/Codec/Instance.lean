@@ -33,13 +33,6 @@ open Bytes
 
 @[expose] public section
 
-/-- The digest of code in hand as a number, as compiled code computes it. -/
-def Resolved.numberCompiled (code : Resolved) : DigestNumber := code.digest.toNumber
-
-/-- The digest of code in hand as a number, as the kernel computes it. -/
-noncomputable def Resolved.number (code : Resolved) : DigestNumber :=
-  ⟨code.digestNumber, by rw [← code.number_digest]; exact Digest.number_lt _⟩
-
 /-- An instance with its verifier by digest: what is hashed. -/
 structure InstanceRecord where
   language : Nat
@@ -48,10 +41,13 @@ structure InstanceRecord where
   verifier : DigestNumber
   deriving DecidableEq
 
+/-- The pieces of the record of an instance. -/
+def InstanceRecord.pieces (record : InstanceRecord) : Pieces :=
+  .natural record.language ++ record.deployment.pieces ++ .listOf .natural record.naturals ++
+    DigestNumber.pieces record.verifier
+
 /-- The canonical bytes of the record of an instance. -/
-def InstanceRecord.write (record : InstanceRecord) : List UInt8 :=
-  writeNatural record.language ++ record.deployment.write ++
-    writeList writeNatural record.naturals ++ DigestNumber.write record.verifier
+abbrev InstanceRecord.write (record : InstanceRecord) : List UInt8 := record.pieces.write
 
 /-- The record of an instance. -/
 def InstanceRecord.read : Reader InstanceRecord := do
@@ -61,22 +57,17 @@ def InstanceRecord.read : Reader InstanceRecord := do
   return ⟨language, deployment, naturals, ← DigestNumber.read⟩
 
 /-- The digest of a record of an instance. -/
-def InstanceRecord.digest (record : InstanceRecord) : DigestNumber := recordDigest 4 record.write
+def InstanceRecord.digest (record : InstanceRecord) : DigestNumber := partDigest 4 record.pieces
 
 end
 
 public section
 
-/-- The kernel and compiled code compute one digest of code. -/
-@[csimp] theorem Resolved.number_eq : @Resolved.number = @Resolved.numberCompiled := by
-  funext code
-  exact Fin.ext code.number_digest.symm
-
 theorem InstanceRecord.read_write : ReadsBack InstanceRecord.read InstanceRecord.write := by
   intro record rest
-  simp [InstanceRecord.read, InstanceRecord.write, StateT.run_bind, natural_write,
-    ClosedDeployment.read_write, list_readsBack natural_readsBack writeNatural_ne_nil,
-    DigestNumber.read_write, ok_bind]
+  simp [InstanceRecord.read, InstanceRecord.write, InstanceRecord.pieces, Pieces.writes,
+    StateT.run_bind, natural_write, ClosedDeployment.read_write,
+    list_readsBack natural_readsBack writeNatural_ne_nil, DigestNumber.read_write, ok_bind]
   rfl
 
 theorem InstanceRecord.write_injective : Function.Injective InstanceRecord.write :=
@@ -90,7 +81,7 @@ namespace Instance
 
 /-- The record of an instance. -/
 def record (whole : Instance) : InstanceRecord :=
-  ⟨whole.language, whole.deployment, whole.naturals, whole.verifier.number⟩
+  ⟨whole.language, whole.deployment, whole.naturals, whole.verifier.digestNumber⟩
 
 /-- **The digest of an instance.** -/
 def digest (whole : Instance) : DigestNumber := whole.record.digest
@@ -112,7 +103,7 @@ end Instance
 /-- **The tag of a run** of an instance with this digest, where the setup of the scheme gave these
 bytes: none where the scheme has no setup. -/
 def runTag (whole : DigestNumber) (setup : List UInt8) : DigestNumber :=
-  recordDigest 6 (DigestNumber.write whole ++ setup)
+  partDigest 6 (DigestNumber.pieces whole ++ .raw setup)
 
 end
 
@@ -125,7 +116,8 @@ theorem runTag_eq_or_collide {first second : DigestNumber} {gave other : List UI
     (first = second ∧ gave = other) ∨
       Sha256.Collide (partInput 6 (DigestNumber.write first ++ gave))
         (partInput 6 (DigestNumber.write second ++ other)) := by
-  refine (recordDigest_eq_or_collide same).imp_left fun equal => ?_
+  refine (partDigest_eq_or_collide same).imp_left fun
+    (equal : first.write ++ gave = second.write ++ other) => ?_
   have front := DigestNumber.read_write first gave
   rw [equal, DigestNumber.read_write second other] at front
   have both := Prod.mk.inj (Except.ok.inj front)
@@ -135,13 +127,13 @@ theorem runTag_eq_or_collide {first second : DigestNumber} {gave other : List UI
 hashed, one for each, have one SHA-256.** -/
 theorem Instance.eq_or_collide {first second : Instance} (same : first.digest = second.digest) :
     first = second ∨ CollisionIn first.inputs second.inputs := by
-  rcases recordDigest_eq_or_collide same with written | collide
+  rcases partDigest_eq_or_collide same with written | collide
   · have equal := InstanceRecord.write_injective written
     obtain ⟨language, deployment, naturals, verifier⟩ := first
     obtain ⟨others, closed, values, other⟩ := second
     simp only [Instance.record, InstanceRecord.mk.injEq] at equal
     obtain ⟨rfl, rfl, rfl, code⟩ := equal
-    rcases Resolved.eq_or_collide_of_number (congrArg Fin.val code) with rfl | collide
+    rcases Resolved.eq_or_collide verifier other code with rfl | collide
     · exact .inl rfl
     · exact .inr (collide.mono (fun _ inside => List.mem_cons_of_mem _ inside)
         fun _ inside => List.mem_cons_of_mem _ inside)

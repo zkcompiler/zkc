@@ -265,8 +265,9 @@ prover. -/
 meta def provedAt (goals : List Publishing) (naturals : List Nat) : List Published :=
   (goals.filter (·.over = naturals.length)).filterMap fun stated =>
     (stated.proves naturals proverCode).toOption.map fun proved =>
+      let prover := proved.prover.digestNumber.val
       ⟨proved.name, proved.whole.digest.val,
-        if proved.goal.property = Property.soundness then none else some proved.prover.number.val⟩
+        if proved.goal.property = Property.soundness then none else some prover⟩
 
 /-- The static naturals that the name of a published theorem ends with, as `sound_2_3` does. The
 goal of such a theorem stands at every size. That of one with none is about its instance. -/

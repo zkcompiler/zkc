@@ -209,8 +209,7 @@ theorem senderSimulates (install : LineInstallation I width capacity) {profile :
 /-- The sizes of the speaker's slot at the instance's naturals: the naturals, and then the
 addresses of the roles. -/
 private theorem sized_speaker (naturals : List Nat) (roles : Nat) :
-    ((List.range naturals.length).map Size.parameter ++
-        (List.range roles).map Size.literal).mapM (sized naturals []) =
+    (ownNaturals naturals.length ++ (List.range roles).map Size.literal).mapM (sized naturals []) =
       .ok (naturals ++ List.range roles) := by
   have literals : ∀ values : List Nat,
       (values.map Size.literal).mapM (sized naturals []) = .ok values := by
@@ -220,7 +219,7 @@ private theorem sized_speaker (naturals : List Nat) (roles : Nat) :
     | cons value rest ih =>
       simp only [List.map_cons, List.mapM_cons, sized_literal, ih]
       rfl
-  rw [List.mapM_append, sized_parameters, literals]
+  rw [List.mapM_append, sized_ownNaturals, literals]
   rfl
 
 /-- **What the sender in hand takes and gives**, at any naturals: a tag, a claim and a witness, and
@@ -273,10 +272,8 @@ theorem senderInstance_process (install : LineInstallation I width capacity) (ro
   simp only [cond, ↓reduceIte]
   have encodeBytes : ∀ bytes : ByteArray,
       encode I.carrier GroundTy.bytes bytes = .bytes bytes := fun _ => rfl
-  have params : ((List.range naturals.length).map Size.parameter).mapM (sized naturals []) =
-      .ok naturals := sized_parameters naturals
-  simp only [meanings_cons, meanings_nil, packageMeanings_cons, packageMeanings_nil, params,
-    sized_speaker, List.mapM_nil]
+  simp only [meanings_cons, meanings_nil, packageMeanings_cons, packageMeanings_nil,
+    sized_ownNaturals, sized_speaker, List.mapM_nil]
   simp only [lineSender, lineStart, evalBody_mk, evalStatements_cons, evalStatement_compute,
     evalExpression, encodeAll, List.reverse_cons, List.reverse_nil,
     List.nil_append, List.cons_append, noStatics, valuesAt, inScope, List.mapM_nil,

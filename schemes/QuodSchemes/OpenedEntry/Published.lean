@@ -100,18 +100,18 @@ theorem complete : deployed.Complete QuodLibrary.catalogue proverCode plainCarri
 /-! ## At the digests -/
 
 /-- The digest of the generated verifier. -/
-theorem verifier_number : verifierCode.number =
+theorem verifier_number : verifierCode.digestNumber =
     ⟨0x8edcd8f12b21c2fe05e42fcb52131ba2a0456153ba96c64d6b79397f5c663633, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover. -/
-theorem prover_number : proverCode.number =
+theorem prover_number : proverCode.digestNumber =
     ⟨0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the instance. -/
 theorem digest_opening : deployed.digest =
-    0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c := by
+    0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -119,7 +119,7 @@ theorem digest_opening : deployed.digest =
 the hash of the tree `t` times makes the verifier accept the false claim with a chance of at most
 `(q + 4) * (1 + 1 / 2 ^ 128) ^ 3 / 2 ^ 128 + (t + 6) * (3 * (t + 6) + 2 * q + 2) / 2 ^ 256`. -/
 theorem sound_opening : Sound QuodLibrary.catalogue
-    0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+    0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
     plainCarriers .bool (.sequence 4 fun _ => .nat)
     (fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0)
     fun budget =>
@@ -133,7 +133,7 @@ theorem sound_opening : Sound QuodLibrary.catalogue
 /-- **Completeness of the opened entry, as it is published**: the verifier always accepts what the
 prover gives of the true claim and four zeros. -/
 theorem complete_opening : Complete QuodLibrary.catalogue
-    0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+    0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
     0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
     plainCarriers .bool (.sequence 4 fun _ => .nat)
     (fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0) fun _ => 0 :=

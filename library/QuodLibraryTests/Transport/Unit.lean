@@ -39,8 +39,8 @@ def programs : Programs :=
 
 /-- The line around the two programs. -/
 def made (purpose : List UInt8) (format width capacity : Nat) : Resolved :=
-  lineEntry purpose format width capacity programs.hearer programs.decision 0
-    [.bool, heardType, Core.unit] []
+  lineInstance (lineRoot purpose) format width capacity programs.hearer programs.decision 0
+    [.bool, heardType, Core.unit]
 
 /-- Whether a deployment at the purpose of one byte 7, in the first format, with slots of one byte
 and blocks of two coins, carries a verifier. -/
@@ -51,11 +51,10 @@ format, slot and capacity at which the transport's words are a vocabulary. -/
 theorem makes (purpose : List UInt8) (format : Nat) {width : Nat} (positive : width ≠ 0)
     (capacity : Nat) (programs : Programs) :
     catalogue.verifier (over purpose format width) capacity programs =
-      some (lineEntry purpose format width capacity programs.hearer programs.decision
-        programs.naturals [programs.claim, programs.transcript, programs.output] []) := by
+      some (lineInstance (lineRoot purpose) format width capacity programs.hearer programs.decision
+        programs.naturals [programs.claim, programs.transcript, programs.output]) := by
   have places : catalogue.place capacity (use width) =
-      some (placed width capacity (use width).key) :=
-    (ite_eq_right positive : unit.meaning (use width) capacity = _)
+      some (placed width capacity (use width).key) := meaning_of_width rfl positive
   have here : [use width].mapM (catalogue.place capacity) =
       some [placed width capacity (use width).key] := by
     simp [places]

@@ -235,8 +235,8 @@ theorem zeros_meaning (count : Nat) (items : List (Val I.carrier)) (shift : Fin 
         zeroBody,
       .compute .bool (.project 0 0)] 0 from rfl]
   simp only [evalBody_mk, evalStatements_cons, evalStatement_compute, evalExpression,
-    evalStatement_loop, loopMeaning, List.reverse_cons, List.reverse_nil, List.nil_append,
-    List.cons_append, List.getElem?_cons_zero, inScope, counted, valuesAt,
+    evalStatement_loop, loopMeaning, loopRounds, List.reverse_cons, List.reverse_nil,
+    List.nil_append, List.cons_append, List.getElem?_cons_zero, inScope, counted, valuesAt,
     List.getElem?_cons_succ, Quod.Datum.Bytes.ok_bind, orEnd, pure_bind, map_eq_bind_pure_comp]
   rw [show (pure (Val.bool true, count, [Val.sequence items.toArray]) :
       Except Ending (Val I.carrier × Nat × List (Val I.carrier))) =

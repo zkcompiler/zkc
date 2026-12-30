@@ -17,17 +17,20 @@ open Bytes
 
 @[expose] public section
 
+/-- The pieces of a static expression. -/
+def NatExpr.pieces : NatExpr → Pieces
+  | .literal value => .natural 0 ++ .natural value
+  | .parameter position => .natural 1 ++ .natural position
+  | .index depth => .natural 2 ++ .natural depth
+  | .add left right => .natural 3 ++ left.pieces ++ right.pieces
+  | .sub left right => .natural 4 ++ left.pieces ++ right.pieces
+  | .mul left right => .natural 5 ++ left.pieces ++ right.pieces
+  | .div left right => .natural 6 ++ left.pieces ++ right.pieces
+  | .pow base exponent => .natural 7 ++ base.pieces ++ exponent.pieces
+  | .bitLength value => .natural 8 ++ value.pieces
+
 /-- The canonical bytes of a static expression. -/
-def NatExpr.write : NatExpr → List UInt8
-  | .literal value => writeNatural 0 ++ writeNatural value
-  | .parameter position => writeNatural 1 ++ writeNatural position
-  | .index depth => writeNatural 2 ++ writeNatural depth
-  | .add left right => writeNatural 3 ++ left.write ++ right.write
-  | .sub left right => writeNatural 4 ++ left.write ++ right.write
-  | .mul left right => writeNatural 5 ++ left.write ++ right.write
-  | .div left right => writeNatural 6 ++ left.write ++ right.write
-  | .pow base exponent => writeNatural 7 ++ base.write ++ exponent.write
-  | .bitLength value => writeNatural 8 ++ value.write
+abbrev NatExpr.write (value : NatExpr) : List UInt8 := value.pieces.write
 
 /-- A static expression that is nested at most `depth` deep. -/
 def NatExpr.readWithin : (depth : Nat) → Reader NatExpr
@@ -57,37 +60,40 @@ end
 public section
 
 theorem NatExpr.write_ne_nil (value : NatExpr) : value.write ≠ [] := by
-  cases value <;> simp [NatExpr.write, writeNatural_ne_nil]
+  cases value <;> simp [NatExpr.write, NatExpr.pieces, Pieces.writes, writeNatural_ne_nil]
 
 /-- An expression is read back from its bytes at any depth that its bytes are within. -/
 theorem NatExpr.readWithin_write :
-    (value : NatExpr) → (depth : Nat) → value.write.length ≤ depth → ∀ rest,
-      (NatExpr.readWithin depth).run (value.write ++ rest) = .ok (value, rest)
-  | value, 0, within, _ => absurd within (by
-      have := List.length_pos_iff.mpr (NatExpr.write_ne_nil value); omega)
+    (value : NatExpr) → (depth : Nat) → value.pieces.write.length ≤ depth → ∀ rest,
+      (NatExpr.readWithin depth).run (value.pieces.write ++ rest) = .ok (value, rest)
+  | value, 0, within, _ =>
+    absurd (List.length_pos_iff.mpr (NatExpr.write_ne_nil value)) (Nat.not_lt.mpr within)
   | .literal _, depth + 1, _, rest => by
-    simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
+    simp [NatExpr.readWithin, NatExpr.pieces, Pieces.writes, StateT.run_bind, natural_write,
+      ok_bind]; rfl
   | .parameter _, depth + 1, _, rest => by
-    simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
+    simp [NatExpr.readWithin, NatExpr.pieces, Pieces.writes, StateT.run_bind, natural_write,
+      ok_bind]; rfl
   | .index _, depth + 1, _, rest => by
-    simp [NatExpr.readWithin, NatExpr.write, StateT.run_bind, natural_write, ok_bind]; rfl
+    simp [NatExpr.readWithin, NatExpr.pieces, Pieces.writes, StateT.run_bind, natural_write,
+      ok_bind]; rfl
   | .bitLength value, depth + 1, within, rest => by
-    simp only [NatExpr.write, List.length_append] at within
+    simp only [NatExpr.pieces, Pieces.writes, List.length_append] at within
     have := length_writeNatural_pos 8
-    simp only [NatExpr.readWithin, NatExpr.write, StateT.run_bind, List.append_assoc,
-      natural_write, ok_bind, StateT.run_map,
+    simp only [NatExpr.readWithin, NatExpr.pieces, Pieces.writes, StateT.run_bind,
+      List.append_assoc, natural_write, ok_bind, StateT.run_map,
       NatExpr.readWithin_write value depth (by omega), map_ok]
   | .add left right, depth + 1, within, rest
   | .sub left right, depth + 1, within, rest
   | .mul left right, depth + 1, within, rest
   | .div left right, depth + 1, within, rest
   | .pow left right, depth + 1, within, rest => by
-    simp only [NatExpr.write, List.length_append] at within
+    simp only [NatExpr.pieces, Pieces.writes, List.length_append] at within
     have := length_writeNatural_pos 3; have := length_writeNatural_pos 4
     have := length_writeNatural_pos 5; have := length_writeNatural_pos 6
     have := length_writeNatural_pos 7
-    simp only [NatExpr.readWithin, NatExpr.write, StateT.run_bind, List.append_assoc,
-      natural_write, ok_bind, NatExpr.readWithin_write left depth (by omega),
+    simp only [NatExpr.readWithin, NatExpr.pieces, Pieces.writes, StateT.run_bind,
+      List.append_assoc, natural_write, ok_bind, NatExpr.readWithin_write left depth (by omega),
       NatExpr.readWithin_write right depth (by omega)]
     rfl
 

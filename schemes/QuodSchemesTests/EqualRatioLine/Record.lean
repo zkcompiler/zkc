@@ -132,7 +132,7 @@ end
 
 /-- **Soundness as it is published**, from the record. -/
 theorem sound_p25519 : Sound QuodLibrary.catalogue
-    0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+    0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
@@ -153,7 +153,7 @@ theorem sound_p25519 : Sound QuodLibrary.catalogue
 
 /-- **Completeness as it is published**, from the record. -/
 theorem complete_p25519 : Complete QuodLibrary.catalogue
-    0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+    0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
     0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,
@@ -215,33 +215,24 @@ def provesElsewhere (width capacity : Nat) : Proves where
 /-- A unit under the line's name that makes the line's prover at another purpose. -/
 def otherPurpose : ProvingUnit where
   record := QuodLibrary.Transport.record
-  runs use capacity :=
-    match use.arguments with
-    | [width] =>
-      if width = 0 then none else some { proves := some (provesElsewhere width capacity) }
-    | _ => none
+  runs use capacity := (QuodLibrary.Arguments.width? use.arguments).map fun width =>
+    { proves := some (provesElsewhere width capacity) }
   lawful use capacity placed runs := by
-    split at runs
-    · next width given =>
-      split at runs
-      · cases runs
-      · next positive =>
-        cases runs
-        exact
-          { alone := by
-              rintro _ ⟨⟩ _ _ _ _ _ _ _ _ makes key asked
-              exact (QuodLibrary.Transport.asks_of_proves makes key asked).1
-            asks := by
-              rintro _ ⟨⟩ _ uses _ _ _ _ _ _ makes key asked
-              rcases (QuodLibrary.Transport.asks_of_proves makes key asked).2 with
-                rfl | committed | spoken
-              · refine .inl ⟨QuodLibrary.Transport.declarations width capacity, ?_,
-                  List.mem_cons_self⟩
-                simp only [QuodLibrary.Transport.record, given]
-                exact ite_eq_right positive
-              · exact .inr (.inl (List.mem_flatMap.mp committed))
-              · exact .inr (.inr spoken) }
-    · cases runs
+    obtain ⟨width, given, positive, rfl⟩ := QuodLibrary.Arguments.of_width runs
+    exact
+      { alone := by
+          rintro _ ⟨⟩ _ _ _ _ _ _ _ _ makes key asked
+          exact (QuodLibrary.Transport.asks_of_proves makes key asked).1
+        asks := by
+          rintro _ ⟨⟩ _ uses _ _ _ _ _ _ makes key asked
+          rcases (QuodLibrary.Transport.asks_of_proves makes key asked).2 with
+            rfl | committed | spoken
+          · refine .inl ⟨QuodLibrary.Transport.declarations width capacity, ?_,
+              List.mem_cons_self⟩
+            simp only [QuodLibrary.Transport.record, given,
+              QuodLibrary.Arguments.width?_of_ne_zero positive, Option.map_some]
+          · exact .inr (.inl (List.mem_flatMap.mp committed))
+          · exact .inr (.inr spoken) }
 
 -- Completeness asks that what makes provers holds the line's unit under its name. Nothing that is
 -- decided reads what makes provers. With another unit under that name the record makes the same

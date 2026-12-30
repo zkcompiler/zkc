@@ -35,7 +35,7 @@ theorem loopMeaning_congr {naturals naturals' indices : List Nat}
       round done after carried items = round' done after carried items) :
     loopMeaning naturals indices values bound initial over round =
       loopMeaning naturals' indices values' bound initial' over' round' := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   rw [start, count, read]
   cases values'[initial']? with
   | none => rfl
@@ -65,7 +65,7 @@ theorem loopMeaning_bind_congr {β : Type} (naturals indices : List Nat)
     (same : ∀ last items, first (.tuple [last, items]) = second (.tuple [last, items])) :
     loopMeaning naturals indices values bound initial over round >>= first =
       loopMeaning naturals indices values bound initial over round >>= second := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   split
   · simp only [bind_map_left]
     exact congrArg _ (funext fun result => same _ _)

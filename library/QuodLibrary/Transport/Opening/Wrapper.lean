@@ -97,11 +97,6 @@ def committedVerifier (whole : Vocabulary) (uses : List Use) (purpose : List UIn
         (verifierMentions uses (lineRoot purpose) profile width capacity reader))
       uses purpose profile width capacity programs reader
 
-/-- The operations of a speaking group's program that are no interaction: the sender leaves them to
-its caller. -/
-def leftOf (speaker : Resolved) : List OperationKey :=
-  speaker.signature.interface.keys.filter (!Core.isInteraction ·)
-
 /-- The sender in hand at uses, around the speaking group's program and the decision of a stage,
 with a vocabulary in the header of its wrapper and the code of the reader of the setups; none where
 the program does not take a claim and one witness, or does not give a transcript, an output and

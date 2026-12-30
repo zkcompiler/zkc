@@ -143,18 +143,18 @@ theorem decided_wide : Decided 64 :=
 theorem takes_p25519 : Takes Primes.p25519 32 := by decide +kernel
 
 /-- The digest of the generated verifier at a slot of 64 bytes. -/
-theorem verifier_number : (verifierCode 64).number =
+theorem verifier_number : (verifierCode 64).digestNumber =
     ⟨0x59469c317fc07b2c0fb5621f20bdf8d85ff1dc6802d71f842f08f916caa1f057, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover at a slot of 64 bytes. -/
-theorem prover_number : (proverCode 64).number =
+theorem prover_number : (proverCode 64).digestNumber =
     ⟨0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the instance. -/
 theorem digest_p25519 : (deployed 64 Primes.p25519 32).digest =
-    0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a := by
+    0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc := by
   rw [Quod.Datum.Instance.digest, Quod.Datum.Instance.record, deployed, verifier_number]
   decide +kernel
 
@@ -162,7 +162,7 @@ theorem digest_p25519 : (deployed 64 Primes.p25519 32).digest =
 `2 ^ 255 - 19`: a player that hashes `q` lines makes the verifier accept a claim with no witness
 with a chance of at most `(q + 1) * (1 + 1 / 16 ^ 64) / (2 ^ 255 - 19)`. -/
 theorem sound_p25519 : Sound QuodLibrary.catalogue
-    0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+    0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
@@ -172,7 +172,7 @@ theorem sound_p25519 : Sound QuodLibrary.catalogue
 /-- **Completeness of equal ratio over the line, as it is published**, over the integers modulo
 `2 ^ 255 - 19`: the verifier always accepts what the prover gives of a claim and its witness. -/
 theorem complete_p25519 : Complete QuodLibrary.catalogue
-    0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+    0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
     0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,

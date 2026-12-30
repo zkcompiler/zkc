@@ -513,7 +513,7 @@ theorem Local.tells (tells : Tells t read P) (told : PlaceTold read P place run)
     obtain ⟨count, counted, folded⟩ := step
     simp only [Local.run, bind_assoc]
     refine kept_orEnd _ start _ fun initial => ?_
-    unfold loopMeaning
+    dsimp only [loopMeaning, loopRounds]
     split
     · rename_i first count' read' same
       have here : count' = count := by

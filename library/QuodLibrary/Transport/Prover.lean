@@ -69,7 +69,7 @@ theorem proving (line :
       some (senderInstance (lineRoot purpose) profile width capacity speaker
         scheme.naturals.length stage.source.signature.roles.length
         [stage.source.signature.claim, witnessSlot, speaker.signature.result]
-        (speaker.signature.interface.keys.filter (!Core.isInteraction ·))) := by
+        (leftOf speaker)) := by
   rw [line.made, lineProver, line.shaped, line.counted]
 
 /-- **The generated verifier and prover of a scheme deployed over the line**, as the game of
@@ -78,18 +78,16 @@ theorem prover (line :
     LineProved deployment a scheme purpose profile stage hearing decision speaker claimSlot
       witnessSlot claim witness) :
     scheme.GeneratedProver v deployment
-      (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-        [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] [])
+      (lineInstance (lineRoot purpose) profile width capacity hearing decision
+        scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
+          stage.source.signature.output])
       (senderInstance (lineRoot purpose) profile width capacity speaker
         scheme.naturals.length stage.source.signature.roles.length
-        [stage.source.signature.claim, witnessSlot, speaker.signature.result]
-        (speaker.signature.interface.keys.filter (!Core.isInteraction ·)))
+        [stage.source.signature.claim, witnessSlot, speaker.signature.result] (leftOf speaker))
       ⟨claim, .bytes, witness⟩ :=
   have types := senderInstance_types (lineRoot purpose) profile width capacity speaker
     scheme.naturals.length stage.source.signature.roles.length stage.source.signature.claim
-    witnessSlot speaker.signature.result
-    (speaker.signature.interface.keys.filter (!Core.isInteraction ·)) scheme.naturals
+    witnessSlot speaker.signature.result (leftOf speaker) scheme.naturals
   line.verifier.prover line.proving line.offline
     (line.typed ▸ line.known ▸ types.1) types.2 line.valued
 

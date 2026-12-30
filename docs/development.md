@@ -56,7 +56,7 @@ The folders of `Quod`, each importing only the ones above it:
 | `Bytes` | the bytes of a natural, the frame of canonical bytes, the digest, and the same bytes and digest as the kernel computes them, each a natural and proved equal; they know nothing of a datum |
 | `Datum` | the data that a statement is read against (keys, written types, vocabularies, definitions, code in hand, goals), the records of a unit, a deployment and an instance, functions on it and the lemmas about those functions that the formal library reads, and under `Check` the checks of a vocabulary and of code; it imports no bytes |
 | `Description` | the description of an interaction, what it gives for each role, its check, and the fold of what its public verifiers hear and draw; and a scheme, as a text says it |
-| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the same bytes as the kernel computes them; and the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
+| `Codec` | the canonical bytes of the data, each with its reader, built from the pieces of the frame; the digest of code in hand over its parts, with the digest of a node from those of its children; the closing of a deployment, and the digest of an instance |
 | `Frontend` | the readings of [a text](language.md): its tokens, its tree, the units that it uses, the kinds of oracle message, the types, the code, the descriptions, the relations and the schemes that it declares, and the places and rules at which a text is refused |
 | `Printer` | data as Lean source: the terms, their lines, and a module of declarations in which a name stands for the value above it; it knows no text |
 | `Cli` | [the data of a text](language.md#the-data-of-a-text): what the module beside a text declares; under `Rules` [the modules of its rules](language.md#the-rules-of-a-text); and the writer of both |
@@ -248,7 +248,9 @@ order. A unit of the deployment declares each type, function and operation of it
 and a commitment holds each kind of it. No deployment that has a meaning is refused for this
 (`Demonstrandum.Catalogue.together_of_assembly`).
 A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
-every coin would be the same.
+every coin would be the same. What the arguments give a unit that takes none, or a number of bytes,
+is read in one place (`QuodLibrary.Arguments`): what such a unit declares, what it supplies and what
+a prover runs of it are functions of that.
 
 A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
 that stands at its key, the equality of its values, their format with its two laws, and their ranks

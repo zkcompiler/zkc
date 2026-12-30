@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Commitment
+public import QuodLibrary.Arguments.Datum
 public import QuodLibrary.Digest.Datum
 
 /-!
@@ -181,12 +182,11 @@ def shape? (kind : KindDecl) : Option Layout :=
 
 /-- **What a verifier has of the tree at a kind**, given the bytes of a digest; none where the tree
 does not serve the kind. -/
-def code? (use : Key) (profile : Nat) (arguments : List Nat) (types : List TypeDecl)
-    (_ : List FunctionDecl) (kind : KindDecl) : Option CommitmentCode :=
-  match arguments, shape? kind with
-  | [width], some layout => if layout.fits then some (code use profile width types kind layout)
-    else none
-  | _, _ => none
+def code? (use : Key) (profile width : Nat) (types : List TypeDecl) (_ : List FunctionDecl)
+    (kind : KindDecl) : Option CommitmentCode :=
+  match shape? kind with
+  | some layout => if layout.fits then some (code use profile width types kind layout) else none
+  | none => none
 
 /-- The class of the queries of the two hashes. -/
 def hashClass : Key := key% "queries"
@@ -198,11 +198,8 @@ def record : UnitRecord where
   opens := [.bytes]
   settings := [key% "digest"]
   classes := [hashClass]
-  declares := fun use arguments _ =>
-    match arguments with
-    | [width] => if width = 0 then none else some (declarations use width)
-    | _ => none
-  meaning := 0xdba05b157b44bd94d2904b6488facda93c591db64445c8054be14ac64d371974
+  declares := fun use arguments _ => (Arguments.width? arguments).map (declarations use)
+  meaning := 0x8e9260cf22619c02c87d5fc10a09b8e4f1a50e01e042d62fc7312fab07ffb369
 
 end
 

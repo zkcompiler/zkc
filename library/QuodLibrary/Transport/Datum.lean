@@ -4,6 +4,7 @@ public import Quod.Datum.Resolved
 public import Quod.Datum.Selection
 public import Quod.Datum.Unit
 public import Quod.Description.Code
+public import QuodLibrary.Arguments.Datum
 
 /-!
 # The transport of a non-interactive proof
@@ -110,11 +111,8 @@ def record : UnitRecord where
   opens := [.bytes]
   settings := [key% "slot"]
   classes := [hashClass]
-  declares := fun _ arguments capacity =>
-    match arguments with
-    | [width] => if width = 0 then none else some (declarations width capacity)
-    | _ => none
-  meaning := 0x20909cf8696c912df2ec961f9a548882258ee2cf3f880f9a18c6d1e7327cc02f
+  declares := fun _ arguments capacity => (Arguments.width? arguments).map (declarations · capacity)
+  meaning := 0x70e839269ce6b4d14c366e550ccff8c1ab89ff1b5d84446210b3fd01f6032e0b
 
 /-- The port of the hash: the operation, asked at the bytes of a line. -/
 def port (width capacity : Nat) : PortName :=
@@ -305,18 +303,18 @@ def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
       .branch output .boolean 0 [ending .reject output,
         .mk [.call output 1 [] [22, 4]] 0]]) 0]] 0
 
+/-- The leading naturals of a filler that is given every natural of the instance, in order. -/
+def ownNaturals (count : Nat) : List Size := (List.range count).map Size.parameter
+
 /-- The verifier in hand at a root: the wrapper with the hearing program and the decision of a
 description, each given the instance's naturals, the code of the frames of the naturals at
-them, and the package of the line. `naturals` is the number of the description's naturals,
-`families` the claim's type, the transcript's and the output's, and `queries` what the
-decision may ask. -/
+them, and the package of the line. `naturals` is the number of the description's naturals and
+`families` the claim's type, the transcript's and the output's. The decision may ask nothing. -/
 def lineInstance (root : ByteArray) (profile width capacity : Nat) (hearing decision : Resolved)
-    (naturals : Nat) (families : List Ty) (queries : List OperationKey) : Resolved :=
-  .mk (lineVerifier root profile width capacity) naturals families [queries]
-    [(hearing, (List.range naturals).map Size.parameter),
-      (decision, (List.range naturals).map Size.parameter),
-      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],
-        (List.range naturals).map Size.parameter)]
+    (naturals : Nat) (families : List Ty) : Resolved :=
+  .mk (lineVerifier root profile width capacity) naturals families [[]]
+    [(hearing, ownNaturals naturals), (decision, ownNaturals naturals),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [], ownNaturals naturals)]
     [(.mk (linePackage width capacity) 0 [] [] [] [], [])]
 
 /-! ## The sender -/
@@ -401,9 +399,8 @@ of the speaking group that are no interaction. -/
 def senderInstance (root : ByteArray) (profile width capacity : Nat) (speaker : Resolved)
     (naturals roles : Nat) (families : List Ty) (local_ : List OperationKey) : Resolved :=
   .mk (lineSender root profile width capacity) naturals families [local_]
-    [(speaker, (List.range naturals).map Size.parameter ++ (List.range roles).map Size.literal),
-      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],
-        (List.range naturals).map Size.parameter)]
+    [(speaker, ownNaturals naturals ++ (List.range roles).map Size.literal),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [], ownNaturals naturals)]
     [(.mk (senderPackage width capacity) 0 [] [] [] [], [])]
 
 end

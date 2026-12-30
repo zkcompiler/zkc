@@ -412,7 +412,8 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
           _ performing indices _
       | exact within_exit performing _ _
   | .loop _ bound _ initial over _ body, performing, indices, values => by
-    rw [evalStatement_loop, loopMeaning, costStatement_loop]
+    rw [evalStatement_loop, costStatement_loop]
+    dsimp only [loopMeaning, loopRounds]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>
@@ -435,7 +436,8 @@ theorem within_evalStatement (environment : Environment I) (slots : List SlotCos
                     | exact within_exit performing _ _
             · exact within_exit performing _ _) start)
   | .search _ bound _ initial over _ body, performing, indices, values => by
-    rw [evalStatement_search, searchMeaning, costStatement_search]
+    rw [evalStatement_search, costStatement_search]
+    dsimp only [searchMeaning, searchRounds]
     cases values[initial]? with
     | none => exact within_exit performing _ _
     | some start =>

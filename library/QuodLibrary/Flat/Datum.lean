@@ -1,6 +1,7 @@
 module
 
 public import Quod.Datum.Commitment
+public import QuodLibrary.Arguments.Datum
 public import QuodLibrary.Digest.Datum
 
 /-!
@@ -89,12 +90,9 @@ def code (use : Key) (profile width : Nat) (types : List TypeDecl) (functions : 
 
 /-- **What a verifier has of the flat hash at a kind**, given the bytes of a digest; none where the
 kind has a type parameter. -/
-def code? (use : Key) (profile : Nat) (arguments : List Nat) (types : List TypeDecl)
+def code? (use : Key) (profile width : Nat) (types : List TypeDecl)
     (functions : List FunctionDecl) (kind : KindDecl) : Option CommitmentCode :=
-  match arguments with
-  | [width] => if kind.statics.types.isEmpty then
-      some (code use profile width types functions kind) else none
-  | _ => none
+  if kind.statics.types.isEmpty then some (code use profile width types functions kind) else none
 
 /-- The class of the queries of the hash. -/
 def hashClass : Key := key% "queries"
@@ -106,11 +104,8 @@ def record : UnitRecord where
   opens := [.bytes]
   settings := [key% "digest"]
   classes := [hashClass]
-  declares := fun use arguments _ =>
-    match arguments with
-    | [width] => if width = 0 then none else some (declarations use width)
-    | _ => none
-  meaning := 0x87a33214676d1ee5a267b634cc231bb4e22620480fe721e0274a3a22a9723e6b
+  declares := fun use arguments _ => (Arguments.width? arguments).map (declarations use)
+  meaning := 0x62b8141ae3350771a480eafe6abbff89f4970bdd6894d2b81b5115bebacd8766
 
 end
 

@@ -29,6 +29,6 @@ theorem prover_digest : prover.digestNumber =
 for the two collide. -/
 example (other : Resolved) (same : other.digestNumber = verifier.digestNumber) :
     other = verifier ∨ CollisionIn other.inputs verifier.inputs :=
-  Resolved.eq_or_collide_of_number same
+  Resolved.eq_or_collide _ _ same
 
 end QuodSchemesTests.OpenedEntry.Digest

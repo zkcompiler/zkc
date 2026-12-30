@@ -325,7 +325,7 @@ pub static TRANSPORT: Unit = Unit {
     name: "transport",
     version: 1,
     part: Part::Transport,
-    meaning: Digest::named("0x20909cf8696c912df2ec961f9a548882258ee2cf3f880f9a18c6d1e7327cc02f"),
+    meaning: Digest::named("0x70e839269ce6b4d14c366e550ccff8c1ab89ff1b5d84446210b3fd01f6032e0b"),
     types: |_, arguments| match arguments {
         [width] if width.bits() > 0 => Some(vec![]),
         _ => None,
@@ -391,7 +391,7 @@ pub static TREE: Unit = Unit {
     name: "tree",
     version: 1,
     part: Part::Commitment,
-    meaning: Digest::named("0xdba05b157b44bd94d2904b6488facda93c591db64445c8054be14ac64d371974"),
+    meaning: Digest::named("0x8e9260cf22619c02c87d5fc10a09b8e4f1a50e01e042d62fc7312fab07ffb369"),
     types: |key, arguments| digest(within(key, "tree.digest"), arguments),
     function: |key, name| match under(key, name)? {
         b"tree.pack" => Some(packed),
@@ -403,7 +403,7 @@ pub static TREE: Unit = Unit {
 /// The unit of a hash of the whole payload as a commitment, whose digest is as that of the tree.
 pub static FLAT: Unit = Unit {
     name: "flat",
-    meaning: Digest::named("0x87a33214676d1ee5a267b634cc231bb4e22620480fe721e0274a3a22a9723e6b"),
+    meaning: Digest::named("0x62b8141ae3350771a480eafe6abbff89f4970bdd6894d2b81b5115bebacd8766"),
     types: |key, arguments| digest(within(key, "flat.digest"), arguments),
     function: |key, name| match under(key, name)? {
         b"flat.pack" => Some(packed),

@@ -370,7 +370,7 @@ theorem loopMeaning_neverStops (naturals indices : List Nat) (values : List (Val
     (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier))
     (rounds : ∀ done after carried items, NeverStops (round done after carried items)) :
     NeverStops (loopMeaning naturals indices values bound initial over round) := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   split
   · refine neverStops_map _ (neverStops_rounds _ _ (fun index carried => ?_) _)
     split
@@ -392,7 +392,7 @@ theorem searchMeaning_neverStops (naturals indices : List Nat) (values : List (V
     (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier))
     (rounds : ∀ done after carried items, NeverStops (round done after carried items)) :
     NeverStops (searchMeaning naturals indices values bound initial over round) := by
-  unfold searchMeaning
+  dsimp only [searchMeaning, searchRounds]
   split
   · refine neverStops_map _ (neverStops_search _ _ (fun index carried => ?_) _)
     split

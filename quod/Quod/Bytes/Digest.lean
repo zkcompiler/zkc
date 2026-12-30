@@ -1,19 +1,16 @@
 module
 
-public import Quod.Bytes.Packed
-
 /-!
-# The digest
+# SHA-256
 
 A definition is identified by the digest of its canonical bytes. The digest is SHA-256
-(FIPS 180-4) of the bytes and of nothing else (`Digest.ofBytes`). So the bytes say themselves what
-they are the bytes of: those of a part of code in hand begin with the version and then say which
-part it is (`Quod.Codec.Digest`).
+(FIPS 180-4) of the bytes and of nothing else (`Pieces.digest` in `Quod.Bytes.Digest.Pieces`). So
+the bytes say themselves what they are the bytes of: those of a part of code in hand begin with the
+version and then say which part it is (`Quod.Codec.Digest`).
 
 `Sha256.hash` is run as compiled code, and it is the definition to read. The kernel computes the
 same function of packed bytes (`Sha256.packed` in `Quod.Bytes.Digest.Packed`, and
-`Sha256.packed_of` in `Quod.Bytes.Digest.Laws`), where a digest is one natural
-(`Digest.number`).
+`Sha256.packed_of` in `Quod.Bytes.Digest.Laws`), where the 32 bytes are one natural.
 
 The words of the state, of the schedule and of the constants are in vectors of a fixed size and
 every index is shown to be in range, so no access can fail.
@@ -142,63 +139,10 @@ theorem size_hash (message : ByteArray) : (hash message).size = 32 := by
 
 end Sha256
 
-/-! ## Digests -/
-
 /-- Bytes in hexadecimal, two digits a byte, in lower case. -/
 def Bytes.hex (bytes : ByteArray) : String :=
   String.ofList (bytes.data.toList.flatMap fun (byte : UInt8) =>
     [Nat.digitChar (byte >>> 4).toNat, Nat.digitChar (byte &&& 15).toNat])
-
-/-- A digest occupies exactly 32 bytes. Its writer omits a length field. -/
-structure Digest where private mk ::
-  bytes : ByteArray
-  size : bytes.size = 32
-  deriving BEq, ReflBEq, LawfulBEq
-
-namespace Digest
-
-theorem ext {left right : Digest} (same : left.bytes = right.bytes) : left = right := by
-  cases left
-  cases right
-  cases same
-  rfl
-
-/-- The digest of bytes, their SHA-256. The bytes become an array only here, as the input of the
-hash. -/
-def ofBytes (bytes : List UInt8) : Digest :=
-  ⟨Sha256.hash ⟨bytes.toArray⟩, Sha256.size_hash _⟩
-
-/-- The digest in hexadecimal, 64 digits in lower case. -/
-def hex (digest : Digest) : String :=
-  Bytes.hex digest.bytes
-
-/-- The bytes of a digest: its 32 bytes, with no length. -/
-@[expose] def write (digest : Digest) : List UInt8 :=
-  digest.bytes.data.toList
-
-/-- The digest as one natural, the first byte highest: the number that its hexadecimal digits
-write. -/
-@[expose] def number (digest : Digest) : Nat :=
-  Bytes.number digest.write
-
-/-- A digest: the next 32 bytes. -/
-def read : Bytes.Reader Digest :=
-  (fun data => ⟨⟨data.val.toArray⟩, by simp [ByteArray.size, data.property]⟩) <$> Bytes.fixed 32
-
-/-- The bytes of a digest are its 32 bytes. -/
-theorem length_write (digest : Digest) : digest.write.length = 32 := by
-  rw [write, Array.length_toList]
-  exact digest.size
-
-theorem write_ne_nil (digest : Digest) : digest.write ≠ [] :=
-  List.ne_nil_of_length_pos (by rw [length_write]; decide)
-
-/-- A digest is read back from its bytes. -/
-theorem read_write : Bytes.ReadsBack read write := fun digest rest => by
-  simp only [read, StateT.run_map, Bytes.fixed_write _ rest (length_write digest)]
-  exact congrArg (fun digest' : Digest => Except.ok (digest', rest)) (ext rfl)
-
-end Digest
 
 end
 

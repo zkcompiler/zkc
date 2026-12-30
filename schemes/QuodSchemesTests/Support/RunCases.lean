@@ -219,7 +219,7 @@ def deploymentLines (name : String) (deployment : Deployed) : List String :=
 
 def programLines (program : Program) : List String :=
   [s!"program {program.name}", s!"bytes {hex (Bytes.encode Resolved.write program.code)}",
-    s!"digest {program.code.digest.hex}"]
+    s!"digest {program.code.digestNumber.hex}"]
 
 /-- The types of the parameters and of the result of a program, at its naturals. -/
 def groundTypes (program : Program) (naturals : List Nat) : List GroundTy × GroundTy :=

@@ -682,16 +682,21 @@ theorem naturalsCode_meaning (install : LineInstallation I width capacity)
     naturals.length 0 (by omega)]
   simp [naturalFrames]
 
+/-- The own naturals of an instance, at those naturals, are the naturals. -/
+theorem sized_ownNaturals (naturals : List Nat) :
+    (ownNaturals naturals.length).mapM (sized naturals []) = .ok naturals :=
+  sized_parameters naturals
+
 /-- **What the wrapper in hand takes and gives**, at any naturals: a tag, a claim and the bytes of a
 proof, and an output. -/
 theorem lineInstance_types (root : ByteArray) (profile width capacity : Nat)
     (hearing decision : Resolved) (count : Nat) (claimType transcriptType outputType : Ty)
-    (queries : List OperationKey) (naturals : List Nat) :
+    (naturals : List Nat) :
     parametersAt (lineInstance root profile width capacity hearing decision count
-        [claimType, transcriptType, outputType] queries) naturals =
+        [claimType, transcriptType, outputType]) naturals =
         [.bytes, claimType.eval naturals [] [], .bytes] ∧
       (lineInstance root profile width capacity hearing decision count
-        [claimType, transcriptType, outputType] queries).signature.result.eval naturals [] [] =
+        [claimType, transcriptType, outputType]).signature.result.eval naturals [] [] =
         outputType.eval naturals [] [] := by
   simp only [lineInstance, parametersAt, Resolved.signature, Signature.atInstance, lineVerifier,
     List.map_cons, List.map_nil, Ty.eval_atInstance_unscoped]
@@ -706,11 +711,11 @@ the steps of the interpreter up to the run of the package, which the law of the 
 (`lineSimulates`, by `Simulates.run`) turns into the run under the reader. -/
 theorem lineInstance_process (install : LineInstallation I width capacity) (root : ByteArray)
     (profile : Nat) (hearing decision : Resolved) (naturals : List Nat)
-    (claimType transcriptType outputType : Ty) (queries : List OperationKey) (claim : GroundTy)
+    (claimType transcriptType outputType : Ty) (claim : GroundTy)
     (typed : claim = claimType.eval naturals [] [])
     (given : ElAll I.carrier [.bytes, claim, .bytes]) :
     meaning I (lineInstance root profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] queries) naturals
+        [claimType, transcriptType, outputType]) naturals
         (encodeAll I.carrier _ given) =
       lineProcess I profile install.admitted root.data.toList
         (lineInput I profile naturals claim given.1 given.2.1)
@@ -735,10 +740,8 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
   simp only [cond, ↓reduceIte]
   have encodeBytes : ∀ bytes : ByteArray,
       encode I.carrier GroundTy.bytes bytes = .bytes bytes := fun _ => rfl
-  have params : ((List.range naturals.length).map Size.parameter).mapM (sized naturals []) =
-      .ok naturals := sized_parameters naturals
-  simp only [meanings_cons, meanings_nil, packageMeanings_cons, packageMeanings_nil, params,
-    List.mapM_nil]
+  simp only [meanings_cons, meanings_nil, packageMeanings_cons, packageMeanings_nil,
+    sized_ownNaturals, List.mapM_nil]
   simp only [lineVerifier, lineStart, evalBody_mk, evalStatements_cons, evalStatement_compute,
     evalStatement_branch, evalExpression, encodeAll, List.reverse_cons, List.reverse_nil,
     List.nil_append, List.cons_append, noStatics, valuesAt, inScope, List.mapM_nil,

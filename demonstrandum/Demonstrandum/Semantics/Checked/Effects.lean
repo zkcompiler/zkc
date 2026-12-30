@@ -130,7 +130,7 @@ variable {bound : Size} {initial : Nat} {over : List Nat}
 
 theorem Only.loop (each : ∀ i a c l, Only keys (run i a c l)) :
     Only keys (loopMeaning ns is vs bound initial over run) := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   split
   · refine Only.map (.iterate _ _ ?_ _) _
     intro i s
@@ -145,7 +145,7 @@ theorem Only.loop (each : ∀ i a c l, Only keys (run i a c l)) :
 
 theorem Only.atSearch (each : ∀ i a c l, Only keys (run i a c l)) :
     Only keys (searchMeaning ns is vs bound initial over run) := by
-  unfold searchMeaning
+  dsimp only [searchMeaning, searchRounds]
   split
   · unfold search
     refine Only.map (.searching _ ?_ _ _ _) _

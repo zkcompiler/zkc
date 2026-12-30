@@ -164,8 +164,8 @@ public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : L
       Except Ending (Val I.carrier × Nat × List (Val I.carrier))) =
         .ok (Val.tuple initial, count, read) := rfl
   rw [← rounds_eq_roundsFrom]
-  simp only [Local.run, found, inScope, orEnd, pure_bind, loopMeaning, valuesAt_succ, reads,
-    List.getElem?_cons_zero, sizedHere, except_bind_ok, start, bind_map_left]
+  simp only [Local.run, found, inScope, orEnd, pure_bind, loopMeaning, loopRounds, valuesAt_succ,
+    reads, List.getElem?_cons_zero, sizedHere, except_bind_ok, start, bind_map_left]
   refine congrArg₂ (· >>= ·) ?_ (funext fun result => ?_)
   · refine congrArg (fun body => rounds count (ι := fun _ => Val I.carrier) body
       (Val.tuple initial)) (funext fun index => funext fun state => ?_)

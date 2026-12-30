@@ -1,6 +1,6 @@
 module
 
-public import Quod.Bytes.Digest
+public import Quod.Bytes.Digest.Pieces
 public import Quod.Cli.Data
 public import Quod.Cli.Rules.Modules
 
@@ -44,7 +44,7 @@ def readFile (units : List UnitData) (records : List UnitRecord) (file : String)
 
 /-- The source of the module of the data of a text that is read. -/
 def dataSource (made : Module) (space : Lean.Name) (file : String) (bytes : ByteArray) : String :=
-  (beside made space file (Digest.ofBytes bytes.toList).number).text
+  (beside made space file (Bytes.Pieces.raw bytes.toList).digest.val).text
 
 /-- **Read each text below a folder and write the module of its data beside it**, and beside each
 text whose data has one of the namespaces `ruled` the modules of its rules. The folder is that of

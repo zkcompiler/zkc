@@ -6,14 +6,13 @@ public import Quod.Bytes.Frame
 # Bytes as one natural
 
 The kernel computes a sequence of bytes as a list slowly, and one natural with the number of the
-bytes fast: it adds, shifts and cuts naturals with a library of its own. So a writer of canonical
-bytes that the kernel runs gives packed bytes (`Packed`): the natural whose digits in base 256 are
-the bytes, the first byte highest, and how many bytes there are, since zeros in front are no part
-of the natural.
+bytes fast: it adds, shifts and cuts naturals with a library of its own. So from the pieces that a
+writer of canonical bytes gives, the kernel computes packed bytes (`Pieces.pack`): the natural whose
+digits in base 256 are the bytes, the first byte highest, and how many bytes there are, since zeros
+in front are no part of the natural (`Packed`).
 
-Packed bytes are joined piece by piece (`Packed.join`, written `++` as for lists), and the
-pieces of the frame have a packed form each. The packed form of a writer gives the packed bytes of
-what the writer gives (`Packed.of`, `packNatural_eq`, `packList_eq`, `packBytes_eq`), and two
+Packed bytes are joined piece by piece (`Packed.join`, written `++` as for lists). **Pieces pack to
+the bytes that they write** (`Pieces.pack_eq`, of `Packed.of`), whatever writer gave them, and two
 sequences of bytes with the same packed bytes are the same (`Packed.of_injective`).
 
 **Evaluated naturals.** The kernel puts an argument in place unevaluated, so a natural that is used
@@ -81,12 +80,6 @@ def packNaturalWithin : (fuel : Nat) → Nat → Packed
 /-- The packed bytes of a natural. -/
 def packNatural (value : Nat) : Packed := packNaturalWithin (Nat.succ value) value
 
-/-- The packed bytes of a Boolean. -/
-def packBool (value : Bool) : Packed :=
-  match value with
-  | true => ⟨1, 1⟩
-  | false => ⟨0, 1⟩
-
 /-- The first pieces of a list joined by halves, at most `2 ^ depth` of them, and what `next` gives
 of them and of the pieces after them. -/
 def joinedWithin (depth : Nat) : List Packed → (Packed → List Packed → Packed) → Packed :=
@@ -104,17 +97,28 @@ def joinedWithin (depth : Nat) : List Packed → (Packed → List Packed → Pac
 def joined (pieces : List Packed) : Packed :=
   joinedWithin (Nat.succ (Nat.log2 pieces.length)) pieces fun first _ => first
 
-/-- The packed bytes of a sequence of bytes with its length. -/
-def packBytes (bytes : List UInt8) : Packed :=
-  packNatural bytes.length ++ joined (bytes.map fun byte => ⟨byte.toNat, 1⟩)
+namespace Pieces
 
-/-- The packed bytes of the items of a list, one after another, without their count. -/
-def packItems {α : Type} (item : α → Packed) (items : List α) : Packed :=
-  joined (items.map item)
+mutual
 
-/-- The packed bytes of a list, each item packed by `item`. -/
-def packList {α : Type} (item : α → Packed) (items : List α) : Packed :=
-  packNatural items.length ++ packItems item items
+/-- The packed bytes of pieces. -/
+def pack : Pieces → Packed
+  | .natural value => packNatural value
+  | .raw bytes => joined (bytes.map fun byte => ⟨byte.toNat, 1⟩)
+  | .last count value => ⟨Nat.mod value (Nat.pow 256 count), count⟩
+  | .append first second => first.pack ++ second.pack
+  | .list items => packNatural items.length ++ joined (packAll items)
+termination_by structural pieces => pieces
+
+/-- The packed bytes of each item of a list. -/
+def packAll : List Pieces → List Packed
+  | [] => []
+  | item :: rest => item.pack :: packAll rest
+termination_by structural items => items
+
+end
+
+end Pieces
 
 end
 
@@ -158,6 +162,15 @@ theorem number_lt (bytes : List UInt8) : number bytes < 256 ^ bytes.length := by
     have : byte.toNat * 256 ^ rest.length ≤ 255 * 256 ^ rest.length :=
       Nat.mul_le_mul_right _ (by omega)
     omega
+
+theorem number_lastBytes (count value : Nat) :
+    number (lastBytes count value) = value % 256 ^ count := by
+  induction count with
+  | zero => simp [lastBytes, Nat.mod_one]
+  | succ count ih =>
+    rw [lastBytes, number_cons, ih, length_lastBytes, Nat.toUInt8_eq, UInt8.toNat_ofNat',
+      Nat.mod_mod, Nat.pow_succ, Nat.mod_mul]
+    rw [Nat.mul_comm, Nat.add_comm]
 
 /-- Two sequences of as many bytes with one natural are the same. -/
 theorem number_injective : ∀ {first second : List UInt8}, first.length = second.length →
@@ -218,9 +231,6 @@ private theorem packNaturalWithin_eq (fuel value : Nat) :
 theorem packNatural_eq (value : Nat) : packNatural value = .of (writeNatural value) :=
   packNaturalWithin_eq _ _
 
-theorem packBool_eq (value : Bool) : packBool value = .of (writeBool value) := by
-  cases value <;> rfl
-
 private theorem join_eq (first second : Packed) :
     first ++ second = ⟨first.number * 256 ^ second.length + second.number,
       first.length + second.length⟩ := by
@@ -278,28 +288,34 @@ theorem joined_cons (piece : Packed) (rest : List Packed) :
   rw [joined_inTurn, joined_inTurn]
   rfl
 
-theorem packBytes_eq (bytes : List UInt8) : packBytes bytes = .of (writeBytes bytes) := by
-  have pieces : joined (bytes.map fun byte => ⟨byte.toNat, 1⟩) = .of bytes := by
-    induction bytes with
-    | nil => rfl
-    | cons byte rest ih =>
-      rw [List.map_cons, joined_cons, ih, ← List.singleton_append (l := rest), Packed.of_append]
-      simp [Packed.of, number]
-  rw [packBytes, writeBytes, Packed.of_append, packNatural_eq, pieces]
-
-theorem packItems_eq {α : Type} {item : α → Packed} {write : α → List UInt8} (items : List α)
-    (same : ∀ value, item value = .of (write value)) :
-    packItems item items = .of (items.flatMap write) := by
-  induction items with
+private theorem joined_bytes (bytes : List UInt8) :
+    joined (bytes.map fun byte => ⟨byte.toNat, 1⟩) = .of bytes := by
+  induction bytes with
   | nil => rfl
-  | cons first rest ih =>
-    rw [packItems, List.map_cons, joined_cons, List.flatMap_cons, Packed.of_append, ← ih, same]
-    rfl
+  | cons byte rest ih =>
+    rw [List.map_cons, joined_cons, ih, ← List.singleton_append (l := rest), Packed.of_append]
+    simp [Packed.of, number]
 
-theorem packList_eq {α : Type} {item : α → Packed} {write : α → List UInt8}
-    (same : ∀ value, item value = .of (write value)) (items : List α) :
-    packList item items = .of (writeList write items) := by
-  rw [packList, writeList, Packed.of_append, packNatural_eq, packItems_eq items same]
+mutual
+
+/-- **The packed bytes of pieces are their bytes, packed.** -/
+theorem Pieces.pack_eq : (pieces : Pieces) → pieces.pack = .of pieces.write
+  | .natural value => packNatural_eq value
+  | .raw bytes => joined_bytes bytes
+  | .last count value => by
+    rw [pack, write, Packed.of, number_lastBytes, length_lastBytes]
+    rfl
+  | .append first second => by
+    rw [pack, write, Packed.of_append, pack_eq first, pack_eq second]
+  | .list items => by rw [pack, write, Packed.of_append, packNatural_eq, packAll_eq items]
+
+private theorem Pieces.packAll_eq :
+    (items : List Pieces) → joined (packAll items) = .of (writeAll items)
+  | [] => rfl
+  | item :: rest => by
+    rw [packAll, joined_cons, writeAll, Packed.of_append, pack_eq item, packAll_eq rest]
+
+end
 
 end
 

@@ -63,7 +63,7 @@ def stopping : Def :=
 
 def linked (verdict program : Def) (capacity : Nat) : Resolved :=
   lineInstance root 0 1 capacity (.mk program 0 [] [] [] []) (.mk verdict 0 [] [] [] []) 0
-    [.bool, heardType, Core.unit] []
+    [.bool, heardType, Core.unit]
 
 example : stopping.check = .ok () := by decide +kernel
 example : (linked decision hearing 1).checked (vocabulary 1 1) = true := by decide +kernel
@@ -527,7 +527,7 @@ and the claim's bytes, and the chunk heard. -/
 /-- The verifier of the tests at one natural. -/
 def oneNatural : Resolved :=
   lineInstance root 0 1 1 (.mk hearing 1 [] [] [] []) (.mk decision 1 [] [] [] []) 1
-    [.bool, heardType, Core.unit] []
+    [.bool, heardType, Core.unit]
 
 /-- The run of the verifier at one natural, on the tag, the claim true and one chunk. -/
 def runAt (naturals : List Nat) : Option Ending × List (List UInt8) :=

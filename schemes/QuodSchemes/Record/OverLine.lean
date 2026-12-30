@@ -39,7 +39,7 @@ checked the record and its programs, and each thing that the theorems ask of the
   checked code where no kind of oracle message is declared, its witness is data
   (`typed_of_overLine`);
 - the hearer draws coins and receives, and the decision asks nothing, since the line's verifier
-  has a place for no more (`QuodLibrary.Transport.asks_of_lineEntry`);
+  has a place for no more (`QuodLibrary.Transport.asks_of_lineInstance`);
 - the model runs both programs (`runsAt_of_made`, `runsProver_of_made`).
 
 **That a slot has room for each coin** follows where what makes provers holds the line's unit under
@@ -207,7 +207,7 @@ theorem deployed_of_overLine :
     decided' heard'
   simp only [CheckedScheme.admitted, CheckedScheme.claimShaped, last, generated, Option.any,
     CheckedScheme.programAdmitted, Bool.and_eq_true, List.all_eq_true] at admitted
-  obtain ⟨hears, quiet⟩ := asks_of_lineEntry admitted.2.1
+  obtain ⟨hears, quiet⟩ := asks_of_lineInstance admitted.2.1
   have stageHears : Source.StageHears v stage text.hearer naturals := by
     have own := admitted.1.1.1.1.1.1.1.2 stage
       (by change stage ∈ text.stages; rw [one]; exact List.mem_singleton_self _)
@@ -216,7 +216,7 @@ theorem deployed_of_overLine :
   refine ⟨table, stage, rfl, charge, one,
     { table := installed, bare, last, counted
       generated := generated.trans
-        (congrArg (fun count => some (lineEntry _ _ _ _ _ _ count _ _)) counted)
+        (congrArg (fun count => some (lineInstance (lineRoot _) _ _ _ _ _ count _)) counted)
       heard := heard', decided := decided'
       typed := (Scheme.relation_of_made made one takes).1
       gives := GroundTy.eq_of_same _ _ admitted.1.1.1.1.2.2

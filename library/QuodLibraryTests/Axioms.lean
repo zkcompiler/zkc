@@ -1,5 +1,6 @@
 module
 
+import QuodLibrary.Arguments.Datum
 import QuodLibrary.Arithmetic.Datum
 import QuodLibrary.Arithmetic.Format
 import QuodLibrary.Arithmetic.Primality

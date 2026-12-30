@@ -32,19 +32,17 @@ def placed (width : Nat) (key : Key) : PlacedUnit where
         v.operationInScope? (nodeHash key width).key = some (nodeHash key width) then
       some [oracle I found.1 found.2 key (key.counted hashClass)]
     else none
-  commits format := code? key format [width]
+  commits format := code? key format width
 
 /-- **The meaning of the unit** at a use: none for digests of no bytes, which are all the same. -/
 def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
-  match use.arguments with
-  | [width] => if width = 0 then none else some (placed width use.key)
-  | _ => none
+  (Arguments.width? use.arguments).map (placed · use.key)
 
 /-- What the tree supplies at a use is of the bytes of a digest that the use gives. -/
 theorem placed_of_meaning {capacity : Nat} {use : UnitUse} {supplied : PlacedUnit}
     (means : meaning use capacity = some supplied) :
     ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ supplied = placed width use.key :=
-  Digest.of_width means
+  Arguments.of_width means
 
 /-- The check of the tree asks its two hashes. -/
 theorem asks_of_commits {width format : Nat} {key : Key} {types : List TypeDecl}
@@ -133,8 +131,8 @@ end Hash
 theorem lawful_placed {width capacity : Nat} {use : UnitUse} (given : use.arguments = [width])
     (positive : width ≠ 0) : (placed width use.key).Lawful record use capacity where
   declared := by
-    simp only [record, given]
-    exact ite_eq_right positive
+    simp only [record, given, Arguments.width?_of_ne_zero positive, Option.map_some]
+    rfl
   counted I _ served := by
     obtain ⟨_, _, rfl⟩ := services_of_placed I served
     rfl

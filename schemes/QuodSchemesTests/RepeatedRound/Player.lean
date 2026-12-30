@@ -18,7 +18,7 @@ where the coin of some round is `0`, and the player wins with exactly seven chan
 in the frames that the line's reader parses: a chunk per round, the length one and the byte zero.
 
 The run of the verifier is the acceptance of the line from the empty cache
-(`QuodLibrary.Transport.lineEntry_reads`); the kernel computes the hearing over chunks, at each
+(`QuodLibrary.Transport.lineInstance_reads`); the kernel computes the hearing over chunks, at each
 coin since the hearer computes the round's check live, and the decision at the transcripts that it
 reaches, so no tie of projection is used. At each round the line hears the chunk, asks the random
 function once at the cell after the chunks heard so far, and draws the coin from the byte of the
@@ -244,9 +244,9 @@ theorem chance : Pr{let seed ← $ᵗ (Seed 1 1)}[(cut (seed 0 0)).val = 0] = 1 
 
 /-- The verifier that the deployment over the line makes around a hearer and a decision. -/
 abbrev verifierWith (hears decides : Resolved) : Resolved :=
-  lineEntry purpose 0 1 1 hears decides 2
+  lineInstance (lineRoot purpose) 0 1 1 hears decides 2
     [Repeated.description.signature.claim, Repeated.description.signature.transcript,
-      Repeated.description.signature.output] []
+      Repeated.description.signature.output]
 
 /-- The game of soundness at a count of rounds and the size four, at that verifier and the
 scheme's relation, in the model of the assembly's table. -/
@@ -320,7 +320,7 @@ theorem hearer_heard (count : Nat) : Heard count hearer :=
 /-- **The advantage of the player** at the game of a hearer that the line takes and a checked
 decision that performs nothing: the chance that the line accepts
 what it gives. The run of the verifier is the acceptance of the line
-(`QuodLibrary.Transport.lineEntry_reads`), from the empty cache, at the drawing of slots with the
+(`QuodLibrary.Transport.lineInstance_reads`), from the empty cache, at the drawing of slots with the
 ratio infinity. -/
 theorem advantage_line (count : Nat) (bytes : ByteArray) {hears decides : Resolved}
     (heard : Heard count hears) (checked : decides.checked vocabulary false = true)
@@ -329,7 +329,7 @@ theorem advantage_line (count : Nat) (bytes : ByteArray) {hears decides : Resolv
       Pr{let won ← lineWith count hears decides bytes}[won = true] := by
   have reads : (accepts <$> table.model.runs (verifierWith hears decides) [count, 3]
         (encodeAll L.carrier _ (givenWith bytes))).run' (table.state ∅) =
-      lineWith count hears decides bytes := lineEntry_reads table
+      lineWith count hears decides bytes := lineInstance_reads table
     table_installed ⊤
     (fun hearing _ => drawWithin_top (lineDraw L 1 1) hearing) purpose 0 hears decides
     [count, 3] Repeated.description.signature.claim Repeated.description.signature.transcript

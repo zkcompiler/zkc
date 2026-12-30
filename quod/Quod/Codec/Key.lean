@@ -21,9 +21,11 @@ namespace Quod.Datum
 
 namespace Key
 
-/-- The canonical bytes of a key: its bytes. -/
-def write (key : Key) : List UInt8 :=
-  Bytes.writeBytes key.bytes.data.toList
+/-- The pieces of a key: its bytes. -/
+def pieces (key : Key) : Bytes.Pieces := .bytes key.bytes.data.toList
+
+/-- The canonical bytes of a key. -/
+abbrev write (key : Key) : List UInt8 := key.pieces.write
 
 /-- A key: its bytes. Every sequence of bytes is the bytes of one key. -/
 def read : Bytes.Reader Key := do
@@ -43,7 +45,8 @@ namespace Key
 /-- A key is read back from its bytes, followed by any bytes. -/
 theorem read_write : Bytes.ReadsBack read write := by
   intro key rest
-  simp only [read, write, StateT.run_bind, Bytes.bytes_write, Bytes.ok_bind]
+  simp only [read, write, pieces, Bytes.Pieces.writes, StateT.run_bind, Bytes.bytes_write,
+    Bytes.ok_bind]
   change Except.ok (ofBytes ⟨key.bytes.data.toList.toArray⟩, rest) = _
   rw [Array.toArray_toList, ofBytes_bytes]
 

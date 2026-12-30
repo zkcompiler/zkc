@@ -32,7 +32,7 @@ theorem elsewhere : Sound renamed (digest_of% sound_bytes)
   sound_bytes
 
 /-- A statement that does not show the digest of its prover. -/
-theorem unshown : Complete QuodLibrary.catalogue (digest_of% complete_bytes) proverCode.number
+theorem unshown : Complete QuodLibrary.catalogue (digest_of% complete_bytes) proverCode.digestNumber
     plainCarriers .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
   prover_number ▸ complete_bytes
 
@@ -75,7 +75,7 @@ theorem kept : Abbreviated.Kept := Abbreviated.kept
 theorem twice : Sound QuodLibrary.catalogue (digest_of% sound_bytes)
       plainCarriers .bool (.bounded 256) (fun claim _ => claim = true)
       (fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 256))) ∧
-    Complete QuodLibrary.catalogue (digest_of% complete_bytes) proverCode.number
+    Complete QuodLibrary.catalogue (digest_of% complete_bytes) proverCode.digestNumber
       plainCarriers .bool (.bounded 256) (fun claim _ => claim = true) (fun _ => 0) :=
   ⟨sound_bytes, unshown⟩
 

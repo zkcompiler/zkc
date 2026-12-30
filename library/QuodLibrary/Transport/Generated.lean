@@ -30,9 +30,9 @@ at the deployment's purpose, around the hearer and the decision, at as many natu
 has. -/
 theorem generated_lineVerifier {hearer : Resolved} (heard : scheme.hearer v = some hearer) :
     scheme.verifier v (lineDeployment purpose profile width capacity) =
-      some (lineEntry purpose profile width capacity hearer decision
+      some (lineInstance (lineRoot purpose) profile width capacity hearer decision
         stage.source.signature.naturals [stage.source.signature.claim,
-          stage.source.signature.transcript, stage.source.signature.output] []) := by
+          stage.source.signature.transcript, stage.source.signature.output]) := by
   simp [CheckedScheme.verifier, last, heard, decided, CheckedScheme.context, bare, lineDeployment,
     Programs.ofStage]
 

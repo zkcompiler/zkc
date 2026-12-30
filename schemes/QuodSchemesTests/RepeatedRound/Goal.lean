@@ -65,8 +65,8 @@ example : Sound QuodLibrary.catalogue (deployed 2 255).digest plainCarriers .boo
     (fun claim _ => claim = true)
     fun budget => (budget key% "line.queries" + 2) * (17 / 16 * (1 / 256)) :=
   ⟨_, rfl, (says_sound _).mp sound_bytes_goal⟩
-example : Complete QuodLibrary.catalogue (deployed 2 255).digest proverCode.number plainCarriers
-    .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
+example : Complete QuodLibrary.catalogue (deployed 2 255).digest proverCode.digestNumber
+    plainCarriers .bool (.bounded 256) (fun claim _ => claim = true) fun _ => 0 :=
   ⟨_, _, rfl, rfl, (says_complete _).mp complete_bytes_goal⟩
 
 -- The scheme's goals are these two, and at other naturals they are published too.

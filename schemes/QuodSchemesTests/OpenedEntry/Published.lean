@@ -82,10 +82,10 @@ theorem says_complete (prover : Resolved) :
   GoalPublished.complete_iff rfl rfl means rfl computes Prover.errorAt_complete
 
 -- So the two theorems at the digest follow from the goals of the text.
-example : Sound catalogue 0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+example : Sound catalogue 0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
     plainCarriers .bool vectorOf Zeros bound :=
   ⟨_, digest_opening, (says_sound _).mp sound_opening_goal⟩
-example : Complete catalogue 0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+example : Complete catalogue 0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
     0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
     plainCarriers .bool vectorOf Zeros fun _ => 0 :=
   ⟨_, _, digest_opening, prover_number, (says_complete _).mp complete_opening_goal⟩
@@ -182,13 +182,13 @@ theorem agree : Catalogue.Agree catalogue lineWithTree deployed.deployment.choic
 
 /-- **The statement of soundness, at these two units alone.** -/
 theorem sound_units : Sound lineWithTree
-    0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+    0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
     plainCarriers .bool vectorOf Zeros bound :=
   ⟨deployed, digest_opening, Published.sound.at_units agree⟩
 
 /-- **The statement of completeness, at these two units alone.** -/
 theorem complete_units : Complete lineWithTree
-    0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c
+    0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
     0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
     plainCarriers .bool vectorOf Zeros fun _ => 0 :=
   ⟨deployed, proverCode, digest_opening, prover_number, Published.complete.at_units agree⟩

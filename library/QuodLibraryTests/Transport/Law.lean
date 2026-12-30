@@ -57,21 +57,21 @@ def counted : List Ty :=
 -- and proof.
 example (arguments : ElAll W.carrier [.bytes, .bool, .bytes]) :
     meaning W (lineInstance root 0 1 1 (.mk hearing 0 [] [] [] []) (.mk decision 0 [] [] [] [])
-        0 [.bool, heardType, Core.unit] []) [] (encodeAll W.carrier _ arguments) =
+        0 [.bool, heardType, Core.unit]) [] (encodeAll W.carrier _ arguments) =
       lineProcess W 0 install.admitted root.data.toList
         (lineInput W 0 [] .bool arguments.1 arguments.2.1)
         (meaning W (.mk hearing 0 [] [] [] []) [] [encode W.carrier .bool arguments.2.1])
         (fun transcript => meaning W (.mk decision 0 [] [] [] []) []
           [encode W.carrier .bool arguments.2.1, transcript])
         arguments.2.2.1.data.toList :=
-  lineInstance_process install root 0 _ _ [] .bool heardType Core.unit [] .bool rfl arguments
+  lineInstance_process install root 0 _ _ [] .bool heardType Core.unit .bool rfl arguments
 
 -- What the two take and give, at types that depend on a natural: at every purpose, every program
 -- and every naturals.
 example (purpose : List UInt8) (naturals : List Nat) (hearing decision : Resolved) :
-    parametersAt (lineInstance (lineRoot purpose) 0 1 1 hearing decision 1 counted []) naturals =
+    parametersAt (lineInstance (lineRoot purpose) 0 1 1 hearing decision 1 counted) naturals =
       [.bytes, .bounded (Size.eval naturals [] (.parameter 0)), .bytes] :=
-  (lineInstance_types (lineRoot purpose) 0 1 1 hearing decision 1 _ _ _ [] naturals).1
+  (lineInstance_types (lineRoot purpose) 0 1 1 hearing decision 1 _ _ _ naturals).1
 example (purpose : List UInt8) (naturals : List Nat) (speaker : Resolved) :
     parametersAt (senderInstance (lineRoot purpose) 0 1 1 speaker 1 2 counted []) naturals =
         [.bytes, .bounded (Size.eval naturals [] (.parameter 0)),
@@ -81,7 +81,7 @@ example (purpose : List UInt8) (naturals : List Nat) (speaker : Resolved) :
   senderInstance_types (lineRoot purpose) 0 1 1 speaker 1 2 _ _ _ [] naturals
 -- The kernel computes the same: the size of the claim, and of the witness, is the first natural.
 example : [[4], [2], [2, 4]].map (parametersAt (lineInstance (lineRoot [1]) 0 1 1
-      (.mk hearing 0 [] [] [] []) (.mk decision 0 [] [] [] []) 1 counted [])) =
+      (.mk hearing 0 [] [] [] []) (.mk decision 0 [] [] [] []) 1 counted)) =
     [4, 2, 2].map fun size => [.bytes, .bounded size, .bytes] := by decide +kernel
 example : [[4], [2], [2, 4]].map (parametersAt (senderInstance (lineRoot [1]) 0 1 1
       (.mk hearing 0 [] [] [] []) 1 2 counted [])) =
@@ -90,7 +90,7 @@ example : [[4], [2], [2, 4]].map (parametersAt (senderInstance (lineRoot [1]) 0 
 -- The control: the first type is that of the claim. With the first two exchanged neither takes it.
 example : parametersAt (lineInstance (lineRoot [1]) 0 1 1 (.mk hearing 0 [] [] [] [])
       (.mk decision 0 [] [] [] []) 1 [.sequence .bool (.parameter 0), .bounded (.parameter 0),
-        .tuple []] []) [4] ≠ [.bytes, .bounded 4, .bytes] := by decide +kernel
+        .tuple []]) [4] ≠ [.bytes, .bounded 4, .bytes] := by decide +kernel
 example : parametersAt (senderInstance (lineRoot [1]) 0 1 1 (.mk hearing 0 [] [] [] []) 1 2
       [.sequence .bool (.parameter 0), .bounded (.parameter 0), .tuple []] []) [4] ≠
     [.bytes, .bounded 4, .sequence 4 fun _ => .bool] := by decide +kernel

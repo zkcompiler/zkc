@@ -1,6 +1,7 @@
 module
 
 import Quod.Bytes.Digest.Laws
+import Quod.Bytes.Digest.Pieces
 
 /-!
 # Tests of the digest in the kernel
@@ -88,6 +89,16 @@ example : Sha256.packed (.of [97, 98, 99]) ≠ Sha256.packed (.of [97, 98, 98]) 
 -- A zero byte before the message: the same natural, another length.
 example : (Packed.of [0, 97]).number = (Packed.of [97]).number ∧
     Sha256.packed (.of [0, 97]) ≠ Sha256.packed (.of [97]) := by
+  decide +kernel
+
+
+/-! The digest of pieces, in the kernel: that of their bytes, whatever pieces they are. -/
+
+example : (Pieces.raw [97, 98, 99]).digest =
+    0xba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad := by
+  decide +kernel
+example : (.natural 97 ++ (.last 1 98 ++ .raw [99]) : Pieces).digest =
+    0xba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad := by
   decide +kernel
 
 end QuodTests.Bytes.Digest.Packed

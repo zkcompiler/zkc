@@ -345,7 +345,7 @@ theorem gives_loop {state item : Shape} {naturals indices : List Nat}
     Gives ((Shape.tuple [state, .sequence item]).Is ·
         (stateAt step first (bound.tidy naturals indices), made, ()))
       (loopMeaning naturals indices values bound initial over round) := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   rw [begins, taken, sized_eq, ← Size.tidy_eq]
   by_cases within : bound.wellScoped naturals.length indices.length = true
   · rw [ite_eq_left within]

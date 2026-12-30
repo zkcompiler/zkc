@@ -91,7 +91,7 @@ theorem follows_loop {state : Shape} {naturals indices : List Nat}
     Follows (fun found last => (Shape.tuple [state, .sequence (.tuple [])]).Is found
         (last, fun _ => (), ())) (passAt step first (bound.tidy naturals indices))
       (loopMeaning naturals indices values bound initial over round) := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   rw [begins, taken, sized_eq, ← Size.tidy_eq]
   by_cases within : bound.wellScoped naturals.length indices.length = true
   · rw [ite_eq_left within]

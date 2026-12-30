@@ -238,131 +238,6 @@ termination_by structural types => types
 
 end
 
-mutual
-
-/-- A written type that has a value by its form, given which family parameters have one, has
-a value at every instance whose families have one at every argument where the parameter is
-said to. -/
-theorem hasValue_eval (parameters : Nat → Bool) (naturals : List Nat)
-    (families : List (List Nat → GroundTy))
-    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
-    (type : Ty) → (indices : List Nat) → type.inhabited parameters = true →
-      GroundTy.hasValue (type.eval naturals families indices) = true
-  | .bool, _, _ | .nat, _, _ | .bytes, _, _ | .primitive _, _, _ | .handle _ _ _, _, _ => by
-    simp only [Ty.eval, GroundTy.hasValue]
-  | .bounded bound, indices, written => by
-    rw [Ty.inhabited] at written
-    rw [Ty.eval, GroundTy.hasValue, decide_eq_true_eq]
-    exact Size.one_le_of_positive naturals indices written
-  | .sequence item length, indices, written => by
-    rw [Ty.inhabited, Bool.or_eq_true, beq_iff_eq] at written
-    rw [Ty.eval, GroundTy.hasValue, everyPosition_eq_true]
-    rcases written with uniform | rfl
-    · exact fun position =>
-        hasValue_eval parameters naturals families has item (position.val :: _ :: indices) uniform
-    · exact fun position => Fin.elim0 position
-  | .tuple items, indices, written => by
-    rw [Ty.inhabited] at written
-    rw [Ty.eval, GroundTy.hasValue]
-    exact hasValueAll_evalAll parameters naturals families has items indices written
-  | .variant cases, indices, written => by
-    rw [Ty.inhabited] at written
-    rw [Ty.eval, GroundTy.hasValue]
-    exact hasValueAny_evalAll parameters naturals families has cases indices written
-  | .parameter position _, _, written => by
-    rw [Ty.inhabited] at written
-    rw [Ty.eval]
-    exact has position written _
-termination_by structural type => type
-
-/-- Written types that each have a value by their form have one at every instance. -/
-theorem hasValueAll_evalAll (parameters : Nat → Bool) (naturals : List Nat)
-    (families : List (List Nat → GroundTy))
-    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
-    (types : List Ty) → (indices : List Nat) → Ty.inhabitedAll parameters types = true →
-      GroundTy.hasValueAll (Ty.evalAll naturals families indices types) = true
-  | [], _, _ => by simp only [Ty.evalAll, GroundTy.hasValueAll]
-  | type :: rest, indices, written => by
-    rw [Ty.inhabitedAll, Bool.and_eq_true] at written
-    rw [Ty.evalAll, GroundTy.hasValueAll,
-      hasValue_eval parameters naturals families has type indices written.1,
-      hasValueAll_evalAll parameters naturals families has rest indices written.2]
-    rfl
-termination_by structural types => types
-
-/-- Written types one of which has a value by its form have such a one at every instance. -/
-theorem hasValueAny_evalAll (parameters : Nat → Bool) (naturals : List Nat)
-    (families : List (List Nat → GroundTy))
-    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
-    (types : List Ty) → (indices : List Nat) → Ty.inhabitedAny parameters types = true →
-      GroundTy.hasValueAny (Ty.evalAll naturals families indices types) = true
-  | [], _, written => by simp only [Ty.inhabitedAny, Bool.false_eq_true] at written
-  | type :: rest, indices, written => by
-    rw [Ty.inhabitedAny, Bool.or_eq_true] at written
-    rw [Ty.evalAll, GroundTy.hasValueAny, Bool.or_eq_true]
-    rcases written with here | later
-    · exact .inl (hasValue_eval parameters naturals families has type indices here)
-    · exact .inr (hasValueAny_evalAll parameters naturals families has rest indices later)
-termination_by structural types => types
-
-end
-
-/-! ## The facts of a class -/
-
-/-- A ground type of a class has a value. -/
-theorem hasValue_of_ofClass {coin : Key → Bool} {bound : TypeClass} {type : GroundTy}
-    (ofClass : ofClass coin bound type = true) : GroundTy.hasValue type = true := by
-  unfold Demonstrandum.ofClass at ofClass
-  exact (Bool.and_eq_true_iff.mp ofClass).1
-
-/-- A written type of a class is of the class at every instance whose families are of their
-classes. -/
-theorem ofClass_eval (coin : Key → Bool) (classes : Nat → Option TypeClass)
-    (bound : TypeClass) (type : Ty) (naturals : List Nat)
-    (families : List (List Nat → GroundTy)) (indices : List Nat)
-    (admitted : bound.admitsWritten coin classes type = true)
-    (known : ∀ position found, classes position = some found → ∀ arguments : List Nat,
-      ofClass coin found (families.getD position (fun _ => .tuple []) arguments) = true) :
-    ofClass coin bound (type.eval naturals families indices) = true := by
-  unfold TypeClass.admitsWritten at admitted
-  rw [Bool.and_eq_true] at admitted
-  unfold ofClass
-  rw [Bool.and_eq_true]
-  refine ⟨hasValue_eval _ naturals families ?_ type indices admitted.1, ?_⟩
-  · intro position said arguments
-    cases found : classes position with
-    | none => simp only [found, Option.isSome_none, Bool.false_eq_true] at said
-    | some parameterClass =>
-      exact hasValue_of_ofClass (known position parameterClass found arguments)
-  · have written := admitted.2
-    cases bound with
-    | any => rfl
-    | data =>
-      refine isData_eval _ naturals families ?_ type indices written
-      intro position said arguments
-      cases found : classes position with
-      | none => simp only [found, Option.map_none, Option.getD_none, Bool.false_eq_true] at said
-      | some parameterClass =>
-        have ofFound := known position parameterClass found arguments
-        unfold ofClass at ofFound
-        rw [Bool.and_eq_true] at ofFound
-        cases parameterClass with
-        | any =>
-          simp only [found, Option.map_some, Option.getD_some, TypeClass.isData,
-            Bool.false_eq_true] at said
-        | data => exact ofFound.2
-        | coin => exact isData_of_isCoin coin _ ofFound.2
-    | coin =>
-      refine isCoin_eval coin _ naturals families ?_ type indices written
-      intro position said arguments
-      have ofFound := known position .coin (beq_iff_eq.mp said) arguments
-      unfold ofClass at ofFound
-      rw [Bool.and_eq_true] at ofFound
-      exact ofFound.2
-
 /-! ## Values supplied by the context -/
 
 section
@@ -418,62 +293,156 @@ termination_by structural inputs => inputs
 
 end
 
-variable (parameters : Nat → Bool) (inputs : List Ty)
+end
+
+/-! ## Types that have a value -/
 
 mutual
 
-/-- The check with hypotheses holds at every instance that supplies the inputs. -/
-theorem hasValue_of_inhabitedGiven
+/-- A written type that has a value by its form and by values of the inputs, given which family
+parameters have one, has a value at every instance that has values of the inputs and whose
+families have one at every argument where the parameter is said to. -/
+theorem hasValue_of_inhabited (parameters : Nat → Bool) (naturals : List Nat)
+    (families : List (List Nat → GroundTy))
     (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
       GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true)
+    (type : Ty) (indices : List Nat) (inputs : List Ty)
     (given : GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true)
-    (target : Ty)
-    (written : target.inhabitedGiven parameters inputs = true) :
-    (target.eval naturals families indices).hasValue = true := by
-  unfold Ty.inhabitedGiven at written
-  rcases Bool.or_eq_true_iff.mp written with build | supplied
-  · cases target with
-    | tuple fields =>
+    (written : type.inhabited parameters inputs = true) :
+    GroundTy.hasValue (type.eval naturals families indices) = true := by
+  unfold Ty.inhabited at written
+  rcases Bool.or_eq_true_iff.mp written with form | provided
+  · cases type with
+    | bool | nat | bytes | primitive | handle => simp only [Ty.eval, GroundTy.hasValue]
+    | bounded bound =>
+      rw [Ty.eval, GroundTy.hasValue, decide_eq_true_eq]
+      exact Size.one_le_of_positive naturals indices form
+    | sequence item length =>
+      rw [Bool.or_eq_true, beq_iff_eq] at form
+      rw [Ty.eval, GroundTy.hasValue, everyPosition_eq_true]
+      rcases form with uniform | rfl
+      · exact fun position => hasValue_of_inhabited parameters naturals families has item
+          (position.val :: _ :: indices) [] (by simp only [Ty.evalAll, GroundTy.hasValueAll])
+          uniform
+      · exact fun position => Fin.elim0 position
+    | tuple items =>
       rw [Ty.eval, GroundTy.hasValue]
-      exact hasValueAll_of_inhabitedGiven has given fields build
+      exact hasValueAll_of_inhabitedAll parameters naturals families has items indices inputs given
+        form
     | variant cases =>
       rw [Ty.eval, GroundTy.hasValue]
-      exact hasValueAny_of_inhabitedGiven has given cases build
-    | _ => exact hasValue_eval parameters naturals families has _ indices build
-  · exact hasValue_of_providedByAny naturals families indices target inputs given supplied
-termination_by structural target
+      exact hasValueAny_of_inhabitedAny parameters naturals families has cases indices inputs given
+        form
+    | parameter position _ =>
+      rw [Ty.eval]
+      exact has position form _
+  · exact hasValue_of_providedByAny naturals families indices type inputs given provided
+termination_by structural type
 
-theorem hasValueAll_of_inhabitedGiven
+/-- Written types that each have a value by their form and by values of the inputs have one at
+every instance that has values of the inputs. -/
+theorem hasValueAll_of_inhabitedAll (parameters : Nat → Bool) (naturals : List Nat)
+    (families : List (List Nat → GroundTy))
     (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
-      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true)
-    (given : GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true) :
-    (targets : List Ty) → Ty.inhabitedAllGiven parameters inputs targets = true →
-      GroundTy.hasValueAll (Ty.evalAll naturals families indices targets) = true
-  | [], _ => by simp [Ty.evalAll, GroundTy.hasValueAll]
-  | target :: rest, written => by
-    rw [Ty.inhabitedAllGiven, Bool.and_eq_true] at written
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+    (types : List Ty) → (indices : List Nat) → (inputs : List Ty) →
+      GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true →
+      Ty.inhabitedAll parameters types inputs = true →
+      GroundTy.hasValueAll (Ty.evalAll naturals families indices types) = true
+  | [], _, _, _, _ => by simp only [Ty.evalAll, GroundTy.hasValueAll]
+  | type :: rest, indices, inputs, given, written => by
+    rw [Ty.inhabitedAll, Bool.and_eq_true] at written
     rw [Ty.evalAll, GroundTy.hasValueAll, Bool.and_eq_true]
-    exact ⟨hasValue_of_inhabitedGiven has given target written.1,
-      hasValueAll_of_inhabitedGiven has given rest written.2⟩
-termination_by structural targets => targets
+    exact ⟨hasValue_of_inhabited parameters naturals families has type indices inputs given
+      written.1, hasValueAll_of_inhabitedAll parameters naturals families has rest indices inputs
+      given written.2⟩
+termination_by structural types => types
 
-theorem hasValueAny_of_inhabitedGiven
+/-- Written types one of which has a value by its form and by values of the inputs have such a one
+at every instance that has values of the inputs. -/
+theorem hasValueAny_of_inhabitedAny (parameters : Nat → Bool) (naturals : List Nat)
+    (families : List (List Nat → GroundTy))
+    (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
+      GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true) :
+    (types : List Ty) → (indices : List Nat) → (inputs : List Ty) →
+      GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true →
+      Ty.inhabitedAny parameters types inputs = true →
+      GroundTy.hasValueAny (Ty.evalAll naturals families indices types) = true
+  | [], _, _, _, written => by simp only [Ty.inhabitedAny, Bool.false_eq_true] at written
+  | type :: rest, indices, inputs, given, written => by
+    rw [Ty.inhabitedAny, Bool.or_eq_true] at written
+    rw [Ty.evalAll, GroundTy.hasValueAny, Bool.or_eq_true]
+    exact written.imp
+      (hasValue_of_inhabited parameters naturals families has type indices inputs given)
+      (hasValueAny_of_inhabitedAny parameters naturals families has rest indices inputs given)
+termination_by structural types => types
+
+end
+
+/-- A written type that has a value by its form, given which family parameters have one, has
+a value at every instance whose families have one at every argument where the parameter is
+said to. -/
+theorem hasValue_eval (parameters : Nat → Bool) (naturals : List Nat)
+    (families : List (List Nat → GroundTy))
     (has : ∀ position, parameters position = true → ∀ arguments : List Nat,
       GroundTy.hasValue (families.getD position (fun _ => .tuple []) arguments) = true)
-    (given : GroundTy.hasValueAll (Ty.evalAll naturals families indices inputs) = true) :
-    (targets : List Ty) → Ty.inhabitedAnyGiven parameters inputs targets = true →
-      GroundTy.hasValueAny (Ty.evalAll naturals families indices targets) = true
-  | [], written => by simp [Ty.inhabitedAnyGiven] at written
-  | target :: rest, written => by
-    rw [Ty.inhabitedAnyGiven, Bool.or_eq_true] at written
-    rw [Ty.evalAll, GroundTy.hasValueAny, Bool.or_eq_true]
-    exact written.imp (hasValue_of_inhabitedGiven has given target)
-      (hasValueAny_of_inhabitedGiven has given rest)
-termination_by structural targets => targets
+    (type : Ty) (indices : List Nat) (written : type.inhabited parameters = true) :
+    GroundTy.hasValue (type.eval naturals families indices) = true :=
+  hasValue_of_inhabited parameters naturals families has type indices []
+    (by simp only [Ty.evalAll, GroundTy.hasValueAll]) written
 
-end
+/-! ## The facts of a class -/
 
-end
+/-- A ground type of a class has a value. -/
+theorem hasValue_of_ofClass {coin : Key → Bool} {bound : TypeClass} {type : GroundTy}
+    (ofClass : ofClass coin bound type = true) : GroundTy.hasValue type = true := by
+  unfold Demonstrandum.ofClass at ofClass
+  exact (Bool.and_eq_true_iff.mp ofClass).1
+
+/-- A written type of a class is of the class at every instance whose families are of their
+classes. -/
+theorem ofClass_eval (coin : Key → Bool) (classes : Nat → Option TypeClass)
+    (bound : TypeClass) (type : Ty) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) (indices : List Nat)
+    (admitted : bound.admitsWritten coin classes type = true)
+    (known : ∀ position found, classes position = some found → ∀ arguments : List Nat,
+      ofClass coin found (families.getD position (fun _ => .tuple []) arguments) = true) :
+    ofClass coin bound (type.eval naturals families indices) = true := by
+  unfold TypeClass.admitsWritten at admitted
+  rw [Bool.and_eq_true] at admitted
+  unfold ofClass
+  rw [Bool.and_eq_true]
+  refine ⟨hasValue_eval _ naturals families ?_ type indices admitted.1, ?_⟩
+  · intro position said arguments
+    cases found : classes position with
+    | none => simp only [found, Option.isSome_none, Bool.false_eq_true] at said
+    | some parameterClass =>
+      exact hasValue_of_ofClass (known position parameterClass found arguments)
+  · have written := admitted.2
+    cases bound with
+    | any => rfl
+    | data =>
+      refine isData_eval _ naturals families ?_ type indices written
+      intro position said arguments
+      cases found : classes position with
+      | none => simp only [found, Option.map_none, Option.getD_none, Bool.false_eq_true] at said
+      | some parameterClass =>
+        have ofFound := known position parameterClass found arguments
+        unfold ofClass at ofFound
+        rw [Bool.and_eq_true] at ofFound
+        cases parameterClass with
+        | any =>
+          simp only [found, Option.map_some, Option.getD_some, TypeClass.isData,
+            Bool.false_eq_true] at said
+        | data => exact ofFound.2
+        | coin => exact isData_of_isCoin coin _ ofFound.2
+    | coin =>
+      refine isCoin_eval coin _ naturals families ?_ type indices written
+      intro position said arguments
+      have ofFound := known position .coin (beq_iff_eq.mp said) arguments
+      unfold ofClass at ofFound
+      rw [Bool.and_eq_true] at ofFound
+      exact ofFound.2
 
 end
 

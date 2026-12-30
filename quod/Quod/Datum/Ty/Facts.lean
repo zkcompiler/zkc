@@ -12,8 +12,9 @@ are, and so for the others. A bound is positive by its form (`Size.positive`), s
 waits for a run. A family parameter has a fact where its class gives it, which `parameters`
 says.
 
-A function can also rely on the types of the values it receives (`Ty.inhabitedGiven`).
-This check uses the structure of products and variants at the same indices as the inputs.
+Whether a type has a value may be asked where values of other types are given (`Ty.inhabited`): a
+function can rely on the types of the values it receives. The check then uses the structure of
+products and variants at the same indices as the inputs.
 -/
 
 namespace Quod.Datum
@@ -85,36 +86,7 @@ termination_by structural types => types
 
 end
 
-mutual
-
-/-- Whether a written type has a value at every natural, by its form: a natural below a
-bound that is positive by its form, a variant with a case that has one, a tuple whose parts
-have, a sequence whose item has or whose length is literally zero, and a family parameter
-that `parameters` says has. -/
-def Ty.inhabited (parameters : Nat → Bool) : Ty → Bool
-  | .bool | .nat | .bytes | .primitive _ | .handle _ _ _ => true
-  | .bounded bound => bound.positive
-  | .sequence item length => item.inhabited parameters || length == .literal 0
-  | .tuple items => Ty.inhabitedAll parameters items
-  | .variant cases => Ty.inhabitedAny parameters cases
-  | .parameter position _ => parameters position
-termination_by structural type => type
-
-/-- Whether every type of a list has a value. -/
-def Ty.inhabitedAll (parameters : Nat → Bool) : List Ty → Bool
-  | [] => true
-  | type :: rest => type.inhabited parameters && Ty.inhabitedAll parameters rest
-termination_by structural types => types
-
-/-- Whether a type of a list has a value. -/
-def Ty.inhabitedAny (parameters : Nat → Bool) : List Ty → Bool
-  | [] => false
-  | type :: rest => type.inhabited parameters || Ty.inhabitedAny parameters rest
-termination_by structural types => types
-
-end
-
-/-! ## Inhabitation from supplied values -/
+/-! ## Types that have a value -/
 
 mutual
 
@@ -142,27 +114,34 @@ end
 
 mutual
 
-/-- A sufficient condition for a result to have a value given values of the inputs.
-Build products field by field and variants by one case. Use the unconditional rule
-for sequences, since an item introduces new binders. -/
-def Ty.inhabitedGiven (parameters : Nat → Bool) (inputs : List Ty) (result : Ty) : Bool :=
-  (match result with
-    | .tuple fields => Ty.inhabitedAllGiven parameters inputs fields
-    | .variant cases => Ty.inhabitedAnyGiven parameters inputs cases
-    | other => other.inhabited parameters) || Ty.providedByAny result inputs
-termination_by structural result
+/-- Whether a written type has a value at every natural, by its form and given a value of each of
+`inputs`: a natural below a bound that is positive by its form, a variant with a case that has
+one, a tuple whose parts have, a sequence whose item has or whose length is literally zero, a
+family parameter that `parameters` says has, and what an input provides. The item of a sequence
+has new binders, so no input provides it. -/
+def Ty.inhabited (parameters : Nat → Bool) (type : Ty) (inputs : List Ty := []) : Bool :=
+  (match type with
+    | .bool | .nat | .bytes | .primitive _ | .handle _ _ _ => true
+    | .bounded bound => bound.positive
+    | .sequence item length => item.inhabited parameters || length == .literal 0
+    | .tuple items => Ty.inhabitedAll parameters items inputs
+    | .variant cases => Ty.inhabitedAny parameters cases inputs
+    | .parameter position _ => parameters position) || type.providedByAny inputs
+termination_by structural type
 
-def Ty.inhabitedAllGiven (parameters : Nat → Bool) (inputs : List Ty) : List Ty → Bool
+/-- Whether every type of a list has a value, given a value of each of `inputs`. -/
+def Ty.inhabitedAll (parameters : Nat → Bool) (types inputs : List Ty) : Bool :=
+  match types with
   | [] => true
-  | item :: rest =>
-    Ty.inhabitedGiven parameters inputs item && Ty.inhabitedAllGiven parameters inputs rest
-termination_by structural items => items
+  | type :: rest => type.inhabited parameters inputs && Ty.inhabitedAll parameters rest inputs
+termination_by structural types
 
-def Ty.inhabitedAnyGiven (parameters : Nat → Bool) (inputs : List Ty) : List Ty → Bool
+/-- Whether a type of a list has a value, given a value of each of `inputs`. -/
+def Ty.inhabitedAny (parameters : Nat → Bool) (types inputs : List Ty) : Bool :=
+  match types with
   | [] => false
-  | item :: rest =>
-    Ty.inhabitedGiven parameters inputs item || Ty.inhabitedAnyGiven parameters inputs rest
-termination_by structural items => items
+  | type :: rest => type.inhabited parameters inputs || Ty.inhabitedAny parameters rest inputs
+termination_by structural types
 
 end
 
