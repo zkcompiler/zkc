@@ -50,18 +50,22 @@ def lineEntry (purpose : List UInt8)
     (families : List Ty) (queries : List OperationKey) : Resolved :=
   lineInstance (lineRoot purpose) profile width capacity hearing decision naturals families queries
 
+/-- The operations of a speaking group's program that are no interaction: the sender leaves them to
+its caller. -/
+def leftOf (speaker : Resolved) : List OperationKey :=
+  speaker.signature.interface.keys.filter (!Core.isInteraction ·)
+
 /-- The sender in hand: the sender at the root of the purpose, where the verifier starts its line
-too, with the speaking group's program, of the claim and one witness.
-The speaking group's operations that are no interaction are left to the sender's caller. None
-where the program takes other than the claim and one witness. -/
+too, with the speaking group's program, of the claim and one witness. The operations
+of that program that are no interaction are left to the sender's caller (`leftOf`). None where the
+program takes other than the claim and one witness. -/
 def lineProver (purpose : List UInt8) (profile width capacity : Nat)
     (signature : DescriptionSignature) (speaker : Resolved) : Option Resolved :=
   match speaker.signature.parameters with
   | [_, witnessType] =>
     some (senderInstance (lineRoot purpose) profile width capacity speaker signature.naturals
-      signature.roles.length
-      [signature.claim, witnessType, speaker.signature.result]
-      (speaker.signature.interface.keys.filter (!Core.isInteraction ·)))
+      signature.roles.length [signature.claim, witnessType, speaker.signature.result]
+      (leftOf speaker))
   | _ => none
 
 /-! ## The deployment over the line -/

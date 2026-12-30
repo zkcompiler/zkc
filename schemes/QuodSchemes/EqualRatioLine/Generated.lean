@@ -105,7 +105,7 @@ def proverCode : Resolved :=
 theorem proverCode_inHand :
     lineProver purpose 0 width 1 Exchange.description.signature speaker =
       some (proverCode width) := by
-  rw [lineProver, speaker_signature]
+  rw [lineProver, leftOf, speaker_signature]
   rfl
 
 end

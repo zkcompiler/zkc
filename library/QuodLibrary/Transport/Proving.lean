@@ -66,8 +66,8 @@ theorem asks_of_proves {width capacity : Nat} {whole : Vocabulary} {uses : List 
     split at makes <;> cases makes
     have among : key = (hash width capacity).key ∨
         key ∈ speaker.signature.interface.keys ∧ Core.isInteraction key = false := by
-      simpa [senderInstance, lineSender, Resolved.signature, Signature.atInstance, Interface.at,
-        InterfaceUse.read] using asked
+      simpa [senderInstance, lineSender, leftOf, Resolved.signature, Signature.atInstance,
+        Interface.at, InterfaceUse.read] using asked
     rcases among with rfl | ⟨spoken, local_⟩
     · exact ⟨rfl, .inl rfl⟩
     · exact ⟨local_, .inr (.inr spoken)⟩

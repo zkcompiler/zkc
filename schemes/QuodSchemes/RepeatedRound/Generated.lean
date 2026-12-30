@@ -86,7 +86,7 @@ def proverCode : Resolved :=
 /-- The line makes this prover of the prover's program. -/
 theorem proverCode_inHand :
     lineProver purpose 0 1 1 Repeated.description.signature speaker = some proverCode := by
-  rw [lineProver, speaker_signature]
+  rw [lineProver, leftOf, speaker_signature]
   rfl
 
 end
