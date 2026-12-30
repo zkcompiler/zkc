@@ -8,10 +8,12 @@ import QuodSchemes.SumCheck.SpokenRules
 # The functions of the text of sum-check
 
 The functions of the text are functions on sequences without their lengths. Here they are computed
-at small tables of integers, and each decision accepts at one wire and rejects at another. A prover
-that says another polynomial, or a claim that is another number, does not pass.
+at small tables of integers and at a circuit of two gates, and each decision accepts at one wire and
+rejects at another. A prover that says another polynomial, or a claim that is another number, does
+not pass.
 
-A function of the text is no other's typed code, and a decision is no other protocol's.
+A function of the text is no other's typed code, and a decision is no other protocol's. Which
+protocols are rounds is of the text too, and so is what a round gives.
 
 What is said of the text holds wherever the arithmetic of a ring is. Three of these facts are read
 at the unit of the arithmetic alone, over any ring: what the relation of a scheme says, what a round
@@ -84,6 +86,65 @@ example (after : (Fin 1 → Int) × Int × Unit → (Nat → Nat → Int) → Pr
     ¬ Round.Passes (F := Int) 1 0 2 (Fin.elim0, 11, ()) pairs after :=
   fun passes => absurd passes.1 (by decide)
 
+/-! ## A circuit -/
+
+/-- Two gates that read the values at the places zero and one: the first adds them, and the second
+multiplies them. -/
+def gates (gate : Nat) : Int × (Nat → Int) × (Nat → Int) × Unit :=
+  (items [0, 1] gate, items [0], items [1], ())
+
+/-- The first two values of a layer. -/
+def two (values : Nat → Int) : Int × Int := (values 0, values 1)
+
+/-- Of three and four the gates compute seven and twelve, and a second layer of them nineteen and
+84. -/
+example : two (computed 1 gates (items [3, 4])) = (7, 12) ∧
+    two (through 1 2 (fun _ => gates) (items [3, 4])) = (19, 84) := by decide
+
+/-- The prover has the values below each layer, those below the outputs first. -/
+example : two (below 1 2 (fun _ => gates) (items [3, 4]) 0) = (7, 12) ∧
+    two (below 1 2 (fun _ => gates) (items [3, 4]) 1) = (3, 4) := by decide
+
+/-- The sum of twice the seven and five times the twelve is that of the table which the prover makes
+for the layer. -/
+example : weighed 2 (items [2, 5]) (items [7, 12]) = 74 ∧
+    total 3 8 (wires 1 gates (items [2, 5]) (items [3, 4])) = 74 := by decide
+
+/-- In the last point of its sum-check the places of the two inputs come first, and then the kind.
+The extension of three and four is five at two, and six at three. -/
+example : inputs_at 1 (items [2, 3, 5]) 0 0 = 2 ∧ inputs_at 1 (items [2, 3, 5]) 1 0 = 3 ∧
+    evaluate 1 (items [3, 4]) (items [2]) = 5 ∧ evaluate 1 (items [3, 4]) (items [3]) = 6 := by
+  decide
+
+/-- From these two values the verifier computes the product of the table at the point, and from
+another value it computes another number. -/
+example : product 3 3 (wires 1 gates (items [2, 5]) (items [3, 4])) (items [2, 3, 5]) = 14994 ∧
+    closed 1 gates (items [2, 5]) (items [2, 3, 5]) (items [5, 6]) = 14994 ∧
+    closed 1 gates (items [2, 5]) (items [2, 3, 5]) (items [5, 7]) ≠ 14994 := by decide
+
+/-- So it takes the two values, and at the coin seven the next claim is `5 + 7 * 6`. It rejects
+another value. -/
+example :
+    (Below.decision 1 (gates, items [2, 5], (items [2, 3, 5], 14994, ()), ())
+      (items [5, 6], 7, ())).map (·.2.1) = some 47 ∧
+    (Below.decision 1 (gates, items [2, 5], (items [2, 3, 5], 14994, ()), ())
+      (items [5, 7], 7, ())).map (·.2.1) = none := by decide
+
+/-- Where a circuit has no layer, its outputs are the inputs, and no message is said. At the place
+two their value is five, and the verifier rejects six. -/
+example :
+    (OutputAt.decision 1 0 (fun _ => gates, items [3, 4], items [2], 5, ()) default).isSome = true ∧
+    (OutputAt.decision 1 0 (fun _ => gates, items [3, 4], items [2], 6, ()) default).isSome =
+      false := by decide
+
+/-- Two lists are compared as far as is said. -/
+example : agree 2 (items [1, 2]) (items [1, 2, 3]) = true ∧
+    agree 3 (items [1, 2]) (items [1, 2, 3]) = false := by decide
+
+/-- The coins of a place come in their order. -/
+example : ((Pick.decision 1 (items [7]) (2, ())).map fun out => (out 0, out 1)) = some (7, 2) := by
+  decide
+
 /-! ## Which code they are -/
 
 /-- Two functions of the same types are not one another's code. -/
@@ -94,6 +155,20 @@ example : value.typed.is value.linked = true ∧ value.typed.is ends.linked = fa
 example : Round.judged.decides Arithmetic.vocabulary Round.linked = true ∧
     Round.judged.decides Arithmetic.vocabulary Join.linked = false ∧
     Join.judged.decides Arithmetic.vocabulary Round.linked = false := by
+  decide +kernel
+
+/-! ## The rounds -/
+
+/-- The four protocols that call no other are rounds that commit to nothing, and one that calls a
+round is none. -/
+example : [Round.linked, Join.linked, Below.linked, Pick.linked].all Source.Round.isPlain = true ∧
+    [SumCheck.linked, Sum.linked, Layer.linked, Product.linked, Gates.linked, OutputAt.linked,
+      Output.linked].any Source.Round.isRound = false := by decide +kernel
+
+/-- Of what everyone holds at the end of a round, the latest is the nothing that the verifier
+returns, and the one before it is the next claim, which is the one result. -/
+example : [Round.linked, Join.linked, Below.linked, Pick.linked].map
+    (fun round => (Source.Round.publicView round).body.results) = [[1], [1], [1], [1]] := by
   decide +kernel
 
 /-! ## At the arithmetic alone -/

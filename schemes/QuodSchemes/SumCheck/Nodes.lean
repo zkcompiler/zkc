@@ -427,6 +427,331 @@ theorem Product.hears (sizes : List Nat) (long : sizes.length = 1) (claim : Val 
 
 end
 
+/-! ## `Below` -/
+
+def Below.exported : Exported v := ⟨Below.linked, .of_holds Declared.holds (by decide +kernel)⟩
+
+theorem Below.plain : Demonstrandum.Source.Round.isPlain Below.linked = true := by decide +kernel
+
+theorem Below.heard : opensHeard (Demonstrandum.Source.Round.publicView Below.linked).body.steps =
+    true := by decide +kernel
+
+/-- What a caller takes of `Below`. -/
+theorem Below.called (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
+    Callee (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Below.exported sizes claim :=
+  .of_callableAt (Round.callableAt_of_plain Below.exported long Below.plain (decode I.carrier) _
+      claim)
+
+/-- `Below` starts at no coin. -/
+theorem Below.hears (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
+    ((Below.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
+        sizes).hearing claim).atCoin = false :=
+  hears_of_plain (exported := Below.exported) Below.plain Below.heard long claim
+
+/-! ## `Gates` -/
+
+def Gates.exported : Exported v := ⟨Gates.linked, .of_holds Declared.holds (by decide +kernel)⟩
+
+abbrev Gates.nodes : List LayoutNode := Gates.linked.source.nodes
+
+def Gates.calls : List (Exported v × List Nat) := [(SumCheck.exported, []), (Below.exported, [])]
+
+abbrev Gates.children : Children I (Val I.carrier) Unit := childrenOf (decode I.carrier)
+    (fixedAnswers (Val I.carrier) answers) Gates.calls
+
+abbrev Gates.site (w : Nat) : Site I (Val I.carrier) (Val I.carrier) Unit := siteOf I
+    (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Gates.linked [w]
+
+/-- What `Gates` takes of what it calls. -/
+theorem Gates.callees : Callees (decode I.carrier) answers Gates.calls := .cons
+    (SumCheck.called answers) (.cons (Below.called answers) .nil)
+
+theorem Gates.accepted : acceptsLinked (Gates.calls (v := v)) Gates.linked = true :=
+    (acceptsLinked_congr (one := Gates.calls (v := v))
+    (other := Gates.calls (v := Arithmetic.vocabulary)) rfl Gates.linked).trans (by decide +kernel)
+
+/-- What a caller takes of `Gates`. -/
+theorem Gates.called (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
+    Callee (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Gates.exported sizes claim :=
+  Whole.callee_quiet (decode I.carrier) answers (exported := Gates.exported) long rfl
+      (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Gates.callees answers) Gates.accepted claim
+
+/-- The root link of `Gates`: its interaction is inside the whole of its nodes. -/
+theorem Gates.inside (w : Nat) :
+    (Gates.exported.interaction I (decode I.carrier) answers [w]).Inside
+        (Whole.plain (meaningAll (Gates.site answers w) (Gates.children answers) Gates.nodes []) 2
+        3) :=
+  Whole.inside_accepted (decode I.carrier) answers (exported := Gates.exported) (given := [w]) rfl
+      rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Gates.callees answers) Gates.accepted
+
+section
+
+variable [∀ type, SampleableType (CoinOf I type)]
+
+/-- **`Gates` from the rules at its nodes**: what is left to the author are the evidence of what is
+called and the steps from one relation to the one before it. -/
+theorem Gates.nodes_sound (w : Nat) {author : Given I Unit} {largest : ENNReal}
+    {after : Scope I Unit → Prop}
+    (sumCheck : ∀ scope : Scope I Unit, Export
+        (SumCheck.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
+        [3, 2 * w + 1]) (fun claim (_ : Unit) => author.valid [6] [] scope claim)
+        (fun output (_ : Unit) => author.holds [6] [] scope output))
+    (sumCheck_le : ∀ (scope : Scope I Unit) claim steps, (sumCheck scope).error claim steps ≤
+        largest)
+    (sumCheck_gives : ∀ (scope : Scope I Unit) (claim : Val I.carrier)
+        (packet : Val I.carrier × Unit), scope.1[4]? = some claim → beforeAll (Gates.site answers w)
+        author [] 7 (Gates.nodes.drop 7) [] (fun held => after held)
+        (calledScope [false, true] scope packet) → author.holds [6] [] scope
+        (outputOf packet.1, packet.2))
+    (below2 : ∀ scope : Scope I Unit, Export
+        (Below.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [w])
+        (fun claim (_ : Unit) => author.valid [11] [] scope claim)
+        (fun output (_ : Unit) => author.holds [11] [] scope output))
+    (below2_le : ∀ (scope : Scope I Unit) claim steps, (below2 scope).error claim steps ≤ largest)
+    (below2_gives : ∀ (scope : Scope I Unit) (claim : Val I.carrier)
+        (packet : Val I.carrier × Unit), scope.1[0]? = some claim → beforeAll (Gates.site answers w)
+        author [] 12 (Gates.nodes.drop 12) [] (fun held => after held)
+        (calledScope [false, true] scope packet) → author.holds [11] [] scope
+        (outputOf packet.1, packet.2))
+    :
+    NodesSound (Gates.site answers w) (Gates.children answers) author largest [] 0 Gates.nodes []
+        after :=
+  .cons (.shared rfl) (.cons (.shared rfl)
+      (.cons (.own rfl) (.cons (.own rfl)
+      (.cons (.own rfl) (.cons (.own rfl)
+      (.cons (.invoke rfl (sizes := [3, 2 * w + 1]) (sizes_tidy rfl) rfl sumCheck sumCheck_le
+      (fun claim => (SumCheck.called answers _ rfl claim).selects) (SumCheck.hears answers _ rfl)
+      sumCheck_gives) (.cons (.shared rfl)
+      (.cons (.shared rfl) (.cons (.shared rfl)
+      (.cons (.shared rfl) (.cons (.invoke rfl (sizes := [w]) (sizes_tidy rfl) rfl below2 below2_le
+      (fun claim => (Below.called answers _ rfl claim).selects) (Below.hears answers _ rfl)
+      below2_gives) (.cons (.shared rfl) (.nil)))))))))))))
+
+/-- `Gates` starts at no coin. -/
+theorem Gates.hears (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
+    ((Gates.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
+        sizes).hearing claim).atCoin = false :=
+  match sizes, long with
+  | [w], _ => (Exported.detailedAt_atCoin (decode I.carrier) answers Gates.exported [w]
+      (Gates.inside answers w) claim.1).trans
+    ((Gates.nodes_sound answers w (author :=
+        ⟨fun _ _ _ _ _ => True, fun _ _ _ _ => True, fun _ _ _ _ => True⟩) (largest := 0)
+        (after := fun _ => True) (fun _ => exportOfAlways _ _ fun _ => trivial)
+        (fun _ _ _ => le_rfl) (fun _ _ _ _ _ => trivial)
+        (fun _ => exportOfAlways _ _ fun _ => trivial) (fun _ _ _ => le_rfl)
+        (fun _ _ _ _ _ => trivial)).2 _)
+
+end
+
+/-! ## `OutputAt` -/
+
+def OutputAt.exported : Exported v :=
+    ⟨OutputAt.linked, .of_holds Declared.holds (by decide +kernel)⟩
+
+abbrev OutputAt.nodes : List LayoutNode := OutputAt.linked.source.nodes
+
+def OutputAt.calls : List (Exported v × List Nat) := [(Gates.exported, [])]
+
+abbrev OutputAt.children : Children I (Val I.carrier) Unit := childrenOf (decode I.carrier)
+    (fixedAnswers (Val I.carrier) answers) OutputAt.calls
+
+abbrev OutputAt.site (w n : Nat) : Site I (Val I.carrier) (Val I.carrier) Unit := siteOf I
+    (decode I.carrier) (fixedAnswers (Val I.carrier) answers) OutputAt.linked [w, n]
+
+/-- What `OutputAt` takes of what it calls. -/
+theorem OutputAt.callees : Callees (decode I.carrier) answers OutputAt.calls := .cons
+    (Gates.called answers) .nil
+
+theorem OutputAt.accepted : acceptsLinked (OutputAt.calls (v := v)) OutputAt.linked = true :=
+    (acceptsLinked_congr (one := OutputAt.calls (v := v))
+    (other := OutputAt.calls (v := Arithmetic.vocabulary)) rfl OutputAt.linked).trans
+    (by decide +kernel)
+
+/-- What a caller takes of `OutputAt`. -/
+theorem OutputAt.called (sizes : List Nat) (long : sizes.length = 2) (claim : Val I.carrier × Unit)
+    :
+    Callee (decode I.carrier) (fixedAnswers (Val I.carrier) answers) OutputAt.exported sizes claim
+        :=
+  Whole.callee_quiet (decode I.carrier) answers (exported := OutputAt.exported) long rfl
+      (.cons ⟨rfl, rfl⟩ .nil) (OutputAt.callees answers) OutputAt.accepted claim
+
+/-- The root link of `OutputAt`: its interaction is inside the whole of its nodes. -/
+theorem OutputAt.inside (w n : Nat) :
+    (OutputAt.exported.interaction I (decode I.carrier) answers [w, n]).Inside
+        (Whole.plain (meaningAll (OutputAt.site answers w n) (OutputAt.children answers)
+        OutputAt.nodes []) 2 0) :=
+  Whole.inside_accepted (decode I.carrier) answers (exported := OutputAt.exported) (given := [w, n])
+      rfl rfl (.cons ⟨rfl, rfl⟩ .nil) (OutputAt.callees answers) OutputAt.accepted
+
+section
+
+variable [∀ type, SampleableType (CoinOf I type)]
+
+/-- **`OutputAt` from the rules at its nodes**: what is left to the author are the evidence of what
+is called and the steps from one relation to the one before it. -/
+theorem OutputAt.nodes_sound (w n : Nat) {author : Given I Unit}
+    {within : Scope I Unit → Given I Unit} {largest : ENNReal} {after : Scope I Unit → Prop}
+    (gates : ∀ (outer : Scope I Unit) (i : Nat), i < n → ∀ scope : Scope I Unit, Export
+        (Gates.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [w])
+        (fun claim (_ : Unit) => (within outer).valid [2, 8] [i, n - i - 1] scope claim)
+        (fun output (_ : Unit) => (within outer).holds [2, 8] [i, n - i - 1] scope output))
+    (gates_le : ∀ (outer : Scope I Unit) (i : Nat) (below : i < n), ∀ (scope : Scope I Unit) claim
+        steps, (gates outer i below scope).error claim steps ≤ largest)
+    (gates_gives : ∀ (outer : Scope I Unit) (i : Nat), i < n → ∀ (scope : Scope I Unit)
+        (claim : Val I.carrier) (packet : Val I.carrier × Unit), scope.1[0]? = some claim →
+        beforeAll (OutputAt.site answers w n) (within outer) [8] 3
+        ((bodyAt OutputAt.nodes 8).drop 3) [i, n - i - 1]
+        (fun held => author.kept [8] [] outer (i + 1) ((valuesAt held.1 [3, 0]).getD [], held.2))
+        (calledScope [false, true] scope packet) → (within outer).holds [2, 8] [i, n - i - 1] scope
+        (outputOf packet.1, packet.2))
+    (loop_step : ∀ (scope : Scope I Unit) (i : Nat) (state : Scope I Unit), i < n → beforeAll
+        (OutputAt.site answers w n) (within scope) [8] 0 (bodyAt OutputAt.nodes 8) [i, n - i - 1]
+        (fun held => author.kept [8] [] scope (i + 1) ((valuesAt held.1 [3, 0]).getD [], held.2))
+        (state.1.reverse ++ ((itemsOf scope.1 [1] i).reverse ++ scope.1), state.2) → author.kept [8]
+        [] scope i state)
+    (loop_gives : ∀ (scope last : Scope I Unit) (fields : List (Val I.carrier)), beforeAll
+        (OutputAt.site answers w n) author [] 9 (OutputAt.nodes.drop 9) [] (fun held => after held)
+        (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2) → author.kept [8] [] scope n
+        last)
+    :
+    NodesSound (OutputAt.site answers w n) (OutputAt.children answers) author largest [] 0
+        OutputAt.nodes [] after :=
+  .cons (.shared rfl) (.cons (.shared rfl)
+      (.cons (.shared rfl) (.cons (.shared rfl)
+      (.cons (.own rfl) (.cons (.own rfl)
+      (.cons (.own rfl) (.cons (.shared rfl)
+      (.cons (.loopWithin within rfl (sized_tidy rfl)
+      (fun outer i below => .cons (.shared rfl)
+      (.cons (.shared rfl) (.cons (.invoke rfl (sizes := [w]) (sizes_tidy rfl) rfl
+      (gates outer i below) (gates_le outer i below)
+      (fun claim => (Gates.called answers _ rfl claim).selects) (Gates.hears answers _ rfl)
+      (gates_gives outer i below)) (.cons (.shared rfl) (.nil))))) loop_step loop_gives)
+      (.cons (.tell rfl) (.cons (.shared rfl) (.nil)))))))))))
+
+/-- `OutputAt` starts at no coin. -/
+theorem OutputAt.hears (sizes : List Nat) (long : sizes.length = 2) (claim : Val I.carrier × Unit) :
+    ((OutputAt.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
+        sizes).hearing claim).atCoin = false :=
+  match sizes, long with
+  | [w, n], _ => (Exported.detailedAt_atCoin (decode I.carrier) answers OutputAt.exported [w, n]
+      (OutputAt.inside answers w n) claim.1).trans
+    ((OutputAt.nodes_sound answers w n
+        (author := ⟨fun _ _ _ _ _ => True, fun _ _ _ _ => True, fun _ _ _ _ => True⟩)
+        (within := fun _ => ⟨fun _ _ _ _ _ => True, fun _ _ _ _ => True, fun _ _ _ _ => True⟩)
+        (largest := 0) (after := fun _ => True) (fun _ _ _ _ => exportOfAlways _ _ fun _ => trivial)
+        (fun _ _ _ _ _ _ => le_rfl) (fun _ _ _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ => trivial)
+        (fun _ _ _ _ => trivial)).2 _)
+
+end
+
+/-! ## `Pick` -/
+
+def Pick.exported : Exported v := ⟨Pick.linked, .of_holds Declared.holds (by decide +kernel)⟩
+
+theorem Pick.plain : Demonstrandum.Source.Round.isPlain Pick.linked = true := by decide +kernel
+
+/-- What a caller takes of `Pick`. -/
+theorem Pick.called (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
+    Callee (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Pick.exported sizes claim :=
+  .of_callableAt (Round.callableAt_of_plain Pick.exported long Pick.plain (decode I.carrier) _
+      claim)
+
+/-! ## `Output` -/
+
+def Output.exported : Exported v := ⟨Output.linked, .of_holds Declared.holds (by decide +kernel)⟩
+
+abbrev Output.nodes : List LayoutNode := Output.linked.source.nodes
+
+def Output.calls : List (Exported v × List Nat) := [(Pick.exported, []), (OutputAt.exported, [])]
+
+abbrev Output.children : Children I (Val I.carrier) Unit := childrenOf (decode I.carrier)
+    (fixedAnswers (Val I.carrier) answers) Output.calls
+
+abbrev Output.site (w n : Nat) : Site I (Val I.carrier) (Val I.carrier) Unit := siteOf I
+    (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Output.linked [w, n]
+
+/-- What `Output` takes of what it calls. -/
+theorem Output.callees : Callees (decode I.carrier) answers Output.calls := .cons
+    (Pick.called answers) (.cons (OutputAt.called answers) .nil)
+
+theorem Output.accepted : acceptsLinked (Output.calls (v := v)) Output.linked = true :=
+    (acceptsLinked_congr (one := Output.calls (v := v))
+    (other := Output.calls (v := Arithmetic.vocabulary)) rfl Output.linked).trans
+    (by decide +kernel)
+
+/-- What a caller takes of `Output`. -/
+theorem Output.called (sizes : List Nat) (long : sizes.length = 2) (claim : Val I.carrier × Unit) :
+    Callee (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Output.exported sizes claim :=
+  Whole.callee_quiet (decode I.carrier) answers (exported := Output.exported) long rfl
+      (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Output.callees answers) Output.accepted claim
+
+/-- The root link of `Output`: its interaction is inside the whole of its nodes. -/
+theorem Output.inside (w n : Nat) :
+    (Output.exported.interaction I (decode I.carrier) answers [w, n]).Inside
+        (Whole.plain (meaningAll (Output.site answers w n) (Output.children answers) Output.nodes
+        []) 2 0) :=
+  Whole.inside_accepted (decode I.carrier) answers (exported := Output.exported) (given := [w, n])
+      rfl rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Output.callees answers) Output.accepted
+
+section
+
+variable [∀ type, SampleableType (CoinOf I type)]
+
+/-- **`Output` from the rules at its nodes**: what is left to the author are the evidence of what is
+called and the steps from one relation to the one before it. -/
+theorem Output.nodes_sound (w n : Nat) {author : Given I Unit}
+    {within : Scope I Unit → Given I Unit} {each largest : ENNReal} {after : Scope I Unit → Prop}
+    (pick : ∀ (outer : Scope I Unit) (i : Nat), i < w → ∀ scope : Scope I Unit, Export
+        (Pick.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [i])
+        (fun claim (_ : Unit) => (within outer).valid [0, 3] [i, w - i - 1] scope claim)
+        (fun output (_ : Unit) => (within outer).holds [0, 3] [i, w - i - 1] scope output))
+    (pick_le : ∀ (outer : Scope I Unit) (i : Nat) (below : i < w), ∀ (scope : Scope I Unit) claim
+        steps, (pick outer i below scope).error claim steps ≤ each)
+    (pick_gives : ∀ (outer : Scope I Unit) (i : Nat), i < w → ∀ (scope : Scope I Unit)
+        (claim : Val I.carrier) (packet : Val I.carrier × Unit), scope.1[0]? = some claim →
+        author.kept [3] [] outer (i + 1)
+        ((valuesAt (calledScope [false, true] scope packet).1 [2]).getD [],
+        (calledScope [false, true] scope packet).2) → (within outer).holds [0, 3] [i, w - i - 1]
+        scope (outputOf packet.1, packet.2))
+    (loop_step : ∀ (scope : Scope I Unit) (i : Nat) (state : Scope I Unit), i < w → beforeAll
+        (Output.site answers w n) (within scope) [3] 0 (bodyAt Output.nodes 3) [i, w - i - 1]
+        (fun held => author.kept [3] [] scope (i + 1) ((valuesAt held.1 [2]).getD [], held.2))
+        (state.1.reverse ++ scope.1, state.2) → author.kept [3] [] scope i state)
+    (loop_gives : ∀ (scope last : Scope I Unit) (fields : List (Val I.carrier)), beforeAll
+        (Output.site answers w n) author [] 4 (Output.nodes.drop 4) [] (fun held => after held)
+        (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2) → author.kept [3] [] scope w
+        last)
+    (outputAt : ∀ scope : Scope I Unit, Export
+        (OutputAt.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
+        [w, n]) (fun claim (_ : Unit) => author.valid [9] [] scope claim)
+        (fun output (_ : Unit) => author.holds [9] [] scope output))
+    (outputAt_le : ∀ (scope : Scope I Unit) claim steps, (outputAt scope).error claim steps ≤
+        largest)
+    (outputAt_gives : ∀ (scope : Scope I Unit) (claim : Val I.carrier)
+        (packet : Val I.carrier × Unit), scope.1[0]? = some claim → beforeAll
+        (Output.site answers w n) author [] 10 (Output.nodes.drop 10) [] (fun held => after held)
+        (calledScope [false, true] scope packet) → author.holds [9] [] scope
+        (outputOf packet.1, packet.2))
+    (rounds : (w : ENNReal) * each ≤ largest)
+    :
+    NodesOwed (Output.site answers w n) (Output.children answers) author largest [] 0 Output.nodes
+        [] after :=
+  .consFree (NodeSound.shared rfl).owed
+      (.consFree (NodeSound.shared rfl).owed
+      (.consFree (NodeSound.shared rfl).owed
+      (.cons (NodeOwed.within (NodeOwed.loopAdded within rfl (sized_tidy rfl)
+      (fun outer i below => .cons (NodeOwed.invoke rfl (sizes := [i]) (sizes_tidy rfl) rfl
+      (pick outer i below) (pick_le outer i below)
+      (fun claim => (Pick.called answers _ rfl claim).selects) (pick_gives outer i below)) (.nil))
+      loop_step loop_gives) rounds) (.cons (.shared rfl)
+      (.cons (.shared rfl) (.cons (.shared rfl)
+      (.cons (.shared rfl) (.cons (.shared rfl)
+      (.cons (.invoke rfl (sizes := [w, n]) (sizes_tidy rfl) rfl outputAt outputAt_le
+      (fun claim => (OutputAt.called answers _ rfl claim).selects) (OutputAt.hears answers _ rfl)
+      outputAt_gives) (.cons (.shared rfl) (.nil)))))))))))
+
+end
+
 end
 
 end QuodSchemes.SumCheckRules

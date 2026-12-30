@@ -25,6 +25,11 @@ one member after the other, and says the name of the one at which the proof fail
 proves what the statement says of one line, `lines_hold` goes from the characters to the lines, and
 `text_says` asks before that whether the statement is of the data.
 
+The kernel checks the theorems of one module one after the other, and those of several modules side
+by side. So where a text has long protocols, a module has the theorem of some of the lines, over the
+tree that `tree_of%` gives of it. The theorem of the whole text takes such a line from there
+(`text_says using`), and the kernel compares the two trees.
+
 A line is of all static naturals. So a proof is at variables for them, and `kernel_cases` compares
 what the text says with what the code means there.
 -/
@@ -192,6 +197,11 @@ elab "of_the_data" : tactic => do
 
 /-! ## The proof -/
 
+/-- The tree that the compiled parser makes of the characters of a text. -/
+elab "tree_of% " text:term:max : term => do
+  let characters ← Term.elabTermEnsuringType text (toTypeExpr (List Nat))
+  return toExpr (← (treeOf (← instantiateMVars characters)).make)
+
 /-- Gives the tree of a text for which something is to hold: the goal says that there is a tree,
 that the parser makes it of these characters, and what holds of it. -/
 elab "text_tree" : tactic => KernelCases.give fun parsing => do
@@ -246,22 +256,50 @@ def proofBy (proof : TSyntax `tactic) (statement : Expr) : TacticM Expr := do
   unless left.isEmpty do throwError "the proof leaves a goal"
   instantiateMVars here
 
+/-- Each member of a list with the proof of a statement at it, from a proof of the statement of all
+members. The statement is a goal of `each_member`, and the proof is of it with another list. -/
+def provedOf (goal : Expr) (proof : Term) : TacticM (Array (Expr × Expr)) := do
+  let .forallE name type (.forallE at' member statement info') info := goal | unreachable!
+  let list ← mkFreshExprMVar (← inferType member.getAppArgs[3]!)
+  let member := mkAppN member.getAppFn (member.getAppArgs.set! 3 list)
+  let found ← elabTerm proof none
+  unless ← isDefEq (← inferType found) <|
+      .forallE name type (.forallE at' member statement info') info do
+    throwErrorAt proof "{proof} says something else of its members than is to be proved here"
+  let members ← (membersOf (← instantiateMVars list)).make
+  let some level := (← getLevel type).dec | throwError "the members are propositions"
+  members.mapIdxM fun index (first, others) => do
+    let isThere := (members.extract 0 index).foldr
+      (init := mkAppN (.const ``List.Mem.head [level]) #[type, first, others])
+      fun (before, rest) isThere =>
+        mkAppN (.const ``List.Mem.tail [level]) #[type, first, before, rest, isThere]
+    return (first, mkApp2 (← instantiateMVars found) first isThere)
+
 /-- Proves a statement of all members of a list, which the kernel computes, by this tactic at each
 of them. The proof at each member is a theorem of its own: the kernel checks it before the next one,
 so what it computes for one it does not hold at the others, and each has the heartbeats of one.
 
 With `at_once` the proofs are found at the same time, each from what is there before the first. So
-the tactic then may add no theorem of its own on the way. -/
-elab "each_member " atOnce:(&"at_once ")? proof:tactic : tactic => do
+the tactic then may add no theorem of its own on the way.
+
+After `using` stand proofs of the statement of all members of other lists. A member that is in one
+of them is proved by that, and each member of them is to be one here. -/
+syntax "each_member " (&"at_once ")? tactic (" using " term,+)? : tactic
+
+elab_rules : tactic | `(tactic| each_member $[at_once%$atOnce]? $proof $[using $others,*]?) => do
   let goal ← getMainGoal
   goal.withContext do
-    let .forallE name type rest _ := (← instantiateMVars (← goal.getType)).cleanupAnnotations
-      | throwError "each_member: the goal is not of the members of a list"
-    let .forallE _ member statement _ := rest
+    let whole := (← instantiateMVars (← goal.getType)).cleanupAnnotations
+    let .forallE name type (.forallE _ member statement _) _ := whole
       | throwError "each_member: the goal is not of the members of a list"
     let property := Expr.lam name type (statement.lowerLooseBVars 1 1) .default
     let members ← (membersOf member.getAppArgs[3]!).make
+    let proved ← ((others.map (·.getElems)).getD #[]).flatMapM (provedOf whole)
+    for (first, _) in proved do
+      unless members.any (·.1 == first) do
+        throwError "{← (shown first).make} is proved, and it is no member of this list"
     let finds ← members.mapM fun (first, _) => do
+      if let some (_, proof) := proved.find? (·.1 == first) then return pure proof
       let find := proofBy proof (property.beta #[first])
       if atOnce.isNone then return find
       let found ← TacticM.asTask' find
@@ -302,16 +340,29 @@ macro "line_holds" : tactic => `(tactic| (
 
 /-- Proves that code means what a text says (`Demonstrandum.Text.Says`). The kernel finds the tree
 of the text and a line for everything that the text gives code to, and checks the vocabulary. Then
-each line is proved (`line_holds`). Where there is no line or a line fails, the message begins with
-the subject. -/
-macro "lines_hold" : tactic => `(tactic| (
-  text_tree
-  refine ⟨?_, by kernel_rfl, fun _ => ?_⟩
-  · each_member kernel_decides_or "no line is of this"
-  · each_member at_once line_holds))
+each line is proved (`line_holds`), or it is taken from one of the theorems after `using`: each of
+these is at any interpretation of some of the lines, over the tree of the text (`tree_of%`). Where
+there is no line or a line fails, the message begins with the subject. -/
+syntax "lines_hold" (" using " ident,+)? : tactic
+
+macro_rules
+  | `(tactic| lines_hold $[using $theorems,*]?) => do
+    let proofs ← ((theorems.map (·.getElems)).getD #[]).mapM fun one => `($one _)
+    let lines ← if proofs.isEmpty then `(tactic| each_member at_once line_holds)
+      else `(tactic| each_member at_once line_holds using $proofs,*)
+    `(tactic| (
+      text_tree
+      refine ⟨?_, by kernel_rfl, fun _ => ?_⟩
+      · each_member kernel_decides_or "no line is of this"
+      · $lines:tactic))
 
 /-- Proves that the code of a text means what the text says (`lines_hold`), where the statement
-assumes nothing and the code is that of the data (`of_the_data`). -/
-macro "text_says" : tactic => `(tactic| (of_the_data; lines_hold))
+assumes nothing and the code is that of the data (`of_the_data`). After `using` stand theorems that
+have some of the lines. -/
+syntax "text_says" (" using " ident,+)? : tactic
+
+macro_rules
+  | `(tactic| text_says $[using $theorems,*]?) =>
+    `(tactic| (of_the_data; lines_hold $[using $theorems,*]?))
 
 end QuodTests.Frontend

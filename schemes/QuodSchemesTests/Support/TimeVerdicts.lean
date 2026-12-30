@@ -11,8 +11,9 @@ public meta import QuodTests.Support.NativeCommand
 the code of the project is interpreted. What it rests on, as the arithmetic of naturals, is compiled
 in Lean itself.
 
-The instances are those of the two schemes of `sum_check.quod`, whose claim grows as two to the
-number of variables. The claims are true and are made here, and the native tool makes the proofs.
+The instances are those of `Table` and of `Tree` of `sum_check.quod`, whose claim grows as two to
+the number of variables. The claims are true and are made here, and the native tool makes the
+proofs.
 -/
 
 namespace QuodSchemesTests.Support.TimeVerdicts

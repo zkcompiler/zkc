@@ -346,7 +346,7 @@ that instance.
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
-| `SumCheck` | sum-check of a table that both sides have, and a tree of products whose layers are checked by it, both deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of both at every size |
+| `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
@@ -1050,12 +1050,12 @@ program can be: these are written plainly, and compute each power and each produ
 asks for.
 
 `just measure-lean` times the verdict that an instance has in Lean, which `just path` compares with
-that of `erat`. Its table has the two schemes whose claims grow, at 10, 12 and 14 variables, in
-seconds. The claims are made for it, so they are not those of the other table, and `erat` makes the
-proofs. Lean interprets the code of this project, so a verdict takes more than a thousand times as
-long as with `erat`. With one variable more it takes more than twice as long, and the tree of
-products at 15 variables is beyond the 600 seconds for which `just path` waits. The recipe takes
-some twelve minutes where the schemes are built.
+that of `erat`. Its table has sum-check of a table and the tree of products, at 10, 12 and 14
+variables, in seconds. The claims are made for it, so they are not those of the other table, and
+`erat` makes the proofs. Lean interprets the code of this project, so a verdict takes more than a
+thousand times as long as with `erat`. With one variable more it takes more than twice as long, and
+the tree of products at 15 variables is beyond the 600 seconds for which `just path` waits. The
+recipe takes some twelve minutes where the schemes are built.
 
 No theorem is about a program by hand. Its tests (`tool/tests/by_hand.rs`) ask for the verdict of
 Lean on each claim and proof that the cases have at its instances, and that it and `erat` take the

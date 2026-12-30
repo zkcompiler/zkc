@@ -19,8 +19,9 @@ meta import DemonstrandumTests.Text.Forms
 
 `Says` is of a vocabulary, records of units, the characters of a text and lines. Here is what it
 asks beside the runs that a line compares, with statements that do not hold for want of it; what the
-tactic `text_says` refuses; and limits of what it says, each with a text that says something else
-than the one that the code was made of, and of which the statement holds all the same.
+tactic `text_says` refuses, and how it takes lines from another theorem; and limits of what it says,
+each with a text that says something else than the one that the code was made of, and of which the
+statement holds all the same.
 -/
 
 namespace DemonstrandumTests.Text
@@ -474,6 +475,46 @@ example : Says Printed.forms.vocabulary records bare [
     ⟨.live key% "Bare" [key% "V"],
       Printed.Bare.linked.roleProgram? Printed.forms.vocabulary (.live [1])⟩] := by
   text_says
+
+/-! ## Lines of another theorem
+
+After `using` stand theorems of some of the lines, each at any interpretation and over the tree of
+the text. The tactic takes these lines from there. -/
+
+/-- One line of the text. -/
+theorem second_as_said (I : Interpretation Printed.forms.vocabulary) :
+    ∀ line ∈ [⟨.definition key% "second", Printed.second.linked⟩],
+      (Names.ofFile (I := I) records (tree_of% shared)).Says line := by
+  each_member line_holds
+
+example : Says Printed.forms.vocabulary records shared
+    [⟨.definition key% "asked", Printed.asked.linked⟩,
+      ⟨.definition key% "second", Printed.second.linked⟩] := by
+  text_says using second_as_said
+
+/-- Such a line is not proved again: here it is one that is not so. -/
+example (I : Interpretation Printed.forms.vocabulary)
+    (known : ∀ line ∈ [⟨.definition key% "second", Printed.asked.linked⟩],
+      (Names.ofFile (I := I) records (tree_of% shared)).Says line) :
+    ∀ line ∈ [⟨.definition key% "asked", Printed.asked.linked⟩,
+        ⟨.definition key% "second", Printed.asked.linked⟩],
+      (Names.ofFile (I := I) records (tree_of% shared)).Says line := by
+  each_member line_holds using known
+
+/-- error: `second` is proved, and it is no member of this list -/
+#guard_msgs in
+example : Says Printed.forms.vocabulary records shared
+    [⟨.definition key% "asked", Printed.asked.linked⟩,
+      ⟨.definition key% "second", (some Printed.second.linked).map id⟩] := by
+  text_says using second_as_said
+
+/-- error: second_as_said _ says something else of its members than is to be proved here -/
+#guard_msgs in
+example : Says Printed.forms.vocabulary records (characters% "module forms
+
+def second(x: field, y: field) -> field: y
+") [⟨.definition key% "second", Printed.second.linked⟩] := by
+  text_says using second_as_said
 
 end Forms
 

@@ -16,7 +16,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `sum_check.quod`. -/
-def fileDigest : Nat := 0x69f2308272cb9a4a121dbaaebae21ddfde018acc85b1b4aff8b20517b5b8238c
+def fileDigest : Nat := 0x318272089ffafdb7ff7ca09059d0f71257ea78fa72cef51a19c35aa0a0a227de
 
 /-- What the units in use declare. -/
 def sum_check.vocabulary : Vocabulary where
@@ -702,6 +702,602 @@ def multiplied.code : Def where
 /-- `multiplied` with everything that it calls. -/
 def multiplied.linked : Resolved := .mk multiplied.code 0 [] [] [] []
 
+/-- The definition `weighed<m>(shares, values)`. -/
+def weighed.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩,
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨1, [.sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)], .primitive key% "field", ⟨[], []⟩⟩
+  body := .mk [
+    .compute .nat (.natural (.literal 0)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .loop (.tuple [.primitive key% "field", .sequence (.tuple []) (.parameter 0)]) (.parameter 0)
+      (.primitive key% "field") 0 [3, 2] (.tuple []) (.mk [
+        .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [2, 1]),
+        .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [1, 0]),
+        .compute (.tuple []) (.tuple []),
+        .compute (.tuple [.primitive key% "field", .tuple []]) (.tuple [1, 0])] 0),
+    .compute (.primitive key% "field") (.project 0 0)] 0
+
+/-- `weighed` with everything that it calls. -/
+def weighed.linked : Resolved := .mk weighed.code 0 [] [] [] []
+
+/-- The definition `plus<m>(xs, ys)`. -/
+def plus.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨1, [.sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)],
+    .sequence (.primitive key% "field") (.parameter 0), ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.tuple []) (.tuple []),
+    .loop (.tuple [.tuple [], .sequence (.primitive key% "field") (.parameter 0)]) (.parameter 0)
+      (.tuple []) 0 [2, 1] (.primitive key% "field") (.mk [
+        .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [2, 1]),
+        .compute (.tuple [.tuple [], .primitive key% "field"]) (.tuple [1, 0])] 0),
+    .compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 0 1)] 0
+
+/-- `plus` with everything that it calls. -/
+def plus.linked : Resolved := .mk plus.code 0 [] [] [] []
+
+/-- The definition `computed<w>(gates, values)`. -/
+def computed.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩,
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.sub", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [evaluate.code.signature]
+  packages := []
+  signature := ⟨1, [.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.two (.parameter 0))],
+    .sequence (.primitive key% "field") (.two (.parameter 0)), ⟨[], []⟩⟩
+  body := .mk [
+    .compute .nat (.natural (.literal 1)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .compute (.tuple []) (.tuple []),
+    .loop (.tuple [.tuple [], .sequence (.primitive key% "field") (.two (.parameter 0))])
+      (.two (.parameter 0)) (.tuple []) 0 [4] (.primitive key% "field") (.mk [
+        .compute (.primitive key% "field") (.project 1 0),
+        .compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 2 1),
+        .call (.primitive key% "field") 0 [.parameter 0] [7, 0],
+        .compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 4 2),
+        .call (.primitive key% "field") 0 [.parameter 0] [9, 0],
+        .compute (.primitive key% "field") (.function key% "field.sub" ⟨[], []⟩ [8, 4]),
+        .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [3, 1]),
+        .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [1, 0]),
+        .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [7, 5]),
+        .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [0, 4]),
+        .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [2, 0]),
+        .compute (.tuple [.tuple [], .primitive key% "field"]) (.tuple [11, 0])] 0),
+    .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 0 1)] 0
+
+/-- `computed` with everything that it calls. -/
+def computed.linked : Resolved := .mk computed.code 0 [] [] [(evaluate.linked, [])] []
+
+/-- The definition `flat<m, k>(rows)`. -/
+def flat.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [repeated.code.signature]
+  packages := []
+  signature := ⟨2, [.sequence (.sequence (.primitive key% "field") (.parameter 0)) (.parameter 1)],
+    .sequence (.primitive key% "field") (.mul (.parameter 0) (.parameter 1)), ⟨[], []⟩⟩
+  body := .mk [
+    .compute .nat (.natural (.literal 0)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .call (.sequence (.primitive key% "field") (.literal 0)) 0 [.literal 0] [0],
+    .loop (.tuple [.sequence (.primitive key% "field") (.mul (.parameter 0) (.parameter 1)),
+      .sequence (.tuple []) (.parameter 1)]) (.parameter 1)
+      (.sequence (.primitive key% "field") (.mul (.parameter 0) (.index 0))) 0 [3] (.tuple []) (.mk
+        [
+          .compute (.sequence (.primitive key% "field")
+            (.add (.parameter 0) (.mul (.parameter 0) (.index 0)))) (.function
+              key% "sequence.append"
+              ⟨[.mul (.parameter 0) (.index 0), .parameter 0], [.primitive key% "field"]⟩ [0, 1]),
+          .compute (.tuple []) (.tuple []),
+          .compute (.tuple [.sequence (.primitive key% "field")
+            (.add (.parameter 0) (.mul (.parameter 0) (.index 0))), .tuple []]) (.tuple [1, 0])] 0),
+    .compute (.sequence (.primitive key% "field") (.mul (.parameter 0) (.parameter 1)))
+      (.project 0 0)] 0
+
+/-- `flat` with everything that it calls. -/
+def flat.linked : Resolved := .mk flat.code 0 [] [] [(repeated.linked, [])] []
+
+/-- The definition `place<w>(gate)`. -/
+def place.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨1, [.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]],
+    .sequence (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)),
+    ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 0 1),
+    .compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 1 2),
+    .compute (.sequence (.primitive key% "field") (.mul (.literal 2) (.parameter 0))) (.function
+      key% "sequence.append" ⟨[.parameter 0, .parameter 0], [.primitive key% "field"]⟩ [1, 0]),
+    .compute (.primitive key% "field") (.project 3 0),
+    .compute (.sequence (.primitive key% "field") (.literal 1)) (.sequence [0]),
+    .compute
+      (.sequence (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)))
+      (.function key% "sequence.append"
+        ⟨[.mul (.literal 2) (.parameter 0), .literal 1], [.primitive key% "field"]⟩ [2, 0])] 0
+
+/-- `place` with everything that it calls. -/
+def place.linked : Resolved := .mk place.code 0 [] [] [] []
+
+/-- The definition `wired<w>(gates, shares)`. -/
+def wired.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [
+    repeated.code.signature,
+    place.code.signature,
+    weights.code.signature,
+    scaled.code.signature,
+    plus.code.signature]
+  packages := []
+  signature := ⟨1, [.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.two (.parameter 0))], .sequence (.primitive key% "field")
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))), ⟨[], []⟩⟩
+  body := .mk [
+    .compute .nat (.natural (.literal 0)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .call (.sequence (.primitive key% "field")
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) 0
+      [.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))] [0],
+    .loop (.tuple [.sequence (.primitive key% "field")
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))),
+      .sequence (.tuple []) (.two (.parameter 0))]) (.two (.parameter 0)) (.sequence
+        (.primitive key% "field") (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) 0
+      [4, 3] (.tuple []) (.mk [
+        .call (.sequence (.primitive key% "field")
+          (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))) 1 [.parameter 0] [2],
+        .call (.sequence (.primitive key% "field")
+          (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) 2
+          [.add (.mul (.literal 2) (.parameter 0)) (.literal 1)] [0],
+        .call (.sequence (.primitive key% "field")
+          (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) 3
+          [.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))] [0, 3],
+        .call (.sequence (.primitive key% "field")
+          (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) 4
+          [.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))] [3, 0],
+        .compute (.tuple []) (.tuple []),
+        .compute (.tuple [.sequence (.primitive key% "field")
+          (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))), .tuple []])
+          (.tuple [1, 0])] 0),
+    .compute (.sequence (.primitive key% "field")
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) (.project 0 0)] 0
+
+/-- `wired` with everything that it calls. -/
+def wired.linked : Resolved := .mk wired.code 0 [] [] [
+  (repeated.linked, []),
+  (place.linked, []),
+  (weights.linked, []),
+  (scaled.linked, []),
+  (plus.linked, [])] []
+
+/-- The definition `wires<w>(gates, shares, values)`. -/
+def wires.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [repeated.code.signature, plus.code.signature, wired.code.signature, flat.code.signature]
+  packages := []
+  signature := ⟨1, [.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.two (.parameter 0))], .sequence
+      (.sequence (.primitive key% "field") (.literal 3))
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))), ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.tuple []) (.tuple []),
+    .loop (.tuple [.tuple [],
+      .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.two (.parameter 0))])
+      (.two (.parameter 0)) (.tuple []) 0 []
+      (.sequence (.primitive key% "field") (.two (.parameter 0))) (.mk [
+        .compute (.tuple [.tuple [], .sequence (.primitive key% "field") (.two (.parameter 0))])
+          (.tuple [0, 2])] 0),
+    .compute (.tuple []) (.tuple []),
+    .loop (.tuple [.tuple [],
+      .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.two (.parameter 0))])
+      (.two (.parameter 0)) (.tuple []) 0 [3]
+      (.sequence (.primitive key% "field") (.two (.parameter 0))) (.mk [
+        .call (.sequence (.primitive key% "field") (.two (.parameter 0))) 0 [.two (.parameter 0)]
+          [1],
+        .compute (.tuple [.tuple [], .sequence (.primitive key% "field") (.two (.parameter 0))])
+          (.tuple [1, 0])] 0),
+    .compute (.tuple []) (.tuple []),
+    .compute
+      (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.two (.parameter 0)))
+      (.project 1 1),
+    .loop (.tuple [.tuple [],
+      .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.two (.parameter 0))])
+      (.two (.parameter 0)) (.tuple []) 1 [0]
+      (.sequence (.primitive key% "field") (.two (.parameter 0))) (.mk [
+        .call (.sequence (.primitive key% "field") (.two (.parameter 0))) 1 [.two (.parameter 0)]
+          [8, 1],
+        .compute (.tuple [.tuple [], .sequence (.primitive key% "field") (.two (.parameter 0))])
+          (.tuple [1, 0])] 0),
+    .call (.sequence (.primitive key% "field")
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) 2 [.parameter 0] [9, 8],
+    .compute .nat (.natural (.literal 1)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .call (.sequence (.primitive key% "field") (.two (.mul (.literal 2) (.parameter 0)))) 0
+      [.two (.mul (.literal 2) (.parameter 0))] [0],
+    .compute
+      (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.two (.parameter 0)))
+      (.project 9 1),
+    .call (.sequence (.primitive key% "field") (.two (.mul (.literal 2) (.parameter 0)))) 3
+      [.two (.parameter 0), .two (.parameter 0)] [0],
+    .compute (.sequence (.primitive key% "field")
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) (.function
+        key% "sequence.append" ⟨[.two (.mul (.literal 2) (.parameter 0)),
+          .two (.mul (.literal 2) (.parameter 0))], [.primitive key% "field"]⟩ [2, 0]),
+    .compute
+      (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.two (.parameter 0)))
+      (.project 7 1),
+    .call (.sequence (.primitive key% "field") (.two (.mul (.literal 2) (.parameter 0)))) 3
+      [.two (.parameter 0), .two (.parameter 0)] [0],
+    .compute
+      (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.two (.parameter 0)))
+      (.project 12 1),
+    .call (.sequence (.primitive key% "field") (.two (.mul (.literal 2) (.parameter 0)))) 3
+      [.two (.parameter 0), .two (.parameter 0)] [0],
+    .compute (.sequence (.primitive key% "field")
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) (.function
+        key% "sequence.append" ⟨[.two (.mul (.literal 2) (.parameter 0)),
+          .two (.mul (.literal 2) (.parameter 0))], [.primitive key% "field"]⟩ [2, 0]),
+    .compute (.tuple []) (.tuple []),
+    .loop (.tuple [.tuple [], .sequence (.sequence (.primitive key% "field") (.literal 3))
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))])
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))) (.tuple []) 0 [12, 6, 1]
+      (.sequence (.primitive key% "field") (.literal 3)) (.mk [
+        .compute (.sequence (.primitive key% "field") (.literal 3)) (.sequence [3, 2, 1]),
+        .compute (.tuple [.tuple [], .sequence (.primitive key% "field") (.literal 3)])
+          (.tuple [1, 0])] 0),
+    .compute (.sequence (.sequence (.primitive key% "field") (.literal 3))
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) (.project 0 1)] 0
+
+/-- `wires` with everything that it calls. -/
+def wires.linked : Resolved := .mk wires.code 0 [] [] [
+  (repeated.linked, []),
+  (plus.linked, []),
+  (wired.linked, []),
+  (flat.linked, [])] []
+
+/-- The definition `kept<i, k>(xs)`. -/
+def kept.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨2,
+    [.sequence (.primitive key% "field") (.add (.add (.parameter 0) (.parameter 1)) (.literal 1))],
+    .sequence (.primitive key% "field") (.add (.add (.parameter 0) (.parameter 1)) (.literal 1)),
+    ⟨[], []⟩⟩
+  body := .mk [] 0
+
+/-- `kept` with everything that it calls. -/
+def kept.linked : Resolved := .mk kept.code 0 [] [] [] []
+
+/-- The definition `initial<m>(xs)`. -/
+def initial.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [repeated.code.signature, kept.code.signature]
+  packages := []
+  signature := ⟨1, [.sequence (.primitive key% "field") (.add (.parameter 0) (.literal 1))],
+    .sequence (.primitive key% "field") (.parameter 0), ⟨[], []⟩⟩
+  body := .mk [
+    .compute .nat (.natural (.literal 0)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .call (.sequence (.primitive key% "field") (.literal 0)) 0 [.literal 0] [0],
+    .compute (.tuple [.sequence (.primitive key% "field") (.add (.parameter 0) (.literal 1)),
+      .sequence (.primitive key% "field") (.literal 0)]) (.tuple [3, 0]),
+    .loop (.tuple [.tuple [.sequence (.primitive key% "field") (.add (.parameter 0) (.literal 1)),
+      .sequence (.primitive key% "field") (.parameter 0)], .sequence (.tuple []) (.parameter 0)])
+      (.parameter 0) (.tuple [.sequence (.primitive key% "field")
+        (.add (.add (.index 0) (.index 1)) (.literal 1)),
+        .sequence (.primitive key% "field") (.index 0)]) 0 [] (.tuple []) (.mk [
+          .compute
+            (.sequence (.primitive key% "field") (.add (.add (.index 0) (.index 1)) (.literal 2)))
+            (.project 0 0),
+          .compute (.primitive key% "field") (.function key% "sequence.get"
+            ⟨[.index 1, .add (.index 0) (.literal 1)], [.primitive key% "field"]⟩ [0]),
+          .compute (.sequence (.primitive key% "field") (.literal 1)) (.sequence [0]),
+          .compute (.sequence (.primitive key% "field") (.index 0)) (.project 3 1),
+          .compute (.sequence (.primitive key% "field") (.add (.index 0) (.literal 1))) (.function
+            key% "sequence.append" ⟨[.literal 1, .index 0], [.primitive key% "field"]⟩ [1, 0]),
+          .compute
+            (.sequence (.primitive key% "field") (.add (.add (.index 0) (.index 1)) (.literal 2)))
+            (.project 5 0),
+          .call
+            (.sequence (.primitive key% "field") (.add (.add (.index 0) (.index 1)) (.literal 2))) 1
+            [.index 0, .add (.index 1) (.literal 1)] [0],
+          .compute (.tuple [.sequence (.primitive key% "field")
+            (.add (.add (.index 0) (.index 1)) (.literal 2)),
+            .sequence (.primitive key% "field") (.add (.index 0) (.literal 1))]) (.tuple [0, 2]),
+          .compute (.tuple []) (.tuple []),
+          .compute (.tuple [.tuple [.sequence (.primitive key% "field")
+            (.add (.add (.index 0) (.index 1)) (.literal 2)),
+            .sequence (.primitive key% "field") (.add (.index 0) (.literal 1))], .tuple []])
+            (.tuple [1, 0])] 0),
+    .compute (.tuple [.sequence (.primitive key% "field") (.add (.parameter 0) (.literal 1)),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.project 0 0),
+    .compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 0 1)] 0
+
+/-- `initial` with everything that it calls. -/
+def initial.linked : Resolved :=
+  .mk initial.code 0 [] [] [(repeated.linked, []), (kept.linked, [])] []
+
+/-- The definition `inputs_at<w>(point)`. -/
+def inputs_at.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := [initial.code.signature]
+  packages := []
+  signature := ⟨1,
+    [.sequence (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))],
+    .sequence (.sequence (.primitive key% "field") (.parameter 0)) (.literal 2), ⟨[], []⟩⟩
+  body := .mk [
+    .call (.sequence (.primitive key% "field") (.mul (.literal 2) (.parameter 0))) 0
+      [.mul (.literal 2) (.parameter 0)] [0],
+    .compute (.sequence (.sequence (.primitive key% "field") (.parameter 0)) (.literal 2))
+      (.function key% "sequence.chunks" ⟨[.literal 2, .parameter 0], [.primitive key% "field"]⟩
+        [0])] 0
+
+/-- `inputs_at` with everything that it calls. -/
+def inputs_at.linked : Resolved := .mk inputs_at.code 0 [] [] [(initial.linked, [])] []
+
+/-- The definition `closed<w>(gates, shares, point, said)`. -/
+def closed.code : Def where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩,
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.sub", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [place.code.signature, weight.code.signature]
+  packages := []
+  signature := ⟨1, [.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)),
+    .sequence (.primitive key% "field") (.literal 2)], .primitive key% "field", ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.primitive key% "field") (.function key% "sequence.get"
+      ⟨[.mul (.literal 2) (.parameter 0), .literal 0], [.primitive key% "field"]⟩ [1]),
+    .compute .nat (.natural (.literal 1)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .compute (.primitive key% "field") (.function key% "field.sub" ⟨[], []⟩ [0, 2]),
+    .compute (.primitive key% "field")
+      (.function key% "sequence.get" ⟨[.literal 0, .literal 1], [.primitive key% "field"]⟩ [4]),
+    .compute (.primitive key% "field")
+      (.function key% "sequence.get" ⟨[.literal 1, .literal 0], [.primitive key% "field"]⟩ [5]),
+    .compute .nat (.natural (.literal 0)),
+    .compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0]),
+    .loop (.tuple [.primitive key% "field", .sequence (.tuple []) (.two (.parameter 0))])
+      (.two (.parameter 0)) (.primitive key% "field") 0 [10, 11] (.tuple []) (.mk [
+        .call (.sequence (.primitive key% "field")
+          (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))) 0 [.parameter 0] [1],
+        .call (.primitive key% "field") 1 [.add (.mul (.literal 2) (.parameter 0)) (.literal 1)]
+          [0, 13],
+        .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [4, 0]),
+        .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [3, 0]),
+        .compute (.tuple []) (.tuple []),
+        .compute (.tuple [.primitive key% "field", .tuple []]) (.tuple [1, 0])] 0),
+    .compute (.primitive key% "field") (.project 0 0),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [9, 5]),
+    .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [7, 0]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [2, 0]),
+    .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [8, 7]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [10, 0]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [14, 9]),
+    .compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [1, 0]),
+    .compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [4, 0])] 0
+
+/-- `closed` with everything that it calls. -/
+def closed.linked : Resolved := .mk closed.code 0 [] [] [(place.linked, []), (weight.linked, [])] []
+
+/-- The definition `carried<w, m, k>(circuit)`. -/
+def carried.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨3, [.sequence (.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)))
+    (.add (.parameter 1) (.parameter 2))], .sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)))
+      (.add (.parameter 1) (.parameter 2)), ⟨[], []⟩⟩
+  body := .mk [] 0
+
+/-- `carried` with everything that it calls. -/
+def carried.linked : Resolved := .mk carried.code 0 [] [] [] []
+
+/-- The definition `below<w, n>(circuit, inputs)`. -/
+def below.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := [computed.code.signature]
+  packages := []
+  signature := ⟨2, [.sequence (.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+    .sequence (.primitive key% "field") (.two (.parameter 0))],
+    .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.parameter 1), ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.tuple []) (.tuple []),
+    .loop (.tuple [.tuple [],
+      .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.literal 0)])
+      (.literal 0) (.tuple []) 0 [] (.sequence (.primitive key% "field") (.two (.parameter 0))) (.mk
+        [
+          .compute (.tuple [.tuple [], .sequence (.primitive key% "field") (.two (.parameter 0))])
+            (.tuple [0, 2])] 0),
+    .compute (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.literal 0))
+      (.project 0 1),
+    .compute (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.literal 0)])
+      (.tuple [3, 0]),
+    .loop (.tuple [.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.parameter 1)],
+      .sequence (.tuple []) (.parameter 1)]) (.parameter 1) (.tuple [.sequence
+        (.primitive key% "field") (.two (.parameter 0)),
+        .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.index 0)]) 0 [5]
+      (.tuple []) (.mk [
+        .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 0 0),
+        .compute
+          (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.literal 1))
+          (.sequence [0]),
+        .compute (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.index 0))
+          (.project 2 1),
+        .compute (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0)))
+          (.add (.index 0) (.literal 1))) (.function key% "sequence.append"
+            ⟨[.literal 1, .index 0], [.sequence (.primitive key% "field") (.two (.parameter 0))]⟩
+            [1, 0]),
+        .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 4 0),
+        .call (.sequence (.primitive key% "field") (.two (.parameter 0))) 0 [.parameter 0] [6, 0],
+        .compute (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .sequence
+          (.sequence (.primitive key% "field") (.two (.parameter 0)))
+          (.add (.index 0) (.literal 1))]) (.tuple [0, 2]),
+        .compute (.tuple []) (.tuple []),
+        .compute (.tuple [.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)),
+          .sequence (.sequence (.primitive key% "field") (.two (.parameter 0)))
+            (.add (.index 0) (.literal 1))], .tuple []]) (.tuple [1, 0])] 0),
+    .compute (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.parameter 1)])
+      (.project 0 0),
+    .compute (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.parameter 1))
+      (.project 0 1)] 0
+
+/-- `below` with everything that it calls. -/
+def below.linked : Resolved := .mk below.code 0 [] [] [(computed.linked, [])] []
+
+/-- The definition `through<w, n>(circuit, inputs)`. -/
+def through.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := [computed.code.signature]
+  packages := []
+  signature := ⟨2, [.sequence (.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+    .sequence (.primitive key% "field") (.two (.parameter 0))],
+    .sequence (.primitive key% "field") (.two (.parameter 0)), ⟨[], []⟩⟩
+  body := .mk [
+    .loop (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.tuple []) (.parameter 1)]) (.parameter 1)
+      (.sequence (.primitive key% "field") (.two (.parameter 0))) 0 [1] (.tuple []) (.mk [
+        .call (.sequence (.primitive key% "field") (.two (.parameter 0))) 0 [.parameter 0] [1, 0],
+        .compute (.tuple []) (.tuple []),
+        .compute (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .tuple []])
+          (.tuple [1, 0])] 0),
+    .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 0 0)] 0
+
+/-- `through` with everything that it calls. -/
+def through.linked : Resolved := .mk through.code 0 [] [] [(computed.linked, [])] []
+
+/-- The definition `agree<m>(xs, ys)`. -/
+def agree.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨1, [.sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)], .bool, ⟨[], []⟩⟩
+  body := .mk [
+    .compute .bool (.boolean true),
+    .loop (.tuple [.bool, .sequence (.tuple []) (.parameter 0)]) (.parameter 0) .bool 0 [2, 1]
+      (.tuple []) (.mk [
+        .compute (.tuple [.bool, .primitive key% "field"]) (.tuple [0, 2]),
+        .compute .bool (.boolean true),
+        .compute (.tuple [.bool, .primitive key% "field"]) (.tuple [0, 3]),
+        .compute .bool
+          (.function key% "data.eq" ⟨[], [.tuple [.bool, .primitive key% "field"]]⟩ [2, 0]),
+        .compute (.tuple []) (.tuple []),
+        .compute (.tuple [.bool, .tuple []]) (.tuple [1, 0])] 0),
+    .compute .bool (.project 0 0)] 0
+
+/-- `agree` with everything that it calls. -/
+def agree.linked : Resolved := .mk agree.code 0 [] [] [] []
+
 /-- The protocol `Round<d, i, m>(claim, pairs)` of the roles `P`, `V`. -/
 def Round.description : Description where
   vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
@@ -1063,6 +1659,409 @@ def Product.linked : ResolvedDescription := .mk Product.description 0 [] [] [(re
       .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [1, 0])] 0 } 0 [] []
     [(evaluate.linked, [])] [], [])] [] [(Layer.linked, [])]
 
+/-- The protocol `Below<w>(gates, shares, last, values)` of the roles `P`, `V`. -/
+def Below.description : Description where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [
+    inputs_at.code.signature,
+    evaluate.code.signature,
+    ⟨1, [.tuple [.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.two (.parameter 0)), .tuple [.sequence
+        (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)),
+        .primitive key% "field"]], .sequence (.primitive key% "field") (.literal 2)], .bool,
+      ⟨[], []⟩⟩,
+    weights.code.signature,
+    scaled.code.signature,
+    plus.code.signature]
+  packages := []
+  protocols := []
+  signature := {
+    naturals := 1,
+    roles := [
+      ⟨false, .sequence (.primitive key% "field") (.two (.parameter 0)), .tuple [], ⟨[], []⟩,
+        [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .tuple [.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.two (.parameter 0)), .tuple [.sequence
+        (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)),
+        .primitive key% "field"]],
+    output := .tuple
+      [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"],
+    transcript := .tuple
+      [.sequence (.primitive key% "field") (.literal 2), .primitive key% "field"],
+    decisionInterface := ⟨[], []⟩ }
+  body := .mk [
+    .shared (.compute (.tuple [.sequence (.primitive key% "field")
+      (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)), .primitive key% "field"])
+      (.project 2 2)),
+    .shared (.compute
+      (.sequence (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)))
+      (.project 0 0)),
+    .shared (.call (.sequence (.sequence (.primitive key% "field") (.parameter 0)) (.literal 2)) 0
+      [.parameter 0] [0]),
+    .own 0 (.compute (.sequence (.primitive key% "field") (.parameter 0)) (.function
+      key% "sequence.get"
+      ⟨[.literal 0, .literal 1], [.sequence (.primitive key% "field") (.parameter 0)]⟩ [0])),
+    .own 0 (.call (.primitive key% "field") 1 [.parameter 0] [5, 0]),
+    .own 0 (.compute (.sequence (.primitive key% "field") (.parameter 0)) (.function
+      key% "sequence.get"
+      ⟨[.literal 1, .literal 0], [.sequence (.primitive key% "field") (.parameter 0)]⟩ [2])),
+    .own 0 (.call (.primitive key% "field") 1 [.parameter 0] [7, 0]),
+    .own 0 (.compute (.sequence (.primitive key% "field") (.literal 2)) (.sequence [2, 0])),
+    .send 0 (.sequence (.primitive key% "field") (.literal 2)) 0,
+    .tell 2 [.parameter 0] [11, 0],
+    .coin 1 (.primitive key% "field"),
+    .shared (.compute (.sequence (.primitive key% "field") (.parameter 0)) (.function
+      key% "sequence.get"
+      ⟨[.literal 0, .literal 1], [.sequence (.primitive key% "field") (.parameter 0)]⟩ [7])),
+    .shared
+      (.call (.sequence (.primitive key% "field") (.two (.parameter 0))) 3 [.parameter 0] [0]),
+    .shared (.compute (.sequence (.primitive key% "field") (.parameter 0)) (.function
+      key% "sequence.get"
+      ⟨[.literal 1, .literal 0], [.sequence (.primitive key% "field") (.parameter 0)]⟩ [9])),
+    .shared
+      (.call (.sequence (.primitive key% "field") (.two (.parameter 0))) 3 [.parameter 0] [0]),
+    .shared (.call (.sequence (.primitive key% "field") (.two (.parameter 0))) 4
+      [.two (.parameter 0)] [0, 4]),
+    .shared (.call (.sequence (.primitive key% "field") (.two (.parameter 0))) 5
+      [.two (.parameter 0)] [3, 0]),
+    .shared (.compute (.primitive key% "field")
+      (.function key% "sequence.get" ⟨[.literal 0, .literal 1], [.primitive key% "field"]⟩ [7])),
+    .shared (.compute (.primitive key% "field")
+      (.function key% "sequence.get" ⟨[.literal 1, .literal 0], [.primitive key% "field"]⟩ [8])),
+    .shared (.compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [8, 0])),
+    .shared (.compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [2, 0])),
+    .shared (.compute
+      (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"])
+      (.tuple [4, 0])),
+    .shared (.compute (.tuple []) (.tuple []))] [1, 0, 0]
+
+/-- `Below` with everything that it calls. -/
+def Below.linked : ResolvedDescription := .mk Below.description 0 [] [] [(inputs_at.linked, []),
+  (evaluate.linked, []), (.mk {
+    vocabulary := {
+      types := [⟨key% "field", true⟩],
+      functions := [],
+      operations := [],
+      kinds := [] },
+    families := [],
+    interfaces := [],
+    slots := [closed.code.signature],
+    packages := [],
+    signature := ⟨1, [.tuple [.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.two (.parameter 0)), .tuple [.sequence
+        (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)),
+        .primitive key% "field"]], .sequence (.primitive key% "field") (.literal 2)], .bool,
+      ⟨[], []⟩⟩,
+    body := .mk [
+      .compute (.sequence (.tuple [.primitive key% "field",
+        .sequence (.primitive key% "field") (.parameter 0),
+        .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.project 1 0),
+      .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 2 1),
+      .compute (.tuple [.sequence (.primitive key% "field")
+        (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)), .primitive key% "field"])
+        (.project 3 2),
+      .compute
+        (.sequence (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)))
+        (.project 0 0),
+      .call (.primitive key% "field") 0 [.parameter 0] [3, 2, 0, 4],
+      .compute (.tuple [.sequence (.primitive key% "field")
+        (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)), .primitive key% "field"])
+        (.project 6 2),
+      .compute (.primitive key% "field") (.project 0 1),
+      .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [2, 0])] 0 } 0 [] []
+    [(closed.linked, [])] [], []), (weights.linked, []), (scaled.linked, []), (plus.linked, [])] []
+  []
+
+/-- The protocol `Gates<w>(gates, claim, values)` of the roles `P`, `V`. -/
+def Gates.description : Description where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := [wires.code.signature]
+  packages := []
+  protocols := [SumCheck.description.signature, Below.description.signature]
+  signature := {
+    naturals := 1,
+    roles := [
+      ⟨false, .sequence (.primitive key% "field") (.two (.parameter 0)), .tuple [], ⟨[], []⟩,
+        [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .tuple [.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+      .tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"]],
+    output := .tuple
+      [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"],
+    transcript := .tuple [.tuple [.sequence
+      (.tuple [.tuple [.sequence (.primitive key% "field") (.literal 4), .primitive key% "field"]])
+      (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))],
+      .tuple [.sequence (.primitive key% "field") (.literal 2), .primitive key% "field"]],
+    decisionInterface := ⟨[], []⟩ }
+  body := .mk [
+    .shared (.compute
+      (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"])
+      (.project 2 1)),
+    .shared (.compute (.primitive key% "field") (.project 0 1)),
+    .own 0 (.compute (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.project 4 0)),
+    .own 0 (.compute
+      (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"])
+      (.project 5 1)),
+    .own 0 (.compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 0 0)),
+    .own 0 (.call (.sequence (.sequence (.primitive key% "field") (.literal 3))
+      (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0))))) 0 [.parameter 0] [2, 0, 6]),
+    .invoke 0 [.literal 3, .add (.mul (.literal 2) (.parameter 0)) (.literal 1)] [0, 1] 4 [0, 6]
+      (.tuple [.sequence (.primitive key% "field")
+        (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)), .primitive key% "field"])
+      [.sequence (.sequence (.primitive key% "field") (.literal 3)) (.literal 1), .tuple []] (.tuple
+        [.sequence (.tuple
+          [.tuple [.sequence (.primitive key% "field") (.literal 4), .primitive key% "field"]])
+          (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))]),
+    .shared (.compute (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.project 12 0)),
+    .shared (.compute
+      (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"])
+      (.project 13 1)),
+    .shared (.compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 0 0)),
+    .shared (.compute (.tuple [.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.two (.parameter 0)), .tuple [.sequence
+        (.primitive key% "field") (.add (.mul (.literal 2) (.parameter 0)) (.literal 1)),
+        .primitive key% "field"]]) (.tuple [2, 0, 5])),
+    .invoke 1 [.parameter 0] [0, 1] 0 [15, 14]
+      (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"])
+      [.tuple [], .tuple []]
+      (.tuple [.sequence (.primitive key% "field") (.literal 2), .primitive key% "field"]),
+    .shared (.compute (.tuple []) (.tuple []))] [3, 0, 0]
+
+/-- `Gates` with everything that it calls. -/
+def Gates.linked : ResolvedDescription :=
+  .mk Gates.description 0 [] [] [(wires.linked, [])] [] [(SumCheck.linked, []), (Below.linked, [])]
+
+/-- The protocol `OutputAt<w, n>(circuit, inputs, point, output)` of the roles `P`, `V`. -/
+def OutputAt.description : Description where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := [
+    weights.code.signature,
+    below.code.signature,
+    carried.code.signature,
+    ⟨2, [.tuple [.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+      .sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.parameter 0), .primitive key% "field"],
+      .tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"]],
+      .bool, ⟨[], []⟩⟩]
+  packages := []
+  protocols := [Gates.description.signature]
+  signature := {
+    naturals := 2,
+    roles := [
+      ⟨false, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .tuple [.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+      .sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.parameter 0), .primitive key% "field"],
+    output := .tuple [],
+    transcript := .tuple [.sequence (.tuple [.tuple [.tuple [.sequence
+      (.tuple [.tuple [.sequence (.primitive key% "field") (.literal 4), .primitive key% "field"]])
+      (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))],
+      .tuple [.sequence (.primitive key% "field") (.literal 2), .primitive key% "field"]]])
+      (.parameter 1)],
+    decisionInterface := ⟨[], []⟩ }
+  body := .mk [
+    .shared (.compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 2 2)),
+    .shared
+      (.call (.sequence (.primitive key% "field") (.two (.parameter 0))) 0 [.parameter 0] [0]),
+    .shared (.compute (.primitive key% "field") (.project 4 3)),
+    .shared (.compute
+      (.tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"])
+      (.tuple [1, 0])),
+    .own 0 (.compute (.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1))
+      (.project 6 0)),
+    .own 0 (.compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 7 1)),
+    .own 0 (.call
+      (.sequence (.sequence (.primitive key% "field") (.two (.parameter 0))) (.parameter 1)) 1
+      [.parameter 0, .parameter 1] [1, 0]),
+    .shared (.compute (.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1))
+      (.project 9 0)),
+    .loop (.parameter 1) [⟨.everyone,
+      .tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"],
+      4⟩, ⟨.everyone, .sequence (.sequence (.tuple [.primitive key% "field",
+        .sequence (.primitive key% "field") (.parameter 0),
+        .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)))
+        (.add (.index 0) (.index 1)), 0⟩] [1] (.mk [
+          .shared (.compute (.sequence (.tuple [.primitive key% "field",
+            .sequence (.primitive key% "field") (.parameter 0),
+            .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.function
+              key% "sequence.get" ⟨[.index 1, .index 0], [.sequence (.tuple [.primitive
+                key% "field", .sequence (.primitive key% "field") (.parameter 0),
+                .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))]⟩ [0])),
+          .shared (.compute (.tuple [.sequence (.tuple [.primitive key% "field",
+            .sequence (.primitive key% "field") (.parameter 0),
+            .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)), .tuple
+              [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"]])
+            (.tuple [0, 2])),
+          .invoke 0 [.parameter 0] [0, 1] 0 [4, 13] (.tuple
+            [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"])
+            [.tuple [], .tuple []] (.tuple [.tuple [.sequence (.tuple
+              [.tuple [.sequence (.primitive key% "field") (.literal 4), .primitive key% "field"]])
+              (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))],
+              .tuple [.sequence (.primitive key% "field") (.literal 2), .primitive key% "field"]]),
+          .shared (.call (.sequence (.sequence (.tuple [.primitive key% "field",
+            .sequence (.primitive key% "field") (.parameter 0),
+            .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0)))
+            (.add (.add (.index 0) (.index 1)) (.literal 1))) 2
+            [.parameter 0, .index 0, .add (.index 1) (.literal 1)] [6])] [3, 0]),
+    .tell 3 [.parameter 0, .parameter 1] [13, 2],
+    .shared (.compute (.tuple []) (.tuple []))] [0, 0, 0]
+
+/-- `OutputAt` with everything that it calls. -/
+def OutputAt.linked : ResolvedDescription := .mk OutputAt.description 0 [] [] [(weights.linked, []),
+  (below.linked, []), (carried.linked, []), (.mk {
+    vocabulary := {
+      types := [⟨key% "field", true⟩],
+      functions := [],
+      operations := [],
+      kinds := [] },
+    families := [],
+    interfaces := [],
+    slots := [weight.code.signature],
+    packages := [],
+    signature := ⟨2, [.tuple [.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+      .sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.parameter 0), .primitive key% "field"],
+      .tuple [.sequence (.primitive key% "field") (.two (.parameter 0)), .primitive key% "field"]],
+      .bool, ⟨[], []⟩⟩,
+    body := .mk [
+      .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 0 0),
+      .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 2 1),
+      .call (.primitive key% "field") 0 [.two (.parameter 0)] [1, 0],
+      .compute (.primitive key% "field") (.project 3 1),
+      .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [1, 0])] 0 } 0 [] []
+    [(weighed.linked, [])] [], [])] [] [(Gates.linked, [])]
+
+/-- The protocol `Pick<i>(spot)` of the roles `P`, `V`. -/
+def Pick.description : Description where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  protocols := []
+  signature := {
+    naturals := 1,
+    roles := [
+      ⟨false, .tuple [], .tuple [], ⟨[], []⟩, [], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .sequence (.primitive key% "field") (.parameter 0),
+    output := .sequence (.primitive key% "field") (.add (.parameter 0) (.literal 1)),
+    transcript := .tuple [.primitive key% "field"],
+    decisionInterface := ⟨[], []⟩ }
+  body := .mk [
+    .coin 1 (.primitive key% "field"),
+    .shared (.compute (.sequence (.primitive key% "field") (.literal 1)) (.sequence [0])),
+    .shared (.compute (.sequence (.primitive key% "field") (.add (.parameter 0) (.literal 1)))
+      (.function key% "sequence.append" ⟨[.parameter 0, .literal 1], [.primitive key% "field"]⟩
+        [4, 0])),
+    .shared (.compute (.tuple []) (.tuple []))] [1, 0, 0]
+
+/-- `Pick` with everything that it calls. -/
+def Pick.linked : ResolvedDescription := .mk Pick.description 0 [] [] [] [] []
+
+/-- The protocol `Output<w, n>(circuit, inputs, outputs)` of the roles `P`, `V`. -/
+def Output.description : Description where
+  vocabulary := {
+    types := [⟨key% "field", true⟩],
+    functions := [⟨key% "field.of", ⟨0, []⟩, [.nat], .primitive key% "field", false, false⟩],
+    operations := [],
+    kinds := [] }
+  families := []
+  interfaces := []
+  slots := [repeated.code.signature, evaluate.code.signature]
+  packages := []
+  protocols := [Pick.description.signature, OutputAt.description.signature]
+  signature := {
+    naturals := 2,
+    roles := [
+      ⟨false, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "send")], []⟩,
+      ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
+    claim := .tuple [.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+      .sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.two (.parameter 0))],
+    output := .tuple [],
+    transcript := .tuple [.sequence (.tuple [.tuple [.primitive key% "field"]]) (.parameter 0),
+      .tuple [.sequence (.tuple [.tuple [.tuple [.sequence (.tuple
+        [.tuple [.sequence (.primitive key% "field") (.literal 4), .primitive key% "field"]])
+        (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))],
+        .tuple [.sequence (.primitive key% "field") (.literal 2), .primitive key% "field"]]])
+        (.parameter 1)]],
+    decisionInterface := ⟨[], []⟩ }
+  body := .mk [
+    .shared (.compute .nat (.natural (.literal 0))),
+    .shared (.compute (.primitive key% "field") (.function key% "field.of" ⟨[], []⟩ [0])),
+    .shared (.call (.sequence (.primitive key% "field") (.literal 0)) 0 [.literal 0] [0]),
+    .loop (.parameter 0) [⟨.everyone, .sequence (.primitive key% "field") (.index 0), 0⟩] [] (.mk [
+      .invoke 0 [.index 0] [0, 1] 0 [5, 4]
+        (.sequence (.primitive key% "field") (.add (.index 0) (.literal 1))) [.tuple [], .tuple []]
+        (.tuple [.primitive key% "field"])] [2]),
+    .shared (.compute (.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1))
+      (.project 7 0)),
+    .shared (.compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 8 1)),
+    .shared (.compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 9 2)),
+    .shared (.call (.primitive key% "field") 1 [.parameter 0] [0, 4]),
+    .shared (.compute (.tuple [.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+      .sequence (.primitive key% "field") (.two (.parameter 0)),
+      .sequence (.primitive key% "field") (.parameter 0), .primitive key% "field"])
+      (.tuple [3, 2, 5, 0])),
+    .invoke 1 [.parameter 0, .parameter 1] [0, 1] 0 [11, 10] (.tuple []) [.tuple [], .tuple []]
+      (.tuple [.sequence (.tuple [.tuple [.tuple [.sequence (.tuple
+        [.tuple [.sequence (.primitive key% "field") (.literal 4), .primitive key% "field"]])
+        (.add (.mul (.literal 2) (.parameter 0)) (.literal 1))],
+        .tuple [.sequence (.primitive key% "field") (.literal 2), .primitive key% "field"]]])
+        (.parameter 1)]),
+    .shared (.compute (.tuple []) (.tuple []))] [0, 0, 0]
+
+/-- `Output` with everything that it calls. -/
+def Output.linked : ResolvedDescription := .mk Output.description 0 [] []
+  [(repeated.linked, []), (evaluate.linked, [])] [] [(Pick.linked, []), (OutputAt.linked, [])]
+
 /-- The relation `Adds` of `Sum`. -/
 def Adds.code : Def where
   vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
@@ -1100,6 +2099,63 @@ def Multiplies.code : Def where
 
 /-- `Multiplies` with everything that it calls. -/
 def Multiplies.linked : Resolved := .mk Multiplies.code 0 [] [] [(multiplied.linked, [])] []
+
+/-- The relation `ComputesAt` of `OutputAt`. -/
+def ComputesAt.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := [through.code.signature, evaluate.code.signature]
+  packages := []
+  signature := ⟨2, [.tuple [.sequence (.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+    .sequence (.primitive key% "field") (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.parameter 0), .primitive key% "field"], .tuple []], .bool,
+    ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1))
+      (.project 1 0),
+    .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 2 1),
+    .call (.sequence (.primitive key% "field") (.two (.parameter 0))) 0 [.parameter 0, .parameter 1]
+      [1, 0],
+    .compute (.sequence (.primitive key% "field") (.parameter 0)) (.project 4 2),
+    .call (.primitive key% "field") 1 [.parameter 0] [1, 0],
+    .compute (.primitive key% "field") (.project 6 3),
+    .compute .bool (.function key% "data.eq" ⟨[], [.primitive key% "field"]⟩ [1, 0])] 0
+
+/-- `ComputesAt` with everything that it calls. -/
+def ComputesAt.linked : Resolved :=
+  .mk ComputesAt.code 0 [] [] [(through.linked, []), (evaluate.linked, [])] []
+
+/-- The relation `Computes` of `Output`. -/
+def Computes.code : Def where
+  vocabulary := { types := [⟨key% "field", true⟩], functions := [], operations := [], kinds := [] }
+  families := []
+  interfaces := []
+  slots := [through.code.signature, agree.code.signature]
+  packages := []
+  signature := ⟨2, [.tuple [.sequence (.sequence (.tuple [.primitive key% "field",
+    .sequence (.primitive key% "field") (.parameter 0),
+    .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1),
+    .sequence (.primitive key% "field") (.two (.parameter 0)),
+    .sequence (.primitive key% "field") (.two (.parameter 0))], .tuple []], .bool, ⟨[], []⟩⟩
+  body := .mk [
+    .compute (.sequence (.sequence (.tuple [.primitive key% "field",
+      .sequence (.primitive key% "field") (.parameter 0),
+      .sequence (.primitive key% "field") (.parameter 0)]) (.two (.parameter 0))) (.parameter 1))
+      (.project 1 0),
+    .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 2 1),
+    .call (.sequence (.primitive key% "field") (.two (.parameter 0))) 0 [.parameter 0, .parameter 1]
+      [1, 0],
+    .compute (.sequence (.primitive key% "field") (.two (.parameter 0))) (.project 4 2),
+    .call .bool 1 [.two (.parameter 0)] [1, 0]] 0
+
+/-- `Computes` with everything that it calls. -/
+def Computes.linked : Resolved :=
+  .mk Computes.code 0 [] [] [(through.linked, []), (agree.linked, [])] []
 
 /-- The stages of the scheme `Table<d, n>`, the last of `Sum`. -/
 def Table.stages : List ResolvedDescription := [Sum.linked]
@@ -1177,6 +2233,86 @@ def Tree.scheme : Scheme where
   choices := Tree.choices
   numbers := []
   goals := Tree.goals
+
+/-- The stages of the scheme `CircuitAt<w, n>`, the last of `OutputAt`. -/
+def CircuitAt.stages : List ResolvedDescription := [OutputAt.linked]
+
+/-- The relation of the scheme `CircuitAt<w, n>`, `ComputesAt`. -/
+def CircuitAt.relation : Resolved := ComputesAt.linked
+
+/-- What is chosen of the deployment of the scheme `CircuitAt<w, n>`. -/
+def CircuitAt.choices : DeploymentChoices where
+  format := 0
+  carrier := .line [8] ⟨key% "line", ⟨key% "transport", 1⟩, [64], [.named key% "sha2-256.mgf1"]⟩
+  commitments := []
+  uses := [⟨key% "arithmetic", ⟨key% "arithmetic", 1⟩,
+    [57896044618658097711785492504343953926634992332820282019728792003956564819949, 32], []⟩]
+
+/-- The goals of the scheme `CircuitAt<w, n>`. -/
+def CircuitAt.goals : List (Goal Resolved) := [
+  {
+    property := key% "soundness",
+    construction := .none,
+    reductions := [],
+    error := .mul (.add (.count key% "line.queries") (.ratio
+      (.mul (.parameter 1) (.add (.mul (.literal 2) (.parameter 0)) (.literal 2))) (.literal 1)))
+      (.mul (.ratio (.add (.pow (.literal 2) (.literal 256)) (.literal 1))
+        (.pow (.literal 2) (.literal 256))) (.ratio (.literal 3) (.literal
+          57896044618658097711785492504343953926634992332820282019728792003956564819949))) },
+  {
+    property := key% "completeness",
+    construction := .none,
+    reductions := [],
+    error := .ratio (.literal 0) (.literal 1) }]
+
+/-- The scheme `CircuitAt<w, n>`. -/
+def CircuitAt.scheme : Scheme where
+  stages := CircuitAt.stages
+  relation := CircuitAt.relation
+  choices := CircuitAt.choices
+  numbers := []
+  goals := CircuitAt.goals
+
+/-- The stages of the scheme `Circuit<w, n>`, the last of `Output`. -/
+def Circuit.stages : List ResolvedDescription := [Output.linked]
+
+/-- The relation of the scheme `Circuit<w, n>`, `Computes`. -/
+def Circuit.relation : Resolved := Computes.linked
+
+/-- What is chosen of the deployment of the scheme `Circuit<w, n>`. -/
+def Circuit.choices : DeploymentChoices where
+  format := 0
+  carrier := .line [9] ⟨key% "line", ⟨key% "transport", 1⟩, [64], [.named key% "sha2-256.mgf1"]⟩
+  commitments := []
+  uses := [⟨key% "arithmetic", ⟨key% "arithmetic", 1⟩,
+    [57896044618658097711785492504343953926634992332820282019728792003956564819949, 32], []⟩]
+
+/-- The goals of the scheme `Circuit<w, n>`. -/
+def Circuit.goals : List (Goal Resolved) := [
+  {
+    property := key% "soundness",
+    construction := .none,
+    reductions := [],
+    error := .mul (.add (.count key% "line.queries") (.ratio (.add (.literal 1)
+      (.mul (.parameter 1) (.add (.mul (.literal 2) (.parameter 0)) (.literal 2)))) (.literal 1)))
+      (.mul (.ratio (.pow (.add (.pow (.literal 2) (.literal 256)) (.literal 1))
+        (.add (.parameter 0) (.literal 1)))
+        (.pow (.literal 2) (.mul (.literal 256) (.add (.parameter 0) (.literal 1))))) (.ratio
+          (.add (.parameter 0) (.literal 3)) (.literal
+            57896044618658097711785492504343953926634992332820282019728792003956564819949))) },
+  {
+    property := key% "completeness",
+    construction := .none,
+    reductions := [],
+    error := .ratio (.literal 0) (.literal 1) }]
+
+/-- The scheme `Circuit<w, n>`. -/
+def Circuit.scheme : Scheme where
+  stages := Circuit.stages
+  relation := Circuit.relation
+  choices := Circuit.choices
+  numbers := []
+  goals := Circuit.goals
 
 end
 

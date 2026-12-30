@@ -49,6 +49,46 @@ theorem Tree.completeness (n : Nat) : Tree.Completeness Primes.p25519 n (Tree.Re
   related := ⟨(fun _ => 1, ∏ _input : Fin (2 ^ n), 1, ()), (), rfl⟩
   proof answers claim related := (product_passes n claim related).spoken answers
 
+/-- Layers of gates that add the first value below to itself. -/
+def doubling (w n : Nat) : Circuits.Layers (ZMod Primes.p25519) w n :=
+  fun _ _ => (0, fun _ => 0, fun _ => 0, ())
+
+/-- `CircuitAt`, with a chance of three over the size of the field at each coin. A claim with one
+more than the value of the outputs at its point has no witness. -/
+noncomputable def CircuitAt.soundness (w n : Nat) :
+    CircuitAt.Soundness Primes.p25519 w n (CircuitAt.Related w n) 3 where
+  same := Circuits.computesAt_iff w n
+  unrelated := ⟨(doubling w n, fun _ => 0, fun _ => 0,
+      extension w (outputs w n (doubling w n) fun _ => 0) (fun _ => 0) + 1, ()),
+    fun _ same => one_ne_zero (add_eq_left.mp (Eq.symm same))⟩
+  proof answers := outputAtEvidence answers w n
+
+/-- `CircuitAt`: the value of the outputs of a circuit at a point has a witness. -/
+theorem CircuitAt.completeness (w n : Nat) :
+    CircuitAt.Completeness Primes.p25519 w n (CircuitAt.Related w n) where
+  same := Circuits.computesAt_iff w n
+  related := ⟨(doubling w n, fun _ => 0, fun _ => 0,
+    extension w (outputs w n (doubling w n) fun _ => 0) fun _ => 0, ()), (), rfl⟩
+  proof answers claim related := (outputAt_passes w n claim related).spoken answers
+
+/-- `Circuit`, with a chance of `w + 3` over the size of the field at each block of coins. A claim
+with one more than each output of its circuit has no witness. -/
+noncomputable def Circuit.soundness (w n : Nat) :
+    Circuit.Soundness Primes.p25519 w n (Circuit.Related w n) (w + 3) where
+  same := Circuits.computes_iff w n
+  unrelated := ⟨(doubling w n, fun _ => 0,
+      fun output => outputs w n (doubling w n) (fun _ => 0) output + 1, ()),
+    fun _ same => one_ne_zero
+      (add_eq_left.mp (congrFun same ⟨0, Nat.two_pow_pos w⟩).symm)⟩
+  proof answers := outputEvidence answers w n
+
+/-- `Circuit`: the outputs of a circuit at its inputs have a witness. -/
+theorem Circuit.completeness (w n : Nat) :
+    Circuit.Completeness Primes.p25519 w n (Circuit.Related w n) where
+  same := Circuits.computes_iff w n
+  related := ⟨(doubling w n, fun _ => 0, outputs w n (doubling w n) fun _ => 0, ()), (), rfl⟩
+  proof answers claim related := (output_passes w n claim related).spoken answers
+
 end
 
 end QuodSchemes.SumCheck.Author

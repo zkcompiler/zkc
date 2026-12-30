@@ -272,3 +272,218 @@ scheme Tree of Product:
         (2 ^ 256 + 1) / 2 ^ 256
         * (3 / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
     goal completeness <= 0
+
+// A layered circuit of gates that add and multiply. Every layer has 2 ^ w values. Layer n is the
+// inputs and layer 0 the outputs, and a layer of gates computes each layer from the one below it.
+//
+// A gate has a kind and the places of its two inputs in the layer below. It adds where the kind is
+// zero and multiplies where it is one, and a place is the digits of a position, the lowest first.
+type Gate<w: nat> = (field, [field; w], [field; w])
+
+// A weight for each value of a layer, and the weighted sum that is claimed.
+type Form<w: nat> = ([field; 2 ^ w], field)
+
+def weighed<m: nat>(shares: [field; m], values: [field; m]) -> field:
+    mut sum = field::of(0)
+    for j in 0..m:
+        sum := sum + shares[j] * values[j]
+    return sum
+
+def plus<m: nat>(xs: [field; m], ys: [field; m]) -> [field; m]:
+    for j in 0..m collect (items = item):
+        item = xs[j] + ys[j]
+    return items
+
+// What the gates compute of the layer below, at every value of the kinds and of the places.
+def computed<w: nat>(gates: [Gate<w>; 2 ^ w], values: [field; 2 ^ w]) -> [field; 2 ^ w]:
+    one = field::of(1)
+    for g in 0..2 ^ w collect (outputs = output):
+        gate = gates[g]
+        kind = gate.0
+        left = evaluate<w>(values, gate.1)
+        right = evaluate<w>(values, gate.2)
+        output = (one - kind) * (left + right) + kind * left * right
+    return outputs
+
+// The rows one after the other.
+def flat<m: nat, k: nat>(rows: [[field; m]; k]) -> [field; m * k]:
+    mut xs = repeated<0>(field::of(0))
+    for j in 0..k carry (xs: [field; m * j]):
+        xs := sequence::append<m * j, m, field>(xs, rows[j])
+    return xs
+
+// The place of a gate among those of two inputs and a kind.
+def place<w: nat>(gate: Gate<w>) -> [field; 2 * w + 1]:
+    return sequence::append<2 * w, 1, field>(
+        sequence::append<w, w, field>(gate.1, gate.2), [gate.0])
+
+// For each place of two inputs and a kind, the shares of the gates that have it.
+def wired<w: nat>(gates: [Gate<w>; 2 ^ w], shares: [field; 2 ^ w]) -> [field; 2 ^ (2 * w + 1)]:
+    mut sums = repeated<2 ^ (2 * w + 1)>(field::of(0))
+    for g in 0..2 ^ w:
+        sums := plus<2 ^ (2 * w + 1)>(sums,
+            scaled<2 ^ (2 * w + 1)>(weights<2 * w + 1>(place<w>(gates[g])), shares[g]))
+    return sums
+
+// The table whose product, summed over the places of two inputs and a kind, is the weighted sum of
+// a layer. In the place of a row the digits of the left input are the lowest, then come those of
+// the right one, and the kind is the highest.
+def wires<w: nat>(gates: [Gate<w>; 2 ^ w], shares: [field; 2 ^ w], values: [field; 2 ^ w]) -> (
+        [[field; 3]; 2 ^ (2 * w + 1)]):
+    for y in 0..2 ^ w collect (lefts = left):
+        left = values
+    for y in 0..2 ^ w collect (rights = right):
+        right = repeated<2 ^ w>(values[y])
+    for y in 0..2 ^ w collect (sums = sum):
+        sum = plus<2 ^ w>(values, rights[y])
+    first = wired<w>(gates, shares)
+    second = sequence::append<2 ^ (2 * w), 2 ^ (2 * w), field>(
+        repeated<2 ^ (2 * w)>(field::of(1)), flat<2 ^ w, 2 ^ w>(lefts))
+    third = sequence::append<2 ^ (2 * w), 2 ^ (2 * w), field>(
+        flat<2 ^ w, 2 ^ w>(sums), flat<2 ^ w, 2 ^ w>(rights))
+    for j in 0..2 ^ (2 * w + 1) collect (rows = row):
+        row = [first[j], second[j], third[j]]
+    return rows
+
+// A list of i + k + 1 numbers, of which i are read.
+type Read<i: nat, k: nat> = [field; i + k + 1]
+
+// The list as it is. Only the two numbers in its type are others in each round.
+def kept<i: nat, k: nat>(xs: Read<i, k>) -> Read<i, k>: xs
+
+// All numbers of a list but the last.
+def initial<m: nat>(xs: [field; m + 1]) -> [field; m]:
+    mut read = xs
+    mut items = repeated<0>(field::of(0))
+    for i in 0..m carry (read: Read<i, m - i>, items: [field; i]):
+        items := sequence::append<1, i, field>([read[m - i - 1]], items)
+        read := kept<i, m - i>(read)
+    return items
+
+// The points of the two inputs in the last point of a layer's sum-check, the left one first.
+def inputs_at<w: nat>(point: [field; 2 * w + 1]) -> [[field; w]; 2]:
+    return sequence::chunks<2, w, field>(initial<2 * w>(point))
+
+// The value of the product of the table of a layer at the last point of its sum-check, from the
+// values of the layer below at the two points in it.
+def closed<w: nat>(gates: [Gate<w>; 2 ^ w], shares: [field; 2 ^ w], point: [field; 2 * w + 1],
+        said: [field; 2]) -> field:
+    kind = point[2 * w]
+    other = field::of(1) - kind
+    left = said[0]
+    right = said[1]
+    mut sum = field::of(0)
+    for g in 0..2 ^ w:
+        sum := sum + shares[g] * weight<2 * w + 1>(place<w>(gates[g]), point)
+    return sum * (other + kind * left) * (other * (left + right) + kind * right)
+
+// The end of a layer. The prover says the two values of the layer below, and a coin makes them one
+// claim.
+pub protocol Below<w: nat> roles(P, public V)(
+        gates: [Gate<w>; 2 ^ w] @all, shares: [field; 2 ^ w] @all, last: Claim<2 * w + 1> @all,
+        values: [field; 2 ^ w] @P) -> (next: Form<w> @all):
+    points = inputs_at<w>(last.0)
+    said <- send [evaluate<w>(values, points[0]), evaluate<w>(values, points[1])] to V
+    guard @V closed<w>(gates, shares, last.0, said) == last.1
+    e <- draw field from V to P
+    next = (plus<2 ^ w>(weights<w>(points[0]), scaled<2 ^ w>(weights<w>(points[1]), e)),
+        said[0] + e * said[1])
+    return next
+
+// One layer of gates: a claim on the values that they compute comes down to one on the layer below.
+pub protocol Gates<w: nat> roles(P, public V)(
+        gates: [Gate<w>; 2 ^ w] @all, claim: Form<w> @all, values: [field; 2 ^ w] @P) -> (
+        next: Form<w> @all):
+    (last, _) <- SumCheck<3, 2 * w + 1>(claim.1, wires<w>(gates, claim.0, values))
+    next <- Below<w>(gates, claim.0, last, values)
+    return next
+
+// The layers of gates of a circuit, from the inputs up. Where a loop goes through them from the
+// outputs down, m of them are done and k are left.
+type Layers<w: nat, m: nat, k: nat> = [[Gate<w>; 2 ^ w]; m + k]
+
+// The circuit as it is. Only the two numbers in its type are others in each round.
+def carried<w: nat, m: nat, k: nat>(circuit: Layers<w, m, k>) -> Layers<w, m, k>: circuit
+
+// The layers below the outputs, the nearest one first.
+def below<w: nat, n: nat>(circuit: [[Gate<w>; 2 ^ w]; n], inputs: [field; 2 ^ w]) -> (
+        [[field; 2 ^ w]; n]):
+    mut values = inputs
+    for i in 0..0 collect (none = row):
+        row = inputs
+    mut found = none
+    for i in 0..n carry (found: [[field; 2 ^ w]; i], values: [field; 2 ^ w]):
+        found := sequence::append<1, i, [field; 2 ^ w]>([values], found)
+        values := computed<w>(circuit[i], values)
+    return found
+
+// The value at a point of the list of outputs of a circuit of n layers of gates.
+pub protocol OutputAt<w: nat, n: nat> roles(P, public V)(
+        circuit: [[Gate<w>; 2 ^ w]; n] @all, inputs: [field; 2 ^ w] @all, point: [field; w] @all,
+        output: field @all):
+    mut claim = (weights<w>(point), output)
+    mut left = circuit
+    values @P = below<w, n>(circuit, inputs)
+    for i in 0..n carry (claim: Form<w>, left: Layers<w, i, n - i>):
+        next <- Gates<w>(left[n - i - 1], claim, values[i])
+        claim := next
+        left := carried<w, i, n - i>(left)
+    guard @V weighed<2 ^ w>(claim.0, inputs) == claim.1
+
+def through<w: nat, n: nat>(circuit: [[Gate<w>; 2 ^ w]; n], inputs: [field; 2 ^ w]) -> (
+        [field; 2 ^ w]):
+    mut values = inputs
+    for i in 0..n:
+        values := computed<w>(circuit[i], values)
+    return values
+
+relation ComputesAt of OutputAt: evaluate<w>(through<w, n>(circuit, inputs), point) == output
+
+scheme CircuitAt of OutputAt:
+    relation = ComputesAt
+    deployment = line(purpose = "\x08", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        arithmetic = arithmetic 1 (
+            modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
+            bytes = 32)
+    goal soundness <= (line::queries + n * (2 * w + 2)) * (
+        (2 ^ 256 + 1) / 2 ^ 256
+        * (3 / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
+    goal completeness <= 0
+
+// Whether two lists are the same.
+def agree<m: nat>(xs: [field; m], ys: [field; m]) -> bool:
+    mut so = true
+    for j in 0..m:
+        so := (so, xs[j]) == (true, ys[j])
+    return so
+
+// One coin more of a place.
+pub protocol Pick<i: nat> roles(P, public V)(spot: [field; i] @all) -> (next: [field; i + 1] @all):
+    r <- draw field from V to P
+    return sequence::append<i, 1, field>(spot, [r])
+
+// The outputs of n layers of gates: the verifier draws a place, and the value of the outputs there
+// is claimed of the circuit.
+pub protocol Output<w: nat, n: nat> roles(P, public V)(
+        circuit: [[Gate<w>; 2 ^ w]; n] @all, inputs: [field; 2 ^ w] @all,
+        outputs: [field; 2 ^ w] @all):
+    mut spot = repeated<0>(field::of(0))
+    for i in 0..w carry (spot: [field; i]):
+        next <- Pick<i>(spot)
+        spot := next
+    () <- OutputAt<w, n>(circuit, inputs, spot, evaluate<w>(outputs, spot))
+
+relation Computes of Output: agree<2 ^ w>(through<w, n>(circuit, inputs), outputs)
+
+scheme Circuit of Output:
+    relation = Computes
+    deployment = line(purpose = "\x09", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        arithmetic = arithmetic 1 (
+            modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
+            bytes = 32)
+    goal soundness <= (line::queries + (1 + n * (2 * w + 2))) * (
+        (2 ^ 256 + 1) ^ (w + 1) / 2 ^ (256 * (w + 1))
+        * ((w + 3) / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
+    goal completeness <= 0

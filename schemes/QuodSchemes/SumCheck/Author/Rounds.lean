@@ -24,13 +24,21 @@ open Finset (range)
 
 /-! ## Loops of a text as sums and products -/
 
+/-- A loop is a sequence of states as far as it goes on as the sequence does. -/
+theorem stateAt_within {σ : Type} {step : Nat → σ → σ} {first : σ} (states : Nat → σ) (m : Nat)
+    (start : states 0 = first)
+    (next : ∀ done, done < m → states (done + 1) = step done (states done)) :
+    ∀ count, count ≤ m → stateAt step first count = states count
+  | 0, _ => start.symm
+  | count + 1, within =>
+    (congrArg (step count) (stateAt_within states m start next count
+      (Nat.le_of_succ_le within))).trans (next count within).symm
+
 /-- A loop is a sequence of states that begins as it does and goes on as it does. -/
 theorem stateAt_eq {σ : Type} {step : Nat → σ → σ} {first : σ} (states : Nat → σ)
-    (start : states 0 = first) (next : ∀ done, states (done + 1) = step done (states done)) :
-    ∀ count, stateAt step first count = states count
-  | 0 => start.symm
-  | count + 1 => (congrArg (step count) (stateAt_eq states start next count)).trans
-    (next count).symm
+    (start : states 0 = first) (next : ∀ done, states (done + 1) = step done (states done))
+    (count : Nat) : stateAt step first count = states count :=
+  stateAt_within states count start (fun done _ => next done) count le_rfl
 
 /-- A loop that adds is a sum. -/
 theorem stateAt_add {F : Type} [AddCommMonoid F] (f : Nat → F) (first : F) :

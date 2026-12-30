@@ -1,14 +1,16 @@
 module
 
-public import QuodSchemes.SumCheck.Author.Layers
+public import QuodSchemes.SumCheck.Author.Circuits.Outputs
 public import QuodSchemes.SumCheck.Rules
 
 /-!
-# Sum-check and a tree of products are sound
+# Sum-check, a tree of products and a circuit are sound
 
 What the functions of the text are over a field, put into the rules that are printed of the text:
 evidence of each protocol, wherever the arithmetic is. A coin of sum-check errs at `d` elements of
-the field at most, for a table of `d` columns, and a coin of the tree at three at most.
+the field at most, for a table of `d` columns, and a coin of the tree or of the layers of a circuit
+at three at most. The `w` coins of the point for the outputs of a circuit stand in one block, and
+each errs at one element at most.
 -/
 
 namespace QuodSchemes.SumCheck.Author
@@ -69,6 +71,63 @@ noncomputable def productEvidence (n : Nat) :
     fun claim last passes => (of_decide_eq_true passes).symm.trans
       ((evaluate_eq n _ _).trans (by rw [layer_last]))).change
     (fun claim => (onLayer_zero (F := Element I) n claim _).mp) fun _ held => held
+
+open Circuits in
+/-- **A layer of gates comes down to the layer below**, whatever the values there are, but for three
+over the size of the field at each coin: a claim on what the gates compute of the values gives a
+claim on the values. -/
+noncomputable def gatesEvidence (w : Nat) (values : Nat → Element I) :
+    Gates.Evidence answers w
+      (fun claim => claim.2.1.2.1 =
+        weighed (2 ^ w) (nth claim.2.1.1) (computed w (gatesOf w claim.1) values))
+      (Holds values w) ((3 : Nat) / (Nat.card (Element I) : ENNReal)) :=
+  (Gates.sound answers w
+    (validSumCheck := fun claim sum =>
+      sum = total 3 (2 ^ (2 * w + 1)) (wires w (gatesOf w claim.1) (nth claim.2.1.1) values))
+    (validBelow2 := fun _ _ => Circuits.Ended values w)
+    (fun claim => sumCheckEvidence answers 3 (2 * w + 1)
+      (wires w (gatesOf w claim.1) (nth claim.2.1.1) values))
+    (fun _ _ => (Below.sound_few answers w (Circuits.one_coin values w)).mono
+      (ENNReal.div_le_div_right (by norm_num) _))).change
+    (fun claim related => related.trans (total_wires w _ _ values)) fun _ held => held
+
+open Circuits in
+/-- **`OutputAt` proves the relation of the text**, that the value is that of the outputs at the
+point, but for three over the size of the field at each coin. -/
+noncomputable def outputAtEvidence (w n : Nat) :
+    OutputAt.Evidence answers w n
+      (fun claim => ComputesAt w n
+        (layersOf w n claim.1, nth claim.2.1, nth claim.2.2.1, claim.2.2.2.1, ()) () = true)
+      (fun _ => True) ((3 : Nat) / (Nat.card (Element I) : ENNReal)) :=
+  (OutputAt.sound answers w n (kept := Circuits.Kept w n) (valid := ValidAt w n)
+    (fun claim i _ _ layers =>
+      (gatesEvidence answers w (through w (n - i - 1) (layersOf w n layers) (nth claim.2.1))).change
+        (fun _ related => related) fun output => (kept_next w n claim i _ output layers).mp)
+    (fun claim _ below state layers => (kept_step w n claim below state layers).mp)
+    fun claim last layers => (kept_last w n claim last layers _ _).mp).change
+    (fun claim => (kept_zero (F := Element I) w n claim).mp) fun _ held => held
+
+open Circuits in
+/-- **`Output` proves the relation of the text**, that the outputs are those which the layers
+compute of the inputs, but for `w + 3` over the size of the field at each block of coins. -/
+noncomputable def outputEvidence (w n : Nat) :
+    Output.Evidence answers w n
+      (fun claim => Computes w n (layersOf w n claim.1, nth claim.2.1, nth claim.2.2.1, ()) ()
+        = true)
+      (fun _ => True) ((w + 3 : Nat) / (Nat.card (Element I) : ENNReal)) :=
+  (Output.sound answers w n (kept := KeptAt w n)
+    (validOutputAt := fun _ _ called => ComputesAt w n
+      (layersOf w n called.1, nth called.2.1, nth called.2.2.1, called.2.2.2.1, ()) () = true)
+    (each := (1 : Nat) / (Nat.card (Element I) : ENNReal))
+    (fun claim _ below => Pick.sound_few answers _ fun spot differ =>
+      keptAt_few (F := Element I) w n claim below spot differ)
+    (fun claim last => (keptAt_last (F := Element I) w n claim last).mpr)
+    (fun _ _ => (outputAtEvidence answers w n).mono
+      (ENNReal.div_le_div_right (by exact_mod_cast Nat.le_add_left 3 w) _))
+    (by
+      rw [Nat.cast_one, ← mul_div_assoc, mul_one]
+      exact ENNReal.div_le_div_right (by exact_mod_cast Nat.le_add_right w 3) _)).change
+    (fun claim => (keptAt_zero (F := Element I) w n claim _).mp) fun _ held => held
 
 end
 

@@ -81,6 +81,82 @@ noncomputable def Tree.Completeness.given {modulus : Nat} [prime : Fact modulus.
       (passed ((author.same stated known).mpr related)).at_record rfl
   related := author.related
 
+/-! ## The record `CircuitAt` of `OutputAt` -/
+
+/-- **What an author gives for the completeness of `CircuitAt`**: that the relation gives some claim
+a witness, and that the speaking roles of `OutputAt` pass wherever the arithmetic is, at a claim and
+a witness that the text relates. -/
+structure CircuitAt.Completeness (modulus : Nat) [Fact modulus.Prime] (w n : Nat)
+    (relation : (Fin n → Fin (2 ^ w) → ZMod modulus × (Fin w → ZMod modulus) ×
+        (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin w → ZMod modulus) ×
+        ZMod modulus × Unit → Unit → Prop) : Prop
+    extends CircuitAt.Says modulus w n relation where
+  related : ∃ claim known, relation claim known
+  proof : ∀ {v : Vocabulary} [Declared v] {I : Interpretation v} [Field (Element I)] [OfRing I]
+      [∀ type, SampleableType (CoinOf I type)] (answers : QueryImpl (Asks I) Id)
+      (claim : (Fin n → Fin (2 ^ w) → Element I × (Fin w → Element I) × (Fin w → Element I) × Unit)
+          × (Fin (2 ^ w) → Element I) × (Fin w → Element I) × Element I × Unit),
+      ComputesAt (F := Element I) w n
+          (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth
+          (claim.1 j k).2.2.1, ()), nth claim.2.1, nth claim.2.2.1, claim.2.2.2.1, ()) () = true →
+      OutputAt.Spoken answers w n claim () fun _ _ => True
+
+/-- It is what a record is asked. -/
+noncomputable def CircuitAt.Completeness.given {modulus : Nat} [prime : Fact modulus.Prime]
+    {w n : Nat}
+    {relation : (Fin n → Fin (2 ^ w) → ZMod modulus × (Fin w → ZMod modulus) ×
+        (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin w → ZMod modulus) ×
+        ZMod modulus × Unit → Unit → Prop}
+    (author : CircuitAt.Completeness modulus w n relation) :
+    OverLine.Completeness CircuitAt.scheme 64 modulus 32 [w, n] (claim := CircuitAt.claim w n)
+        (witness := CircuitAt.witness) relation where
+  toOverField := CircuitAt.overField author.toSays
+  quiet := by decide +kernel
+  silent := by decide +kernel
+  spoken together _ _ stated known related :=
+      have passed := author.proof (I := OverLine.meant together) (OverLine.noAnswers together)
+          stated
+      (passed ((author.same stated known).mpr related)).at_record rfl
+  related := author.related
+
+/-! ## The record `Circuit` of `Output` -/
+
+/-- **What an author gives for the completeness of `Circuit`**: that the relation gives some claim a
+witness, and that the speaking roles of `Output` pass wherever the arithmetic is, at a claim and a
+witness that the text relates. -/
+structure Circuit.Completeness (modulus : Nat) [Fact modulus.Prime] (w n : Nat)
+    (relation : (Fin n → Fin (2 ^ w) → ZMod modulus × (Fin w → ZMod modulus) ×
+        (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin (2 ^ w) → ZMod modulus)
+        × Unit → Unit → Prop) : Prop
+    extends Circuit.Says modulus w n relation where
+  related : ∃ claim known, relation claim known
+  proof : ∀ {v : Vocabulary} [Declared v] {I : Interpretation v} [Field (Element I)] [OfRing I]
+      [∀ type, SampleableType (CoinOf I type)] (answers : QueryImpl (Asks I) Id)
+      (claim : (Fin n → Fin (2 ^ w) → Element I × (Fin w → Element I) × (Fin w → Element I) × Unit)
+          × (Fin (2 ^ w) → Element I) × (Fin (2 ^ w) → Element I) × Unit),
+      Computes (F := Element I) w n (nth fun j => nth fun k =>
+          ((claim.1 j k).1, nth (claim.1 j k).2.1, nth (claim.1 j k).2.2.1, ()), nth claim.2.1, nth
+          claim.2.2.1, ()) () = true →
+      Output.Spoken answers w n claim () fun _ _ => True
+
+/-- It is what a record is asked. -/
+noncomputable def Circuit.Completeness.given {modulus : Nat} [prime : Fact modulus.Prime]
+    {w n : Nat}
+    {relation : (Fin n → Fin (2 ^ w) → ZMod modulus × (Fin w → ZMod modulus) ×
+        (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin (2 ^ w) → ZMod modulus)
+        × Unit → Unit → Prop}
+    (author : Circuit.Completeness modulus w n relation) :
+    OverLine.Completeness Circuit.scheme 64 modulus 32 [w, n] (claim := Circuit.claim w n)
+        (witness := Circuit.witness) relation where
+  toOverField := Circuit.overField author.toSays
+  quiet := by decide +kernel
+  silent := by decide +kernel
+  spoken together _ _ stated known related :=
+      have passed := author.proof (I := OverLine.meant together) (OverLine.noAnswers together)
+          stated
+      (passed ((author.same stated known).mpr related)).at_record rfl
+  related := author.related
+
 end
 
 end QuodSchemes.SumCheckRules

@@ -248,7 +248,7 @@ such record, and the protocol may have any shape
 no model: evidence of the protocol at typed values, wherever the arithmetic is, publishes the goal
 of soundness, and that its speaking roles pass publishes that of completeness. Most of it is
 [written from the text](language.md#the-rules-of-a-text), as it is for
-[sum-check and a tree of products](../schemes/QuodSchemes/SumCheck/Published.lean).
+[sum-check, a tree of products and a circuit](../schemes/QuodSchemes/SumCheck/Published.lean).
 
 Where the deployment has commitments, the scheme proves its goals, and the rest is had from the
 record as well, at a catalogue that holds the line's unit under its name
