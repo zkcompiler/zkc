@@ -131,12 +131,12 @@ over 1 declarations
 #language_recorded ofLanguage
 
 /--
-error: the language: no body is seen here of [Quod.Datum.Digest.of].
+error: the language: no body is seen here of [Quod.Datum.Digest.ofBytes].
 A module sees the bodies of another that it opens with `import all`, and no module that of an opaque
 definition.
 -/
 #guard_msgs (whitespace := lax) in
-#language_recorded Digest.of
+#language_recorded Digest.ofBytes
 
 /-- error: Unknown constant `nowhere` -/
 #guard_msgs in
