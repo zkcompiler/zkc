@@ -1,7 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Compose.Iterate
-public import Demonstrandum.Theory.Compose.InStep
+public import Demonstrandum.Theory.Compose.Seq
 import Demonstrandum.Theory.Interaction.Paths
 
 /-!

@@ -177,15 +177,8 @@ noncomputable def Line.route (line : Line Claim Message Bytes) (drawing : Drawin
         (beside classes) won noted)
       [stateRestoration drawing hearing (unifSpec + rest) (drawsAnd world) initial
         (beside classes) won noted] :=
-  { constructions :=
-      (⟨line.toStateRestoration, fun budget => budget,
-        (line.nonInteractive_le drawing hearing rest world initial classes won noted).1⟩, ())
-    error := fun _ advantages => advantages.headD 0
-    monotone := fun _ _ _ related => by
-      cases related with
-      | nil => exact le_rfl
-      | cons first _ => exact first
-    bound := (line.nonInteractive_le drawing hearing rest world initial classes won noted).2 }
+  have law := line.nonInteractive_le drawing hearing rest world initial classes won noted
+  .lossless ⟨line.toStateRestoration, fun budget => budget, law.1⟩ law.2
 
 end
 

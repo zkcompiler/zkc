@@ -646,13 +646,7 @@ noncomputable def PositionalReading.route (reading : PositionalReading other hea
         (beside classes) won noted] :=
   have law := reading.restoration_le drawing rest world initial classes won pathFree noted
     notedWire notes
-  { constructions := (⟨reading.toRead, fun budget => budget, law.1⟩, ())
-    error := fun _ advantages => advantages.headD 0
-    monotone := fun _ _ _ related => by
-      cases related with
-      | nil => exact le_rfl
-      | cons first _ => exact first
-    bound := law.2 }
+  .lossless ⟨reading.toRead, fun budget => budget, law.1⟩ law.2
 
 /-- **From the non-interactive game of a hearing of wire messages to state restoration of the
 hearing that it reads**: the route of a line of wire messages, generic in the hearing, and then

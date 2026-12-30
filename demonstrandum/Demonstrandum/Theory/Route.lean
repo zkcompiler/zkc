@@ -177,6 +177,19 @@ def added {source target : Game} (construction : Construction source target)
     | cons first _ => exact add_le_add first le_rfl
   bound := bound
 
+/-- A route to one target with no loss. -/
+def lossless {source target : Game} (construction : Construction source target)
+    (bound : ∀ budget player, source.within budget player →
+      source.advantage player ≤ target.advantage (construction.build player)) :
+    Route source [target] where
+  constructions := (construction, ())
+  error := fun _ advantages => advantages.headD 0
+  monotone := fun _ _ _ related => by
+    cases related with
+    | nil => exact le_rfl
+    | cons first _ => exact first
+  bound := bound
+
 /-- A route for the first target of a route is put in its place: the targets of the second
 take the place of the first target, and its bound takes the place of that advantage. -/
 def substitute {source first : Game} {rest inner : List Game}
