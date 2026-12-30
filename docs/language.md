@@ -164,7 +164,7 @@ vocabulary, beside [the kinds of oracle message](#kinds-of-oracle-message) that 
 the functions, the operations and the kinds of oracle message that they declare, those among them that a unit needs
 from another one, in one order whatever the order of the lines. A text says nothing else of a unit. What a unit
 declares is data that is given beside the text
-([`UnitData`](../quod/Quod/Datum/Selection.lean)). Where the declarations of a unit depend on numbers, as those of a
+([`UnitData`](../quod/Quod/Datum/Unit.lean)). Where the declarations of a unit depend on numbers, as those of a
 line on the width of a slot, the unit is given at its numbers, and a line with `use` does not say them. A deployment
 does ([Schemes](#schemes)), and the reader does not compare its numbers with those at which the unit is given.
 

@@ -1,6 +1,6 @@
 module
 
-import Quod.Frontend.File
+import Quod.Frontend.File.Laws
 import QuodTests.Description.Calls
 import QuodTests.Description.Check
 import QuodTests.Description.Folding

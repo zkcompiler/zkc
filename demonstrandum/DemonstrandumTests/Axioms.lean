@@ -387,6 +387,7 @@ import Quod.Description.Description
 import Quod.Frontend.Beside
 import Quod.Frontend.Code
 import Quod.Frontend.File
+import Quod.Frontend.File.Laws
 import Quod.Frontend.Kind
 import Quod.Frontend.Linked
 import Quod.Frontend.Magnitude
@@ -396,6 +397,7 @@ import Quod.Frontend.Refusal
 import Quod.Frontend.Relation
 import Quod.Frontend.Scheme
 import Quod.Frontend.Scheme.Laws
+import Quod.Frontend.Scheme.Statements
 import Quod.Frontend.Site
 import Quod.Frontend.Size
 import Quod.Frontend.State

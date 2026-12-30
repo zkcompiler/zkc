@@ -1,6 +1,6 @@
 module
 
-public import Quod.Frontend.File
+public import Quod.Frontend.File.Laws
 
 /-!
 # A value that is written beside a text

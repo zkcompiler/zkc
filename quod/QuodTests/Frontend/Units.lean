@@ -1,6 +1,6 @@
 module
 
-public import Quod.Frontend.File
+public import Quod.Frontend.File.Laws
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 

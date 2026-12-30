@@ -1,6 +1,6 @@
 module
 
-import Quod.Frontend.File
+import Quod.Frontend.File.Laws
 import QuodTests.Description.Sumcheck
 import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
