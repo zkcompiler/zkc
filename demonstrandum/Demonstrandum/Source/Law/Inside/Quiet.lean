@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Source.Law.Inside.Linked
+public import Quod.Description.Check.Nodes
 import Demonstrandum.Source.Round.Quiet
 import Demonstrandum.Source.Round.Steps
 
@@ -23,7 +24,9 @@ class.
 `Whole.inside_linked` and no other, and the wider check of the nodes. That the fillers are checked
 code is a part of the class that an export is in.
 `Whole.inside_accepted`: the same from one Boolean of the linked description (`acceptsLinked`),
-which has the layout and the two views in it, so that the kernel can compute all of it at once.
+which has the layout and the two views in it, so that the kernel can compute all of it at once. The
+nodes and the position of the output that its conclusion names are read from the steps of the
+description (`Description.nodes`, `Description.outputAt`).
 -/
 
 namespace Demonstrandum.Source.Law
@@ -230,18 +233,6 @@ end Root
 
 /-! ## The root, from one Boolean -/
 
-/-- The nodes of the typed layout of a description; none where it has no type. -/
-def layoutNodes (source : Description) : List LayoutNode :=
-  match source.layout with
-  | .ok ⟨_, .mk nodes _⟩ => nodes
-  | .error _ => []
-
-/-- The position of the output among the values at the end of a description. -/
-def layoutOutput (source : Description) : Nat :=
-  match source.layout with
-  | .ok ⟨_, .mk _ (position :: _)⟩ => position
-  | _ => 0
-
 /-- **What the root link asks of a linked description, as one Boolean**: it has a typed layout, the
 layout has a view for the public verifiers and one for no role, and its nodes pass `coveredWith`. -/
 def acceptsLinked (exports : List (Exported vocabulary × List Nat)) : ResolvedDescription → Bool
@@ -254,24 +245,25 @@ def acceptsLinked (exports : List (Exported vocabulary × List Nat)) : ResolvedD
           source.signature.verifiers.contains ((startOf source.signature).map (·.holders)) nodes
     | _ => false
 
-/-- What the Boolean says: a layout with its two views, and nodes that pass, which are those of
-`layoutNodes`, with their output at `layoutOutput`. -/
+/-- What the Boolean says: a layout with its two views, and nodes that pass, which are those that
+the steps of the description give, as are the positions at the end. -/
 theorem of_acceptsLinked {exports : List (Exported vocabulary × List Nat)}
     {source : Description} {own : Nat} {families : List Ty} {bindings : List (List OperationKey)}
     {slots : List (Resolved × List Size)} {packages : List (ResolvedPackage × List Size)}
     {protocols : List (ResolvedDescription × List Size)}
     (accepted : acceptsLinked exports
       (.mk source own families bindings slots packages protocols) = true) :
-    ∃ layout others group reader, source.layout = .ok layout ∧
-      layout.body = .mk (layoutNodes source) (layoutOutput source :: others) ∧
+    ∃ layout group reader, source.layout = .ok layout ∧
+      layout.body = .mk source.nodes (source.outputAt :: source.resultsAt) ∧
       layout.view source.signature.verifiers = .ok group ∧ layout.view [] = .ok reader ∧
       builtAll (coveredWith slots source.signature exports)
         source.signature.verifiers.contains ((startOf source.signature).map (·.holders))
-        (layoutNodes source) = true := by
+        source.nodes = true := by
   unfold acceptsLinked at accepted
   dsimp only at accepted
   split at accepted
   next start nodes position others laid =>
+    have shape := Description.body_of_layout laid
     simp only [Bool.and_eq_true] at accepted
     obtain ⟨⟨grouped, decided⟩, built⟩ := accepted
     cases mine : Layout.view ⟨start, .mk nodes (position :: others)⟩
@@ -281,8 +273,7 @@ theorem of_acceptsLinked {exports : List (Exported vocabulary × List Nat)}
       cases theirs : Layout.view ⟨start, .mk nodes (position :: others)⟩ [] with
       | error _ => rw [theirs] at decided; cases decided
       | ok reader =>
-        exact ⟨_, others, group, reader, laid, by simp only [layoutNodes, layoutOutput, laid],
-          mine, theirs, by simpa only [layoutNodes, laid] using built⟩
+        exact ⟨_, group, reader, laid, shape, mine, theirs, (LayoutBlock.mk.inj shape).1 ▸ built⟩
   next => cases accepted
 
 /-- **The root link from one Boolean.** Beside it are asked only the number of the sizes, that the
@@ -303,10 +294,10 @@ theorem Whole.inside_accepted (read : Reader I Message) (answers : QueryImpl (As
     (exported.interaction I read answers given).Inside
       (Whole.plain (meaningAll
         (siteOf I read (fixedAnswers Message answers) exported.description given)
-        (childrenOf read (fixedAnswers Message answers) exports) (layoutNodes source) [])
-        source.signature.roles.length (layoutOutput source)) := by
+        (childrenOf read (fixedAnswers Message answers) exports) source.nodes [])
+        source.signature.roles.length source.outputAt) := by
   rw [root] at accepted
-  obtain ⟨_, _, _, _, laid, shape, grouped, decided, built⟩ := of_acceptsLinked accepted
+  obtain ⟨_, _, _, laid, shape, grouped, decided, built⟩ := of_acceptsLinked accepted
   exact Whole.inside_quiet read answers counted root linked callee laid shape grouped decided built
 
 end

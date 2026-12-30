@@ -379,6 +379,7 @@ import Quod.Description.Check
 import Quod.Description.Check.Header
 import Quod.Description.Check.Least
 import Quod.Description.Check.Mentions
+import Quod.Description.Check.Nodes
 import Quod.Description.Typing
 import Quod.Datum.Core
 import Quod.Datum.Def

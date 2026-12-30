@@ -232,7 +232,7 @@ theorem Whole.callee_quiet (read : Reader I Message) (answers : QueryImpl (Asks 
   obtain ⟨description, supported⟩ := exported
   dsimp only at root
   subst root
-  obtain ⟨_, _, _, _, laid, shape, grouped, decided, built⟩ := of_acceptsLinked accepted
+  obtain ⟨_, _, _, laid, shape, grouped, decided, built⟩ := of_acceptsLinked accepted
   exact Whole.callee_start (exported := ⟨_, supported⟩) (sizes := given) read answers laid
     (by simpa only [List.length_append, List.length_range, List.length_cons, List.length_map]
       using Demonstrandum.Source.Round.runsAt_verifiers (I := I) supported.1 counted (.tuple []))
