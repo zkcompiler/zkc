@@ -6,6 +6,7 @@ import QuodLibrary.Provers
 import QuodSchemes.Record
 import QuodSchemes.Record.Instance
 import QuodSchemes.Record.OverLine
+import QuodSchemes.Record.OverLine.Choices
 import QuodSchemes.Record.Placed
 import QuodSchemes.Record.Round
 import QuodSchemes.EqualRatio.Datum
