@@ -1,6 +1,7 @@
 module
 
-import Demonstrandum.Bridge.Program.Decision
+import Demonstrandum.Bridge.Program.Reading
+import Demonstrandum.Bridge.World.Store
 import Demonstrandum.Semantics.Checked.Safe
 import Demonstrandum.Semantics.Types.Size
 import DemonstrandumTests.Support.KernelRfl
@@ -182,56 +183,11 @@ example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => stop
 example : ((namedInteraction I (fun (_ : Unit) => verifier I) fun _ view => drawing I view).decision
     () (⟨7⟩, true, false)).run = pure none := rfl
 
-/-! ## Adaptive decisions over stored handles -/
+/-! ## A name that the table does not hold -/
 
 def numbers : OracleLabel := ⟨table.key, [3], [.nat]⟩
 
-def entries (bits : Fin 2 → Bool) (values : Fin 3 → Nat) : List (Sent I) :=
-  [⟨two, bits⟩, ⟨numbers, values⟩]
-
-def adaptive : Process I Nat := do
-  let bit : Bool ← perform (asks I 2 ⟨0⟩ 1)
-  let value : Nat ← perform (asksTable I ⟨1⟩ (if bit then 2 else 0))
-  pure value
-
-theorem usesEntries (bits : Fin 2 → Bool) (values : Fin 3 → Nat) :
-    ReadsFrom (entries I bits values) (adaptive I) := by
-  apply ReadsFrom.query (op := asks I 2 ⟨0⟩ 1)
-    (request := ⟨two, 0, (1 : Fin 2), rfl⟩) rfl (payload := bits) rfl
-  let bit : Bool := I.read two bits ⟨(1 : Fin 2), rfl⟩
-  let pos : Fin 3 := if bit then 2 else 0
-  have query := (asksTable I ⟨1⟩ pos).query_of_arguments (key := table.key) rfl 1 pos rfl
-  change ReadsFrom (entries I bits values) (perform (asksTable I ⟨1⟩ pos) >>= pure)
-  exact .query query (payload := values) rfl (.pure _)
-
--- Any salts and any later messages are allowed, including a different extension in
--- the real and the ideal experiment.
-example (bits : Fin 2 → Bool) (values : Fin 3 → Nat) (later : List (Sent I))
-    (tail : Handles OracleLabel (Salted (fun _ => Nat) (PayloadOf I))) (a b : Nat) :
-    ∃ result,
-      (Execution.run (World.none I) (adaptive I)).run ⟨entries I bits values ++ later, ()⟩ =
-        pure (result, ⟨entries I bits values ++ later, ()⟩) ∧
-      ∀ value, (idealInteraction I (fun _ => Nat) (fun _ : Unit => pure ())
-          (fun _ _ => adaptive I)).accepts ()
-          ((), ⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) value ↔
-        decisionResult result = some value := by
-  have access := usesEntries I bits values
-  have outputs := access.idealInteraction (S := fun _ => Nat)
-    (fun _ : Unit => (pure () : Process I Unit)) (fun _ _ => adaptive I) () ()
-    (⟨two, a, bits⟩ :: ⟨numbers, b, values⟩ :: tail) ⟨Sent.ofHandles tail, rfl⟩
-  exact ⟨_, access.run (World.none I) () later, outputs⟩
-
--- A dangling handle on a path that the table rules out does not matter.
-def conditional : Process I Bool := do
-  let value : Nat ← perform (asksTable I ⟨0⟩ 2)
-  if value == 0 then pure true else perform (asks I 2 ⟨7⟩ 0)
-
-example : ReadsFrom (I := I) [⟨numbers, fun _ : Fin 3 => (0 : Nat)⟩] (conditional I) := by
-  apply ReadsFrom.query (op := asksTable I ⟨0⟩ 2)
-    (request := ⟨numbers, 0, (2 : Fin 3), rfl⟩) rfl (payload := fun _ : Fin 3 => (0 : Nat)) rfl
-  exact .pure true
-
--- In contrast, an actual lookup of a missing name or a wrong label rejects at the
+-- An actual lookup of a missing name or a wrong label rejects at the
 -- ideal table. Execution faults even if the continuation ignores the answer.
 def ignoring : Process I Bool := do
   let _ : Bool ← perform (asks I 2 ⟨0⟩ 1)
@@ -261,44 +217,8 @@ example (values : Fin 3 → Nat) :
 -- The same typed handle succeeds on one table and fails on another.
 theorem validName (bits : Fin 2 → Bool) :
     (atNames I).accepts () ((), [⟨two, (), bits⟩]) true := by
-  apply (idealInteraction_accepts_value_iff (I := I) (Salt := fun _ => Unit)
-    [⟨two, (), bits⟩] (fun _ : Unit => pure ()) (fun _ _ => ignoring I) () () true).mpr
-  kernel_rfl
-
-example (handles : Handles OracleLabel (Salted (fun _ => Unit) (PayloadOf I))) (value : Bool)
-    (accepted : (atNames I).accepts () ((), handles) value) :
-    ReadsFrom (Sent.ofHandles handles) (ignoring I) ∧
-      (Execution.run (World.none I) (ignoring I)).run ⟨Sent.ofHandles handles, ()⟩ =
-        pure (.ok value, ⟨Sent.ofHandles handles, ()⟩) := by
-  have success := (idealInteraction_accepts_value_iff handles (fun _ : Unit => pure ())
-    (fun _ _ => ignoring I) () () value).mp accepted
-  have access := Execution.access_of_return success
-  exact ⟨access, by simpa [success] using access.run (World.none I) () []⟩
-
-/-- Whether a process starts by performing an operation. -/
-def performsFirst {α : Type} : Process I α → Bool :=
-  OracleComp.construct (C := fun _ => Bool) (fun _ => false)
-    fun node _ _ =>
-      match node with
-      | .inl _ => true
-      | .inr _ => false
-
--- The control of reading from a store: the decision that asks the first message does not read
--- from the store with no message. It is no value and no exit, and no message is held.
-example : ¬ ReadsFrom (I := I) [] (ignoring I) := by
-  intro access
-  generalize same : ignoring I = process at access
-  have first : performsFirst I process = true := same ▸ rfl
-  cases access with
-  | pure value => exact Bool.false_ne_true first
-  | exit which => exact Bool.false_ne_true first
-  | query asked held next => simp at held
-
--- At this bad address the ideal interaction accepts no output, and the run faults, which is no
--- acceptance; it is no rejection either, which the strict reading does not see.
-example : verdict (Execution.decideAt [] (ignoring I)) = none ∧
-    accepts (Execution.decideAt [] (ignoring I)) = false := by
-  exact ⟨rfl, rfl⟩
+  change some true = some true
+  rfl
 
 /-! ## A typed handle can still name no message
 

@@ -377,38 +377,8 @@ theorem extend {package : Package} {environment : Environment I}
     (operation : Operation I) :
     Prepared P (package.place operation.declaration statement)
       {environment with families := environment.families ++ operation.statics.families} := by
-  have admitted := operation.admitted
-  simp only [admits, Bool.and_eq_true, beq_iff_eq] at admitted
-  have familyCount : environment.families.length = package.families.length := fits.count
-  have typeCount : operation.types.length = operation.declaration.statics.types.length :=
-    length_of_admitsTypes _ _ admitted.1.2
-  refine ⟨⟨fits.holds, ?_, ?_⟩, fits.slots, fits.packages⟩
-  · show (environment.families ++ operation.statics.families).length =
-      (package.families ++ operation.declaration.statics.signature.families).length
-    simp only [List.length_append, Operation.statics, Statics.ofTypes,
-      OperationStatics.signature, List.length_map, familyCount, typeCount]
-  · intro position signature found arguments
-    show ofClass v.coinType signature.bound
-      ((environment.families ++ operation.statics.families).getD position
-        (fun _ => .tuple []) arguments) = true
-    change (package.families ++ operation.declaration.statics.signature.families)[position]? =
-      some signature at found
-    rw [List.getD_eq_getElem?_getD]
-    by_cases below : position < package.families.length
-    · rw [List.getElem?_append_left below] at found
-      rw [List.getElem?_append_left (familyCount ▸ below), ← List.getD_eq_getElem?_getD]
-      exact fits.classes position signature found arguments
-    · have above : package.families.length ≤ position := Nat.le_of_not_lt below
-      rw [List.getElem?_append_right above] at found
-      rw [List.getElem?_append_right (familyCount ▸ above), familyCount]
-      simp only [OperationStatics.signature, List.getElem?_map, Option.map_eq_some_iff] at found
-      obtain ⟨bound, boundIs, rfl⟩ := found
-      have within : position - package.families.length < operation.types.length := by
-        rw [typeCount]; exact (List.getElem?_eq_some_iff.mp boundIs).1
-      simp only [Operation.statics, Statics.ofTypes, List.getElem?_map,
-        List.getElem?_eq_getElem within, Option.map_some, Option.getD_some]
-      exact ofClass_of_admitsTypes _ _ admitted.1.2 _ bound _ boundIs
-        (List.getElem?_eq_getElem within)
+  have fitted := operation.families_fit I fits.count fits.classes
+  exact ⟨⟨fits.holds, fitted.1, fitted.2⟩, fits.slots, fits.packages⟩
 
 theorem evaluates
     (ok : Prepared P (code.place statement) env)

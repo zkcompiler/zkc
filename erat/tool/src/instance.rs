@@ -125,7 +125,7 @@ impl Instance {
     /// Whether the verifier accepts a proof of a claim, which is the format of a value of its type.
     /// The verifier has no random bytes.
     pub fn verify(&self, claim: &[u8], proof: &[u8]) -> Run<()> {
-        let mut world = World(&self.deployment);
+        let mut world = World::new(&self.deployment);
         let result = self.run(&self.verifier, &mut world, [claim, &string(proof)]);
         result.map(|_| ())
     }
@@ -138,8 +138,7 @@ impl Instance {
         random: &mut dyn Random,
         [claim, witness]: [&[u8]; 2],
     ) -> Run<Vec<u8>> {
-        let deployment = &self.deployment;
-        let mut world = ProverWorld { deployment, random };
+        let mut world = ProverWorld::new(&self.deployment, random);
         let result = self.run(prover, &mut world, [claim, witness])?;
         let proof = natural_prefix(&result).map(|(_, proof)| proof.to_vec());
         proof.ok_or(End::Fault("a proof that is no string of bytes"))

@@ -25,10 +25,6 @@ theorem residue_add (x y : Element modulus order) :
 theorem residue_scale (scalar : Nat) (x : Element modulus order) :
     (x.scale scalar).residue = x.residue ^ scalar % modulus := power_eq _ _ _
 
-/-- **The residue of a multiple is the power.** -/
-theorem residue_smul (scalar : ZMod order) (x : Element modulus order) :
-    (scalar • x).residue = x.residue ^ scalar.val % modulus := power_eq _ _ _
-
 /-- A multiple goes by the scalar modulo the order. -/
 theorem scale_mod (scalar : Nat) (x : Element modulus order) :
     x.scale (scalar % order) = x.scale scalar := by

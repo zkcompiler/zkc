@@ -9,7 +9,8 @@ public import Demonstrandum.Semantics.Checked.Iteration
 A process is safe (`Safe`) where no path of it ends with a fault, its operations are allowed
 and its values are good. The interpreter builds a process by a value, an end, an operation,
 a sequence of two, the rounds of a loop and of a search, and a run under a handler. Each
-keeps safety.
+keeps safety; the rounds do by the laws of a rule of processes, which safety is
+(`safetyRule`).
 -/
 
 namespace Demonstrandum
@@ -125,39 +126,13 @@ theorem written_of_safe {α : Type} {allowed : Operation I → Prop} {good : Val
       simp only [bind_assoc, map_bind]
       exact congrArg _ (funext fun reply => nomatch reply)
 
-/-! ## The rounds of a loop -/
+/-! ## The rule of safe processes -/
 
 /-- Safety within some operations as a rule of processes. -/
 @[expose] def safetyRule (allowed : Operation I → Prop) : ProcessRule I where
   holds := Safe I allowed
   pure := safe_pure I
   bind := safe_bind I
-
-/-- The rounds of a loop are safe where each round is, from a state that is good at the round
-to one that is good at the next, with a good item. -/
-theorem safe_rounds {σ : Type} {allowed : Operation I → Prop} (bound : Nat)
-    {ι : Fin bound → Type} (body : (round : Fin bound) → σ → Process I (σ × ι round))
-    (goodState : Nat → σ → Prop) (goodItem : (round : Fin bound) → ι round → Prop)
-    (each : ∀ round state, goodState round.val state →
-      Safe I allowed (fun result => goodState (round.val + 1) result.1 ∧ goodItem round result.2)
-        (body round state))
-    (initial : σ) (start : goodState 0 initial) :
-    Safe I allowed
-      (fun result => goodState bound result.1 ∧ ∀ round, goodItem round (result.2 round))
-      (rounds bound body initial) :=
-  (safetyRule I allowed).rounds_hold bound body goodState goodItem each initial start
-
-/-! ## The rounds of a search -/
-
-/-- The rounds of a search are safe where each round is, from a state that is good at the
-round to one that is good at the next or to a good result. -/
-theorem safe_search {σ ρ : Type} {allowed : Operation I → Prop} (bound : Nat)
-    (body : Nat → σ → Process I (σ ⊕ ρ)) (goodState : Nat → σ → Prop) (goodResult : ρ → Prop)
-    (each : ∀ round state, round < bound → goodState round state →
-      Safe I allowed (Sum.elim (goodState (round + 1)) goodResult) (body round state))
-    (initial : σ) (start : goodState 0 initial) :
-    Safe I allowed (Sum.elim (goodState bound) goodResult) (search bound body initial) :=
-  (safetyRule I allowed).search_hold bound body goodState goodResult each initial start
 
 /-! ## A run under a package's handler -/
 

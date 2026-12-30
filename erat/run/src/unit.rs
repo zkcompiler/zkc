@@ -13,7 +13,7 @@ use crate::ground::Family;
 use crate::natural::{Limit, Natural};
 use crate::operation::core_operation;
 use crate::primitive::{Basis, Primitive, Values};
-use crate::value::{Text, Value};
+use crate::value::Value;
 use alloc::{collections::BTreeSet, rc::Rc, vec, vec::Vec};
 use erat_code::{
     Bytes, Digest, FunctionDecl, Key, KindDecl, OperationKey, Ty, UnitName, Vocabulary,
@@ -352,7 +352,7 @@ fn seed_slot(call: Call<'_>) -> Run<Value> {
     };
     let next = position.next(call.limit)?;
     Ok(Value::some(Value::tuple(vec![
-        Value::Bytes(bytes_of(&slot)?),
+        Value::bytes(bytes_of(&slot)?.to_vec(), call.limit)?,
         Value::Nat(next),
     ])))
 }
@@ -362,7 +362,8 @@ fn frames_valid(call: Call<'_>) -> Run<Value> {
     let [Value::Bytes(text)] = call.arguments.as_slice() else {
         return Err(ARGUMENTS);
     };
-    let mut left = text.as_slice();
+    let bytes = text.bytes();
+    let mut left = &*bytes;
     while !left.is_empty() {
         let after = natural_prefix(left)
             .and_then(|(length, rest)| rest.get(usize::try_from(length).ok()?..));
@@ -375,11 +376,11 @@ fn frames_valid(call: Call<'_>) -> Run<Value> {
 }
 
 /// The bytes of a sequence of naturals below 256.
-fn bytes_of(value: &Value) -> Run<Text> {
+fn bytes_of(value: &Value) -> Run<Rc<Vec<u8>>> {
     let Value::Sequence(items) = value else {
         return Err(End::Fault("bytes that are no sequence"));
     };
-    items.text().ok_or(End::Fault("a byte that is none"))
+    items.bytes().ok_or(End::Fault("a byte that is none"))
 }
 
 /// The unit of a hash tree as a commitment. Its argument is the number of bytes of a digest, one at
@@ -438,11 +439,10 @@ fn packed(call: Call<'_>) -> Run<Value> {
         return Err(ARGUMENTS);
     };
     let bytes = bytes_of(bytes)?;
-    let bytes = bytes.as_slice();
     if bytes.len() != ty.width {
         return Err(ARGUMENTS);
     }
-    Value::primitive(ty, BigUint::from_bytes_le(bytes), call.limit)
+    Value::primitive(ty, BigUint::from_bytes_le(&bytes), call.limit)
 }
 
 /// The bytes of a digest.
