@@ -286,30 +286,6 @@ theorem Hearing.map_id {Message CoinType : Type} {Coin : CoinType → Type} {α 
   rw [Hearing.map_eq_bind]
   exact Hearing.bind_done hearing
 
-/-! ## Values heard in turn -/
-
-section HeardInTurn
-
-variable {Message CoinType : Type} {Coin : CoinType → Type}
-
-/-- A number of values heard in turn, in order. -/
-def hearList (count : Nat) : Hearing Message CoinType Coin (List Message) :=
-  (List.replicate count ()).foldr (fun _ rest => .hear fun value => rest.map (value :: ·))
-    (.done [])
-
-theorem hearList_zero : hearList (Message := Message) (Coin := Coin) 0 = .done [] := rfl
-
-theorem hearList_succ (count : Nat) :
-    hearList (Message := Message) (Coin := Coin) (count + 1) =
-      .hear fun value => (hearList count).map (value :: ·) := rfl
-
-/-- Lists of values of given lengths heard in turn, in order. -/
-def hearEach (counts : List Nat) : Hearing Message CoinType Coin (List (List Message)) :=
-  counts.foldr (fun count rest => (hearList count).bind fun first => rest.map (first :: ·))
-    (.done [])
-
-end HeardInTurn
-
 /-! ## Bounds on the values heard -/
 
 section Heard
@@ -338,39 +314,6 @@ theorem Hearing.heardAtMost_map (change : Transcript → Later) :
   | .hear next, _ + 1, bounded => fun message =>
     heardAtMost_map change (next message) _ (bounded message)
   | .coin _ next, _, bounded => fun value => heardAtMost_map change (next value) _ (bounded value)
-
-/-- A process and then another hear at most the sum of their bounds. -/
-theorem Hearing.heardAtMost_bind (after : Transcript → Hearing Message CoinType Coin Later) (later : Nat)
-    (bounded : ∀ transcript, (after transcript).heardAtMost later) :
-    (hearing : Hearing Message CoinType Coin Transcript) → (count : Nat) →
-      hearing.heardAtMost count → (hearing.bind after).heardAtMost (count + later)
-  | .done transcript, count, _ =>
-    heardAtMost_mono _ later _ (bounded transcript) (by omega)
-  | .reject, _, _ => trivial
-  | .hear _, 0, first => first.elim
-  | .hear next, count + 1, first => by
-    rw [Nat.add_right_comm]
-    exact fun message => heardAtMost_bind after later bounded (next message) count (first message)
-  | .coin _ next, count, first => fun value =>
-    heardAtMost_bind after later bounded (next value) count (first value)
-
-/-- Hearing a number of values in turn hears at most that number. -/
-theorem hearList_heardAtMost :
-    (count : Nat) → (hearList count : Hearing Message CoinType Coin _).heardAtMost count
-  | 0 => trivial
-  | count + 1 => fun _ => Hearing.heardAtMost_map _ _ count (hearList_heardAtMost count)
-
-/-- Hearing lists of given lengths hears at most the sum of the lengths. -/
-theorem hearEach_heardAtMost :
-    (counts : List Nat) → (hearEach counts : Hearing Message CoinType Coin _).heardAtMost counts.sum
-  | [] => trivial
-  | count :: rest => by
-    rw [List.sum_cons, Nat.add_comm count]
-    have bound := Hearing.heardAtMost_bind (fun first => (hearEach rest).map (first :: ·)) rest.sum
-      (fun _ => Hearing.heardAtMost_map _ _ _ (hearEach_heardAtMost rest)) (hearList count) count
-      (hearList_heardAtMost count)
-    rw [Nat.add_comm count] at bound
-    exact bound
 
 end Heard
 

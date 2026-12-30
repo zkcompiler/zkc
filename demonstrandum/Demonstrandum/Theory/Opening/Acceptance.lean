@@ -23,10 +23,7 @@ heard. At each query the next value of the path is plain, reads at the query's l
 test with the query, and the path ends where the decision returns the output; a commitment or a coin
 where a plain value is due rejects. It holds exactly where the decision driven along the path
 (`driveDecision`, in `Opening.Core`) ends with the output and assertions that each pass the test
-(`immediate_iff`). Where the check is separate at the test, `immediate` at the decision of the named
-interaction over commitments holds exactly where `openingHearing` (in `Opening.Core`) ends along the
-path at a transcript that the answered compiled decision accepts with the output
-(`immediate_compiled`).
+(`immediate_iff`).
 
 SKELETON: real.
 -/
@@ -183,22 +180,6 @@ theorem immediate_iff (program : OracleComp (Queries Label Com Position Reply) (
           | _ => simp [Hearing.map]
     · cases path <;> simp [Hearing.advance]
     · simp [Hearing.advance]
-
-/-- Where the check is separate at the test, `immediate` at the decision of the named interaction
-holds exactly where `openingHearing` ends along the path at a transcript that the answered compiled
-decision accepts. -/
-theorem immediate_compiled (separate : Separate P fixed test)
-    (claim : Claim) (initial : View × Handles Label Com)
-    (path : Path (Heard Plain Label Com) CoinType Coin) (out : Output) :
-    immediate format test ((names.over Com).decision claim initial).run path out ↔
-      ∃ items, (openingHearing format names claim initial).advance path =
-          some (.done (initial, out, items)) ∧
-        ((P.compile format names).answered fixed).accepts claim (initial, out, items) out := by
-  rw [immediate_iff]
-  simp only [openingHearing, Hearing.advance_map, Rules.accepts_iff, separate _, and_true]
-  cases (driveDecision format ((names.over Com).decision claim initial).run).advance path with
-  | none => simp
-  | some h => cases h <;> simp [Hearing.map]
 
 end Immediate
 

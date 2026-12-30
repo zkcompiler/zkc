@@ -51,12 +51,6 @@ structure Construction (source target : Game) where
   within : ∀ budget player, source.within budget player →
     target.within (counts budget) (build player)
 
-/-- The construction that changes nothing. -/
-def Construction.same (game : Game) : Construction game game where
-  build := fun player => player
-  counts := fun budget => budget
-  within := fun _ _ held => held
-
 /-- One construction and then another. -/
 def Construction.andThen {first second third : Game} (before : Construction first second)
     (after : Construction second third) : Construction first third where

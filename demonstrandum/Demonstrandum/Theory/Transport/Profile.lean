@@ -16,7 +16,7 @@ that are ok (`Profile.permits`).
 The decoder of a profile is masked (`Profile.masked`): at a type that the profile does not
 support, it decodes no coin. So a coin type outside a profile is a miss of the verifier at run
 time, not an error of typing, and the masked decoder is within the bias of the profile at every
-type (`Profile.masked_within`): the drawing of slots stays one `Drawing` (`Profile.drawing`).
+type (`Profile.masked_within`), so the slots of a profile are one drawing (`Drawing.slots`).
 Where the profile permits a hearing process, the masked decoder draws exactly what the decoder
 draws (`Profile.masked_blockFrom`), and a block misses with at most the capacity times the miss
 of a slot (`Profile.failure`).
@@ -71,17 +71,6 @@ def Profile.permits {Message Transcript : Type} (profile : Profile CoinType Coin
     (hearing : Hearing Message CoinType Coin Transcript) : Prop :=
   hearing.permits (fun type => profile.supports type = true) profile.capacity
 
-/-- The drawing of a profile: the seed of a cell is a seed of slots of the capacity, each coin
-decoded by the masked decoder. -/
-noncomputable def Profile.drawing (profile : Profile CoinType Coin) : Drawing CoinType Coin :=
-  Drawing.slots profile.Chunk profile.capacity profile.masked profile.ratio profile.one
-    (fun type value => by
-      by_cases supported : profile.supports type = true
-      · simpa only [Profile.masked, supported, ite_true] using profile.biased type supported value
-      refine le_trans (le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ ?_)) zero_le
-      intro chunk _
-      simp [Profile.masked, supported])
-
 /-- A profile carried to another chunk in bijection with its own: a chunk is decoded as its
 image. -/
 def Profile.carry (profile : Profile CoinType Coin) (Chunk : Type) [SampleableType Chunk]
@@ -117,11 +106,6 @@ theorem Profile.masked_within [∀ type, SampleableType (Coin type)]
   refine le_trans (le_of_eq (prEvent_eq_zero_of_forall_mem_support _ _ ?_)) zero_le
   intro chunk _
   simp [Profile.masked, supported]
-
-/-- The drawing of a profile is the drawing of slots of its masked decoder. -/
-theorem Profile.drawing_draw [∀ type, SampleableType (Coin type)]
-    (profile : Profile CoinType Coin) :
-    profile.drawing.draw = slotDraw profile.Chunk profile.capacity profile.masked := rfl
 
 /-- Where a profile permits a hearing process, its masked decoder draws exactly what its
 decoder draws: every coin that the process may say is of a supported type. -/

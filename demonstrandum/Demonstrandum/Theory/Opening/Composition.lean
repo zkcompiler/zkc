@@ -15,9 +15,8 @@ Provers join the same way (`Prover.sum`), and the sum of two provers that open i
 opens (`sum_opens`).
 
 A split of a game into two (`Split`) maps each player to a player of each part, keeps every
-budget, and bounds the advantage by the sum of the parts' advantages. It is a route to the two
-parts whose error is the sum (`Split.route`), and bounds of the two parts bound the whole by
-their sum (`Split.bounded`).
+budget, and bounds the advantage by the sum of the parts' advantages, so bounds of the two parts
+bound the whole by their sum (`Split.bounded`).
 
 Rules over a primitive extend to a larger primitive that contains it (`Rules.extend`): the check
 is lifted, and an extracting holding reads the part of the log that a trim map keeps.
@@ -195,16 +194,6 @@ structure Split (source first second : Game) where
     first.advantage (firstPlayer player) + second.advantage (secondPlayer player)
 
 variable {whole one two : Game}
-
-/-- A split as a route to its two parts, with the sum of their advantages as its error. -/
-noncomputable def Split.route (split : Split whole one two) : Route whole [one, two] where
-  constructions := (⟨split.firstPlayer, id, split.firstWithin⟩,
-    ⟨split.secondPlayer, id, split.secondWithin⟩, ())
-  error _ advantages := advantages.sum
-  monotone _ _ _ related := List.Forall₂.sum_le_sum related
-  bound _ player _ := by
-    refine (split.le player).trans_eq ?_
-    simp only [Constructions.advantages, List.sum_cons, List.sum_nil, add_zero]
 
 /-- A split game is bounded by the sum of the bounds of its two parts. -/
 theorem Split.bounded (split : Split whole one two) {f g : Budget → ENNReal}

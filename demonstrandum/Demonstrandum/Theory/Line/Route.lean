@@ -122,7 +122,8 @@ theorem Line.nonInteractive_le (line : Line Claim Message Bytes) (drawing : Draw
       direct.advantage player ≤ restored.advantage (line.toStateRestoration player) := by
   dsimp only
   have same : ∀ player : Unit → OracleComp ((unifSpec + rest) + Table Bytes drawing.Seed)
-      (Claim × List Message × Answer), (fun input => id <$> translated (keyHandler line.read) ∅ player input) =
+      (Claim × List Message × Answer),
+      (fun input => id <$> translated (keyHandler line.read) ∅ player input) =
         line.toStateRestoration player := fun _ => funext fun _ => id_map _
   refine ⟨fun budget player held => ?_, fun budget player _ => le_of_eq ?_⟩
   · refine (congrArg (Game.within _ budget) (same player)).mp ?_
