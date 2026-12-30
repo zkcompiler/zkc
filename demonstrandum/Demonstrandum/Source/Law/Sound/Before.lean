@@ -264,25 +264,7 @@ theorem NodeSound.loop {node : LayoutNode} {bound : Size} {carried : List Carrie
     NodeSound site children author largest path node indices after :=
   .loopWithin (fun _ => author) shape counted body steps leaves
 
-/-- **The root**: an export of the interaction of nodes from a claim, at the computed relation
-read at the scope that the claim starts. -/
-noncomputable def NodesSound.plain {nodes : List LayoutNode}
-    {site : Site I Inner Message Unit} {children : Children I Message Unit}
-    {author : Given I Unit} (roles position : Nat)
-    (sound : NodesSound site children author largest [] 0 nodes [] fun _ => True) :
-    Export (Whole.plain (meaningAll site children nodes []) roles position)
-      (fun claim (_ : Unit) => beforeAll site author [] 0 nodes [] (fun _ => True)
-        ((claim :: List.replicate roles (.tuple [])).reverse, ()))
-      (fun _ (_ : Unit) => True) :=
-  Whole.Sound.plain roles position sound.1
-
 /-! ### Positions that the rules name -/
-
-omit [∀ type, SampleableType (CoinOf I type)] in
-/-- The one value at a position. -/
-theorem valuesAt_one {values : List (Val I.carrier)} {position : Nat} {value : Val I.carrier}
-    (found : values[position]? = some value) : (valuesAt values [position]).getD [] = [value] := by
-  simp [valuesAt, found]
 
 omit [∀ type, SampleableType (CoinOf I type)] in
 /-- After a call the output stands behind one value a role. -/
@@ -412,30 +394,10 @@ theorem NodeSound.owed {node : LayoutNode}
     NodeOwed site children author largest path node indices after :=
   sound.1
 
-/-- The same of nodes in turn. -/
-theorem NodesSound.owed {place : Nat} {nodes : List LayoutNode}
-    (sound : NodesSound site children author largest path place nodes indices after) :
-    NodesOwed site children author largest path place nodes indices after :=
-  sound.1
-
 /-- A larger bound. -/
 theorem NodeOwed.within {node : LayoutNode} {larger : ENNReal}
     (sound : NodeOwed site children author largest path node indices after)
     (above : largest ≤ larger) : NodeOwed site children author larger path node indices after :=
-  Whole.Sound.within sound above
-
-/-- A larger bound, of nodes that start at no coin. -/
-theorem NodesSound.within {place : Nat} {nodes : List LayoutNode} {larger : ENNReal}
-    (sound : NodesSound site children author largest path place nodes indices after)
-    (above : largest ≤ larger) :
-    NodesSound site children author larger path place nodes indices after :=
-  ⟨Whole.Sound.within sound.1 above, sound.2⟩
-
-/-- A larger bound, of nodes wherever they start. -/
-theorem NodesOwed.within {place : Nat} {nodes : List LayoutNode} {larger : ENNReal}
-    (sound : NodesOwed site children author largest path place nodes indices after)
-    (above : largest ≤ larger) :
-    NodesOwed site children author larger path place nodes indices after :=
   Whole.Sound.within sound above
 
 /-- **A node that may start at a coin, before nodes that start at none**: one bound for all, since
@@ -519,17 +481,6 @@ theorem NodeOwed.loopAdded {node : LayoutNode} {bound : Size} {carried : List Ca
     (fun scope round state below => ?_) (fun _ held => held) leaves
   exact ((Whole.Sound.block rfl (body scope round below)) _).weaken
     (steps scope round state below) (fun _ won => won) le_rfl
-
-/-- **The root**: an export of the interaction of nodes from a claim, wherever the nodes start. -/
-noncomputable def NodesOwed.plain {nodes : List LayoutNode}
-    {site : Site I Inner Message Unit} {children : Children I Message Unit}
-    {author : Given I Unit} (roles position : Nat)
-    (sound : NodesOwed site children author largest [] 0 nodes [] fun _ => True) :
-    Export (Whole.plain (meaningAll site children nodes []) roles position)
-      (fun claim (_ : Unit) => beforeAll site author [] 0 nodes [] (fun _ => True)
-        ((claim :: List.replicate roles (.tuple [])).reverse, ()))
-      (fun _ (_ : Unit) => True) :=
-  Whole.Sound.plain roles position sound
 
 end Owed
 

@@ -9,7 +9,7 @@ import Demonstrandum.Source.Law.Follows.Tell
 
 `straight` is a check of one node for a group, which is computed, and `follows_straight` is the one
 rule for every node that it accepts: the views of the group and of the reader follow the node's
-joint meaning. `follows_straight_all` is the same of a body of such nodes.
+joint meaning.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -107,29 +107,6 @@ theorem follows_straight (site : Site I Inner Message Kept) (children : Children
       names reader after readerAfter steps readerSteps mine theirs environment naturals scope fits
       ⟨_, rfl⟩
   next => exact absurd covered (by simp)
-
-/-- **A body of straight nodes is followed**, and the groups stand at every end. -/
-theorem follows_straight_all (site : Site I Inner Message Kept)
-    (children : Children I Message Kept) (has : Nat → Bool) (indices : List Nat)
-    (environment : site.place.environment = site.bench.environment)
-    (naturals : site.place.naturals = site.bench.naturals)
-    (settles : ∀ (kept : Kept) (process : Process I Unit),
-      Settled (judgedBy I (site.keeping.answers kept) process))
-    (nodes : List LayoutNode) (covered : nodes.all (straight has) = true)
-    (names reader after readerAfter : GroupLevels) (steps readerSteps : List Local)
-    (mine : LayoutNode.views has nodes names = .ok (steps, after))
-    (theirs : LayoutNode.views (fun _ => false) nodes reader = .ok (readerSteps, readerAfter))
-    (scope : Scope I Kept) (fits : Fits names reader scope) :
-    Follows { site with indices := indices } names.levels reader.levels after.levels
-        readerAfter.levels steps readerSteps (meaningAll site children nodes indices) scope ∧
-      ∀ path told, (meaningAll site children nodes indices scope).advance path =
-        some (.done told) → Fits after readerAfter told.scope :=
-  follows_all site children has nodes indices
-    (fun node member names reader after readerAfter steps readerSteps scope =>
-      follows_straight site children has indices environment naturals settles node
-        (List.all_eq_true.mp covered node member) scope names reader after readerAfter steps
-        readerSteps)
-    names reader after readerAfter steps readerSteps mine theirs scope fits
 
 end
 

@@ -14,21 +14,17 @@ the rounds that call nothing up.
 
 `Whole.callee_start`: what a caller takes, where the steps of the two views follow a whole from the
 scope that the claim starts.
-`Whole.callee_linked`: the same from the check of nodes of `Whole.inside_linked`.
-`Whole.callee_quiet`: the same at every claim, from the hypotheses of `Whole.inside_accepted`, for a
-description whose public steps also have shared calls of functions.
+`Whole.callee_quiet`: the same at every claim, from the hypotheses of `Whole.inside_accepted`.
 -/
 
 namespace Demonstrandum.Source.Law
 
 open Quod Quod.Datum
-open Demonstrandum.Source.Round (startOf layout_root view_root marked_ok filter_verifiers)
+open Demonstrandum.Source.Round (layout_root view_root marked_ok filter_verifiers)
 
 public section
 
-section Linked
-
-variable {vocabulary : Vocabulary} {I : Interpretation vocabulary} {Inner Message Kept : Type}
+variable {vocabulary : Vocabulary} {I : Interpretation vocabulary} {Message : Type}
 
 /-- The roles of a group among those in order are as many as the public verifiers. -/
 theorem marks_verifiers (signature : DescriptionSignature) :
@@ -156,63 +152,6 @@ theorem Whole.callee_start (read : Reader I Message) (answers : QueryImpl (Asks 
     rw [results, List.length_cons, marks] at count
     omega
 
-/-- **What a caller takes of a description that calls linked protocols**, at every claim: asked
-of it and of the exports that it calls what `Whole.inside_linked` asks. -/
-theorem Whole.callee_linked (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
-    {exported : Exported vocabulary} {given : List Nat}
-    (counted : given.length = naturalsOf exported.description)
-    {source : Description} {own : Nat} {families : List Ty} {bindings : List (List OperationKey)}
-    {slots : List (Resolved × List Size)} {packages : List (ResolvedPackage × List Size)}
-    {protocols : List (ResolvedDescription × List Size)}
-    (root : exported.description = .mk source own families bindings slots packages protocols)
-    {exports : List (Exported vocabulary × List Nat)}
-    (linked : Links (given.take own) protocols exports)
-    (callee : ∀ entry ∈ exports, ∀ sizes : List Nat,
-      (entry.2 ++ sizes).length = naturalsOf entry.1.description → ∀ claim,
-        Callee (I := I) read (fixedAnswers Message answers) entry.1 (entry.2 ++ sizes) claim)
-    {layout : Layout} (laid : source.layout = .ok layout) {nodes : List LayoutNode}
-    {position : Nat} {others : List Nat} (shape : layout.body = .mk nodes (position :: others))
-    {group reader : View} (grouped : layout.view source.signature.verifiers = .ok group)
-    (decided : layout.view [] = .ok reader)
-    (accepted : builtAll (coveredBy source.signature exports) source.signature.verifiers.contains
-      ((startOf source.signature).map (·.holders)) nodes = true)
-    (claim : Val I.carrier) :
-    Callee read (fixedAnswers Message answers) exported given (claim, ()) := by
-  obtain ⟨description, supported⟩ := exported
-  dsimp only at root
-  subst root
-  obtain ⟨environment, naturals⟩ := place_bench (I := I) counted source.signature.verifiers
-    (List.range source.signature.roles.length)
-  refine Whole.callee_start (exported := ⟨_, supported⟩) (sizes := given) read answers laid
-    (by simpa only [List.length_append, List.length_range, List.length_cons, List.length_map]
-      using Demonstrandum.Source.Round.runsAt_verifiers (I := I) supported.1 counted (.tuple []))
-    shape grouped decided
-    (meaningAll (siteOf I read (fixedAnswers Message answers)
-        (.mk source own families bindings slots packages protocols) given)
-      (childrenOf read (fixedAnswers Message answers) exports) nodes [])
-    (fun steps readerSteps last readerLast mine theirs claim fits => ?_) claim
-  refine follows_built _ (childrenOf read (fixedAnswers Message answers) exports)
-    source.signature.verifiers.contains (Started source.signature.roles.length)
-    (coveredBy source.signature exports) Started.grows
-    (fun depth node known indices scope deep started => ?_) naturals nodes [] _ _ _ _ accepted
-    (start_of_layout laid ▸ .start _ _) ⟨[], claim, rfl⟩ last readerLast steps readerSteps mine
-    theirs fits
-  · subst deep
-    rcases Bool.or_eq_true_iff.mp known with plain | call
-    · exact follows_straight _ _ _ indices environment naturals (fun kept process => by
-        show Settled (judgedBy I ((fixedAnswers Message answers).answers kept) process)
-        rw [judgedBy_fixedAnswers]
-        exact Option.some_ne_none _) node plain scope
-    · exact follows_linked read (fixedAnswers Message answers) source own families bindings slots
-        packages protocols given counted exports linked callee node indices scope
-        (Bool.and_eq_true_iff.mp call).1 (Bool.and_eq_true_iff.mp call).2 started
-
-end Linked
-
-section Quiet
-
-variable {vocabulary : Vocabulary} {I : Interpretation vocabulary} {Message : Type}
-
 /-- **What a caller takes of a description that calls linked protocols and functions**, at every
 claim, with answers fixed beforehand: what `Whole.inside_accepted` asks is enough. -/
 theorem Whole.callee_quiet (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
@@ -239,8 +178,6 @@ theorem Whole.callee_quiet (read : Reader I Message) (answers : QueryImpl (Asks 
     shape grouped decided _ (fun steps readerSteps last readerLast mine theirs claim =>
       follows_body read answers supported counted linked callee built _ _ last readerLast steps
         readerSteps (start_of_layout laid ▸ .start _ _) mine theirs claim) claim.1
-
-end Quiet
 
 end
 

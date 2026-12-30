@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Source.Law.Inside.Plain
+public import Demonstrandum.Source.Follows.Root
 public import Demonstrandum.Source.Law.Owes
 public import Demonstrandum.Source.Law.Whole.Meaning
 public import Demonstrandum.Source.Law.Whole.Rounds
@@ -10,10 +10,9 @@ public import Demonstrandum.Source.Law.Whole.Rounds
 
 `Whole.Sound` says what a whole owes before it from what holds after it, at relations of the scope.
 The rules are for an end that decides (`Whole.Sound.ofEnds`), for a sequence
-(`Whole.Sound.andThen`), for a call (`Whole.Sound.called`), for a loop (`Whole.Sound.rounds`) and
-for the interaction of a whole from a claim (`Whole.Sound.plain`), each from what a hearing owes at
-one scope (`Owes`). A relation may read anything in the scope, so data that is fixed before a call
-needs no rule of its own.
+(`Whole.Sound.andThen`), for a call (`Whole.Sound.called`) and for a loop (`Whole.Sound.rounds`),
+each from what a hearing owes at one scope (`Owes`). A relation may read anything in the scope, so
+data that is fixed before a call needs no rule of its own.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -132,17 +131,6 @@ theorem Whole.Sound.calledExport {child : Child I Message Kept} {played : List B
         ⟨output, (), accepted,
           selected (claim, scope.2) path packet output reached accepted ▸
             leaves scope claim packet found held⟩
-
-/-- **The root**: an export of the interaction of a whole from a claim, at the relation before
-read at the scope that the claim starts. -/
-noncomputable def Whole.Sound.plain {whole : Whole I Message Unit}
-    {before : Scope I Unit → Prop} {largest : ENNReal} (roles position : Nat)
-    (sound : whole.Sound before (fun _ => True) largest) :
-    Export (Whole.plain whole roles position)
-      (fun claim (_ : Unit) => before ((claim :: List.replicate roles (.tuple [])).reverse, ()))
-      (fun _ (_ : Unit) => True) :=
-  exportOfOwes _ _ largest fun _ =>
-    (sound _).narrow fun _ _ _ ⟨_, accepted, _⟩ => ⟨accepted.1, trivial⟩
 
 /-! ## A loop -/
 

@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Source.Law.Sound
-import Demonstrandum.Semantics.Types.Size
 
 /-!
 # What the joint meaning of nodes owes, node by node
@@ -171,21 +170,6 @@ theorem Whole.Sound.invoke {site : Site I Inner Message Kept}
   subst shape
   simp only [meaning, sizes, found]
   exact Whole.Sound.calledExport evidence below selected enters leaves
-
-/-! ## Sizes at the public naturals -/
-
-/-- A size that is a public natural has its value. -/
-theorem sized_parameter {naturals indices : List Nat} {position value : Nat}
-    (found : naturals[position]? = some value) :
-    sized naturals indices (Size.parameter position) = .ok value := by
-  obtain ⟨within, same⟩ := List.getElem?_eq_some_iff.mp found
-  simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter, within, same]
-
-/-- One size. -/
-theorem sizes_one {naturals indices : List Nat} {size : Size} {value : Nat}
-    (found : sized naturals indices size = .ok value) :
-    [size].mapM (sized naturals indices) = .ok [value] := by
-  simp [found]
 
 /-! ## Where the meaning of nodes starts
 

@@ -15,10 +15,6 @@ at the claim and at the witnesses that the scope has (`CalledAt`).
 export (`Callee`): the output accepted is the packet's, the decision asks what is kept, and the
 packet has its parts. These are of the run at the witnesses that a public verifier is given, the
 empty tuples; that the run at the witnesses of the call is that one is asked beside them.
-
-`checkStep_call`: the node that typing makes of a call passes the check of a node (`calls`).
-`follows_call_anywhere`: a node that calls is followed at every scope, where the protocol answers at
-any witnesses.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -283,90 +279,6 @@ theorem follows_call (site : Site I Inner Message Kept) (children : Children I M
         simp [levelsFrom_length, spread_length, long]
       · rw [bindAll_call readerBinding]
         simp [levelsFrom_length, spread_length, readerLong]
-
-/-- **The same at every list of indices and every scope**, where the child answers the call at every
-claim, everything kept and *every* list of as many witnesses as the group plays roles. That a
-linked protocol does so is more than `Exported.CallableAt` says of one, and is not true of
-each. -/
-theorem follows_call_anywhere (site : Site I Inner Message Kept)
-    (children : Children I Message Kept) (has : Nat → Bool)
-    (same : site.place.naturals = site.bench.naturals)
-    (answered : Nat → List Size → List Nat → Bool)
-    (answers : ∀ protocol naturals players, answered protocol naturals players = true →
-      ∀ sizes : List Nat, sizes.length = naturals.length →
-        ∃ child, children protocol sizes = some (child, players.map has) ∧
-          ∀ claim witnesses, witnesses.length = (players.map has).count true →
-            CalledAt site protocol sizes players child ((players.map has).count true) claim
-              witnesses)
-    (node : LayoutNode)
-    (accepted : (calls has node && match node with
-      | .node (.invoke protocol naturals players _ _ _ _ _) _ _ _ =>
-        answered protocol naturals players
-      | _ => false) = true)
-    (indices : List Nat) (scope : Scope I Kept) :
-    NodeFollows site children has indices node scope := by
-  obtain ⟨call, known⟩ := Bool.and_eq_true_iff.mp accepted
-  obtain ⟨step, binds, wire, blocks⟩ := node
-  cases step
-  case invoke protocol naturals players claim witnesses output results transcript =>
-    refine follows_call site children has protocol naturals players claim witnesses output results
-      transcript binds wire blocks indices same call scope fun sizes counts => ?_
-    obtain ⟨child, here, each⟩ := answers protocol naturals players known sizes
-      (Demonstrandum.Source.Round.mapM_length counts)
-    refine ⟨child, here, fun value _ => each (value, scope.2) _ (namedBy_length _ ?_ _)⟩
-    simp only [calls, Bool.and_eq_true, decide_eq_true_eq] at call
-    exact call.1.1.1
-  all_goals cases known
-
-/-! ## What typing gives -/
-
-/-- **The node that typing makes of a call** is one that calls, for any group: the check
-`calls` asks nothing of a typed description. -/
-theorem checkStep_call {d : Description} {allowed : Holders} {indices protocol : Nat}
-    {naturals : List Size} {players : List Nat} {claim : Nat} {witnesses : List Nat} {output : Ty}
-    {results : List Ty} {transcript : Ty} {context : List Bound} {node : LayoutNode}
-    (typed : Joint.checkStep d allowed indices (.invoke protocol naturals players claim witnesses
-      output results transcript) context = .ok node) (has : Nat → Bool) :
-    calls has node = true := by
-  simp only [Joint.checkStep] at typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨after, called, typed⟩ := ok_of_bind typed
-  cases typed
-  unfold Joint.invoke at called
-  split at called
-  swap
-  · cases called
-  obtain ⟨_, counts, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  obtain ⟨_, _, called⟩ := ok_of_bind called
-  cases called
-  have long := demand_ok counts
-  simp only [Bool.and_eq_true, beq_iff_eq] at long
-  obtain ⟨⟨_, witnessed⟩, resulted⟩ := long
-  have binds : ∀ has : Nat → Bool, bindsCall has players
-      (((players.zip results).reverse.map (fun (player, result) =>
-        (⟨.roles [player], result⟩ : Bound)) ++ (⟨.everyone, output⟩ : Bound) ::
-          (⟨.everyone, transcript⟩ : Bound) :: context).take (results.length + 2)) = true := by
-    intro has
-    have wide : ((players.zip results).reverse.map (fun (player, result) =>
-        (⟨.roles [player], result⟩ : Bound))).length = results.length := by
-      simp only [List.length_map, List.length_reverse, List.length_zip]
-      omega
-    have marks : (players.zip results).map (fun pair => has pair.1) = players.map has := by
-      rw [show (fun pair : Nat × Ty => has pair.1) = has ∘ Prod.fst from rfl, ← List.map_map,
-        List.map_fst_zip (by omega)]
-    rw [List.take_append, List.take_of_length_le (wide.le.trans (Nat.le_add_right _ 2)), wide,
-      Nat.add_sub_cancel_left]
-    simp [bindsCall, Holders.heldBy, Function.comp_def, marks]
-  simp only [calls, binds, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨witnessed.ge, resulted.ge⟩
 
 /-! ## A linked protocol -/
 

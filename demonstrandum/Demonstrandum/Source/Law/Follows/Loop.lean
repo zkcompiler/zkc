@@ -10,12 +10,11 @@ import Demonstrandum.Source.Law.Inside.Plain
 `follows_loop`: a loop that reads no sequence which one of the two groups holds is followed where
 the nodes of its body are, at every round below the count and every state of as many carried values,
 reached or not. Which values a group holds is a matter of its levels, so the rule is at given levels
-(`NodeFollowsAt`, and `NodesFollowAt` of nodes in turn). `follows_loop_each`: the same from the fact
-of each node of the body, at all indices and scopes.
+(`NodeFollowsAt`, and `NodesFollowAt` of nodes in turn).
 
 What the rule asks of the node is computed: that it binds what a loop binds (`bindsLoop`), and that
 the values that the group does not hold are in scope where a loop starts and yields them
-(`reaches`). `checkStep_loop` says that the node which typing makes of a loop is so.
+(`reaches`).
 -/
 
 namespace Demonstrandum.Source.Law
@@ -170,42 +169,6 @@ theorem marked_values {α : Type} {names : GroupLevels} {joint : List α}
   | [], _ :: _, _, _, marked, _ => by cases marked
   | true :: _, [], _, _, marked, _ => by cases marked
   | false :: _, [], _, _, marked, _ => by cases marked
-
-/-- **With a value for each position that has none, nothing is asked of the positions**: what a
-group has at its positions of marked values is what it holds of the joint values there, any value
-standing where the scope has none. `meaning` takes `valuesAt … .getD []` instead, which drops all
-the values where one is out of scope; only for that does `follows_loop` ask `reaches`. -/
-theorem marked_values_or {α : Type} (other : α) {names : GroupLevels} {joint : List α}
-    (numbered : Numbered names.levels names.depth) (long : names.levels.length = joint.length) :
-    ∀ (marks : List Bool) (positions : List Nat) (start : Nat) {renamed : List Nat},
-      names.marked marks positions = .ok renamed →
-      (positions.map fun position => (joint[position]?).getD other).length = marks.length ∧
-        valuesAt (valuesOf names.levels joint) renamed =
-          some (valuesOf (levelsFrom start marks)
-            (positions.map fun position => (joint[position]?).getD other))
-  | [], [], _, _, marked => by
-    cases marked
-    exact ⟨rfl, rfl⟩
-  | true :: marks, position :: rest, start, _, marked => by
-    simp only [GroupLevels.marked] at marked
-    obtain ⟨first, here, marked⟩ := ok_of_bind marked
-    obtain ⟨others, later, marked⟩ := ok_of_bind marked
-    cases marked
-    obtain ⟨counted, shown⟩ := marked_values_or other numbered long marks rest (start + 1) later
-    have holds := holds_valuesOf names.levels names.depth joint numbered long
-    have same := holds.along position first here
-    rw [List.getElem?_eq_getElem (holds.below here)] at same
-    refine ⟨congrArg (· + 1) counted, ?_⟩
-    simp only [valuesAt, List.getElem?_eq_getElem (holds.below here), shown, List.map_cons,
-      ← same, Option.getD_some, levelsFrom, valuesOf]
-  | false :: marks, _ :: rest, start, _, marked => by
-    simp only [GroupLevels.marked] at marked
-    obtain ⟨counted, shown⟩ := marked_values_or other numbered long marks rest start marked
-    refine ⟨congrArg (· + 1) counted, ?_⟩
-    simpa only [List.map_cons, levelsFrom, valuesOf] using shown
-  | [], _ :: _, _, _, marked => by cases marked
-  | true :: _, [], _, _, marked => by cases marked
-  | false :: _, [], _, _, marked => by cases marked
 
 /-- The positions that a view gives the carried values that the group holds are the positions of
 marked values. -/
@@ -471,91 +434,6 @@ theorem follows_loop (site : Site I Inner Message Kept) (children : Children I M
         simp [levelsFrom_length, long, wide]
       · rw [readerLevels]
         simp [levelsFrom_length, readerLong, wide]
-
-/-- **A loop from the fact of each node of its body**: where every node of the body is followed at
-all indices and scopes, the loop is followed at levels where neither group holds a sequence that it
-reads. -/
-theorem follows_loop_each (site : Site I Inner Message Kept) (children : Children I Message Kept)
-    (has : Nat → Bool) (bound : Size) (carried : List Carried) (over : List Nat) (text : Protocol)
-    (binds : List Bound) (wire : List Ty) (nodes : List LayoutNode) (positions : List Nat)
-    (indices : List Nat) (naturals : site.place.naturals = site.bench.naturals)
-    (binding : bindsLoop has carried binds = true)
-    (readerBinding : bindsLoop (fun _ => false) carried binds = true) (scope : Scope I Kept)
-    (starts : reaches has scope.1.length carried (carried.map (·.initial)) = true)
-    (yielded : reaches has (scope.1.length + over.length + carried.length + boundBy nodes) carried
-      positions = true) (names reader : GroupLevels)
-    (unread : ∀ position ∈ over, names.holds position = false)
-    (readerUnread : ∀ position ∈ over, reader.holds position = false)
-    (each : ∀ node ∈ nodes, ∀ (indices : List Nat) (scope : Scope I Kept),
-      NodeFollows site children has indices node scope) :
-    NodeFollowsAt site children has indices
-      (.node (.loop bound carried over text) binds wire [.mk nodes positions]) names reader scope :=
-  follows_loop site children has bound carried over text binds wire nodes positions indices naturals
-    binding readerBinding scope starts yielded names reader unread readerUnread
-    fun count round _ _ _ _ after readerAfter steps readerSteps mine theirs fits =>
-      follows_all site children has nodes (round :: (count - round - 1) :: indices)
-        (fun node member names reader after readerAfter steps readerSteps scope =>
-          each node member _ scope names reader after readerAfter steps readerSteps)
-        _ _ after readerAfter steps readerSteps mine theirs _ fits
-
-/-! ## What typing gives -/
-
-section Typing
-
-/-- **The node that typing makes of a loop**: it has one body, whose nodes typing made; it binds
-what a loop binds, seen by any group; every carried value starts at a value of the context, and is
-yielded from one of the context after the body. -/
-theorem checkStep_loop {d : Description} {allowed : Holders} {indices : Nat} {bound : Size}
-    {carried : List Carried} {over : List Nat} {steps : List Step} {positions : List Nat}
-    {context : List Bound} {node : LayoutNode}
-    (typed : Joint.checkStep d allowed indices (.loop bound carried over (.mk steps positions))
-      context = .ok node) :
-    ∃ binds wire nodes inner last,
-      node = .node (.loop bound carried over (.mk steps positions)) binds wire
-        [.mk nodes positions] ∧
-      Joint.checkSteps d .everyone (indices + 2) steps inner = .ok (nodes, last) ∧
-      inner.length = context.length + over.length + carried.length ∧
-      (∀ has, bindsLoop has carried binds = true) ∧
-      (∀ value ∈ carried, value.initial < context.length) ∧
-      ∀ pair ∈ carried.zip positions, pair.2 < last.length := by
-  simp only [Joint.checkStep] at typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨inner, entered, typed⟩ := ok_of_bind typed
-  obtain ⟨⟨nodes, last⟩, stepped, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, yielded, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  cases typed
-  unfold Joint.enterLoop at entered
-  obtain ⟨_, _, entered⟩ := ok_of_bind entered
-  obtain ⟨_, starts, entered⟩ := ok_of_bind entered
-  obtain ⟨items, read, entered⟩ := ok_of_bind entered
-  cases entered
-  refine ⟨_, _, nodes, _, last, rfl, stepped, ?_, fun has => ?_, fun value member => ?_, ?_⟩
-  · simp only [List.length_append, List.length_reverse, List.length_map,
-      Demonstrandum.Source.Round.mapM_length read]
-    omega
-  · simp [bindsLoop, Holders.heldBy, Function.comp_def]
-  · have passed := Demonstrandum.Source.Round.forM_ok starts value member
-    obtain ⟨_, _, passed⟩ := ok_of_bind passed
-    obtain ⟨_, _, passed⟩ := ok_of_bind passed
-    obtain ⟨_, held, _⟩ := ok_of_bind passed
-    have holds := demand_ok held
-    unfold Joint.heldBy at holds
-    split at holds
-    · next here => exact (List.getElem?_eq_some_iff.mp here).1
-    · cases holds
-  · rintro ⟨value, position⟩ member
-    have swapped : (position, value) ∈ positions.zip carried := by
-      rw [← List.zip_swap]
-      exact List.mem_map.mpr ⟨_, member, rfl⟩
-    have holds := List.all_eq_true.mp (demand_ok yielded) _ swapped
-    simp only [Joint.matchesAt] at holds
-    split at holds
-    · next here => exact (List.getElem?_eq_some_iff.mp here).1
-    · cases holds
-
-end Typing
 
 end
 

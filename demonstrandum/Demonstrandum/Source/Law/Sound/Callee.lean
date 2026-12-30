@@ -1,19 +1,19 @@
 module
 
-public import Demonstrandum.Source.Follows.Fixed
+public import Demonstrandum.Source.Law.Inside.Plain
 public import Demonstrandum.Source.Law.Sound
+import Demonstrandum.Source.Follows.Fixed
 
 /-!
 # What a caller takes of a description proved by the rules at its nodes
 
 Its evidence, with a relation of its output, and that it starts at no coin. They stand beside
-`Callee`, which `Whole.callee_linked` gives.
+`Callee`, which `Whole.callee_quiet` gives.
 
 `Whole.Sound.plainTo`: the evidence of a whole from a claim with a relation of the output, read at
 the position that the body yields.
-`Exported.exportCalled`: the evidence of the whole of a description, as evidence of the interaction
-that a caller reads it by.
-`Exported.detailedAt_atCoin`: that interaction is at a coin exactly where the whole is.
+`Exported.detailedAt_atCoin`: the interaction that a caller reads the description by is at a coin
+where it starts exactly where the whole is.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -60,43 +60,6 @@ noncomputable def Whole.Sound.plainTo {whole : Whole I Message Unit}
   exportOfOwes _ _ largest fun _ =>
     (sound _).narrow fun _ _ _ ⟨output, accepted, holds⟩ =>
       ⟨accepted.1, output, accepted.2, holds⟩
-
-theorem Whole.Sound.plainTo_error {whole : Whole I Message Unit}
-    {before : Scope I Unit → Prop} {largest : ENNReal} (roles position : Nat)
-    (related : Val I.carrier → Prop)
-    (sound : whole.Sound before
-      (fun scope => ∃ output, scope.1[position]? = some output ∧ related output) largest)
-    (claim : Val I.carrier) (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) :
-    (sound.plainTo roles position related).error claim path = largest :=
-  rfl
-
-variable {Witness Given : Type} {relationIn : Val I.carrier → Witness → Prop}
-  {relationOut : Val I.carrier → Given → Prop}
-
-/-- **The evidence that a caller takes of a description**, from evidence of its whole: through the
-root link, the detailed interaction, and the interaction at what is kept. -/
-noncomputable def Exported.exportCalled (read : Reader I Message)
-    (answers : QueryImpl (Asks I) Id) (exported : Exported vocabulary) (sizes : List Nat)
-    {whole : Whole I Message Unit} {roles position : Nat}
-    (inside : (exported.interaction I read answers sizes).Inside
-      (Whole.plain whole roles position))
-    (evidence : Export (Whole.plain whole roles position) relationIn relationOut) :
-    Export (exported.detailedAt I read (fixedAnswers Message answers) sizes)
-      (fun claim => relationIn claim.1) (fun output => relationOut output.1) :=
-  Exported.exportFixed read answers exported sizes
-    ((evidence.ofInside inside).ofInside
-      (Exported.interaction_agree_detailed read answers exported sizes).2)
-
-theorem Exported.exportCalled_error (read : Reader I Message)
-    (answers : QueryImpl (Asks I) Id) (exported : Exported vocabulary) (sizes : List Nat)
-    {whole : Whole I Message Unit} {roles position : Nat}
-    (inside : (exported.interaction I read answers sizes).Inside
-      (Whole.plain whole roles position))
-    (evidence : Export (Whole.plain whole roles position) relationIn relationOut)
-    (claim : Val I.carrier × Unit) (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) :
-    (Exported.exportCalled read answers exported sizes inside evidence).error claim path =
-      evidence.error claim.1 path :=
-  rfl
 
 end
 

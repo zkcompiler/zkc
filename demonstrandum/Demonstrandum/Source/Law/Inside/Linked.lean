@@ -3,26 +3,27 @@ module
 public import Demonstrandum.Source.Law.Follows.Call
 public import Demonstrandum.Source.Law.Follows.Straight
 public import Demonstrandum.Source.Law.Inside.Plain
+import Demonstrandum.Source.Follows.Fixed
 import Demonstrandum.Source.Law.Whole.Transfer
-import Demonstrandum.Source.Round.Steps
 
 /-!
-# The interaction of a description that calls linked protocols is inside its whole
+# Inside the whole, from the scopes that a claim starts
 
-The public steps of the description are straight nodes, calls of linked protocols and loops of
-these, to any depth.
+The public steps of a description are nodes of a kind that is followed, and loops of these, to any
+depth.
 
 `follows_built`: the induction over nodes and loops, for a kind of node that is followed at the
 scopes of which something stands, not at every scope. It has one check of the nodes (`built`), at
 who holds each value in scope, as typing counts them. So a loop may read sequences that neither
 group holds.
 
-`Whole.inside_start`: `Whole.inside_plain` with the body asked at the scopes that a claim starts,
-and at no other.
+`Whole.inside_start`: the interaction of an export is inside the whole of its body, where the steps
+of the two views of the body follow the whole from the scope that each claim starts. Nothing is
+asked of the body at another scope.
 
-`Whole.inside_linked`: the interaction of the export is inside the joint meaning of its nodes, from
-one check of the nodes and from what a caller takes of the exports that the description calls
-(`Callee`).
+`follows_linked`: a call of a linked protocol is followed at the scopes that begin so, from what a
+caller takes of the export that is called (`Callee`). `coveredBy` is the check of a node that is
+straight or such a call.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -423,8 +424,7 @@ end Induction
 
 /-- **The interaction of an export is inside the whole of its body**, where the steps of the two
 views of the body follow the whole from the scope that each claim starts, and the groups stand at
-every end. It is `Whole.inside_plain` with less asked of the body: nothing is asked of it at a scope
-that no claim starts. -/
+every end. Nothing is asked of the body at a scope that no claim starts. -/
 theorem Whole.inside_start (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
     {exported : Exported vocabulary} {sizes : List Nat} {layout : Layout}
     (laid : exported.description.source.layout = .ok layout)
@@ -717,37 +717,6 @@ theorem follows_linked (node : LayoutNode) (indices : List Nat) (scope : Scope I
     rw [named_start started call.1.1.1 named, many, List.map_const']
   all_goals cases named
 
-/-- **A call of a linked protocol is followed at every list of indices and every scope**, where the
-public verifiers of each export run at any witnesses as at empty tuples (`unread`).
-`Exported.CallableAt` does not say that of an export, and it is not true of each. -/
-theorem follows_linked_anywhere
-    (unread : ∀ entry ∈ exports, ∀ sizes : List Nat,
-      (entry.2 ++ sizes).length = naturalsOf entry.1.description → ∀ value witnesses,
-        witnesses.length = entry.1.description.source.signature.verifiers.length →
-          entry.1.description.run I entry.1.description.source.signature.verifiers
-              (entry.2 ++ (sizes ++
-                List.range entry.1.description.source.signature.roles.length))
-              (value :: witnesses) =
-            entry.1.description.run I entry.1.description.source.signature.verifiers
-              (entry.2 ++ (sizes ++
-                List.range entry.1.description.source.signature.roles.length))
-              (value :: entry.1.description.source.signature.verifiers.map fun _ => .tuple []))
-    (node : LayoutNode) (accepted : callsLinked source.signature exports node = true)
-    (indices : List Nat) (scope : Scope I Kept) :
-    NodeFollows
-      (siteOf I read keeping (.mk source own families bindings slots packages protocols) given)
-      (childrenOf read keeping exports) source.signature.verifiers.contains indices node scope := by
-  obtain ⟨call, known⟩ := Bool.and_eq_true_iff.mp accepted
-  obtain ⟨step, binds, wire, blocks⟩ := node
-  cases step
-  case invoke protocol naturals players claim witnesses output results transcript =>
-    simp only [calls, Bool.and_eq_true, decide_eq_true_eq] at call
-    exact follows_linked_at read keeping source own families bindings slots packages protocols
-      given counted exports linked callee protocol naturals players claim witnesses output results
-      transcript binds wire blocks indices scope accepted fun entry among many sizes total value =>
-        unread entry among sizes total value _ ((namedBy_length _ call.1.1.1 _).trans many)
-  all_goals cases known
-
 end Linked
 
 /-- What a description that calls linked protocols is built of, at `depth` values in scope: straight
@@ -756,60 +725,6 @@ def coveredBy (signature : DescriptionSignature)
     (exports : List (Exported vocabulary × List Nat)) (depth : Nat) (node : LayoutNode) : Bool :=
   straight signature.verifiers.contains node || (callsLinked signature exports node &&
     namesStart signature.verifiers.contains signature.roles.length depth node)
-
-/-- **The root link of a description that calls linked protocols**, with answers fixed beforehand:
-the interaction of its export is inside the joint meaning of its nodes from the claim, with the
-exports that it calls in the places of its calls. Asked of the description: its layout, that the
-two groups have views, and one check of its nodes: straight nodes, calls (`coveredBy`), and loops
-of these to any depth. Asked of each export that it calls: what a caller takes of it, at every
-claim, at sizes as many as it takes. -/
-theorem Whole.inside_linked (read : Reader I Message) (answers : QueryImpl (Asks I) Id)
-    {exported : Exported vocabulary} {given : List Nat}
-    (counted : given.length = naturalsOf exported.description)
-    {source : Description} {own : Nat} {families : List Ty} {bindings : List (List OperationKey)}
-    {slots : List (Resolved × List Size)} {packages : List (ResolvedPackage × List Size)}
-    {protocols : List (ResolvedDescription × List Size)}
-    (root : exported.description = .mk source own families bindings slots packages protocols)
-    {exports : List (Exported vocabulary × List Nat)}
-    (linked : Links (given.take own) protocols exports)
-    (callee : ∀ entry ∈ exports, ∀ sizes : List Nat,
-      (entry.2 ++ sizes).length = naturalsOf entry.1.description → ∀ claim,
-        Callee (I := I) read (fixedAnswers Message answers) entry.1 (entry.2 ++ sizes) claim)
-    {layout : Layout} (laid : source.layout = .ok layout) {nodes : List LayoutNode}
-    {position : Nat} {others : List Nat} (shape : layout.body = .mk nodes (position :: others))
-    {group reader : View} (grouped : layout.view source.signature.verifiers = .ok group)
-    (decided : layout.view [] = .ok reader)
-    (accepted : builtAll (coveredBy source.signature exports) source.signature.verifiers.contains
-      ((startOf source.signature).map (·.holders)) nodes = true) :
-    (exported.interaction I read answers given).Inside
-      (Whole.plain (meaningAll
-        (siteOf I read (fixedAnswers Message answers) exported.description given)
-        (childrenOf read (fixedAnswers Message answers) exports) nodes [])
-        source.signature.roles.length position) := by
-  obtain ⟨description, supported⟩ := exported
-  dsimp only at root
-  subst root
-  obtain ⟨environment, naturals⟩ := place_bench (I := I) counted source.signature.verifiers
-    (List.range source.signature.roles.length)
-  refine Whole.inside_start (exported := ⟨_, supported⟩) (sizes := given) read answers laid
-    (by simpa only [List.length_append, List.length_range, List.length_cons, List.length_map]
-      using Demonstrandum.Source.Round.runsAt_verifiers (I := I) supported.1 counted (.tuple []))
-    shape grouped decided _ fun steps readerSteps last readerLast mine theirs claim fits => ?_
-  refine follows_built _ (childrenOf read (fixedAnswers Message answers) exports)
-    source.signature.verifiers.contains (Started source.signature.roles.length)
-    (coveredBy source.signature exports) Started.grows
-    (fun depth node known indices scope deep started => ?_) naturals nodes [] _ _ _ _ accepted
-    (start_of_layout laid ▸ .start _ _) ⟨[], claim, rfl⟩ last readerLast steps readerSteps mine
-    theirs fits
-  · subst deep
-    rcases Bool.or_eq_true_iff.mp known with plain | call
-    · exact follows_straight _ _ _ indices environment naturals (fun kept process => by
-        show Settled (judgedBy I ((fixedAnswers Message answers).answers kept) process)
-        rw [judgedBy_fixedAnswers]
-        exact Option.some_ne_none _) node plain scope
-    · exact follows_linked read (fixedAnswers Message answers) source own families bindings slots
-        packages protocols given counted exports linked callee node indices scope
-        (Bool.and_eq_true_iff.mp call).1 (Bool.and_eq_true_iff.mp call).2 started
 
 end
 

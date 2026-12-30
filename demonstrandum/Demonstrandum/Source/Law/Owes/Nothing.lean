@@ -38,14 +38,6 @@ noncomputable def exportOfAlways
       (prEvent_eq_zero_of_forall_not _ _ fun drawn ⟨candidate, _, absent⟩ =>
         absent ⟨(), Backward.unitTo_along claim drawn.1 path candidate, trivial⟩) }
 
-theorem exportOfAlways_error
-    (interaction : Interaction Message CoinType Coin Claim Transcript Output)
-    {relationIn : Claim → Unit → Prop} (relationOut : Output → Unit → Prop)
-    (always : ∀ claim, relationIn claim ()) (claim : Claim)
-    (path : Path Message CoinType Coin) :
-    (exportOfAlways interaction relationOut always).error claim path = 0 :=
-  rfl
-
 /-- **Evidence at relations that read a value which may not be there.** Where the value reads,
 the evidence at it; where it does not, the input relation holds of every claim and nothing is
 owed. A rule at a call asks for evidence at every scope of the caller, and the relations of the

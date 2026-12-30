@@ -101,25 +101,6 @@ def Whole.rounds (body : Nat → Whole I Message Kept) (count : Nat) (over : Lis
     fun last => ⟨(.sequence last.2.2.toArray :: last.1.1.reverse ++ scope.1, last.1.2), last.2.1,
       [.sequence last.2.2.toArray]⟩
 
-/-- A round that has the same around it as every other runs at the carried values before that. -/
-theorem Whole.roundsFrom_same (body : Nat → Whole I Message Kept) (outer : List (Val I.carrier))
-    (nextOf : Scope I Kept → List (Val I.carrier)) (rounds first : Nat) (state : Scope I Kept) :
-    Whole.roundsFrom body (fun _ => outer) nextOf (rounds + 1) first state =
-      (body first (state.1.reverse ++ outer, state.2)).bind fun told =>
-        (Whole.roundsFrom body (fun _ => outer) nextOf rounds (first + 1)
-          (nextOf told.scope, told.scope.2)).map
-            fun rest => (rest.1, told.holds ∧ rest.2.1, .tuple told.wire :: rest.2.2) :=
-  rfl
-
-/-- **A loop that reads no sequence** has the loop's values alone around every round. -/
-theorem Whole.rounds_unread (body : Nat → Whole I Message Kept) (count : Nat)
-    (startOf nextOf : Scope I Kept → List (Val I.carrier)) :
-    Whole.rounds body count [] startOf nextOf = fun scope =>
-      (Whole.roundsFrom body (fun _ => scope.1) nextOf count 0 (startOf scope, scope.2)).map
-        fun last => ⟨(.sequence last.2.2.toArray :: last.1.1.reverse ++ scope.1, last.1.2),
-          last.2.1, [.sequence last.2.2.toArray]⟩ :=
-  rfl
-
 /-- The body of a round as a part over the loop's scope and a state. -/
 def roundPart (body : Nat → Whole I Message Kept) (over : List Nat) (round : Nat) :
     Part I Message (Scope I Kept × Scope I Kept) (Told I Kept) (Scope I Kept) where

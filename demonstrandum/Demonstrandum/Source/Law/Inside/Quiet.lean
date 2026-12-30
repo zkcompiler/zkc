@@ -8,21 +8,19 @@ import Demonstrandum.Source.Round.Steps
 /-!
 # A description that also calls functions is inside its whole
 
-The public steps of the description also have calls of functions: a computation of everyone that
-calls a slot, beside the straight nodes, the calls of protocols and the loops that
-`Whole.inside_linked` takes.
+The public steps of the description are straight nodes, calls of linked protocols, calls of
+functions, each a computation of everyone that calls a slot, and loops of these, to any depth.
 
 `callsQuiet`: the check of such a node, read off what fills the slots of the linked description: the
 filler's interface has no key.
 `follows_quiet_call`: such a node is followed at every list of indices and every scope, where the
 fillers are checked code.
-`checkStep_shared`: the check refuses no shared node that typing makes in a description of the
-class.
 `follows_body`: the body of a description whose nodes pass, from the scope that a claim starts, as
 `Whole.inside_start` asks it.
-`Whole.inside_quiet`: the interaction is inside the whole, with the hypotheses of
-`Whole.inside_linked` and no other, and the wider check of the nodes. That the fillers are checked
-code is a part of the class that an export is in.
+`Whole.inside_quiet`: the interaction of the export is inside the joint meaning of its nodes, from
+one check of the nodes (`coveredWith`) and from what a caller takes of the exports that the
+description calls (`Callee`). That the fillers are checked code is a part of the class that an
+export is in.
 `Whole.inside_accepted`: the same from one Boolean of the linked description (`acceptsLinked`),
 which has the layout and the two views in it, so that the kernel can compute all of it at once. The
 nodes and the position of the output that its conclusion names are read from the steps of the
@@ -90,52 +88,6 @@ theorem follows_quiet_call (site : Site I Inner Message Kept) (children : Childr
       quiet_slots code slot (beq_iff_eq.mp accepted) filler (filled ▸ stands)) _ _ _ _ _
   next => cases accepted
 
-/-- **The check refuses no computation of everyone in the class**: the node that typing makes of a
-shared step, at any depth of loops, is a straight one or a shared call of a function that performs
-nothing. Typing asks that the declared slot has no operation, and the link that its filler has no
-more. -/
-theorem checkStep_shared {source : Description} {own : Nat} {families : List Ty}
-    {bindings : List (List OperationKey)} {slots : List (Resolved × List Size)}
-    {packages : List (ResolvedPackage × List Size)}
-    {protocols : List (ResolvedDescription × List Size)}
-    (supported : Supported vocabulary
-      (.mk source own families bindings slots packages protocols))
-    {allowed : Holders} {indices : Nat} {action : Action} {context : List Bound}
-    {node : LayoutNode}
-    (typed : Joint.checkStep source allowed indices (.shared action) context = .ok node)
-    (has : Nat → Bool) : (straight has node || callsQuiet slots node) = true := by
-  have fitted := supported.1
-  simp only [typedTree, Bool.and_eq_true] at fitted
-  have fitted := fitted.1.1.1.1.1.2
-  simp only [Description.fits, Header.fits, Bool.and_eq_true, beq_iff_eq] at fitted
-  have fills := fitted.1.1.1.1
-  simp only [Joint.checkStep] at typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, acted, typed⟩ := ok_of_bind typed
-  cases typed
-  cases action with
-  | compute type value =>
-    simp only [Joint.action] at acted
-    obtain ⟨_, _, acted⟩ := ok_of_bind acted
-    obtain ⟨_, _, acted⟩ := ok_of_bind acted
-    obtain ⟨_, _, acted⟩ := ok_of_bind acted
-    cases acted
-    rfl
-  | call type slot naturals arguments =>
-    simp only [Joint.action] at acted
-    obtain ⟨_, _, acted⟩ := ok_of_bind acted
-    obtain ⟨_, _, acted⟩ := ok_of_bind acted
-    obtain ⟨_, checked, acted⟩ := ok_of_bind acted
-    cases acted
-    simp only [Place.checkStatement] at checked
-    split at checked
-    · cases checked
-    next declared found =>
-      have silent := inside_empty (holds_of_firstRefused _ checked
-        (declared.interface.inside ⟨[], []⟩, .role "interface") (by simp))
-      have quiet := quiet_of_fits source.slots slots fills.1.2 fills.2 slot declared found silent
-      exact Bool.or_eq_true_iff.mpr (.inr (beq_iff_eq.mpr quiet))
-
 /-! ## The root -/
 
 section Root
@@ -198,8 +150,8 @@ theorem follows_body
         (slots_checked supported) node function scope
 
 /-- **The root link of a description that calls linked protocols and functions**, with answers
-fixed beforehand. It is `Whole.inside_linked` with the check `coveredWith` in the place of
-`coveredBy`, and the same hypotheses otherwise. -/
+fixed beforehand: its layout has the two views, its nodes pass `coveredWith`, and a caller takes of
+each export that it calls what `Callee` says. -/
 theorem Whole.inside_quiet {exported : Exported vocabulary}
     (counted : given.length = naturalsOf exported.description)
     (root : exported.description = .mk source own families bindings slots packages protocols)
