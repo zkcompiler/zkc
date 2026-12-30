@@ -369,21 +369,6 @@ theorem fitting_of_readUses {kinds : List Key} {units : List UnitName}
       obtain ⟨read, inside, says⟩ := after line there
       exact ⟨read, List.mem_cons_of_mem _ inside, says⟩
 
-theorem mem_orderedWith {use other : UnitUse} : ∀ {uses : List UnitUse},
-    other ∈ orderedWith use uses ↔ other = use ∨ other ∈ uses
-  | [] => by rw [orderedWith, List.mem_singleton, or_iff_left List.not_mem_nil]
-  | first :: rest => by
-    unfold orderedWith
-    split
-    · rw [List.mem_cons, mem_orderedWith, List.mem_cons]
-      exact or_left_comm
-    · exact List.mem_cons
-
-theorem mem_inOrder {use : UnitUse} : ∀ {uses : List ReadUse},
-    use ∈ inOrder uses ↔ use ∈ uses.map (·.use)
-  | [] => Iff.rfl
-  | first :: rest => by rw [inOrder, mem_orderedWith, mem_inOrder, List.map_cons, List.mem_cons]
-
 /-- Commitments hold kinds that are given. -/
 theorem kind_of_committed {kinds : List KindDecl} {uses : List UnitUse} {commitment : CommitmentUse}
     (member : commitment ∈ committed kinds uses) : commitment.kind ∈ kinds := by
@@ -476,19 +461,22 @@ theorem of_readDeployment {kinds : List KindDecl} {units : List UnitName}
   case isFalse => nomatch accepted
   next ordered =>
     cases accepted
-    have served : (committed kinds (inOrder (ofPart .commitment uses))).map (·.use) =
-        inOrder (ofPart .commitment uses) := by
+    have served : (committed kinds (orderBy (·.key.code)
+          ((ofPart .commitment uses).map (·.use)))).map (·.use) =
+        orderBy (·.key.code) ((ofPart .commitment uses).map (·.use)) := by
       refine uses_committed fun use member => ?_
-      obtain ⟨one, there, part, rfl⟩ := mem_ofPart.mp (mem_inOrder.mp member)
+      obtain ⟨one, there, part, rfl⟩ := mem_ofPart.mp (mem_orderBy.mp member)
       exact ((fitting_of_readUses read).1 one there).1.serves part
     refine ⟨read, ordered, name, settings _ _, fun part use => ?_, fun kind member => ?_⟩
     · rw [← mem_ofPart]
-      have held : (committed kinds (inOrder (ofPart .commitment uses))).map
+      have held : (committed kinds (orderBy (·.key.code)
+            ((ofPart .commitment uses).map (·.use)))).map
           (fun commitment => (UnitPart.commitment, commitment.use)) =
-          (inOrder (ofPart .commitment uses)).map (UnitPart.commitment, ·) :=
+          (orderBy (·.key.code) ((ofPart .commitment uses).map (·.use))).map
+            (UnitPart.commitment, ·) :=
         List.map_map.symm.trans (congrArg (List.map (UnitPart.commitment, ·)) served)
       simp only [DeploymentChoices.parts, held, transport, List.mem_append, List.mem_map,
-        Prod.mk.injEq, mem_inOrder]
+        Prod.mk.injEq, mem_orderBy]
       cases part <;> simp
     · obtain ⟨commitment, inside, rfl⟩ := List.mem_map.mp member
       exact kind_of_committed inside
