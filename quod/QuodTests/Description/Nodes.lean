@@ -3,6 +3,7 @@ module
 public import Quod.Description.Check.Nodes
 import QuodTests.Description.Calls
 import QuodTests.Description.Folding
+import QuodTests.Description.Refused
 import QuodTests.Description.Sumcheck
 import QuodTests.Support.KernelRfl
 
@@ -43,6 +44,11 @@ example : (Thread.delivery true).layout.map (·.body) = read (Thread.delivery tr
 
 /-- Where a branch of everyone yields a value of everyone and a value of one role. -/
 example : Thread.outer.layout.map (·.body) = read Thread.outer := by kernel_rfl
+
+/-- Where one role takes a branch alone, which yields a value to it. -/
+example : (Refused.yielding (.roles [0]) [0] [0]).layout.map (·.body) =
+    read (Refused.yielding (.roles [0]) [0] [0]) := by
+  kernel_rfl
 
 /-- Where a loop carries a value of everyone and a value of one role whose type goes with the
 round. -/
