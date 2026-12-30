@@ -60,8 +60,8 @@ A role's `says` includes fixed announcements and `.sends i` for a parameter boun
 `sent`. Only those send parameters support `.hear`. Coins are explicit announcements.
 Only a fixed announcement can authorize a concrete send in the source. The parameter
 covers a send left open by a child. A role's local work and the decision cannot use
-an unrestricted parameter. Overstating a record is allowed and can make a protocol
-fail a more restrictive classification. Each operation that a record or the interface
+an unrestricted parameter. Overstating a record is allowed and can make a program
+fail to fit a slot that permits less. Each operation that a record or the interface
 of the decision lists is declared, whether or not a step performs it. So is each that a
 slot lists, or the signature of a protocol that the description calls. The refusal names
 the operation, or its kind, and the place that lists it: `signature`, `slot` or
@@ -73,11 +73,6 @@ The verifier then hears the handle of that kind. The decision may query the kind
 query-only prover and a prover that can sample locally.
 
 ## Effects of execution
-
-`Description.publicCoin` classifies the declared interfaces separately. There must be a
-designated verifier. The interface of the designated roles together lists only values
-heard and coins drawn, and that of the decision only queries. A general decision may
-also perform local work. The predicate reads the declared interfaces alone.
 
 Starting from a successful selection, `ResolvedDescription.program_origin` identifies
 the generated definition of the returned code and supplies its ordinary check.
@@ -210,8 +205,7 @@ arguments and performs its own effects.
 [`Description.sides`](../quod/Quod/Description/Packing.lean) has the three requests of a
 deployment. They depend on the verifier marks of the source. In order, their programs are the
 live program of the other roles, the live program of the designated verifiers
-together, and the decision. The choice of groups does not require the protocol
-to satisfy `publicCoin`. A deployment that relies on that condition must check it.
+together, and the decision.
 
 A live program takes a claim followed by one witness per selected role. A wrapper
 whose code is independent of the number of roles can use
@@ -223,9 +217,9 @@ naturals and witnesses, [`meaning_packWitnesses`](../demonstrandum/Demonstrandum
 proves equality of the two processes. This includes effects and exits. It makes no
 statement about the cost of packing.
 
-The [example installation](../quod/QuodTests/Support/Deployment.lean) checks the
-public-coin condition and uses the same two definitions throughout. It assigns
-addresses in formal order and supplies one unit witness per verifier. Each side
+The [example installation](../quod/QuodTests/Support/Deployment.lean) uses the same
+two definitions throughout. It assigns addresses in formal order and supplies one unit
+witness per verifier. Each side
 absorbs the framed tag, claim and messages before asking for a draw. The verifier
 checks for unread bytes before running the decision. A suffix must cause rejection
 even when the decision would stop. The package handles ordinary messages and coins.

@@ -48,8 +48,7 @@ def play (two : Bool) (extra : Ty := unit) : Description :=
       [.shared (.compute unit (.tuple []))]) (List.replicate (roles.length + 1) 0) }
 
 -- The protocol accepts a non-unit designated input. The initializer cannot supply it.
-#guard (play true .bool).publicCoin &&
-  (sides byteVocabulary (small (play true .bool) equal)).isSome &&
+#guard (sides byteVocabulary (small (play true .bool) equal)).isSome &&
   (deploy byteVocabulary (small (play true .bool) equal)).isNone
 
 def carrier : Carriers := fun _ => Unit

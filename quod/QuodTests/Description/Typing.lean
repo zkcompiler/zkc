@@ -22,7 +22,7 @@ def view (source : Description) : Option (List Nat) → Except ProjectError Def
   | some roles => project source roles
 
 def admitted (d : Description) : Bool :=
-  passed d.typed && passed d.check && d.publicCoin &&
+  passed d.typed && passed d.check &&
     views.all (fun group => passed (checkGiven (view d group)))
 
 #guard [sumcheck .queries, sumcheck .localOnly, terminal false, terminal true, direct].all admitted

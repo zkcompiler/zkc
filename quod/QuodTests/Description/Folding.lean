@@ -302,10 +302,8 @@ example : check.check = .ok () := by decide +kernel
 example : folding.typed = .ok () := by decide +kernel
 example : folding.layout = .ok layout := by kernel_rfl
 
--- The joint check, which also checks the program of each role and the decision, and the
--- public-coin condition: the verifier hears and draws, and the decision only queries.
+-- The joint check, which also checks the program of each role and the decision.
 example : folding.check = .ok () := by decide +kernel
-example : folding.publicCoin = true := by decide +kernel
 -- The program of each group, the hearer's and the decision's are checked code.
 example : [project folding [], project folding [0], project folding [1], project folding [0, 1],
     hearerOf folding, decision folding].map checkGiven =
