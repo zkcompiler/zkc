@@ -1,58 +1,47 @@
 module
 
-public import QuodLibraryTests.Transport.Opening.Agreement
+public import QuodLibraryTests.Transport.Opening.InHandReads
 public import QuodLibraryTests.Transport.Opening.Stated
 public import DemonstrandumTests.Support.KernelRfl
 
-/-! Routes and controls of the verifier's run. At the tree and at the payload in the clear, the
-search game of the verifier's wrapper run by `eval` has a route to the game over the line
-(`treeEntry`, `clearEntry`), and so a route with no target (`treeDeployed`, `clearDeployed`) whose
-error is `cost` at the tree and zero in the clear (`tree_error`, `clear_error`). The relation
-`absent` relates no witness, so the validity `invalid` holds exactly where a witness is related
-(`nowhere`) and `ok` does not (`changed_validity`); the game of soundness at `absent` has a route to
-the game over wire messages at the validity `invalid` (`clearInvalid`, `treeInvalid`). The
-specialized verifier never accepts the proof bytes with the second answer changed (`changedClear`,
-`changedTree`, `clear_changed`, `tree_changed`); the verifier's run accepts the proof bytes with
-probability one and the changed bytes with probability zero (`tree_positive`, `tree_negative`,
-`clear_positive`, `clear_negative`); and in the clear a read that drops the proof bounds no
-acceptance (`dropping_proofs`). -/
+/-! Routes and controls of the verifier in hand. At the tree and at the payload in the clear, the
+game of soundness of the verifier in hand has a route to the game over the line (`treeEntry`,
+`clearEntry`), and so a route with no target (`treeDeployed`, `clearDeployed`) whose error is `cost`
+at the tree and zero in the clear (`tree_error`, `clear_error`). The relation `absent` relates no
+witness, so the validity `invalid` holds exactly where a witness is related (`nowhere`) and `ok`
+does not (`changed_validity`); the game of soundness at `absent` has a route to the game over wire
+messages at the validity `invalid` (`treeInvalid`, `clearInvalid`). From the caches that hold every
+key, the verifier in hand accepts the proof bytes (`tree_accepted`, `clear_accepted`) and refuses
+the proof bytes with the second answer changed (`changedTree`, `changedClear`, `tree_refused`,
+`clear_refused`); and in the clear a read that drops the proof bounds no acceptance
+(`dropping_proofs`). -/
 
 @[expose] public section
 
-/-! ## A route with no target from the game of the verifier's run, at each use -/
+/-! ## A route with no target from the game of soundness of the verifier in hand, at each use -/
 
-namespace QuodLibraryTests.Commitment.Premises.Finite.Stage
+namespace QuodLibraryTests.Commitment.Premises.Finite
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
 open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open scoped Classical
-
-/-- The search game of the verifier's wrapper at the uses `uses`, run by `eval` at `stageClaim` at
-the services of the table at `hs`, with the relation `relation`, no naturals, the claim's type,
-proofs of bytes and the witness's type. -/
-noncomputable def wrapperGame (hs : List (HashService J)) (uses : List Use) : Game :=
-  verifierGame (table hs).model
-    (fun xs => Execution.run (table hs).model.services (Run.verifier uses stageClaim [] xs))
-    relation [] claim .bytes witness
 
 section TreeRoute
 
 open QuodLibraryTests.Commitment.Premises.Tree
 
-/-- The route at the tree from the search game of the verifier's run to the game over the line
-`start`, by the agreement `tree_wire`. -/
-noncomputable def treeEntry : Route (wrapperGame [treeHash] Run.uses) [start] :=
-  services.executionRoute drawing serviceApart serviceInstalled
-    (fun xs => Execution.run services.model.services (Run.verifier Run.uses stageClaim [] xs))
-    relation [] claim .bytes witness provider taggedWire written ok read related
-    (fun given lc cache => (tree_wire given lc cache).le)
+/-- The route at the tree from the game of soundness of the verifier in hand to the game over the
+line `start`, by the comparison `inHand_reads`. -/
+noncomputable def treeEntry :
+    Route (services.model.sound (verifierAt Run.uses reader) relation [] claim .bytes witness)
+      [start] :=
+  services.entry drawing serviceApart serviceInstalled (verifierAt Run.uses reader) relation []
+    claim .bytes witness provider taggedWire written ok read related inHand_reads
 
 /-- The route at the tree with no target: `treeEntry` with the route `closed` in the place of the
 game over the line. -/
-noncomputable def treeDeployed : Route (wrapperGame [treeHash] Run.uses) [] :=
+noncomputable def treeDeployed :
+    Route (services.model.sound (verifierAt Run.uses reader) relation [] claim .bytes witness) [] :=
   treeEntry.substitute closed
 
 /-- **The error of the route at the tree is `cost`**: at every budget, the error of `treeDeployed`
@@ -67,17 +56,19 @@ section ClearRoute
 
 open QuodLibraryTests.Commitment.Premises.Clear
 
-/-- The route in the clear from the search game of the verifier's run to the game over the line
-`start`, by the agreement `clear_wire`. -/
-noncomputable def clearEntry : Route (wrapperGame [] Run.clear) [start] :=
-  services.executionRoute drawing serviceApart serviceInstalled
-    (fun xs => Execution.run services.model.services (Run.verifier Run.clear stageClaim [] xs))
-    relation [] claim .bytes witness provider taggedWire written ok read related
-    (fun given lc cache => (clear_wire given lc cache).le)
+/-- The route in the clear from the game of soundness of the verifier in hand to the game over the
+line `start`, by the comparison `inHand_reads`. -/
+noncomputable def clearEntry :
+    Route (services.model.sound (verifierAt Run.clear reader) relation [] claim .bytes witness)
+      [start] :=
+  services.entry drawing serviceApart serviceInstalled (verifierAt Run.clear reader) relation []
+    claim .bytes witness provider taggedWire written ok read related inHand_reads
 
 /-- The route in the clear with no target: `clearEntry` with the route `closed` in the place of the
 game over the line. -/
-noncomputable def clearDeployed : Route (wrapperGame [] Run.clear) [] :=
+noncomputable def clearDeployed :
+    Route (services.model.sound (verifierAt Run.clear reader) relation [] claim .bytes witness)
+      [] :=
   clearEntry.substitute closed
 
 /-- **The error of the route in the clear is zero**: at every budget, the error of `clearDeployed`
@@ -88,19 +79,16 @@ theorem clear_error (b : Budget) : clearDeployed.error b [] = 0 := by
 
 end ClearRoute
 
-end QuodLibraryTests.Commitment.Premises.Finite.Stage
+end QuodLibraryTests.Commitment.Premises.Finite
 
 /-! ## A relation without witnesses exercises the invalid-claim branch -/
 
-namespace QuodLibraryTests.Commitment.Premises.Finite.Stage
+namespace QuodLibraryTests.Commitment.Premises.Finite
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
+open QuodLibraryTests.VectorStage (jointAt vectorAt)
 open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open scoped Classical
-open QuodLibraryTests.VectorStage (vectorAt)
 
 /-- The relation that relates no witness: of the empty tuple and a vector of three, false. -/
 def absent : Resolved :=
@@ -135,51 +123,41 @@ holds of the tagged claim read from it exactly where a witness is related to its
 theorem changed_validity :
     ¬ (∀ submitted : Submitted, ok (read submitted).1 ↔ ∃ w : El J.carrier witness,
         relates J absent [] [encode J.carrier claim submitted.2.1, encode J.carrier witness w]) :=
-  fun h => (nowhere (Exact.give [])).mpr ((h _).mp trivial)
+  fun h => (nowhere (give [])).mpr ((h _).mp trivial)
 
-section Plain
-
-open QuodLibraryTests.Commitment.Premises.Clear
-
-/-- The route in the clear from the game of soundness of `verify clear` at the relation `absent` to
-the game over wire messages of the provider of the payload in the clear at the validity `invalid`,
-by the bound `clear_reads`. -/
+/-- The route in the clear from the game of soundness of the verifier in hand at the relation
+`absent` to the game over wire messages of the provider of the payload in the clear at the validity
+`invalid`, by the comparison `Clear.inHand_reads`. -/
 noncomputable def clearInvalid :
-    Route (services.model.sound (verify clear) absent [] claim .bytes witness)
-      [provider.overWire drawing world ∅ classes invalid taggedWire written] :=
-  services.entry drawing serviceApart serviceInstalled (verify clear) absent []
-    claim .bytes witness provider taggedWire written invalid read nowhere clear_reads
+    Route (Clear.services.model.sound (verifierAt Run.clear Clear.reader) absent [] claim .bytes
+        witness)
+      [Clear.provider.overWire drawing Clear.world ∅ Clear.classes invalid Clear.taggedWire
+        written] :=
+  Clear.services.entry drawing Clear.serviceApart Clear.serviceInstalled
+    (verifierAt Run.clear Clear.reader) absent [] claim .bytes witness Clear.provider
+    Clear.taggedWire written invalid read nowhere Clear.inHand_reads
 
-end Plain
-
-section TreeRoute
-
-open QuodLibraryTests.Commitment.Premises.Tree
-
-/-- The route at the tree from the game of soundness of `verify tree` at the relation `absent` to
-the game over wire messages of the tree's provider at the validity `invalid`, by the bound
-`tree_reads`. -/
+/-- The route at the tree from the game of soundness of the verifier in hand at the relation
+`absent` to the game over wire messages of the tree's provider at the validity `invalid`, by the
+comparison `Tree.inHand_reads`. -/
 noncomputable def treeInvalid :
-    Route (services.model.sound (verify tree) absent [] claim .bytes witness)
-      [provider.overWire drawing world ∅ classes invalid taggedWire written] :=
-  services.entry drawing serviceApart serviceInstalled (verify tree) absent []
-    claim .bytes witness provider taggedWire written invalid read nowhere tree_reads
+    Route (Tree.services.model.sound (verifierAt Run.uses Tree.reader) absent [] claim .bytes
+        witness)
+      [Tree.provider.overWire drawing Tree.world ∅ Tree.classes invalid Tree.taggedWire written] :=
+  Tree.services.entry drawing Tree.serviceApart Tree.serviceInstalled
+    (verifierAt Run.uses Tree.reader) absent [] claim .bytes witness Tree.provider
+    Tree.taggedWire written invalid read nowhere Tree.inHand_reads
 
-end TreeRoute
+end QuodLibraryTests.Commitment.Premises.Finite
 
-end QuodLibraryTests.Commitment.Premises.Finite.Stage
+/-! ## Acceptance at the proof bytes and at changed bytes, and a read that drops the proof -/
 
-/-! ## Changing the repeated answer changes acceptance -/
-
-namespace QuodLibraryTests.Commitment.Premises.Finite.Stage
+namespace QuodLibraryTests.Commitment.Premises.Finite
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
+open QuodLibrary.Commitment
 open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open scoped Classical
-open Exact
 
 /-- The bytes of a proof in the clear with the chunks `[5, 9, 4]`, `[5]` and `[9]`: the proof bytes
 with the second answer 9 in place of 5. -/
@@ -188,112 +166,51 @@ def changedClear : List UInt8 := [3,5,9,4,1,5,1,9]
 proof bytes with the second answer 4 in place of 9. -/
 def changedTree : List UInt8 := [1,135,3,9,6,23,3,4,6,23]
 
-/-- **The specialized verifier refuses a changed answer in the clear**: at the table of the payload
-in the clear, from the state of `fixedLine` and the empty cache, the run of `verify clear` at the
-submission of `changedClear` never accepts. -/
-theorem clear_changed :
-    (accepts <$> Clear.services.model.runs (verify clear) []
-      (encodeAll J.carrier _ (give changedClear))).run'
-        (Clear.services.state fixedLine ∅) = pure false := by
-  have run := QuodLibrary.Transport.lineInstance_accepts (table []).model install
-    (fun s => Clear.services.state s ∅) Run.root 0 (receive clear) (finish clear) []
-    Core.unit (view clear) Core.unit (asks clear) claim rfl (give changedClear)
-    (cellAt (read (give changedClear)).1)
-    (answers [] Clear.serviceInstalled (give changedClear) ∅) (only clear_receive _) fixedLine
-  unfold Model.runs
-  erw [as_lineForm [] clear]
-  refine run.trans ?_
-  kernel_rfl
+/-- Whether the verifier in hand at uses and a reader of their setups accepts the submission of
+`proof`, at the services of the table at `hs`, from the state of `fixedLine` and the cache
+`cache`. -/
+noncomputable def acceptance (hs : List (HashService J)) (uses : List Use) (reader : Resolved)
+    (proof : List UInt8) (cache : (table hs).prim.QueryCache) : ProbComp Bool :=
+  (accepts <$> (table hs).model.runs (verifierAt uses reader) []
+    (encodeAll J.carrier _ (give proof))).run' ((table hs).state fixedLine cache)
 
-/-- **The specialized verifier refuses a changed answer at the tree**: at the table of the tree,
-from the state of `fixedLine` and `hashes`, the run of `verify tree` at the submission of
-`changedTree` never accepts. -/
-theorem tree_changed :
-    (accepts <$> Tree.services.model.runs (verify tree) []
-      (encodeAll J.carrier _ (give changedTree))).run'
-        (Tree.services.state fixedLine hashes) = pure false := by
-  have run := QuodLibrary.Transport.lineInstance_accepts (table [treeHash]).model install
-    (fun s => Tree.services.state s hashes) Run.root 0 (receive tree) (finish tree) []
-    Core.unit (view tree) Core.unit (asks tree) claim rfl (give changedTree)
-    (cellAt (read (give changedTree)).1)
-    (answers [treeHash] Tree.serviceInstalled (give changedTree) hashes) (only tree_receive _)
-    fixedLine
-  unfold Model.runs
-  erw [as_lineForm [treeHash] tree]
-  refine run.trans ?_
-  kernel_rfl
+/-- **The verifier in hand at the tree accepts the proof bytes** with certainty, from the caches
+`fixedLine` and `hashes`. -/
+theorem tree_accepted :
+    acceptance [treeHash] Run.uses Tree.reader Tree.proofBytes hashes = pure true := by kernel_rfl
 
-end QuodLibraryTests.Commitment.Premises.Finite.Stage
+/-- **The verifier in hand at the tree refuses a changed answer** with certainty, from the same
+caches. -/
+theorem tree_refused :
+    acceptance [treeHash] Run.uses Tree.reader changedTree hashes = pure false := by kernel_rfl
 
-/-! ## Acceptance at the proof bytes and at changed bytes, and a read that drops the proof -/
+/-- **The verifier in hand in the clear accepts the proof bytes** with certainty, from the cache
+`fixedLine`. -/
+theorem clear_accepted :
+    acceptance [] Run.clear Clear.reader Clear.proofBytes ∅ = pure true := by kernel_rfl
 
-namespace QuodLibraryTests.Commitment.Premises.Finite.Stage
-
-open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
-open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Transport.Opening.Refused (served only_served)
-open scoped Classical
-open Exact
-
-/-- The probability that the verifier's wrapper at the uses `uses`, run by `eval` at `stageClaim` at
-the services of the table at `hs`, accepts the submission of `proof`, from the state of `fixedLine`
-and the cache `cache`. -/
-noncomputable def wrapperProbability (hs : List (HashService J)) (uses : List Use)
-    (proof : List UInt8) (cache : (table hs).prim.QueryCache) :=
-  Pr{let accepted ← (accepts <$> Execution.run (table hs).model.services
-    (Run.verifier uses stageClaim [] (encodeAll J.carrier _ (give proof)))).run'
-      ((table hs).state fixedLine cache)}[accepted = true]
-
-/-- At the tree, the verifier's run accepts the proof bytes with probability one. -/
-theorem tree_positive :
-    wrapperProbability [treeHash] Run.uses Tree.proofBytes hashes = 1 := by
-  unfold wrapperProbability
-  refine (tree_agreement (give Tree.proofBytes) fixedLine hashes).trans ?_
-  rw [Exact.tree_run]
-  simp
-
-/-- At the tree, the verifier's run accepts `changedTree` with probability zero. -/
-theorem tree_negative :
-    wrapperProbability [treeHash] Run.uses changedTree hashes = 0 := by
-  unfold wrapperProbability
-  refine (tree_agreement (give changedTree) fixedLine hashes).trans ?_
-  rw [tree_changed]
-  simp
-
-/-- In the clear, the verifier's run accepts the proof bytes with probability one. -/
-theorem clear_positive :
-    wrapperProbability [] Run.clear Clear.proofBytes ∅ = 1 := by
-  unfold wrapperProbability
-  refine (clear_agreement (give Clear.proofBytes) fixedLine ∅).trans ?_
-  rw [Exact.clear_run]
-  simp
-
-/-- In the clear, the verifier's run accepts `changedClear` with probability zero. -/
-theorem clear_negative :
-    wrapperProbability [] Run.clear changedClear ∅ = 0 := by
-  unfold wrapperProbability
-  refine (clear_agreement (give changedClear) fixedLine ∅).trans ?_
-  rw [clear_changed]
-  simp
+/-- **The verifier in hand in the clear refuses a changed answer** with certainty, from the same
+cache. -/
+theorem clear_refused :
+    acceptance [] Run.clear Clear.reader changedClear ∅ = pure false := by kernel_rfl
 
 /-- **A read that drops the proof bounds no acceptance**: it is not the case that, at every
-submission and every state of both caches, the acceptance of `verify clear` in the clear is at most
-the acceptance on the line `written` of wire messages at the submission's tagged claim and no
+submission and every state of both caches, the acceptance of the verifier in hand in the clear is at
+most the acceptance on the line `written` of wire messages at the submission's tagged claim and no
 proof. -/
 theorem dropping_proofs :
     ¬ (∀ (given : Submitted) (lc : LC) (cache : Clear.services.prim.QueryCache),
-      Pr{let accepted ← (accepts <$> Clear.services.model.runs (verify clear) []
-        (encodeAll J.carrier _ given)).run'
-          (Clear.services.state lc cache)}[accepted = true] ≤
+      Pr{let accepted ← (accepts <$> Clear.services.model.runs (verifierAt Run.clear Clear.reader)
+        [] (encodeAll J.carrier _ given)).run' (Clear.services.state lc cache)}[accepted = true] ≤
       Pr{let accepted ← (wireAccepts Clear.provider Clear.taggedWire written drawing
         Clear.world ((read given).1, none) lc cache)}[accepted = true]) := by
   intro all
   have bad := all (give Clear.proofBytes) fixedLine ∅
-  rw [Exact.clear_run] at bad
+  rw [show (accepts <$> Clear.services.model.runs (verifierAt Run.clear Clear.reader) []
+    (encodeAll J.carrier _ (give Clear.proofBytes))).run' (Clear.services.state fixedLine ∅) =
+      pure true from clear_accepted] at bad
   simp [wireAccepts] at bad
 
-end QuodLibraryTests.Commitment.Premises.Finite.Stage
+end QuodLibraryTests.Commitment.Premises.Finite
 
 end

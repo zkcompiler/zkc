@@ -39,8 +39,7 @@ open QuodLibraryTests.Transport.Opening.OwnHandles (program position)
 open QuodLibraryTests.Transport.Opening.Refused (served)
 open QuodLibraryTests.Commitment.Premises
 open QuodLibraryTests.Commitment.Premises.Tree
-open QuodLibraryTests.Commitment.Premises.Finite (Submitted LC)
-open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine hashes)
+open QuodLibraryTests.Commitment.Premises.Finite (Submitted LC fixedLine hashes)
 open scoped Classical
 
 @[expose] public section

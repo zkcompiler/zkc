@@ -1,10 +1,8 @@
 module
 
 public import QuodLibrary.Transport.Opening.Reads
-public import QuodLibraryTests.HashTree.Reads
-public import QuodLibraryTests.Transport.Opening.Agreement
-public import QuodLibraryTests.Transport.Opening.Exact
 public import QuodLibraryTests.Transport.Opening.InHand
+public import QuodLibraryTests.Transport.Opening.Scheme
 
 /-! The verifier in hand at the test library's stage against the line of wire messages, at its tree
 and at its payload in the clear.
@@ -15,8 +13,7 @@ the test asks the tree's two hashes, and the fixed functions of the table answer
 table's side of the primitive does, by computation at an open table.
 
 **The comparison** (`Tree.inHand_reads`, `Clear.inHand_reads`): `reads_of_inHand` at the stage, with
-every premise had from the stage's own facts. Its right side is that of `tree_reads` and
-`clear_reads`, which are proved at the wrapper run by `eval`.
+every premise had from the stage's own facts.
 
 **Control** (`Tree.unchecked`): a code whose check passes every occurrence serves the kind of the
 stage, at the grounds of the stage (`Tree.passing_grounds`). The test that it gives decides no

@@ -38,8 +38,7 @@ open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt vectorUse vectorAt transcriptAt
   vectorHandle spokenAt)
 open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Commitment.Premises.Finite (LC)
-open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine hashes)
+open QuodLibraryTests.Commitment.Premises.Finite (LC fixedLine hashes)
 open scoped Classical
 
 /-! ## Speaking groups that draw a sample -/

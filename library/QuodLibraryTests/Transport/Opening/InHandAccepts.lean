@@ -333,8 +333,7 @@ open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served)
-open QuodLibraryTests.Commitment.Premises.Finite (LC)
-open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine)
+open QuodLibraryTests.Commitment.Premises.Finite (LC fixedLine)
 open scoped Classical
 
 /-- What a prover runs of the payload in the clear, but for the commit, which gives three zeros
