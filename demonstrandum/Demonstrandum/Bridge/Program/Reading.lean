@@ -1,8 +1,6 @@
 module
 
-public import Quod.Description.Description
 public import Demonstrandum.Theory.Oracle
-public import Demonstrandum.Theory.Oracle.Salt
 public import Demonstrandum.Statement.Messages
 public import Demonstrandum.Statement.Sampling
 public import Demonstrandum.Semantics.Spec.Eval

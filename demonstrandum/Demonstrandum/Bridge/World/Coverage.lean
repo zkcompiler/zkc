@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Statement.Registry
 public import Demonstrandum.Bridge.World.Safety
 import Demonstrandum.Semantics.Checked.Reads
-import Demonstrandum.Bridge.Line.Speaker
 
 /-!
 # What the coverage of a goal fixes

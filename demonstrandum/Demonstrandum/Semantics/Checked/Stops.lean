@@ -1,7 +1,6 @@
 module
 
 import Demonstrandum.Semantics.PackageStep
-public import Demonstrandum.Semantics.Checked.Safe
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Check.Total
 import Demonstrandum.Semantics.Checked.Iteration
