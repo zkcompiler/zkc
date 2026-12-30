@@ -10,14 +10,12 @@ public import Demonstrandum.Theory.StateRestoration.TableRuns
 
 The ideal game of an interaction at names (`NamedInteraction.idealGame`) is state restoration of its
 ideal interaction at payloads salted with commitments. The interaction may have any output: the game
-reads only whether its decision accepts (`NamedInteraction.acceptance`). The advantage in it is the
-chance of the player's experiment (`NamedInteraction.idealGame_advantage`).
+reads only whether its decision accepts (`NamedInteraction.acceptance`).
 
 The author's evidence of soundness is a route from the ideal game, of any form. A round-by-round
 record of the ideal interaction at payloads with no salt, of the interaction that says only whether
-it accepts (at an interaction with no output it is the interaction itself,
-`NamedInteraction.acceptance_unit`), gives one with no target (`RoundByRound.idealRoute`): the
-record holds at every salt, and the bound of state restoration of the theory bounds the ideal game.
+it accepts, gives one with no target (`RoundByRound.idealRoute`): the record holds at every salt,
+and the bound of state restoration of the theory bounds the ideal game.
 It is the standard constructor of the evidence, not the only one: a protocol with no coin has no
 record (see `RoundByRound.coinless_perfect`), and its evidence is a route to a problem.
 
@@ -54,31 +52,6 @@ noncomputable def NamedInteraction.idealGame
     (fun claim (_ : Unit) => valid claim) (fun _ (_ : Unit) => True) fun _ _ _ _ => some ()
 
 end Game
-
-/-! ## The advantage in the ideal game -/
-
-section Advantage
-
-variable {Plain Label CoinType : Type} {Coin : CoinType → Type} {Position Reply : Label → Type}
-  {Claim View Output : Type} [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
-  [∀ type, SampleableType (Coin type)] {Com Payload : Label → Type}
-  [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
-
-/-- The advantage in the ideal game of an interaction at names is the chance that the
-experiment of the player gives true against the random oracle. -/
-theorem NamedInteraction.idealGame_advantage
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
-    (read : (label : Label) → Payload label → Position label → Reply label)
-    (drawing : Drawing CoinType Coin) (valid : Claim → Prop)
-    (player : (names.idealGame Com read drawing valid).Player) :
-    (names.idealGame Com read drawing valid).advantage player =
-      Pr{let run ← randomOracleLoggedRun (restorationExperiment drawing
-        (names.acceptance.ideal Com read).hearing
-        ((names.acceptance.ideal Com read).wins (fun claim (_ : Unit) => valid claim)
-          (fun _ (_ : Unit) => True) fun _ _ _ _ => some ()) player)}[run.1.1 = true] :=
-  Interaction.stateRestoration_advantage _ _ _ _ _ player
-
-end Advantage
 
 /-! ## The evidence of a round-by-round record -/
 

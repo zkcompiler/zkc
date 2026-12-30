@@ -237,15 +237,6 @@ def NamedInteraction.acceptance
   hearing := names.hearing
   decision := fun claim view => (fun _ => ()) <$> names.decision claim view
 
-/-- An interaction at names with no output is the interaction that says whether it accepts. -/
-theorem NamedInteraction.acceptance_unit
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit) :
-    names.acceptance = names := by
-  obtain ⟨hearing, decision⟩ := names
-  simp only [NamedInteraction.acceptance, AskingInteraction.mk.injEq, true_and]
-  funext claim view
-  exact id_map (decision claim view)
-
 end Named
 
 /-- A decision with its output changed, its queries answered by a handler, is the decision

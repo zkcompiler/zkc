@@ -3,7 +3,7 @@ module
 public import QuodLibrary.Transport.Datum
 public import QuodLibrary.Transport.Generated
 public import QuodLibrary.Transport.Spec
-public import Demonstrandum.Bridge.Goal.Deployed
+public import Demonstrandum.Bridge.Goal.Line
 public import Demonstrandum.Bridge.Line.Transport
 public import QuodLibrary.Transport.Law
 import Demonstrandum.Bridge.World.RandomOracle
@@ -52,9 +52,8 @@ The run of the wrapper against the random function of the hash is the acceptance
 that interaction over chunks, with the coins of a block drawn from the slots of one seed
 (`lineEntry_reads`): it follows from the wrapper's equation, the fusion of the reader with the
 stream of the hearing, and the world's answer to a cell. The goal then follows from that one
-equation of the verifier's run by the deployed route at the trivial provider
-(`Demonstrandum.OracleTable.goal_of_reads`): the line is the instance of the theory's route at
-the provider of no oracle message, not a route beside it.
+equation of the verifier's run (`Demonstrandum.OracleTable.goal_of_reads`), by the bound of a check
+that is the verifier of a line (`Demonstrandum.OracleTable.line_bound`).
 
 SKELETON: real. The goal of completeness is in `QuodLibrary.Transport.Complete`. Owed and not
 stated: a coin of a sequence and of a tuple from the line, which the line refuses; and a format of

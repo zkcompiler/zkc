@@ -236,27 +236,6 @@ theorem replay_map {m : Type → Type} [Monad m] [LawfulMonad m] {Seed : Type}
 
 end Mapped
 
-section Carried
-
-variable {CoinType : Type} {Coin : CoinType → Type}
-
-/-- A hearing process with its transcript through a map hears alike as the process, where the
-carried transcript is read through the map. -/
-theorem Hearing.Along.map_left {Message Other Transcript Mid Later : Type}
-    {change : Message → Other} {carry : Transcript → Later} {carry' : Mid → Later}
-    (through : Transcript → Mid)
-    (same : ∀ transcript, carry' (through transcript) = carry transcript)
-    {hearing : Hearing Message CoinType Coin Transcript} {other : Hearing Other CoinType Coin Later}
-    (along : Hearing.Along change carry hearing other) :
-    Hearing.Along change carry' (hearing.map through) other := by
-  induction along with
-  | done transcript => rw [← same]; exact .done _
-  | reject => exact .reject
-  | hear _ inner => exact .hear inner
-  | coin type _ inner => exact .coin type inner
-
-end Carried
-
 /-! ## Hearings followed to their ends along a path -/
 
 section Ends

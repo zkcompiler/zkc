@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Bridge.Opening.Entry
 public import Demonstrandum.Bridge.Opening.Grounds
 public import Demonstrandum.Bridge.Opening.CheckedStage
-public import Demonstrandum.Bridge.Goal.Deployed
+public import Demonstrandum.Bridge.Goal.Line
 
 /-!
 # The cells of a table of services

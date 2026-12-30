@@ -9,6 +9,7 @@ public import Demonstrandum.Bridge.Line.Speaker
 public import Demonstrandum.Bridge.World.Sampled
 public import Demonstrandum.Theory.Compose.Heard
 public import Demonstrandum.Bridge.Table.Completeness
+import Demonstrandum.Bridge.Goal.Route
 
 /-!
 # The completeness of a scheme deployed over the line

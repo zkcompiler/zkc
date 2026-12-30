@@ -38,13 +38,6 @@ The carrying of a play whose referee wins at most as often under the carried sta
 (`advantage_translated_map_le`) and a handler of a partial map of keys of a table with the
 merge of its tables (`keyHandler`, `keyMerge`) are general (`Demonstrandum.Theory.Route.Keys`).
 
-**The total form is not an instance.** The route of the trivial provider carries the committed
-game onto the ideal game through a map of messages that is total (`Hearing.Along`): every
-message has an image, the hearing of images need not refuse what is no image, and the transcript
-is carried by a map. A positional reading goes the other way, from wire messages to messages,
-is partial, refuses where it reads nothing, and keeps the transcript; so neither is an instance
-of the other, and the route of the trivial provider stays as it is.
-
 SKELETON: real.
 -/
 

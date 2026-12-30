@@ -81,6 +81,23 @@ def toStateRestoration [SampleableType Seed] [DecidableEq Bytes] (line : Line Cl
 
 end Line
 
+open Classical in
+/-- The line of keys written one-to-one: a string reads as the key whose line it is, and any
+other string as none. -/
+noncomputable def Line.ofInjective (write : Claim × List Message → Bytes)
+    (canonical : Function.Injective write) : Line Claim Message Bytes where
+  write := write
+  read bytes := if seen : ∃ key, write key = bytes then some seen.choose else none
+  read_write key := by
+    have seen : ∃ other, write other = write key := ⟨key, rfl⟩
+    rw [dite_eq_left seen, canonical seen.choose_spec]
+  write_read bytes key found := by
+    by_cases seen : ∃ key, write key = bytes
+    · rw [dite_eq_left seen, Option.some.injEq] at found
+      exact found ▸ seen.choose_spec
+    · rw [dite_eq_right seen] at found
+      cases found
+
 end
 
 end Demonstrandum

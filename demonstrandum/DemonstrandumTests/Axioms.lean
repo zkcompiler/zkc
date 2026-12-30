@@ -57,10 +57,8 @@ import Demonstrandum.Theory.Hash.Paths
 import Demonstrandum.Theory.Hash.Tree
 import Demonstrandum.Theory.Interaction.Along
 import Demonstrandum.Theory.Interaction.Split
-import Demonstrandum.Theory.Opening.Trivial
 import Demonstrandum.Theory.Oracle.Ideal
 import Demonstrandum.Theory.Oracle.Kinds
-import Demonstrandum.Theory.StateRestoration.Renamed
 import Demonstrandum.Theory.Interaction.Reads
 import Demonstrandum.Theory.Interaction.Positional
 import Demonstrandum.Theory.Interaction.Through
@@ -182,7 +180,7 @@ import Demonstrandum.Bridge.Table.Restoration
 import Demonstrandum.Bridge.Program.Restrict
 import Demonstrandum.Bridge.Program.Appended
 import Demonstrandum.Bridge.Line.Transport
-import Demonstrandum.Bridge.Goal.Deployed
+import Demonstrandum.Bridge.Goal.Line
 import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Bridge.World.Assembly

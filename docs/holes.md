@@ -131,11 +131,11 @@ a scheme deployed over the line and its goal of completeness rest on none of the
 That no path of the meaning of code that the check of totality admits ends
 with a stop, at any reply, is proved (`meaning_neverStops`), and with it the totality of an
 admitted verifier, the totality of the hearer and the reading of the decision of a scheme
-deployed over the line. The transfer of the trivial provider, on which the deployed bound of an
-interaction with no oracle message and the goal of a verifier on hashed lines rest, is proved
-(`Provider.trivial_committed_le`), and so is the law of the sender of the line, the prover that
-the deployment makes: its run is the speaking group's program under the writer of a proof of
-the theory (`senderInstance_process`). The transfer of rules all of whose labels extract, on
+deployed over the line. The bound of a check that is the verifier of a hashed line, on which the
+goal of a verifier on hashed lines rests, is proved (`OracleTable.line_bound`), and so is the
+law of the sender of the line, the prover that the deployment makes: its run is the speaking
+group's program under the writer of a proof of the theory (`senderInstance_process`). The
+transfer of rules all of whose labels extract, on
 which the goal of soundness of a scheme with a commitment rests, is proved
 (`Rules.committed_le`): one noted play is coupled with the player built for it in the ideal game
 and with the player built for it in the game of the commitments. The bound of that game over a

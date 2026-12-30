@@ -263,6 +263,13 @@ theorem clear_correct (c : Root Clear.g) (p : Fin 3) (a : Said Clear.g) :
   simp only [Clear.matchesAt, decide_eq_true_eq]
   rfl
 
+/-- A computation over oracles with no query is a value. -/
+private theorem computation_eq_pure_of_isEmpty {ι : Type} {spec : OracleSpec.{0, 0} ι} [IsEmpty ι]
+    {α : Type} (computation : OracleComp spec α) : ∃ value, computation = pure value := by
+  match computation with
+  | .pure value => exact ⟨value, rfl⟩
+  | .liftBind asked _ => exact (IsEmpty.false asked).elim
+
 /-- At no hash services, the use `clear` and the provider of the payload in the clear, `EndsEqually`
 holds. -/
 theorem clear_equal : EndsEqually [] clear Clear.provider := by
