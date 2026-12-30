@@ -56,12 +56,6 @@ open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 
 @[expose] public section
 
-/-- The number of blocks of coins that the last protocol of a record draws at static naturals; zero
-where it does not stand at them. -/
-def blocks (text : Scheme) (naturals : List Nat) : Nat :=
-  ((text.stages.getLast?.bind fun stage =>
-    stage.tally Source.blockTally naturals (0, false)).map Source.blocksOf).getD 0
-
 /-- **What is decided of the program that speaks, for a goal of completeness**: it takes a witness
 of the relation's type, and it says, hears a coin and samples, and does nothing else. Making the
 instance checks neither: it compares the claim of the relation with the protocol's and not the
@@ -231,7 +225,7 @@ theorem deployed_of_overLine :
       listed spoke', fun stated => ?_⟩⟩
   · obtain ⟨final, folded⟩ := Option.isSome_iff_exists.mp
       (stageHears.tally_isSome Source.blockTally_refusesNothing (0, false))
-    rw [show blocks text naturals = Source.blocksOf final by simp [blocks, one, folded]]
+    rw [show blocks text naturals = blocksOf final by simp [blocks, one, folded]]
     exact stageHears.blocks _ folded _
   · obtain ⟨transport, line, named, slot, plain⟩ := transport_of_overLine carried over placed
     unfold CheckedScheme.coinsDrawn at drawn

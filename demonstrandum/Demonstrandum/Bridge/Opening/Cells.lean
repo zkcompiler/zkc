@@ -2,8 +2,6 @@ module
 
 public import Demonstrandum.Bridge.Opening.Entry
 public import Demonstrandum.Bridge.Opening.Grounds
-public import Demonstrandum.Bridge.Opening.CheckedStage
-public import Demonstrandum.Bridge.Goal.Deployed
 
 /-!
 # The cells of a table of services
@@ -45,22 +43,6 @@ namespace Demonstrandum.Opening.ServiceTable
 
 variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
   (a : ServiceTable v X Seed)
-
-/-- An operation that the line's port pays is answered by the line's random oracle. -/
-theorem run_cell_bind (valid : a.assembly.valid = true) (op : Operation a.model.interpretation)
-    (paid : within (a.linePorts.map (·.operation)) op = true) {α : Type}
-    (rest : El a.model.interpretation.carrier op.reply → Process a.model.interpretation α)
-    (lineCache : (X →ₒ Seed).QueryCache) (hashCache : a.prim.QueryCache) :
-    (Execution.run a.model.services (perform op >>= rest)).run (a.state lineCache hashCache) =
-      ((X →ₒ Seed).randomOracle (a.linePort.project ⟨op, paid⟩).val).run lineCache >>=
-        fun answer => (Execution.run a.model.services
-          (rest (cast (a.linePort.project ⟨op, paid⟩).property answer.1))).run
-            (a.state answer.2 hashCache) := by
-  let ref : Ideal.Reference a.lineService.install a.model.ideals := .here _
-  refine (Assembly.run_service_bind valid ref op paid rest [] []
-    (lineCache, HashService.states a.hashes hashCache)).trans ?_
-  erw [a.linePort.answer ⟨_, paid⟩ lineCache, bind_map_left]
-  rfl
 
 /-- An operation of a hash is answered by the primitive's random oracle at its query, with the
 cache of the line as it was. -/

@@ -27,12 +27,11 @@ the position is the answer (`FlatCase.check_payload`).
 
 The laws of the checking and the committing handlers at a stage, and of the verifier's and the
 sender's processes, are applied at both uses with every hypothesis given and checked for
-elaboration (`checked_decision`, `checked_hearer`, `checked_stage`, `verifierDef_process`,
-`committing_speaker`, `committing_decision`, `committing_stage`, `senderDef_process`). At the
-tree's table, the line's hash of the bytes `[1, 2, 3]` from empty caches is the line's random
-oracle at those bytes (`line_answered`), and the entry of the verifier in hand holds at the tree's
-use with every hypothesis given (`entered`); at the payload in the clear `entry_le` is applied and
-checked for elaboration. -/
+elaboration (`checked_hearer`, `checked_stage`, `verifierDef_process`, `committing_speaker`,
+`senderDef_process`). At the tree's table, the line's hash of the bytes `[1, 2, 3]` from empty
+caches is the line's random oracle at those bytes (`line_answered`), and the entry of the verifier
+in hand holds at the tree's use with every hypothesis given (`entered`); at the payload in the clear
+`entry_le` is applied and checked for elaboration. -/
 
 @[expose] public section
 
@@ -228,13 +227,6 @@ def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 1]
 /-- The wire of the stage's start: the commitment heard, then the coin drawn at 1. -/
 def beginStage : Wire := [.heard [135], .coin draw (show Fin 3 from 1)]
 
-/-- The wire of the stage's end: the opening heard twice. -/
-def endStage : Wire := [.heard [9,6,23], .heard [9,6,23]]
-
-#guard_msgs (drop info) in
-#check checked_decision J 0 g Premises.Tree.exact said test (withLine fixed) (valid worldAt)
-  tested [Tag] (ask transcript) (decision_only _ _) [⟨served,saved.1⟩] endStage stated
-
 #guard_msgs (drop info) in
 #check checked_hearer J 0 g test (withLine fixed) canonical said [Tag] hear (hears _)
   [] [⟨served,saved.1⟩] beginStage transcript
@@ -252,16 +244,6 @@ def endStage : Wire := [.heard [9,6,23], .heard [9,6,23]]
 #guard_msgs (drop info) in
 #check committing_speaker J prover keptAs 0 said programs fixed worldAt commits (choose 1)
   [Tag] [] local_ say view_only [] []
-
-#guard_msgs (drop info) in
-#check committing_decision J provider prover keptAs 0 Premises.Tree.exact said programs
-  fixed worldAt reads commits (choose 1) [Tag] (ask transcript) (decision_only _ _)
-  [⟨served,saved⟩] [] stated endStage
-
-#guard_msgs (drop info) in
-#check committing_stage J provider prover keptAs 0 Premises.Tree.exact said programs
-  fixed worldAt reads commits (choose 1) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
-  [] local_ view_only (decision_only _) stated recorded wire runs
 
 #guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.uses Run.runs programs
@@ -324,13 +306,6 @@ def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 0]
 /-- The wire of the stage's start: the commitment heard, then the coin drawn at 0. -/
 def beginStage : Wire := [.heard [5,9,4], .coin draw (show Fin 3 from 0)]
 
-/-- The wire of the stage's end: the opening heard twice. -/
-def endStage : Wire := [.heard [5], .heard [5]]
-
-#guard_msgs (drop info) in
-#check checked_decision J 0 g Premises.Clear.exact said test (withLine fixed) valid
-  tested [Tag] (ask transcript) (decision_only _ _) [⟨served,saved.1⟩] endStage stated
-
 #guard_msgs (drop info) in
 #check checked_hearer J 0 g test (withLine fixed) canonical said [Tag] hear (hears _)
   [] [⟨served,saved.1⟩] beginStage transcript
@@ -348,16 +323,6 @@ def endStage : Wire := [.heard [5], .heard [5]]
 #guard_msgs (drop info) in
 #check committing_speaker J prover keptAs 0 said clearPrograms fixed answers commits (choose 0)
   [Tag] [] local_ say view_only [] []
-
-#guard_msgs (drop info) in
-#check committing_decision J provider prover keptAs 0 Premises.Clear.exact said clearPrograms
-  fixed answers reads commits (choose 0) [Tag] (ask transcript) (decision_only _ _)
-  [⟨served,saved⟩] [] stated endStage
-
-#guard_msgs (drop info) in
-#check committing_stage J provider prover keptAs 0 Premises.Clear.exact said clearPrograms
-  fixed answers reads commits (choose 0) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
-  [] local_ view_only (decision_only _) stated recorded wire runs
 
 #guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.clear Run.clearRuns clearPrograms

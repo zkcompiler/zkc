@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Bridge.Line.Sampled
-public import Demonstrandum.Bridge.Line.Speaker
 public import Demonstrandum.Bridge.Opening.Committing
 public import Demonstrandum.Bridge.Program.Samples
 public import Demonstrandum.Theory.Transport.Seeds

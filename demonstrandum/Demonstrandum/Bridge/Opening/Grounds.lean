@@ -5,7 +5,6 @@ public import Demonstrandum.Bridge.Opening.Names
 public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.Line.HeardValues
 public import Demonstrandum.Bridge.Program.Speaking
-public import Demonstrandum.Bridge.World.Simulates
 public import Demonstrandum.Theory.Opening.Acceptance
 public import Demonstrandum.Theory.Opening.Prover
 

@@ -66,23 +66,6 @@ theorem Only.of_map {g : α → β} (hp : Only keys (g <$> p)) : Only keys p := 
   rw [map_eq_bind_pure_comp] at hp
   exact hp.first
 
-/-- What follows a value that the first part of a process can give asks only listed operations
-where the whole does. -/
-theorem Only.after (hp : Only keys (p >>= f)) {a : α} (reached : a ∈ support p) :
-    Only keys (f a) := by
-  induction p using OracleComp.inductionOn with
-  | pure b =>
-    rw [pure_bind] at hp
-    simp only [support_pure, Set.mem_singleton_iff] at reached
-    exact reached ▸ hp
-  | query_bind q k ih =>
-    rw [bind_assoc] at hp
-    rw [mem_support_bind_iff] at reached
-    obtain ⟨r, -, reached⟩ := reached
-    cases q with
-    | inl => exact ih r (hp.2 r) reached
-    | inr => exact nomatch r
-
 theorem Only.mono (hp : Only keys p) (sub : keys ⊆ more) : Only more p := by
   induction p using OracleComp.inductionOn with
   | pure => exact .done

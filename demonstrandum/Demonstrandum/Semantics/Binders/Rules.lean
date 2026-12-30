@@ -15,36 +15,27 @@ written from typed values, one construct after another. Each rule here reads one
 one kind of value and is proved once:
 
 * the run of a construct is its equation (`Code.run_ret`, `Code.run_compute`, `Code.run_op`,
-  `Code.run_call`, `Code.run_exit`, `Code.run_branch`, `Code.run_natural`), and a round at its
-  items is its code (`Round.run_item`, `Round.run_code`);
+  `Code.run_call`, `Code.run_exit`, `Code.run_branch`), and a round at its items is its code
+  (`Round.run_item`, `Round.run_code`);
 * a call of a slot that holds a meaning, at static sizes that have values, is the meaning at
   the sizes and the arguments (`callAt_known`), and a body under a package that is installed
   is the body run under the package's handler from the state, as the last state and the
   body's value (`Code.run_under`, `underAt_known`);
-* the arm at a chosen natural of arms generated from a list and a last arm is the arm of the
-  item at the natural, or the last (`Code.runArm_generated`);
-* code that binds a variable for each item of a list is the steps of the items in order and
-  then what follows at their values (`Code.run_each`);
-* a typed value is read through named readers (`natOf`, `itemsOf`, `firstOf`, `restOf`,
-  `itemAt`), so that a law is typed without unfolding the type of typed values;
+* the item of a typed sequence is read through a named reader (`itemAt`), so that a law is
+  typed without unfolding the type of typed values;
 * the core's read of a typed sequence of one type of item at a static position is its item
   (`apply_sequenceGet`), and so is its read at a position below the length that is a value of
   the run (`apply_sequenceItem_typed`);
-* a branch on a variant at its first or its second case is that arm at the payload
-  (`Code.run_cases_first`, `Code.run_cases_second`);
 * an operation whose node is read off the values is that node, performed
   (`performAt_known`), and the operation that hears a value of a type is the hearing at the
   ground type: the node performed where it is admitted there, and a fault where it is not
-  (`receiveAt`, `heardOf`, `hearAt`, `performAt_receive`); as many hearings at one ground
-  type as a list has items are the hearing of that many values, written in order
-  (`hearVector`, `mapM_hearAt`);
-* steps that each give a value give the values in order (`mapM_pure_of_mem`);
+  (`receiveAt`, `heardOf`, `hearAt`, `performAt_receive`), and as many values of one ground
+  type as a count are heard in order (`hearVector`);
 * **a loop whose every round is a typed step at the round's item of a list is the rounds of
   the step over the list** (`Code.run_loop`, `roundsOver`), over any sequences whose items at
   a round are known; over one typed sequence the list is its items (`Code.run_loop_over`). A
   law of a loop is then an induction over a list, and reads neither the interpreter's rounds
-  nor a position. Rounds that keep a state of one value and only act are the acts over the
-  list in order (`roundsOver_forM`).
+  nor a position.
 
 A proof rewrites by the rules of the constructs and of the values that its code uses, with
 `simp only`, and by the lemmas that its unit adds.
@@ -70,59 +61,19 @@ theorem except_pure_ok {ε α : Type} (value : α) : (pure value : Except ε α)
 theorem except_map_ok {ε α β : Type} (value : α) (change : α → β) :
     (change <$> (Except.ok value : Except ε α)) = .ok (change value) := rfl
 
-/-- Steps over a list that each give a value give the values in order. -/
-theorem mapM_pure_of_mem {m : Type → Type} [Monad m] [LawfulMonad m] {α β : Type}
-    (step : α → m β) (value : α → β) :
-    ∀ list : List α, (∀ item ∈ list, step item = pure (value item)) →
-      list.mapM step = pure (list.map value)
-  | [], _ => by simp
-  | first :: rest, known => by
-    simp only [List.mapM_cons, known first List.mem_cons_self, pure_bind,
-      mapM_pure_of_mem step value rest fun item inside =>
-        known item (List.mem_cons_of_mem _ inside),
-      List.map_cons]
-
 /-! ## Values written from typed values
 
-Typed values are read through these, so that what a unit says is typed without unfolding
-`El`. -/
+The items of a typed sequence are read through `itemAt`, so that what a unit says is typed
+without unfolding `El`. -/
 
 section Written
 
 variable {c : Carriers}
 
-/-- The natural of a typed natural. -/
-@[expose] def natOf (value : El c .nat) : Nat := value
-
-/-- The items of a typed tuple. -/
-@[expose] def itemsOf {types : List GroundTy} (value : El c (.tuple types)) : ElAll c types :=
-  value
-
-/-- The first of typed items. -/
-@[expose] def firstOf {type : GroundTy} {rest : List GroundTy}
-    (value : ElAll c (type :: rest)) : El c type := value.1
-
-/-- The typed items after the first. -/
-@[expose] def restOf {type : GroundTy} {rest : List GroundTy}
-    (value : ElAll c (type :: rest)) : ElAll c rest := value.2
-
 /-- The item of a typed sequence at a position. -/
 @[expose] def itemAt {length : Nat} {item : Fin length → GroundTy}
     (value : El c (.sequence length item)) (position : Fin length) : El c (item position) :=
   value position
-
-theorem encode_nat (value : El c .nat) : encode c .nat value = .nat (natOf value) := rfl
-
-theorem encode_tuple (types : List GroundTy) (value : El c (.tuple types)) :
-    encode c (.tuple types) value = .tuple (encodeAll c types (itemsOf value)) := rfl
-
-theorem encodeAll_cons (type : GroundTy) (rest : List GroundTy)
-    (value : ElAll c (type :: rest)) :
-    encodeAll c (type :: rest) value =
-      encode c type (firstOf value) :: encodeAll c rest (restOf value) :=
-  rfl
-
-theorem encodeAll_nil (value : ElAll c []) : encodeAll c [] value = [] := rfl
 
 /-- The items at a round of sequences, the first written from a typed sequence. -/
 theorem itemsAt_written (length : Nat) (item : Fin length → GroundTy)
@@ -166,21 +117,6 @@ end Written
 theorem strict_literal (naturals indices : List Nat) (value : Nat) :
     strict naturals indices (.literal value) = .ok value := by
   simp [strict, NatExpr.eval?]
-
-/-! ## The format of a value at a family that is a parameter -/
-
-/-- The write of a format at a family that is the parameter at a position, where the
-environment's family there is a ground type at no argument. -/
-theorem apply_formatWrite_parameter {v : Vocabulary} (I : Interpretation v) (profile : Nat)
-    (naturals : List Nat) (families : List (List Nat → GroundTy)) (indices : List Nat)
-    (position : Nat) (type : GroundTy)
-    (family : families.getD position (fun _ => .tuple []) [] = type) (value : El I.carrier type) :
-    I.apply Core.formatWrite.key
-        ⟨[profile], [Ty.family naturals families indices (.parameter position [])]⟩
-        [encode I.carrier type value] =
-      .ok (.bytes ⟨(writeValue I.formats profile type value).toArray⟩) := by
-  subst family
-  exact I.apply_formatWrite profile _ value
 
 /-! ## The read of a sequence at a static position -/
 
@@ -350,21 +286,6 @@ theorem rounds_over {m : Type → Type} [Monad m] [LawfulMonad m] {σ τ α β �
       (result.1, List.ofFn result.2)), rounds_eq_mapM, listed, bind_map_left]
   rfl
 
-/-- **Rounds that keep their state and only act are the acts over the items in order**, before
-what follows and reads neither the state nor the values of the rounds. -/
-theorem roundsOver_forM {m : Type → Type} [Monad m] [LawfulMonad m] {α β γ : Type}
-    (act : α → m PUnit) (out : β) (next : m γ) :
-    ∀ (items : List α) (start : Nat),
-      (roundsOver (fun _ item (state : PUnit) => (fun _ => (state, out)) <$> act item)
-          start items ⟨⟩ >>= fun _ => next) =
-        (items.forM act >>= fun _ => next)
-  | [], _ => by simp [roundsOver]
-  | item :: rest, start => by
-    have later := roundsOver_forM act out next rest (start + 1)
-    simp only [roundsOver, List.forM_eq_forM, List.forM_cons, bind_assoc,
-      map_eq_bind_pure_comp, Function.comp, pure_bind] at later ⊢
-    exact bind_congr fun _ => later
-
 end
 
 end Demonstrandum
@@ -452,26 +373,6 @@ theorem Code.run_branch (type : Ty) (subject : Bool) (no yes : Code (Val I.carri
         (rest bound).run I environment naturals indices := by
   cases subject <;> rfl
 
-/-- The run of a branch on a variant at its first case is the first arm at the payload. -/
-theorem Code.run_cases_first (type : Ty) (payload : Val I.carrier)
-    (first : Val I.carrier → Code (Val I.carrier))
-    (others : List (Val I.carrier → Code (Val I.carrier)))
-    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
-    (Code.cases type (.inject 0 payload) (first :: others) rest).run I environment naturals
-        indices =
-      (first payload).run I environment naturals indices >>= fun bound =>
-        (rest bound).run I environment naturals indices := rfl
-
-/-- The run of a branch on a variant at its second case is the second arm at the payload. -/
-theorem Code.run_cases_second (type : Ty) (payload : Val I.carrier)
-    (first second : Val I.carrier → Code (Val I.carrier))
-    (others : List (Val I.carrier → Code (Val I.carrier)))
-    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
-    (Code.cases type (.inject 1 payload) (first :: second :: others) rest).run I environment
-        naturals indices =
-      (second payload).run I environment naturals indices >>= fun bound =>
-        (rest bound).run I environment naturals indices := rfl
-
 theorem Round.run_item (next : Val I.carrier → Round (Val I.carrier)) (first : Val I.carrier)
     (others : List (Val I.carrier)) (indices : List Nat) :
     (Round.item next).run I environment naturals (first :: others) indices =
@@ -481,60 +382,12 @@ theorem Round.run_code (round : Code (Val I.carrier)) (indices : List Nat) :
     (Round.code round).run I environment naturals [] indices =
       round.run I environment naturals indices := rfl
 
-/-- **The run of code that binds a variable for each item of a list**, where the run of the
-statement of an item is a step and then what follows at the step's value: the steps of the
-items in order, and then what follows all of them at the values. -/
-theorem Code.run_each {ι : Type}
-    (statement : ι → (Val I.carrier → Code (Val I.carrier)) → Code (Val I.carrier))
-    (step : ι → Process I (Val I.carrier)) (indices : List Nat)
-    (formed : ∀ item rest, (statement item rest).run I environment naturals indices =
-      step item >>= fun bound => (rest bound).run I environment naturals indices) :
-    ∀ (items : List ι) (rest : List (Val I.carrier) → Code (Val I.carrier)),
-      (Code.each statement items rest).run I environment naturals indices =
-        items.mapM step >>= fun bounds => (rest bounds).run I environment naturals indices
-  | [], rest => by simp [Code.each]
-  | first :: others, rest => by
-    simp only [Code.each, formed, List.mapM_cons, bind_assoc, pure_bind]
-    refine bind_congr fun bound => ?_
-    exact Code.run_each statement step indices formed others _
-
 /-- The run of an exit is the exit: what follows it is not run. -/
 theorem Code.run_exit (which : Exit) (rest : Val I.carrier → Code (Val I.carrier))
     (indices : List Nat) :
     (Code.exit which rest).run I environment naturals indices =
       Demonstrandum.exit (Ending.ofExit which) := by
   simp only [Code.run, exit_bind]
-
-theorem Code.run_natural (type : Ty) (chosen : Nat) (arms : List (Code (Val I.carrier)))
-    (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
-    (Code.natural type (.nat chosen) arms rest).run I environment naturals indices =
-      Code.runArm I environment naturals arms (min chosen (arms.length - 1)) indices >>=
-        fun bound => (rest bound).run I environment naturals indices := rfl
-
-/-- The arm at a chosen natural of arms generated from the items of a list, and a last arm:
-the arm of the item at the natural, or the last arm past the list. -/
-theorem Code.runArm_generated {β : Type} (arm : β → Code (Val I.carrier)) (list : List β)
-    (last : Code (Val I.carrier)) (indices : List Nat) (chosen : Nat) :
-    Code.runArm I environment naturals (list.map arm ++ [last])
-        (min chosen ((list.map arm ++ [last]).length - 1)) indices =
-      match list[chosen]? with
-      | some index => (arm index).run I environment naturals indices
-      | none => last.run I environment naturals indices := by
-  induction list generalizing chosen with
-  | nil =>
-    simp only [List.map_nil, List.nil_append, List.length_singleton, Nat.sub_self, Nat.min_zero,
-      List.getElem?_nil]
-    rfl
-  | cons head tail ih =>
-    cases chosen with
-    | zero => rfl
-    | succ chosen =>
-      have step := ih chosen
-      simp only [List.map_cons, List.cons_append, List.length_cons, List.length_append,
-        List.length_map, List.length_nil, Nat.zero_add, Nat.add_sub_cancel,
-        List.getElem?_cons_succ] at step ⊢
-      rw [show min (chosen + 1) (tail.length + 1) = min chosen tail.length + 1 by omega]
-      exact step
 
 end Constructs
 
@@ -666,36 +519,6 @@ place. -/
   | count + 1 => hearAt I ground fun first =>
       (fun rest => (Fin.cases first rest : Fin (count + 1) → El I.carrier ground)) <$>
         hearVector ground count
-
-omit environment naturals in
-/-- As many hearings at a ground type as a list has items, each giving what it hears written,
-are the hearing of that many values, written in order. -/
-theorem mapM_hearAt_length {ι : Type} (ground : GroundTy) : ∀ items : List ι,
-    items.mapM (fun _ => hearAt I ground fun heard => pure (encode I.carrier ground heard)) =
-      (fun vector : Fin items.length → El I.carrier ground =>
-        List.ofFn fun place => encode I.carrier ground (vector place)) <$>
-        hearVector I ground items.length
-  | [] => by
-    simp only [List.mapM_nil, List.length_nil, hearVector, map_pure, List.ofFn_zero]
-  | first :: rest => by
-    rw [List.mapM_cons, List.length_cons, hearVector, hearAt_bind, map_hearAt]
-    refine congrArg (hearAt I ground) (funext fun heard => ?_)
-    rw [pure_bind, mapM_hearAt_length ground rest]
-    simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp]
-    refine bind_congr fun vector => ?_
-    simp only [List.ofFn_succ, Fin.cases_zero, Fin.cases_succ]
-
-omit environment naturals in
-/-- **As many hearings at a ground type as a count**, over a list of that length, each giving
-what it hears written, are the hearing of that many values, written in order. -/
-theorem mapM_hearAt {ι : Type} (ground : GroundTy) (count : Nat) (items : List ι)
-    (long : items.length = count) :
-    items.mapM (fun _ => hearAt I ground fun heard => pure (encode I.carrier ground heard)) =
-      (fun vector : Fin count → El I.carrier ground =>
-        List.ofFn fun place => encode I.carrier ground (vector place)) <$>
-        hearVector I ground count := by
-  subst long
-  exact mapM_hearAt_length ground items
 
 end Operation
 

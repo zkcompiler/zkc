@@ -2,13 +2,16 @@ module
 
 public import Demonstrandum.Source.Follows.Call
 public import Demonstrandum.Theory.Compose.Iterate
+import Demonstrandum.Bridge.Line.HeardValues
 
 /-!
 # A loop that follows the rounds of its body
 
 A loop that reads no sequence is one step. The group runs the body's steps a round after
 another, the carried values passed on, and puts the sequence of the rounds' fields on the wire;
-the reader takes that sequence and reads a round's fields at each round.
+the reader takes that sequence and reads a round's fields at each round. What a group does at a
+round (`groupRound`) and the run of its loop (`Local.run_loop`) are stated of a loop that reads
+sequences too, at the items of the round.
 
 The rule (`FollowsAt.loop`) is stated over a logical state of the loop, of which the group and
 the reader each hold the carried values. A round starts at the loop's frame with a state
@@ -105,66 +108,68 @@ end
 variable {v : Vocabulary} {I : Interpretation v} {Heard Message Kept Before State Transcript : Type}
   {Inner : Type}
 
-/-- What the group does at one round of a loop that reads no sequence, of the tuple of the
-carried values: the body's steps at the round's indices, and then the tuple of the next carried
-values and the tuple of the round's fields. -/
-public def groupRound (place : LocalPlace I) (steps : List Local) (positions : List Nat)
+/-- What the group does at one round of a loop, at the items of the round of the sequences that the
+loop reads, of the tuple of the carried values: the body's steps at the round's indices, and then
+the tuple of the next carried values and the tuple of the round's fields. -/
+@[expose] public def groupRound (place : LocalPlace I) (steps : List Local) (positions : List Nat)
     (width : Nat) (indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
-    (state : Val I.carrier) : Process I (Val I.carrier × Val I.carrier) :=
+    (items : List (Val I.carrier)) (state : Val I.carrier) :
+    Process I (Val I.carrier × Val I.carrier) :=
   (orEnd (partsOf width state) >>= fun current =>
       Local.runs place steps (round :: (count - round - 1) :: indices)
-          (current.reverse ++ ([] : List (Val I.carrier)).reverse ++ held) >>= fun inner =>
+          (current.reverse ++ items.reverse ++ held) >>= fun inner =>
         (fun next => Val.tuple [.tuple next, .tuple inner.2]) <$>
           orEnd (inScope (valuesAt inner.1 positions))) >>= fun
     | .tuple [next, item] => pure (next, item)
     | _ => exit .fault
 
-/-- A round of the group at carried values: the body's steps before the loop's values, and then
-the next carried values with the round's fields. -/
+/-- A round of the group at carried values and items: the body's steps before the items and the
+loop's values, and then the next carried values with the round's fields. -/
 public theorem groupRound_eq (place : LocalPlace I) (steps : List Local)
     (positions indices : List Nat) (held : List (Val I.carrier)) (count round : Nat)
-    (current : List (Val I.carrier)) :
-    groupRound place steps positions current.length indices held count round (.tuple current) =
+    (items current : List (Val I.carrier)) :
+    groupRound place steps positions current.length indices held count round items
+        (.tuple current) =
       Local.runs place steps (round :: (count - round - 1) :: indices)
-          (current.reverse ++ held) >>= fun inner =>
+          (current.reverse ++ items.reverse ++ held) >>= fun inner =>
         match valuesAt inner.1 positions with
         | some next => pure (.tuple next, .tuple inner.2)
         | none => exit .fault := by
-  simp only [groupRound, partsOf_all, orEnd, pure_bind, List.reverse_nil, List.append_nil,
-    bind_assoc]
+  simp only [groupRound, partsOf_all, orEnd, pure_bind, bind_assoc]
   refine bind_congr fun inner => ?_
   cases valuesAt inner.1 positions with
   | none => simp [inScope, map_eq_bind_pure_comp]
   | some next => simp [inScope]
 
-theorem ok_bind {ε α β : Type} (value : α) (next : α → Except ε β) :
-    (Except.ok value >>= next) = next value := rfl
-
-/-- **The run of a loop that reads no sequence** is the rounds of the group from zero, and then
-the sequence of their fields before the last carried values. -/
+/-- **The run of a loop** is the rounds of the group from zero, each at its items of the sequences
+that the loop reads, and then the sequence of their fields before the last carried values. The
+sequences are held at the positions that the loop names (`reads`), and every round below the count
+has its items (`aligned`). -/
 public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : List (Ty × Nat))
-    (steps : List Local) (positions : List Nat) (indices : List Nat)
-    (held initial : List (Val I.carrier)) (count : Nat)
+    (over : List Nat) (steps : List Local) (positions : List Nat) (indices : List Nat)
+    (held initial read : List (Val I.carrier)) (count : Nat)
+    (items : Nat → List (Val I.carrier))
     (sizedHere : sized place.naturals indices bound = .ok count)
-    (found : valuesAt held (carried.map (·.2)) = some initial) :
-    Local.run place (.loop bound carried [] (.mk steps positions)) indices held =
-      roundsFrom (groupRound place steps positions carried.length indices held count) count 0
-          (.tuple initial) >>= fun out =>
+    (found : valuesAt held (carried.map (·.2)) = some initial)
+    (reads : valuesAt held over = some read)
+    (aligned : ∀ round, round < count → itemsAt read round = some (items round)) :
+    Local.run place (.loop bound carried over (.mk steps positions)) indices held =
+      roundsFrom (fun round => groupRound place steps positions carried.length indices held
+          count round (items round)) count 0 (.tuple initial) >>= fun out =>
         orEnd (do
           let finals ← partsOf carried.length out.1
           pure (.sequence out.2.toArray :: finals.reverse ++ held,
             [.sequence out.2.toArray])) := by
-  have start : (pure (Val.tuple initial, count, ([] : List (Val I.carrier))) :
+  have start : (pure (Val.tuple initial, count, read) :
       Except Ending (Val I.carrier × Nat × List (Val I.carrier))) =
-        .ok (Val.tuple initial, count, []) := rfl
+        .ok (Val.tuple initial, count, read) := rfl
   rw [← rounds_eq_roundsFrom]
-  simp only [Local.run, found, inScope, orEnd, pure_bind, loopMeaning, List.map_nil, valuesAt,
-    List.getElem?_cons_zero, sizedHere, ok_bind, start, bind_map_left]
+  simp only [Local.run, found, inScope, orEnd, pure_bind, loopMeaning, valuesAt_succ, reads,
+    List.getElem?_cons_zero, sizedHere, except_bind_ok, start, bind_map_left]
   refine congrArg₂ (· >>= ·) ?_ (funext fun result => ?_)
   · refine congrArg (fun body => rounds count (ι := fun _ => Val I.carrier) body
       (Val.tuple initial)) (funext fun index => funext fun state => ?_)
-    have items : itemsAt ([] : List (Val I.carrier)) index.val = some [] := rfl
-    simp only [items, groupRound, inScope, orEnd]
+    simp only [aligned index.val index.isLt, groupRound, inScope, orEnd]
     refine bind_congr fun x => ?_
     split
     · rfl
@@ -175,13 +180,14 @@ public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : L
   · simp
     rfl
 
-/-- The hearing of a round of the group at carried values: the hearing of the body's steps
-before the loop's values, and then the next carried values with the round's fields. -/
+/-- The hearing of a round of the group at carried values, in a loop that reads no sequence: the
+hearing of the body's steps before the loop's values, and then the next carried values with the
+round's fields. -/
 public theorem groupRound_hearing (read : Reader I Heard) (place : LocalPlace I)
     (steps : List Local) (positions indices : List Nat) (held : List (Val I.carrier))
     (count round : Nat) (current : List (Val I.carrier)) :
     hearingOfBy I read (groupRound place steps positions current.length indices held count
-        round (.tuple current)) =
+        round [] (.tuple current)) =
       (hearingOfBy I read (Local.runs place steps (round :: (count - round - 1) :: indices)
         (current.reverse ++ held))).bind fun inner =>
           match valuesAt inner.1 positions with
@@ -297,7 +303,7 @@ theorem rounds_inStep : (left round : Nat) → (held : State) → round + left =
           transcript).2).length = width)
       (site.keeping.hearing (state.kept held)
         (roundsFrom (fun round value => hearingOfBy I site.read (groupRound site.place steps
-          positions width site.indices (first.live frame) count round value)) left round
+          positions width site.indices (first.live frame) count round [] value)) left round
           (.tuple (state.live held))))
       ((Interaction.iterate (fun round => (body round).observed (next round) keep)
         (loopOutput next keep) left round).hearing (frame, held))
@@ -307,9 +313,10 @@ theorem rounds_inStep : (left round : Nat) → (held : State) → round + left =
     change Hearing.InStep _
       (site.keeping.hearing (state.kept held)
         ((hearingOfBy I site.read (groupRound site.place steps positions width site.indices
-          (first.live frame) count round (.tuple (state.live held)))).bind fun out =>
+          (first.live frame) count round [] (.tuple (state.live held)))).bind fun out =>
             Hearing.bind (roundsFrom (fun round value => hearingOfBy I site.read (groupRound
-              site.place steps positions width site.indices (first.live frame) count round value))
+              site.place steps positions width site.indices (first.live frame) count round []
+                value))
               left (round + 1) out.1) fun rest => .done (rest.1, out.2 :: rest.2)))
       (((body round).hearing (frame, held)).bind fun heard =>
         ((Interaction.iterate (fun round => (body round).observed (next round) keep)
@@ -482,9 +489,9 @@ theorem FollowsAt.loop (site : Site I Heard Message Kept) (first : Frame I Kept 
     body next fields keep holds frame carried.length width follows keeps count 0 (start frame)
     (by omega) starts widthLive
   unfold FollowsAt
-  simp only [Local.runs, Local.run_loop site.place bound carried steps positions site.indices
-    (first.live frame) (state.live (start frame)) count sizedLive startsLive, bind_assoc,
-    hearingOfBy_bind]
+  simp only [Local.runs, Local.run_loop site.place bound carried [] steps positions site.indices
+    (first.live frame) (state.live (start frame)) [] count (fun _ => []) sizedLive startsLive rfl
+    (fun _ _ => rfl), bind_assoc, hearingOfBy_bind]
   rw [roundsFrom_map (fun {_} => hearingOfBy I site.read) (fun _ => rfl)
     (fun x f => hearingOfBy_bind site.read x f), ← startsKept]
   change Hearing.InStep _ (site.keeping.hearing _ (Hearing.bind _ _))
@@ -499,7 +506,7 @@ theorem FollowsAt.loop (site : Site I Heard Message Kept) (first : Frame I Kept 
   have unpack := partsOf_all (I := I) (state.live (Interaction.iterateOutput
     (loopOutput next keep) count 0 (frame, start frame) transcript).2)
   rw [wideLast] at unpack
-  simp only [unpack, ok_bind, orEnd, hearingOfBy_pure, map_pure]
+  simp only [unpack, except_bind_ok, orEnd, hearingOfBy_pure, map_pure]
   refine .done ⟨?_, ?_⟩
   · simp only [Frame.looped, Frame.carried, loopNext, loopWire, inFrame, List.append_nil]
     rfl

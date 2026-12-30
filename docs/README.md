@@ -5,7 +5,7 @@
 | [Architecture](architecture.md) | the libraries, their layers, where each component lives and what of it is proved |
 | [Development](development.md) | prerequisites, layout, commands and CI |
 | [The language](language.md) | the text that an author writes, its grammar and how a text is refused |
-| [Descriptions](descriptions.md) | joint typing, role programs, filling a protocol slot and comparing runs |
+| [Descriptions](descriptions.md) | joint typing, role programs, filling a protocol slot and installing the two sides |
 | [Composing checked code](composing-code.md) | primitive meanings, code in hand and its fillers, stored messages and verdicts |
 | [Selected goals](selected-goals.md) | how a goal fixes its interpretation, services, players and error, with the equal-ratio proofs |
 | [The bytes of a proof](proof-bytes.md) | what a verifier outside Lean hashes and how it reads a coin, for whoever writes one |

@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Source.Tally.Tells
+public import Quod.Description.Blocks
 public import Quod.Description.Demand
 public import Demonstrandum.Theory.Transport.Slots
 public import Demonstrandum.Theory.Compose.Heard
@@ -74,16 +75,6 @@ theorem demandTally_tells (read : Reader I Message) (ok : GroundTy → Bool) (wi
           (Nat.sub_le_sub_left (le_max_right _ _) _)⟩
 
 /-! ## The blocks -/
-
-/-- The blocks closed so far, and whether one is open. -/
-def blockTally : Tally (Nat × Bool) where
-  hear _ | (closed, opened) => some (if opened then closed + 1 else closed, false)
-  draw _ | (closed, _) => some (closed, true)
-  join | (closed, opened), (closed', opened') => some (max closed closed', opened || opened')
-
-/-- The blocks of a tally: those closed, and the open one. -/
-def blocksOf : Nat × Bool → Nat
-  | (closed, opened) => if opened then closed + 1 else closed
 
 /-- What the tally of the blocks says: within a bound, what follows has at most the rest. -/
 def BlocksWithin {α : Type} (bound : Nat) (s : Nat × Bool)

@@ -5,8 +5,8 @@ use crate::format::{Written, write_value};
 use crate::ground::{Family, Ground, Scope};
 use crate::natural::{Limit, Natural};
 use crate::primitive::Basis;
-use crate::value::Value;
-use alloc::{borrow::Cow, rc::Rc, vec, vec::Vec};
+use crate::value::{Text, Value};
+use alloc::{rc::Rc, vec, vec::Vec};
 use erat_code::{OperationKey, Ty, Vocabulary};
 
 /// An operation with its static values and its arguments.
@@ -100,7 +100,7 @@ impl Operation<'_> {
     /// The bytes of each argument: of a string the string, and of another value its format. A
     /// string is not copied: a line has a whole claim in it, and is asked at each block of coins.
     /// An operation that takes what may hold a handle is refused, since a handle has no bytes.
-    pub fn argument_strings(&self) -> Run<Vec<Cow<'_, [u8]>>> {
+    pub fn argument_strings(&self) -> Run<Vec<Text>> {
         let limit = self.limit();
         let (parameters, _) = self.types()?;
         if parameters.len() != self.arguments.len() {
@@ -113,10 +113,10 @@ impl Operation<'_> {
                 return Err(Refused::NotBytes(self.key.clone()).into());
             }
             let string = match (ty, value) {
-                (Ground::Bytes, Value::Bytes(text)) => Cow::Borrowed(text.as_slice()),
-                _ => Cow::Owned(write_value(ty, value, limit)?),
+                (Ground::Bytes, Value::Bytes(text)) => text.clone(),
+                _ => Text::new(write_value(ty, value, limit)?, limit)?,
             };
-            length = length.saturating_add(string.len());
+            length = length.saturating_add(string.bytes().len());
             limit.admit(length)?;
             strings.push(string);
         }

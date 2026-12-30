@@ -3,26 +3,24 @@ module
 public import Demonstrandum.Bridge.Opening.Committing
 
 /-!
-# The committed stage
+# The decision at the committed entries
 
-The prover's side of a stage's decision, and the stage. After the speaker has committed, the
-decision asks queries at the committed entries. The code that commits answers a query of a
-kind from the table it holds (`emitted_query`); the prover's answer program (`Opening.answer`)
-looks the saved entry up by position (`lookup`) and says the value read with the evidence it
+The prover's side of a stage's decision. After the speaker has committed, the decision asks
+queries at the committed entries. The code that commits answers a query of a kind from the table
+it holds (`emitted_query`); the prover's answer program (`Opening.answer`) looks the saved entry
+up by position (`decideWith_byPosition_bind`) and says the value read with the evidence it
 presents (`publish`).
 
-`committing_decision` relates the two for every process of queries: on the wire, the code
+`committing_decision_table` relates the two for every process of queries: on the wire, the code
 that commits reaches a value, with its table unchanged, exactly where the answer program
-reaches it on a path at names written as that wire. `committing_stage` joins it to the
-committing speaker: where the speaker and then the decision of a stage reach a result on the
-wire, the prover's speaking (`Opening.speaking`) reaches a path written as that wire.
+reaches it on a path at names written as that wire.
 
 SKELETON: real.
 -/
 
 @[expose] public section
 
-/-! ## Looking up saved openings by position -/
+/-! ## The answers at saved entries, said on a path -/
 
 namespace Demonstrandum.Opening.Saying
 
@@ -45,32 +43,6 @@ variable {P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (Ans
 the answer at the label. -/
 abbrev QueriesAt (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I)
     (EvidenceOf I g)) := Queries OracleLabel A.Saved (QueryPosition I) (AnswerOf I)
-
-/-- Deciding a query by position looks the entry up in the table: where its label is the
-query's, the query is asked at the saved entry; otherwise there is no result. -/
-theorem lookup (table : Kept A) (l : OracleLabel) (n : Nat) (p : QueryPosition I l)
-    (k : AnswerOf I l → OptionT (OracleComp (Asks I)) α) :
-    (decideWith (byPosition table) (OptionT.lift
-      (liftM ((Asks I).query ⟨l,n,p⟩)) >>= k)).run =
-      match table[n]? with
-      | none => pure none
-      | some ⟨found, com⟩ =>
-        if eq : found = l then
-          liftM ((QueriesAt A).query ⟨l,eq ▸ com,p⟩) >>= fun reply =>
-            (decideWith (byPosition table) (k reply)).run
-        else pure none := by
-  erw [decideWith_query_bind]
-  simp only [byPosition]
-  cases table[n]? with
-  | none => simp
-  | some entry =>
-    obtain ⟨found, com⟩ := entry
-    by_cases eq : found = l
-    · subst found
-      simp only [↓reduceDIte, OptionT.run_bind, OptionT.run_lift, Option.elimM,
-        bind_assoc, pure_bind, Option.elim_some]
-    · simp [eq]
-
 
 /-- Answers to queries at saved entries, run on a path: each answer read and its evidence
 presented and said as a chunk. -/
@@ -255,7 +227,7 @@ theorem committing_decision_table (profile : Nat) (exact) (said : g.Said I profi
         (fun r => decidingOf I (k r)) query
       have decideStep : decidingOf I (perform op >>= k) = _ := decides
       erw [emitted_query exact said commits op k table start query asked same,decideStep,
-        Saying.lookup]
+        decideWith_byPosition_bind]
       cases lookupAt : table[n]? with
       | none => simp [publish_done]
       | some entry =>
@@ -266,106 +238,6 @@ theorem committing_decision_table (profile : Nat) (exact) (said : g.Said I profi
           erw [publish_next exact reads]
           exact ih _ (only.2 _) _
         · simp [eq,publish_done]
-
-/-- **Agreement of the answer program for every adaptive decision**: a process of
-queries, through the code that commits and said in chunks, reaches a value on the wire with
-the table unchanged exactly where the prover's answer program reaches it on a path at names
-written as that path. -/
-theorem committing_decision (profile : Nat) (exact) (said : g.Said I profile)
-    (programs : Programs I g keeps) (fixed) (answers)
-    (reads : ∀ label payload index, P.read label payload index = I.read label payload.val index)
-    (commits : Commits I g programs A keptAs fixed answers)
-    (draw : Path (List UInt8) (CoinTypeOf v) (CoinOf I) → (type : CoinTypeOf v) →
-      Option (CoinOf I type))
-    (keys : List Key) {α : Type} (program : Process I α)
-    (only : Effects.Only (keys.map (.ofKind · .query)) program)
-    (table : Handles OracleLabel A.Saved)
-    (start : Path (Heard (List UInt8) OracleLabel (ComOf I g)) (CoinTypeOf v) (CoinOf I))
-    (out : α) (wire : Path (List UInt8) (CoinTypeOf v) (CoinOf I)) :
-    Speaking.said (fixedAll I fixed) draw
-        (simulateQ (speakingChunks I profile)
-          ((simulateQ (committing I g programs) program).run (heldOf I A keptAs table)))
-        (Path.mapHeard (wireOf I profile g) start) =
-          some ((out, heldOf I A keptAs table), wire) ↔
-      ∃ path, Path.mapHeard (wireOf I profile g) path = wire ∧
-        Speaking.said (fixedAll I fixed + answering answers)
-          (fun path => draw (Path.mapHeard (wireOf I profile g) path))
-          (simulateQ (Opening.answer (own := signature I) P A (occurrenceFormat I profile g exact))
-            (decideWith (byPosition table) (decidingOf I program)).run) start =
-          some (some out, path) := by
-  simpa only [true_and, eq_self] using committing_decision_table I P A keptAs profile exact
-    said programs fixed answers reads commits draw keys program only table start
-      (heldOf I A keptAs table) out wire
-
-end Demonstrandum.Opening
-
-/-! ## The committed speaker followed by its decision -/
-
-namespace Demonstrandum.Opening
-
-open Quod.Datum Demonstrandum OracleSpec OracleComp
-open Saying
-
-variable {v : Vocabulary} (I : Interpretation v)
-
-variable {ι : Type} {prim : OracleSpec.{0, 0} ι}
-  {g : Grounds} {keeps : OracleLabel → GroundTy}
-  (P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (AnswerOf I)
-    (EvidenceOf I g))
-  (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I) (EvidenceOf I g))
-  (keptAs : ∀ label, g.serves label = true → A.Kept label → KeptOf I keeps label)
-
-/-- **The committed speaker followed by its decision**: where the speaker and then the
-decision of a stage, through the code that commits, reach a result on the wire, the
-prover's speaking at names reaches a path written as that wire. -/
-theorem committing_stage (profile : Nat) (exact) (said : g.Said I profile)
-    (programs : Programs I g keeps) (fixed) (answers)
-    (reads : ∀ label payload index, P.read label payload index = I.read label payload.val index)
-    (commits : Commits I g programs A keptAs fixed answers)
-    (draw : Path (List UInt8) (CoinTypeOf v) (CoinOf I) → (type : CoinTypeOf v) →
-      Option (CoinOf I type))
-    (hearer decision : Resolved) (naturals : List Nat) (claim : GroundTy)
-    (stated : El I.carrier claim) (speaker : Process I (Val I.carrier)) (keys : List Key)
-    (own : List OperationKey) (local_ : own.all Apart = true)
-    (speaks : Effects.Only ([Core.send.key, Core.getCoin.key] ++ keys.map (.ofKind · .send) ++ own)
-      speaker)
-    (asks : ∀ view, Effects.Only (keys.map (.ofKind · .query))
-      (meaning I decision naturals [encode I.carrier claim stated, view]))
-    (result : Val I.carrier) (table : Handles OracleLabel (SavedOf I g keeps))
-    (wire : Path (List UInt8) (CoinTypeOf v) (CoinOf I))
-    (runs : Speaking.said (fixedAll I fixed) draw (simulateQ (speakingChunks I profile)
-      ((simulateQ (committing I g programs) (speaker >>= fun view =>
-        meaning I decision naturals [encode I.carrier claim stated, view])).run [])) [] =
-          some ((result, table), wire)) :
-    ∃ path, Path.mapHeard (wireOf I profile g) path = wire ∧
-      Speaking.said (fixedAll I fixed + answering answers)
-        (fun path => draw (Path.mapHeard (wireOf I profile g) path))
-        (Opening.speaking (own := signature I) P A (occurrenceFormat I profile g exact)
-          (namesOf I profile hearer decision naturals claim)
-          ((·.1) <$> (simulateQ (speakingNames I g profile) speaker).run 0) stated) [] =
-        some ((), path) := by
-  let choose := fun path => draw (Path.mapHeard (wireOf I profile g) path)
-  let source := (simulateQ (speakingNames I g profile) speaker).run 0
-  have first := committing_speaker I A keptAs profile said programs fixed answers commits
-    draw keys own local_ speaker speaks [] []
-  rw [simulateQ_bind, StateT.run_bind, simulateQ_bind, Speaking.said_bind] at runs
-  erw [first] at runs
-  cases words : Speaking.said (fixedAll I fixed + answering answers) choose
-      ((simulateQ (A.committing (own := signature I)) source).run []) [] with
-  | none => erw [words] at runs; cases runs
-  | some z =>
-    obtain ⟨⟨⟨view,count⟩,saved⟩,before⟩ := z
-    erw [words] at runs
-    obtain ⟨_,path,same,tail⟩ := (committing_decision_table I P A keptAs profile exact said programs
-      fixed answers reads commits draw keys _ (asks view) saved before table result wire).mp runs
-    refine ⟨path,same,?_⟩
-    unfold Opening.speaking
-    rw [simulateQ_map,StateT.run_map,bind_map_left,Speaking.said_bind]
-    erw [words]
-    simp only [Option.bind_eq_bind,Option.bind_some,NamedInteraction.over,namesOf]
-    rw [Speaking.said_bind]
-    erw [tail]
-    simp [Speaking.said]
 
 end Demonstrandum.Opening
 

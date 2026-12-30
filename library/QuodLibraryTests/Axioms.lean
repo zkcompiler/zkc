@@ -9,6 +9,7 @@ import QuodLibrary.Arithmetic.Spec.Inverses
 import QuodLibrary.Arithmetic.Spec.Presented
 import QuodLibrary.Arithmetic.Spec.Residues
 import QuodLibrary.Arithmetic.Unit
+import QuodLibrary.Arithmetic.Unsized
 import QuodLibrary.Hash.Datum
 import QuodLibrary.Hash.Spec
 import QuodLibrary.Group.Datum

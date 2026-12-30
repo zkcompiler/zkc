@@ -479,12 +479,13 @@ theorem row_awaited (environment : place.environment = bench.environment)
     rw [fits.naturals]
     exact Place.wellScoped_of_sizes counted
   have run : Local.runs place (.loop count [] [] (.mk body []) :: rest) [] held =
-      roundsFrom (groupRound place body [] 0 [] held (scale.size count)) (scale.size count) 0
-          (.tuple []) >>= fun out =>
+      roundsFrom (fun round => groupRound place body [] 0 [] held (scale.size count) round [])
+          (scale.size count) 0 (.tuple []) >>= fun out =>
         (fun others : Held I => (others.1, .sequence out.2.toArray :: others.2)) <$>
           Local.runs place rest [] (.sequence out.2.toArray :: held) := by
     show Local.run place _ [] held >>= _ = _
-    rw [Local.run_loop place count [] body [] [] held [] _ sizedHere rfl, bind_assoc]
+    rw [Local.run_loop place count [] [] body [] [] held [] [] _ (fun _ => []) sizedHere rfl rfl
+      (fun _ _ => rfl), bind_assoc]
     refine bind_congr fun out => ?_
     show pure _ >>= _ = _
     rw [pure_bind]
@@ -493,9 +494,9 @@ theorem row_awaited (environment : place.environment = bench.environment)
   refine rounds_awaited writing answer tape kept (.tuple [] : Val I.carrier) _ _ 0 _
     (fun round after next owed => ?_) fun row => ?_
   · rw [Nat.zero_add]
-    have here := groupRound_eq place body [] [] held (scale.size count) round.val []
-    rw [show groupRound place body [] 0 [] held (scale.size count) round.val (.tuple []) = _ from
-      here, bind_assoc]
+    have here := groupRound_eq place body [] [] held (scale.size count) round.val [] []
+    rw [show groupRound place body [] 0 [] held (scale.size count) round.val [] (.tuple []) = _
+      from here, bind_assoc]
     refine challenges_awaited writing answer tape kept environment naturals scaled fits
       (indices := [round.val, scale.size count - round.val - 1]) body given grounded _
       fun values ended shaped => ?_

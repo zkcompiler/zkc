@@ -33,16 +33,22 @@ pub(crate) fn is_sample(key: &OperationKey) -> bool {
 /// source. Nothing here hides a sample from one who measures the time or reads the memory of the
 /// run.
 pub struct ProverWorld<'a> {
-    /// The deployment.
-    pub deployment: &'a Deployment,
-    /// The source.
-    pub random: &'a mut dyn Random,
+    hashes: World<'a>,
+    random: &'a mut dyn Random,
+}
+
+impl<'a> ProverWorld<'a> {
+    /// The world of a deployment and of a source, before any question.
+    pub fn new(deployment: &'a Deployment, random: &'a mut dyn Random) -> Self {
+        let hashes = World::new(deployment);
+        Self { hashes, random }
+    }
 }
 
 impl erat_run::World for ProverWorld<'_> {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
         if !is_sample(operation.key) {
-            return World(self.deployment).answer(operation);
+            return self.hashes.answer(operation);
         }
         let mut sample = Sample {
             operation,

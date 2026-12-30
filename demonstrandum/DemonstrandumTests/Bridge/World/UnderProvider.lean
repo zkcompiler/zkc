@@ -127,8 +127,8 @@ public theorem leaking_reads : Execution.readsRightly leakingInHand = false := b
 
 -- Code that makes no handle reads the table rightly, whatever its operations: the code under
 -- the relay asks a query of the kind outward.
-example : Execution.readsRightly askerInHand = true :=
-  Execution.readsRightly_of_makesNoHandle (by decide +kernel)
+example : askerInHand.makesNoHandle = true ∧ Execution.readsRightly askerInHand = true := by
+  decide +kernel
 
 /-- From the empty table, the query at the handle that the provider made has no message to read:
 the run ends with a fault. -/
