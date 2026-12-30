@@ -21,6 +21,6 @@ open Quod.Datum Quod.Frontend
 
 -- In this text those are the names of two messages and of a coin that nothing reads.
 #guard (silent ⟨[], [], [], []⟩ Texts.dealing).map (fun found => (found.map (·.1)).eraseDups) =
-  some [⟨17, 5⟩, ⟨23, 5⟩, ⟨24, 5⟩]
+  some [⟨18, 5⟩, ⟨24, 5⟩, ⟨25, 5⟩]
 
 end QuodTests.Frontend.Whole

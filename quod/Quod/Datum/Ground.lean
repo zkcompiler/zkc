@@ -16,8 +16,6 @@ value that holds a ground type is read by it, and so is what a statement labels 
 message with. Two written types are compared as data, and never at a run. The one exception is
 in the reader of a text: where units write the operands of one operator in two ways, their ground
 types are compared (`Quod.Frontend.sameValues`).
-
-SKELETON: real.
 -/
 
 namespace Quod.Datum

@@ -14,9 +14,6 @@ says.
 
 A function can also rely on the types of the values it receives (`Ty.inhabitedGiven`).
 This check uses the structure of products and variants at the same indices as the inputs.
-
-OWNER: the datum.
-SKELETON: real.
 -/
 
 namespace Quod.Datum

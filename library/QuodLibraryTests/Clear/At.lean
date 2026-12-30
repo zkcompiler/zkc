@@ -2,6 +2,7 @@ module
 
 public import QuodLibraryTests.Commitment.Labels
 public import QuodLibrary.Clear.Law
+public import QuodLibrary.Commitment.Presentation
 public import DemonstrandumTests.Support.KernelRfl
 
 /-! The payload in the clear as rules of the theory. The presentation `across` carries the code's

@@ -98,7 +98,6 @@ def damages : List Damage := [.turned 1, .turned 2, .turned 4, .turned 128, .dro
 def refusal : Bytes.ReadError → String
   | .truncated => "truncated"
   | .longNatural => "longNatural"
-  | .notText => "notText"
   | .unknownTag kind tag => s!"unknownTag {kind.replace " " "_"} {tag}"
   | .version found => s!"version {found}"
   | .trailing left => s!"trailing {left}"

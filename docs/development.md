@@ -70,12 +70,13 @@ The folders of `Demonstrandum`:
 | `Substrate`, `Probability` (modules) | the requirements that the meaning of code and the statements read; they define nothing |
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against; and in `Turns` the rounds of a loop and of a search as compiled code goes through them, which no statement reads |
-| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), the run of several sides, and the log of a run |
+| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), that a part of code is a function on values without lengths (`Unsized`), and the log of a run |
 | `Text` | [what a text says](language.md#what-a-text-says): its definitions, its relations and what each side of its protocols does as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, what a deployment makes of the programs of a scheme, the statement of a goal at a deployment, and a catalogue of units with their meanings and the primitive types that they supply, which gives the choices of an author their vocabulary, their model and their verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
+| `Source/Law` | the laws by which a description is read as one joint meaning over the values of all its roles: the whole of each step over one scope (`Whole`), that the steps of a group and of the reader follow it (`Follows`), that the interaction of an export is inside it (`Inside`), what is owed at one claim (`Owes`), the soundness of a whole from the relation after it (`Sound`), and what an author uses of a round (`Round`) |
 | `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, from the games of a goal to that it is published as it is written (`Goal`; what that says is `Statement/Published/Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
@@ -89,6 +90,9 @@ not. `Publication` is a layer above the two: it imports the bridges and what is 
 neither imports it. The tests of a unit reach neither of the two, not through other tests either.
 `QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record imports the
 units, the bridges and what is published, and no scheme; a scheme imports it.
+`Source/Law` is a layer above the rest of `Source`: its proofs import what the formal library does,
+the laws of the meaning too, which a module of `Source` reaches through a bridge alone. The schemes
+and the tests import it, and no other module of `Source` does.
 `Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
 library imports it. The tests put the code that the frontend gives beside it. What a text says of
 the instance of its record (`QuodSchemesTests.Support.InstanceAsSaid`) needs both `Text` and

@@ -244,17 +244,11 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
     exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
-  case apart => decide +kernel
-  case unsampled => decide +kernel
+  case apart | unsampled | checked | covered | proved | provided => decide +kernel
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
-  case proved => decide +kernel
-  case provided => decide +kernel
+  case paid | projected => exact fun _ => rfl
   case passes =>
     exact fun cells choose tape => endsAt_of_told (tree_names given.2.2.1 tape) cells choose
   case permits => exact permitted given.2.1
@@ -307,17 +301,11 @@ theorem inHand_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : 
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
     exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
-  case apart => decide +kernel
-  case unsampled => decide +kernel
+  case apart | unsampled | checked | covered | proved | provided => decide +kernel
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
-  case proved => decide +kernel
-  case provided => decide +kernel
+  case paid | projected => exact fun _ => rfl
   case passes =>
     exact fun cells choose tape => endsAt_of_told (clear_names given.2.2.1 tape) cells choose
   case permits => exact permitted given.2.1
@@ -333,8 +321,7 @@ open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt)
 open QuodLibraryTests.Transport.Opening
 open QuodLibraryTests.Transport.Opening.Refused (served)
-open QuodLibraryTests.Commitment.Premises.Finite (LC)
-open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine)
+open QuodLibraryTests.Commitment.Premises.Finite (LC fixedLine)
 open scoped Classical
 
 /-- What a prover runs of the payload in the clear, but for the commit, which gives three zeros
@@ -402,9 +389,7 @@ theorem zeros_accepts_of_commits
     verifierTypes senderTypes claim witness Tree.typedInHand Tree.typedSenderInHand rfl [] local_
     ?hears ?asks speaks triple ?carried ?paid ?projected ?decides ?commits ?checked ?covered
     ?proved ?provided given ?passes ?permits lc cache
-  case apart => decide +kernel
-  case fits => decide +kernel
-  case unsampled => decide +kernel
+  case apart | fits | unsampled | checked | covered | proved | provided => decide +kernel
   case decides =>
     exact testOf_of_shares Clear.setups (by decide +kernel) Clear.shares ▸ Clear.decides
   case commits =>
@@ -412,12 +397,7 @@ theorem zeros_accepts_of_commits
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => Clear.carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
-  case proved => decide +kernel
-  case provided => decide +kernel
+  case paid | projected => exact fun _ => rfl
   case passes =>
     exact fun cells choose tape => endsAt_of_told (clear_names given.2.2.1 tape) cells choose
   case permits => exact permitted given.2.1

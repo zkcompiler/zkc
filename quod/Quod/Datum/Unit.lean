@@ -1,9 +1,11 @@
 module
 
-public import Quod.Datum.Selection
+public import Quod.Datum.Vocabulary
 
 /-!
-# The record of a unit
+# Units and their records
+
+A unit has a name and a version (`UnitName`), and what it declares is data (`UnitData`).
 
 One version of a unit has one record (`UnitRecord`): what a text names, what a deployment uses and
 what a meaning is given to. It is data and holds no meaning. The meaning of a unit is a function of
@@ -24,6 +26,20 @@ first byte highest. As bytes it is those 32, with no length (`Quod.Codec.Deploym
 namespace Quod.Datum
 
 @[expose] public section
+
+/-- The name of a unit and its version. -/
+structure UnitName where
+  key : Key
+  version : Nat
+  deriving DecidableEq
+
+/-- The fragment includes dependencies. Only the declarations in
+`owned` are supplied by this unit. -/
+structure UnitData where
+  name : UnitName
+  fragment : Vocabulary
+  owned : Vocabulary
+  deriving DecidableEq
 
 /-- A digest as a number: that of its 32 bytes, the first byte highest. -/
 abbrev DigestNumber := Fin (2 ^ 256)

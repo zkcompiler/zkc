@@ -118,7 +118,7 @@ the line's sender at the speaking group under the handler that commits (`senderI
 The verifier accepts at most as often as the theory accepts the proof on the line
 (`reads_of_inHand`), which is what the goal of soundness of a scheme takes, so that goal rests on
 no hole. The commit, the check of a path and the siblings of a position of the binary hash tree are
-those of the theory's tree (`treeCommit_law`, `treeCheck_law`, `treePresent_law`).
+those of the theory's tree (`treeCommit_law`, `treeCheck_law`, `presentMeaning`).
 
 That the program of the speaking group of the repeated
 round passes its hearer and decision with no error, at every count of rounds and top value, is

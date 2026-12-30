@@ -386,14 +386,6 @@ end
 
 end
 
-/-- Two pieces of code in hand that differ in the vocabularies of their headers alone have one
-signature. -/
-theorem Resolved.signature_of_bare {one other : Resolved} (same : one.bare = other.bare) :
-    one.signature = other.signature := by
-  rw [← one.signature_mapVocabulary (fun _ => .none) (fun _ => .none),
-    ← other.signature_mapVocabulary (fun _ => .none) (fun _ => .none)]
-  exact congrArg Resolved.signature same
-
 end
 
 end Quod.Datum

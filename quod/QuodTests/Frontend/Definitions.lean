@@ -3,6 +3,7 @@ module
 import Quod.Frontend.File
 import QuodTests.Description.Folding
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 import QuodTests.Support.SourceTexts
@@ -23,7 +24,7 @@ open Quod.Datum Quod.Frontend
 
 /-- The code of each definition that a text gives, in order. -/
 def codes (vocabulary : Vocabulary) (text : List Nat) : Option (List (Option Def)) :=
-  valueOf (·.definitions.map (·.code)) (elaborate vocabulary text)
+  valueOf (·.definitions.map (·.code)) (readBeside vocabulary text)
 
 /-! ## The check of the three moves -/
 

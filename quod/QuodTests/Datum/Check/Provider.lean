@@ -219,15 +219,12 @@ example : [.bool, .nat, .bounded (.parameter 9), .primitive key% "fild",
       .error (.undeclared (.type key% "fild") "handle"),
       .error (.undeclared (.kind key% "flog") "handle")] := by decide +kernel
 -- The relay provides an operation of the kind and makes no handle, and neither does code in
--- hand that holds it; its reach provides a kind, so whether it makes one is read off the code.
+-- hand that holds it: whether it makes one is read off the code.
 example : relay.makesNoHandle = true := by decide +kernel
 example : relayInHand.checked vocabulary false = true := by decide +kernel
 example : askerInHand.checked vocabulary = true := by decide +kernel
 example : askerInHand.makesNoHandle = true := by decide +kernel
-example : askerInHand.providesNoKind = false := by decide +kernel
--- No package in the reach of the code under the ticker provides a kind.
 example : tickingInHand.checked vocabulary = true := by decide +kernel
-example : tickingInHand.providesNoKind = true := by decide +kernel
 
 /-! ## The two expressions elsewhere
 

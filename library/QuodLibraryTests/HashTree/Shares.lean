@@ -63,7 +63,7 @@ theorem shares : ∀ entry ∈ withSetups J (uses := Run.uses) setups,
   rintro ⟨l, c, ⟨p, ok⟩, r, e⟩ _
   obtain rfl := at_served c
   change Fin 3 at p
-  refine (congrArg (fun evidence => evalBody J (QuodLibrary.HashTree.emptyEnv J) []
+  refine (congrArg (fun evidence => evalBody J (emptyEnv J) []
     ((QuodLibrary.HashTree.checkCode vectorUse 0 1 Run.kind.answer sizes (V := Nat) 1 2 3 4).body 5)
       [] [evidence, encode J.carrier .nat r, .nat p.val, tree_packs.written c, .tuple []])
         (saidPair e)).trans ?_

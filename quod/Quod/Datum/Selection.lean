@@ -1,6 +1,6 @@
 module
 
-public import Quod.Datum.Vocabulary
+public import Quod.Datum.Unit
 
 /-!
 # Names used to select a model
@@ -17,19 +17,6 @@ goal position, and has no effect on the canonical bytes of code.
 namespace Quod.Datum
 
 @[expose] public section
-
-structure UnitName where
-  key : Key
-  version : Nat
-  deriving DecidableEq
-
-/-- The fragment includes dependencies. Only the declarations in
-`owned` are supplied by this unit. -/
-structure UnitData where
-  name : UnitName
-  fragment : Vocabulary
-  owned : Vocabulary
-  deriving DecidableEq
 
 /-- A versioned owner fixes the input projection of its operation. -/
 structure PortName where

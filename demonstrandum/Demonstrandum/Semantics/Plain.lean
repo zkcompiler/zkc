@@ -4,13 +4,11 @@ public import Demonstrandum.Semantics.Spec.Interpretation
 import Demonstrandum.Semantics.Function
 
 /-!
-# The laws of the core's functions of naturals, bytes and equality
+# The laws of the core's functions of bytes and equality
 
-Three of the core's functions of plain data, the sum of naturals, the join of two byte strings
-and the comparison of two values of a type of data, are each what they say at every
-interpretation. The sum of two naturals is their sum (`Interpretation.apply_natAdd`). Two byte
-strings as one are the bytes of the first, then the bytes of the second
-(`Interpretation.apply_bytesConcat`).
+Two of the core's functions of plain data, the join of two byte strings and the comparison of two
+values of a type of data, are each what they say at every interpretation. Two byte strings as one
+are the bytes of the first, then the bytes of the second (`Interpretation.apply_bytesConcat`).
 
 Two values of one type of data, written from typed values, are compared by the
 interpretation's equality of the type (`Interpretation.apply_dataEq`). At bytes, as
@@ -25,13 +23,6 @@ open Quod.Datum
 public section
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
-
-/-- The core's sum of two naturals, applied through an interpretation: their sum. -/
-theorem Interpretation.apply_natAdd (first second : Nat) :
-    I.apply Core.natAdd.key ⟨[], []⟩ [.nat first, .nat second] =
-      .ok (.nat (first + second)) :=
-  I.apply_encodeAll Core.natAdd.key Core.natAdd (natAdd I.carrier) rfl ⟨[], []⟩ rfl
-    (first, second, ())
 
 /-- The core's join of two byte strings, applied through an interpretation: the bytes of the
 first, then the bytes of the second. -/

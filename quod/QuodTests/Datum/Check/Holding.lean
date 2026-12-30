@@ -400,8 +400,8 @@ example : [keeper, { keeper with holds := [(mark.key, .nat), (flag.key, .bool)] 
         [(.mk filler 0 [] [] [] [], [])]).checked vocabulary)) =
     [(.ok (), true), (.ok (), false)] := by decide +kernel
 example : [keeper.signature, { keeper.signature with holds := [] }].map (fun slot =>
-      (Resolved.mk { asksAll with packages := [slot] } 0 [] [] []
-        [(keeperInHand, [])]).fits vocabulary) = [true, false] := by decide +kernel
+      { asksAll with packages := [slot] }.toHeader.fits vocabulary 0 [] [] []
+        [(keeperInHand, [])]) = [true, false] := by decide +kernel
 
 /-! ## A flag that another package makes -/
 

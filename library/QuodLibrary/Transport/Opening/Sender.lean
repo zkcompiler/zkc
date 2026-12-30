@@ -124,7 +124,6 @@ open Keeper Quod.Datum.Binders QuodLibrary.Transport
 
 variable {v : Vocabulary} (I : Interpretation v)
 
-set_option maxHeartbeats 1200000 in
 /-- **The sender's wrapper is the line's sender at the group under the handler that commits.**
 Where the first two of five families are the claim's and the witness's types, the speaking group
 speaks as the stage may and gives triples, the decision asks as it may, and the reader gives the

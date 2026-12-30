@@ -171,12 +171,6 @@ example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witnes
     (encodeAll _ [.bytes, claimG, transcriptG] (tag, claim, proof, ()))
     (verify_reads F (tag, claim, proof, ())) (anyHoldsHandle_encodeAll _ _ rfl _) next final
 
-include F in
--- That the prover is checked code is part of the coverage of the goal of completeness.
-example : linkedProve.checked vocabulary = true := by
-  obtain ⟨_, _, prepared, running⟩ := completeness_prepares F
-  exact (model F).prover_checked_of_prepared prepared running (prover_generated _)
-
 -- The model runs the generated prover, which reads the world's table rightly, so at a tag, a
 -- claim and a witness its typed run at the proof type is its run.
 example (tag : ByteArray) (claim : El (interpretation F).carrier claimG) (witness : F) :

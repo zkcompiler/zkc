@@ -31,9 +31,10 @@ that commits says the same wire (`committing_reaches`), the writer writes it
 (`Saying.writer_said`), and the verifier reads it back.
 
 **The model's run.** The honest run of a model at the two wrappers is one run: the sender's
-theory and then the verifier on the proof written (`honest_of_sides`). The sender read at a tape
-is the sender over the speaker read at the tape (`sender_resolved`), and a run at the services
-of a table is the process settled at some table of its cells (`settles_of_run`).
+theory and then the verifier on the proof written (`honest_of_sides`, in
+`QuodLibrary.Transport.Complete`). The sender read at a tape is the sender over the speaker read at
+the tape (`sender_resolved`), and a run at the services of a table is the process settled at some
+table of its cells (`settles_of_run`).
 
 SKELETON: real.
 -/
@@ -234,38 +235,6 @@ theorem sides_return {width capacity : Nat} [∀ type, SampleableType (CoinOf I 
 section Model
 
 variable {width capacity : Nat}
-
-/-- **The honest run is the sender's theory and then the verifier on its proof**, where the
-prover's program is the line's sender over a body and the verifier's program reads the proof. -/
-theorem honest_of_sides (model : Model v) (profile : Nat)
-    (admitted : admits v (hash width capacity) [] [] = true) (root input : List UInt8)
-    (verify prove : Resolved) (naturals : List Nat)
-    (leading : List (Val model.interpretation.carrier)) (known : Val model.interpretation.carrier)
-    (body : Process model.interpretation (Val model.interpretation.carrier))
-    (reading : List UInt8 → Process model.interpretation (Val model.interpretation.carrier))
-    (sender : meaning model.interpretation prove naturals (leading ++ [known]) =
-      senderProcess model.interpretation profile admitted root input body)
-    (verifier : ∀ proof : List UInt8, meaning model.interpretation verify naturals
-      (leading ++ [encode model.interpretation.carrier .bytes ⟨proof.toArray⟩]) = reading proof) :
-    model.honest verify prove naturals .bytes leading known =
-      accepts <$> Execution.run model.services
-        ((simulateQ (senderTheory model.interpretation profile admitted root input) body).run
-          ⟨[], none⟩ >>= fun ended => reading ended.2.proof) := by
-  unfold Model.honest Model.runsAt Model.runs
-  erw [sender]
-  unfold senderProcess
-  rw [map_eq_bind_pure_comp, Execution.run_bind, Execution.run_bind]
-  erw [map_bind]
-  simp only [map_bind]
-  erw [bind_assoc]
-  refine bind_congr fun result => ?_
-  rcases result with which | ended
-  · erw [pure_bind, map_pure]
-    cases which <;> rfl
-  · dsimp only
-    erw [Function.comp_apply, Execution.run_pure, pure_bind]
-    exact congrArg (fun process => accepts <$> Execution.run model.services process)
-      (verifier ended.2.proof)
 
 /-- **The sender at a tape.** The line's sender over a speaker and then a decision under the
 handler that commits, read at a tape, is the sender over the speaker read at the tape, where the

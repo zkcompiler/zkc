@@ -92,6 +92,10 @@ def record (kind : Nat) (holds : List (List UInt8)) : Writing Nat :=
         bytes := written.bytes ++ bytes
         places := written.places.insert bytes place })
 
+/-- The bytes of a string: its UTF-8 as a sequence of bytes. -/
+def writeText (text : String) : List UInt8 :=
+  writeBytes text.toUTF8.data.toList
+
 /-- The place of a name. -/
 def name : Name → Writing Nat
   | .anonymous => record 0 []
@@ -149,9 +153,9 @@ def declaration (whole : Declared) : Writing Nat := do
   | .unseen type => do record 23 (first ++ [writeNatural (← term type)])
 
 /-- **The digest of a term with declarations**, the term being stated at universe parameters:
-SHA-256 of the records of them all, and of a last one that says which record is the term's, which
-are the names of its parameters in their order, and which are the declarations'. A term that is not
-closed has none. -/
+SHA-256 of the text `terms of Lean`, of the records of them all, and of a last one that says which
+record is the term's, which are the names of its parameters in their order, and which are the
+declarations'. A term that is not closed has none. -/
 def digestOver (levels : List Name) (stated : Expr) (over : List Declared) :
     Except String Digest := do
   let write : Writing Nat := do
@@ -159,7 +163,7 @@ def digestOver (levels : List Name) (stated : Expr) (over : List Declared) :
     record 24 [writeNatural whole, writeList writeNatural (← levels.mapM name),
       writeList writeNatural (← over.mapM declaration)]
   let (_, written) ← write.run {}
-  return .of "terms of Lean" written.bytes.data.toList
+  return .ofBytes (writeText "terms of Lean" ++ written.bytes.data.toList)
 
 end
 

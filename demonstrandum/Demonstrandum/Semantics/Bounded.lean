@@ -8,11 +8,10 @@ import Demonstrandum.Semantics.Types.Size
 # The laws of the core's functions of positions
 
 A position below a bound is a value of a bounded type, the type at which the core reads an item
-of a sequence. The core relates it to a natural by three functions, and each is what it says at
+of a sequence. Two of the core's functions that relate it to a natural are each what they say at
 every interpretation: the comparison of a natural with a position is whether the two are one
-natural (`Interpretation.apply_boundedIs`), a natural as a position is the natural where it
-is below the bound, and none otherwise (`Interpretation.apply_boundedOf`), and a position as a
-natural is the natural that it is (`Interpretation.apply_boundedNatural`).
+natural (`Interpretation.apply_boundedIs`), and a position as a natural is the natural that it is
+(`Interpretation.apply_boundedNatural`).
 -/
 
 namespace Demonstrandum
@@ -44,42 +43,6 @@ theorem Interpretation.apply_boundedIs (bound value : Nat) (position : Fin bound
     dsimp only
     erw [decoded]
     rfl
-  · rename_i apart
-    exact absurd rfl apart
-
-/-- A natural as a position below a bound, in the universal form. -/
-theorem encode_belowBound (carrier : Carriers) (bound value : Nat) :
-    encode carrier (.variant [.tuple [], .bounded bound]) (belowBound carrier bound value) =
-      if value < bound then .inject 1 (.nat value) else .inject 0 (.tuple []) := by
-  unfold belowBound
-  by_cases below : value < bound <;> simp only [below, ↓reduceDIte, ↓reduceIte] <;> rfl
-
-/-- The core's conversion of a natural to a position below a bound, applied through an
-interpretation: the second case with the natural where it is below the bound, and the first
-case otherwise. -/
-theorem Interpretation.apply_boundedOf (bound value : Nat) :
-    I.apply Core.boundedOf.key ⟨[bound], []⟩ [.nat value] =
-      .ok (if value < bound then .inject 1 (.nat value) else .inject 0 (.tuple [])) := by
-  have typed : I.typed? Core.boundedOf.key = some ⟨Core.boundedOf, boundedOf I.carrier⟩ := rfl
-  unfold Interpretation.apply
-  rw [typed]
-  dsimp only
-  unfold FunctionMeaning.call
-  split
-  · have decoded : decodeAll I.carrier (Ty.evalAll [bound] [] [] Core.boundedOf.parameters)
-        [.nat value] = some (value, ()) :=
-      decodeAll_encodeAll I.carrier [.nat] (value, ())
-    dsimp only
-    erw [decoded]
-    rename_i fits
-    have size : (Size.parameter 0).eval
-        ((Statics.mk [bound] []).declared Core.boundedOf.statics fits).values.naturals [] =
-        bound := by
-      rw [Size.eval_parameter]
-      rfl
-    simp only [inScope, Except.bind, FunctionMeaning.finish, boundedOf, FunctionMeaning.total,
-      inDomain, Except.map]
-    exact (congrArg Except.ok (encode_belowBound I.carrier _ value)).trans (by rw [size])
   · rename_i apart
     exact absurd rfl apart
 

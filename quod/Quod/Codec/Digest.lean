@@ -12,7 +12,7 @@ Code in hand is named by one SHA-256 over its parts (`Resolved.digest`). A **par
 definition or a package, digested as its canonical bytes, and a **node** is a part in use: its
 bytes hold the digest of the part, the naturals, the families and the bindings that it is used at,
 and for each filler the filler's digest with its leading naturals (`Node`). So the digest of a node
-is a function of the digests of its children (`Resolved.digest_mk`), a part that is used twice is
+is a function of the digests of its children (`Resolved.digest`), a part that is used twice is
 digested once, and a change of a part changes the digests on the way to the root and no other.
 
 What is hashed begins with the version of the form (`Bytes.version`), as whatever is stored or
@@ -223,18 +223,6 @@ public section
 
 /-! ## A node from its children -/
 
-theorem Resolved.digests_eq (slots : List (Resolved × List Size)) :
-    Resolved.digests slots = slots.map fun slot => (slot.1.digest, slot.2) := by
-  induction slots with
-  | nil => rfl
-  | cons slot rest ih => rw [Resolved.digests, ih, List.map_cons]
-
-theorem ResolvedPackage.digests_eq (packages : List (ResolvedPackage × List Size)) :
-    ResolvedPackage.digests packages = packages.map fun slot => (slot.1.digest, slot.2) := by
-  induction packages with
-  | nil => rfl
-  | cons slot rest ih => rw [ResolvedPackage.digests, ih, List.map_cons]
-
 theorem Resolved.digestNumbers_eq (slots : List (Resolved × List Size)) :
     Resolved.digestNumbers slots = slots.map fun slot => (slot.1.digestNumber, slot.2) := by
   induction slots with
@@ -251,21 +239,6 @@ theorem ResolvedPackage.digestNumbers_eq (packages : List (ResolvedPackage × Li
 variable (naturals : Nat) (families : List Ty) (interfaces : List (List OperationKey))
   (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
 
-/-- **The digest of a node is a function of the digests of its definition and its children.** -/
-theorem Resolved.digest_mk (code : Def) :
-    (Resolved.mk code naturals families interfaces slots packages).digest =
-      Node.digest ⟨code.digest, naturals, families, interfaces,
-        slots.map fun slot => (slot.1.digest, slot.2),
-        packages.map fun slot => (slot.1.digest, slot.2)⟩ := by
-  rw [Resolved.digest, Resolved.digests_eq, ResolvedPackage.digests_eq]
-
-theorem ResolvedPackage.digest_mk (code : Package) :
-    (ResolvedPackage.mk code naturals families interfaces slots packages).digest =
-      Node.packageDigest ⟨code.digest, naturals, families, interfaces,
-        slots.map fun slot => (slot.1.digest, slot.2),
-        packages.map fun slot => (slot.1.digest, slot.2)⟩ := by
-  rw [ResolvedPackage.digest, Resolved.digests_eq, ResolvedPackage.digests_eq]
-
 /-- The natural of the digest of a node is a function of those of its children. -/
 theorem Resolved.digestNumber_mk (code : Def) :
     (Resolved.mk code naturals families interfaces slots packages).digestNumber =
@@ -273,13 +246,6 @@ theorem Resolved.digestNumber_mk (code : Def) :
         (slots.map fun slot => (slot.1.digestNumber, slot.2))
         (packages.map fun slot => (slot.1.digestNumber, slot.2)) := by
   rw [Resolved.digestNumber, Resolved.digestNumbers_eq, ResolvedPackage.digestNumbers_eq]
-
-theorem ResolvedPackage.digestNumber_mk (code : Package) :
-    (ResolvedPackage.mk code naturals families interfaces slots packages).digestNumber =
-      nodeNumber 3 code.digestNumber naturals families interfaces
-        (slots.map fun slot => (slot.1.digestNumber, slot.2))
-        (packages.map fun slot => (slot.1.digestNumber, slot.2)) := by
-  rw [ResolvedPackage.digestNumber, Resolved.digestNumbers_eq, ResolvedPackage.digestNumbers_eq]
 
 end
 

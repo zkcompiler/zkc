@@ -299,8 +299,8 @@ end Closed
 
 /-- **The output of the packet is the decision's**, at every acceptance that a path reaches from
 a claim: where the interaction of an export at what is kept is in step with a part as its root
-gives, and the output that the reader holds at an accepted frame is the output that the group
-holds there. -/
+gives, and the output that the reader holds at an accepted frame that a path reaches is the output
+that the group holds there. -/
 theorem Exported.detailedAt_selects {read : Reader I Inner}
     {keeping : Keeping I Inner Message Kept} {exported : Exported v} {sizes : List Nat}
     {part : Part I Message (Val I.carrier × Kept) Transcript After}
@@ -316,14 +316,15 @@ theorem Exported.detailedAt_selects {read : Reader I Inner}
           (part.accepts claim transcript (next claim transcript))
           (gives (next claim transcript)))
       ((exported.detailedAt I read keeping sizes).hearing claim) (part.hearing claim))
-    (same : ∀ transcript, part.accepts claim transcript (next claim transcript) →
+    (same : ∀ path transcript, (part.hearing claim).advance path = some (.done transcript) →
+      part.accepts claim transcript (next claim transcript) →
       gives (next claim transcript) = output (next claim transcript)) :
     Selecting (exported.detailedAt I read keeping sizes)
       (fun packet => (outputOf packet.1, packet.2)) claim := by
   intro path packet result reached accepted
-  obtain ⟨transcript, -, rfl, judged⟩ := inStep.swap.endAt path reached
+  obtain ⟨transcript, there, rfl, judged⟩ := inStep.swap.endAt path reached
   obtain ⟨passed, rfl⟩ := (Exported.detailedAt_accepts judged).mp accepted
-  exact congrArg (·, _) (same transcript passed).symm
+  exact congrArg (·, _) (same path transcript there passed).symm
 
 end
 

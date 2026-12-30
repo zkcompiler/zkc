@@ -102,18 +102,7 @@ theorem send_step (install : LineInstallation I width capacity) {profile : Nat}
       packageStep I ⟨[], [], []⟩ (senderPackage width capacity) [profile] [] operation
         (senderState I width capacity root input state) := by
   rw [lineWriter_send profile _ _ operation sends state]
-  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
-  have same := declaration_of_key Core.send declaration naturals types admitted rfl
-    (by simp only at sends; simp [sends])
-  subst same
-  have counts := admitted
-  simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
-  have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
-  have one := length_of_admitsTypes _ _ counts.1.2
-  obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
-    match types, one with
-    | [type], _ => exact ⟨type, rfl⟩
-  subst noNaturals
+  obtain ⟨type, admitted, arguments, rfl⟩ := exists_type rfl rfl rfl operation sends
   have found : (senderPackage width capacity).body? Core.send.key =
       some (sendBody width capacity) := by
     simp [Package.body?, senderPackage]
@@ -164,7 +153,7 @@ theorem send_step (install : LineInstallation I width capacity) {profile : Nat}
     rfl
 
 /-- The writer's step at `getCoin`, at any coin type and from any state, is the package's: the
-body of `getCoin` is the line package's `coin` (`coinBody_eval`), with the bytes said in place of
+body of `getCoin` is the line package's `coin` (`coinBody_step`), with the bytes said in place of
 the bytes left, and the writer opens a block with the cell at what was said as the reader does
 with the chunks heard. -/
 theorem getCoin_step (install : LineInstallation I width capacity) {profile : Nat}
@@ -176,18 +165,7 @@ theorem getCoin_step (install : LineInstallation I width capacity) {profile : Na
       packageStep I ⟨[], [], []⟩ (senderPackage width capacity) [profile] [] operation
         (senderState I width capacity root input state) := by
   rw [lineWriter_getCoin profile _ _ operation hears state]
-  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
-  have same := declaration_of_key Core.getCoin declaration naturals types admitted rfl
-    (by simp only at hears; simp [hears])
-  subst same
-  have counts := admitted
-  simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
-  have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
-  have one := length_of_admitsTypes _ _ counts.1.2
-  obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
-    match types, one with
-    | [type], _ => exact ⟨type, rfl⟩
-  subst noNaturals
+  obtain ⟨type, admitted, arguments, rfl⟩ := exists_type rfl rfl rfl operation hears
   have found : (senderPackage width capacity).body? Core.getCoin.key =
       some (coinBody width capacity) := by
     have apart : (Core.send.key = Core.getCoin.key) = False := eq_false (by decide)
@@ -199,24 +177,15 @@ theorem getCoin_step (install : LineInstallation I width capacity) {profile : Na
         | .tuple [next, reply] =>
           (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
         | _ => exit .fault)
-  have coin : GroundTy.isCoin v.coinType type = true :=
-    isCoin_coinOf Core.getCoin [] [type] rfl admitted
-  obtain ⟨said, block⟩ := state
-  rw [senderState, coinBody_eval install profile root input type coin]
-  rw [map_bind, bind_assoc]
-  refine bind_congr fun opened => ?_
-  have decoded : ∀ value, decode I.carrier type (encode I.carrier type value) = some value :=
-    fun value => decode_encode _ _ _
+  refine ((map_bind _ _ _).trans (bind_congr fun opened => ?_)).trans
+    (coinBody_step install profile root input type
+      (isCoin_coinOf Core.getCoin [] [type] rfl admitted) _ _ _).symm
   split
   · rename_i drawn
-    have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = none := drawn
-    simp only [drawn', exit_bind]
+    erw [drawn]
     exact map_exit _ _
   · rename_i value drawn
-    have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = some value :=
-      drawn
-    simp only [drawn', pure_bind]
-    erw [decoded]
+    erw [drawn]
     rfl
 
 /-- The law of the package of the sender: the writer at a root and an input simulates it. -/

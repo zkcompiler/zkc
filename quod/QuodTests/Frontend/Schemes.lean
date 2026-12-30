@@ -1,6 +1,7 @@
 module
 
-public import Quod.Frontend.File
+public import Quod.Frontend.File.Laws
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -70,7 +71,7 @@ kind openings = sequence::item<4, nat>
 /-- What the schemes of a module with these lines after the head are, seen through a function. -/
 def schemes {α : Type} (read : SchemeDefinition → α) (text : List Nat) : Option (List α) :=
   valueOf (·.schemes.map read)
-    (elaborate vocabulary ((characters% "module m\n") ++ head ++ text) records)
+    (readBeside vocabulary ((characters% "module m\n") ++ head ++ text) records)
 
 /-! ## What a scheme gives -/
 
@@ -119,7 +120,7 @@ example : schemes (·.goals) full = some [[
 example : schemes (fun made => (made.stages.map some, some made.relation)) full =
     valueOf (fun made => List.zip (made.protocols.map ([·.linked]))
       (made.relations.map (·.definition.linked)))
-      (elaborate vocabulary ((characters% "module m\n") ++ head)) := by
+      (readBeside vocabulary ((characters% "module m\n") ++ head)) := by
   kernel_rfl
 
 /-- Two protocols, each with an oracle message of a kind of its own, one that calls the first of
@@ -169,7 +170,7 @@ def served (kinds : ResolvedDescription → List KindDecl) : Option (List (List 
   valueOf (·.schemes.map fun made =>
     let declared := made.stages.flatMap kinds
     (declared.map (·.key), decide (made.choices.kinds = declared)))
-      (elaborate vocabulary sending records)
+      (readBeside vocabulary sending records)
 
 -- **A scheme declares the kinds of its own protocol**, and among them those of a protocol that it
 -- calls, which the transcript of the call mentions. So a kind of another protocol of the text asks
@@ -283,7 +284,7 @@ example : error (characters% "2 * line::queries / n + openings::leaves") = some 
 
 /-- Whether a module with these lines after the head is refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary · records) stage rule (head ++ marked)
+  refusedBeside vocabulary stage rule (head ++ marked) records
 
 /-! ### The protocol and the relation -/
 
@@ -682,23 +683,26 @@ theorem tree_said {units : List UnitData} {text : List Nat} {made : Module}
 
 /-- The scheme `Full` is checked: the theorem on every text, at the values that the kernel reads
 from this one. -/
-theorem full_checked : ∃ scheme : SchemeDefinition, scheme.Checked vocabulary [] records ∧
+theorem full_checked : ∃ scheme : SchemeDefinition,
+    scheme.Checked vocabulary [⟨key% "vocabulary", 1⟩] records ∧
     scheme.naturals.length = 2 ∧ scheme.choices = fullDeployment ∧ scheme.numbers = [] ∧
       scheme.goals.map (·.error) = [fullError, .ratio (.literal 0) (.literal 1)] := by
   obtain ⟨made, accepted, values⟩ := exists_of_valueOf
-    (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
-    (read := fun made => (made.uses, made.kinds, made.schemes.map fun scheme =>
+    (result := readBeside vocabulary ((characters% "module m\n") ++ head ++ full) records)
+    (read := fun made => (made.uses, made.vocabulary, made.schemes.map fun scheme =>
       (scheme.naturals.length, scheme.choices, scheme.numbers, scheme.goals.map (·.error))))
-    (value := ([], [], [(2, fullDeployment, [], [fullError, .ratio (.literal 0) (.literal 1)])]))
+    (value := ([⟨key% "vocabulary", 1⟩], vocabulary,
+      [(2, fullDeployment, [], [fullError, .ratio (.literal 0) (.literal 1)])]))
     (by kernel_rfl)
   obtain ⟨uses, values⟩ := Prod.mk.inj values
-  obtain ⟨kinds, schemes⟩ := Prod.mk.inj values
+  obtain ⟨same, schemes⟩ := Prod.mk.inj values
   obtain ⟨scheme, only, value⟩ := List.map_eq_singleton_iff.mp schemes
   obtain ⟨naturals, rest⟩ := Prod.mk.inj value
   obtain ⟨deployment, rest⟩ := Prod.mk.inj rest
   obtain ⟨numbers, goals⟩ := Prod.mk.inj rest
-  have checked := (checked_of_elaborate accepted).schemes scheme (only ▸ List.mem_singleton_self _)
-  rw [vocabulary_of_elaborate_of_none accepted kinds, uses] at checked
+  have checked := (checked_of_elaborateWith accepted).schemes scheme
+    (only ▸ List.mem_singleton_self _)
+  rw [same, uses] at checked
   exact ⟨scheme, checked, naturals, deployment, numbers, goals⟩
 
 /-- So the error of its goal has a value wherever `m + 1` is not zero: it counts the class `queries`
@@ -710,18 +714,18 @@ example : Bound 2 (fullDeployment.counts records ·) fullError := by
   have bound := (checked.goals goal there).2.2
   rwa [naturals, deployment, numbers, error] at bound
 
-/-- `said_of_elaborate` read at this text: the numbers 32 and 8 of its tree stand in one line of it,
-as `digest` and as `slot`. -/
-example : ∃ file item, parse ((characters% "module m\n") ++ head ++ full) = .ok file ∧
+/-- `said_of_elaborateWith` read at this text: the numbers 32 and 8 of its tree stand in one line of
+it, as `digest` and as `slot`. -/
+example : ∃ file item, parse ((characters% "module m\n") ++ useLine ++ head ++ full) = .ok file ∧
     .scheme item ∈ file.items ∧ ∃ line ∈ item.deployment.uses,
       line.key.key = key% "openings" ∧ line.settings.map Setting.held =
         [(key% "digest", .inl 32), (key% "slot", .inl 8),
           (key% "hash", .inr key% "sha2-256.mgf1")] := by
   obtain ⟨made, accepted, values⟩ := exists_of_valueOf
-    (result := elaborate vocabulary ((characters% "module m\n") ++ head ++ full) records)
+    (result := readBeside vocabulary ((characters% "module m\n") ++ head ++ full) records)
     (read := (·.schemes.map (·.choices))) (value := [fullDeployment]) (by kernel_rfl)
   obtain ⟨scheme, only, deployment⟩ := List.map_eq_singleton_iff.mp values
-  obtain ⟨file, tree, said, -⟩ := said_of_elaborate accepted
+  obtain ⟨file, tree, said, -⟩ := said_of_elaborateWith accepted
   obtain ⟨item, there, says⟩ := said scheme (only ▸ List.mem_singleton_self _)
   exact ⟨file, item, tree, there, line_of_tree says (by simp [deployment, fullDeployment, kind,
     CommitmentUse.use, DeploymentChoices.all, DeploymentChoices.parts, Carrier.transport?])⟩

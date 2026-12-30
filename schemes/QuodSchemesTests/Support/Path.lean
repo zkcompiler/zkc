@@ -367,7 +367,7 @@ end
 /-- The declarations of a text, beside the units and the records beside which `just data` reads the
 text of a scheme. -/
 def read (text : List Nat) : Except Refusal Environment := do
-  Environment.ofFile ⟨[], [], [], []⟩ textUnits textRecords (← parse text)
+  Environment.ofFile textUnits textRecords (← parse text)
 
 /-- The numbers of a line that has numbers alone, with a comma between two. -/
 def numbersOf : List Token → Option (List Nat)
@@ -718,7 +718,7 @@ theorem schemes_read (text : List Nat) :
   | error => rfl
   | ok file =>
     simp only [bind, Except.bind]
-    cases Environment.ofFile ⟨[], [], [], []⟩ textUnits textRecords file <;> rfl
+    cases Environment.ofFile textUnits textRecords file <;> rfl
 
 variable {v : Vocabulary} {I : Interpretation v}
 

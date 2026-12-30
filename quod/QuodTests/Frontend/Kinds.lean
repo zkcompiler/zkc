@@ -2,6 +2,7 @@ module
 
 public import QuodTests.Frontend.Schemes
 public import QuodTests.Frontend.Units
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -81,7 +82,7 @@ example : valueOf (·.schemes.map fun made => (made.stages.map (·.source), made
       (elaborateWith [] ((characters% "module m") ++ Schemes.declaredKinds ++ Schemes.head ++
         Schemes.full) Schemes.records) =
     valueOf (·.schemes.map fun made => (made.stages.map (·.source), made.choices))
-      (elaborate Schemes.vocabulary ((characters% "module m\n") ++ Schemes.head ++ Schemes.full)
+      (readBeside Schemes.vocabulary ((characters% "module m\n") ++ Schemes.head ++ Schemes.full)
         Schemes.records) := by kernel_rfl
 
 /-- A protocol and a definition with the kinds, at static arguments. -/
@@ -367,17 +368,9 @@ use group 2
   · cases List.mem_singleton.mp other
     exact absurd same (by decide +kernel)
 
-/-- `vocabulary_of_elaborate` read at one function: the kinds that a text declares change nothing of
-what the given vocabulary has under its key. -/
-example {vocabulary : Vocabulary} {text : List Nat} {made : Module}
-    (accepted : elaborate vocabulary text = .ok made) (key : Key) :
-    made.vocabulary.function? key = vocabulary.function? key := by
-  obtain ⟨kinds, -, same⟩ := vocabulary_of_elaborate accepted
-  rw [same]
-  rfl
-
-/-- At a text of one kind, which the given vocabulary does not have. -/
-example : valueOf (·.vocabulary) (elaborate whole (characters% "module m
+/-- The vocabulary of a text of one kind, which the unit that it uses does not declare, is that of
+the unit with this kind. -/
+example : valueOf (·.vocabulary) (readBeside whole (characters% "module m
 kind entries = sequence::item<4, nat>")) = some { whole with kinds := [entries] } := by kernel_rfl
 
 end QuodTests.Frontend.Kinds

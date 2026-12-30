@@ -35,9 +35,6 @@ open QuodLibraryTests.Transport.Opening.Refused (served only_served)
 open QuodLibrary.Transport (lineCell lineInstance_accepts lineInput)
 open scoped Classical
 
-/-- A cache of the line's random oracle, from byte arrays to the seeds of `drawing`. -/
-abbrev LC := (ByteArray →ₒ drawing.Seed).QueryCache
-
 /-- The line's random oracle at the cell that `written` writes of a tagged claim and the chunks
 heard before. -/
 noncomputable def cellAt (x : Tagged) (before : Chunks) :=

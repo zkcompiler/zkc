@@ -1,6 +1,5 @@
 module
 
-public import Quod.Description.Check
 public import Quod.Frontend.State
 
 /-!

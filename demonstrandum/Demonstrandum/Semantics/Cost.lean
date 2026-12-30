@@ -7,8 +7,8 @@ public import Demonstrandum.Semantics.Spec.Cost
 
 The cost of code is two recursions on the code, as the interpreter is: one over a statement, a
 body, statements in order and the arms of a branch, and one over code in hand, a package in
-hand and what fills them. Each equation here is one step of a recursion at one form of the
-code, and holds by `rfl`.
+hand and what fills them. Each equation here is one step of a recursion at one form of a
+statement, or at code in hand or a package in hand, and holds by `rfl`.
 
 A proof about the cost of code rewrites by these equations and does not unfold a recursion of
 the cost (`unfold`, `rw`, `simp` or `dsimp` with its name): that makes Lean derive the
@@ -27,13 +27,6 @@ variable (slots : List SlotCost) (packages : List PackageCost) (naturals : List 
 
 /-! ## A statement -/
 
-theorem costStatement_function (type : Ty) (key : Key) (statics : StaticArgs)
-    (arguments : List Nat) :
-    costStatement slots packages naturals (.compute type (.function key statics arguments))
-        performing indices =
-      .one (.function key) := by
-  rfl
-
 theorem costStatement_call (type : Ty) (slot : Nat) (written : List Size)
     (arguments : List Nat) :
     costStatement slots packages naturals (.call type slot written arguments) performing
@@ -49,10 +42,6 @@ theorem costStatement_op (type : Ty) (key : OperationKey) (statics : StaticArgs)
       match sizesAt naturals indices statics.naturals with
       | some sizes => performing key sizes
       | none => fun _ => 0 := by
-  rfl
-
-theorem costStatement_exit (which : Exit) :
-    costStatement slots packages naturals (.exit which) performing indices = fun _ => 0 := by
   rfl
 
 theorem costStatement_branch (type : Ty) (form : BranchForm) (subject : Nat)
@@ -99,35 +88,6 @@ theorem costStatement_run (type : Ty) (body : Body) (package : Nat) (written : L
           (fun key own => (installed performing sizes key own).getD (performing key own))
           indices
       | _, _ => fun _ => 0 := by
-  rfl
-
-/-! ## A body, statements in order and the arms of a branch -/
-
-theorem costBody_mk (statements : List Statement) (result : Nat) :
-    costBody slots packages naturals (.mk statements result) performing indices =
-      costStatements slots packages naturals statements performing indices := by
-  rfl
-
-theorem costStatements_nil :
-    costStatements slots packages naturals [] performing indices = fun _ => 0 := by
-  rfl
-
-theorem costStatements_cons (statement : Statement) (rest : List Statement) :
-    costStatements slots packages naturals (statement :: rest) performing indices =
-      fun counted =>
-        costStatement slots packages naturals statement performing indices counted +
-          costStatements slots packages naturals rest performing indices counted := by
-  rfl
-
-theorem costArms_nil :
-    costArms slots packages naturals [] performing indices = fun _ => 0 := by
-  rfl
-
-theorem costArms_cons (arm : Body) (rest : List Body) :
-    costArms slots packages naturals (arm :: rest) performing indices =
-      fun counted =>
-        max (costBody slots packages naturals arm performing indices counted)
-          (costArms slots packages naturals rest performing indices counted) := by
   rfl
 
 end

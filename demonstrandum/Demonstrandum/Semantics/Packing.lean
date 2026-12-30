@@ -3,7 +3,6 @@ module
 public import Quod.Datum.Check.Code
 public import Quod.Description.Packing
 public import Demonstrandum.Semantics.Steps
-public import Demonstrandum.Semantics.Types.Size
 
 /-!
 # Packing the witnesses of a live program

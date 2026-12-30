@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Semantics.Spec.Value
 public import Quod.Bytes.Natural
-public import Quod.Datum.NatExpr
 
 /-!
 # The formats of values, and a coin from bytes

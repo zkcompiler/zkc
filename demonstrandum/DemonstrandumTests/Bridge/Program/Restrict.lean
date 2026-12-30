@@ -389,8 +389,9 @@ example : packageMeanings asked [] (restrictPackages [(answeringInHand, [])]) =
 def foreign : Resolved :=
   .mk { constant true with vocabulary := ⟨[⟨key% "word", true⟩], [], [], []⟩ } 0 [] [] [] []
 
--- It is linked, and it is not checked code.
-example : (foreign.linked asking, foreign.checked asking) = (true, false) := by decide +kernel
+-- Its definition passes the check and binds nothing, and it is not checked code.
+example : (passed foreign.source.check, foreign.source.toHeader.fits asking 0 [] [] [] [],
+    foreign.checked asking) = (true, true, false) := by decide +kernel
 -- It ends with a fault, and its restriction, which mentions no type, runs.
 example : meaning asked foreign [] [] = exit .fault := by kernel_rfl
 example : meaning asked foreign.restrict [] [] = pure (.bool true) := by kernel_rfl
@@ -412,8 +413,9 @@ instance has as many fillers as its definition has slots. -/
 def overfilled : Resolved := .mk undeclared 0 [] [] [(.mk (constant true) 0 [] [] [] [], [])] []
 
 example : overfilled.checked asking = false := by decide +kernel
--- Nor is it linked: its fillers are not as many as its slots.
-example : overfilled.linked asking = false := by decide +kernel
+-- What it binds does not fit: its fillers are not as many as its slots.
+example : undeclared.toHeader.fits asking 0 [] [] [(.mk (constant true) 0 [] [] [] [], [])] [] =
+    false := by decide +kernel
 -- The full code calls the filler; the restriction keeps nothing of what the definition does
 -- not declare, and the call is a fault.
 example : meaning asked overfilled [] [] = pure (.bool true) := by kernel_rfl
