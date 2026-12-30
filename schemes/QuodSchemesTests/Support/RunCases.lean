@@ -21,6 +21,9 @@ answer of that hash (`Demonstrandum.HashRule.answer`). Every other operation is 
 that is chosen by a number, which the case holds. Where hashes answer all that a run asks, it is the
 run at the functions that the uses name (`Demonstrandum.HashRule.answers`), and nothing is written
 where the two end in two ways.
+
+The modules that say the runs share the small programs that stand here: some statements over a
+vocabulary (`programOver`), and one function of it on the arguments of the program (`functionOver`).
 -/
 
 namespace QuodSchemesTests.Support.RunCases
@@ -161,6 +164,38 @@ def runIn (deployment : Deployed) {α : Type} (process : Process I α) :
     Option (Except Ending α × List String) :=
   ((simulateQ (withExits (world I deployment)) process).run.run []).map fun (ended, asked) =>
     (ended, asked.reverse)
+
+/-! ## Small programs -/
+
+/-- A program over a vocabulary with nothing bound, whose result is its last statement's. It may ask
+the operations that are given. -/
+def programOver (vocabulary : Vocabulary) (parameters : List Ty) (result : Ty)
+    (statements : List Statement) (asks : List OperationKey := []) : Resolved :=
+  let code : Def := {
+    vocabulary
+    families := []
+    interfaces := []
+    slots := []
+    packages := []
+    signature := ⟨0, parameters, result, ⟨asks, []⟩⟩
+    body := .mk statements 0 }
+  .mk code 0 [] [] [] []
+
+/-- A function of a vocabulary or of the core at static values, on the arguments of the program. -/
+def functionOver (vocabulary : Vocabulary) (declaration : FunctionDecl) (naturals : List Nat)
+    (families : List Ty) : Resolved :=
+  let statics : StaticArgs := ⟨naturals.map Size.literal, families⟩
+  let written := Ty.instantiate statics.naturals statics.families
+  let parameters := declaration.parameters.map written
+  let result := written declaration.result
+  programOver vocabulary parameters result [.compute result
+    (.function declaration.key statics (List.range parameters.length).reverse)]
+
+/-- The value of a type that some bytes are. An error where they are none, or more than one. -/
+def valueAt (type : Ty) (bytes : List UInt8) : Except String (Val I.carrier) :=
+  match readValue I.formats 0 (type.eval [] [] []) bytes with
+  | some (typed, []) => .ok (encode I.carrier _ typed)
+  | _ => .error s!"no value: {brief bytes}"
 
 /-! ## The lines of a case -/
 

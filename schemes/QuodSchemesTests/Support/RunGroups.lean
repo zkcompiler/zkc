@@ -35,7 +35,6 @@ open Demonstrandum Quod.Datum Quod.Datum.Bytes
 open QuodLibrary.Arithmetic (naturalBytes)
 open QuodLibrary.PrimeGroup (field group)
 open QuodSchemesTests.Support.RunCases
-open QuodSchemesTests.Support.RunFunctions (alone)
 open QuodSchemesTests.Support.RunSchemes (proveAndVerify schemeLines)
 
 public meta section
@@ -63,12 +62,6 @@ section Functions
 
 variable {v : Vocabulary} (I : Interpretation v) (numbers : Numbers)
 
-/-- The value of a type that some bytes are. An error where they are none, or more than one. -/
-def valueAt (type : Ty) (bytes : List UInt8) : Except String (Val I.carrier) :=
-  match readValue I.formats 0 (type.eval [] [] []) bytes with
-  | some (typed, []) => .ok (encode I.carrier _ typed)
-  | _ => .error s!"no value: {brief bytes}"
-
 /-- The element of the group that a natural is. -/
 def element (natural : Nat) : Except String (Val I.carrier) :=
   valueAt I group (naturalBytes numbers.bytes natural)
@@ -77,26 +70,10 @@ def element (natural : Nat) : Except String (Val I.carrier) :=
 def scalar (natural : Nat) : Except String (Val I.carrier) :=
   valueAt I field (naturalBytes numbers.scalarBytes natural)
 
-/-- A program over the unit whose result is its last statement's. -/
-def program (parameters : List Ty) (result : Ty) (statements : List Statement) : Resolved :=
-  alone {
-    vocabulary := QuodLibrary.PrimeGroup.vocabulary
-    families := []
-    interfaces := []
-    slots := []
-    packages := []
-    signature := ⟨0, parameters, result, ⟨[], []⟩⟩
-    body := .mk statements 0 }
-
 /-- A function at families of types, on the arguments of the program. -/
 def called (name : String) (declaration : FunctionDecl) (naturals : List Nat) (families : List Ty)
     (arguments : List (List (Val I.carrier))) : Runs I :=
-  let statics : StaticArgs := ⟨naturals.map Size.literal, families⟩
-  let written := Ty.instantiate statics.naturals statics.families
-  let parameters := declaration.parameters.map written
-  let result := written declaration.result
-  ⟨s!"group.{name}", program parameters result [.compute result
-      (.function declaration.key statics (List.range parameters.length).reverse)],
+  ⟨s!"group.{name}", functionOver QuodLibrary.PrimeGroup.vocabulary declaration naturals families,
     arguments.map (([], ·))⟩
 
 /-- Bytes that the reader of a scalar is given: the least scalars, the numbers beside the order, the

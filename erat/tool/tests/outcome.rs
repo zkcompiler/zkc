@@ -159,7 +159,7 @@ fn a_refusal_says_what_is_refused() {
             format!("no unit {named} is known at this version"),
         ),
         (
-            Refused::Hash(strange()).into(),
+            Refusal::Hash(strange()),
             format!("no hash is known by the name {named}"),
         ),
         (

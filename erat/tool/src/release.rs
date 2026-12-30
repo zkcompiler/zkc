@@ -9,12 +9,10 @@
 //! that the caller asks for or that stands inside an item so taken. So what a digest leads to is
 //! what was hashed for it, or two sequences of bytes have one SHA-256.
 
-use crate::digest::{
-    DECLARATIONS, DEFINITION, INSTANCE, NODE_OF_DEFINITION, NODE_OF_PACKAGE, PACKAGE,
-};
 use crate::refusal::Refusal;
 use erat_code::{
-    Canonical, Digest, InstanceRecord, Node, Pin, Resolved, ResolvedPackage, Size, decode_part,
+    Canonical, Digest, InstanceRecord, ItemKind, Node, Pin, Resolved, ResolvedPackage, Size,
+    decode_item,
 };
 use erat_run::Declared;
 use sha2::{Digest as _, Sha256};
@@ -69,6 +67,11 @@ struct Item {
 /// where there are none.
 #[derive(Debug)]
 pub struct Release(BTreeMap<Digest, Item>);
+
+/// The SHA-256 of some bytes.
+pub(crate) fn sha256(bytes: &[u8]) -> Digest {
+    Digest(Sha256::digest(bytes).into())
+}
 
 /// The bytes of a line of hexadecimal digits in lower case, of which there is one at the least.
 fn unhex(text: &str) -> Option<Vec<u8>> {
@@ -134,8 +137,7 @@ impl Release {
     pub fn read(text: &str) -> Result<Self, Refusal> {
         let mut items = BTreeMap::new();
         for (place, bytes) in lines(ITEMS, text, unhex)?.into_iter().enumerate() {
-            let digest = Digest(Sha256::digest(&bytes).into());
-            let taken = Cell::new(false);
+            let (digest, taken) = (sha256(&bytes), Cell::new(false));
             if items.insert(digest, Item { bytes, taken }).is_some() {
                 return Err(no_line(ITEMS, place));
             }
@@ -146,7 +148,7 @@ impl Release {
     /// The value of the item with a digest, which is to be of a kind.
     fn item<T: Canonical>(
         &self,
-        kind: u8,
+        kind: ItemKind,
         digest: &Digest,
         left: &mut usize,
     ) -> Result<T, Refusal> {
@@ -155,12 +157,12 @@ impl Release {
         *left = left
             .checked_sub(item.bytes.len())
             .ok_or(Refusal::Large(*digest))?;
-        decode_part(kind, &item.bytes).map_err(|why| Refusal::Item(*digest, why))
+        decode_item(kind, &item.bytes).map_err(|why| Refusal::Item(*digest, why))
     }
 
     /// The record of the instance with a digest.
     pub fn instance(&self, digest: &Digest) -> Result<InstanceRecord, Refusal> {
-        self.item(INSTANCE, digest, &mut { MOST_BYTES })
+        self.item(ItemKind::Instance, digest, &mut { MOST_BYTES })
     }
 
     /// What the units of a deployment declare, each at the use of a pin: its own declarations, and
@@ -168,7 +170,9 @@ impl Release {
     pub(crate) fn declared(&self, pins: &[Pin]) -> Result<Vec<Declared>, Refusal> {
         let mut left = MOST_BYTES;
         let declared = |pin: &Pin| {
-            let (vocabulary, fragment) = self.item(DECLARATIONS, &pin.declarations, &mut left)?;
+            let declarations = &pin.declarations;
+            let (vocabulary, fragment) =
+                self.item(ItemKind::Declarations, declarations, &mut left)?;
             Ok(Declared {
                 vocabulary,
                 fragment,
@@ -198,14 +202,14 @@ struct Building<'a> {
 }
 
 impl Building<'_> {
-    fn item<T: Canonical>(&mut self, kind: u8, digest: &Digest) -> Result<T, Refusal> {
+    fn item<T: Canonical>(&mut self, kind: ItemKind, digest: &Digest) -> Result<T, Refusal> {
         self.from.item(kind, digest, &mut self.left)
     }
 
     fn definition(&mut self, digest: &Digest, depth: usize) -> Result<Resolved, Refusal> {
-        let node: Node = self.item(NODE_OF_DEFINITION, digest)?;
+        let node: Node = self.item(ItemKind::DefinitionNode, digest)?;
         Ok(Resolved {
-            code: self.item(DEFINITION, &node.part)?,
+            code: self.item(ItemKind::Definition, &node.part)?,
             naturals: node.naturals,
             families: node.families,
             interfaces: node.interfaces,
@@ -215,9 +219,9 @@ impl Building<'_> {
     }
 
     fn package(&mut self, digest: &Digest, depth: usize) -> Result<ResolvedPackage, Refusal> {
-        let node: Node = self.item(NODE_OF_PACKAGE, digest)?;
+        let node: Node = self.item(ItemKind::PackageNode, digest)?;
         Ok(ResolvedPackage {
-            code: self.item(PACKAGE, &node.part)?,
+            code: self.item(ItemKind::Package, &node.part)?,
             naturals: node.naturals,
             families: node.families,
             interfaces: node.interfaces,

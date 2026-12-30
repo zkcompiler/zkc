@@ -20,6 +20,8 @@ place: in a text, in a module of Lean or in a source of the native side. The lis
 
 - `new` is put for `old`, which is to stand in `file` once. Where `old` has `…`, the parts between
   these follow each other in the file, with anything between them, and `new` has as many.
+- `mistake` stands for these two where `file` is a source of the native side. It is the name of a
+  mistake that `check_native_tests.py` seeds in this file, and the two texts are those of it.
 - `check` is a command, split into words as a shell does it and run by no shell.
 - `says` is a line that the check writes then, or a part of one. So a check that fails for another
   reason is not taken for one that refuses the fault. The whole line is printed beside the fault,
@@ -57,7 +59,8 @@ from tempfile import TemporaryDirectory
 import tomllib
 from typing import Any
 
-from check_native_tests import ERAT, changed, lay
+from check_native_tests import ERAT, MISTAKES, changed, lay
+from run_path import stop_by_signals
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "scripts" / "known_faults.toml"
@@ -65,7 +68,6 @@ LIST = ROOT / "scripts" / "known_faults.toml"
 COPY = Path(os.environ.get("CARGO_TARGET_DIR", ERAT / "target")).resolve() / "faults"
 # What one check may take, in seconds: more than any does that builds what it asks.
 SECONDS = 1800
-SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 SHOWS = ("the text is refused", "a theorem is lost", "the program is not Lean's")
 
 
@@ -102,6 +104,20 @@ Result = tuple[bool, str]
 Places = Callable[[str, Fault | None], AbstractContextManager[Place]]
 
 
+def with_texts(given: dict[str, Any], what: str) -> dict[str, Any]:
+    """The words of a fault with the two texts of the mistake that it names, if it names one."""
+    if "mistake" not in given:
+        return given
+    name, file = given["mistake"], given.get("file", "")
+    if "old" in given or "new" in given:
+        raise NoList(f"{what} has `mistake` beside `old` or `new`")
+    for seeded, old, new in MISTAKES.get(file.removeprefix("erat/"), ()):
+        if seeded == name:
+            return {word: value for word, value in given.items() if word != "mistake"} | {
+                "old": old, "new": new}
+    raise NoList(f"{what} names the mistake {name!r}, and none of this name is seeded in {file!r}")
+
+
 def read_list(text: str) -> list[Fault]:
     """The faults of a list."""
     words = {name: int if name == "code" else str for name in Fault.__dataclass_fields__}
@@ -117,10 +133,11 @@ def read_list(text: str) -> list[Fault]:
         if not isinstance(given, dict):
             raise NoList(f"{what} is no table")
         for word, value in given.items():
-            if word not in words:
+            if word not in words and word != "mistake":
                 raise NoList(f"{what} has `{word}`, which is no word of it")
-            if type(value) is not words[word]:
-                raise NoList(f"{what}: `{word}` is no {words[word].__name__}")
+            if type(value) is not words.get(word, str):
+                raise NoList(f"{what}: `{word}` is no {words.get(word, str).__name__}")
+        given = with_texts(given, what)
         for word in words:
             # A fault can be that something is left out.
             if word != "code" and word not in given or not given.get(word, "") and word not in (
@@ -288,6 +305,10 @@ OWN_LISTS = (
     (OWN_FAULT.replace(SHOWS[0], "none") + "says = 'f'", "shows 'none', and is to show one of"),
     (OWN_FAULT.replace("'e'", '"it\'s"') + "says = 'f'", "`check` is no command"),
     (2 * f"{OWN_FAULT}says = 'f'\n", "two faults have the name 'a'"),
+    (f"{OWN_FAULT}says = 'f'\nmistake = 'g'", "has `mistake` beside `old` or `new`"),
+    ("[[fault]]\nfile = 'erat/run/src/none.rs'\nmistake = 'g'",
+     "names the mistake 'g', and none of this name"),
+    ("[[fault]]\nmistake = 1", "`mistake` is no str"),
 )
 
 
@@ -320,18 +341,8 @@ def own_cases() -> list[str]:
     return wrong
 
 
-def stop(number: int, _frame: object) -> None:
-    """End this program by what it does on the way out. A second signal is not to cut this short."""
-    for other in SIGNALS:
-        signal.signal(other, signal.SIG_IGN)
-    raise SystemExit(128 + number)
-
-
 def main() -> int:
-    # A signal that is ignored where this program starts is ignored in it.
-    for number in SIGNALS:
-        if signal.getsignal(number) != signal.SIG_IGN:
-            signal.signal(number, stop)
+    stop_by_signals()
     parser = argparse.ArgumentParser(description="Try the known faults of a list.")
     parser.add_argument("--list", type=Path, default=LIST, metavar="FILE")
     parser.add_argument("parts", nargs="*", metavar="PART")

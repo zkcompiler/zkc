@@ -31,14 +31,15 @@ FAILED = 3
 # The codes of `QuodSchemesTests.Support.RunPath.Result`.
 RESULTS = {10: 0, 11: 1, 12: 2, 13: FAILED}
 
+# What ends this program: the keyboard, `kill` and a terminal that is closed.
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
-class Stopped(BaseException):
-    """A signal that ends this program."""
+class Stopped(SystemExit):
+    """A signal that ends this program, with the code that a shell gives of one."""
 
     def __init__(self, number: int) -> None:
-        super().__init__(number)
+        super().__init__(128 + number)
         self.number = number
 
 
@@ -47,6 +48,14 @@ def stop(number: int, _frame: object) -> None:
     for other in SIGNALS:
         signal.signal(other, signal.SIG_IGN)
     raise Stopped(number)
+
+
+def stop_by_signals() -> None:
+    """Have each of the signals end this program so (`stop`), but for one that is ignored where the
+    program starts, which is ignored in it."""
+    for number in SIGNALS:
+        if signal.getsignal(number) != signal.SIG_IGN:
+            signal.signal(number, stop)
 
 
 def native_tool() -> str | None:
@@ -105,10 +114,7 @@ def run_path(words: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    # A signal that is ignored where this program starts is ignored in it.
-    for number in SIGNALS:
-        if signal.getsignal(number) != signal.SIG_IGN:
-            signal.signal(number, stop)
+    stop_by_signals()
     try:
         code = run_path(sys.argv[1:])
     except Stopped as stopped:

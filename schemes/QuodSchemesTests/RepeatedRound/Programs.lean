@@ -5,9 +5,9 @@ public import QuodSchemes.RepeatedRound.Installation
 /-!
 # The generated programs of the repeated round
 
-The programs whose digests `QuodSchemesTests.RepeatedRound.Digest` pins and whose sequences of bytes
-`scripts/check_digests.py --write` writes. This module pins nothing, so it builds where a program
-is another than the one whose digest is pinned.
+The programs whose digests `QuodSchemesTests.RepeatedRound.Digest` pins. The cases of the native
+side have them. This module pins nothing, so `just cases` writes them where a program is another
+than the one whose digest is pinned.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Programs

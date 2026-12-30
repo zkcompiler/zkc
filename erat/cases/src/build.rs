@@ -2,10 +2,11 @@
 
 use crate::runs::key;
 use erat_code::{
-    Atom, Body, Def, Expression, Header, Interface, NatExpr, OperationKey, Package, Resolved,
-    Signature, Size, Statement, StaticArgs, Term, Ty, Vocabulary,
+    Atom, Body, Bytes, Def, Exit, Expression, Header, Interface, KindDecl, NatExpr, OperationDecl,
+    OperationKey, OperationStatics, Package, Resolved, ResolvedPackage, Signature, Size, Statement,
+    StaticArgs, Term, Ty, UnitName, Vocabulary,
 };
-use erat_run::{Limit, Operation, Program, Run, Units, Value, World};
+use erat_run::{Declared, Limit, Operation, Program, Refused, Run, Unit, Units, Use, Value, World};
 use num_bigint::BigUint;
 
 /// The size of some terms: each a coefficient, its atoms and the exponent of two.
@@ -52,15 +53,76 @@ pub fn no_statics() -> StaticArgs {
     }
 }
 
+/// A vocabulary that declares nothing.
+pub fn no_vocabulary() -> Vocabulary {
+    Vocabulary {
+        types: vec![],
+        functions: vec![],
+        operations: vec![],
+        kinds: vec![],
+    }
+}
+
+/// What a unit declares and writes over nothing else.
+pub fn alone(vocabulary: Vocabulary) -> Declared {
+    Declared {
+        fragment: vocabulary.clone(),
+        vocabulary,
+    }
+}
+
+/// The first version of a unit.
+pub fn first_version(unit: &str) -> UnitName {
+    UnitName {
+        key: key(unit),
+        version: 1_u8.into(),
+    }
+}
+
+/// The use of a unit under a key, at some arguments, where it declares some things.
+pub fn using(
+    unit: &'static Unit,
+    at: &str,
+    arguments: Vec<BigUint>,
+    declared: Vocabulary,
+) -> Result<Use, Refused> {
+    let name = UnitName {
+        key: key(unit.name),
+        version: unit.version.into(),
+    };
+    Use::new(&[unit], key(at), name, arguments, alone(declared))
+}
+
+/// The use, under its own name, of a unit that nothing computes and that declares some operations.
+pub fn uncomputed(unit: &str, operations: Vec<OperationDecl>) -> Use {
+    let declared = Vocabulary {
+        operations,
+        ..no_vocabulary()
+    };
+    let made = Use::new(&[], key(unit), first_version(unit), vec![], alone(declared));
+    made.expect("a unit of operations alone")
+}
+
+/// A kind of messages, each a Boolean, which a function with the name `read` reads.
+pub fn kind(name: &str) -> KindDecl {
+    KindDecl {
+        key: key(name),
+        statics: OperationStatics {
+            naturals: 0_u8.into(),
+            types: vec![],
+        },
+        payload: Ty::Bool,
+        index: empty(),
+        answer: Ty::Bool,
+        read: key("read"),
+        read_args: no_statics(),
+    }
+}
+
 /// A header that declares and binds nothing.
 pub fn header() -> Header {
     Header {
-        vocabulary: Vocabulary {
-            types: vec![],
-            functions: vec![],
-            operations: vec![],
-            kinds: vec![],
-        },
+        vocabulary: no_vocabulary(),
         families: vec![],
         interfaces: vec![],
         slots: vec![],
@@ -84,6 +146,30 @@ pub fn empty() -> Ty {
 /// The statement that computes a value.
 pub fn compute(r#type: Ty, value: Expression) -> Statement {
     Statement::Compute { r#type, value }
+}
+
+/// The statement that computes the string of some bytes.
+pub fn string(bytes: &[u8]) -> Statement {
+    let value = Bytes(bytes.to_vec());
+    compute(Ty::Bytes, Expression::Bytes { value })
+}
+
+/// The statement that ends a run.
+pub fn exit(which: Exit) -> Statement {
+    Statement::Exit { which }
+}
+
+/// The statement that draws a sample of a type.
+pub fn sample(ty: Ty) -> Statement {
+    Statement::Op {
+        r#type: ty.clone(),
+        key: OperationKey::Declared { key: key("sample") },
+        statics: StaticArgs {
+            naturals: vec![],
+            families: vec![ty],
+        },
+        arguments: vec![],
+    }
 }
 
 /// The tuple of the values at positions.
@@ -188,6 +274,18 @@ pub fn package(statements: Vec<Statement>) -> Package {
     }
 }
 
+/// A package that nothing fills.
+pub fn unfilled(code: Package) -> ResolvedPackage {
+    ResolvedPackage {
+        code,
+        naturals: 0_u8.into(),
+        families: vec![],
+        interfaces: vec![],
+        slots: vec![],
+        packages: vec![],
+    }
+}
+
 /// The key of `send`.
 pub fn send() -> OperationKey {
     OperationKey::Declared { key: key("send") }
@@ -260,6 +358,17 @@ struct Silent;
 impl World for Silent {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
         panic!("an operation is asked: {operation:?}")
+    }
+}
+
+/// A world that writes the arguments of what it is asked, as a hash is asked, and replies the empty
+/// tuple.
+pub struct Writing;
+
+impl World for Writing {
+    fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
+        operation.argument_strings()?;
+        Ok(Value::tuple(vec![]))
     }
 }
 

@@ -2,11 +2,11 @@
 """Check that the cases of the native side were written by the Lean definitions of this tree.
 
 The files in `erat/cases` say what Lean's reader and writer of code do and how code runs in Lean's
-meaning, and the tests in `erat/` compare the native ones with them. They are right for the
-definitions that wrote them. This check finds a definition that changed after them, with no
-build: the index of the cases, `erat/cases/sources.txt`, holds the SHA-256 of the definitions of
-each module that the cases rest on, of the files of the package, and of each file of cases, and the
-check computes them again.
+meaning, and the tests in `erat/` compare the native ones with them. The examples of each release
+(`releases/<name>/examples.txt`) are among the cases. They are right for the definitions that wrote
+them. This check finds a definition that changed after them, with no build: the index of the cases,
+`erat/cases/sources.txt`, holds the SHA-256 of the definitions of each module that the cases rest
+on, of the files of the package, and of each file of cases, and the check computes them again.
 
 The command that writes the cases says which modules these are, and no list is kept by hand
 (`QuodSchemesTests.Support.Sources`). The index is of texts and not of terms, and Lean may make
@@ -20,11 +20,14 @@ that the audit of the schemes pins. It is of the terms of the declarations that 
 instance goes through, so where it moves the cases are asked for again.
 
 The digest of a program says whether it is the scheme's: the check asks that the verifier and the
-prover of each scheme are among the cases with the digests that the tests of the scheme pin. It asks
-the same of each digest that stands in a source of a scheme, where its theorems name the instance
-that they speak of and its programs. So no digest is published whose verdicts no test compares. The
-one digest of another thing that stands there is that of a text, in the module of its data, and
-`check_texts.py` compares it with the text.
+prover of each scheme are among the cases with the digests that the tests of the scheme pin
+(`schemes/QuodSchemesTests/<scheme>/Digest.lean`, which every scheme has). Where the text of a
+folder says more schemes than one, its tests pin the two programs of each, below the name of the
+scheme. A pin is read where it is what a theorem or an example says, and one in a comment is none.
+The check asks the same of each digest that stands in a source of a scheme, where its theorems name
+the instance that they speak of and its programs. So no digest is published whose verdicts no test
+compares. The one digest of another thing that stands there is that of a text, in the module of its
+data, and `check_texts.py` compares it with the text.
 
 Of a module the definitions count: the text without comments, imports, theorems, examples and
 guards. A change of a proof or of a comment is no change here. Text that is not known to be one
@@ -34,6 +37,8 @@ others where a block ends.
 
 `just cases` runs this script with `--write`: it builds the command that writes the cases, puts the
 files that the command writes in the place of those that are there, and writes the index of them.
+Nothing that the command is built of pins the digest of a program or of an instance, so where a
+program changes, the cases can be written before the pins move, and the check says which they are.
 No recipe writes the index in another way, so a file of cases that is changed, left out or added by
 hand is refused, and `--write` brings back Lean's. An index that is computed by hand to fit such a
 file is not refused, since the check builds no Lean. The last line of the index is the SHA-256 of
@@ -47,7 +52,7 @@ were written.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -55,7 +60,8 @@ import shutil
 import sys
 from tempfile import TemporaryDirectory
 
-from check_digests import SCHEMES, TESTS, pins, scheme_folders
+from check_digests import (
+    AUDIT, EXAMPLES, RELEASES, Refused, SCHEMES, TESTS, in_code, taken, text_of as text_in)
 from check_layers import SOURCE_FOLDERS
 from check_lean_hygiene import ROOT
 from check_texts import DIGEST as DIGEST_OF_TEXT, MODULE as MODULE_OF_DATA
@@ -70,8 +76,12 @@ COMMAND = "QuodSchemesTests.Support.WriteNativeCases"
 # elsewhere, and the version of Lean.
 PACKAGE = tuple(ROOT / name for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain"))
 # The audit that pins the digest of the language, and what the index calls that digest.
-AUDIT = TESTS / "Axioms.lean"
 LANGUAGE = "language"
+# The test of a scheme that pins its digests, the programs that they are of, and the folder of what
+# holds of the scheme of every record: no one scheme, so it has no such test.
+PINNING = "Digest.lean"
+PROGRAMS = ("verifier", "prover")
+EVERY_RECORD = "Record"
 
 # A comment, or a literal in which the marks of a comment are none.
 LITERAL_OR_COMMENT = re.compile(
@@ -148,36 +158,40 @@ def languages(audit: str) -> list[str]:
 
 
 def files() -> list[Path]:
-    """The files of cases that are there."""
-    return sorted(path for path in CASES.rglob("*.txt") if path != INDEX)
+    """The files of cases that are there, with the examples of each release."""
+    cases = [path for path in CASES.rglob("*.txt") if path != INDEX]
+    return sorted([*cases, *RELEASES.glob(f"*/{EXAMPLES}")])
 
 
 def write_files() -> list[str]:
     """Let Lean write the files of cases, put them in the place of those that are there, and give
     the paths of the modules that they rest on."""
     with TemporaryDirectory() as folder:
-        cases, modules = Path(folder) / "cases", Path(folder) / "modules.txt"
+        cases, releases, modules = (Path(folder, name) for name in ("cases", "releases", "modules"))
         cases.mkdir()
-        if run_main(COMMAND, str(cases), str(modules)) != 0:
+        if run_main(COMMAND, str(cases), str(releases), str(modules)) != 0:
             raise SystemExit("error: Lean does not write the native cases")
         for path in files():
             path.unlink()
         shutil.copytree(cases, CASES, dirs_exist_ok=True)
+        shutil.copytree(releases, RELEASES, dirs_exist_ok=True)
         return sorted(map(path_of, modules.read_text(encoding="utf-8").split()))
 
 
-def index(language: str, sources: Iterable[str],
-          read: Callable[[Path], bytes] = Path.read_bytes) -> dict[str, str]:
+def digest_of(path: str, content: bytes) -> str:
+    """The digest that an index has of a file: of a module that of its definitions."""
+    if path.endswith(".lean"):
+        content = "\n".join(definitions(content.decode("utf-8"))).encode()
+    return sha256(content).hexdigest()
+
+
+def index(language: str, sources: Iterable[str]) -> dict[str, str]:
     """What an index of these modules is to hold: that digest of the language, and a digest for each
     path at which there is a file."""
-    digests = {LANGUAGE: language}
-    for source in sources:
-        if (ROOT / source).is_file():
-            text = "\n".join(definitions(read(ROOT / source).decode("utf-8")))
-            digests[source] = sha256(text.encode()).hexdigest()
-    for path in (*PACKAGE, *files()):
-        digests[path.relative_to(ROOT).as_posix()] = sha256(read(path)).hexdigest()
-    return digests
+    paths = [*sources, *(path.relative_to(ROOT).as_posix() for path in (*PACKAGE, *files()))]
+    return {LANGUAGE: language, **{
+        path: digest_of(path, (ROOT / path).read_bytes())
+        for path in paths if (ROOT / path).is_file()}}
 
 
 def text_of(digests: dict[str, str]) -> str:
@@ -199,14 +213,13 @@ def not_as_written(written: dict[str, str], computed: dict[str, str]) -> list[st
     return [path for path in paths if written.get(path) != computed.get(path)]
 
 
-def told_stale(changed: str, written: dict[str, str]) -> list[str]:
+def told_stale(changed: str, computed: dict[str, str]) -> list[str]:
     """The paths that are told where one file of this tree has a definition more than it had when
-    the cases were written."""
-    def read(path: Path) -> bytes:
-        more = path == ROOT / changed
-        return path.read_bytes() + (b"\ndef more : Nat := 1\n" if more else b"")
-    sources = sources_in(written)
-    return not_as_written(index("", sources), index("", sources, read))
+    the cases were written: none where the index does not have the file."""
+    more = (ROOT / changed).read_bytes() + b"\ndef more : Nat := 1\n"
+    return not_as_written(computed, {
+        path: digest_of(path, more) if path == changed else digest
+        for path, digest in computed.items()})
 
 
 def sources_in(digests: dict[str, str]) -> list[str]:
@@ -214,20 +227,49 @@ def sources_in(digests: dict[str, str]) -> list[str]:
     return [path for path in digests if path.endswith(".lean")]
 
 
+def pin_in(text: str, program: str) -> str:
+    """The digest of a program that a theorem or an example of a test says."""
+    found = in_code(rf"\b(?P<word>theorem|example)( \w+)? : {re.escape(program)}\.digestNumber =\s+"
+                    r"0x(?P<digest>[0-9a-f]{64}) := by", text)
+    if len(found) != 1:
+        raise Refused(f"{len(found)} digests of the {program}")
+    return found[0]["digest"]
+
+
+def programs_of(data: str) -> list[str]:
+    """The programs whose digests the tests of a folder pin, by the module of its data: a verifier
+    and a prover, and where a text says more schemes than one, those of each below its name."""
+    schemes = in_code(r"(?m)^(?P<word>def) (?P<name>\w+)\.scheme : Scheme\b", data)
+    places = [f"{scheme['name']}." for scheme in schemes] if len(schemes) > 1 else [""]
+    return [place + program for place in places for program in PROGRAMS]
+
+
 def pinned() -> dict[str, str]:
     """The digests that the tests of the schemes pin, by the names that the cases have for the
     programs: the folder, and the name of the program in it."""
-    return {f"{scheme}.{program}": pin.hex()
-            for scheme in scheme_folders() for program, pin in pins(scheme).items()}
+    found = {}
+    for folder in sorted(path for path in SCHEMES.iterdir() if path.is_dir()):
+        if folder.name == EVERY_RECORD:
+            continue
+        test = TESTS / folder.name / PINNING
+        try:
+            text = text_in(test)
+            for program in programs_of(text_in(folder / MODULE_OF_DATA)):
+                found[f"{folder.name}.{program}"] = pin_in(text, program)
+        except Refused as error:
+            raise Refused(f"{test.relative_to(ROOT)}: {error}") from error
+    return found
 
 
-def not_as_pinned(trees: str, digests_pinned: dict[str, str]) -> list[str]:
-    """The programs with a pinned digest that are not among the cases with that digest."""
+def not_as_pinned(trees: str, digests_pinned: dict[str, str]) -> dict[str, str]:
+    """The programs with a pinned digest that are not among the cases with that digest, each with
+    the one that it has there, and with nothing where it is not there."""
     lines = [line.split(" ", 1) for line in trees.splitlines()]
     names, digests = (
         [value for word, value in lines if word == kind] for kind in ("program", "digest"))
     told = dict(zip(names, digests, strict=True))
-    return [name for name, pin in digests_pinned.items() if told.get(name) != pin]
+    return {name: told.get(name, "") for name, pin in digests_pinned.items()
+            if told.get(name) != pin}
 
 
 def published() -> dict[str, str]:
@@ -283,11 +325,34 @@ OWN_CASES: tuple[tuple[str, str, bool], ...] = (
 )
 
 
-# The programs of a file of cases, and those that are not found there with the digest 12.
-OWN_TREES: tuple[tuple[str, list[str]], ...] = (
-    ("program a\nbytes 00\ndigest 12\nwords b\nprogram c\nbytes 01\ndigest 12\n", []),
-    ("program a\nbytes 00\ndigest 12\nwords b\nprogram c\nbytes 01\ndigest 13\n", ["c"]),
-    ("program c\nbytes 00\ndigest 12\nwords program a\n", ["a"]),
+# The programs of a file of cases, and those that are not found there with the digest 12, each with
+# the digest that it has.
+OWN_TREES: tuple[tuple[str, dict[str, str]], ...] = (
+    ("program a\nbytes 00\ndigest 12\nwords b\nprogram c\nbytes 01\ndigest 12\n", {}),
+    ("program a\nbytes 00\ndigest 12\nwords b\nprogram c\nbytes 01\ndigest 13\n", {"c": "13"}),
+    ("program c\nbytes 00\ndigest 12\nwords program a\n", {"a": ""}),
+)
+
+
+# The text of a test, a program, and whether a digest of the program is pinned there.
+PIN = f"verifier.digestNumber =\n    0x{'1' * 64} := by"
+OWN_PINS: tuple[tuple[str, str, bool], ...] = (
+    (f"theorem one : {PIN} decide", "verifier", True),
+    (f"theorem one : One.{PIN} decide", "One.verifier", True),
+    (f"-- theorem one : {PIN} decide", "verifier", False),
+    (f"theorem one (_ : {PIN} decide) : 1 = 1 := rfl", "verifier", False),
+    (f"example : {PIN} decide\n" * 2, "verifier", False),
+    (f"theorem one : One.{PIN} decide", "verifier", False),
+    (f"theorem one : One.{PIN} decide", "Two.verifier", False),
+    (f"theorem one : {PIN} decide", "One.verifier", False),
+)
+
+
+# The module of the data of a text, and the programs of its schemes.
+ONE, TWO = (f"def {name}.scheme : Scheme where\n" for name in ("One", "Two"))
+OWN_PROGRAMS: tuple[tuple[str, list[str]], ...] = (
+    ("def one : Nat := 1\n", [*PROGRAMS]), (ONE, [*PROGRAMS]), (f"{ONE}-- {TWO}", [*PROGRAMS]),
+    (ONE + TWO, ["One.verifier", "One.prover", "Two.verifier", "Two.prover"]),
 )
 
 
@@ -324,13 +389,14 @@ OWN_CHANGES = (
 )
 
 
-# Files that the cases rest on: a file of cases; the command that writes them; the data of a text,
-# a unit, a module of the reader of code and one of the model, to which the terms of the command
-# lead; and the files of the package. Where one of them is not as it was when the cases were
-# written, it is told, and no other.
+# Files that the cases rest on: a file of cases, and one of a release; the command that writes them;
+# the data of a text, a unit, a module of the reader of code and one of the model, to which the
+# terms of the command lead; and the files of the package. Where one of them is not as it was when
+# the cases were written, it is told, and no other.
 OWN_STALE = (
-    "erat/cases/read.txt", "schemes/QuodSchemesTests/Support/WriteNativeCases.lean",
-    "schemes/QuodSchemes/RepeatedRound/Datum.lean", "library/QuodLibrary/HashTree/Datum.lean",
+    "erat/cases/read.txt", "releases/equal-logarithm/examples.txt",
+    "schemes/QuodSchemesTests/Support/WriteNativeCases.lean",
+    "schemes/QuodSchemes/EqualLogarithm/Datum.lean", "library/QuodLibrary/HashTree/Datum.lean",
     "quod/Quod/Codec/Resolved.lean", "demonstrandum/Demonstrandum/Statement/Sampling.lean",
     "lakefile.toml", "lake-manifest.json", "lean-toolchain")
 
@@ -364,6 +430,12 @@ def self_test() -> list[str]:
         f"self-test of what is published: of {source!r} in {name} it finds {found} in no case"
         for name, source, cases, right in OWN_DIGESTS
         if (found := in_no_case(digests_of(name, source), cases)) != right]
+    failures += [
+        f"self-test of the pins: a digest of the {program} is {'not ' * right}found in {text!r}"
+        for text, program, right in OWN_PINS if taken(pin_in, text, program) != right]
+    failures += [
+        f"self-test of the pins: of {data!r} it finds the programs {found}"
+        for data, right in OWN_PROGRAMS if (found := programs_of(data)) != right]
     return failures + [
         f"self-test of the pins: of {trees!r} it finds {found}"
         for trees, right in OWN_TREES
@@ -373,7 +445,8 @@ def self_test() -> list[str]:
 def refused(errors: Iterable[str]) -> int:
     """Say what is not as it is to be, and what writes the cases again, and give the exit code."""
     print("".join(f"error: {error}\n" for error in errors), file=sys.stderr, end="")
-    print("`just cases` writes them again, with a build of Lean", file=sys.stderr)
+    print("where the cases are not those of this tree, `just cases` writes them again, with a "
+          "build of Lean", file=sys.stderr)
     return 1
 
 
@@ -402,21 +475,26 @@ def main() -> int:
     errors = [
         f"{path}: not as it was when the native cases were written"
         for path in not_as_written(written, computed)]
-    programs = pinned()
-    trees = (CASES / "tree.txt").read_text(encoding="utf-8")
+    try:
+        programs = pinned()
+    except Refused as error:
+        return refused([*errors, str(error)])
+    trees, tried = (
+        (CASES / name).read_text(encoding="utf-8") for name in ("tree.txt", "instances.txt"))
     errors += [
-        f"{name}: not in the native cases with the digest that the tests of the scheme pin"
-        for name in not_as_pinned(trees, programs)]
-    stated, verdicts = published(), (CASES / "verdicts.txt").read_text(encoding="utf-8")
+        f"{name}: the native cases have " + (f"it with the digest\n    0x{digest}\n  and the tests "
+        "of the scheme pin another one" if digest else "no such program")
+        for name, digest in not_as_pinned(trees, programs).items()]
+    stated = published()
     errors += [
         f"{stated[digest]}: 0x{digest} is in no native case; QuodSchemesTests.Support.ReleaseCases "
         "names the instances of the cases"
-        for digest in in_no_case(stated, trees + verdicts)]
+        for digest in in_no_case(stated, trees + tried)]
     if errors:
         return refused(errors)
     if failures := [
             f"control: where {path} is changed, {found} is told; OWN_STALE names files of the index"
-            for path in OWN_STALE if (found := told_stale(path, written)) != [path]]:
+            for path in OWN_STALE if (found := told_stale(path, computed)) != [path]]:
         print("\n".join(failures), file=sys.stderr)
         return 1
     print(f"native cases: written by the definitions of this tree, {len(computed) - 1} files and "

@@ -41,8 +41,8 @@ mod table;
 mod words;
 
 pub use bytes::{
-    Bytes, Canonical, DEPTH, ReadError, Reader, Result, decode, decode_part, encode, encode_part,
-    natural_prefix,
+    Bytes, Canonical, DEPTH, Hex, ItemKind, ReadError, Reader, Result, decode, decode_item, encode,
+    encode_item, natural_prefix,
 };
 pub use code::*;
 pub use node::{Digest, Node};

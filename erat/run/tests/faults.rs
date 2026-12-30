@@ -2,22 +2,12 @@
 //! fault, and gives nothing.
 
 use erat_cases::build::{
-    body, called, compute, constant, doing, empty, interface, literal, natural, no_statics,
-    package, positions, rows, send, sending, tuple,
+    Writing, body, called, compute, constant, doing, empty, interface, literal, natural,
+    no_statics, package, positions, rows, send, sending, tuple, unfilled,
 };
 use erat_cases::runs::{LIMIT, key};
-use erat_code::{Expression, PackageSignature, Resolved, ResolvedPackage, Size, Statement, Ty};
-use erat_run::{End, Operation, Program, Run, Units, Value, World};
-
-/// A world that asks each operation for the bytes of its arguments, as a hash does.
-struct Writing;
-
-impl World for Writing {
-    fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        operation.argument_strings()?;
-        Ok(Value::tuple(vec![]))
-    }
-}
+use erat_code::{Expression, PackageSignature, Resolved, Size, Statement, Ty};
+use erat_run::{End, Program, Run, Units};
 
 /// The end of a run on a Boolean.
 fn ended(code: &Resolved) -> Run<Vec<u8>> {
@@ -107,15 +97,7 @@ fn under(naturals: Vec<Size>, arguments: &[u8]) -> Resolved {
         uses: interface(),
         holds: vec![],
     });
-    let filler = ResolvedPackage {
-        code: filler,
-        naturals: 0_u8.into(),
-        families: vec![],
-        interfaces: vec![],
-        slots: vec![],
-        packages: vec![],
-    };
-    code.packages.push((filler, vec![]));
+    code.packages.push((unfilled(filler), vec![]));
     code
 }
 

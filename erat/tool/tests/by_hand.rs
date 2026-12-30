@@ -5,8 +5,8 @@ use erat::{Goal, Instance, Release, System, theorems};
 use erat_by_hand::{RANDOM, Scheme};
 use erat_cases::release::Items;
 use erat_cases::runs::LIMIT;
-use erat_cases::{file, instances, verdicts};
-use erat_code::{Digest, InstanceRecord};
+use erat_cases::{instances, of_releases, verdicts};
+use erat_code::{Digest, InstanceRecord, ItemKind};
 use erat_run::End;
 use std::collections::BTreeSet;
 
@@ -26,20 +26,24 @@ fn by_hand(name: &str, record: &InstanceRecord) -> Option<Scheme> {
     Scheme::named(name, &naturals.collect::<Vec<_>>())
 }
 
+/// The items of all the releases as one release.
 fn release() -> Release {
-    Release::read(&file("release/items.txt")).expect("the release of the cases")
+    Release::read(&of_releases("items.txt")).expect("a release")
 }
 
-/// The instances of the release of the cases whose schemes are written by hand.
+/// The instances that are tried and whose schemes are written by hand. The name of a scheme is a
+/// part of the names of its theorems.
 fn both() -> Vec<Both> {
+    let release = release();
     let mut found = vec![];
-    for theorem in theorems(&file("release/theorems.txt")).expect("its theorems") {
+    for theorem in theorems(&of_releases("theorems.txt")).expect("the theorems") {
         let Goal::Complete(prover) = theorem.goal else {
             continue;
         };
-        let name = theorem.name.split('.').nth(1).expect("a scheme");
-        let instance = Instance::open(&release(), theorem.instance, LIMIT).expect("an instance");
-        if let Some(by_hand) = by_hand(name, instance.record()) {
+        let instance = Instance::open(&release, theorem.instance, LIMIT).expect("an instance");
+        let mut parts = theorem.name.split('.');
+        let scheme = parts.find_map(|name| Some((name, by_hand(name, instance.record())?)));
+        if let Some((name, by_hand)) = scheme {
             found.push(Both {
                 name: name.into(),
                 instance,
@@ -105,10 +109,11 @@ fn each_verdict_is_that_of_lean() {
 /// takes its own. The proofs are the same where the prover samples nothing.
 #[test]
 fn each_takes_the_proofs_of_the_other() {
+    let release = release();
     let mut tried = BTreeSet::new();
     for both in both() {
         let digest = both.instance.digest().to_string();
-        let prover = both.instance.prover(&release(), &both.prover);
+        let prover = both.instance.prover(&release, &both.prover);
         let prover = prover.expect("the prover of the instance");
         for case in instances().iter().filter(|case| case.digest == digest) {
             let given = [&case.claim[..], &case.witness[..]];
@@ -135,8 +140,9 @@ fn the_verdicts_are_alike_where_the_line_is_long() {
     let mut record = both.instance.record().clone();
     record.naturals = vec![300_u16.into(), 255_u8.into()];
     let mut items = Items::default();
-    let digest = items.add(4, &record);
-    let release = Release::read(&(file("release/items.txt") + &items.text())).expect("a release");
+    let digest = items.add(ItemKind::Instance, &record);
+    let items = of_releases("items.txt") + &items.text();
+    let release = Release::read(&items).expect("a release");
     both.instance = Instance::open(&release, digest, LIMIT).expect("an instance");
     both.by_hand = by_hand(&both.name, &record).expect("the repeated round");
     let verdict = |value| {

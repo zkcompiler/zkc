@@ -1,6 +1,6 @@
 //! Code in hand over digests: a part in use, as it is hashed.
 
-use crate::bytes::{Canonical, Reader, Result};
+use crate::bytes::{Canonical, Hex, Reader, Result};
 use crate::code::{OperationKey, Size, Ty};
 use crate::table::canonical;
 #[cfg(feature = "words")]
@@ -57,8 +57,7 @@ impl Canonical for Digest {
 /// hexadecimal: 64 digits, those of the first byte first.
 impl fmt::Display for Digest {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("0x")?;
-        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
+        write!(f, "0x{}", Hex(&self.0))
     }
 }
 

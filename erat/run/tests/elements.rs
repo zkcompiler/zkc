@@ -2,16 +2,15 @@
 //! run at an element, a type that only an instance names, two such types beside each other, and a
 //! type whose values pass a test.
 
-use erat_cases::build::{called, compute, doing, empty, literal, package, program, rows, run_with};
-use erat_cases::runs::{LIMIT, UseLine, key};
-use erat_code::{
-    Expression, FamilySignature, Resolved, ResolvedPackage, Ty, TypeClass, TypeDecl, UnitName,
-    Vocabulary,
+use erat_cases::build::{
+    called, compute, doing, empty, literal, no_vocabulary, package, program, rows, run_with,
+    unfilled, using,
 };
+use erat_cases::runs::{LIMIT, UseLine, key};
+use erat_code::{Expression, FamilySignature, Resolved, Ty, TypeClass, TypeDecl, Vocabulary};
 use erat_run::{
-    ARITHMETIC, Basis, Call, Declared, End, Function, Ground, Label, Limit, Natural, PRIME_GROUP,
-    Part, Primitive, Program, Refused, Run, Scope, TREE, Unit, Units, Use, Value, Values,
-    write_value,
+    ARITHMETIC, Basis, Call, End, Function, Ground, Label, Limit, Natural, PRIME_GROUP, Part,
+    Primitive, Program, Refused, Run, Scope, TREE, Unit, Units, Use, Value, Values, write_value,
 };
 use num_bigint::BigUint;
 use std::{rc::Rc, slice};
@@ -277,16 +276,9 @@ fn a_type_above_the_limit_is_refused() {
                 coin,
             })
             .into(),
-        functions: vec![],
-        operations: vec![],
-        kinds: vec![],
+        ..no_vocabulary()
     };
-    let unit = UnitName {
-        key: key("long"),
-        version: 1_u8.into(),
-    };
-    let declared = Declared::alone(vocabulary.clone());
-    let one = Use::new(&[&LONG], key("long"), unit, vec![], declared);
+    let one = using(&LONG, "long", vec![], vocabulary.clone());
     let units = Units::new(vec![], vec![one.expect("a use")]).expect("one unit");
     for name in ["ranked", "tested"] {
         let mut code = doing(Ty::Primitive { key: key(name) }, 0, vec![]);
@@ -377,22 +369,15 @@ static POINTS: Unit = Unit {
 
 /// A use of the unit, which declares its type.
 fn points(size: u32, width: u32) -> Result<Use, Refused> {
-    let unit = UnitName {
-        key: key("points"),
-        version: 1_u8.into(),
-    };
     let vocabulary = Vocabulary {
         types: vec![TypeDecl {
             key: key("point"),
             coin: true,
         }],
-        functions: vec![],
-        operations: vec![],
-        kinds: vec![],
+        ..no_vocabulary()
     };
     let arguments = vec![size.into(), width.into()];
-    let declared = Declared::alone(vocabulary);
-    Use::new(&[&POINTS], key("points"), unit, arguments, declared)
+    using(&POINTS, "points", arguments, vocabulary)
 }
 
 /// Of every unit it is asked that a primitive type has a value and that its bytes hold each.
@@ -445,14 +430,8 @@ fn a_type_that_an_instance_names_is_one_of_a_unit() {
         (handle, None),
     ] {
         code.families = vec![bound];
-        let inner = ResolvedPackage {
-            code: package(vec![]),
-            naturals: 0_u8.into(),
-            families: code.families.clone(),
-            interfaces: vec![],
-            slots: vec![],
-            packages: vec![],
-        };
+        let mut inner = unfilled(package(vec![]));
+        inner.families.clone_from(&code.families);
         let mut packaged = program(Ty::Bool, 0, vec![]);
         packaged.packages.push((inner, vec![]));
         let mut filled = program(Ty::Bool, 0, vec![]);

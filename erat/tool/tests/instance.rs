@@ -1,20 +1,24 @@
 //! Instances of programs that are made here: what an instance and a prover are refused for, and
 //! what their programs are given.
 
-use erat::{Goal, Instance, Random, Refusal, Release, Theorem, digest_of, theorems};
+use erat::{Goal, Instance, Random, Refusal, Release, Theorem, theorems};
 use erat_cases::build::{
-    compute, constant, empty, literal, natural, no_statics, program, size, tuple,
+    compute, constant, empty, exit, literal, natural, program, sample, size, tuple,
 };
 use erat_cases::release::{Items, instance};
-use erat_cases::runs::{LIMIT, key};
-use erat_cases::{Asking, deployments, file, hex, instances, interfaces, programs, verdicts};
+use erat_cases::runs::{self, LIMIT, key};
+use erat_cases::{
+    InterfaceCase, damaged, examples, file, hex, interfaces, of_releases, programs, records,
+    verdicts,
+};
 use erat_code::{
-    ClosedDeployment, Digest, Exit, FunctionDecl, InstanceRecord, OperationKey, ReadError,
-    Resolved, Statement, StaticArgs, StaticSignature, Ty, decode, encode,
+    ClosedDeployment, Digest, Exit, FunctionDecl, InstanceRecord, ItemKind, OperationKey,
+    ReadError, Resolved, Statement, StaticSignature, Ty, decode, encode, encode_item,
 };
 use erat_run::{End, Limit, Refused, Run};
 use num_bigint::BigUint;
 use sha2::{Digest as _, Sha256};
+use std::collections::BTreeMap;
 
 /// A source whose bytes are all one.
 struct Ones;
@@ -49,23 +53,6 @@ fn verifier(claim: Ty) -> Resolved {
 /// A program that takes a tag, a claim and a witness and gives one of them as the proof.
 fn prover(claim: Ty, witness: Ty, at: u8) -> Resolved {
     taking(vec![Ty::Bytes, claim, witness], Ty::Bytes, vec![], at)
-}
-
-/// What a sample of a Boolean is asked by.
-fn sampling() -> Statement {
-    Statement::Op {
-        r#type: Ty::Bool,
-        key: OperationKey::Declared { key: key("sample") },
-        statics: StaticArgs {
-            families: vec![Ty::Bool],
-            ..no_statics()
-        },
-        arguments: vec![],
-    }
-}
-
-fn exit(which: Exit) -> Statement {
-    Statement::Exit { which }
 }
 
 fn released(items: &Items) -> Release {
@@ -166,14 +153,24 @@ fn a_program_is_given_the_tag_the_claim_and_the_witness() {
     }
 }
 
+/// The instances that are tried, by the text of their digests, each with the tag that Lean
+/// computes. The items of all the releases are one release.
+fn tried() -> BTreeMap<String, (Instance, String)> {
+    let release = Release::read(&of_releases("items.txt")).expect("a release");
+    let open = |digest: &str| {
+        let digest = Digest::named(digest).expect("a digest");
+        Instance::open(&release, digest, LIMIT).expect("an instance")
+    };
+    let examples = examples().into_iter();
+    let opened = examples.map(|at| (at.digest.clone(), (open(&at.digest), at.tag)));
+    opened.collect()
+}
+
 /// The tag of a run of an instance that Lean closed is the one that Lean computes.
 #[test]
 fn the_tag_is_that_of_lean() {
-    let release = Release::read(&erat_cases::file("release/items.txt")).expect("a release");
-    for case in instances() {
-        let digest = Digest::named(&case.digest).expect("a digest");
-        let whole = Instance::open(&release, digest, LIMIT).expect("an instance");
-        assert_eq!(whole.tag().to_string(), case.tag);
+    for (instance, tag) in tried().into_values() {
+        assert_eq!(instance.tag().to_string(), tag);
     }
 }
 
@@ -181,10 +178,9 @@ fn the_tag_is_that_of_lean() {
 /// none, the bytes are no claim, and they are refused as the second argument of the verifier.
 #[test]
 fn a_verdict_is_that_of_lean() {
-    let release = Release::read(&erat_cases::file("release/items.txt")).expect("a release");
+    let tried = tried();
     for case in verdicts() {
-        let digest = Digest::named(&case.digest).expect("a digest");
-        let whole = Instance::open(&release, digest, LIMIT).expect("an instance");
+        let (whole, digest) = (&tried[&case.digest].0, &case.digest);
         let expected = match case.accepted {
             Some(true) => Ok(()),
             Some(false) => Err(End::Reject),
@@ -247,14 +243,14 @@ const UNANSWERED: [(&str, &str, [bool; 3]); 24] = [
 
 /// A program of the cases at a deployment with these declarations: a verifier as that of an
 /// instance, and a prover beside a verifier that accepts. One that is opened runs to its end.
-fn asked(case: &Asking, at: ClosedDeployment, declared: &str) -> Result<(), Refusal> {
+fn asked(case: &InterfaceCase, at: ClosedDeployment, declared: &str) -> Result<(), Refusal> {
     let code: Resolved = decode(&case.bytes).expect("a program of the cases");
     let mut items = Items::default();
     let one = items.program(&code, vec![]);
     let accepts = items.program(&verifier(Ty::Bool), vec![]);
     let verifies = case.name.starts_with("verifier.");
     let whole = items.add(
-        4,
+        ItemKind::Instance,
         &InstanceRecord {
             deployment: at,
             ..instance(&[], if verifies { one } else { accepts })
@@ -280,10 +276,10 @@ fn asked(case: &Asking, at: ClosedDeployment, declared: &str) -> Result<(), Refu
 /// opened.
 #[test]
 fn a_program_that_may_ask_what_nothing_answers_is_refused() {
-    let (deployments, declared) = (deployments(), file("declarations.txt"));
+    let (records, declared) = (records(), file("declarations.txt"));
     let (mut refused, mut unchecked) = (0, vec![]);
     for case in interfaces() {
-        let at = deployments.iter().find(|one| one.name == case.deployment);
+        let at = records.iter().find(|one| one.name == case.deployment);
         let at = decode(&at.expect("a deployment").bytes).expect("a record");
         let leans = [case.checked, case.covered, case.alone];
         match asked(&case, at, &declared) {
@@ -321,8 +317,8 @@ fn a_program_that_may_ask_what_nothing_answers_is_refused() {
 /// nothing answers it.
 #[test]
 fn a_query_of_a_kind_with_the_name_of_a_sample_is_refused() {
-    let mut deployments = deployments().into_iter();
-    let clear = deployments.find(|one| one.name == "clear");
+    let mut records = records().into_iter();
+    let clear = records.find(|one| one.name == "clear");
     let mut at: ClosedDeployment =
         decode(&clear.expect("a deployment").bytes).expect("a record with a commitment");
     at.choices.commitments[0].kind.key = key("sample");
@@ -339,7 +335,7 @@ fn a_query_of_a_kind_with_the_name_of_a_sample_is_refused() {
         *kind = key("sample");
         let bytes = encode(&code);
         let ended = asked(
-            &Asking { bytes, ..case },
+            &InterfaceCase { bytes, ..case },
             at.clone(),
             &file("declarations.txt"),
         );
@@ -355,11 +351,16 @@ fn a_verifier_samples_nothing() {
     let mut items = Items::default();
     let accepts = compute(empty(), tuple(&[]));
     let three = |last| vec![Ty::Bytes, Ty::Bool, last];
-    let asks = taking(three(Ty::Bytes), empty(), vec![sampling(), accepts], 0);
+    let asks = taking(
+        three(Ty::Bytes),
+        empty(),
+        vec![sample(Ty::Bool), accepts],
+        0,
+    );
     let code = items.program(&asks, vec![]);
     let whole = items.instance(&instance(&[], code));
     let asks = items.program(
-        &taking(three(Ty::Bytes), Ty::Bytes, vec![sampling()], 1),
+        &taking(three(Ty::Bytes), Ty::Bytes, vec![sample(Ty::Bool)], 1),
         vec![],
     );
     let release = released(&items);
@@ -428,7 +429,7 @@ fn an_instance_is_of_what_is_known_here() {
 /// with: here of the order of a group, of which the verifier takes nothing.
 #[test]
 fn an_instance_is_opened_within_the_limit_of_its_runs() {
-    let group = deployments().into_iter().find(|one| one.name == "group");
+    let group = records().into_iter().find(|one| one.name == "group");
     let group = decode(&group.expect("a deployment").bytes).expect("a record");
     let declared = file("declarations.txt");
     // A natural of so many bits and one more stands at a place of the instance.
@@ -457,7 +458,7 @@ fn an_instance_is_opened_within_the_limit_of_its_runs() {
         }
         let mut items = Items::default();
         record.verifier = items.program(&code, vec![]);
-        let digest = items.add(4, &record);
+        let digest = items.add(ItemKind::Instance, &record);
         let release = Release::read(&(items.text() + &declared)).expect("a release");
         Instance::open(&release, digest, Limit(limit)).map(|_| ())
     };
@@ -556,7 +557,7 @@ fn an_item_is_canonical() {
     let mut items = Items::default();
     let code = items.program(&verifier(Ty::Bool), vec![]);
     let record = instance(&[], code);
-    let good = erat_code::encode_part(4, &record);
+    let good = encode_item(ItemKind::Instance, &record);
     // The language in two bytes, a byte more, and a byte less.
     let long = [&good[..2], &[0x80, 0], &good[3..]].concat();
     let more = [&good[..], &[0]].concat();
@@ -571,28 +572,43 @@ fn an_item_is_canonical() {
         assert_eq!(refused, Refusal::Item(digest, why));
     }
     // The digests of a definition and of a node are those of no instance.
-    for (digest, kind) in [(code, 2), (items.add(0, &verifier(Ty::Bool).code), 0_u8)] {
+    let part = items.add(ItemKind::Definition, &verifier(Ty::Bool).code);
+    for (digest, kind) in [
+        (code, ItemKind::DefinitionNode),
+        (part, ItemKind::Definition),
+    ] {
         let refused = Instance::open(&released(&items), digest, LIMIT).expect_err("no record");
         let Refusal::Item(of, ReadError::UnknownTag { tag, .. }) = refused else {
             panic!("{refused}");
         };
-        assert!(of == digest && tag == kind.into());
+        assert!(of == digest && tag == (kind as u8).into());
     }
 }
 
-/// Each program of the cases is what its digest leads to in a release of its parts, with all that
-/// fills it.
+/// Each program of the cases, and each damaged copy that is read as another program, is what its
+/// digest leads to in a release of its parts, with all that fills it. Its digest is that of Lean,
+/// of which the cases have eight bytes for a copy.
 #[test]
 fn a_program_is_what_its_digest_leads_to() {
-    for program in programs() {
-        let code: Resolved = decode(&program.bytes).expect("a program of the cases");
+    let read = programs().into_iter();
+    let read = read.map(|program| (program.name, program.bytes, program.digest));
+    let run = runs::FILES.into_iter().flat_map(runs::deployments);
+    let run = run.flat_map(|deployment| deployment.programs);
+    let run = run.map(|program| (program.name, program.bytes, program.digest));
+    let copies = damaged().into_iter();
+    let copies = copies.filter_map(|copy| Some((copy.name, copy.bytes, copy.answer.ok()?.digest)));
+    let mut copied = 0;
+    for (name, bytes, leans) in read.chain(run).chain(copies) {
+        let code: Resolved = decode(&bytes).expect("a program of the cases");
         let mut items = Items::default();
         let digest = items.whole(&code);
-        assert_eq!(digest.to_string(), format!("0x{}", program.digest));
+        assert_eq!(hex(&digest.0[..leans.len() / 2]), leans, "{name}");
+        copied += usize::from(leans.len() == 16);
         let release = released(&items);
-        assert_eq!(release.program(&digest), Ok(code), "{}", program.name);
-        assert_eq!(release.unused(), None, "{}", program.name);
+        assert_eq!(release.program(&digest), Ok(code), "{name}");
+        assert_eq!(release.unused(), None, "{name}");
     }
+    assert!(copied > 1000, "only {copied} damaged copies are read");
 }
 
 /// A program shares its items and is written whole to be run. One that holds an item too often, or
@@ -610,7 +626,8 @@ fn a_program_that_is_too_large_is_refused() {
     };
     for (fillers, depth) in [(2, 6), (1, 64)] {
         let (digest, built) = nested(fillers, depth);
-        assert_eq!(digest_of(&built.expect("a program")), digest);
+        let built = built.expect("a program");
+        assert_eq!(Items::default().whole(&built), digest);
     }
     for (fillers, depth) in [(2, 40), (1, 65)] {
         let refused = nested(fillers, depth).1.expect_err("a large program");

@@ -1,10 +1,11 @@
 //! The files of runs, whose lines `QuodSchemesTests.Support.RunCases` describes in Lean.
 
-use crate::{file, unhex};
+use crate::build::alone;
+use crate::{file, hex, unhex};
 use erat_code::{Bytes, Canonical, Key, KindDecl, OperationKey, UnitName, Vocabulary, decode};
 use erat_run::{
-    Declared, End, Function, LIBRARY, Limit, Operation, Part, Refused, Run, Unit, Units, Use,
-    Value, read_value,
+    End, Function, LIBRARY, Limit, Operation, Part, Refused, Run, Unit, Units, Use, Value,
+    read_value,
 };
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
@@ -21,14 +22,6 @@ pub const FILES: [&str; 6] = [
 
 /// The limit of a run of a case: Lean's meaning has none, and nothing in a case is above it.
 pub const LIMIT: Limit = Limit(1 << 20);
-
-/// Bytes as hexadecimal digits, and a dash for none.
-pub fn hex(bytes: &[u8]) -> String {
-    if bytes.is_empty() {
-        return "-".into();
-    }
-    crate::hex(bytes)
-}
 
 /// Bytes as a case names them: their number and the first eight bytes of their SHA-256.
 pub fn brief(bytes: &[u8]) -> String {
@@ -60,7 +53,7 @@ pub struct UseLine {
 }
 
 /// The units of some programs, and the programs.
-pub struct Deployment {
+pub struct DeploymentCase {
     /// Its name in the file.
     pub name: String,
     /// Its units.
@@ -121,13 +114,13 @@ pub fn key(text: &str) -> Key {
 }
 
 /// The deployments of a file of runs.
-pub fn deployments(name: &str) -> Vec<Deployment> {
+pub fn deployments(name: &str) -> Vec<DeploymentCase> {
     let text = file(name);
-    let mut found: Vec<Deployment> = vec![];
+    let mut found: Vec<DeploymentCase> = vec![];
     for line in text.lines() {
         let words: Vec<&str> = line.split(' ').collect();
         match words.as_slice() {
-            ["deployment", name] => found.push(Deployment {
+            ["deployment", name] => found.push(DeploymentCase {
                 name: (*name).into(),
                 uses: vec![],
                 kinds: vec![],
@@ -241,7 +234,7 @@ pub static TESTS: Unit = Unit {
     },
 };
 
-impl Deployment {
+impl DeploymentCase {
     /// The units that its programs are run with.
     pub fn units(&self) -> Result<Units, Refused> {
         let uses = self.uses.iter().map(UseLine::supplied);
@@ -265,8 +258,7 @@ impl UseLine {
             version: self.version.clone(),
         };
         let (key, arguments) = (self.key.clone(), self.arguments.clone());
-        let declared = Declared::alone(self.declared.clone());
-        Use::new(&units, key, unit, arguments, declared)
+        Use::new(&units, key, unit, arguments, alone(self.declared.clone()))
     }
 }
 

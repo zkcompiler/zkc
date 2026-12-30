@@ -48,7 +48,7 @@ test-native:
     cd erat && cargo test --locked
     python3 scripts/check_native_tests.py
 
-# Write the cases of the native side and their index again. It builds the schemes.
+# Write the cases of the native side, the examples of the releases among them, and their index again. It builds the schemes.
 cases:
     python3 scripts/check_native_cases.py --write
 
@@ -97,7 +97,7 @@ data:
     python3 scripts/run_main.py QuodSchemesTests.Support.WriteData schemes/QuodSchemes schemes/QuodSchemesTests
     python3 scripts/check_texts.py
 
-# Write the releases again: for each released scheme the published theorems, what is hashed for their digests and for what its units declare, and proofs as examples.
+# Write the theorems of the releases again, with what is hashed for their digests and for what the units of each instance declare. The examples are of `just cases`.
 releases:
     python3 scripts/run_main.py QuodSchemesTests.Support.WriteReleases releases
     python3 scripts/check_digests.py
@@ -119,7 +119,7 @@ check:
 check-layers:
     python3 scripts/check_layers.py
 
-# Hash the bytes of the schemes' programs outside Lean and compare with the digests that the tests pin, with no build.
+# Hash what the releases hold outside Lean and compare with the digests that their theorems name, with no build.
 check-digests:
     python3 scripts/check_digests.py
 

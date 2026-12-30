@@ -5,10 +5,10 @@ public import QuodSchemes.EqualRatioLine.Installation
 /-!
 # The generated programs of equal ratio over the line
 
-The programs whose digests `QuodSchemesTests.EqualRatioLine.Digest` pins and whose sequences of
-bytes `scripts/check_digests.py --write` writes: those at a slot of 64 bytes, the least that reduces
-to a number of elements of 255 bits. This module pins nothing, so it builds where a program is
-another than the one whose digest is pinned.
+The programs whose digests `QuodSchemesTests.EqualRatioLine.Digest` pins: those at a slot of 64
+bytes, the least that reduces to a number of elements of 255 bits. The cases of the native side have
+them. This module pins nothing, so `just cases` writes them where a program is another than the one
+whose digest is pinned.
 -/
 
 namespace QuodSchemesTests.EqualRatioLine.Programs

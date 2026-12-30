@@ -53,14 +53,8 @@ def alone (code : Def) : Resolved := .mk code 0 [] [] [] []
 /-- A function of the core at static values, on the arguments of the program. -/
 def called (declaration : FunctionDecl) (naturals : List Nat) (families : List Ty)
     (arguments : List (List Value)) (label : String := "") : Runs counting :=
-  let statics : StaticArgs := ⟨naturals.map Size.literal, families⟩
-  let written := Ty.instantiate statics.naturals statics.families
-  let parameters := declaration.parameters.map written
-  let result := written declaration.result
   ⟨s!"function.{keyName declaration.key}{label}",
-    alone <| program 0 parameters result [.compute result
-      (.function declaration.key statics (List.range parameters.length).reverse)],
-    arguments.map (([], ·))⟩
+    functionOver ⟨[], [], [], []⟩ declaration naturals families, arguments.map (([], ·))⟩
 
 /-- A bound that differs by the position of the item: three, and twice the items before it, and
 the items after it. -/

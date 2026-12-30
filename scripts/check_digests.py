@@ -1,67 +1,54 @@
 #!/usr/bin/env python3
-"""Compute the digests of the schemes' programs and of what is released again, outside Lean and
-with no build.
+"""Compute the digests of what is released again, outside Lean and with no build.
 
-**The tests of a scheme** pin the digests of its generated verifier and prover
-(`schemes/QuodSchemesTests/<scheme>/Digest.lean`), which the kernel computes from the code. Next to
-them, `digest-items.txt` holds the sequences of bytes that are hashed for the two, each once, one on
-a line, in hexadecimal: a definition, a package, or a node, which names by digest its definition or
-package and what fills it (`Quod.Codec.Digest` says the form). Every scheme has such tests. Where
-the text of a folder says more schemes than one, its tests pin the two programs of each, below the
-name of the scheme, and the file has the items of all of them. The items stand in the order in which
-the digests lead to them, as Lean lists them (`Quod.Datum.Resolved.inputs`): of a part first its
-definition or package, then its node, then what fills it.
-
-**A release** (`releases/<scheme>/`) holds what is needed to run what a scheme publishes, and proofs
-as examples (`examples.txt`), which no digest covers and `scripts/check_proof_bytes.py` reads.
+A release (`releases/<scheme>/`) holds what is needed to run what a scheme publishes.
 `theorems.txt` has a line for each published theorem, its form, its name and the digests that its
 statement names: `sound NAME INSTANCE` or `complete NAME INSTANCE PROVER`. `items.txt` holds what
-those digests lead to: beside the items of the programs, the record of an instance, which names its
-verifier by digest (`Quod.Codec.Instance`), and what each unit of its deployment declares, which the
-record names by digest as well (`Quod.Codec.Deployment`). The theorems of all releases are those
-that the audit of the schemes reports (`#published_theorems` in
-`schemes/QuodSchemesTests/Axioms.lean`).
+those digests lead to, each sequence of bytes that is hashed once, one on a line, in hexadecimal:
+the record of an instance, which names its verifier by digest (`Quod.Codec.Instance`); what each
+unit of its deployment declares, which the record names by digest as well
+(`Quod.Codec.Deployment`); and of a program a definition, a package, or a node, which names by
+digest its definition or package and what fills it (`Quod.Codec.Digest`). The items stand in the
+order in which the digests lead to them, as Lean lists them (`Quod.Datum.Resolved.inputs`): of a
+part first its definition or package, then its node, then what fills it. `examples.txt` has proofs
+as examples, which no digest covers. `check_native_cases.py` compares it with what Lean wrote, and
+`check_proof_bytes.py` reads it.
 
-The script hashes each item with Python's `hashlib`, starts at the digests that the tests pin or
-that the theorems name, reads each record and each node in full and goes on to every item that it
-names. Each digest that it comes to is that of an item of the kind that it is named as, and each
-item is come to, in the order of the file. So the digests are those of the whole programs and
-records in the file, and they fix it to the byte. A definition, a package and what a unit declares
-name no item, and are taken by their digest. A record has the digest of what each unit means as
-well. It is read and not followed, since no item is behind it.
-
-A pin is read where it is what a theorem or an example says, and the audit's report where it is
+The theorems of all releases are those that the audit of the schemes reports
+(`#published_theorems` in `schemes/QuodSchemesTests/Axioms.lean`). The report is read where it is
 code: one that stands in a comment is none.
+
+The script hashes each item with Python's `hashlib`, starts at the digests that the theorems name,
+reads each record and each node in full and goes on to every item that it names. Each digest that it
+comes to is that of an item of the kind that it is named as, and each item is come to, in the order
+of the file. So the digests are those of the whole programs and records in the file, and they fix it
+to the byte. A definition, a package and what a unit declares name no item, and are taken by their
+digest. A record has the digest of what each unit means as well. It is read and not followed, since
+no item is behind it.
 
 Each run also checks that damaged items are refused: a byte changed in each item, each item left
 out, an item that nothing names, the items in reverse order, the programs with their definitions
 alone, and a node left out whose definition another node uses. So are releases whose theorems are
 not the published ones.
 
-    python3 scripts/check_digests.py            check every scheme and every release
-    python3 scripts/check_digests.py --write    build the programs, write their items and print
-                                                their digests, then check
+    python3 scripts/check_digests.py
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
-import subprocess
 import sys
 from pathlib import Path
 
-from check_lean_hygiene import DATA_MODULE, ROOT, tokenize
+from check_lean_hygiene import ROOT, tokenize
 
 SCHEMES = ROOT / "schemes" / "QuodSchemes"
-# The folder of what holds of the scheme of every record: no one scheme, so it pins no digest.
-EVERY_RECORD = "Record"
 TESTS = ROOT / "schemes" / "QuodSchemesTests"
 AUDIT = TESTS / "Axioms.lean"
 RELEASES = ROOT / "releases"
-RELEASED = ["examples.txt", "items.txt", "theorems.txt"]
-ITEMS = "digest-items.txt"
-PROGRAMS = ("verifier", "prover")
+EXAMPLES = "examples.txt"
+RELEASED = [EXAMPLES, "items.txt", "theorems.txt"]
 
 # The version of the form, which every item begins with, and the byte after it.
 VERSION = 0
@@ -328,8 +315,7 @@ def self_test() -> list[str]:
     taken in the order of the digests that are asked for, and the file without the named node is
     refused. The record of an instance leads to what its unit declares and then to its verifier, and
     a digest is taken only as one of its kind. A commitment in a record is read with its kind of
-    messages. A file has its items in one form, and a pin is one where a theorem or an example says
-    it."""
+    messages. A file has its items in one form."""
     def digest(item: bytes) -> bytes:
         return hashlib.sha256(item).digest()
 
@@ -397,30 +383,6 @@ def self_test() -> list[str]:
                         ("a mark before the text", "\ufeff" + text), ("capitals", text.upper())):
         if other != text and taken(items_in, other):
             findings.append(f"a file of items with {what} is taken")
-    pin = f"verifier.digestNumber =\n    0x{'1' * 64} := by"
-    if not taken(pin_in, f"theorem one : {pin} decide", "verifier"):
-        findings.append("the digest that a theorem says is no pin")
-    for what, other in (("in a comment", f"-- theorem one : {pin} decide"),
-                        ("that a premise says", f"theorem one (_ : {pin} decide) : 1 = 1 := rfl"),
-                        ("twice", f"example : {pin} decide\n" * 2)):
-        if taken(pin_in, other, "verifier"):
-            findings.append(f"a pin {what} is taken")
-    if not taken(pin_in, f"theorem one : One.{pin} decide", "One.verifier"):
-        findings.append("the digest of a program of one of two schemes is no pin")
-    for text, other in ((f"theorem one : One.{pin} decide", "verifier"),
-                        (f"theorem one : One.{pin} decide", "Two.verifier"),
-                        (f"theorem one : {pin} decide", "One.verifier")):
-        if taken(pin_in, text, other):
-            findings.append(f"another program is taken for the {other}")
-    one, two = (f"def {name}.scheme : Scheme where\n" for name in ("One", "Two"))
-    both = ["One.verifier", "One.prover", "Two.verifier", "Two.prover"]
-    for what, data, programs in (("with no scheme", "def one : Nat := 1\n", [*PROGRAMS]),
-                                 ("with one scheme", one, [*PROGRAMS]),
-                                 ("with one scheme and one in a comment", f"{one}-- {two}",
-                                  [*PROGRAMS]),
-                                 ("with two schemes", one + two, both)):
-        if (found := programs_of(data)) != programs:
-            findings.append(f"the programs of a text {what} are read as {found}")
     return findings
 
 
@@ -452,57 +414,6 @@ def in_code(pattern: str, text: str) -> list[re.Match[str]]:
         return text.count("\n", 0, start) + 1, start - text.rfind("\n", 0, start) - 1
 
     return [found for found in re.finditer(pattern, text) if place(found) in words]
-
-
-# ---------------------------------------------------------------------------- the tests of a scheme
-
-def pin_in(text: str, program: str) -> bytes:
-    """The digest of a program that a theorem or an example of a test says."""
-    found = in_code(rf"\b(?P<word>theorem|example)( \w+)? : {re.escape(program)}\.digestNumber =\s+"
-                    r"0x(?P<digest>[0-9a-f]{64}) := by", text)
-    if len(found) != 1:
-        raise Refused(f"{len(found)} digests of the {program}")
-    return bytes.fromhex(found[0]["digest"])
-
-
-def scheme_folders() -> list[str]:
-    """The folders of the schemes, by name."""
-    return sorted(
-        path.name for path in SCHEMES.iterdir() if path.is_dir() and path.name != EVERY_RECORD)
-
-
-def programs_of(data: str) -> list[str]:
-    """The programs whose digests the tests of a folder pin, by the module of its data: a verifier
-    and a prover, and where a text says more schemes than one, those of each below its name."""
-    schemes = in_code(r"(?m)^(?P<word>def) (?P<name>\w+)\.scheme : Scheme\b", data)
-    places = [f"{scheme['name']}." for scheme in schemes] if len(schemes) > 1 else [""]
-    return [place + program for place in places for program in PROGRAMS]
-
-
-def programs_in(scheme: str) -> list[str]:
-    """The programs of the folder of a scheme."""
-    return programs_of(text_of(SCHEMES / scheme / DATA_MODULE))
-
-
-def pins(scheme: str) -> dict[str, bytes]:
-    """The digests that the tests of a folder pin, by the names of its programs."""
-    test = TESTS / scheme / "Digest.lean"
-    try:
-        text = text_of(test)
-        return {program: pin_in(text, program) for program in programs_in(scheme)}
-    except Refused as error:
-        raise Refused(f"{test.relative_to(ROOT)}: {error}") from error
-
-
-def check_scheme(scheme: str) -> list[str]:
-    test = TESTS / scheme / "Digest.lean"
-    if not test.is_file():
-        return [f"{scheme}: the scheme has no test that pins its digests ({test.name})"]
-    try:
-        return check_file(TESTS / scheme / ITEMS,
-                          [(pin, DEFINITION_NODE) for pin in pins(scheme).values()])
-    except Refused as error:
-        return [str(error)]
 
 
 # ------------------------------------------------------------------------------------ the releases
@@ -654,49 +565,11 @@ def self_test_releases() -> list[str]:
     return findings
 
 
-# ------------------------------------------------------------------------------------- the command
-
-def write(scheme: str) -> None:
-    """Write the items of a scheme's programs, each once, and print the digests of the programs."""
-    module = f"QuodSchemesTests.{scheme}.Programs"
-    programs = programs_in(scheme)
-    source = f"import {module}\nimport Quod.Codec.Digest\nopen Quod.Datum\n"
-    for program in programs:
-        source += (f"#eval show IO Unit from do\n"
-                   f"  IO.println s!\"{program} {{{module}.{program}.digest.hex}}\"\n"
-                   f"  for bytes in {module}.{program}.inputs do\n"
-                   f"    IO.println (Bytes.hex ⟨bytes.toArray⟩)\n")
-    run = subprocess.run(["lake", "env", "lean", "--stdin"], input=source, cwd=ROOT, text=True,
-                         capture_output=True, check=False)
-    if run.returncode != 0:
-        raise SystemExit(f"{module}: Lean does not print the items\n{run.stdout}{run.stderr}")
-    items = []
-    for line in run.stdout.splitlines():
-        words = line.split()
-        if words[0] in programs:
-            print(f"{scheme}: the digest of the {words[0]} is\n    0x{words[1]}")
-        elif words[0] not in items:
-            items.append(words[0])
-    (TESTS / scheme / ITEMS).write_text("\n".join(items) + "\n", encoding="ascii")
-
-
 def main() -> int:
-    arguments = sys.argv[1:]
-    if arguments not in ([], ["--write"]):
+    if sys.argv[1:]:
         print(__doc__, file=sys.stderr)
         return 2
-    schemes = scheme_folders()
-    if arguments:
-        modules = [f"QuodSchemesTests.{scheme}.Programs" for scheme in schemes]
-        built = subprocess.run(["lake", "build", "--iofail", "Quod.Codec.Digest", *modules],
-                               cwd=ROOT, check=False)
-        if built.returncode != 0:
-            return 1
-        for scheme in schemes:
-            write(scheme)
-    findings = self_test() + self_test_releases()
-    findings += [finding for scheme in schemes for finding in check_scheme(scheme)]
-    findings += check_releases()
+    findings = self_test() + self_test_releases() + check_releases()
     for finding in findings:
         print(finding, file=sys.stderr)
     return 1 if findings else 0

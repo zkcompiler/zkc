@@ -3,7 +3,7 @@
 use crate::instance::Instance;
 use crate::refusal::Refusal;
 use crate::release::{Goal, Theorem};
-use erat_code::{Carrier, Digest, Implementation, UnitUse};
+use erat_code::{Carrier, Digest, Hex, Implementation, UnitUse};
 use erat_run::{Ground, Run};
 use num_bigint::BigUint;
 use std::collections::BTreeSet;
@@ -135,9 +135,9 @@ pub fn instance(of: &Instance, theorems: &[Theorem]) -> Result<String, Refusal> 
         format!("format {}", choices.format),
     ];
     if let Carrier::Line { purpose, transport } = &choices.carrier {
-        let purpose: String = purpose.0.iter().map(|byte| format!("{byte:02x}")).collect();
         lines.push(format!(
-            "line {purpose}, not compared with the purpose that the verifier hashes"
+            "line {}, not compared with the purpose that the verifier hashes",
+            Hex(&purpose.0)
         ));
         lines.push(format!("transport {}", used(transport)));
     }
@@ -152,7 +152,7 @@ pub fn instance(of: &Instance, theorems: &[Theorem]) -> Result<String, Refusal> 
     let naturals = record.naturals.iter().map(number);
     lines.push(format!("naturals {}", listed(naturals)));
     lines.push(format!("verifier {}", record.verifier));
-    lines.push(format!("claim {}", typed(&of.claim()?, &mut { TYPES })?));
+    lines.push(format!("claim {}", typed(of.claim(), &mut { TYPES })?));
     let own = theorems.iter().filter(|one| one.instance == of.digest());
     lines.push(named([of.digest()], own));
     Ok(lines.join("\n"))
