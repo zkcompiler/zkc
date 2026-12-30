@@ -5,6 +5,7 @@ public import Demonstrandum.Bridge.Opening.Names
 public import Demonstrandum.Theory.Opening.Games
 public import Demonstrandum.Theory.Opening.Acceptance
 public import Demonstrandum.Theory.Opening.Prover
+public import Demonstrandum.Theory.Hash.Tree
 public import Demonstrandum.Theory.Interaction.Through
 public import Demonstrandum.Statement.Ideal.RandomOracle
 public import QuodLibrary.Digest.Spec

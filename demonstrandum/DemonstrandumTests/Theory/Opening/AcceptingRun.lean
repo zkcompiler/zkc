@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Opening.NamedReading
 public import DemonstrandumTests.Theory.Opening.Examples
+public import Demonstrandum.Theory.Opening.Completeness
 
 /-!
 # An accepting run of the folding protocol at symbolic sizes

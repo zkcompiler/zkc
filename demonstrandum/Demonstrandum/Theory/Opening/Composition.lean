@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Theory.Opening.HashOpenings
+public import Demonstrandum.Theory.Opening.Games
+public import Demonstrandum.Theory.Opening.Prover
 
 /-!
 # The rules of two kinds of commitment, over one primitive or two

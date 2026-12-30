@@ -1,6 +1,9 @@
 module
 
-public import Demonstrandum.Theory.Opening.Independent
+public import Demonstrandum.Theory.Opening.Composition
+public import Demonstrandum.Theory.Opening.HashRules
+public import Demonstrandum.Theory.Opening.Reading
+import Demonstrandum.Theory.Compose.Seq
 
 /-!
 # Acceptance of the compiled decision and checks that test each item

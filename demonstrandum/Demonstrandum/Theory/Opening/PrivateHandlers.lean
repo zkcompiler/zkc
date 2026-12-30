@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.SumOracle
+public import Demonstrandum.Theory.Opening.Trim
 import Demonstrandum.Theory.Route.Draws
 
 /-!

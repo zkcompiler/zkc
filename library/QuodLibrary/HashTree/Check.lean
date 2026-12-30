@@ -7,6 +7,7 @@ public import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.Function
 public import Demonstrandum.Semantics.Positions
 public import Demonstrandum.Semantics.Plain
+public import Demonstrandum.Theory.Hash.Tree
 import Demonstrandum.Semantics.UseKey
 import Quod.Datum.KeyBytes
 

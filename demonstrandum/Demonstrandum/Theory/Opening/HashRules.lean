@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Opening.Games
-public import Demonstrandum.Theory.Opening.Completeness
 public import Demonstrandum.Theory.Hash.Kept
 
 /-!

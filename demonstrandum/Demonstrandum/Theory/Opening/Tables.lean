@@ -1,6 +1,7 @@
 module
 
-public import Demonstrandum.Theory.Opening.Games
+public import Demonstrandum.Game
+public import VCVio.OracleComp.QueryTracking.RandomOracle.FreshAnswer
 
 /-!
 # Comparison of checks over a shared family of random functions

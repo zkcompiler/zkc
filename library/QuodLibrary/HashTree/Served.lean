@@ -5,6 +5,7 @@ public import QuodLibrary.HashTree.Law
 public import QuodLibrary.Commitment.Sides
 public import QuodLibrary.Commitment.Served
 public import Demonstrandum.Bridge.Opening.Shares
+public import Demonstrandum.Theory.Opening.HashOpenings
 
 /-!
 # The tree at the labels that a use serves
