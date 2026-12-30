@@ -390,8 +390,9 @@ theorem runs_row {d : Description} {verifiers : Nat → Bool}
       obtain ⟨_, there⟩ := apart.starts position member
       exact aligned.found there
   have wide : initial.length = own.length := by rw [valuesAt_length _ _ _ found, List.length_map]
-  rw [Local.run_loop place count own round yields [] held initial _ sizedHere found,
-    hearingOfBy_bind, roundsFrom_map (fun {_} => hearingOfBy I read) (fun _ => rfl)
+  rw [Local.run_loop place count own [] round yields [] held initial [] _ (fun _ => []) sizedHere
+    found rfl (fun _ _ => rfl), hearingOfBy_bind,
+    roundsFrom_map (fun {_} => hearingOfBy I read) (fun _ => rfl)
       (fun x f => hearingOfBy_bind read x f), ← Hearing.bind_done (challengeRow _ _ _)]
   refine (roundsFrom_challenges (fun state : Val I.carrier => ∃ current : List (Val I.carrier),
     state = .tuple current ∧ current.length = own.length) _ _ 0 _ ?_ (.tuple initial)
