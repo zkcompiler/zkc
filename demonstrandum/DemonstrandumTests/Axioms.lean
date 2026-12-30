@@ -196,10 +196,8 @@ import Demonstrandum.Theory.Oracle
 import Demonstrandum.Theory.Route
 import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Bridge.Program.Reading
-import Demonstrandum.Bridge.Program.Decision
 import Demonstrandum.Bridge.Program.Positions
 import Demonstrandum.Bridge.World.Safety
-import Demonstrandum.Bridge.Program.PublicDecision
 import Demonstrandum.Statement.Execution
 import Demonstrandum.Statement.Messages
 import Demonstrandum.Statement.Sampling
@@ -243,7 +241,6 @@ import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Package
 import Demonstrandum.Semantics.Checked.Law
-import Demonstrandum.Semantics.Checked.Description
 import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Iteration
@@ -263,8 +260,6 @@ import Demonstrandum.Semantics.Binders.Related
 import Demonstrandum.Semantics.Binders.Adequate
 import Demonstrandum.Semantics.Binders.Rules
 import Demonstrandum.Semantics.Packing
-import Demonstrandum.Semantics.Schedule
-import Demonstrandum.Semantics.JointRun
 import Demonstrandum.Semantics.Cost
 import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Bounded

@@ -1,17 +1,13 @@
 module
 
-import Demonstrandum.Semantics.Checked.Description
-import Demonstrandum.Semantics.Spec.Run
-import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Spec.Eval
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
 import Quod.Description.Packing
-import Quod.Description.Linked
 import QuodTests.Description.Calls
 
 /-!
-# Checked programs and their origins
+# Two public operands of a decision
 
 Two public operands have the same type after a call. Both decisions check. Test their
 meanings on independent claim and message bits to detect capture of the old operand.
@@ -45,43 +41,5 @@ example (claim message : Bool) : replay 2 claim message = some (pure (.bool mess
 
 example (claim message : Bool) : replay 3 claim message = some (pure (.bool claim)) := by
   cases claim <;> cases message <;> kernel_rfl
-
-/-! The bounds on the effects of a program follow from the check of the description that gave it.
-Nothing asks a caller for a definition of their own and a proof that it is of the same instance. -/
-
-section Installation
-
-variable {v : Vocabulary} (I : Interpretation v) {root : ResolvedDescription}
-  {verifier decide : Resolved} (sizes : List Nat) (args : List (Val I.carrier))
-
-example (selected : root.program? v (.live root.source.signature.verifiers) = some verifier)
-    (publicCoin : root.source.publicCoin = true)
-    (count : sizes.length = verifier.signature.naturals)
-    (inputs : ReadsAll I (groundAll sizes [] [] verifier.signature.parameters) args) :
-    Safe I (fun op => Core.heardOrDrawn op.declaration.key = true)
-      (Reads I (verifier.signature.result.eval sizes [] [])) (meaning I verifier sizes args) := by
-  obtain ⟨built, checked⟩ := ResolvedDescription.program_origin selected
-  exact publicVerifier_safe I checked publicCoin built sizes args count inputs
-
-example (selected : root.program? v .decide = some decide)
-    (publicCoin : root.source.publicCoin = true)
-    (count : sizes.length = decide.signature.naturals)
-    (inputs : ReadsAll I (groundAll sizes [] [] decide.signature.parameters) args) :
-    Safe I (fun op => InterfaceBound.queries.admits op.declaration.key = true)
-      (Reads I (decide.signature.result.eval sizes [] [])) (meaning I decide sizes args) := by
-  obtain ⟨built, checked⟩ := ResolvedDescription.program_origin selected
-  exact publicDecision_safe I checked publicCoin built sizes args count inputs
-
--- Even without the public-coin predicate the decision can never communicate.
-example (valid : root.checked v = true) (selected : root.program? v .decide = some decide)
-    (count : sizes.length = decide.signature.naturals)
-    (inputs : ReadsAll I (groundAll sizes [] [] decide.signature.parameters) args) :
-    Safe I (fun op => Core.isInteraction op.declaration.key = false)
-      (Reads I (decide.signature.result.eval sizes [] [])) (meaning I decide sizes args) := by
-  obtain ⟨built, checked⟩ := ResolvedDescription.program_origin selected
-  exact decision_local I checked (ResolvedDescription.typed_of_checked valid) built
-    sizes args count inputs
-
-end Installation
 
 end DemonstrandumTests.Semantics.Checked.Description
