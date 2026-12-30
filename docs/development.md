@@ -70,12 +70,13 @@ The folders of `Demonstrandum`:
 | `Substrate`, `Probability` (modules) | the requirements that the meaning of code and the statements read; they define nothing |
 | `Game` (a module, and its laws in the folder) | a game; it knows a key and nothing else of code |
 | `Semantics/Spec` | the meaning of code: the definitions that a statement is read against; and in `Turns` the rounds of a loop and of a search as compiled code goes through them, which no statement reads |
-| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), and the log of a run |
+| `Semantics` beside `Spec` | what is proved about the meaning, with the law of checked code under `Checked`, that code means the same at a larger vocabulary (`Over`), that a part of code is a function on values without lengths (`Unsized`), and the log of a run |
 | `Text` | [what a text says](language.md#what-a-text-says): its definitions, its relations and what each side of its protocols does as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, what a deployment makes of the programs of a scheme, the statement of a goal at a deployment, and a catalogue of units with their meanings and the primitive types that they supply, which gives the choices of an author their vocabulary, their model and their verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
+| `Source/Law` | the laws by which a description is read as one joint meaning over the values of all its roles: the whole of each step over one scope (`Whole`), that the steps of a group and of the reader follow it (`Follows`), that the interaction of an export is inside it (`Inside`), what is owed at one claim (`Owes`), the soundness of a whole from the relation after it (`Sound`), and what an author uses of a round (`Round`) |
 | `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, from the games of a goal to that it is published as it is written (`Goal`; what that says is `Statement/Published/Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
@@ -89,6 +90,9 @@ not. `Publication` is a layer above the two: it imports the bridges and what is 
 neither imports it. The tests of a unit reach neither of the two, not through other tests either.
 `QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record imports the
 units, the bridges and what is published, and no scheme; a scheme imports it.
+`Source/Law` is a layer above the rest of `Source`: its proofs import what the formal library does,
+the laws of the meaning too, which a module of `Source` reaches through a bridge alone. The schemes
+and the tests import it, and no other module of `Source` does.
 `Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
 library imports it. The tests put the code that the frontend gives beside it. What a text says of
 the instance of its record (`QuodSchemesTests.Support.InstanceAsSaid`) needs both `Text` and
@@ -116,9 +120,10 @@ a child take it from the part that the child's steps follow (`Source/Follows/Par
 A bound of what the public verifiers hear or draw is a fold of the description, at the naturals of
 a run and with no program (`Description/Tally` of `Quod`): a tally keeps something of each value
 heard and each coin drawn, or refuses it. One theorem (`Source/Tally/Tells`) carries what a tally
-says to the hearing of the hearer that projection gives. The blocks, the values heard and their
-types are such tallies (`Source/Tally/Counts`), and so is the demand of coins that admission and
-coverage read (`Description/Demand` of `Quod`), which bounds the coins of a block.
+says to the hearing of the hearer that projection gives. The blocks are such a tally
+(`Description/Blocks` of `Quod`), and so are the values heard and their types
+(`Source/Tally/Counts`), and the demand of coins that admission and coverage read
+(`Description/Demand` of `Quod`), which bounds the coins of a block.
 `Source/Tally/Bounds` states the bound that each gives of a checked stage. At given sizes a tally is
 computed; at a symbolic count of rounds the author states its value in closed form and proves it
 from what one round does to it. A checked description whose public verifiers only hear has the
@@ -356,12 +361,14 @@ the one that the games run where it takes a witness of the relation (`prover_of_
 witness is data, the relation is typed as the games read it (`typed_of_made`). What a published
 statement asks of the instance and the scheme together is had once the relation computes the
 published one (`publishes_of_made`).
-`Record.Placed` says when the choices of a scheme are over the line alone and what they make at a
-catalogue, and `Record.OverLine` gives what is published of such a record from that, the form of its
-goal and the argument of its author. Where the one protocol of the record is a plain round,
-`Record.Round` gives that argument from the author's part of the round, which is one statement for
-soundness (`RoundSound`) and one for completeness (`RoundComplete`). The hearer, the decision and
-the program that speaks are those that the instance is made of
+`Record.OverLine.Choices` defines the numbers of a record over the line that a program reads and a
+published statement names: the bytes of a slot, the class of the queries and the number of the
+blocks of coins. `Record.Placed` says when the choices of a scheme are over the line alone and what
+they make at a catalogue, and `Record.OverLine` gives what is published of such a record from that,
+the form of its goal and the argument of its author. Where the one protocol of the record is a plain
+round, `Record.Round` gives that argument from the author's part of the round, which is one
+statement for soundness (`RoundSound`) and one for completeness (`RoundComplete`). The hearer, the
+decision and the program that speaks are those that the instance is made of
 (`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. The author states
 the part at the units that the uses of the text place, and it holds at whatever the catalogue means
 by the choices (`Argues.of_placed`, `Honest.of_placed`), so the author says nothing of an assembly.
@@ -849,10 +856,18 @@ An argument in pieces is 127 bytes after their number as long as there are so ma
 left, which may be no byte, after the number of these. So the number of all its bytes does not stand
 before them. Where a line goes on, the full pieces that it has stay at the front of the input, with
 the tag before them, and nothing that stands there tells the static values or the reply
-(`Demonstrandum.HashRule.write_of_front`). A hash that takes its input from the front could answer
-the next question of a line from where it was. `erat` does not do so: the line of a proof, which has
-the whole claim in it and is asked at each block of coins, is hashed each time from its front. It is
-not copied for that: a full piece is hashed where the run holds the line.
+(`Demonstrandum.HashRule.write_of_front`). So a hash that takes its input from the front goes on at
+the next question of a line from where it was. In `erat` the world of a run keeps for each operation
+its first argument at the last question and the state of the hash behind the full pieces of that
+argument (`Front` in `tool/src/rule.rs`). Where the first argument of the next question begins with
+these pieces, no byte of them is hashed again, and elsewhere the hash begins again. The two are
+compared by their bytes where they do not stand in one place, so what a world answers does not say
+what it was asked before.
+
+The line of a proof has the whole claim in it, goes on with each message and is asked at each block
+of coins. It is hashed once in a run, where the run holds it. A message is put behind it in the
+buffer in which it stands, so it is not copied for that (`Text::then` in `run/src/value.rs`). A
+string is a part of such a buffer and keeps the whole of it, which is no longer than the limit.
 
 The items of a reply are the bytes that the hash gives, in order (`Demonstrandum.HashRule.reply`).
 The strings that are as long as the input says give a value, no others do, and each value is given
@@ -1018,11 +1033,7 @@ variables. It makes these records and their claims too, and takes some minutes.
 Both sides take their numbers from `num-bigint` and their hash from `sha2`, and in one process they
 run one copy of that code. A verdict on two logarithms has ten powers in a group of 4,096 bits and
 little beside them. A round of the repeated round is a message, a coin and a comparison, so there
-the time is the interpreter's. It is more for each round where there are many: `erat` hashes the
-line from its front at each coin, and the program by hand goes on from the full pieces that it has
-hashed. The claim is at the front, so in the second table `erat` hashes all of it at each coin. The
-tree of products has 210 coins at 20 variables, and its claim there has 32 MiB. At 18 variables
-this hash takes about half of a verdict on it.
+the time is the interpreter's. Neither side hashes a full piece of the line twice.
 
 How long the powers take rests on where their code stands in memory, by a quarter and more. So the
 recipe builds each function at a multiple of 64 bytes, and the tables of two commits can be
@@ -1401,10 +1412,16 @@ limits has no case either, since Lean's meaning has no limits. Tests of the crat
 refusal; that a run of some code which the check refuses ends in a fault where its types do not
 hold; that programs which make a longer value, by a function, by a form of the language, by a size
 or at a primitive type, are refused at a limit of one less than they need, and at no higher one;
-that a string which a hash is asked at is not copied for it; that every case of `runs.txt`,
+that a string which a hash is asked at is not copied for it, nor a line for a message behind it;
+that a string says the same whatever is put behind it; that every case of `runs.txt`,
 `hashes.txt` and `fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a
 mebibyte; and that the deepest run computes with the deepest code within three quarters of the stack
 that is said to hold it.
+
+What a hash gives is compared with Lean at each question of a run, from a world that keeps what it
+was asked before. Other tests of `erat` ask a world a list of questions in which each comes after
+each other one, and compare what it answers with what a new world does. They also count the bytes
+that a hash goes through as a line goes on.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as

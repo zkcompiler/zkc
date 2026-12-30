@@ -347,7 +347,7 @@ theorem folds_loop (handles : HearsHandles read) (count : Nat) (frame : First I 
         (fields := fun _ heard => [heard.1.1] ++ ([heard.2.1.1] ++ ([] ++ [])))
         (output := fun after => after.1.1.2.1) (gives := fun after => after.1.1.2.1)
         (kept := fun after => [after.2.1]) (keepsAt := fun after => after.2.2) root
-        fun _ _ => rfl)
+        fun _ _ _ _ => rfl)
       (Exported.settledAt (exported := foldExport) (part := foldPart read payloads)
         (next := foldNext) (givesAt := fun after => after.1.1.2.1) root)
       fun path packet reached => by
@@ -438,7 +438,7 @@ theorem folds_follows (handles : HearsHandles read) (count : Nat) (claim : Entry
     (Exported.detailedAt_selects (exported := probeExport) (part := probePart read payloads)
       (next := probeNext) (fields := fun _ heard => [heard.1.1]) (output := fun after => after.2.1)
       (gives := fun after => after.2.1) (kept := fun after => [after.2.1])
-      (keepsAt := fun after => after.2.2) root fun _ _ => rfl)
+      (keepsAt := fun after => after.2.2) root fun _ _ _ _ => rfl)
     (Exported.settledAt (exported := probeExport) (part := probePart read payloads)
       (next := probeNext) (givesAt := fun after => after.2.1) root)
     fun path packet reached => by

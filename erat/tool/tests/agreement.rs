@@ -1,13 +1,14 @@
 //! Deployed programs against Lean's runs of them: here the hashes are computed, and each input is
-//! compared with the one that the rule makes in Lean.
+//! compared with the one that the rule makes in Lean, and what a world gives of it with what the
+//! hash gives in Lean.
 
 use erat::{Deployment, HASHES, Hash, Use, World, hash_named};
 use erat_cases::release::HASH;
 use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex, key, told};
 use erat_cases::{declared, file};
-use erat_code::{OperationDecl, Resolved, decode};
-use erat_run::{End, Operation, Refused, Run, Value};
-use std::iter::once;
+use erat_code::{Canonical, OperationDecl, Resolved, decode};
+use erat_run::{End, Operation, Refused, Run, Value, write_value};
+use num_bigint::BigUint;
 
 fn use_of(line: &UseLine) -> Use {
     let hash = line.hash.as_ref();
@@ -20,6 +21,8 @@ fn use_of(line: &UseLine) -> Use {
 /// The world of a deployment, with what a case says of each operation beside it.
 struct Checked<'c> {
     deployment: &'c Deployment,
+    /// The world of the run, which keeps what it was asked before.
+    world: World<'c>,
     compared: Compared<'c>,
     /// How many replies the case told: those of operations that no hash computes in Lean.
     told: usize,
@@ -36,8 +39,12 @@ impl erat_run::World for Checked<'_> {
                 return told(operation, format);
             }
         };
-        let (hash, asked, count) = self.deployment.asked(operation)?;
-        let ours = asked.strings().collect::<Vec<_>>().concat();
+        let (_, asked, _) = self.deployment.asked(operation)?;
+        let (mut ours, mut places) = (vec![], vec![]);
+        asked.strings(&mut |string| {
+            ours.extend_from_slice(string);
+            places.push(std::ptr::from_ref(string));
+        });
         assert_eq!(
             brief(&ours),
             *input,
@@ -47,21 +54,28 @@ impl erat_run::World for Checked<'_> {
         // The full pieces of a string are hashed where the run holds it, and no copy of them is.
         for argument in &operation.arguments {
             if let Value::Bytes(text) = argument {
-                let mut strings = asked.strings();
-                let (full, _) = text.as_slice().as_chunks::<127>();
+                let bytes = text.bytes();
+                let (full, _) = bytes.as_chunks::<127>();
+                let mut places = places.iter();
                 let mut held = full.iter().map(|piece| piece.as_slice());
                 assert!(
-                    held.all(|piece| strings.any(|string| std::ptr::eq(string, piece))),
+                    held.all(|piece| places.any(|place| std::ptr::eq(*place, piece))),
                     "{name}: the hash {at} is asked at a copy"
                 );
             }
         }
+        // The reply is what the hash gives in Lean, each byte written as a natural.
+        let reply = self.world.answer(operation)?;
+        let mut format = vec![];
+        for byte in output {
+            BigUint::from(*byte).write(&mut format);
+        }
         assert_eq!(
-            (hash.expand)(&mut asked.strings(), count),
-            *output,
+            write_value(&operation.reply()?, &reply, LIMIT)?,
+            format,
             "{name}: the hash {at}"
         );
-        World(self.deployment).answer(operation)
+        Ok(reply)
     }
 }
 
@@ -82,13 +96,15 @@ fn agrees(file: &str) -> Vec<String> {
                 let arguments = run.argument_slices();
                 let mut world = Checked {
                     deployment: &deployment,
+                    world: World::new(&deployment),
                     compared: Compared::new(run),
                     told: 0,
                 };
                 let checked = ours.run(&mut world, &run.naturals, &arguments, LIMIT);
                 world.compared.finish(&checked);
                 hashes += world.compared.next - world.told;
-                let plain = ours.run(&mut World(&deployment), &run.naturals, &arguments, LIMIT);
+                let mut world_alone = World::new(&deployment);
+                let plain = ours.run(&mut world_alone, &run.naturals, &arguments, LIMIT);
                 if world.told == 0 {
                     assert_eq!(plain, checked, "{}: with no comparison", run.name);
                 } else {
@@ -126,11 +142,9 @@ fn a_hash_gives_what_it_gives_in_lean() {
         let number = |text: &str| text.parse().expect("a number of bytes");
         let input: Vec<u8> = (0..251).cycle().take(number(length)).collect();
         let hash = hash_named(&key(name)).expect("a hash that is known");
-        assert_eq!(
-            brief(&(hash.expand)(&mut once(&*input), number(count))),
-            output,
-            "{line}"
-        );
+        let mut state = (hash.start)();
+        state.take(&input);
+        assert_eq!(brief(&state.give(number(count))), output, "{line}");
     }
 }
 

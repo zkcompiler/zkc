@@ -83,7 +83,7 @@ fn sampled_within(
 ) -> Run<Vec<u8>> {
     let code = asking("sample", ty, ty.clone(), &[]);
     let program = deployment.program(&code).expect("a program of the core");
-    let mut world = ProverWorld { deployment, random };
+    let mut world = ProverWorld::new(deployment, random);
     program.run(&mut world, &[], &[&[0]], limit)
 }
 
@@ -249,10 +249,8 @@ fn a_prover_is_given_samples_alone() {
         };
         let program = deployment.program(&code).expect("a program of the core");
         let refused = Err(End::Refused(Refused::Operation(operation(name))));
-        let mut prover = ProverWorld {
-            deployment: &deployment,
-            random: &mut Constant(0),
-        };
+        let random = &mut Constant(0);
+        let mut prover = ProverWorld::new(&deployment, random);
         let given = program.run(&mut prover, &[], &[&[0]], LIMIT);
         let sampled = if name == "sample" {
             Ok(vec![0, 0])
@@ -260,7 +258,7 @@ fn a_prover_is_given_samples_alone() {
             refused.clone()
         };
         assert_eq!(given, sampled, "{name}");
-        let given = program.run(&mut World(&deployment), &[], &[&[0]], LIMIT);
+        let given = program.run(&mut World::new(&deployment), &[], &[&[0]], LIMIT);
         assert_eq!(given, refused, "{name}");
     }
 }
@@ -311,10 +309,7 @@ fn a_proof_with_fresh_samples_is_accepted() {
         let run = &prover.runs[0];
         let fresh = || {
             let random = &mut System;
-            let mut world = ProverWorld {
-                deployment: &deployment,
-                random,
-            };
+            let mut world = ProverWorld::new(&deployment, random);
             let arguments = run.argument_slices();
             let proof = proves.run(&mut world, &run.naturals, &arguments, LIMIT);
             proof.expect("a proof")
@@ -325,7 +320,7 @@ fn a_proof_with_fresh_samples_is_accepted() {
             let [tag, claim, _] = run.argument_slices()[..] else {
                 panic!("{}: a prover takes a tag, a claim and a witness", case.name);
             };
-            let mut world = World(&deployment);
+            let mut world = World::new(&deployment);
             let result = verifies.run(&mut world, &run.naturals, &[tag, claim, proof], LIMIT);
             assert_eq!(result, Ok(vec![]), "{}", case.name);
         }

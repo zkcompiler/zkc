@@ -64,6 +64,16 @@ fn ways_of_functions() -> Vec<Way> {
         let value = called(name, naturals, families, &[0]);
         doing(parameter, 0, vec![compute(result, value)])
     };
+    // A line that is joined to itself is copied, and one that goes on is not.
+    let string = |length| {
+        let value = Bytes(vec![7; length]);
+        compute(Ty::Bytes, Expression::Bytes { value })
+    };
+    let mut line = vec![string(1020)];
+    for _ in 0..4 {
+        let joined = called("bytes.concat", vec![], vec![], &[1, 0]);
+        line.extend([string(1), compute(Ty::Bytes, joined)]);
+    }
     let no_row = one(
         rows(Ty::Bool, 0),
         rows(rows(Ty::Bool, 0), 1024),
@@ -94,6 +104,13 @@ fn ways_of_functions() -> Vec<Way> {
             ten(Ty::Bytes, "bytes.concat"),
             None,
             vec![1, 7],
+            1024,
+        ),
+        (
+            "a line that goes on",
+            doing(Ty::Bool, 0, line),
+            None,
+            vec![0],
             1024,
         ),
         (
@@ -196,11 +213,10 @@ struct Measuring(usize);
 
 impl World for Measuring {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        for bytes in [
-            operation.static_bytes()?,
-            operation.argument_strings()?.concat(),
-        ] {
-            self.0 = self.0.max(bytes.len());
+        let strings = operation.argument_strings()?;
+        let arguments = strings.iter().map(|string| string.bytes().len()).sum();
+        for length in [operation.static_bytes()?.len(), arguments] {
+            self.0 = self.0.max(length);
         }
         Ok(Value::tuple(vec![]))
     }
@@ -286,7 +302,7 @@ impl World for Looking {
         for argument in &operation.arguments {
             if let Value::Bytes(text) = argument {
                 let mut strings = strings.iter();
-                let found = strings.any(|string| std::ptr::eq(&**string, text.as_slice()));
+                let found = strings.any(|string| std::ptr::eq(&*string.bytes(), &*text.bytes()));
                 self.0.push(found);
             }
         }

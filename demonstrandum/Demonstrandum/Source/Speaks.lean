@@ -12,15 +12,16 @@ hearing (`Demonstrandum.FailsAtMost`) is bounded step by step. The hearing is th
 side's own: the part that the steps of the public verifiers follow. So the two sides of a
 description are tied at a part and at nothing else, and no fact about the group's run is assumed.
 
-A loop that reads no sequence is bounded against the rounds of its body's part (`speaks_loop`),
-at a symbolic count, with the count of rounds times the error of a round. A round is owed at the
-rounds below the count and at the states of an invariant of the loop's public state and the
-carried values that the group holds; the group ends with the wire of the rounds' fields before
-the last carried values. A call is bounded against its child's hearing (`speaks_call`): where
-the child's run for the group passes with a packet of fields, an output claim and as many results
-as the call keeps, the call passes with them held. Steps in sequence are a speaker and then
-another (`Local.runs_append` with `FailsAtMost.seq`), and the leaves are a value sent and a coin
-heard (`classify_send`, `classify_getCoin` with `FailsAtMost.say`, `FailsAtMost.coin`).
+A loop is bounded against the rounds of its body's part (`speaks_loop`), at a symbolic count, with
+the count of rounds times the error of a round. A round is owed at the rounds below the count and at
+the states of an invariant of the loop's public state and the carried values that the group holds,
+where the group holds the items of the round, of the sequences that the loop reads, after the
+carried values; the group ends with the wire of the rounds' fields before the last carried values.
+A call is bounded against its child's hearing (`speaks_call`): where the child's run for the group
+passes with a packet of fields, an output claim and as many results as the call keeps, the call
+passes with them held. Steps in sequence are a speaker and then another (`Local.runs_append` with
+`FailsAtMost.seq`), and the leaves are a value sent and a coin heard (`classify_send`,
+`classify_getCoin` with `FailsAtMost.say`, `FailsAtMost.coin`).
 -/
 
 namespace Demonstrandum.Source
@@ -52,27 +53,33 @@ theorem roundItems_of_good {Claim Transcript : Type}
     rw [roundItems, ← roundItems_of_good fields output rounds (first + 1) _ transcript.2 rest later]
 
 /-- **A loop of a speaking group against the rounds of its body's part**: the count of rounds
-times the error of a round. A round is owed at the rounds below the count and at the states of an
-invariant of the loop's public state and the carried values that the group holds. -/
+times the error of a round. The group holds the sequences that the loop reads at the positions that
+it names, and each of them has an item at every round below the count. A round is owed at the rounds
+below the count and at the states of an invariant of the loop's public state and the carried values
+that the group holds, where the group holds the items of the round after the carried values. -/
 theorem speaks_loop {Before State Transcript Inner : Type}
     {answer : QueryImpl (signature I) (OptionT ProbComp)}
     {source : (type : CoinTypeOf v) → OptionT ProbComp (CoinOf I type)}
     (place : LocalPlace I) (indices : List Nat) (held : List (Val I.carrier))
-    (bound : Size) (carried : List (Ty × Nat)) (steps : List Local) (positions : List Nat)
-    (count : Nat) (body : Nat → Part I (Val I.carrier) (Before × State) Transcript Inner)
+    (bound : Size) (carried : List (Ty × Nat)) (over : List Nat) (steps : List Local)
+    (positions : List Nat) (count : Nat)
+    (body : Nat → Part I (Val I.carrier) (Before × State) Transcript Inner)
     (next : Nat → Before × State → Transcript → Inner)
     (fields : Nat → Before × State → Transcript → List (Val I.carrier))
     (keep : Inner → Before × State) (start : Before → State) (frame : Before)
     (holds : Nat → Before × State → List (Val I.carrier) → Prop)
-    (initial : List (Val I.carrier)) (error : ENNReal)
+    (initial read : List (Val I.carrier)) (items : Nat → List (Val I.carrier)) (error : ENNReal)
     (sizedHere : sized place.naturals indices bound = .ok count)
     (found : valuesAt held (carried.map (·.2)) = some initial)
+    (reads : valuesAt held over = some read)
+    (aligned : ∀ round, round < count → itemsAt read round = some (items round))
     (starts : holds 0 (frame, start frame) initial)
     (wide : ∀ round claim current, holds round claim current → current.length = carried.length)
     (each : ∀ round claim current, round < count → holds round claim current →
       FailsAtMost answer source ((body round).hearing claim)
         (simulateQ (classify I) (Local.runs place steps
-          (round :: (count - round - 1) :: indices) (current.reverse ++ held)))
+          (round :: (count - round - 1) :: indices)
+          (current.reverse ++ (items round).reverse ++ held)))
         (fun transcript inner =>
           (body round).accepts claim transcript (next round claim transcript) ∧
           (∃ after, valuesAt inner.1 positions = some after ∧
@@ -80,7 +87,7 @@ theorem speaks_loop {Before State Transcript Inner : Type}
           inner.2 = fields round claim transcript) error) :
     FailsAtMost answer source ((loopPart body next fields keep start count).hearing frame)
       (simulateQ (classify I)
-        (Local.runs place [.loop bound carried [] (.mk steps positions)] indices held))
+        (Local.runs place [.loop bound carried over (.mk steps positions)] indices held))
       (fun transcript out =>
         (loopPart body next fields keep start count).accepts frame transcript
           (loopNext next fields keep start count frame transcript) ∧
@@ -92,31 +99,33 @@ theorem speaks_loop {Before State Transcript Inner : Type}
   have rounds := FailsAtMost.rounds (answer := answer) (source := source)
     (fun round => (body round).observed (next round) keep) (loopOutput next keep)
     (fun round value => simulateQ (classify I)
-      (groupRound place steps positions carried.length indices held count round value))
+      (groupRound place steps positions carried.length indices held count round (items round)
+        value))
     (fun round claim state => ∃ current, state = .tuple current ∧ holds round claim current)
     (fun round claim transcript item => item = .tuple (fields round claim transcript)) error
     count 0 (frame, start frame) (.tuple initial) ⟨initial, rfl, starts⟩
     (by
       rintro round claim _ - high ⟨current, rfl, invariant⟩
-      have unfolded := groupRound_eq place steps positions indices held count round current
+      have unfolded := groupRound_eq place steps positions indices held count round (items round)
+        current
       rw [wide round claim current invariant] at unfolded
       rw [unfolded, simulateQ_bind]
       refine (each round claim current (by omega) invariant).andThen ?_
-      rintro path transcript inner reached ⟨accepted, ⟨after, kept, kept'⟩, items⟩
+      rintro path transcript inner reached ⟨accepted, ⟨after, kept, kept'⟩, wires⟩
       refine ⟨(.tuple after, .tuple inner.2), by simp [kept], ⟨accepted, rfl⟩,
         ⟨after, rfl, kept'⟩, ?_⟩
-      rw [items])
-  rw [Local.runs_single, Local.run_loop place bound carried steps positions indices held initial
-    count sizedHere found, simulateQ_bind,
+      rw [wires])
+  rw [Local.runs_single, Local.run_loop place bound carried over steps positions indices held
+    initial read count items sizedHere found reads aligned, simulateQ_bind,
     roundsFrom_map (fun {_} => simulateQ (classify I)) (fun _ => simulateQ_pure _ _)
       (fun x f => simulateQ_bind _ x f)]
   change FailsAtMost answer source ((Interaction.iterate (fun round =>
     (body round).observed (next round) keep) (loopOutput next keep) count 0).hearing
       (frame, start frame)) _ _ _
   refine rounds.andThen ?_
-  rintro path transcript ⟨_, items⟩ reached ⟨accepted, ⟨finals, rfl, invariant⟩, good⟩
+  rintro path transcript ⟨_, wires⟩ reached ⟨accepted, ⟨finals, rfl, invariant⟩, good⟩
   have same := roundItems_of_good fields (loopOutput next keep) count 0 (frame, start frame)
-    transcript items good
+    transcript wires good
   subst same
   have unpack := partsOf_all (I := I) finals
   rw [wide _ _ _ (by simpa using invariant)] at unpack

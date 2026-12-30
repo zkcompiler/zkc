@@ -61,6 +61,12 @@ impl Written {
         self.add(bytes)
     }
 
+    /// A string of a run. What reads its buffer is no part of the frame of [`Self::value`], which
+    /// stands on the stack once for each level of a type.
+    fn text(&mut self, text: &Text) -> Run<()> {
+        self.string(&text.bytes())
+    }
+
     /// A natural in some number of bytes, the low byte first, which hold it. The number is that of
     /// the deployment, so there may be no memory for so many.
     fn padded(&mut self, value: &BigUint, width: usize) -> Run<()> {
@@ -79,15 +85,15 @@ impl Written {
             (Ground::Bool, Value::Bool(value)) => self.byte(u8::from(*value)),
             (Ground::Nat, Value::Nat(value)) => self.natural(value),
             (Ground::Bounded(bound), Value::Nat(value)) if value < bound => self.natural(value),
-            (Ground::Bytes, Value::Bytes(text)) => self.string(text.as_slice()),
+            (Ground::Bytes, Value::Bytes(text)) => self.text(text),
             (Ground::Sequence(length, ..), Value::Sequence(items))
                 if **length == items.len().into() =>
             {
                 let types = ty.items()?;
                 if types.are_bytes()
-                    && let Some(text) = items.text()
+                    && let Some(bytes) = items.bytes()
                 {
-                    return self.bytes(text.as_slice());
+                    return self.bytes(&bytes);
                 }
                 self.items(types, items.iter())
             }
@@ -264,8 +270,8 @@ impl Reading<'_> {
 /// The value at the front of a string with the rest of the string, as the variant that
 /// `format.read` gives. The rest shares the bytes of the string.
 pub(crate) fn read_text(ty: &Ground, text: &Text, limit: Limit) -> Run<Value> {
-    let bytes = text.as_slice();
-    Ok(match read_value(ty, bytes, limit)? {
+    let bytes = text.bytes();
+    Ok(match read_value(ty, &bytes, limit)? {
         None => Value::none(),
         Some((value, rest)) => {
             let rest = text.after(bytes.len().saturating_sub(rest.len()));

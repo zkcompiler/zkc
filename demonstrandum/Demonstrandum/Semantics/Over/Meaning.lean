@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Checked.Package
 public import Demonstrandum.Semantics.Over
+import Demonstrandum.Semantics.Binders.Rules
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.Checked.Operation
@@ -314,9 +315,6 @@ theorem searchMeaning_over (naturals indices : List Nat) (values : List (Val I.c
           · rfl
           · exact (Process.widen_exit held _).symm
 
-private theorem ok_bind {ε α β : Type} (value : α) (next : α → Except ε β) :
-    ((.ok value : Except ε α) >>= next) = next value := rfl
-
 /-- A body run under a package is the same process, where the packages answer alike. -/
 theorem runMeaning_over (same : wide.Widened held narrow) (naturals indices : List Nat)
     (values : List (Val I.carrier)) (position : Nat) (static : List Size) (arguments : List Nat)
@@ -347,7 +345,7 @@ theorem runMeaning_over (same : wide.Widened held narrow) (naturals indices : Li
         | error which => exact (Process.widen_exit held which).symm
         | ok start =>
           have here := alike sizes read
-          simp only [inScope, ok_bind]
+          simp only [inScope, except_bind_ok]
           cases outerIs : install sizes read with
           | error which =>
             cases innerIs : inner sizes read with
@@ -361,7 +359,7 @@ theorem runMeaning_over (same : wide.Widened held narrow) (naturals indices : Li
             | error other => rw [outerIs, innerIs] at here; exact here.elim
             | ok under =>
               rw [outerIs, innerIs] at here
-              simp only [ok_bind]
+              simp only [except_bind_ok]
               show (_ <$> _ : Process I _) = Process.widen held (_ <$> _)
               rw [Process.widen_map, underPackage_over held here]
 
