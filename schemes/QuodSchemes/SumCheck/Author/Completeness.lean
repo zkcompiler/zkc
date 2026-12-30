@@ -1,19 +1,21 @@
 module
 
-public import QuodSchemes.SumCheck.Author.Layers
+public import QuodSchemes.SumCheck.Author.Circuits.Outputs
 public import QuodSchemes.SumCheck.SpokenRules
 
 /-!
-# The provers of sum-check and of a tree of products pass
+# The provers of sum-check, of a tree of products and of a circuit pass
 
 The steps of each protocol pass at a claim that is so, by the functions of the text over a field: of
 sum-check by the table with the variables before at the point (`honest_round`), of the tree by the
-layers that its prover computes (`layers_eq`). No interpretation and no description stands here.
+layers that its prover computes (`layers_eq`), of a circuit by the values below each layer
+(`Circuits.below_eq`). No interpretation and no description stands here.
 -/
 
 namespace QuodSchemes.SumCheck.Author
 
 open QuodSchemes.SumCheckRules
+open Demonstrandum.Unsized (listed)
 open QuodLibrary.Arithmetic (nth)
 
 public section
@@ -62,6 +64,46 @@ theorem product_passes (n : Nat) (claim : (Fin (2 ^ n) → F) × F × Unit)
       exact layer_passes _ i state (known.trans (by rw [above_layer _ below])),
     fun last known => decide_eq_true
       ((evaluate_eq n _ _).trans ((by rw [layer_last] : _ = _).trans known.symm))⟩
+
+open Circuits in
+/-- **A layer of gates passes at a true claim on it**, and what is left is a true claim on the
+values below. -/
+theorem gates_passes (values : Nat → F) (w : Nat) (claim : GatesClaim F w)
+    (valid : claim.2.1.2.1 =
+      weighed (2 ^ w) (nth claim.2.1.1) (computed w (gatesOf w claim.1) values)) :
+    Gates.Passes w claim values fun output _ => Holds values w output := by
+  rw [Gates.Passes, valid, ← total_wires]
+  refine (sumCheck_passes 3 (2 * w + 1)
+    (wires w (gatesOf w claim.1) (nth claim.2.1.1) values)).mono ?_
+  rintro last _ ⟨ended, -⟩
+  exact honest_values values w (claim.1, claim.2.1.1, last, ()) ended _
+    (by simp [listed, evaluate_left]) (by simp [listed, evaluate_right])
+
+open Circuits in
+/-- **`OutputAt` passes at a claim that the text relates**: the carried list of layers is the
+claim's, and the carried claim holds of the values that the layers which are left compute. -/
+theorem outputAt_passes (w n : Nat) (claim : CircuitAtClaim F w n)
+    (related : ComputesAt w n
+      (layersOf w n claim.1, nth claim.2.1, nth claim.2.2.1, claim.2.2.2.1, ()) () = true) :
+    OutputAt.Passes w n claim () :=
+  ⟨fun i state layers => layers = claim.1 ∧ Circuits.Kept w n claim i state layers,
+    ⟨rfl, (kept_zero w n claim).mpr related⟩,
+    fun i below state layers ⟨same, kept⟩ => by
+      subst same
+      rw [below_eq w n _ _ below]
+      exact (gates_passes _ w _ ((kept_step w n claim below state _).mpr kept)).mono
+        fun output _ held => ⟨carried_same w n i _ claim.1,
+          (kept_next w n claim i _ output claim.1).mpr held⟩,
+    fun last layers ⟨_, kept⟩ => (kept_last w n claim last layers _ _).mpr kept⟩
+
+open Circuits in
+/-- **`Output` passes at a claim that the text relates**: whatever point is drawn, the protocol of
+the layers is called at a claim that is so. -/
+theorem output_passes (w n : Nat) (claim : CircuitClaim F w n)
+    (related : Computes w n (layersOf w n claim.1, nth claim.2.1, nth claim.2.2.1, ()) () = true) :
+    Output.Passes w n claim () :=
+  ⟨fun _ _ => True, trivial, fun _ _ _ _ _ => trivial, fun last _ => outputAt_passes w n _
+    ((keptAt_last w n claim last).mp (keptAt_of_computes w n claim related last))⟩
 
 end
 

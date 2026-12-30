@@ -273,10 +273,10 @@ goal of such a theorem stands at every size. That of one with none is about its 
 meta def naturalsAtEnd (name : String) : List Nat := (name.splitOn "_").filterMap (·.toNat?)
 
 /-- The published theorems whose goal a list does not have at the naturals of their names, and the
-goals about one instance that no theorem says. -/
+goals about one instance that no theorem says. These are looked up whatever the names are. -/
 meta def unmatched (goals : List Publishing) (theorems : List Published) : List String :=
   let same := fun one other : Published => one.whole == other.whole && one.prover == other.prover
-  let sizes := (theorems.map (naturalsAtEnd ·.name)).eraseDups
+  let sizes := ([] :: theorems.map (naturalsAtEnd ·.name)).eraseDups
   let proved := sizes.map fun naturals => (naturals, provedAt goals naturals)
   let missing := theorems.filter fun stated =>
     !((proved.lookup (naturalsAtEnd stated.name)).getD []).any (same stated)
@@ -284,12 +284,14 @@ meta def unmatched (goals : List Publishing) (theorems : List Published) : List 
   (missing ++ unsaid).map (·.name)
 
 -- With a goal less the theorem is named that has none, where the goal is about one instance and
--- where it is at every size. With a theorem less the goal is named.
+-- where it is at every size. With a theorem less the goal is named. Where every theorem that is
+-- left has naturals in its name, each goal about one instance is.
 /--
 info: []
 [QuodSchemes.RepeatedRound.Published.sound_bytes]
-[QuodSchemes.SumCheck.Published.Table.sound_2_3]
+[QuodSchemes.SumCheck.Released.Table.sound_2_3]
 [QuodSchemes.RepeatedRound.Published.sound_bytes_goal]
+true
 -/
 #guard_msgs in
 #eval show IO Unit from do
@@ -300,6 +302,8 @@ info: []
     IO.println (unmatched (published.filter (·.name != goal)) theorems)
   IO.println (unmatched published
     (theorems.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes")))
+  IO.println (unmatched published (theorems.filter fun stated => naturalsAtEnd stated.name != []) ==
+    (published.filter (·.over = 0)).map (·.name))
 
 -- The theorems that state a goal and have no entry in the list, each with why.
 /--

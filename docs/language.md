@@ -36,8 +36,8 @@ module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/r
 [opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. Those of the
 [equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
 [signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the relation,
-and their goals are stated in Lean. The text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says two
-whole schemes, and [the goals of both](../schemes/QuodSchemes/SumCheck/Published.lean) are proved over their static
+and their goals are stated in Lean. The text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says four
+whole schemes, and [the goals of all](../schemes/QuodSchemes/SumCheck/Published.lean) are proved over their static
 naturals: at all at which the record makes an instance, and for soundness the stated error covers the protocol. A
 program decides both.
 
@@ -48,6 +48,20 @@ becomes one with half as many rows, so the types of what the loop carries change
 and calls sum-check once for each, with as many variables as the number of the layer. Its prover computes the layers
 once and keeps them in one sequence, whose item at each place is twice as long as the one before it. Its verifier
 computes no layer.
+
+The other two are about a circuit of `n` layers, each of `2 ^ w` gates that add or multiply. The layers are part of the
+claim. `CircuitAt` is about the value of the list of outputs at a point, and `Circuit` about the outputs. The protocol
+takes the layers from the outputs down. A claim on a layer is a weight for each of its values and their weighted sum,
+and sum-check brings it down to a gate's place: a point for each of its two inputs and an element for its kind. There
+the prover says two values of the layer below, and a coin makes them one claim. The verifier goes through the gates of
+each layer once, and computes no value that a gate gives. In `Circuit` it draws a point first, and calls the protocol
+of `CircuitAt` at the value there of the outputs in the claim.
+
+The stated errors of `Tree`, `CircuitAt` and `Circuit` are not the least that the protocols have, since each counts the
+same number of elements of the field for every block of coins. The first two count three for a coin: a round of
+sum-check lets a false claim pass at three elements at the most, and the coin that joins two values at one. `Circuit`
+counts `w + 3` for a block. The first block is the point that the verifier draws, and needs `w`, and no other one needs
+more than three.
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
@@ -654,8 +668,8 @@ with `Author.R.soundness` and `Author.R.completeness`. All these modules but `Pu
 with `Rules` behind it.
 
 A theorem of `Published` is about the instance at every size, and names no digest. The statement at the digest of one
-instance, as a [release](development.md#releases) lists it, takes a few lines more, which nothing prints. Those of
-sum-check stand in [`Author.Published`](../schemes/QuodSchemes/SumCheck/Author/Published.lean).
+instance, as a [release](development.md#releases) lists it, takes a few lines more, which nothing prints: those of
+sum-check stand in [`Released`](../schemes/QuodSchemes/SumCheck/Released.lean).
 
 A claim of `random_multiple` is that an element of the field is zero. In each round the prover says the element, and the
 verifier takes a random multiple of it as the next one.
@@ -680,7 +694,9 @@ value at no more coins than its degree. That is
 [evidence of `SumCheck`](../schemes/QuodSchemes/SumCheck/Author/Soundness.lean) for any table, from a claim on its sum
 to a claim on its columns at the point of the coins. `Table` takes it at the table of its claim. The tree of products
 takes it at each layer, for a table of three columns, and its author adds the end of a layer, where one coin at the most
-lets a false claim pass.
+lets a false claim pass. A circuit takes it at each layer of gates in the same way. And `Circuit` takes the evidence of
+`OutputAt` at the point that the verifier draws, to which its author adds that each coin of the point hides a wrong
+output at one element at the most.
 
 Nothing rests on the printer, since Lean checks each theorem of these modules like any other. What the printer has no
 rule for it leaves out, and a comment says at that place what it is and why; the command prints the same sentence.
@@ -790,6 +806,11 @@ a premise, and a line with other code than the data has for its subject. Of publ
 coins it asks for the line of what is heard, whose code the goals of a scheme name. Verifiers that do more, as one does
 that holds a value, have no such code, and the line is of what they do.
 
+What a protocol does has in it what the protocols do that it calls, so the lines of a protocol above others take the
+kernel the longest. A module can prove some of the lines, and then the kernel checks it beside the others. The theorem
+of the text has all lines, and takes these from there (`text_says using`), as it does at
+[sum-check](../schemes/QuodSchemesTests/SumCheck/Text/Meaning.lean).
+
 The tactic can fail where a line holds. It compares two loops round by round, at values of the types that the text gives
 the `mut` names before each round, and two numbers as sums of products. And where a size is the sum of a large number
 and of a static natural, the kernel counts up to that number: at `index<4000 + n>` this takes seconds, and at
@@ -797,7 +818,8 @@ and of a static natural, the kernel counts up to that number: at `index<4000 + n
 
 `just check` asks for a theorem of each text in this one form: its name, and then `Says` of the vocabulary in the data,
 of records, of the characters of the file and of lines, with nothing before the statement and nothing after it. And the
-proof is this tactic alone. Right after the theorem of a scheme's text it asks for the second one, at the number one.
+proof is this tactic alone, or with names of theorems after `using`. Right after the theorem of a scheme's text it asks
+for the second one, at the number one.
 
 **What is published of a scheme is tied to its text.** The record of the text makes the instance and its prover at a
 catalogue, and these run at what the catalogue means by the choices, which has more units than the text names. One law
@@ -1013,12 +1035,13 @@ again. So "proved" rests on these two as well, in the tree that the command runs
 
 Whether the instance, the relation and the goal are those of a theorem, and whether its premises hold, is decided by
 Lean's evaluator, which is a program beside the kernel. In the tests the kernel decides it too, at the static naturals
-that stand there: at 2,255, 3,255, 8,7 and 0,255 for the text of the repeated round, and for the texts of the equal
-ratio over the line and of the opened entry, which have none (the module `Path` of each). At other naturals, and for the
-equality of two logarithms, "proved" rests on the evaluator alone. It computes the bounds in numbers too, and in the
-tests the kernel computes those of the three texts that have no static natural. For a definition the evaluator can run
-other code: where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone
-names it (`implemented_by`, `extern`), which `just check` refuses.
+that stand there: at 2,255, 3,255, 8,7 and 0,255 for the text of the repeated round, at 2,2 for `Table`, at 2 for `Tree`
+and at 1,1 for `CircuitAt` and for `Circuit` of the text of sum-check, and for the texts of the equal ratio over the
+line and of the opened entry, which have none (the module `Path` of each). At other naturals, and for the equality of
+two logarithms, "proved" rests on the evaluator alone. It computes the bounds in numbers too, and in the tests the
+kernel computes those of the three texts that have no static natural. For a definition the evaluator can run other code:
+where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone names it
+(`implemented_by`, `extern`), which `just check` refuses.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The

@@ -559,15 +559,24 @@ def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) �
           (`Demonstrandum.Val.sequence, #[_, array]) =>
         if let some (count, _, items) ← itemsOf? 40 array <||> listed? array then
           let some same ← numbers? length count | return none
-          let there (position : Expr) : Expr :=
-            .app items (mkApp4 (.const ``Fin.cast []) length count same position)
-          let found? ← atPositions? length
-            (fun position => mkApp2 (.const `Demonstrandum.El []) carrier (.app item position))
-            (fun position => saying.of carrier (.app item position) (there position))
-            fun position => isAt fuel saying carrier (.app item position) (there position) context
-          let some (found, each) := found? | return none
-          return some (found, mkAppN (.const saying.lawOfItems [])
-            #[carrier, count, length, same, item, items, found, each])
+          let there := mkApp4 (.const ``Fin.cast []) length count same
+          let back := mkApp4 (.const ``Fin.cast []) count length (natural.symm length count same)
+          -- The items are gone through where the number is known, and that is so of `0 * n` items.
+          let counts := !(← isOpen count) && (← isOpen length)
+          let at' (position : Expr) : Expr × Expr :=
+            if counts then (.app item (back position), .app items position)
+            else (.app item position, .app items (there position))
+          let some (found, each) ← atPositions? (if counts then count else length)
+              (fun position => mkApp2 (.const `Demonstrandum.El []) carrier (at' position).1)
+              (fun position => saying.of carrier (at' position).1 (at' position).2)
+              fun position => isAt fuel saying carrier (at' position).1 (at' position).2 context
+            | return none
+          let along (function : Expr) : Expr :=
+            if counts then .lam `position (.app (.const ``Fin []) length)
+              (function.beta #[there (.bvar 0)]) .default
+            else function
+          return some (along found, mkAppN (.const saying.lawOfItems [])
+            #[carrier, count, length, same, item, items, along found, along each])
       | _, _ => pure ()
     let read := mkApp3 (.const `Demonstrandum.decode []) carrier type value
     let some (found, proof) ← whole? fuel (← sorted (← inferType read)) (.of read) context
@@ -577,7 +586,7 @@ def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) �
     let other := mkApp3 (.const `Demonstrandum.encode []) carrier type found
     let sort ← sorted (← inferType value)
     if ← same value other then return some (found, sort.refl value)
-    -- A handle can have its naturals written in another way.
+    -- A handle could have its naturals written in another way.
     try return some (found, ← equal fuel sort.type (.of value) (.of other) context)
     catch _ => return none
 

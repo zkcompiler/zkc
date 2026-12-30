@@ -23,10 +23,11 @@ rejects every proof, and one spoils its proof and then rejects it, as Lean does.
 with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
 verifies.
 
-One text has two schemes: sum-check of a table, and a tree of products that calls it. Each is proved
-at a claim that holds. A claim of another sum is refused, and so is one of another product. With
-relations that hold of every claim the native tool makes a proof of neither. The first scheme is the
-same instance in a text that ends before the second one, and is proved there too.
+One text has four schemes: sum-check of a table, and what calls it, a tree of products and a circuit
+of gates, by the value of its outputs at a point and by the outputs. Each is proved at a claim that
+holds, and a claim of another result is refused. With relations that hold of every claim the native
+tool makes a proof of no such claim. The first scheme is the same instance in a text that ends
+before the second one, and is proved there too.
 
 A claim and a witness in files give what they give as expressions. Three schemes, whose text stands
 here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
@@ -149,28 +150,35 @@ def logarithms(other: int = 0) -> tuple[str, str, str]:
     return ("-", elements(*claim, size=512), elements(7))
 
 
-# Sum-check, and a tree of products whose layers are checked by it: a text of two schemes, of which
-# the second begins at this line. Their relations stand as the first of each pair, and hold of every
-# claim as the second.
+# Sum-check, a tree of products whose layers are checked by it, and a circuit: a text of four
+# schemes, of which the second begins at this line. Their relations stand as the first of each pair,
+# and hold of every claim as the second.
 SUMS = ROOT / "schemes" / "QuodSchemes" / "SumCheck" / "sum_check.quod"
 TREE = "// The tree of products."
 RELATIONS = (
     ("relation Adds of Sum: total<d, 2 ^ n>(table) == sum\n", "relation Adds of Sum: true\n"),
     ("relation Multiplies of Product: multiplied<2 ^ n>(inputs) == output\n",
      "relation Multiplies of Product: true\n"),
+    ("relation ComputesAt of OutputAt: evaluate<w>(through<w, n>(circuit, inputs), point) == output"
+     "\n", "relation ComputesAt of OutputAt: true\n"),
+    ("relation Computes of Output: agree<2 ^ w>(through<w, n>(circuit, inputs), outputs)\n",
+     "relation Computes of Output: true\n"),
 )
 
 
 # What the command says of the goals of each, at the sizes of the claims below. A coin is a block of
-# 64 bytes, whose value is an element of the field.
+# 64 bytes, whose value is an element of the field. The verifier draws one at a time, and of the
+# circuit by its outputs the first two together. A query and a turn of coins add the same: a degree
+# over the order of the field, by the bias of a coin to the number of those that are drawn together.
 SUMS_THEOREMS = "QuodSchemes.SumCheck.Published."
-COIN = Fraction(2 ** 256 + 1, 2 ** 256) * Fraction(1, 2 ** 255 - 19)
-SUMS_PROVED, PRODUCTS_PROVED = (
+BIAS, FIELD = Fraction(2 ** 256 + 1, 2 ** 256), 2 ** 255 - 19
+SUMS_PROVED, PRODUCTS_PROVED, VALUE_PROVED, OUTPUTS_PROVED = (
     f"soundness: {SUMS_THEOREMS}{name}.sound_goal at {sizes}\n"
-    f"{bound(lambda queries: (queries + coins) * (degree * COIN), 'line')}"
+    f"{bound(lambda queries: (queries + turns) * BIAS ** coins * Fraction(degree, FIELD), 'line')}"
     f"completeness: {SUMS_THEOREMS}{name}.complete_goal at {sizes}\n{NOTHING}proved:"
-    for name, sizes, coins, degree in (
-        ("Table", "d = 2, n = 2", 2, 2), ("Tree", "n = 2", 2 * 3 // 2, 3)))
+    for name, sizes, turns, coins, degree in (
+        ("Table", "d = 2, n = 2", 2, 1, 2), ("Tree", "n = 2", 2 * 3 // 2, 1, 3),
+        ("CircuitAt", "w = 1, n = 1", 4, 1, 3), ("Circuit", "w = 1, n = 1", 1 + 4, 2, 1 + 3)))
 
 
 def numbers_of(*numbers: int) -> str:
@@ -187,6 +195,21 @@ def added(total: int) -> tuple[str, str, str]:
 def multiplied(product: int) -> tuple[str, str, str]:
     """The words of the claim that this is the product of four numbers."""
     return ("2", f"({numbers_of(3, 4, 5, 6)}, field::of({product}))", "()")
+
+
+# A layer of two gates and its inputs: the first gate adds them, and the second one multiplies them.
+GATES = ", ".join(f"(field::of({kind}), {numbers_of(0)}, {numbers_of(1)})" for kind in (0, 1))
+LAYER = f"[[{GATES}]], {numbers_of(3, 5)}"
+
+
+def computed(product: int) -> tuple[str, str, str]:
+    """The words of the claim that the outputs of the layer are eight and this number."""
+    return ("1,1", f"({LAYER}, {numbers_of(8, product)})", "()")
+
+
+def computed_at(value: int) -> tuple[str, str, str]:
+    """The words of the claim that the outputs of the layer have this value at the point two."""
+    return ("1,1", f"({LAYER}, {numbers_of(2)}, field::of({value}))", "()")
 
 
 # Three schemes with a claim of any size. The types of the first have five parts together, and one
@@ -570,6 +593,18 @@ def main() -> int:
                 ("another product", SUMS, "Tree", multiplied(361), 2,
                  ("refused: the relation Multiplies does not hold",)),
                 ("another product that the relation holds of", any_claim, "Tree", multiplied(361),
+                 3, (rejected,)),
+                ("a circuit at a point", SUMS, "CircuitAt", computed_at(22), 0,
+                 (accepted(10 * 32, 0) + VALUE_PROVED,)),
+                ("another value at the point", SUMS, "CircuitAt", computed_at(23), 2,
+                 ("refused: the relation ComputesAt does not hold",)),
+                ("another value at the point that the relation holds of", any_claim, "CircuitAt",
+                 computed_at(23), 3, (rejected,)),
+                ("a circuit", SUMS, "Circuit", computed(15), 0,
+                 (accepted(10 * 32, 0) + OUTPUTS_PROVED,)),
+                ("another output", SUMS, "Circuit", computed(16), 2,
+                 ("refused: the relation Computes does not hold",)),
+                ("another output that the relation holds of", any_claim, "Circuit", computed(16),
                  3, (rejected,)),
                 ("a natural of as many digits as are taken", claims, "Number",
                  ("-", f"@{number}", "()"), 1, (accepted(DIGITS, 0),)),

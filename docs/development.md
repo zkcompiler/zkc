@@ -346,7 +346,7 @@ that instance.
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
-| `SumCheck` | sum-check of a table that both sides have, and a tree of products whose layers are checked by it, both deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of both at every size, and of each at the digest of one instance (`Author.Published`) |
+| `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size, and of the table and the tree at the digest of one instance (`Released`) |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
@@ -1051,12 +1051,12 @@ program can be: these are written plainly, and compute each power and each produ
 asks for.
 
 `just measure-lean` times the verdict that an instance has in Lean, which `just path` compares with
-that of `erat`. Its table has the two schemes whose claims grow, at 10, 12 and 14 variables, in
-seconds. The claims are made for it, so they are not those of the other table, and `erat` makes the
-proofs. Lean interprets the code of this project, so a verdict takes more than a thousand times as
-long as with `erat`. With one variable more it takes more than twice as long, and the tree of
-products at 15 variables is beyond the 600 seconds for which `just path` waits. The recipe takes
-some twelve minutes where the schemes are built.
+that of `erat`. Its table has sum-check of a table and the tree of products, at 10, 12 and 14
+variables, in seconds. The claims are made for it, so they are not those of the other table, and
+`erat` makes the proofs. Lean interprets the code of this project, so a verdict takes more than a
+thousand times as long as with `erat`. With one variable more it takes more than twice as long, and
+the tree of products at 15 variables is beyond the 600 seconds for which `just path` waits. The
+recipe takes some twelve minutes where the schemes are built.
 
 No theorem is about a program by hand. Its tests (`tool/tests/by_hand.rs`) ask for the verdict of
 Lean on each claim and proof that the cases have at its instances, and that it and `erat` take the
@@ -1102,7 +1102,8 @@ Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks
 | what is above the limit of a run, and what stands in each other deeper than 128 levels | the instance is opened, or it is read or run |
 
 **What to ask of Lean.** Whether a theorem is about an instance, and what it says of an accepted
-proof, is read in its statement, with the digest that `verify` is given:
+proof, is read in its statement, with the digest that `verify` is given. The name of a theorem of [a
+release](#releases) begins with the module to import, which ends at `Published` or at `Released`:
 
 ```lean
 import QuodSchemes.EqualRatioLine.Published
@@ -1192,9 +1193,9 @@ first. Then, in this order:
    instances. Put them there. Where the scheme is published, as `RepeatedRound` is, put them with
    those of the programs in `QuodSchemes.<scheme>.Published` and
    `QuodSchemesTests.<scheme>.Published`, where the kernel computes them again. `SumCheck` has them
-   in `QuodSchemes.SumCheck.Author.Published` alone, and `just cases` writes the new ones to the
-   examples of its release. `just check` refuses the digest of an instance that a scheme publishes
-   and no case has: each is one of `instances` in `QuodSchemesTests.Support.ReleaseCases`.
+   in `QuodSchemes.SumCheck.Released` alone, and `just cases` writes the new ones to the examples of
+   its release. `just check` refuses the digest of an instance that a scheme publishes and no case
+   has: each is one of `instances` in `QuodSchemesTests.Support.ReleaseCases`.
 4. Where the scheme is published, put the new digests in the report of the published theorems in
    `QuodSchemesTests.Axioms`, and run `just releases`.
 5. Run `just test-schemes`, which builds the audit and what the steps before it left out.
@@ -1212,7 +1213,8 @@ folder that the text has in `QuodSchemes`, with three files:
 
 - `theorems.txt` has a line for each published theorem, `sound NAME INSTANCE` or
   `complete NAME INSTANCE PROVER`, with the digests that its statement names, in the order of the
-  names. A name has the visible characters of ASCII;
+  names. A name has the visible characters of ASCII and begins with that of the theorem's module,
+  which ends at `Published` or at `Released`;
 - `items.txt` has every sequence of bytes that those digests lead to, each once, one on a line, in
   lower-case hexadecimal: the record of each instance, what each unit of its deployment declares,
   and the nodes, definitions and packages of its verifier and of the prover. They stand in the order
@@ -1233,8 +1235,8 @@ one size. What is published of sum-check and of the tree of products [holds at e
 size](language.md#the-rules-of-a-text) at which the record makes an instance and the numbers of the
 goal cover its protocol, and the release has the two at a table of eight rows and at eight values.
 The statement at the digest of another size follows as these do in
-[`QuodSchemes.SumCheck.Author.Published`](../schemes/QuodSchemes/SumCheck/Author/Published.lean),
-with the static naturals of that size and with the two digests that
+[`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean), with the static
+naturals of that size and with the two digests that
 [`just instance`](language.md#from-a-text-to-a-verdict-and-its-theorems) says there. The kernel
 computes the digests again. The folder that `just instance` writes is a release for `erat prove` and
 `erat verify`, but for the line of the theorem.
