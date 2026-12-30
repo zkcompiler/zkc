@@ -196,8 +196,8 @@ def Line.restsOnCoins (line : Line) (one : Proved) : Bool :=
 /-! ## The lines of an instance -/
 
 /-- **The lines of the examples at an instance** (`ReleaseCases.Tested.examples`). An error where
-the protocol of the scheme has a branch, where no proof rests on the coins, and where an example has
-another verdict than it may. -/
+the protocol of the scheme has a branch, where the prover says something and no proof rests on the
+coins, and where an example has another verdict than it may. -/
 def lines (tested : Tested) : Except String (List String) := do
   let released := tested.released
   let whole := released.whole
@@ -207,7 +207,7 @@ def lines (tested : Tested) : Except String (List String) := do
     | throw "a scheme has no blocks that are the same at each run"
   let line : Line := ⟨released, blocks, slot⟩
   let some sizes := blocks.mapM line.sizes | throw "a coin has no number of values"
-  unless tested.proofs.any (line.restsOnCoins ·.2) do
+  unless tested.proofs.all (·.2.proof.isEmpty) || tested.proofs.any (line.restsOnCoins ·.2) do
     throw "an instance has no proof that rests on the coins"
   let examples ← (← tested.examples).mapM line.linesOf
   return [s!"instance {digestText whole.digest}", s!"purpose {hex purpose}", useLine use,

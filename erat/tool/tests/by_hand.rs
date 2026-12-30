@@ -102,7 +102,7 @@ fn each_verdict_is_that_of_lean() {
             }
         }
     }
-    assert_eq!(found.len(), 12, "{found:?}");
+    assert_eq!(found.len(), 15, "{found:?}");
 }
 
 /// At each claim and witness that the cases have, each side takes the proof of the other where Lean
@@ -127,7 +127,7 @@ fn each_takes_the_proofs_of_the_other() {
             tried.insert((both.name.clone(), case.accepted));
         }
     }
-    assert_eq!(tried.len(), 8, "{tried:?}");
+    assert_eq!(tried.len(), 10, "{tried:?}");
 }
 
 /// At more rounds than the cases have, so that many full pieces of the line are hashed before the

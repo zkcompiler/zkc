@@ -172,8 +172,8 @@ stands in the instance, and of the two statements only the bound speaks of it, b
 the tree's hash.
 [`QuodSchemes.SumCheck`](../schemes/QuodSchemes/SumCheck/Published.lean) has the two statements of
 each of its four schemes, at every size at which the record makes an instance and the numbers of the
-goal cover its protocol. Two of them, sum-check of a table and a tree of products, are published
-[at one digest](../schemes/QuodSchemes/SumCheck/Released.lean) too.
+goal cover its protocol, and at one digest of each
+([`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean)).
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a

@@ -9,12 +9,12 @@ public import QuodSchemes.SumCheck.Stated
 import QuodSchemes.SumCheck.Published
 
 /-!
-# Sum-check and the tree of products, as they are released
+# Sum-check, the tree of products and the circuit, as they are released
 
 `QuodSchemes.SumCheck.Published` has what is published of each scheme of the text at every size, of
-the instance that the record makes there. Here are the same statements of two schemes, each at one
-size, where the digests stand in the place of the instance and of its prover: these are the theorems
-of the release. A name ends with the static naturals.
+the instance that the record makes there. Here are the same statements at one size of each, where
+the digests stand in the place of the instance and of its prover: these are the theorems of the
+release. A name ends with the static naturals.
 
 At another size a statement has the naturals of that size and the digests of its instance. Nothing
 else differs, in it or in its proof. The kernel makes the instance, computes the digests, and
@@ -91,6 +91,70 @@ theorem Tree.complete_3 : Demonstrandum.Complete catalogue
     (Author.Tree.Related (F := ZMod Primes.p25519) 3) fun _ => 0 :=
   let ⟨made, digest, prover⟩ := Tree.digests_3
   ⟨_, _, digest, prover, Published.Tree.complete 3 made⟩
+
+/-! ## One layer of two gates, at a point -/
+
+/-- The digests of the instance and of its prover. -/
+private theorem CircuitAt.digests_1_1 :
+    ∃ made : (CircuitAt.scheme.made [1, 1] catalogue provers).isSome = true,
+      ((CircuitAt.scheme.made [1, 1] catalogue provers).get made).1.digest =
+          0xb070cb39b5dd833e5ec719227b1500d216a5a903137104660fcfde3d2fe8ac38 ∧
+        ((CircuitAt.scheme.made [1, 1] catalogue provers).get made).2.digestNumber =
+          0xa8af1e2e7d986cc049cb540678adb6c900fe0c3c7dc31f448fbb8349aee1ffa9 := by
+  decide +kernel
+
+/-- **A value of the outputs of one layer of two gates is sound.** A player that hashes `q` lines
+gives a claim, which is the two gates, two inputs, a point and a value, and a proof. The chance that
+the verifier accepts them and the value is not that of the extension of the outputs at the point is
+at most `(q + 4) * (1 + 1 / 2 ^ 256) * 3 / p`, where `p` is the prime of the field. -/
+theorem CircuitAt.sound_1_1 : Demonstrandum.Sound catalogue
+    0xb070cb39b5dd833e5ec719227b1500d216a5a903137104660fcfde3d2fe8ac38
+    (Arithmetic.carrier (ZMod Primes.p25519)) (CircuitAt.claim 1 1) CircuitAt.witness
+    (Author.CircuitAt.Related (F := ZMod Primes.p25519) 1 1) (CircuitAt.bound 1 1) :=
+  let ⟨made, digest, _⟩ := CircuitAt.digests_1_1
+  ⟨_, digest, Published.CircuitAt.sound 1 1 made (by decide +kernel)⟩
+
+/-- **It is complete.** The verifier always accepts what the prover gives of a claim whose value is
+that of the outputs at the point. -/
+theorem CircuitAt.complete_1_1 : Demonstrandum.Complete catalogue
+    0xb070cb39b5dd833e5ec719227b1500d216a5a903137104660fcfde3d2fe8ac38
+    0xa8af1e2e7d986cc049cb540678adb6c900fe0c3c7dc31f448fbb8349aee1ffa9
+    (Arithmetic.carrier (ZMod Primes.p25519)) (CircuitAt.claim 1 1) CircuitAt.witness
+    (Author.CircuitAt.Related (F := ZMod Primes.p25519) 1 1) fun _ => 0 :=
+  let ⟨made, digest, prover⟩ := CircuitAt.digests_1_1
+  ⟨_, _, digest, prover, Published.CircuitAt.complete 1 1 made⟩
+
+/-! ## The outputs of two layers of two gates -/
+
+/-- The digests of the instance and of its prover. -/
+private theorem Circuit.digests_1_2 :
+    ∃ made : (Circuit.scheme.made [1, 2] catalogue provers).isSome = true,
+      ((Circuit.scheme.made [1, 2] catalogue provers).get made).1.digest =
+          0x2fc971d8fba169d089c523893e2012889d380fffe5f4b9494621faac17f8b15a ∧
+        ((Circuit.scheme.made [1, 2] catalogue provers).get made).2.digestNumber =
+          0x6beb263d6b710f3651f6cfe4b6660f412f103a1ac51fefcd3416894320caf6d9 := by
+  decide +kernel
+
+/-- **The outputs of two layers of two gates are sound.** A player that hashes `q` lines gives a
+claim, which is the four gates, two inputs and two outputs, and a proof. The chance that the
+verifier accepts them and the outputs are not those of the circuit at the inputs is at most
+`(q + 9) * (1 + 1 / 2 ^ 256) ^ 2 * 4 / p`, where `p` is the prime of the field. -/
+theorem Circuit.sound_1_2 : Demonstrandum.Sound catalogue
+    0x2fc971d8fba169d089c523893e2012889d380fffe5f4b9494621faac17f8b15a
+    (Arithmetic.carrier (ZMod Primes.p25519)) (Circuit.claim 1 2) Circuit.witness
+    (Author.Circuit.Related (F := ZMod Primes.p25519) 1 2) (Circuit.bound 1 2) :=
+  let ⟨made, digest, _⟩ := Circuit.digests_1_2
+  ⟨_, digest, Published.Circuit.sound 1 2 made (by decide +kernel)⟩
+
+/-- **It is complete.** The verifier always accepts what the prover gives of a claim whose outputs
+are those of the circuit. -/
+theorem Circuit.complete_1_2 : Demonstrandum.Complete catalogue
+    0x2fc971d8fba169d089c523893e2012889d380fffe5f4b9494621faac17f8b15a
+    0x6beb263d6b710f3651f6cfe4b6660f412f103a1ac51fefcd3416894320caf6d9
+    (Arithmetic.carrier (ZMod Primes.p25519)) (Circuit.claim 1 2) Circuit.witness
+    (Author.Circuit.Related (F := ZMod Primes.p25519) 1 2) fun _ => 0 :=
+  let ⟨made, digest, prover⟩ := Circuit.digests_1_2
+  ⟨_, _, digest, prover, Published.Circuit.complete 1 2 made⟩
 
 end
 

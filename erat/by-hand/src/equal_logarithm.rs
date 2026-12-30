@@ -84,7 +84,7 @@ impl Group {
     fn coin(&self, instance: &[u8; 32], claim: &[u8], commitment: &[u8]) -> BigUint {
         let mut line = Line::new(PURPOSE, SLOT, instance, &[], claim);
         line.hear(commitment);
-        BigUint::from_bytes_le(&line.reply()) % &self.order
+        BigUint::from_bytes_le(&line.reply(1)) % &self.order
     }
 }
 

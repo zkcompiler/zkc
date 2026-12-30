@@ -4,9 +4,10 @@
 //! A table is its rows one after the other. The first coordinate of a point is the lowest digit of
 //! its place, so a pair of rows that follow each other has the two values of the first variable.
 
-use crate::field::{Field, Limbs, Residue};
+use crate::cube::between;
+use crate::field::Field;
 use crate::line::Line;
-use crate::run::{Prover, Verifier, elements};
+use crate::run::{Protocol, Prover, Verifier};
 
 /// The purpose that the text gives the line.
 const PURPOSE: &[u8] = &[6];
@@ -44,8 +45,8 @@ fn fixed<F: Field>(table: &[F], columns: usize, at: &F) -> Vec<F> {
     let row = |pair: &[F]| {
         let (low, high) = pair.split_at(columns);
         let both = low.iter().zip(high);
-        let row = both.map(|(low, high)| low.plus(&at.times(&high.minus(low))));
-        row.collect::<Vec<_>>()
+        both.map(|(low, high)| between(low, high, at))
+            .collect::<Vec<_>>()
     };
     table.chunks(2 * columns).flat_map(row).collect()
 }
@@ -108,14 +109,13 @@ pub struct Table {
     pub columns: usize,
     /// How many variables there are.
     pub variables: usize,
-    /// Whether the elements are computed with in words.
-    pub words: bool,
 }
 
-impl Table {
-    /// The table and the sum that some bytes are, if they are both.
-    fn claimed<F: Field>(self, claim: &[u8]) -> Option<(Vec<F>, F)> {
-        let mut table = elements(claim)?;
+impl Protocol for Table {
+    /// The table and its sum.
+    type Claim<F: Field> = (Vec<F>, F);
+
+    fn claim<F: Field>(self, mut table: Vec<F>) -> Option<(Vec<F>, F)> {
         let sum = table.pop()?;
         (table.len() == self.columns << self.variables).then_some((table, sum))
     }
@@ -125,41 +125,19 @@ impl Table {
         Line::new(PURPOSE, SLOT, instance, &naturals, claim)
     }
 
-    /// A proof of a claim, which is accepted where the claim is true. The witness has no bytes.
-    /// There is no proof where the claim or the witness is no value.
-    pub fn prove(self, instance: &[u8; 32], claim: &[u8], witness: &[u8]) -> Option<Vec<u8>> {
-        match witness {
-            [] if self.words => self.prove_in::<Limbs>(instance, claim),
-            [] => self.prove_in::<Residue>(instance, claim),
-            _ => None,
-        }
+    fn prove<F: Field>(self, (table, _): (Vec<F>, F), run: &mut Prover) {
+        prove(run, self.columns, table);
     }
 
-    /// Whether a proof of a claim is accepted. There is no verdict where the claim is no value.
-    pub fn verify(self, instance: &[u8; 32], claim: &[u8], proof: &[u8]) -> Option<bool> {
-        if self.words {
-            self.verify_in::<Limbs>(instance, claim, proof)
-        } else {
-            self.verify_in::<Residue>(instance, claim, proof)
-        }
-    }
-
-    fn prove_in<F: Field>(self, instance: &[u8; 32], claim: &[u8]) -> Option<Vec<u8>> {
-        let (table, _) = self.claimed::<F>(claim)?;
-        let mut run = Prover::new(self.line(instance, claim));
-        prove(&mut run, self.columns, table);
-        Some(run.proof())
-    }
-
-    fn verify_in<F: Field>(self, instance: &[u8; 32], claim: &[u8], proof: &[u8]) -> Option<bool> {
-        let (mut table, sum) = self.claimed::<F>(claim)?;
-        let mut run = Verifier::new(self.line(instance, claim), proof);
-        let Some((point, last)) = verify(&mut run, self.columns, self.variables, sum) else {
-            return Some(false);
-        };
+    fn verify<F: Field>(
+        self,
+        (mut table, sum): (Vec<F>, F),
+        run: &mut Verifier<'_>,
+    ) -> Option<bool> {
+        let (point, last) = verify(run, self.columns, self.variables, sum)?;
         for at in &point {
             table = fixed(&table, self.columns, at);
         }
-        Some(product(&table) == last && run.is_at_the_end())
+        Some(product(&table) == last)
     }
 }

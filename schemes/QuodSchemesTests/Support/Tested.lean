@@ -152,16 +152,18 @@ def damaged (proof : List UInt8) : List (String × List UInt8) :=
 
 /-- **The examples at an instance** of a scheme: the claims that its prover gives a proof of, each
 with it; the first claim with this proof and a bit of its first message turned; bytes that are wrong
-for this scheme alone; the first claim with this proof damaged; and the first proof with bytes that
-are no claim, the first one with a byte after it and without its last byte. An error where there is
-no proof, and where the first one is not accepted. -/
+for this scheme alone; the first claim with this proof damaged, but for what leaves it as it is,
+where it has no message; and the first proof with bytes that are no claim, the first one with a byte
+after it and without its last byte. An error where there is no proof, and where the first one is not
+accepted. -/
 def Tested.examples (tested : Tested) : Except String (List Example) := do
   let (_, first) :: _ := tested.proofs | throw "an instance has no proof"
   unless first.accepted do throw "the first proof of an instance is not accepted"
   return tested.proofs.map (fun (name, one) => ⟨name, one.claim, one.proof, [some one.accepted]⟩) ++
     [⟨"bit-turned", first.claim, messageTurned first.proof, [some true, some false]⟩] ++
     tested.refused ++
-    (damaged first.proof).map (fun (name, proof) => { name, claim := first.claim, proof }) ++
+    ((damaged first.proof).filter (·.2 != first.proof)).map (fun (name, proof) =>
+      { name, claim := first.claim, proof }) ++
     [⟨"claim-byte-added", first.claim ++ [0], first.proof, [none]⟩,
       ⟨"claim-byte-cut", first.claim.dropLast, first.proof, [none]⟩]
 

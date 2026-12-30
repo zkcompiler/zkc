@@ -490,15 +490,17 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
 - at the repeated round `false-claim-accepted`, by the one of its two coins that is the value in the
   message before it. A true claim is accepted there at any coins, and no example is accepted by the
   other coin;
-- at both schemes of [the release of sum-check](../releases/sum-check/theorems.txt) `true-claim`, by
-  each coin but the last one. At that one the verifier computes a value itself, which is the one
-  that the prover's messages give wherever these are right, so it shows in no verdict.
+- at the four schemes of [the release of sum-check](../releases/sum-check/theorems.txt)
+  `true-claim`, by each coin but the last one, and at the two that are about a circuit not by the
+  last coin of a layer's sum-check either. At these coins the verifier computes a value itself,
+  which is the one that the prover's messages give wherever these are right, so they show in no
+  verdict.
 
-At these instances every block has as many coins as `coins` says and comes after a message, the key
-of the use is `line`, and no proof has more than one opening. The messages of sum-check are elements
-of a field. In `true-claim-of-zeros` all elements of the claim are zero, and so are those of the
-proof, at any coins. Some of the examples there have this proof with one message changed, and one
-check alone fails.
+At these instances every block has as many coins as `coins` says, the key of the use is `line`, and
+no proof has more than one opening. A block comes after a message, but for the first one at the
+outputs of a circuit. The messages of sum-check are elements of a field. In `true-claim-of-zeros`
+all elements of the claim are zero, and so are those of the proof, at any coins. Some of the
+examples there have this proof with one message changed, and one check alone fails.
 
 The cases of the native side have [examples in the same form](../erat/cases/release/examples.txt) at
 instances that no release has. The last two of these are of schemes of the tests:

@@ -823,11 +823,15 @@ def lateOpenings : Except String Tested := do
 /-- **The instances that are tried**, each released one among them: of the repeated round the
 longest proof with the widest challenge, a short one and the released one, equal ratio, the opened
 entry, the equality of two logarithms, sum-check of a table with two columns and of one with three,
-the product of eight values, and the two schemes of these tests: the one whose blocks are uneven and
-the one whose openings come after a later message. -/
+the product of eight values, the outputs of a layer of four gates, whose first coins are a block of
+two, of two layers of two gates and of a circuit with no layer, the value of the outputs of a layer
+of two gates at a point, and the two schemes of these tests: the one whose blocks are uneven and the
+one whose openings come after a later message. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
     equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2, SumCheckCases.tree 3,
+    SumCheckCases.outputs 2 1, SumCheckCases.outputs 1 2, SumCheckCases.outputs 1 0,
+    SumCheckCases.outputsAt 1 1,
     unevenBlocks, lateOpenings].mapM id
 
 /-- The instances of each release, in the order of its schemes and of the naturals of each. An error
@@ -887,9 +891,16 @@ def write (folder releases : System.FilePath) : IO Unit := do
     (deployments.flatMap fun (name, deployment) => deploymentCase name deployment)
   writeLines (folder / "declarations.txt")
     ((← IO.ofExcept (declarations deployments)).map hex)
-  writeLines (release / "items.txt") (← IO.ofExcept (others.mapM fun one =>
-    itemLines QuodLibrary.records one.released.whole [one.released.prover])).flatten.eraseDups
+  let items := fun (instances : List Released) => (instances.mapM fun one =>
+    itemLines QuodLibrary.records one.whole [one.prover]).map (·.flatten.eraseDups)
+  let ofOthers ← IO.ofExcept (items (others.map (·.released)))
+  writeLines (release / "items.txt") ofOthers
   writeLines (release / "theorems.txt") (others.flatMap (theorems ·.released))
+  let timed ← IO.ofExcept SumCheckCases.timed
+  let alone := folder / "timed"
+  IO.FS.createDirAll alone
+  writeLines (alone / "items.txt") ((← IO.ofExcept (items timed)).filter (!ofOthers.contains ·))
+  writeLines (alone / "theorems.txt") (timed.flatMap theorems)
   writeLines (folder / "instances.txt") (instances.flatMap proofLines)
   writeLines (folder / "verdicts.txt")
     (← IO.ofExcept (instances.mapM verdictLines)).flatten

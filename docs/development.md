@@ -348,7 +348,7 @@ that instance.
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
-| `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size, and of the table and the tree at the digest of one instance (`Released`) |
+| `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size and at the digest of one instance (`Released`) |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
@@ -726,7 +726,7 @@ on cases that Lean writes.
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
 | `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; programs and instances of schemes from a release, each by its digest; and the command `erat` |
 | `erat-cases` | `cases/` | what the tests of the others share: the cases that Lean writes and what reads them, and makers of programs, uses of units, releases and runs of a command |
-| `erat-by-hand` | `by-hand/` | [four protocols as a person writes them](#programs-written-by-hand), to be timed beside a run |
+| `erat-by-hand` | `by-hand/` | [five protocols as a person writes them](#programs-written-by-hand), to be timed beside a run |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
 `num-bigint` and `num-traits`, since a natural of code has no bound, on `sha2`, an
@@ -1018,19 +1018,20 @@ with it (`just cases`).
 
 ### Programs written by hand
 
-`erat/by-hand` has the prover and the verifier of four schemes as a person writes them, from the
+`erat/by-hand` has the prover and the verifier of five schemes as a person writes them, from the
 texts and from [the page on the bytes of a proof](proof-bytes.md): the equality of two logarithms,
-the repeated round, sum-check of a table and the tree of products that calls it. It takes no code
-from the other crates of the workspace, so it shows what it costs that `erat` runs a program from
-its bytes.
+the repeated round, sum-check of a table, and two that call it, the tree of products and the outputs
+of a circuit. It takes no code from the other crates of the workspace, so it shows what it costs
+that `erat` runs a program from its bytes.
 
 `just measure-native` times the two sides in one process (`tool/benches/times.rs`). It prints two
 tables with a row for each instance. The first one is in microseconds: the equality of two
 logarithms and the repeated round as they are released, and the latter at 64, 1,024 and 4,096
 rounds, whose records it makes, so no theorem names them. The second one is in milliseconds, since a
-claim there grows as two to the number of variables: sum-check of a table with two columns and the
-tree of products, at 10 to 20 variables. It makes these records and their claims too, and takes some
-minutes.
+claim there grows as two to a number: sum-check of a table with two columns and the tree of
+products, at 10 to 20 variables, and four layers of a circuit, at widths 3 to 7. The recipe makes
+these claims, and the records but those of the circuits: a circuit has other programs at each width,
+so Lean writes these instances (`erat/cases/timed/`). It takes a quarter of an hour.
 
 - *Opened* is what `erat` takes to read the items of the release and to open the instance, once for
   any number of proofs.
@@ -1053,7 +1054,13 @@ How long the powers take rests on where their code stands in memory, by a quarte
 recipe builds each function at a multiple of 64 bytes, and the tables of two commits can be
 compared. The build of `cargo build --release` is another one. Nor do the tables say how fast a
 program can be: these are written plainly, and compute each power and each product that the text
-asks for.
+asks for, but for the gates of a circuit.
+
+A gate has a kind and two places, and all of these are elements of the field. Where they are zeros
+and ones the program by hand looks the gate up at its row of the table, and where they are not it
+goes through all rows, as the text does for every gate. So a circuit has two rows at a width: with
+gates of any elements the two sides do the same, and with gates of zeros and ones the table shows
+what such a lookup saves.
 
 `just measure-lean` times the verdict that an instance has in Lean, which `just path` compares with
 that of `erat`. Its table has sum-check of a table and the tree of products, at 10, 12 and 14
@@ -1236,10 +1243,11 @@ that has none. So for a new release run `just cases`, and then `just releases`. 
 folder away.
 
 **At another size.** A statement in a release names the digest of an instance, and so it is about
-one size. What is published of sum-check and of the tree of products [holds at every
+one size. What is published of the text of sum-check [holds at every
 size](language.md#the-rules-of-a-text) at which the record makes an instance and the numbers of the
-goal cover its protocol, and the release has the two at a table of eight rows and at eight values.
-The statement at the digest of another size follows as these do in
+goal cover its protocol, and the release has each of its four schemes at one size: a table of eight
+rows, eight values, one layer of two gates at a point, and two layers of two gates. The statement at
+the digest of another size follows as these do in
 [`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean), with the static
 naturals of that size and with the two digests that
 [`just instance`](language.md#from-a-text-to-a-verdict-and-its-theorems) says there. The kernel
@@ -1417,7 +1425,8 @@ kind of case, with bytes in hexadecimal, and the folder of each [release](#relea
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, one of sum-check of a table with three columns, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
+| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, one of sum-check of a table with three columns, two of a circuit by its outputs, one of these with no layer, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
+| `timed/` | the instances of a circuit that [`just measure-native`](#programs-written-by-hand) times, with what is not in `release/` of what their digests lead to | at the least of the widths, that the two sides take the proofs of each other |
 | `examples.txt` of `release/` and of each release | the [examples](proof-bytes.md#the-examples-of-a-release) at each instance that is tried, which are those of the releases and of `release/` | the tag, and each verdict; where there is none, the refusal of the claim |
 | `instances.txt` | the examples whose proof is that of Lean's prover, true claims and false ones, each by its instance and its name, with the prover, a witness and whether the prover samples | what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | other strings of bytes given as a claim and as a proof at the same instances, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: claims with the proofs of others, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
