@@ -146,6 +146,17 @@ def Export.changeOutput {Other : Type} {relationOther : Output → Other → Pro
       simp only [Backward.changeLast_along]
       exact evidence.record.bound claim path hearing reached atCoin }
 
+/-- The export at another output relation has the error of the export. -/
+theorem Export.changeOutput_error {Other : Type} {relationOther : Output → Other → Prop}
+    (evidence : Export interaction relationIn relationOut)
+    (change : Claim → Path Message CoinType Coin → Output → Other → OutputWitness)
+    (gives : ∀ claim path transcript output witness,
+      (interaction.hearing claim).advance path = some (.done transcript) →
+      interaction.accepts claim transcript output → relationOther output witness →
+        relationOut output (change claim path output witness)) :
+    (evidence.changeOutput change gives).error = evidence.error :=
+  rfl
+
 /-! ## Another input relation -/
 
 /-- The backward maps with another witness of the claim: the witness that the first map gives is

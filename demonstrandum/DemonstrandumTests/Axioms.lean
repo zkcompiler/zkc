@@ -48,6 +48,7 @@ import Demonstrandum.Theory.Transport.Frames
 import Demonstrandum.Theory.Transport.Slots
 import Demonstrandum.Theory.Transport.Profile
 import Demonstrandum.Theory.Transport.Reduction
+import Demonstrandum.Theory.Interaction.Coinless
 import Demonstrandum.Theory.Hash.Kept
 import Demonstrandum.Theory.Hash.Logged
 import Demonstrandum.Theory.Hash.Paths

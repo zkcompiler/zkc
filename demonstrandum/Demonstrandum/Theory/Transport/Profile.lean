@@ -16,7 +16,8 @@ that are ok (`Profile.permits`).
 The decoder of a profile is masked (`Profile.masked`): at a type that the profile does not
 support, it decodes no coin. So a coin type outside a profile is a miss of the verifier at run
 time, not an error of typing, and the masked decoder is within the bias of the profile at every
-type (`Profile.masked_within`), so the slots of a profile are one drawing (`Drawing.slots`).
+type (`Profile.masked_within`), which is what a drawing from slots asks of its decoder
+(`Drawing.slots`).
 Where the profile permits a hearing process, the masked decoder draws exactly what the decoder
 draws (`Profile.masked_blockFrom`), and a block misses with at most the capacity times the miss
 of a slot (`Profile.failure`).

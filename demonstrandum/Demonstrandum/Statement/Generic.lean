@@ -269,6 +269,17 @@ noncomputable def genericParts (key : Quod.Datum.Key) : Option GenericPart :=
 /-- The keys of the registry. -/
 def genericKeys : List Quod.Datum.Key := [GenericPart.identityKey, GenericPart.straightLineKey]
 
+/-- The registry has a part exactly at its keys. -/
+theorem genericParts_isSome (key : Quod.Datum.Key) :
+    (genericParts key).isSome = genericKeys.contains key := by
+  unfold genericParts genericKeys
+  by_cases first : key = GenericPart.identityKey
+  · simp [first]
+  · by_cases second : key = GenericPart.straightLineKey
+    · subst second
+      simp [first]
+    · simp [first, second]
+
 end
 
 end Demonstrandum

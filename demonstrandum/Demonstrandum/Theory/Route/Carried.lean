@@ -26,8 +26,7 @@ the second referee reads the map.
 The translated player keeps a budget where each class of the second game has a class of the
 first such that a translated query asks at most one counted query of the second class, and
 none where the query it translates is not counted in the first class; the second class's
-budget is at least the first's. With the same budget and classes of the same name, this is
-the case that names agree.
+budget is at least the first's (`within_translated_map`).
 
 The advantage of a search game with nothing set up and no baseline is the chance that the
 referee says yes after the player's play under the world (`Game.search_advantage`).
