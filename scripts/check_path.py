@@ -23,11 +23,10 @@ rejects every proof, and one spoils its proof and then rejects it, as Lean does.
 with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
 verifies.
 
-One text has two schemes: sum-check of a table, and a tree of products that calls it. Each is run at
-a claim that holds, and is incomplete: no theorem of the library is about it. A claim of another sum
-is refused, and so is one of another product. With relations that hold of every claim the native
-tool makes a proof of neither. The first scheme is the same instance in a text that ends before the
-second one.
+One text has two schemes: sum-check of a table, and a tree of products that calls it. Each is proved
+at a claim that holds. A claim of another sum is refused, and so is one of another product. With
+relations that hold of every claim the native tool makes a proof of neither. The first scheme is the
+same instance in a text that ends before the second one, and is proved there too.
 
 A claim and a witness in files give what they give as expressions. Three schemes, whose text stands
 here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
@@ -160,6 +159,18 @@ RELATIONS = (
     ("relation Multiplies of Product: multiplied<2 ^ n>(inputs) == output\n",
      "relation Multiplies of Product: true\n"),
 )
+
+
+# What the command says of the goals of each, at the sizes of the claims below. A coin is a block of
+# 64 bytes, whose value is an element of the field.
+SUMS_THEOREMS = "QuodSchemes.SumCheck.Published."
+COIN = Fraction(2 ** 256 + 1, 2 ** 256) * Fraction(1, 2 ** 255 - 19)
+SUMS_PROVED, PRODUCTS_PROVED = (
+    f"soundness: {SUMS_THEOREMS}{name}.sound_goal at {sizes}\n"
+    f"{bound(lambda queries: (queries + coins) * (degree * COIN), 'line')}"
+    f"completeness: {SUMS_THEOREMS}{name}.complete_goal at {sizes}\n{NOTHING}proved:"
+    for name, sizes, coins, degree in (
+        ("Table", "d = 2, n = 2", 2, 2), ("Tree", "n = 2", 2 * 3 // 2, 3)))
 
 
 def numbers_of(*numbers: int) -> str:
@@ -507,7 +518,6 @@ def main() -> int:
         for stated, other in RELATIONS:
             both = both.replace(stated, other)
         any_claim.write_text(both, encoding="utf-8")
-        no_goal = f"completeness: {NONE} this goal\n"
         rejected = "failed: `erat prove` gives no proof that its verifier accepts"
 
         flat = own / "flat.quod"
@@ -547,16 +557,16 @@ def main() -> int:
                  (f"{LONG}; its schemes are Rounds\n",)),
                 ("a string that is longer than the native tool takes by itself", claims, "String",
                  ("0", f"@{string}", "()"), 1, (accepted(len(STRING), 0),)),
-                ("sum-check of a table", SUMS, "Table", added(185), 1,
-                 (accepted(9 * 32, 0) + no_goal, "incomplete:")),
-                ("sum-check in a text with no tree", no_tree, "Table", added(185), 1,
-                 (accepted(9 * 32, 0) + no_goal, "incomplete:")),
+                ("sum-check of a table", SUMS, "Table", added(185), 0,
+                 (accepted(9 * 32, 0) + SUMS_PROVED,)),
+                ("sum-check in a text with no tree", no_tree, "Table", added(185), 0,
+                 (accepted(9 * 32, 0) + SUMS_PROVED,)),
                 ("another sum", SUMS, "Table", added(186), 2,
                  ("refused: the relation Adds does not hold",)),
                 ("another sum that the relation holds of", any_claim, "Table", added(186), 3,
                  (rejected,)),
-                ("a tree of products", SUMS, "Tree", multiplied(360), 1,
-                 (accepted(5 * 32, 0) + no_goal, "incomplete:")),
+                ("a tree of products", SUMS, "Tree", multiplied(360), 0,
+                 (accepted(5 * 32, 0) + PRODUCTS_PROVED,)),
                 ("another product", SUMS, "Tree", multiplied(361), 2,
                  ("refused: the relation Multiplies does not hold",)),
                 ("another product that the relation holds of", any_claim, "Tree", multiplied(361),

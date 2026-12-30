@@ -17,7 +17,7 @@ namespace QuodSchemesTests.Support.WriteData
 /-- The texts of schemes beside which the modules of their rules are written too, by the namespaces
 of their data. -/
 public meta def ruled : List Lean.Name :=
-  []
+  [`QuodSchemes.SumCheck]
 
 /-- The same of the texts of the tests. -/
 public meta def ruledTests : List Lean.Name :=

@@ -16,7 +16,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `sum_check.quod`. -/
-def fileDigest : Nat := 0x338d6423c795e264a9b712cdab83e15a0972fead23ae4b746d7a51174c711502
+def fileDigest : Nat := 0x69f2308272cb9a4a121dbaaebae21ddfde018acc85b1b4aff8b20517b5b8238c
 
 /-- What the units in use declare. -/
 def sum_check.vocabulary : Vocabulary where
@@ -1118,6 +1118,14 @@ def Table.choices : DeploymentChoices where
 /-- The goals of the scheme `Table<d, n>`. -/
 def Table.goals : List (Goal Resolved) := [
   {
+    property := key% "soundness",
+    construction := .none,
+    reductions := [],
+    error := .mul (.add (.count key% "line.queries") (.ratio (.parameter 1) (.literal 1))) (.mul
+      (.ratio (.add (.pow (.literal 2) (.literal 256)) (.literal 1))
+        (.pow (.literal 2) (.literal 256))) (.ratio (.parameter 0) (.literal
+          57896044618658097711785492504343953926634992332820282019728792003956564819949))) },
+  {
     property := key% "completeness",
     construction := .none,
     reductions := [],
@@ -1147,6 +1155,15 @@ def Tree.choices : DeploymentChoices where
 
 /-- The goals of the scheme `Tree<n>`. -/
 def Tree.goals : List (Goal Resolved) := [
+  {
+    property := key% "soundness",
+    construction := .none,
+    reductions := [],
+    error := .mul (.add (.count key% "line.queries")
+      (.ratio (.mul (.parameter 0) (.add (.parameter 0) (.literal 1))) (.literal 2))) (.mul (.ratio
+        (.add (.pow (.literal 2) (.literal 256)) (.literal 1)) (.pow (.literal 2) (.literal 256)))
+        (.ratio (.literal 3) (.literal
+          57896044618658097711785492504343953926634992332820282019728792003956564819949))) },
   {
     property := key% "completeness",
     construction := .none,

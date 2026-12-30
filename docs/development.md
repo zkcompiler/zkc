@@ -346,7 +346,7 @@ that instance.
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
-| `SumCheck` | sum-check of a table that both sides have, and a tree of products whose layers are checked by it, both deployed over the line: one text and its data, with no theorem |
+| `SumCheck` | sum-check of a table that both sides have, and a tree of products whose layers are checked by it, both deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of both at every size |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
