@@ -4,6 +4,7 @@ public import QuodLibrary.Transport.Chosen
 public import QuodLibrary.Transport.Complete
 public import Demonstrandum.Statement.Published.Scheme
 public import Demonstrandum.Publication.Services
+public import QuodSchemes.Record.OverLine.Choices
 
 /-!
 # The line where a catalogue places it
@@ -40,23 +41,11 @@ def overLine (catalogue : Catalogue) (choices : DeploymentChoices) : Bool :=
   decide (choices.carrier.transport?.map (·.unit) = some record.name) &&
     choices.commitments.isEmpty && choices.uses.all (countsNothing catalogue)
 
-/-- The bytes of a slot that choices over the line give: the one number of the transport. -/
-def slotOf (choices : DeploymentChoices) : Nat :=
-  match choices.carrier with
-  | .line _ transport => transport.arguments.headD 0
-  | _ => 0
-
 /-- The purpose that choices over a line give. -/
 def purposeOf (choices : DeploymentChoices) : List UInt8 :=
   match choices.carrier with
   | .line purpose _ => purpose
   | _ => []
-
-/-- The class of the queries of the hash of the line, under the key of the transport's use. -/
-def queriesOf (choices : DeploymentChoices) : Key :=
-  match choices.carrier with
-  | .line _ transport => transport.key.counted hashClass
-  | _ => hashClass
 
 end
 
