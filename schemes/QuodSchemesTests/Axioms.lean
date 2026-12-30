@@ -55,6 +55,26 @@ import QuodSchemes.EqualLogarithm.Relation
 import QuodSchemes.EqualLogarithm.Argument
 import QuodSchemes.EqualLogarithm.Published
 import QuodSchemes.SumCheck.Datum
+import QuodSchemes.SumCheck.Functions
+import QuodSchemes.SumCheck.Decisions
+import QuodSchemes.SumCheck.Decided
+import QuodSchemes.SumCheck.Steps
+import QuodSchemes.SumCheck.Rules
+import QuodSchemes.SumCheck.Nodes
+import QuodSchemes.SumCheck.Stated
+import QuodSchemes.SumCheck.Records
+import QuodSchemes.SumCheck.SpokenSteps
+import QuodSchemes.SumCheck.SpokenRules
+import QuodSchemes.SumCheck.SpokenRecords
+import QuodSchemes.SumCheck.Author.Relations
+import QuodSchemes.SumCheck.Author.RoundPolynomial
+import QuodSchemes.SumCheck.Author.Cube
+import QuodSchemes.SumCheck.Author.Rounds
+import QuodSchemes.SumCheck.Author.Layers
+import QuodSchemes.SumCheck.Author.Soundness
+import QuodSchemes.SumCheck.Author.Completeness
+import QuodSchemes.SumCheck.Author.Given
+import QuodSchemes.SumCheck.Published
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
@@ -89,8 +109,9 @@ The command below reports every declaration of the schemes that rests on an open
 it does not report rests on none. It reports none: the two goals of equal ratio, the two goals of
 equal ratio over the line (`sound_holds`, `complete_holds`), the goals of soundness and
 completeness of the repeated round at their statements at the scheme's assembly (`sound_holds`,
-`complete_holds`), and the goals of soundness and completeness of the opened entry
-(`sound_holds`, `complete_holds`) rest on no hole. -/
+`complete_holds`), the goals of soundness and completeness of the opened entry
+(`sound_holds`, `complete_holds`), and what is published of sum-check and of the tree of products at
+every size rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
@@ -135,6 +156,73 @@ sound QuodSchemes.RepeatedRound.Published.sound_bytes
 -/
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
+
+/-! What is published of sum-check and of the tree of products is at every size at which their
+records make an instance, so it has no digest of one. Each theorem rests on the three axioms. -/
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Table.sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Table.sound
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Table.sound_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Table.sound_goal
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Table.complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Table.complete
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Table.complete_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Table.complete_goal
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Tree.sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Tree.sound
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Tree.sound_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Tree.sound_goal
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Tree.complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Tree.complete
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Tree.complete_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Tree.complete_goal
 
 /-! What an instance has in common with its scheme, where the scheme writes out the assembly of its
 model, rests on the three axioms too. -/
