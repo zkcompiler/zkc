@@ -209,7 +209,6 @@ open Keeper Quod.Datum.Binders QuodLibrary.Transport
 
 variable {v : Vocabulary} (I : Interpretation v)
 
-set_option maxHeartbeats 1200000 in
 /-- **The verifier's wrapper is the theory's side of it.** Where the first family is the claim's
 type, the hearing and the decision hear and ask as the stage may, and the reader gives the setups,
 the language's `eval` of the wrapper with the hearer, the decision, the code of the naturals and
