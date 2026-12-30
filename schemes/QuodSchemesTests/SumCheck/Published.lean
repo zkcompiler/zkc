@@ -3,14 +3,14 @@ module
 import QuodSchemes.SumCheck.Published
 
 /-!
-# What is published of sum-check and of the tree of products
+# What is published of sum-check, of the tree of products and of a circuit
 
 The two statements of each scheme in a reader's words, with the relation and the bound written out
 (`QuodSchemes.SumCheck.Published`): at every size at which the record makes an instance, and for
 soundness its error covers the protocol. A program decides both, here at a few sizes.
 
 Every goal that the text states of a scheme is published, of one instance and the prover of its
-record (`table`, `tree`).
+record (`table`, `tree`, `circuitAt`, `circuit`).
 -/
 
 namespace QuodSchemesTests.SumCheck.Published
@@ -19,12 +19,22 @@ open Quod.Datum Demonstrandum QuodLibrary QuodSchemes
 open QuodSchemes.SumCheck
 open QuodSchemes.SumCheck.Published
 open QuodLibrary.Arithmetic hiding meaning
+open QuodSchemes.SumCheck.Author (extension outputs)
 
 /-- An element of the field. -/
 abbrev field : GroundTy := .primitive key% "field"
 
 /-- The residues of the prime of the text. -/
 abbrev Number : Type := ZMod Primes.p25519
+
+/-- The layers of gates of a circuit, from the inputs up. A layer has `2 ^ w` gates, and a gate has
+a kind and two places, each of `w` coordinates. -/
+abbrev layered (w n : Nat) : GroundTy := .sequence n fun _ => .sequence (2 ^ w) fun _ =>
+  .tuple [field, .sequence w fun _ => field, .sequence w fun _ => field]
+
+/-- The layers in a claim. -/
+abbrev Layered (w n : Nat) : Type :=
+  Fin n → Fin (2 ^ w) → Number × (Fin w → Number) × (Fin w → Number) × Unit
 
 /-! ## In a reader's words -/
 
@@ -82,6 +92,67 @@ example : ((Tree.scheme.made [n] catalogue provers).get made).1.Complete catalog
 
 end
 
+section
+
+variable (w n : Nat) (made : (CircuitAt.scheme.made [w, n] catalogue provers).isSome = true)
+
+/-- **The value of a circuit's outputs at a point is sound.** A claim is a circuit of `n` layers of
+`2 ^ w` gates with its inputs, a point and a number. If the number is not the value of the extension
+of its outputs at the point, a player with so many queries is accepted with at most this chance. -/
+example (covered : OverLine.covers CircuitAt.scheme [w, n] (3 / Primes.p25519)
+      CircuitAt.goals[0].error = true) :
+    ((CircuitAt.scheme.made [w, n] catalogue provers).get made).1.Sound catalogue
+      (Arithmetic.carrier Number)
+      (.tuple [layered w n, .sequence (2 ^ w) fun _ => field, .sequence w fun _ => field, field])
+      (.tuple [])
+      (fun (claim : Layered w n × (Fin (2 ^ w) → Number) × (Fin w → Number) × Number × Unit) _ =>
+        extension w (outputs w n claim.1 claim.2.1) claim.2.2.1 = claim.2.2.2.1)
+      fun budget => (budget key% "line.queries" + (n * (2 * w + 2) : Nat)) *
+        ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * ((3 : Nat) / (Primes.p25519 : Nat))) :=
+  CircuitAt.sound w n made covered
+
+/-- **It is complete** with the prover of its record, with no error. -/
+example : ((CircuitAt.scheme.made [w, n] catalogue provers).get made).1.Complete catalogue
+      ((CircuitAt.scheme.made [w, n] catalogue provers).get made).2 (Arithmetic.carrier Number)
+      (.tuple [layered w n, .sequence (2 ^ w) fun _ => field, .sequence w fun _ => field, field])
+      (.tuple [])
+      (fun (claim : Layered w n × (Fin (2 ^ w) → Number) × (Fin w → Number) × Number × Unit) _ =>
+        extension w (outputs w n claim.1 claim.2.1) claim.2.2.1 = claim.2.2.2.1) fun _ => 0 :=
+  CircuitAt.complete w n made
+
+end
+
+section
+
+variable (w n : Nat) (made : (Circuit.scheme.made [w, n] catalogue provers).isSome = true)
+
+/-- **The outputs of a circuit are sound.** A claim is a circuit with its inputs and `2 ^ w`
+numbers. If these are not all outputs of the circuit, a player with so many queries is accepted with
+at most this chance. -/
+example (covered : OverLine.covers Circuit.scheme [w, n] ((w + 3 : Nat) / Primes.p25519)
+      Circuit.goals[0].error = true) :
+    ((Circuit.scheme.made [w, n] catalogue provers).get made).1.Sound catalogue
+      (Arithmetic.carrier Number)
+      (.tuple [layered w n, .sequence (2 ^ w) fun _ => field, .sequence (2 ^ w) fun _ => field])
+      (.tuple [])
+      (fun (claim : Layered w n × (Fin (2 ^ w) → Number) × (Fin (2 ^ w) → Number) × Unit) _ =>
+        outputs w n claim.1 claim.2.1 = claim.2.2.1)
+      fun budget => (budget key% "line.queries" + (1 + n * (2 * w + 2) : Nat)) *
+        (((2 ^ 256 + 1) ^ (w + 1) : Nat) / (2 ^ (256 * (w + 1)) : Nat) *
+          ((w + 3 : Nat) / (Primes.p25519 : Nat))) :=
+  Circuit.sound w n made covered
+
+/-- **It is complete** with the prover of its record, with no error. -/
+example : ((Circuit.scheme.made [w, n] catalogue provers).get made).1.Complete catalogue
+      ((Circuit.scheme.made [w, n] catalogue provers).get made).2 (Arithmetic.carrier Number)
+      (.tuple [layered w n, .sequence (2 ^ w) fun _ => field, .sequence (2 ^ w) fun _ => field])
+      (.tuple [])
+      (fun (claim : Layered w n × (Fin (2 ^ w) → Number) × (Fin (2 ^ w) → Number) × Unit) _ =>
+        outputs w n claim.1 claim.2.1 = claim.2.2.1) fun _ => 0 :=
+  Circuit.complete w n made
+
+end
+
 /-! ## Every goal of the text -/
 
 /-- **Every goal that the text states of `Table` is published** of its instance and prover. -/
@@ -104,6 +175,27 @@ theorem tree (n : Nat) (made : (Tree.scheme.made [n] catalogue provers).isSome =
   List.forall_mem_cons.mpr ⟨Tree.sound_goal n made covered _,
     List.forall_mem_singleton.mpr (Tree.complete_goal n made)⟩
 
+/-- **Every goal that the text states of `CircuitAt` is published** of its instance and prover. -/
+theorem circuitAt (w n : Nat)
+    (made : (CircuitAt.scheme.made [w, n] catalogue provers).isSome = true)
+    (covered : OverLine.covers CircuitAt.scheme [w, n] (3 / Primes.p25519)
+      CircuitAt.goals[0].error = true) :
+    ∀ goal ∈ CircuitAt.goals, GoalPublished catalogue
+      ((CircuitAt.scheme.made [w, n] catalogue provers).get made).1
+      ((CircuitAt.scheme.made [w, n] catalogue provers).get made).2 CircuitAt.relation goal :=
+  List.forall_mem_cons.mpr ⟨CircuitAt.sound_goal w n made covered _,
+    List.forall_mem_singleton.mpr (CircuitAt.complete_goal w n made)⟩
+
+/-- **Every goal that the text states of `Circuit` is published** of its instance and prover. -/
+theorem circuit (w n : Nat) (made : (Circuit.scheme.made [w, n] catalogue provers).isSome = true)
+    (covered : OverLine.covers Circuit.scheme [w, n] ((w + 3 : Nat) / Primes.p25519)
+      Circuit.goals[0].error = true) :
+    ∀ goal ∈ Circuit.goals, GoalPublished catalogue
+      ((Circuit.scheme.made [w, n] catalogue provers).get made).1
+      ((Circuit.scheme.made [w, n] catalogue provers).get made).2 Circuit.relation goal :=
+  List.forall_mem_cons.mpr ⟨Circuit.sound_goal w n made covered _,
+    List.forall_mem_singleton.mpr (Circuit.complete_goal w n made)⟩
+
 /-! ## At sizes -/
 
 /-- A table with no column, one with one row, and one with eight rows of three columns. -/
@@ -115,12 +207,32 @@ example := table 3 3 (by decide +kernel) (by decide +kernel)
 example := tree 0 (by decide +kernel) (by decide +kernel)
 example := tree 3 (by decide +kernel) (by decide +kernel)
 
+/-- A circuit with one input and no layer, one with two layers of four gates, and one with three
+layers of two. -/
+example := circuitAt 0 0 (by decide +kernel) (by decide +kernel)
+example := circuitAt 2 2 (by decide +kernel) (by decide +kernel)
+example := circuitAt 1 3 (by decide +kernel) (by decide +kernel)
+example := circuit 0 0 (by decide +kernel) (by decide +kernel)
+example := circuit 2 2 (by decide +kernel) (by decide +kernel)
+example := circuit 1 3 (by decide +kernel) (by decide +kernel)
+
 /-- The error of the goal of `Table` covers as many elements of the field at each coin as the table
 has columns, and no element more. That of `Tree` covers three, and not four. -/
 example : OverLine.covers Table.scheme [3, 3] (3 / Primes.p25519) Table.goals[0].error = true ∧
     OverLine.covers Table.scheme [3, 3] (4 / Primes.p25519) Table.goals[0].error = false ∧
     OverLine.covers Tree.scheme [2] (3 / Primes.p25519) Tree.goals[0].error = true ∧
     OverLine.covers Tree.scheme [2] (4 / Primes.p25519) Tree.goals[0].error = false := by
+  decide +kernel
+
+/-- That of `CircuitAt` covers three at each coin, and not four. That of `Circuit` covers three more
+than a place has coordinates, and not four more. -/
+example : OverLine.covers CircuitAt.scheme [2, 2] (3 / Primes.p25519) CircuitAt.goals[0].error =
+      true ∧
+    OverLine.covers CircuitAt.scheme [2, 2] (4 / Primes.p25519) CircuitAt.goals[0].error = false ∧
+    OverLine.covers Circuit.scheme [2, 2] ((2 + 3 : Nat) / Primes.p25519) Circuit.goals[0].error =
+      true ∧
+    OverLine.covers Circuit.scheme [2, 2] ((2 + 4 : Nat) / Primes.p25519) Circuit.goals[0].error =
+      false := by
   decide +kernel
 
 end QuodSchemesTests.SumCheck.Published

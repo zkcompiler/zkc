@@ -112,6 +112,94 @@ theorem Tree.complete_goal (n : Nat) (made : (Tree.scheme.made [n] catalogue pro
   (Author.Tree.completeness n).given.published made ⟨1, by decide⟩ (by decide +kernel)
       (by decide +kernel)
 
+/-! ## The record `CircuitAt` of `OutputAt` -/
+
+/-- **The instance of `CircuitAt` is sound** at all sizes at which the record makes one and the
+numbers of the goal cover its protocol; a program decides both. The bound is the one of the text. -/
+theorem CircuitAt.sound (w n : Nat)
+    (made : (CircuitAt.scheme.made [w, n] catalogue provers).isSome = true)
+    (covered : OverLine.covers CircuitAt.scheme [w, n] (3 / Primes.p25519)
+      CircuitAt.goals[0].error = true) :
+    ((CircuitAt.scheme.made [w, n] catalogue provers).get made).1.Sound catalogue
+        (Arithmetic.carrier (ZMod Primes.p25519)) (CircuitAt.claim w n) CircuitAt.witness
+        (Author.CircuitAt.Related (F := ZMod Primes.p25519) w n) (CircuitAt.bound w n) :=
+  (Author.CircuitAt.soundness w n).given.sound made ⟨0, by decide⟩ (by decide +kernel) covered fun _
+      => rfl
+
+/-- **The goal of soundness of `CircuitAt` is published** of the instance. -/
+theorem CircuitAt.sound_goal (w n : Nat)
+    (made : (CircuitAt.scheme.made [w, n] catalogue provers).isSome = true)
+    (covered : OverLine.covers CircuitAt.scheme [w, n] (3 / Primes.p25519)
+      CircuitAt.goals[0].error = true) (prover : Resolved) :
+    GoalPublished catalogue ((CircuitAt.scheme.made [w, n] catalogue provers).get made).1 prover
+        CircuitAt.relation CircuitAt.goals[0] :=
+  (Author.CircuitAt.soundness w n).given.published made ⟨0, by decide⟩ (by decide +kernel) covered
+      prover
+
+/-- **The instance of `CircuitAt` is complete** with the prover that the record makes, with no
+error, at all sizes at which it makes them. -/
+theorem CircuitAt.complete (w n : Nat)
+    (made : (CircuitAt.scheme.made [w, n] catalogue provers).isSome = true) :
+    ((CircuitAt.scheme.made [w, n] catalogue provers).get made).1.Complete catalogue
+        ((CircuitAt.scheme.made [w, n] catalogue provers).get made).2
+        (Arithmetic.carrier (ZMod Primes.p25519)) (CircuitAt.claim w n) CircuitAt.witness
+        (Author.CircuitAt.Related (F := ZMod Primes.p25519) w n) fun _ => 0 :=
+  (Author.CircuitAt.completeness w n).given.complete made ⟨1, by decide⟩ (by decide +kernel)
+      (by decide +kernel)
+
+/-- **The goal of completeness of `CircuitAt` is published** of the instance and its prover. -/
+theorem CircuitAt.complete_goal (w n : Nat)
+    (made : (CircuitAt.scheme.made [w, n] catalogue provers).isSome = true) :
+    GoalPublished catalogue ((CircuitAt.scheme.made [w, n] catalogue provers).get made).1
+        ((CircuitAt.scheme.made [w, n] catalogue provers).get made).2 CircuitAt.relation
+        CircuitAt.goals[1] :=
+  (Author.CircuitAt.completeness w n).given.published made ⟨1, by decide⟩ (by decide +kernel)
+      (by decide +kernel)
+
+/-! ## The record `Circuit` of `Output` -/
+
+/-- **The instance of `Circuit` is sound** at all sizes at which the record makes one and the
+numbers of the goal cover its protocol; a program decides both. The bound is the one of the text. -/
+theorem Circuit.sound (w n : Nat)
+    (made : (Circuit.scheme.made [w, n] catalogue provers).isSome = true)
+    (covered : OverLine.covers Circuit.scheme [w, n] ((w + 3 : Nat) / Primes.p25519)
+      Circuit.goals[0].error = true) :
+    ((Circuit.scheme.made [w, n] catalogue provers).get made).1.Sound catalogue
+        (Arithmetic.carrier (ZMod Primes.p25519)) (Circuit.claim w n) Circuit.witness
+        (Author.Circuit.Related (F := ZMod Primes.p25519) w n) (Circuit.bound w n) :=
+  (Author.Circuit.soundness w n).given.sound made ⟨0, by decide⟩ (by decide +kernel) covered fun _
+      => rfl
+
+/-- **The goal of soundness of `Circuit` is published** of the instance. -/
+theorem Circuit.sound_goal (w n : Nat)
+    (made : (Circuit.scheme.made [w, n] catalogue provers).isSome = true)
+    (covered : OverLine.covers Circuit.scheme [w, n] ((w + 3 : Nat) / Primes.p25519)
+      Circuit.goals[0].error = true) (prover : Resolved) :
+    GoalPublished catalogue ((Circuit.scheme.made [w, n] catalogue provers).get made).1 prover
+        Circuit.relation Circuit.goals[0] :=
+  (Author.Circuit.soundness w n).given.published made ⟨0, by decide⟩ (by decide +kernel) covered
+      prover
+
+/-- **The instance of `Circuit` is complete** with the prover that the record makes, with no error,
+at all sizes at which it makes them. -/
+theorem Circuit.complete (w n : Nat)
+    (made : (Circuit.scheme.made [w, n] catalogue provers).isSome = true) :
+    ((Circuit.scheme.made [w, n] catalogue provers).get made).1.Complete catalogue
+        ((Circuit.scheme.made [w, n] catalogue provers).get made).2
+        (Arithmetic.carrier (ZMod Primes.p25519)) (Circuit.claim w n) Circuit.witness
+        (Author.Circuit.Related (F := ZMod Primes.p25519) w n) fun _ => 0 :=
+  (Author.Circuit.completeness w n).given.complete made ⟨1, by decide⟩ (by decide +kernel)
+      (by decide +kernel)
+
+/-- **The goal of completeness of `Circuit` is published** of the instance and its prover. -/
+theorem Circuit.complete_goal (w n : Nat)
+    (made : (Circuit.scheme.made [w, n] catalogue provers).isSome = true) :
+    GoalPublished catalogue ((Circuit.scheme.made [w, n] catalogue provers).get made).1
+        ((Circuit.scheme.made [w, n] catalogue provers).get made).2 Circuit.relation
+        Circuit.goals[1] :=
+  (Author.Circuit.completeness w n).given.published made ⟨1, by decide⟩ (by decide +kernel)
+      (by decide +kernel)
+
 end
 
 end QuodSchemes.SumCheck.Published

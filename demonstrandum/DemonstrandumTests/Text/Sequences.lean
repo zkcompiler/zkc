@@ -224,10 +224,26 @@ protocol Pairs<n: nat> roles(P, public V)(
             last := cube[i]
 "
 
+/-- Rows one after the other, as many as each is long, which is a power of two. There is no item
+before the first round, where the type says a length that the kernel does not compute: zero times
+that power. -/
+def squares : List Nat := characters% "
+def joined<m: nat, k: nat>(rows: [[field; m]; k], x: field) -> [field; m * k]:
+    for i in 0..0 collect (none = y):
+        y = x
+    mut xs = none
+    for j in 0..k carry (xs: [field; m * j]):
+        xs := sequence::append<m * j, m, field>(xs, rows[j])
+    return xs
+
+def square<w: nat>(rows: [[field; 2 ^ w]; 2 ^ w], x: field) -> [field; 2 ^ w * 2 ^ w]:
+    return joined<2 ^ w, 2 ^ w>(rows, x)
+"
+
 /-- The text. -/
 def characters : List Nat :=
   shared ++ recalls ++ twice ++ folded ++ tables ++ folds ++ words ++ places ++ rows ++ grid ++
-    steps ++ pairs
+    steps ++ pairs ++ squares
 
 end
 
@@ -308,6 +324,8 @@ printed_text (elaborateWith units characters records)
     Printed.Pairs.linked.roleProgram? Printed.sequences.vocabulary (.live [0, 1])⟩,
   ⟨.heard key% "Pairs", Printed.Pairs.linked.hearer? Printed.sequences.vocabulary⟩,
   ⟨.decision key% "Pairs",
-    Printed.Pairs.linked.roleProgram? Printed.sequences.vocabulary .decide⟩]
+    Printed.Pairs.linked.roleProgram? Printed.sequences.vocabulary .decide⟩,
+  ⟨.definition key% "joined", Printed.joined.linked⟩,
+  ⟨.definition key% "square", Printed.square.linked⟩]
 
 end DemonstrandumTests.Text.Sequences

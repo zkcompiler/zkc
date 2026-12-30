@@ -666,7 +666,7 @@ its instance and its prover, or why there is none (`place`). -/
 def placeIn (text : List Nat) (name : String) (naturals : List Nat) (run : Bool := false) :
     Except String (Environment × SchemeDefinition × Placed) := do
   let environment ← (read text).mapError fun refusal => s!"the text:{refusal.shown}"
-  let some made := environment.schemes.find? (shown ·.name = name)
+  let some made := environment.schemes.find? (·.name = Key.ofName name)
     | throw (s!"the text has no scheme {name}; its schemes are " ++
         listed (environment.schemes.map (·.name)))
   return (environment, made, ← place made naturals run)
@@ -720,6 +720,26 @@ theorem schemes_read (text : List Nat) :
   | ok file =>
     simp only [bind, Except.bind]
     cases Environment.ofFile textUnits textRecords file <;> rfl
+
+/-- So **what the command takes from a text is the scheme of its data** that has the name, with its
+instance and its prover. -/
+theorem placeIn_eq {text : List Nat} {schemes : List SchemeDefinition}
+    (gives : (elaborateWith textUnits text textRecords).map (·.schemes) = .ok schemes)
+    (name : String) (naturals : List Nat) (run : Bool := false) :
+    ((placeIn text name naturals run).toOption.map (·.2.2)) =
+      (schemes.find? (·.name = Key.ofName name)).bind fun made =>
+        (place made naturals run).toOption := by
+  rw [schemes_read] at gives
+  unfold placeIn
+  cases found : read text with
+  | error why => rw [found] at gives; cases gives
+  | ok environment =>
+    rw [found] at gives
+    cases Except.ok.inj gives
+    simp only [Except.mapError, bind, Except.bind]
+    cases environment.schemes.find? (·.name = Key.ofName name) with
+    | none => rfl
+    | some made => simp only [Option.bind_some]; cases place made naturals run <;> rfl
 
 variable {v : Vocabulary} {I : Interpretation v}
 

@@ -35,17 +35,28 @@ def defined (one : Definition) : Key × Option Def × Option Resolved :=
 /-- What a text gives, each value beside the name that the text has for it: the kinds of oracle
 message, the vocabulary beside the name of the text, the definitions, the protocols, the relations
 and the schemes. A scheme stands twice, since a module declares its parts under their names, and the
-scheme. -/
+scheme. With its parts it has what no module declares: its names in the text, and whether the text
+gives it out. -/
 def named (made : Module) :
     List (Key × KindDecl) × (Key × Vocabulary) × List (Key × Option Def × Option Resolved) ×
       List (Key × Description × Option ResolvedDescription) ×
       List (Key × Option Def × Option Resolved) ×
-      List (Key × Scheme × Scheme) :=
+      List (Key × SchemeDefinition × Scheme) :=
   (made.kinds.map fun one => (one.key, one),
     (made.name, made.vocabulary), made.definitions.map defined,
     made.protocols.map fun one => (one.name, one.code, one.linked),
     made.relations.map fun one => defined one.definition,
-    made.schemes.map fun one => (one.name, one.toScheme, one.toScheme))
+    made.schemes.map fun one => (one.name, one, one.toScheme))
+
+/-- The schemes of a text are those that stand in what it gives. -/
+theorem schemes_of_named {read : Except Refusal Module} {given}
+    (gives : QuodTests.Frontend.valueOf named read = some given) :
+    read.map (·.schemes) = .ok (given.2.2.2.2.2.map (·.2.1)) := by
+  cases read with
+  | error _ => cases gives
+  | ok made =>
+    cases Option.some.inj gives
+    simp [named, Except.map, Function.comp_def]
 
 end
 
@@ -87,18 +98,22 @@ def sides (constant space : Lean.Name) (read : Read)
     let numbers ← if one.data.any (·.name = leanName one.name "numbers") then
       `($(at_ one.name "numbers")) else `([])
     `(($(← key one.name),
-      ⟨$(at_ one.name "stages"), $(at_ one.name "relation"), $(at_ one.name "choices"), $numbers,
-        $(at_ one.name "goals")⟩,
+      { stages := $(at_ one.name "stages"), relation := $(at_ one.name "relation")
+        choices := $(at_ one.name "choices"), numbers := $numbers, goals := $(at_ one.name "goals")
+        name := $(← key one.name), exported := $(quote one.exported)
+        protocol := $(← key one.protocol), related := $(← key one.related)
+        naturals := [$(← one.naturals.toArray.mapM key),*] },
       $(at_ one.name "scheme")))
   return (← `(QuodTests.Frontend.valueOf QuodTests.Printer.named $(mkCIdent constant)),
     ← `(some ([$kinds,*], ($(← key made.name), $(at_ made.name "vocabulary")), [$definitions,*],
       [$protocols,*], [$relations,*], [$schemes,*])))
 
-/-- Has the kernel find that the two sides are the same. -/
-def tie (constant space : Lean.Name) (read : Read)
+/-- Has the kernel find that the two sides are the same, which is a theorem of the name that is
+given. -/
+def tie (name : Ident) (constant space : Lean.Name) (read : Read)
     (pairs : List (Lean.Name × Lean.Name) := []) : CommandElabM Unit := do
   let (left, right) ← sides constant space read pairs
-  elabCommand (← `(example : $left = $right := by kernel_rfl))
+  elabCommand (← `(theorem $name : $left = $right := by kernel_rfl))
 
 /-- Has the kernel find that the two sides are not the same. -/
 def untie (constant space : Lean.Name) (read : Read) : CommandElabM Unit := do
@@ -140,10 +155,12 @@ end
 end QuodTests.Printer
 
 open Lean in
-/-- The kernel finds that a text gives, under each of its names, the declarations of a namespace. -/
-macro "gives_data " read:term:max space:ident : command =>
+/-- The kernel finds that a text gives, under each of its names, the declarations of a namespace.
+This is the theorem `text_gives`. -/
+macro "gives_data " read:term:max space:ident : command => do
+  let name := quote `text_gives
   `(def text : Except Quod.Frontend.Refusal Quod.Frontend.Module := $read
-    run_cmd QuodTests.Printer.tie ``text $(quote space.getId) $read)
+    run_cmd QuodTests.Printer.tie (Lean.mkIdent $name) ``text $(quote space.getId) $read)
 
 open Lean in
 /-- The kernel finds that the text of a file, read beside these units and these records, gives the
@@ -171,8 +188,9 @@ open Lean in
 each other, read by Lean below a name. The kernel finds that the text gives other data than the
 declarations of the module, and that it gives them with the two names of each pair exchanged. So
 these names are all that is wrong in the module. -/
-macro "exchanged_data " read:term:max space:ident pairs:term:max : command =>
-  `(printed_module (QuodTests.Printer.exchangedSource $read $(quote space.getId) $pairs)
+macro "exchanged_data " read:term:max space:ident pairs:term:max : command => do
+  let (at_, name) := (quote space.getId, quote (space.getId ++ `exchanged))
+  `(printed_module (QuodTests.Printer.exchangedSource $read $at_ $pairs)
     def exchangedText : Except Quod.Frontend.Refusal Quod.Frontend.Module := $read
-    run_cmd QuodTests.Printer.untie ``exchangedText $(quote space.getId) $read
-    run_cmd QuodTests.Printer.tie ``exchangedText $(quote space.getId) $read $pairs)
+    run_cmd QuodTests.Printer.untie ``exchangedText $at_ $read
+    run_cmd QuodTests.Printer.tie (Lean.mkIdent $name) ``exchangedText $at_ $read $pairs)

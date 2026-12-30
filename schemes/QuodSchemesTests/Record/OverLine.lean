@@ -75,13 +75,16 @@ example : OverLine.covers Line.scheme [3] (1 / Primes.p25519) Line.goals[0].erro
     OverLine.covers Line.scheme [3] (1 / Primes.p25519) Line.goals[1].error = false := by
   decide +kernel
 
-/-- An error of a query and a half covers it. Refused are an error that is one for no query,
-whatever it covers, one that counts the queries of another class, and one with no query in it. -/
+/-- An error of a query and a half covers it. Each of the next three errors is that one with one
+thing otherwise, and is refused for this alone: a query adds nothing, no coin of the verifier is
+counted beside the queries, or the error is one for no query. The last one counts the queries of
+another class. -/
 example : let covered := OverLine.covers Line.scheme [3] (1 / Primes.p25519)
     covered (.add (.count key% "line.queries") (.ratio (.literal 1) (.literal 2))) = true ∧
+    covered (.ratio (.literal 1) (.literal 2)) = false ∧
+    covered (.count key% "line.queries") = false ∧
     covered (.add (.count key% "line.queries") (.ratio (.literal 1) (.literal 1))) = false ∧
-    covered (.add (.count key% "other.queries") (.ratio (.literal 1) (.literal 2))) = false ∧
-    covered (.ratio (.literal 1) (.literal 2)) = false := by
+    covered (.add (.count key% "other.queries") (.ratio (.literal 1) (.literal 2))) = false := by
   decide +kernel
 
 /-- **A relation that holds of every claim is not what the text says**, so no author gives it: the
