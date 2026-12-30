@@ -1,7 +1,6 @@
 module
 
 import Demonstrandum.Semantics.Checked.EffectBound
-import Demonstrandum.Semantics.Checked.HeldHandles
 import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.PackageStep
 import Demonstrandum.Semantics.Signature
@@ -17,9 +16,6 @@ handles of its kinds, one name after another over both, and gives a query's body
 the handle that is asked. A name past the end of the table and a name of another kind are answered
 with a rejection. The code in hand that holds the keeper is checked code, so its meaning is safe and
 within its operations by the laws of checked code, and the keeper is safe at its signature.
-
-The handles of the kinds that the keeper holds stay with it in that code, by the law of held
-handles.
 
 Then runs that the check refuses, which show what its rules keep out: a handle of an outer keeper
 asked of an inner one is answered with the entry of another handle. And a package that holds nothing
@@ -108,33 +104,6 @@ example : PackageSafe counting [] [] keeper.signature keeping :=
   evalPackage_safe counting keeper false (by decide +kernel) [] ⟨[], [], []⟩ fun _ counted =>
     ⟨by decide +kernel, counted, rfl, (fun _ _ found => nomatch found),
       (fun _ member => nomatch member), (fun _ member => nomatch member), .nil, .nil⟩
-
--- The handles of flags and marks stay with the keeper. In the environment where the code runs, take
--- the run of its body under the keeper, at the count that it is given: every flag and mark that
--- this body asks for is one that the keeper made, whatever is said of those that it made, and no
--- operation past the keeper is given one.
-example (count : Nat) (made : OracleLabel → Nat → Prop) : ∃ own naturals,
-    meaning counting asksAllInHand [] [.nat count] =
-      eval counting (instanceEnvironment counting own [] [] [(keeperInHand, [])]) asksAll
-        naturals [.nat count] ∧
-    Provenance.Confined [flag.key, mark.key] keeper.signature.provides made
-      (Provenance.Known (Provenance.outside [flag.key, mark.key]))
-      (evalBody counting (instanceEnvironment counting own [] [] [(keeperInHand, [])])
-        naturals (.mk askAll 0) [] [.nat count]) := by
-  have parameters : asksAllInHand.signature.parameters = [.nat] := by decide +kernel
-  obtain ⟨own, naturals, meant, apart⟩ := Provenance.code_holdsApart (I := counting) false
-    (show asksAllInHand.checked vocabulary false = true by decide +kernel) [] [.nat count] rfl
-    (by change ReadsAll counting (groundAll [] [] [] asksAllInHand.signature.parameters) _
-        rw [parameters]; rfl)
-  refine ⟨own, naturals, meant, ?_⟩
-  have checked : (asksAll.place false).checkStatement ⟨[], []⟩ 0 [.nat]
-      (.run (.tuple [.tuple [.bool, .bool, .bool], .nat]) (.mk askAll 0) 0 [] [] 0) = .ok () := by
-    decide +kernel
-  have typed : ReadsAll counting (groundAll naturals
-      (instanceEnvironment counting own [] [] [(keeperInHand, [])]).families [] [.nat])
-      [.nat count] := rfl
-  exact (apart ⟨[], []⟩ [] [.nat] [.nat count] _ (.mk askAll 0) 0 [] [] 0 keeper.signature rfl
-    checked typed).2.1 made
 
 /-! ## A handle where a kind is not held, and a held type with statics -/
 

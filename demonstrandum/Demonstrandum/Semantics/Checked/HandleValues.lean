@@ -248,11 +248,6 @@ theorem Known.wider {value : Val c} (held : Known P value)
     (more : ∀ label name, P label name → Q label name) : Known Q value :=
   Known.combine (fun label name first _ => more label name first) value held held
 
-/-- `Known.wider`, of a list of values. -/
-theorem Knows.wider {values : List (Val c)} (held : Knows P values)
-    (more : ∀ label name, P label name → Q label name) : Knows Q values :=
-  Knows.combine (fun label name first _ => more label name first) values held held
-
 mutual
 
 /-- Every value holds permitted names only where every name is permitted. -/

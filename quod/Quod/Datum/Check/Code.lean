@@ -57,8 +57,7 @@ and give the value held in place of the reply (`Package.shape`), so none is give
 the package made, and none provides the kind. A handle's name is then a place in the package's own
 table, and means nothing to any other code. So a handle of a held kind is to be made by the package
 that holds the kind alone, and to reach no operation, package, slot, parameter or result outside it.
-That is a law of checked code (`Demonstrandum.Provenance.code_holdsApart`), and these rules are
-for it.
+These rules are for that.
 
 - No value in scope at a run under the package and no result of the body may hold a handle of a
   held kind (`Place.keepsHandles`), which is read off the types.

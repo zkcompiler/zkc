@@ -6,8 +6,8 @@ import Quod.Datum.Resolved
 /-!
 # Where a handle of a held kind may not go
 
-A handle of a kind that a package holds is made by that package alone, and reaches no operation,
-package, slot, parameter or result outside it (`Demonstrandum.Provenance.code_holdsApart`). Each
+A handle of a kind that a package holds is to be made by that package alone, and to reach no
+operation, package, slot, parameter or result outside it (`Quod.Datum.Check.Code`). Each
 case here is code that would break that, and the check refuses it: an argument of an operation, of
 the package's own or of one around it; a parameter of an interface; a package inside that serves the
 kind and does not hold it, in the body, in what fills a slot or around the run; a flag that outlives
