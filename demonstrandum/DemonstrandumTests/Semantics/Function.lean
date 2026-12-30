@@ -75,7 +75,7 @@ def program (useCall : Bool) : Resolved :=
   .mk (loop useCall) 0 [] [] [(.mk helper 0 [] [] [] [], [])] []
 
 theorem accepted (useCall : Bool) :
-    (program useCall).checked vocabulary = true ∧ (program useCall).linked vocabulary = true := by
+    (program useCall).checked vocabulary = true := by
   cases useCall <;> decide +kernel
 
 def inRound (i after : Nat) (sizes : List Nat := []) : Statics :=

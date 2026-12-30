@@ -259,7 +259,7 @@ packages. [Code in hand](../quod/Quod/Datum/Resolved.lean) is the definition wit
 each filler code in hand too, at leading naturals written over those of the code that holds it. It
 is a tree with no name to look up, and a statement speaks of code in that form.
 
-- `Resolved.fits` asks that each family is of its class, that each parameter of an interface is
+- `Header.fits` asks that each family is of its class, that each parameter of an interface is
   bound within its bound, and that each filler has the type of its slot at its leading naturals. The
   order of the fillers is that of the slots.
 - [`Resolved.checked`](../quod/Quod/Datum/Check/Code.lean) asks it of the code and of every filler

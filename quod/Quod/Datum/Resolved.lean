@@ -28,14 +28,14 @@ interface of keys alone, whatever its item leaves open, and a chain of items tha
 written once needs no interface that is open at an instance: each item's slot names the
 item's own parameter, and each instance binds its own.
 
-`Resolved.fits` is the check of an instance in hand, in the vocabulary of whoever uses it:
+`Header.fits` is the check of what an instance binds, in the vocabulary of whoever uses it:
 its families are well formed there and of their classes, each parameter of an interface is bound
 within its bound to operations that are declared there, and each filler at its leading naturals
 has the type of its slot as the instance reads it. A filler may leave unbound less than its
 slot says: an interface is read as a set. Where a package of the item holds a kind of oracle
 message, no filler reaches a package that serves the kind and does not hold it
-(`Header.fillersApart`). `Resolved.linked` is that check of an instance and
-of every filler under it.
+(`Header.fillersApart`). `Resolved.checked` (`Quod.Datum.Check.Code`) asks it of an instance and
+of every filler under it, with the check of each item.
 -/
 
 namespace Quod.Datum
@@ -241,44 +241,6 @@ def Header.fits (vocabulary : Vocabulary) (header : Header) (naturals : Nat)
     leadingInScope naturals entry.2.1.signature.naturals entry.2.2 &&
     (entry.2.1.signature.atLeading naturals entry.2.2).fills
       (entry.1.atInstance naturals families interfaces)
-
-/-- Whether a definition in hand is an instance of its item, in a vocabulary. -/
-def Resolved.fits (vocabulary : Vocabulary) : Resolved → Bool
-  | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits vocabulary naturals families interfaces slots packages
-
-/-- Whether a package in hand is an instance of its item, in a vocabulary. -/
-def ResolvedPackage.fits (vocabulary : Vocabulary) : ResolvedPackage → Bool
-  | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits vocabulary naturals families interfaces slots packages
-
-mutual
-
-/-- Whether a definition in hand and every filler under it is an instance of its item, in a
-vocabulary. -/
-def Resolved.linked (vocabulary : Vocabulary) : Resolved → Bool
-  | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits vocabulary naturals families interfaces slots packages &&
-      linkedAll vocabulary slots && linkedPackages vocabulary packages
-
-/-- Whether a package in hand and every filler under it is an instance of its item, in a
-vocabulary. -/
-def ResolvedPackage.linked (vocabulary : Vocabulary) : ResolvedPackage → Bool
-  | .mk code naturals families interfaces slots packages =>
-    code.toHeader.fits vocabulary naturals families interfaces slots packages &&
-      linkedAll vocabulary slots && linkedPackages vocabulary packages
-
-/-- Whether every filler of a list of slots is linked. -/
-def linkedAll (vocabulary : Vocabulary) : List (Resolved × List Size) → Bool
-  | [] => true
-  | (filler, _) :: rest => filler.linked vocabulary && linkedAll vocabulary rest
-
-/-- Whether every filler of a list of packages is linked. -/
-def linkedPackages (vocabulary : Vocabulary) : List (ResolvedPackage × List Size) → Bool
-  | [] => true
-  | (filler, _) :: rest => filler.linked vocabulary && linkedPackages vocabulary rest
-
-end
 
 end
 
