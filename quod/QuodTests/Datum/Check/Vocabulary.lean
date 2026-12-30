@@ -233,7 +233,7 @@ example : (alone (withIndex [] (.sequence (.sequence index (.literal 0)) (.liter
     .ok () := by decide +kernel
 example : (alone (withIndex [] (.sequence (.sequence index (.literal 1)) (.literal 2)))).check =
     .error (.type "function result") := by decide +kernel
-example (size : Size) : (Ty.sequence .bool size).inhabitedGiven (fun _ => false) [] = true := rfl
+example (size : Size) : (Ty.sequence .bool size).inhabited (fun _ => false) [] = true := rfl
 
 -- A variant can supply a different case. A sequence can be empty. Neither
 -- argument here gives an index at a bound of zero.

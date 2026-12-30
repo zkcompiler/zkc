@@ -156,7 +156,8 @@ theorem operationInScope?_inhabited {vocabulary : Vocabulary}
         (by simp [Vocabulary.formRules])
       have answer := List.all_eq_true.mp rule declared (List.mem_of_find?_eq_some inVocabulary)
       cases operation with
-      | send | receive => simp only [KindDecl.operation, KindDecl.handle, Ty.inhabited]
+      | send | receive =>
+        simp only [KindDecl.operation, KindDecl.handle, Ty.inhabited, Bool.true_or]
       | query => exact answer
 
 /-! ## Classes of a vocabulary that holds another -/

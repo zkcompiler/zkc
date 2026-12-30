@@ -134,8 +134,8 @@ theorem FunctionMeaning.returns_of_canReturn {declaration : FunctionDecl}
     (meaning.run inputs arguments).isSome = true := by
   apply meaning.defined _ _ total
   rw [FunctionDecl.canReturn, total, Bool.false_or] at canReturn
-  exact hasValue_of_inhabitedGiven _ _ _ _ _ has.getD (hasValueAll_of_ElAll _ arguments)
-    declaration.result canReturn
+  exact hasValue_of_inhabited _ _ _ has.getD declaration.result _ _
+    (hasValueAll_of_ElAll _ arguments) canReturn
 
 /-- A core function returns at every static argument and every typed argument: each meaning of
 the core is total, whatever the form of its result type. -/
