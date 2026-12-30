@@ -69,8 +69,12 @@ import QuodSchemes.SumCheck.SpokenRecords
 import QuodSchemes.SumCheck.Author.Relations
 import QuodSchemes.SumCheck.Author.RoundPolynomial
 import QuodSchemes.SumCheck.Author.Cube
+import QuodSchemes.SumCheck.Author.Cube.Gates
 import QuodSchemes.SumCheck.Author.Rounds
 import QuodSchemes.SumCheck.Author.Layers
+import QuodSchemes.SumCheck.Author.Circuits.Gates
+import QuodSchemes.SumCheck.Author.Circuits.Layers
+import QuodSchemes.SumCheck.Author.Circuits.Outputs
 import QuodSchemes.SumCheck.Author.Soundness
 import QuodSchemes.SumCheck.Author.Completeness
 import QuodSchemes.SumCheck.Author.Given
@@ -111,8 +115,8 @@ it does not report rests on none. It reports none: the two goals of equal ratio,
 equal ratio over the line (`sound_holds`, `complete_holds`), the goals of soundness and
 completeness of the repeated round at their statements at the scheme's assembly (`sound_holds`,
 `complete_holds`), the goals of soundness and completeness of the opened entry
-(`sound_holds`, `complete_holds`), and what is published of sum-check and of the tree of products at
-every size rest on no hole. -/
+(`sound_holds`, `complete_holds`), and what is published of sum-check, of the tree of products and
+of a circuit at every size rest on no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
@@ -168,9 +172,9 @@ sound QuodSchemes.SumCheck.Released.Tree.sound_3
 #guard_msgs (whitespace := lax) in
 #published_theorems QuodSchemes at QuodLibrary.catalogue
 
-/-! What is published of sum-check and of the tree of products at every size at which their records
-make an instance has no digest of one. Each theorem rests on the three axioms. The theorems at the
-digests of two instances stand above. -/
+/-! What is published of sum-check, of the tree of products and of a circuit at every size at which
+their records make an instance has no digest of one. Each theorem rests on the three axioms. The
+theorems at the digests of two instances stand above. -/
 
 /--
 info: 'QuodSchemes.SumCheck.Published.Table.sound' depends on axioms: [propext,
@@ -235,6 +239,70 @@ info: 'QuodSchemes.SumCheck.Published.Tree.complete_goal' depends on axioms: [pr
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms QuodSchemes.SumCheck.Published.Tree.complete_goal
+
+/--
+info: 'QuodSchemes.SumCheck.Published.CircuitAt.sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.CircuitAt.sound
+
+/--
+info: 'QuodSchemes.SumCheck.Published.CircuitAt.sound_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.CircuitAt.sound_goal
+
+/--
+info: 'QuodSchemes.SumCheck.Published.CircuitAt.complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.CircuitAt.complete
+
+/--
+info: 'QuodSchemes.SumCheck.Published.CircuitAt.complete_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.CircuitAt.complete_goal
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Circuit.sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Circuit.sound
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Circuit.sound_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Circuit.sound_goal
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Circuit.complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Circuit.complete
+
+/--
+info: 'QuodSchemes.SumCheck.Published.Circuit.complete_goal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms QuodSchemes.SumCheck.Published.Circuit.complete_goal
 
 /-! What an instance has in common with its scheme, where the scheme writes out the assembly of its
 model, rests on the three axioms too. -/

@@ -49,6 +49,43 @@ noncomputable def Tree.bound (n : Nat) (budget : Budget) : ENNReal :=
   (budget key% "line.queries" + (n * (n + 1) : Nat) / (2 : Nat)) *
       ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * ((3 : Nat) / (Primes.p25519 : Nat)))
 
+/-! ## The record `CircuitAt` of `OutputAt` -/
+
+/-- The type of a claim of `CircuitAt`. -/
+abbrev CircuitAt.claim (w n : Nat) : GroundTy :=
+  .tuple [.sequence n fun _ => .sequence (2 ^ w) fun _ => .tuple
+      [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w fun _ =>
+      .primitive key% "field"], .sequence (2 ^ w) fun _ => .primitive key% "field", .sequence w
+      fun _ => .primitive key% "field", .primitive key% "field"]
+
+/-- The type of a witness of `CircuitAt`. -/
+abbrev CircuitAt.witness : GroundTy :=
+  .tuple []
+
+/-- The bound of the goal of soundness of `CircuitAt`, as the text has it. -/
+noncomputable def CircuitAt.bound (w n : Nat) (budget : Budget) : ENNReal :=
+  (budget key% "line.queries" + (n * (2 * w + 2) : Nat)) *
+      ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * ((3 : Nat) / (Primes.p25519 : Nat)))
+
+/-! ## The record `Circuit` of `Output` -/
+
+/-- The type of a claim of `Circuit`. -/
+abbrev Circuit.claim (w n : Nat) : GroundTy :=
+  .tuple [.sequence n fun _ => .sequence (2 ^ w) fun _ => .tuple
+      [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w fun _ =>
+      .primitive key% "field"], .sequence (2 ^ w) fun _ => .primitive key% "field", .sequence
+      (2 ^ w) fun _ => .primitive key% "field"]
+
+/-- The type of a witness of `Circuit`. -/
+abbrev Circuit.witness : GroundTy :=
+  .tuple []
+
+/-- The bound of the goal of soundness of `Circuit`, as the text has it. -/
+noncomputable def Circuit.bound (w n : Nat) (budget : Budget) : ENNReal :=
+  (budget key% "line.queries" + (1 + n * (2 * w + 2) : Nat)) *
+      (((2 ^ 256 + 1) ^ (w + 1) : Nat) / (2 ^ (256 * (w + 1)) : Nat) *
+      ((w + 3 : Nat) / (Primes.p25519 : Nat)))
+
 end
 
 end QuodSchemes.SumCheckRules

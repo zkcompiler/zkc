@@ -490,7 +490,7 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
 - at the repeated round `false-claim-accepted`, by the one of its two coins that is the value in the
   message before it. A true claim is accepted there at any coins, and no example is accepted by the
   other coin;
-- at both schemes of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) `true-claim`, by
+- at both schemes of [the release of sum-check](../releases/sum-check/theorems.txt) `true-claim`, by
   each coin but the last one. At that one the verifier computes a value itself, which is the one
   that the prover's messages give wherever these are right, so it shows in no verdict.
 

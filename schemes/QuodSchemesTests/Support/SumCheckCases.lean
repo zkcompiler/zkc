@@ -7,7 +7,7 @@ public meta import QuodSchemesTests.Support.Tested
 /-!
 # Sum-check and the tree of products as cases of the native command
 
-The two schemes of `sum_check.quod` with claims and proofs: `Table`, that the products of the rows
+Two schemes of `sum_check.quod` with claims and proofs: `Table`, that the products of the rows
 of a table have a sum, and `Tree`, that some values have a product. A claim is the bytes of its
 elements one after the other, the result last, and a message is the bytes of one element or of the
 coefficients of a polynomial. So both are given here by the residues of their elements.

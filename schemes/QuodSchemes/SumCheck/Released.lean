@@ -11,10 +11,10 @@ import QuodSchemes.SumCheck.Published
 /-!
 # Sum-check and the tree of products, as they are released
 
-`QuodSchemes.SumCheck.Published` has what is published of the two schemes at every size, of the
-instance that the record makes there. Here are the same statements at one size of each, where the
-digests stand in the place of the instance and of its prover: these are the theorems of the release.
-A name ends with the static naturals.
+`QuodSchemes.SumCheck.Published` has what is published of each scheme of the text at every size, of
+the instance that the record makes there. Here are the same statements of two schemes, each at one
+size, where the digests stand in the place of the instance and of its prover: these are the theorems
+of the release. A name ends with the static naturals.
 
 At another size a statement has the naturals of that size and the digests of its instance. Nothing
 else differs, in it or in its proof. The kernel makes the instance, computes the digests, and

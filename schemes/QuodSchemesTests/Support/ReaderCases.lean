@@ -30,7 +30,7 @@ the folder that is given:
 The programs are small ones that hold every form of the language
 (`QuodTests.Codec.Forms`) and those of the schemes. Of each scheme they are the verifier and the
 prover whose digests its tests pin, named by the folder of the scheme, and by the scheme too where
-the text of the folder has two: `scripts/check_native_cases.py` compares the digests here with the
+the text of the folder has more: `scripts/check_native_cases.py` compares the digests here with the
 pinned ones.
 
 A copy that is read is also written, and no file is written unless each gives its own bytes
@@ -64,7 +64,11 @@ def programs : List (String × Resolved) := Forms.programs ++ [
   ("SumCheck.Table.verifier", SumCheck.Programs.Table.verifier),
   ("SumCheck.Table.prover", SumCheck.Programs.Table.prover),
   ("SumCheck.Tree.verifier", SumCheck.Programs.Tree.verifier),
-  ("SumCheck.Tree.prover", SumCheck.Programs.Tree.prover)]
+  ("SumCheck.Tree.prover", SumCheck.Programs.Tree.prover),
+  ("SumCheck.Circuit.verifier", SumCheck.Programs.Circuit.verifier),
+  ("SumCheck.Circuit.prover", SumCheck.Programs.Circuit.prover),
+  ("SumCheck.CircuitAt.verifier", SumCheck.Programs.CircuitAt.verifier),
+  ("SumCheck.CircuitAt.prover", SumCheck.Programs.CircuitAt.prover)]
 
 def stored (code : Resolved) : List UInt8 := Bytes.encode Resolved.write code
 
