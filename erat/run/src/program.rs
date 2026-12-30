@@ -1,14 +1,14 @@
 //! Code in hand with the units that it is run with.
 
-use crate::end::{End, Refused, Run};
+use crate::end::{Refused, Run};
 use crate::format::{read_value, write_value};
-use crate::ground::{Family, Ground, Scope};
+use crate::ground::{Ground, Scope};
 use crate::machine::Machine;
 use crate::natural::{Limit, Natural};
 use crate::operation::World;
 use crate::primitive::Basis;
 use crate::unit::Units;
-use alloc::{rc::Rc, vec, vec::Vec};
+use alloc::{vec, vec::Vec};
 use erat_code::{Header, Resolved, ResolvedPackage, Size, Ty};
 use num_bigint::BigUint;
 
@@ -74,19 +74,13 @@ impl<'a> Program<'a> {
 
     /// The scope of the signature at naturals: those of the instance stand first in them.
     fn scope(&self, naturals: &[Natural], basis: &Basis) -> Run<Scope> {
-        let own = usize::try_from(&self.code.naturals).ok();
-        let (own, rest) = own
-            .and_then(|own| naturals.split_at_checked(own))
-            .ok_or(Refused::Naturals)?;
-        if self.code.code.signature.naturals != rest.len().into() {
+        let code = self.code;
+        let found = Scope::of_instance(&code.naturals, &code.families, naturals, basis);
+        let (_, scope) = found.ok_or(Refused::Naturals)?;
+        if code.code.signature.naturals != scope.naturals.len().into() {
             return Err(Refused::Naturals.into());
         }
-        Ok(Scope {
-            naturals: Rc::new(rest.to_vec()),
-            families: Family::bound(&self.code.families, own, basis),
-            indices: vec![],
-            basis: basis.clone(),
-        })
+        Ok(scope)
     }
 
     /// Run the program at naturals on arguments, each the format of a value of its type: the
@@ -119,26 +113,4 @@ impl<'a> Program<'a> {
         let result = machine.definition(self.code, &naturals, values, None)?;
         write_value(&Ground::of(&signature.result, &scope)?, &result, limit)
     }
-}
-
-impl Family {
-    /// The families that an instance binds, read at the naturals of the instance.
-    pub(crate) fn bound(
-        families: &[erat_code::Ty],
-        own: &[Natural],
-        basis: &Basis,
-    ) -> Rc<Vec<Self>> {
-        let scope = Scope {
-            naturals: Rc::new(own.to_vec()),
-            families: Rc::new(vec![]),
-            indices: vec![],
-            basis: basis.clone(),
-        };
-        let written = |ty: &erat_code::Ty| Self::Written(Rc::new(ty.clone()), scope.clone());
-        Rc::new(families.iter().map(written).collect())
-    }
-}
-
-impl End {
-    pub(crate) const SCOPE: Self = Self::Fault("a value out of scope");
 }

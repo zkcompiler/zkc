@@ -186,7 +186,9 @@ reads of the arguments, written at the type of the result. Of an argument the co
 without its lengths, with some value past the end of a sequence, or any value without lengths that
 the argument is written of (`Shape.Written`).
 [`Judgement.meaning_eq`](../demonstrandum/Demonstrandum/Semantics/Unsized/Decides.lean) says it of
-code that may reject: it computes a value or nothing, and rejects where there is nothing.
+code that may reject: it computes a value or nothing, and rejects where there is nothing. At a step
+of a protocol it is what a call gives where the protocol runs, and when a check passes
+([`Function.called_eq`, `Function.passes_iff`](../demonstrandum/Demonstrandum/Source/Unsized/Site.lean)).
 
 Two things are asked, and
 [each is needed](../demonstrandum/DemonstrandumTests/Semantics/Unsized.lean).

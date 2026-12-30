@@ -24,7 +24,49 @@ pub struct Scope {
 }
 
 impl Scope {
-    fn numbers(&self) -> Numbers<'_> {
+    /// What an instance is read in at some naturals, of which its own come first, with these. There
+    /// is none where they are fewer.
+    pub(crate) fn of_instance<'n>(
+        own: &BigUint,
+        families: &[Ty],
+        given: &'n [Natural],
+        basis: &Basis,
+    ) -> Option<(&'n [Natural], Self)> {
+        let (own, rest) = given.split_at_checked(usize::try_from(own).ok()?)?;
+        let at = |naturals: &[Natural], families| Self {
+            naturals: Rc::new(naturals.to_vec()),
+            families,
+            indices: vec![],
+            basis: basis.clone(),
+        };
+        // The families that the instance binds are read at its own naturals.
+        let bound = at(own, Rc::default());
+        let families = families.iter().cloned().map(Rc::new);
+        let families = families.map(|ty| Family::Written(ty, bound.clone()));
+        Some((own, at(rest, Rc::new(families.collect()))))
+    }
+
+    /// The same under some indices more, the innermost first.
+    fn under(&self, nearest: impl IntoIterator<Item = Natural>) -> Self {
+        let around = self.indices.iter().cloned();
+        Self {
+            naturals: self.naturals.clone(),
+            families: self.families.clone(),
+            indices: nearest.into_iter().chain(around).collect(),
+            basis: self.basis.clone(),
+        }
+    }
+
+    /// The scope of the item of a sequence or of the round of a loop at a place among so many. The
+    /// nearest index is the number of those before it, and the next one that of those after it.
+    pub(crate) fn among(&self, place: usize, count: usize) -> Run<Self> {
+        let after = count.saturating_sub(place).saturating_sub(1);
+        let index = |count: usize| Natural::new(count, self.basis.limit);
+        Ok(self.under([index(place)?, index(after)?]))
+    }
+
+    /// What the naturals in it are read at.
+    pub(crate) fn numbers(&self) -> Numbers<'_> {
         Numbers {
             naturals: &self.naturals,
             indices: &self.indices,
@@ -67,14 +109,7 @@ impl Family {
         match self {
             Self::Constant(ground) => Ok(ground.clone()),
             Self::Written(body, scope) => {
-                let indices = arguments.iter().rev().chain(&scope.indices).cloned();
-                Ground::of(
-                    body,
-                    &Scope {
-                        indices: indices.collect(),
-                        ..scope.clone()
-                    },
-                )
+                Ground::of(body, &scope.under(arguments.iter().rev().cloned()))
             }
         }
     }
@@ -173,20 +208,9 @@ impl Ground {
         Ok(items)
     }
 
-    /// The type of the item of a sequence at a position. The nearest index is the number of the
-    /// items before it, and the next one that of the items after it.
+    /// The type of the item of a sequence at a position.
     fn item(item: &Ty, scope: &Scope, place: usize, length: usize) -> Run<Self> {
-        let after = length.saturating_sub(place).saturating_sub(1);
-        let index = |count: usize| Natural::new(count, scope.basis.limit);
-        let mut indices = vec![index(place)?, index(after)?];
-        indices.extend_from_slice(&scope.indices);
-        Self::of(
-            item,
-            &Scope {
-                indices,
-                ..scope.clone()
-            },
-        )
+        Self::of(item, &scope.among(place, length)?)
     }
 
     /// Whether two types are one: where their parts are, and two types of sequences where their
@@ -341,7 +365,7 @@ impl Iterator for Items<'_> {
 impl ExactSizeIterator for Items<'_> {}
 
 /// Whether the written type of an item speaks of the position of the item, and so may be another
-/// type at each. The position is said by the two nearest indices ([`Ground::item`]), which are so
+/// type at each. The position is said by the two nearest indices ([`Scope::among`]), which are so
 /// many further out where the type stands `under` more.
 fn speaks_of_place(ty: &Ty, under: usize) -> bool {
     let size = |size| size_speaks_of_place(size, under);

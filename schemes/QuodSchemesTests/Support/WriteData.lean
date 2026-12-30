@@ -14,18 +14,23 @@ where one of them is damaged or missing.
 
 namespace QuodSchemesTests.Support.WriteData
 
-/-- The texts beside which the modules of their rules are written too, by the namespaces of their
-data. -/
+/-- The texts of schemes beside which the modules of their rules are written too, by the namespaces
+of their data. -/
 public meta def ruled : List Lean.Name :=
   []
 
-/-- Write the module of data beside each text of a scheme and of a test, and beside those of `ruled`
-the modules of their rules. The arguments are the folder of the schemes and that of their tests. -/
+/-- The same of the texts of the tests. -/
+public meta def ruledTests : List Lean.Name :=
+  [`QuodSchemesTests.Support.RandomMultiple]
+
+/-- Write the module of data beside each text of a scheme and of a test, and beside those of the two
+lists the modules of their rules. The arguments are the folder of the schemes and that of their
+tests. -/
 public meta def main (arguments : List String) : IO UInt32 := do
   let [schemes, tests] := arguments
     | throw (IO.userError "two arguments are needed: the folders of the schemes and of their tests")
   Quod.Cli.writeAll textUnits textRecords `QuodSchemes schemes ruled
-  Quod.Cli.writeAll textUnits textRecords `QuodSchemesTests tests
+  Quod.Cli.writeAll textUnits textRecords `QuodSchemesTests tests ruledTests
   return 0
 
 end QuodSchemesTests.Support.WriteData

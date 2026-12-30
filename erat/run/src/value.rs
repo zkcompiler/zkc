@@ -94,11 +94,11 @@ impl Held {
         }
     }
 
-    /// The items as values. No item is copied where they are held so and nothing else holds them.
-    fn into_values(self) -> Rc<Vec<Value>> {
+    /// The items as values.
+    fn values(&self) -> Rc<Vec<Value>> {
         match self {
             Self::Bytes(bytes) => Rc::new(bytes.iter().copied().map(Value::of_byte).collect()),
-            Self::Values(items) => items,
+            Self::Values(items) => items.clone(),
         }
     }
 }
@@ -143,33 +143,29 @@ impl Row {
     }
 
     /// The items with another one at a place; none where no item is there.
-    pub(crate) fn updated(self, place: usize, item: Value) -> Option<Self> {
-        Some(Self(match (self.0, item.byte()) {
-            (Held::Bytes(mut bytes), Some(byte)) => {
-                *Rc::make_mut(&mut bytes).get_mut(place)? = byte;
-                Held::Bytes(bytes)
+    pub(crate) fn updated(&self, place: usize, item: &Value) -> Option<Self> {
+        Some(Self(match (&self.0, item.byte()) {
+            (Held::Bytes(bytes), Some(byte)) => {
+                let mut bytes = (**bytes).clone();
+                *bytes.get_mut(place)? = byte;
+                Held::Bytes(Rc::new(bytes))
             }
             (held, _) => {
-                let mut items = held.into_values();
-                *Rc::make_mut(&mut items).get_mut(place)? = item;
-                Held::Values(items)
+                let mut items = Rc::unwrap_or_clone(held.values());
+                *items.get_mut(place)? = item.clone();
+                Held::Values(Rc::new(items))
             }
         }))
     }
 
     /// These items and then others.
-    pub(crate) fn then(self, others: Self, limit: Limit) -> Run<Self> {
+    pub(crate) fn then(&self, others: &Self, limit: Limit) -> Run<Self> {
         limit.admit(self.len().saturating_add(others.len()))?;
-        Ok(Self(match (self.0, others.0) {
-            (Held::Bytes(mut bytes), Held::Bytes(more)) => {
-                Rc::make_mut(&mut bytes).extend_from_slice(&more);
-                Held::Bytes(bytes)
+        Ok(Self(match (&self.0, &others.0) {
+            (Held::Bytes(bytes), Held::Bytes(more)) => {
+                Held::Bytes(Rc::new([&***bytes, &***more].concat()))
             }
-            (held, more) => {
-                let mut items = held.into_values();
-                Rc::make_mut(&mut items).extend_from_slice(&more.into_values());
-                Held::Values(items)
-            }
+            (held, more) => Held::Values(Rc::new([&**held.values(), &**more.values()].concat())),
         }))
     }
 
@@ -178,7 +174,7 @@ impl Row {
         if let (Held::Bytes(left), Held::Bytes(right)) = (&self.0, &other.0) {
             return Ok(left == right);
         }
-        let [left, right] = [self, other].map(|row| row.0.clone().into_values());
+        let [left, right] = [self, other].map(|row| row.0.values());
         all_same(&left, &right, Value::same)
     }
 }

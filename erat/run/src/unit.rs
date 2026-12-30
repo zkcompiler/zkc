@@ -9,7 +9,7 @@
 
 use crate::core_functions;
 use crate::end::{End, Refused, Run};
-use crate::ground::Family;
+use crate::ground::Scope;
 use crate::natural::{Limit, Natural};
 use crate::operation::core_operation;
 use crate::primitive::{Basis, Primitive, Values};
@@ -21,21 +21,29 @@ use erat_code::{
 };
 use num_bigint::BigUint;
 
-/// A function that is called: its static values, its arguments, the primitive types that it may
-/// make values of, and the limit of the run.
-#[derive(Debug)]
+/// A function that is called: its static values, its arguments, and the primitive types that it may
+/// make values of. All of it is lent, so a call makes nothing but its naturals: a family of types
+/// is read by the function that asks for it, and few do.
+#[derive(Debug, Clone, Copy)]
 pub struct Call<'a> {
     /// The naturals.
     pub naturals: &'a [Natural],
-    /// The families of types.
-    pub families: &'a [Family],
+    /// The families of types, as they are written.
+    pub families: &'a [Ty],
+    /// What the families are read in.
+    pub scope: &'a Scope,
     /// The arguments.
-    pub arguments: Vec<Value>,
+    pub arguments: &'a [&'a Value],
     /// The primitive types of the unit that declares the function, in the order in which it declares
     /// them. A function of the core has none.
     pub types: &'a [Rc<Primitive>],
+}
+
+impl Call<'_> {
     /// The limit of the run, which the result is made with.
-    pub limit: Limit,
+    pub fn limit(&self) -> Limit {
+        self.scope.basis.limit
+    }
 }
 
 /// What computes a function. That of a unit asks whether a value of a primitive type is of the one
@@ -344,22 +352,22 @@ const ARGUMENTS: End = End::Fault("the arguments of a function of a unit");
 
 /// The slot of a seed at a position with the next position; nothing past the last slot.
 fn seed_slot(call: Call<'_>) -> Run<Value> {
-    let [Value::Sequence(seed), Value::Nat(position)] = call.arguments.as_slice() else {
+    let [Value::Sequence(seed), Value::Nat(position)] = call.arguments else {
         return Err(ARGUMENTS);
     };
     let Some(slot) = seed.at(position) else {
         return Ok(Value::none());
     };
-    let next = position.next(call.limit)?;
+    let next = position.next(call.limit())?;
     Ok(Value::some(Value::tuple(vec![
-        Value::bytes(bytes_of(&slot)?.to_vec(), call.limit)?,
+        Value::bytes(bytes_of(&slot)?.to_vec(), call.limit())?,
         Value::Nat(next),
     ])))
 }
 
 /// Whether bytes are strings end to end, each its length and then its bytes.
 fn frames_valid(call: Call<'_>) -> Run<Value> {
-    let [Value::Bytes(text)] = call.arguments.as_slice() else {
+    let [Value::Bytes(text)] = call.arguments else {
         return Err(ARGUMENTS);
     };
     let bytes = text.bytes();
@@ -435,19 +443,19 @@ fn digest(key: Key, arguments: &[BigUint]) -> Option<Vec<Primitive>> {
 
 /// The digest that has some bytes, which are as many as it has.
 fn packed(call: Call<'_>) -> Run<Value> {
-    let ([bytes], [ty]) = (call.arguments.as_slice(), call.types) else {
+    let ([bytes], [ty]) = (call.arguments, call.types) else {
         return Err(ARGUMENTS);
     };
     let bytes = bytes_of(bytes)?;
     if bytes.len() != ty.width {
         return Err(ARGUMENTS);
     }
-    Value::primitive(ty, BigUint::from_bytes_le(&bytes), call.limit)
+    Value::primitive(ty, BigUint::from_bytes_le(&bytes), call.limit())
 }
 
 /// The bytes of a digest.
 fn unpacked(call: Call<'_>) -> Run<Value> {
-    let [Value::Primitive(ty, digest)] = call.arguments.as_slice() else {
+    let [Value::Primitive(ty, digest)] = call.arguments else {
         return Err(ARGUMENTS);
     };
     if !call.types.iter().eq([ty]) {
@@ -455,7 +463,7 @@ fn unpacked(call: Call<'_>) -> Run<Value> {
     }
     let mut bytes = digest.to_bytes_le();
     bytes.resize(ty.width, 0);
-    Value::byte_sequence(bytes, call.limit)
+    Value::byte_sequence(bytes, call.limit())
 }
 
 /// The unit of the integers modulo a number. Its arguments are the modulus and the number of bytes
@@ -480,12 +488,12 @@ pub static ARITHMETIC: Unit = Unit {
     },
     function: |_, name| {
         let found: Function = match name {
-            b"field.of" => |call| match call.arguments.as_slice() {
+            b"field.of" => |call| match call.arguments {
                 [Value::Nat(natural)] => element(&call, natural, Natural::modulo),
                 _ => Err(ARGUMENTS),
             },
             b"field.add" => |call| elements(&call, 0, Natural::sum_modulo),
-            b"field.inv" => |call| match call.arguments.as_slice() {
+            b"field.inv" => |call| match call.arguments {
                 [Value::Primitive(ty, natural)] if call.types.first() == Some(ty) => {
                     element(&call, natural, Natural::inverse_modulo)
                 }
@@ -554,7 +562,7 @@ fn is_element(residue: &BigUint, arguments: &[BigUint]) -> bool {
 
 /// The multiple of an element of the group by a scalar.
 fn multiple(call: Call<'_>) -> Run<Value> {
-    match call.arguments.as_slice() {
+    match call.arguments {
         [Value::Primitive(by, scalar), Value::Primitive(ty, residue)]
             if call.types.iter().eq([by, ty]) =>
         {
@@ -584,7 +592,7 @@ fn elements(
     of: usize,
     give: fn(&Natural, &Natural, &BigUint) -> Run<Natural>,
 ) -> Run<Value> {
-    match call.arguments.as_slice() {
+    match call.arguments {
         [Value::Primitive(ty, left), Value::Primitive(other, right)]
             if ty == other && call.types.get(of) == Some(ty) =>
         {
