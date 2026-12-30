@@ -284,8 +284,12 @@ inductive Kept where
 /-- The theorems that are near to a goal of a scheme, which none publishes, each with what keeps it
 from that. Each is about the instance of the scheme: those that say this goal of it under a premise
 that does not hold, and those that say the property of the goal. Of the theorems at every size the
-second are looked for where the relation or the goal is the same. A theorem whose instance rests on
-a premise has none where the premise does not hold, and is not near. -/
+second are looked for where the relation or the goal is the same.
+
+The instance is compared before a premise is decided. A theorem whose instance rests on a premise
+has none where the premise does not hold, and is not near. At every size such a theorem is looked at
+only if the relation is the same: another scheme can have the same goal, and at its naturals the
+premise may take too long to decide. -/
 def Placed.near (placed : Placed) (goal : Goal Resolved) (theorems : List Publishing := published) :
     List (String × Kept) :=
   let naturals := placed.scheme.naturals
@@ -293,7 +297,10 @@ def Placed.near (placed : Placed) (goal : Goal Resolved) (theorems : List Publis
     let (relation, other) := stated.about naturals
     let same := (decide (relation = placed.scheme.relation), decide (other = goal))
     let arguments := stated.argumentsAt naturals
-    if other.property = goal.property ∧ (stated.over = 0 || same.1 || same.2) = true then
+    let alike := match stated.whole arguments with
+      | some whole => (stated.over = 0 || same.1 || same.2) && decide (whole = placed.whole)
+      | none => stated.over = 0 || same.1
+    if other.property = goal.property ∧ alike = true then
       match stated.proves arguments placed.prover with
       | .error (said, named) =>
         if same = (true, true) ∧ stated.whole arguments = some placed.whole then
