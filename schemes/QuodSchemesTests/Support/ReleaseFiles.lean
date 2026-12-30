@@ -5,7 +5,7 @@ public meta import QuodSchemes.EqualLogarithm.Published
 public meta import QuodSchemes.EqualRatioLine.Published
 public meta import QuodSchemes.OpenedEntry.Published
 public meta import QuodSchemes.RepeatedRound.Published
-public meta import QuodSchemes.SumCheck.Author.Published
+public meta import QuodSchemes.SumCheck.Released
 public meta import QuodSchemesTests.Support.Releases
 public meta import QuodTests.Support.NativeCommand
 import QuodSchemesTests.EqualRatioLine.Published
@@ -109,10 +109,10 @@ QuodSchemes.OpenedEntry.Published.complete_opening rests on the axiom Classical.
 QuodSchemes.OpenedEntry.Published.sound_opening rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
-QuodSchemes.SumCheck.Published.Table.complete_2_3 rests on the axiom Classical.choice
-QuodSchemes.SumCheck.Published.Table.sound_2_3 rests on the axiom Classical.choice
-QuodSchemes.SumCheck.Published.Tree.complete_3 rests on the axiom Classical.choice
-QuodSchemes.SumCheck.Published.Tree.sound_3 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.Table.complete_2_3 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.Table.sound_2_3 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.Tree.complete_3 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.Tree.sound_3 rests on the axiom Classical.choice
 -/
 #guard_msgs (whitespace := lax) in
 run_meta discard (DemonstrandumTests.Support.publishedUnder `QuodSchemes ``QuodLibrary.catalogue
@@ -141,14 +141,27 @@ example : published.map (·.name) = ["QuodSchemes.EqualLogarithm.Published.compl
     "QuodSchemes.OpenedEntry.Published.sound_opening",
     "QuodSchemes.RepeatedRound.Published.complete_bytes",
     "QuodSchemes.RepeatedRound.Published.sound_bytes",
-    "QuodSchemes.SumCheck.Published.Table.complete_2_3",
-    "QuodSchemes.SumCheck.Published.Table.sound_2_3",
-    "QuodSchemes.SumCheck.Published.Tree.complete_3",
-    "QuodSchemes.SumCheck.Published.Tree.sound_3"] := by decide
+    "QuodSchemes.SumCheck.Released.Table.complete_2_3",
+    "QuodSchemes.SumCheck.Released.Table.sound_2_3",
+    "QuodSchemes.SumCheck.Released.Tree.complete_3",
+    "QuodSchemes.SumCheck.Released.Tree.sound_3"] := by decide
+
+/-- The declarations whose name does not begin with that of their module. -/
+meta def elsewhere (names : List Lean.Name) : Lean.CoreM (List Lean.Name) :=
+  names.filterM fun name => return !(← Lean.findModuleOf? name).any (·.isPrefixOf name)
+
+-- The name of a published theorem begins with that of its module, so a line of `theorems.txt` says
+-- what to import. The relation that one of them names has another module than its name says.
+/-- info: [], [QuodSchemes.SumCheck.Author.Table.Related] -/
+#guard_msgs in
+run_meta do
+  let released ← elsewhere (published.map (·.name.toName))
+  let relation ← elsewhere [``SumCheck.Author.Table.Related]
+  Lean.logInfo m!"{released}, {relation}"
 
 /-- The published theorems of sum-check of a table. -/
 meta def table : List Published :=
-  published.filter (·.name.startsWith "QuodSchemes.SumCheck.Published.Table.")
+  published.filter (·.name.startsWith "QuodSchemes.SumCheck.Released.Table.")
 
 /-! ## The items of a release -/
 
@@ -214,9 +227,9 @@ no published theorem names the instance at the naturals [3, 1]
 the record makes no instance at the naturals [2]
 no published theorem names the instance at the naturals [2, 3]
 the record makes no instance at the naturals [2, 3]
-QuodSchemes.SumCheck.Published.Table.complete_2_3 names another prover than the one generated from the text
+QuodSchemes.SumCheck.Released.Table.complete_2_3 names another prover than the one generated from the text
 another is in 0 releases
-QuodSchemes.SumCheck.Published.Table.complete_2_3 is in 2 releases
+QuodSchemes.SumCheck.Released.Table.complete_2_3 is in 2 releases
 -/
 #guard_msgs in
 #eval show IO Unit from do

@@ -9,7 +9,7 @@ public import QuodSchemes.SumCheck.Stated
 import QuodSchemes.SumCheck.Published
 
 /-!
-# Sum-check and the tree of products at the digest of an instance
+# Sum-check and the tree of products, as they are released
 
 `QuodSchemes.SumCheck.Published` has what is published of the two schemes at every size, of the
 instance that the record makes there. Here are the same statements at one size of each, where the
@@ -21,7 +21,7 @@ else differs, in it or in its proof. The kernel makes the instance, computes the
 decides that the numbers of the goal cover the protocol.
 -/
 
-namespace QuodSchemes.SumCheck.Published
+namespace QuodSchemes.SumCheck.Released
 
 open Quod.Datum Demonstrandum QuodLibrary QuodSchemes QuodSchemes.SumCheckRules
 open QuodLibrary.Arithmetic hiding meaning
@@ -48,7 +48,7 @@ theorem Table.sound_2_3 : Demonstrandum.Sound catalogue
     (Arithmetic.carrier (ZMod Primes.p25519)) (Table.claim 2 3) Table.witness
     (Author.Table.Related (F := ZMod Primes.p25519) 2 3) (Table.bound 2 3) :=
   let ⟨made, digest, _⟩ := Table.digests_2_3
-  ⟨_, digest, Table.sound 2 3 made (by decide +kernel)⟩
+  ⟨_, digest, Published.Table.sound 2 3 made (by decide +kernel)⟩
 
 /-- **It is complete.** The verifier always accepts what the prover gives of a claim whose number is
 the sum. -/
@@ -58,7 +58,7 @@ theorem Table.complete_2_3 : Demonstrandum.Complete catalogue
     (Arithmetic.carrier (ZMod Primes.p25519)) (Table.claim 2 3) Table.witness
     (Author.Table.Related (F := ZMod Primes.p25519) 2 3) fun _ => 0 :=
   let ⟨made, digest, prover⟩ := Table.digests_2_3
-  ⟨_, _, digest, prover, Table.complete 2 3 made⟩
+  ⟨_, _, digest, prover, Published.Table.complete 2 3 made⟩
 
 /-! ## The product of eight values -/
 
@@ -80,7 +80,7 @@ theorem Tree.sound_3 : Demonstrandum.Sound catalogue
     (Arithmetic.carrier (ZMod Primes.p25519)) (Tree.claim 3) Tree.witness
     (Author.Tree.Related (F := ZMod Primes.p25519) 3) (Tree.bound 3) :=
   let ⟨made, digest, _⟩ := Tree.digests_3
-  ⟨_, digest, Tree.sound 3 made (by decide +kernel)⟩
+  ⟨_, digest, Published.Tree.sound 3 made (by decide +kernel)⟩
 
 /-- **It is complete.** The verifier always accepts what the prover gives of a claim whose output is
 the product. -/
@@ -90,8 +90,8 @@ theorem Tree.complete_3 : Demonstrandum.Complete catalogue
     (Arithmetic.carrier (ZMod Primes.p25519)) (Tree.claim 3) Tree.witness
     (Author.Tree.Related (F := ZMod Primes.p25519) 3) fun _ => 0 :=
   let ⟨made, digest, prover⟩ := Tree.digests_3
-  ⟨_, _, digest, prover, Tree.complete 3 made⟩
+  ⟨_, _, digest, prover, Published.Tree.complete 3 made⟩
 
 end
 
-end QuodSchemes.SumCheck.Published
+end QuodSchemes.SumCheck.Released

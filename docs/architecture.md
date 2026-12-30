@@ -173,7 +173,7 @@ the tree's hash.
 [`QuodSchemes.SumCheck`](../schemes/QuodSchemes/SumCheck/Published.lean) has the two statements of
 each of its two schemes, sum-check of a table and a tree of products, at every size at which the
 record makes an instance and the numbers of the goal cover its protocol, and
-[at one digest of each](../schemes/QuodSchemes/SumCheck/Author/Published.lean).
+[at one digest of each](../schemes/QuodSchemes/SumCheck/Released.lean).
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a

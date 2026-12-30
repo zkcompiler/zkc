@@ -465,11 +465,15 @@ Then come the examples, each with these rows:
 
 The first examples are proofs that the prover in Lean gives, with fixed samples in the place of
 those that a prover draws anew for each proof. The name says what the claim or the witness is. The
-name of any other example, from `bit-turned` on, says what was done to the first proof or to its
-claim. Four at the equality of two logarithms are made in another way, from
-`claim-outside-the-group` to `response-too-large`: every element is 1 and the response is 0, but for
-the one that the name speaks of. The equations hold there at any coin, so a verifier that does not
-look for what the name says accepts these four.
+name of any other example of a release, from `bit-turned` on, says what was done to the first proof
+or to its claim, but for these:
+
+- at sum-check `modulus-for-zero`, `claim-modulus-for-zero` and each whose name begins with `zeros-`
+  are made in the same way from `true-claim-of-zeros`;
+- at the equality of two logarithms four are made in another way, from `claim-outside-the-group` to
+  `response-too-large`: every element is 1 and the response is 0, but for the one that the name
+  speaks of. The equations hold there at any coin, so a verifier that does not look for what the
+  name says accepts these four.
 
 A proof that is rejected has the questions that the verifier in Lean comes to before it rejects. A
 verifier that takes another order may ask more or fewer. The questions are those of the line alone:
@@ -510,8 +514,8 @@ instances that no release has. The last two of these are of schemes of the tests
   opening stands twice. These three are accepted, and a verifier that takes the openings in another
   order, or each entry once, rejects at least one of them. Three more have the openings of the first
   proof in other places and are rejected: `openings-by-commitment`, `openings-by-place` and
-  `opening-beside-its-check`. In `first-check-fails` and `second-check-fails` each opening is right,
-  and one check alone fails.
+  `opening-beside-its-check`. In `first-check-fails` and `second-check-fails`, which are made from
+  `entries-alike`, each opening is right, and one check alone fails.
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the

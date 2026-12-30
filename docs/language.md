@@ -654,8 +654,8 @@ with `Author.R.soundness` and `Author.R.completeness`. All these modules but `Pu
 with `Rules` behind it.
 
 A theorem of `Published` is about the instance at every size, and names no digest. The statement at the digest of one
-instance, as a [release](development.md#releases) lists it, takes a few lines more, which nothing prints. Those of
-sum-check stand in [`Author.Published`](../schemes/QuodSchemes/SumCheck/Author/Published.lean).
+instance, as a [release](development.md#releases) lists it, takes a few lines more, which nothing prints: those of
+sum-check stand in [`Released`](../schemes/QuodSchemes/SumCheck/Released.lean).
 
 A claim of `random_multiple` is that an element of the field is zero. In each round the prover says the element, and the
 verifier takes a random multiple of it as the next one.

@@ -75,7 +75,7 @@ import QuodSchemes.SumCheck.Author.Soundness
 import QuodSchemes.SumCheck.Author.Completeness
 import QuodSchemes.SumCheck.Author.Given
 import QuodSchemes.SumCheck.Published
-import QuodSchemes.SumCheck.Author.Published
+import QuodSchemes.SumCheck.Released
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.OpenedEntry.Spec
 import QuodSchemes.OpenedEntry.Protocol
@@ -154,15 +154,15 @@ complete QuodSchemes.RepeatedRound.Published.complete_bytes
   0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
 sound QuodSchemes.RepeatedRound.Published.sound_bytes
   0x49b1570c034feb052b2028318ff247d07d24b68e4302c2b2936d878ea96ba4d3
-complete QuodSchemes.SumCheck.Published.Table.complete_2_3
+complete QuodSchemes.SumCheck.Released.Table.complete_2_3
   0x997d4dea7d64aa4fa9d8e07d7a0ce7fff087589017aa32a498cdb165a516cfc4
   0xcf5cff7aa94fd06231ccf69b20b87f4a850d8a8ae6affa3eebaf0638e5ceef05
-sound QuodSchemes.SumCheck.Published.Table.sound_2_3
+sound QuodSchemes.SumCheck.Released.Table.sound_2_3
   0x997d4dea7d64aa4fa9d8e07d7a0ce7fff087589017aa32a498cdb165a516cfc4
-complete QuodSchemes.SumCheck.Published.Tree.complete_3
+complete QuodSchemes.SumCheck.Released.Tree.complete_3
   0xd9aede197959e1196a93aebd905558a6dc60c606c231e9d9e6e211ffd8e4775c
   0x6905c6e1ba2089a9f213e67d376c4e8896efda7c16f1b3f88fd37ea8dd13abc3
-sound QuodSchemes.SumCheck.Published.Tree.sound_3
+sound QuodSchemes.SumCheck.Released.Tree.sound_3
   0xd9aede197959e1196a93aebd905558a6dc60c606c231e9d9e6e211ffd8e4775c
 -/
 #guard_msgs (whitespace := lax) in
