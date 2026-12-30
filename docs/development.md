@@ -77,6 +77,7 @@ The folders of `Demonstrandum`:
 | `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
 | `Source/Law` | the laws by which a description is read as one joint meaning over the values of all its roles: the whole of each step over one scope (`Whole`), that the steps of a group and of the reader follow it (`Follows`), that the interaction of an export is inside it (`Inside`), what is owed at one claim (`Owes`), the soundness of a whole from the relation after it (`Sound`), and what an author uses of a round (`Round`) |
+| `Source/Unsized` | the same laws for values without their lengths, on which [the rules of a text](language.md#the-rules-of-a-text) rest: what a step gives where a description runs (`Site`, `Computed`), a round as typed code (`Round`), evidence of a protocol at relations of typed values (`Relations`), and what the roles that speak pass (`Speaking`) |
 | `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, from the games of a goal to that it is published as it is written (`Goal`; what that says is `Statement/Published/Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
 
 The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
@@ -90,9 +91,9 @@ not. `Publication` is a layer above the two: it imports the bridges and what is 
 neither imports it. The tests of a unit reach neither of the two, not through other tests either.
 `QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record imports the
 units, the bridges and what is published, and no scheme; a scheme imports it.
-`Source/Law` is a layer above the rest of `Source`: its proofs import what the formal library does,
-the laws of the meaning too, which a module of `Source` reaches through a bridge alone. The schemes
-and the tests import it, and no other module of `Source` does.
+`Source/Law` and `Source/Unsized` are a layer above the rest of `Source`: their proofs import what
+the formal library does, the laws of the meaning too, which a module of `Source` reaches through a
+bridge alone. The schemes and the tests import them, and no other module of `Source` does.
 `Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
 library imports it. The tests put the code that the frontend gives beside it. What a text says of
 the instance of its record (`QuodSchemesTests.Support.InstanceAsSaid`) needs both `Text` and
@@ -372,6 +373,12 @@ decision and the program that speaks are those that the instance is made of
 (`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. The author states
 the part at the units that the uses of the text place, and it holds at whatever the catalogue means
 by the choices (`Argues.of_placed`, `Honest.of_placed`), so the author says nothing of an assembly.
+Where the protocol has another shape, `Record.Law` gives the argument from evidence of the protocol
+(`Argues.of_stage_placed`) and from what its speaking roles owe (`Honest.of_stage_placed`). Of a
+record over the line and the arithmetic of one field, `Record.OverLine.Soundness` and
+`Record.OverLine.Completeness` have the units once for all, and publish the goals from such evidence
+at typed values. Whether the error of a goal covers the protocol is decided at given sizes
+(`Record.OverLine.Covers`).
 These modules import no scheme.
 
 Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says

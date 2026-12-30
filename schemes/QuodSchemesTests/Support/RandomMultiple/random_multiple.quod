@@ -1,0 +1,35 @@
+// The claim that an element is zero. In each round the prover says the element and the verifier
+// takes a random multiple of it, which is zero where the element is, and else at one coin alone.
+module random_multiple
+
+use arithmetic 1
+
+def is_zero(value: field) -> bool: value == field::of(0)
+
+pub protocol Multiple roles(P, public V)(value: field @all) -> (next: field @all):
+    copy @P = value
+    said <- send copy to V
+    guard @V said == value
+    r <- draw field from V to P
+    return said * r
+
+pub protocol Multiples<n: nat> roles(P, public V)(value: field @all):
+    mut state = value
+    for i in 0..n:
+        next <- Multiple(state)
+        state := next
+    guard @V is_zero(state)
+
+relation Zero of Multiples: is_zero(value)
+
+scheme Line of Multiples:
+    relation = Zero
+    deployment = line(purpose = "\x03", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        arithmetic = arithmetic 1 (
+            modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
+            bytes = 32)
+    goal soundness <= (line::queries + n) * (
+        (2 ^ 256 + 1) / 2 ^ 256
+        * (1 / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
+    goal completeness <= 0

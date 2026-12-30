@@ -629,8 +629,9 @@ the scheme has its purpose from the text. The test that pins the digests of the 
 A proof about a protocol is by its steps: at each call, at each check and at each round of a loop. The steps are in the
 text, so `just data` writes this part of a proof too, as modules beside the module of the data. An author is left with
 the mathematics: a relation at each call, an invariant of each loop, and a count of the coins that fail a round. The
-texts with such modules are those whose data has one of the namespaces in `ruled`
-([`WriteData`](../schemes/QuodSchemesTests/Support/WriteData.lean)). No text of the repository is in this list.
+texts with such modules are those whose data has one of the namespaces in `ruled` and `ruledTests`
+([`WriteData`](../schemes/QuodSchemesTests/Support/WriteData.lean)). One text of the tests has them,
+[`random_multiple`](../schemes/QuodSchemesTests/Support/RandomMultiple/random_multiple.quod).
 
 | Module | What it has |
 |---|---|
@@ -648,6 +649,23 @@ The last four are there where the text has a scheme. `Published` reads two modul
 `Author.Relations`, with the relation of a scheme `R` in a reader's words (`Author.R.Related`), and `Author.Given`,
 with `Author.R.soundness` and `Author.R.completeness`. All these modules but `Published` have the namespace of the data
 with `Rules` behind it.
+
+A claim of `random_multiple` is that an element of the field is zero. In each round the prover says the element, and the
+verifier takes a random multiple of it as the next one.
+[What its author gives](../schemes/QuodSchemesTests/Support/RandomMultiple/Author/Given.lean) is that the loop keeps an
+element at zero, and that an element that is not zero has a multiple that is zero at one coin alone:
+
+```lean
+theorem one_coin (claim message : F) (nonzero : claim ≠ 0) :
+    {coin : F | Multiple.check claim message = true ∧ message * coin = 0}.ncard ≤ 1
+
+Multiples.sound answers n (kept := fun _ state => state = 0)
+  (fun _ _ => Multiple.sound_few answers one_coin) fun last => (is_zero_iff last).mp
+```
+
+Its [published statements](../schemes/QuodSchemesTests/Support/RandomMultiple/Published.lean) follow, with an error of
+one over the size of the field for each round and each query of the hash, and
+[a test](../schemes/QuodSchemesTests/Record/OverLine.lean) has them at three rounds.
 
 Nothing rests on the printer, since Lean checks each theorem of these modules like any other. What the printer has no
 rule for it leaves out, and a comment says at that place what it is and why; the command prints the same sentence.
