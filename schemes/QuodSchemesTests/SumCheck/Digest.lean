@@ -7,8 +7,9 @@ import Quod.Codec.Digest
 # The digests of sum-check and of the tree of products
 
 The kernel computes the digests of the generated verifier and of the generated prover of each of the
-two schemes from their code (`Quod.Datum.Resolved.digestNumber`). `scripts/check_digests.py`
-computes the four again, outside Lean, from the sequences of bytes in `digest-items.txt`.
+two schemes from their code (`Quod.Datum.Resolved.digestNumber`). The cases of the native side have
+the four programs, and `scripts/check_native_cases.py` compares the digests that they have there
+with these.
 -/
 
 namespace QuodSchemesTests.SumCheck.Digest

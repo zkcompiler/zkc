@@ -1,11 +1,12 @@
-//! The command `erat`, run as a program of its own on the release that Lean writes: proofs made
-//! and verified, an instance shown, a release checked, and what each command refuses.
+//! The command `erat`, run as a program of its own on the releases and on that of the cases: proofs
+//! made and verified, an instance shown, a release checked, and what each command refuses.
 
-use erat::digest_of;
 use erat_cases::build::{compute, empty, literal, program, rows, size, tuple};
-use erat_cases::command::{Files, Of, as_in_lean, ran};
+use erat_cases::command::{Files, Of, ran};
 use erat_cases::release::{Items, instance};
-use erat_cases::{Instance, deployments, file, instances, interfaces, place, unhex};
+use erat_cases::{
+    InstanceCase, file, instances, interfaces, of_releases, records, releases, text, unhex,
+};
 use erat_code::{Atom, Bytes, Carrier, InstanceRecord, Key, Resolved, Ty, decode};
 use num_bigint::BigUint;
 use std::fs;
@@ -19,19 +20,14 @@ fn files(test: &str) -> Files {
     Files::new(env!("CARGO_TARGET_TMPDIR"), test)
 }
 
-/// The release that Lean wrote.
-fn release() -> String {
-    place("release").to_str().expect("a path of text").into()
-}
-
-/// A claim at an instance of the release, with a proof that is accepted.
-fn one() -> Instance {
+/// A claim at an instance, with a proof that is accepted.
+fn one() -> InstanceCase {
     let mut instances = instances().into_iter();
     instances.find(|case| case.accepted).expect("a proof")
 }
 
 /// A claim at the instance over a field, with a proof that is accepted. Its prover samples.
-fn over_a_field() -> Instance {
+fn over_a_field() -> InstanceCase {
     let mut instances = instances().into_iter();
     let field = instances.find(|case| case.accepted && case.samples);
     field.expect("a proof")
@@ -55,23 +51,80 @@ not asked here of an instance, which may accept anything where one of these does
   and no handle, and that Lean's library gives it a model;
 - that each run of the verifier ends with an acceptance or a rejection.";
 
-/// One call makes a proof from files and one verifies it, with the verdict that Lean has.
+/// Make the proof of a case from files on the release that has its instance, and verify it. The
+/// verdict is that of Lean, and the proof is the one that Lean has, but where the prover samples.
+/// One with a byte more or a byte less is rejected. A proof that the verifier rejects is not given
+/// out.
+fn as_in_lean(files: &Files, case: &InstanceCase) {
+    let InstanceCase {
+        release,
+        digest,
+        prover,
+        ..
+    } = case;
+    let (claim, proof) = (files.with("claim", &case.claim), files.at("proof"));
+    let of = Of {
+        release,
+        instance: digest,
+        claim: &claim,
+        proof: &proof,
+    };
+    let verdict = |bytes: &[u8]| {
+        let given = files.with("given", bytes);
+        erat(
+            &Of {
+                proof: &given,
+                ..of
+            }
+            .verify(),
+        )
+    };
+    let made = erat(&of.prove(prover, &files.with("witness", &case.witness)));
+    let rejected = (1, "rejected\n".into());
+    if case.accepted {
+        let proved = format!("proved\ninstance {digest}\nprover {prover}\n");
+        assert_eq!(made, (0, proved), "{release}");
+        let accepted = (0, format!("accepted\ninstance {digest}\n"));
+        assert_eq!(erat(&of.verify()), accepted, "{release}");
+        assert_eq!(verdict(&case.proof), accepted, "{release}");
+        let made = fs::read(&proof).expect("a proof");
+        assert_eq!(made == case.proof, !case.samples, "{release}: {digest}");
+        assert_eq!(verdict(&[&made[..], &[0]].concat()), rejected, "{release}");
+        assert_eq!(verdict(&made[..made.len() - 1]), rejected, "{release}");
+    } else {
+        assert_eq!(made, rejected, "{release}");
+        assert_eq!(verdict(&case.proof), rejected, "{release}");
+        assert!(!fs::exists(&proof).expect("a folder"), "{release}");
+    }
+}
+
+/// One call makes a proof from files and one verifies it, with the verdict that Lean has. Of each
+/// prover that a theorem of a release names a proof is accepted.
 #[test]
 fn a_proof_is_made_and_verified_from_files() {
-    let (release, cases) = (release(), instances());
+    let cases = instances();
     for case in &cases {
-        as_in_lean(erat, &release, &files("made"), case);
+        as_in_lean(&files("made"), case);
     }
-    let accepted = cases.iter().filter(|case| case.accepted).count();
-    let rejected = cases.len() - accepted;
-    assert!(rejected > 2 && accepted > 4, "{rejected}, {accepted}");
+    let rejected = cases.iter().filter(|case| !case.accepted).count();
+    assert!(rejected > 2, "{rejected}");
+    let mut provers = 0;
+    for line in of_releases("theorems.txt").lines() {
+        if let ["complete", _, instance, prover] = line.split(' ').collect::<Vec<_>>()[..] {
+            let mut of_it = cases.iter().filter(|case| case.digest == instance);
+            let proved = of_it.any(|case| case.prover == prover && case.accepted);
+            assert!(proved, "{line}");
+            provers += 1;
+        }
+    }
+    assert!(provers > 4, "{provers}");
 }
 
 /// An element of a claim and of a witness is below the modulus that the instance names, the prime
 /// `2^255 - 19`.
 #[test]
 fn an_element_at_the_modulus_is_no_value() {
-    let (files, release, case) = (files("elements"), release(), over_a_field());
+    let (files, case) = (files("elements"), over_a_field());
     let mut modulus = [0xff; 32];
     modulus[0] = 0xed;
     modulus[31] = 0x7f;
@@ -81,7 +134,7 @@ fn an_element_at_the_modulus_is_no_value() {
     let proof = files.with("proof", &case.proof);
     let verify = |claim: &[u8]| {
         let of = Of {
-            release: &release,
+            release: &case.release,
             instance: &case.digest,
             claim: &files.with("claim", claim),
             proof: &proof,
@@ -95,7 +148,7 @@ fn an_element_at_the_modulus_is_no_value() {
     assert_eq!(verify(&first(modulus)), no_value("claim"));
     let made = files.at("made");
     let of = Of {
-        release: &release,
+        release: &case.release,
         instance: &case.digest,
         claim: &files.with("claim", &case.claim),
         proof: &made,
@@ -108,11 +161,11 @@ fn an_element_at_the_modulus_is_no_value() {
 /// What is no verdict has a code of its own, and says why.
 #[test]
 fn a_refusal_is_no_verdict() {
-    let (files, release, case) = (files("refused"), release(), one());
+    let (files, case) = (files("refused"), one());
     let claim = files.with("claim", &case.claim);
     let proof = files.with("proof", &case.proof);
     let of = Of {
-        release: &release,
+        release: &case.release,
         instance: &case.digest,
         claim: &claim,
         proof: &proof,
@@ -156,10 +209,10 @@ fn a_refusal_is_no_verdict() {
     for words in [
         &[][..],
         &["verified"],
-        &["--release", &release],
+        &["--release", &case.release],
         &["check"],
-        &["check", "--release", &release, "--limit", "64"],
-        &["show", "--release", &release],
+        &["check", "--release", &case.release, "--limit", "64"],
+        &["show", "--release", &case.release],
         &["help", "verify"],
         &whole[..whole.len() - 1],
         &whole[..whole.len() - 2],
@@ -204,11 +257,12 @@ fn the_commands_are_told() {
 /// A prover is given the witness: the command runs the one that its caller names, and no other.
 #[test]
 fn a_prover_is_named_by_its_digest() {
-    let (files, release, case) = (files("prover"), release(), one());
+    let (files, case) = (files("prover"), one());
     let claim = files.with("claim", &case.claim);
     let (proof, witness) = (files.at("proof"), files.with("witness", &case.witness));
+    let release = &case.release;
     let of = Of {
-        release: &release,
+        release,
         instance: &case.digest,
         claim: &claim,
         proof: &proof,
@@ -218,7 +272,7 @@ fn a_prover_is_named_by_its_digest() {
         assert!(code == 2 && said.contains(why), "{said}");
     };
     // The record of the instance names the verifier, which gives no proof.
-    let (code, shown) = erat(&["show", "--release", &release, "--instance", &case.digest]);
+    let (code, shown) = erat(&["show", "--release", release, "--instance", &case.digest]);
     assert_eq!(code, 0, "{shown}");
     let mut lines = shown.lines();
     let verifier = lines.find_map(|line| line.strip_prefix("verifier "));
@@ -237,13 +291,13 @@ fn a_prover_is_named_by_its_digest() {
 /// A file that is not there is neither a verdict nor a refusal.
 #[test]
 fn a_file_that_is_not_there_is_a_failure() {
-    let (files, release, case) = (files("failed"), release(), one());
+    let (files, case) = (files("failed"), one());
     let claim = files.with("claim", &case.claim);
     let proof = files.with("proof", &case.proof);
     let (none, nowhere) = (files.at("none"), files.at("none/items.txt"));
     let new = files.at("new");
     let of = Of {
-        release: &release,
+        release: &case.release,
         instance: &case.digest,
         claim: &claim,
         proof: &proof,
@@ -268,17 +322,23 @@ fn a_file_that_is_not_there_is_a_failure() {
 }
 
 /// A release is whole where each theorem leads to an instance that is served, each to a prover of
-/// it, and every item is reached so.
+/// it, and every item is reached so. Those that are given out are whole, and have a theorem of
+/// soundness of each instance.
 #[test]
 fn a_release_is_checked_whole() {
+    for release in releases() {
+        let theorems = text(format!("{release}/theorems.txt"));
+        let whole = format!("{WHOLE}\n{NAMED}\n{theorems}");
+        let checked = erat(&["check", "--release", &release]);
+        assert_eq!(checked, (0, whole), "{release}");
+    }
+
     let files = files("checked");
     let [items, theorems] = ["release/items.txt", "release/theorems.txt"].map(file);
     let checked = |items: &str, theorems: &str| {
         let folder = files.release("release", items, theorems);
         erat(&["check", "--release", &folder])
     };
-    let whole = format!("{WHOLE}\n{NAMED}\n{theorems}");
-    assert_eq!(checked(&items, &theorems), (0, whole));
 
     // Each item left out, changed, and cut.
     let lines: Vec<&str> = items.lines().collect();
@@ -382,11 +442,11 @@ fn accepting() -> Resolved {
     assert_eq!(leans, [true, true, true, false]);
     let code = decode(&case.bytes).expect("a program");
     // The deployment is that of the instances that are made here.
-    let mut deployments = deployments().into_iter();
-    let at = deployments.find(|at| at.name == case.deployment);
+    let mut records = records().into_iter();
+    let at = records.find(|at| at.name == case.deployment);
     let at = at.expect("a deployment");
     assert!(at.closed && at.answered);
-    let made = instance(&[], digest_of(&code)).deployment;
+    let made = instance(&[], Items::default().whole(&code)).deployment;
     assert_eq!(decode(&at.bytes), Ok(made));
     code
 }
@@ -454,20 +514,18 @@ fn a_release_names_instances_that_are_served() {
 /// that the release names for it.
 #[test]
 fn an_instance_is_shown() {
-    let (release, theorems) = (release(), file("release/theorems.txt"));
-    let digest = one().digest;
     let prime = (BigUint::from(1_u8) << 255_u8) - 19_u8;
     let arithmetic = format!(r#"unit "arithmetic": "arithmetic" 1 at ({prime}, 32) with ()"#);
-    for (digest, purpose, uses, naturals, claim) in [
+    for (case, purpose, uses, naturals, claim) in [
         (
-            &digest,
+            one(),
             "02",
             &[r#"transport "line": "transport" 1 at (1) with ("sha2-256.mgf1")"#][..],
             "naturals 24, 255",
             "claim bool",
         ),
         (
-            &over_a_field().digest,
+            over_a_field(),
             "04",
             &[
                 r#"transport "line": "transport" 1 at (64) with ("sha2-256.mgf1")"#,
@@ -477,8 +535,10 @@ fn an_instance_is_shown() {
             r#"claim ("field", "field", "field", "field")"#,
         ),
     ] {
-        let (code, said) = erat(&["show", "--release", &release, "--instance", digest]);
+        let (release, digest) = (&case.release, &case.digest);
+        let (code, said) = erat(&["show", "--release", release, "--instance", digest]);
         assert_eq!(code, 0, "{said}");
+        let theorems = text(format!("{release}/theorems.txt"));
         let verifier = said.lines().find(|line| line.starts_with("verifier 0x"));
         let first = format!("instance {digest}");
         let line =
@@ -500,11 +560,11 @@ fn an_instance_is_shown() {
     }
 
     // The theorems are a part of what is said.
-    let files = files("shown");
-    let half = files.release("half", &file("release/items.txt"), "");
+    let (files, case) = (files("shown"), one());
+    let half = files.release("half", &text(format!("{}/items.txt", case.release)), "");
     let theorems = format!("{half}/theorems.txt");
     fs::remove_file(&theorems).expect("no theorems");
-    let (code, said) = erat(&["show", "--release", &half, "--instance", &digest]);
+    let (code, said) = erat(&["show", "--release", &half, "--instance", &case.digest]);
     let failed = format!("failed: the file {theorems:?} is not read: ");
     assert!(code == 3 && said.starts_with(&failed), "{said}");
 }
@@ -534,7 +594,7 @@ fn shown(files: &Files, claim: Ty, change: impl Fn(&mut InstanceRecord)) -> Stri
 #[test]
 fn a_commitment_is_shown_under_the_key_of_its_kind() {
     let uses = |name: &str, version: u8| {
-        let mut cases = deployments().into_iter();
+        let mut cases = records().into_iter();
         let case = cases.find(|case| case.name == name).expect("a deployment");
         let said = shown(&files("commitments"), Ty::Bool, |record| {
             record.deployment = decode(&case.bytes).expect("a deployment");

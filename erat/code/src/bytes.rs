@@ -84,6 +84,16 @@ impl core::error::Error for ReadError {}
 /// What was read, or why nothing was.
 pub type Result<T> = core::result::Result<T, ReadError>;
 
+/// Bytes as they are printed: two hexadecimal digits in lower case for each.
+#[derive(Debug, Clone, Copy)]
+pub struct Hex<'a>(pub &'a [u8]);
+
+impl fmt::Display for Hex<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
+    }
+}
+
 /// Bytes that are read from the front. After a refusal it stands at no particular place.
 #[derive(Debug)]
 pub struct Reader<'a> {
@@ -238,12 +248,33 @@ pub fn decode<T: Canonical>(bytes: &[u8]) -> Result<T> {
     Reader::stored(bytes)?.whole()
 }
 
+/// What it is whose bytes are hashed. Its number is the byte that stands before them, so no two of
+/// two kinds have the same bytes hashed (`Quod.Datum.partInput`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ItemKind {
+    /// A definition.
+    Definition = 0,
+    /// A package.
+    Package = 1,
+    /// A definition in use, as a [`Node`](crate::Node).
+    DefinitionNode = 2,
+    /// A package in use, as a [`Node`](crate::Node).
+    PackageNode = 3,
+    /// The record of an instance.
+    Instance = 4,
+    /// What a unit declares at a use, and what it is written over.
+    Declarations = 5,
+    /// The digest of an instance, which is hashed for the tag of a run.
+    Run = 6,
+}
+
 /// The value whose bytes were hashed as these: the version, the byte that says what follows, the
 /// value, and no byte left.
-pub fn decode_part<T: Canonical>(kind: u8, bytes: &[u8]) -> Result<T> {
+pub fn decode_item<T: Canonical>(kind: ItemKind, bytes: &[u8]) -> Result<T> {
     let mut from = Reader::stored(bytes)?;
     let [found] = from.fixed()?;
-    if found == kind {
+    if found == kind as u8 {
         from.whole()
     } else {
         Err(ReadError::UnknownTag {
@@ -261,12 +292,12 @@ pub fn encode<T: Canonical>(value: &T) -> Vec<u8> {
     out
 }
 
-/// The bytes that are hashed for a part of a program or for a record: the version, a byte that
-/// says what follows, then the canonical bytes of the value.
-pub fn encode_part<T: Canonical>(kind: u8, value: &T) -> Vec<u8> {
+/// The bytes that are hashed for a value: the version, the byte that says what follows, then the
+/// canonical bytes of the value.
+pub fn encode_item<T: Canonical>(kind: ItemKind, value: &T) -> Vec<u8> {
     let mut out = vec![];
     BigUint::from(VERSION).write(&mut out);
-    out.push(kind);
+    out.push(kind as u8);
     value.write(&mut out);
     out
 }

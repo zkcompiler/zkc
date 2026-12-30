@@ -1,5 +1,6 @@
 //! Uses of units: which rows compute them, at which arguments, and with which declarations.
 
+use erat_cases::build::{alone, no_vocabulary, using};
 use erat_cases::runs::{UseLine, deployments, key};
 use erat_code::{Key, KindDecl, OperationKey, UnitName, Vocabulary};
 use erat_run::{Declared, End, LIBRARY, Part, Refused, Unit, Units, Use};
@@ -94,7 +95,7 @@ fn a_unit_declares_what_is_computed() {
     let with = |unit: &str, change: Change| {
         let mut declared = case(unit).declared;
         change(&mut declared);
-        declaring(unit, Declared::alone(declared)).map(drop)
+        declaring(unit, alone(declared)).map(drop)
     };
     let refused: [(&str, Change); 19] = [
         ("arithmetic", |own| own.types.clear()),
@@ -154,10 +155,9 @@ fn what_is_declared_stands_in_what_it_is_written_over() {
         ..case("arithmetic").declared
     };
     let other = Vocabulary {
-        types: vec![],
         functions: case("transport").declared.functions,
         operations: tree.operations,
-        kinds: vec![],
+        ..no_vocabulary()
     };
     let over = |change: &dyn Fn(&mut Vocabulary)| {
         let mut fragment = own.clone();
@@ -221,12 +221,8 @@ fn a_name_of_the_core_is_declared_by_no_unit() {
         own.functions[0].key = key(function);
         let operation = key(operation);
         own.operations[0].key = OperationKey::Declared { key: operation };
-        let name = UnitName {
-            key: key("any"),
-            version: 1_u8.into(),
-        };
-        let one = Use::new(&[&ANY], key("any"), name, vec![], Declared::alone(own));
-        Units::new(vec![], vec![one.expect("a use")]).map(drop)
+        let one = using(&ANY, "any", vec![], own).expect("a use");
+        Units::new(vec![], vec![one]).map(drop)
     };
     let refused = |name: &str| Err(Refused::Core(key(name)));
     for name in ["nat.lt", "data.eq", "bounded.of", "sequence.update"] {
@@ -256,7 +252,7 @@ fn a_name_is_declared_by_one_unit() {
     let one = |(unit, change): (&str, Change)| {
         let mut declared = case(unit).declared;
         change(&mut declared);
-        declaring(unit, Declared::alone(declared)).expect("a use")
+        declaring(unit, alone(declared)).expect("a use")
     };
     let beside =
         |kinds, uses: [(&str, Change); 2]| Units::new(kinds, uses.map(one).into()).map(drop);

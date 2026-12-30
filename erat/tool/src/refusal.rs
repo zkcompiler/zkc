@@ -35,6 +35,8 @@ pub enum Refusal {
     Carrier,
     /// Uses of units that are not in the order of their keys, or two under one key.
     Order(Key),
+    /// A hash function that is not known.
+    Hash(Key),
     /// A use of a unit that is for something else, one that names two hashes, and one that names a
     /// hash which its unit asks nothing.
     Use(Key),
@@ -78,6 +80,7 @@ impl fmt::Display for Refusal {
             Self::Format(_) => f.write_str("another format of values than the one that is known"),
             Self::Carrier => f.write_str("the proofs of the instance are not carried by a line"),
             Self::Order(key) => write!(f, "the use {key} is not in its order"),
+            Self::Hash(name) => write!(f, "no hash is known by the name {name}"),
             Self::Use(key) => write!(f, "the use {key} does not fit its unit"),
             Self::Pins => f.write_str("the deployment has another number of pins than uses"),
             Self::Meaning(key) => {

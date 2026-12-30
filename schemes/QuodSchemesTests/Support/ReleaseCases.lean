@@ -6,12 +6,15 @@ public meta import QuodLibrary.Provers
 public meta import QuodSchemes.OpenedEntry.Spec
 public meta import QuodSchemes.Record
 public meta import QuodSchemesTests.Support.LateOpenings.Datum
+public meta import QuodSchemesTests.Support.LineExamples
 public meta import QuodSchemesTests.Support.ReaderCases
+public meta import QuodSchemesTests.Support.Releases
 public meta import QuodSchemesTests.Support.RunFields
 public meta import QuodSchemesTests.Support.RunGroups
 public meta import QuodSchemesTests.Support.SumCheckCases
 public meta import QuodSchemesTests.Support.Tested
 public meta import QuodSchemesTests.Support.UnevenBlocks.Datum
+public meta import QuodTests.Support.NativeCommand
 
 /-!
 # A release, its instances and deployments as cases of the native command
@@ -34,23 +37,23 @@ public meta import QuodSchemesTests.Support.UnevenBlocks.Datum
   (`Quod.Datum.ClosedDeployment.items`), as a release has it. A record that is not closed is so for
   more than something that is not there: each pin has its item, but where a pin is changed to be the
   digest of nothing;
-* `release/items.txt` and `release/theorems.txt`: a release of the repeated round at three choices
-  of its naturals, of equal ratio over the line at the integers modulo `2 ^ 255 - 19`, of the
-  opened entry, where a commitment serves a kind of messages, of the equality of two logarithms in
-  the group that its text deploys, of sum-check of a table at two choices of its naturals, of the
-  tree of products that calls it, and of two schemes of these tests: one whose coins are drawn in
-  blocks of one, three and one (`uneven_blocks.quod`), and one whose proof ends with three openings
-  of commitments of two units (`late_openings.quod`). The instances that the library publishes are
-  among them, and `just check` refuses a digest that a scheme publishes and no case has. The items
-  are those of the instances (`Quod.Datum.Instance.items`) and what is hashed for the digests of
-  their provers, each once. The command shows the names of theorems and looks for none of them, so
-  the two at each instance are names that no theorem has;
-* `instances.txt`: claims at the instances of the release, each with the digest of the instance, the
-  tag of a run, the digest of the prover, a witness, whether the prover samples, the proof that it
-  gives in Lean, and whether the verifier accepts it there. The proof of a prover that samples rests
-  on what is sampled, which is chosen here, so another run gives another proof;
-* `verdicts.txt`: strings of bytes given as a claim and as a proof at the instances of the release,
-  each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`), or with none.
+* `release/`: a release (`QuodSchemesTests.Support.Releases`) of the instances that are tried and
+  that no release has. The items are those of the instances (`Quod.Datum.Instance.items`) and what
+  is hashed for the digests of their provers, each once. The command shows the names of theorems and
+  looks for none of them, so the two at each instance are names that no theorem has. `examples.txt`
+  has claims with proofs at each instance (`QuodSchemesTests.Support.LineExamples`);
+* `instances.txt`: the examples whose proof is that of the prover in Lean, at each instance that is
+  tried, by the digest of the instance and the name of the example, with the digest of the prover, a
+  witness, and whether the prover samples. The proof of one that samples rests on what is sampled,
+  which is chosen here, so another run gives another proof;
+* `verdicts.txt`: strings of bytes given as a claim and as a proof at each instance that is tried
+  and in none of its examples, each pair once, with the verdict of the instance
+  (`Quod.Datum.Instance.verdict`), or with none.
+
+To the folder of the releases it writes `examples.txt` of each, so that every example stands once.
+The two others of its files come from its theorems, which no case rests on
+(`QuodSchemesTests.Support.ReleaseFiles`): so the cases can be written where a program is not yet
+the one that a test or a theorem names.
 -/
 
 namespace QuodSchemesTests.Support.ReleaseCases
@@ -61,6 +64,7 @@ open QuodSchemes.OpenedEntry (treeUse)
 open QuodSchemes.RepeatedRound (Rounds.choices Rounds.scheme lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
 open QuodSchemesTests.Support.RunGroups (groupUse)
+open QuodTests.NativeCommand (digestText itemLines writeLines)
 
 public meta section
 
@@ -425,7 +429,7 @@ def answerCase (name : String) (declaration : OperationDecl) : List String :=
   [s!"operation {name}", s!"bytes {hex (Bytes.encode OperationDecl.write declaration)}",
     s!"answered {whole}"]
 
-/-! ## The release -/
+/-! ## What is tried at an instance -/
 
 /-! ### The repeated round -/
 
@@ -479,14 +483,14 @@ def repeatedRound (count top : Nat) : Except String Tested := do
   unless verdicts.isEmpty do throw "the proofs of a false claim have one verdict"
   let last := fun value : List UInt8 =>
     (List.replicate (count - 1) (saying top)).flatten ++ Bytes.writeBytes value
-  let refused : List Refused :=
+  let refused : List Example :=
     [{ name := "value-too-large", claim := whole.claim,
         proof := last (Bytes.writeNatural (top + 1)) },
       { name := "value-past-a-word", claim := whole.claim,
         proof := last (Bytes.writeNatural (top + 2 ^ 64)) },
       { name := "value-in-long-form", claim := whole.claim,
         proof := last (longer (Bytes.writeNatural top)) },
-      { name := "claim-not-boolean", claim := [2], proof := whole.proof, verdict := none }]
+      { name := "claim-not-boolean", claim := [2], proof := whole.proof, verdicts := [none] }]
   return ⟨released, proofs, refused, roundPairs count top⟩
 
 /-! ### Equal ratio over the line -/
@@ -528,10 +532,10 @@ def equalRatio : Except String Tested := do
   if other.accepted || another.accepted then throw "the proof of a false claim is accepted"
   unless related.proof.length == 98 && related.proof[0]? == some 64 &&
       related.proof[65]? == some 32 do throw "a proof of another form"
-  let refused : List Refused :=
+  let refused : List Example :=
     [{ name := "residue-too-large", claim := related.claim,
         proof := renumbered related.proof 66 32 (· + modulus) },
-      { name := "claim-residue-too-large", proof := related.proof, verdict := none,
+      { name := "claim-residue-too-large", proof := related.proof, verdicts := [none],
         claim := QuodLibrary.Arithmetic.naturalBytes 32 modulus ++ related.claim.drop 32 }]
   return ⟨released,
     [("true-claim", related), ("second-equation-fails", other), ("first-equation-fails", another)],
@@ -573,9 +577,9 @@ def openedEntry : Except String Tested := do
   let proofs := ("zero-everywhere", zeros) :: alone
   unless proofs.all (·.2.accepted) do throw "a true claim has a proof that is refused"
   let some (_, mixed) := alone.head? | throw "no vector but that of zeros"
-  let refused : List Refused :=
+  let refused : List Example :=
     [{ name := "false-claim", claim := [0], proof := zeros.proof },
-      { name := "claim-not-boolean", claim := [2], proof := zeros.proof, verdict := none },
+      { name := "claim-not-boolean", claim := [2], proof := zeros.proof, verdicts := [none] },
       { name := "evidence-bit-turned", claim := zeros.claim,
         proof := zeros.proof.modify (zeros.proof.length - 1) (· ^^^ 1) }]
   return ⟨released, proofs, refused, entryPairs zeros.proof mixed.proof⟩
@@ -664,7 +668,7 @@ def equalLogarithm : Except String Tested := do
   let refused := fun (name : String) (verdict : Option Bool) (claim commitment : List Nat)
       (response : Nat) =>
     let (claim, proof) := logarithmNumbers claim commitment response
-    ({ name, claim, proof, verdict } : Refused)
+    (⟨name, claim, proof, [verdict]⟩ : Example)
   return ⟨released,
     [("true-claim", related), ("second-equation-fails", other), ("first-equation-fails", another)],
     [refused "claim-outside-the-group" none [numbers.modulus - 1, 1, 1, 1] [1, 1] 0,
@@ -721,7 +725,7 @@ def unevenBlocks : Except String Tested := do
     [{ name := "index-too-large", claim := known.claim,
        proof := known.proof.take last ++ saying (repeated + 200) },
       { name := "claim-residue-too-large", claim := element (50 + 97), proof := known.proof,
-        verdict := none }],
+        verdicts := [none] }],
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
       (changed ++ lengths known.proof).map (known.claim, ·) ++
       (element 97 :: lengths known.claim).map (·, known.proof)⟩
@@ -797,7 +801,7 @@ def lateOpenings : Except String Tested := do
     throw "the openings are accepted in another order"
   let beside := written [whole, one, base, rest, two, three]
   let changed := ((List.range falling.proof.length).filter (· % 5 == 0)).map (turned falling.proof)
-  let refused : List Refused :=
+  let refused : List Example :=
     [{ name := "openings-by-commitment", claim := falling.claim,
         proof := ordered [one, three, two] },
       { name := "openings-by-place", claim := falling.claim, proof := ordered [two, three, one] },
@@ -814,11 +818,11 @@ def lateOpenings : Except String Tested := do
         lengths falling.proof).map (falling.claim, ·) ++
       (longer falling.claim :: lengths falling.claim).map (·, falling.proof)⟩
 
-/-! ### The files -/
+/-! ## The files -/
 
-/-- The instances of the release: of the repeated round the longest proof with the widest challenge,
-a short one and the published one, the published equal ratio, the published opened entry, the
-published equality of two logarithms, sum-check of a table with two columns and of one with three,
+/-- **The instances that are tried**, each released one among them: of the repeated round the
+longest proof with the widest challenge, a short one and the released one, equal ratio, the opened
+entry, the equality of two logarithms, sum-check of a table with two columns and of one with three,
 the product of eight values, and the two schemes of these tests: the one whose blocks are uneven and
 the one whose openings come after a later message. -/
 def instances : Except String (List Tested) :=
@@ -826,24 +830,34 @@ def instances : Except String (List Tested) :=
     equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2, SumCheckCases.tree 3,
     unevenBlocks, lateOpenings].mapM id
 
-/-- The verdicts at an instance. An error where one of the three is missing. -/
-def verdictLines (tested : Tested) : Except String (List String) := do
-  let verdicts := tested.pairs.map fun (claim, proof) =>
-    (claim, proof, tested.released.verdict claim proof)
-  for one in [some true, some false, none] do
-    unless verdicts.any (·.2.2 == one) do throw "a verdict is missing at an instance"
-  return verdicts.flatMap fun (claim, proof, verdict) =>
-    [s!"instance {digestText tested.released.whole.digest}", s!"claim {hex claim}",
-      s!"proof {hex proof}", "verdict " ++ match verdict with
-        | some true => "accepted" | some false => "rejected" | none => "none"]
+/-- The instances of each release, in the order of its naturals. An error where its record makes
+none there, and where one is not tried. -/
+def released (tested : List Tested) : Except String (List (String × List Tested)) :=
+  Releases.releases.mapM fun release => do
+    let own ← release.naturals.mapM fun naturals => do
+      let some (whole, _) := release.text.made naturals QuodLibrary.catalogue QuodLibrary.provers
+        | throw s!"{release.name}: the record makes no instance at the naturals {naturals}"
+      match tested.find? (·.released.whole.digest == whole.digest) with
+      | some one => return one
+      | none => throw s!"{release.name}: nothing is tried at the naturals {naturals}"
+    return (release.name, own)
 
-/-- The items of a release, each once. An error where the library does not have a unit of one of its
-instances. -/
-def items (released : List Released) : Except String (List String) := do
-  let items ← released.mapM fun one => match one.whole.items QuodLibrary.records with
-    | some items => .ok (items ++ one.prover.inputs)
-    | none => .error s!"{one.name}: the library does not have a unit of the instance"
-  return items.flatten.eraseDups.map hex
+/-- The lines of the proofs that the prover of an instance gives. -/
+def proofLines (tested : Tested) : List String :=
+  let { whole, prover, .. } := tested.released
+  tested.proofs.flatMap fun (name, one) =>
+    [s!"instance {digestText whole.digest}", s!"example {name}",
+      s!"prover {digestText prover.number}", s!"witness {hex one.witness}",
+      s!"samples {one.samples}"]
+
+/-- The lines of the verdicts at an instance, of each pair that is in none of its examples. -/
+def verdictLines (tested : Tested) : Except String (List String) := do
+  let examples := (← tested.examples).map fun one => (one.claim, one.proof)
+  let others := (tested.pairs.filter (!examples.contains ·)).eraseDups
+  return others.flatMap fun (claim, proof) =>
+    [s!"instance {digestText tested.released.whole.digest}", s!"claim {hex claim}",
+      s!"proof {hex proof}", "verdict " ++ match tested.released.verdict claim proof with
+        | some true => "accepted" | some false => "rejected" | none => "none"]
 
 /-- The lines of theorems that speak of an instance, each under a name that no theorem has. -/
 def theorems (released : Released) : List String :=
@@ -851,27 +865,33 @@ def theorems (released : Released) : List String :=
   [s!"sound Cases.{released.name}.sound {digest}",
     s!"complete Cases.{released.name}.complete {digest} {digestText released.prover.number}"]
 
-/-- Write the files to a folder. -/
-def write (folder : System.FilePath) : IO Unit := do
+/-- Write the files to a folder, and the examples of each release to its own in the folder of the
+releases. -/
+def write (folder releases : System.FilePath) : IO Unit := do
   let deployments ← IO.ofExcept deployments
   let instances ← IO.ofExcept instances
+  let released ← IO.ofExcept (released instances)
+  let others := instances.filter fun one => !released.any fun (_, own) =>
+    own.any (·.released.whole.digest == one.released.whole.digest)
   let release := folder / "release"
-  IO.FS.createDirAll release
-  ReaderCases.writeLines (folder / "units.txt") (QuodLibrary.records.map unitLine)
-  ReaderCases.writeLines (folder / "names.txt")
+  for (here, own) in (release, others) :: released.map fun (name, own) => (releases / name, own) do
+    IO.FS.createDirAll here
+    writeLines (here / "examples.txt")
+      (← IO.ofExcept (own.mapM LineExamples.lines)).flatten
+  writeLines (folder / "units.txt") (QuodLibrary.records.map unitLine)
+  writeLines (folder / "names.txt")
     (HashRule.functions.map fun (name, function) => s!"{keyName name} {function.most}")
-  ReaderCases.writeLines (folder / "answers.txt")
+  writeLines (folder / "answers.txt")
     ((byArguments ++ byReply).flatMap fun (name, declaration) => answerCase name declaration)
-  ReaderCases.writeLines (folder / "deployments.txt")
+  writeLines (folder / "deployments.txt")
     (deployments.flatMap fun (name, deployment) => deploymentCase name deployment)
-  ReaderCases.writeLines (folder / "declarations.txt")
+  writeLines (folder / "declarations.txt")
     ((← IO.ofExcept (declarations deployments)).map hex)
-  ReaderCases.writeLines (release / "items.txt")
-    (← IO.ofExcept (items (instances.map (·.released))))
-  ReaderCases.writeLines (release / "theorems.txt") (instances.flatMap (theorems ·.released))
-  ReaderCases.writeLines (folder / "instances.txt")
-    (instances.flatMap (·.proofs.flatMap (·.2.lines)))
-  ReaderCases.writeLines (folder / "verdicts.txt")
+  writeLines (release / "items.txt") (← IO.ofExcept (others.mapM fun one =>
+    itemLines QuodLibrary.records one.released.whole [one.released.prover])).flatten.eraseDups
+  writeLines (release / "theorems.txt") (others.flatMap (theorems ·.released))
+  writeLines (folder / "instances.txt") (instances.flatMap proofLines)
+  writeLines (folder / "verdicts.txt")
     (← IO.ofExcept (instances.mapM verdictLines)).flatten
 
 end

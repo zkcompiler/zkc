@@ -2,13 +2,12 @@
 //! each a string of so many bytes, and the two functions between a digest and its bytes.
 
 use erat_cases::build::{
-    byte_string, called, compute, doing, empty, literal, program, run_with, tuple,
+    byte_string, called, compute, doing, empty, literal, no_vocabulary, program, run_with, tuple,
+    using,
 };
 use erat_cases::runs::{LIMIT, key};
-use erat_code::{
-    Canonical, FunctionDecl, Resolved, StaticSignature, Ty, TypeDecl, UnitName, Vocabulary,
-};
-use erat_run::{Declared, End, FLAT, Limit, Refused, Run, TREE, Unit, Units, Use, Value};
+use erat_code::{Canonical, FunctionDecl, Resolved, StaticSignature, Ty, TypeDecl, Vocabulary};
+use erat_run::{End, FLAT, Limit, Refused, Run, TREE, Unit, Units, Value};
 use num_bigint::BigUint;
 use std::rc::Rc;
 
@@ -42,26 +41,15 @@ fn declared(unit: &Unit, at: &str, width: u64) -> Vocabulary {
             function("pack", bytes.clone(), digest.clone()),
             function("unpack", digest, bytes),
         ],
-        operations: vec![],
-        kinds: vec![],
+        ..no_vocabulary()
     }
-}
-
-/// A use of a unit under a key, with what it declares there.
-fn used(unit: &'static Unit, at: &str, width: BigUint, own: Vocabulary) -> Result<Use, Refused> {
-    let name = UnitName {
-        key: key(unit.name),
-        version: unit.version.into(),
-    };
-    let declared = Declared::alone(own);
-    Use::new(&[unit], key(at), name, vec![width], declared)
 }
 
 /// The units of some uses under their keys, each of a unit at digests of so many bytes.
 fn units(uses: &[(&'static Unit, &str, u64)]) -> Units {
     let one = |(unit, at, width): &(&'static Unit, &str, u64)| {
         let own = declared(unit, at, *width);
-        used(unit, at, (*width).into(), own).expect("a use that the unit takes")
+        using(unit, at, vec![(*width).into()], own).expect("a use that the unit takes")
     };
     Units::new(vec![], uses.iter().map(one).collect()).expect("units that stand together")
 }
@@ -216,12 +204,12 @@ fn a_commitment_takes_the_bytes_of_a_digest() {
             taken(vec![width.into()]),
             [(); 2].map(|()| Some(vec![width]))
         );
-        assert!(used(&TREE, "at", width.into(), own()).is_ok());
+        assert!(using(&TREE, "at", vec![width.into()], own()).is_ok());
     }
     let far = BigUint::from(usize::MAX) + 1_u8;
     for width in [0_u8.into(), far.clone(), far + 32_u8] {
         assert_eq!(taken(vec![width.clone()]), [None, None]);
-        let refused = used(&TREE, "at", width, own());
+        let refused = using(&TREE, "at", vec![width], own());
         assert!(matches!(refused, Err(Refused::Unit { .. })));
     }
     for arguments in [vec![], vec![32_u8.into(), 1_u8.into()]] {
@@ -251,7 +239,10 @@ fn two_uses_have_digests_of_their_own() {
         let packed = run_with(&both, &applied(own, &pack), &[], &[&naturals(bytes)], LIMIT);
         assert_eq!(packed.as_deref(), Ok(bytes));
     }
-    let of_another = |name: &str| used(&TREE, "left", 1_u8.into(), declared(&TREE, name, 1));
+    let of_another = |name: &str| {
+        let declared = declared(&TREE, name, 1);
+        using(&TREE, "left", vec![1_u8.into()], declared)
+    };
     assert!(of_another("left").is_ok());
     for name in ["right", "", "lef", "leftt", "left/left"] {
         let refused = of_another(name);

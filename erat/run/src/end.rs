@@ -52,8 +52,6 @@ pub enum Refused {
     Kind(Key),
     /// A hash asked at a type that may hold a handle, or for a reply that is not bytes.
     NotBytes(OperationKey),
-    /// A hash function that is not known.
-    Hash(Key),
     /// Another number of naturals than the code takes.
     Naturals,
     /// Another number of arguments than the code takes.
@@ -120,7 +118,6 @@ impl fmt::Display for Refused {
                     OperationName(key)
                 )
             }
-            Self::Hash(name) => write!(f, "no hash is known by the name {name}"),
             Self::Naturals => f.write_str("another number of naturals than the program takes"),
             Self::Arguments => f.write_str("another number of arguments than the program takes"),
             Self::Argument(position) => {

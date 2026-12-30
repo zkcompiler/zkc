@@ -6,12 +6,14 @@
 //! compare them.
 
 use crate::deployment::{Deployment, World};
-use crate::digest::{RUN, digest_of, hashed};
 use crate::refusal::Refusal;
-use crate::release::Release;
+use crate::release::{Release, sha256};
 use crate::sample::{ProverWorld, Random};
-use erat_code::{Bytes, Canonical, Digest, InstanceRecord, Resolved, natural_prefix};
+use erat_code::{
+    Bytes, Canonical, Digest, InstanceRecord, ItemKind, Resolved, encode_item, natural_prefix,
+};
 use erat_run::{End, Ground, LIBRARY, Limit, Run};
+use num_bigint::BigUint;
 
 /// The number of the language that is run here: which meaning code has, and what a hash answers.
 const LANGUAGE: u8 = 0;
@@ -24,6 +26,7 @@ pub struct Instance {
     record: InstanceRecord,
     deployment: Deployment,
     verifier: Resolved,
+    claim: Ground,
     limit: Limit,
 }
 
@@ -32,6 +35,24 @@ fn string(bytes: &[u8]) -> Vec<u8> {
     let mut out = vec![];
     Bytes(bytes.to_vec()).write(&mut out);
     out
+}
+
+/// What a program with a digest takes beside the tag, at naturals and within a limit, and the type
+/// of what it gives. It is refused where the first of three arguments is no string of bytes, and
+/// where it may ask what nothing answers.
+fn shape(
+    deployment: &Deployment,
+    (digest, code): (&Digest, &Resolved),
+    naturals: &[BigUint],
+    limit: Limit,
+) -> Result<([Ground; 2], Ground), Refusal> {
+    let program = deployment.program(code)?;
+    deployment.answers(code)?;
+    let (parameters, result) = program.signature(naturals, limit)?;
+    match <[Ground; 3]>::try_from(parameters) {
+        Ok([Ground::Bytes, claim, beside]) => Ok(([claim, beside], result)),
+        _ => Err(Refusal::Shape(*digest)),
+    }
 }
 
 impl Instance {
@@ -47,30 +68,20 @@ impl Instance {
         if record.language != LANGUAGE.into() {
             return Err(Refusal::Language(record.language));
         }
-        let opened = Self {
-            digest,
-            deployment: Deployment::closed(&LIBRARY, release, &record.deployment)?,
-            verifier: release.program(&record.verifier)?,
-            record,
-            limit,
-        };
-        let ([.., proof], result) = opened.shape(&opened.verifier)?;
+        let deployment = Deployment::closed(&LIBRARY, release, &record.deployment)?;
+        let verifier = release.program(&record.verifier)?;
+        let named = (&record.verifier, &verifier);
+        let ([claim, proof], result) = shape(&deployment, named, &record.naturals, limit)?;
         match (proof, result) {
-            (Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(opened),
-            _ => Err(Refusal::Shape(opened.record.verifier)),
-        }
-    }
-
-    /// What a program of the instance takes beside the tag, and the type of what it gives. It is
-    /// refused where the first of three arguments is no string of bytes, and where it may ask what
-    /// nothing answers.
-    fn shape(&self, code: &Resolved) -> Result<([Ground; 2], Ground), Refusal> {
-        let program = self.deployment.program(code)?;
-        self.deployment.answers(code)?;
-        let (parameters, result) = program.signature(&self.record.naturals, self.limit)?;
-        match <[Ground; 3]>::try_from(parameters) {
-            Ok([Ground::Bytes, claim, beside]) => Ok(([claim, beside], result)),
-            _ => Err(Refusal::Shape(digest_of(code))),
+            (Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(Self {
+                digest,
+                record,
+                deployment,
+                verifier,
+                claim,
+                limit,
+            }),
+            _ => Err(Refusal::Shape(record.verifier)),
         }
     }
 
@@ -79,8 +90,9 @@ impl Instance {
     /// ask what nothing answers.
     pub fn prover(&self, release: &Release, digest: &Digest) -> Result<Resolved, Refusal> {
         let prover = release.program(digest)?;
-        let ([claim, _], result) = self.shape(&prover)?;
-        if matches!(result, Ground::Bytes) && claim.same(&self.claim()?)? {
+        let (named, naturals) = ((digest, &prover), &self.record.naturals);
+        let ([claim, _], result) = shape(&self.deployment, named, naturals, self.limit)?;
+        if matches!(result, Ground::Bytes) && claim.same(&self.claim)? {
             Ok(prover)
         } else {
             Err(Refusal::Shape(*digest))
@@ -88,8 +100,8 @@ impl Instance {
     }
 
     /// The type of a claim.
-    pub fn claim(&self) -> Result<Ground, Refusal> {
-        self.shape(&self.verifier).map(|([claim, _], _)| claim)
+    pub fn claim(&self) -> &Ground {
+        &self.claim
     }
 
     /// The digest that names the instance.
@@ -107,7 +119,7 @@ impl Instance {
     /// binds a proof to the instance where the verdict rests on a coin. An instance has no setup,
     /// whose output would follow.
     pub fn tag(&self) -> Digest {
-        hashed(RUN, &self.digest)
+        sha256(&encode_item(ItemKind::Run, &self.digest))
     }
 
     /// Run a program of the instance at the tag, a claim and what the program takes beside it.

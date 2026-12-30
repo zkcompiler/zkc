@@ -719,8 +719,8 @@ on cases that Lean writes.
 |---|---|---|
 | `erat-code` | `code/` | code in hand as data, with the reader and the writer of its canonical bytes |
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
-| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; the digest of a program; instances of schemes from a release; and the command `erat` |
-| `erat-cases` | `cases/` | the cases that Lean writes and what reads them, for the tests of the others |
+| `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; programs and instances of schemes from a release, each by its digest; and the command `erat` |
+| `erat-cases` | `cases/` | what the tests of the others share: the cases that Lean writes and what reads them, and makers of programs, uses of units, releases and runs of a command |
 | `erat-by-hand` | `by-hand/` | [four protocols as a person writes them](#programs-written-by-hand), to be timed beside a run |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
@@ -742,12 +742,13 @@ statement in a body, and 124 fillers in each other; the programs of the schemes 
 levels deep. Lean reads deeper code. Here such code is refused, with a reason of its own
 (`TooDeep`), and is never read as other code.
 
-**The digest of a program** (`tool/src/digest.rs`) is computed from the code that was read, as
-`Quod.Codec.Digest` defines it: a SHA-256 for each definition and each package, and one for each of
-them in use, over a record that names by digest what it is made of (`erat_code::Node`). It is the
-digest that Lean computes, so it tells whether a program in hand is the one that a test of a scheme
-pins (`QuodSchemesTests.<scheme>.Digest`) or that the record of an instance names
-(`Quod.Codec.Instance`).
+**The digest of a program** names it in a [release](#releases). `Quod.Codec.Digest` defines it: a
+SHA-256 for each definition and each package, and one for each of them in use, over a record that
+names by digest what it is made of (`erat_code::Node`). The bytes of each say which kind of item
+they are (`erat_code::ItemKind`). The tool is given a digest, which a test of a scheme pins
+(`QuodSchemesTests.<scheme>.Digest`) or the record of an instance names (`Quod.Codec.Instance`), and
+takes the program from the items with these SHA-256 (`tool/src/release.rs`, `Release::program`). So
+it runs the program that was hashed, or two sequences of bytes have one SHA-256.
 
 **The interpreter** (`erat-run`) runs code in hand at naturals on arguments, each the bytes of a
 value of its type, and gives the bytes of the result (`Program::run`). `run/src/machine.rs` follows
@@ -1153,9 +1154,9 @@ module of them.
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
 | `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on copies with a seeded mistake. It builds no Lean and is run by hand |
-| `just cases` | builds the module that writes the cases of the native side, puts what it writes in `erat/cases/` in the place of the files there, and writes their index. It builds the schemes |
+| `just cases` | builds the module that writes the cases of the native side, puts what it writes in `erat/cases/` in the place of the files there, with the examples of [the releases](#releases) in their folders, and writes the index of all of them. It builds the schemes and no module that pins the digest of a program or of an instance |
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again, and beside the texts of a list the modules of [their rules](language.md#the-rules-of-a-text). It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
-| `just releases` | builds the module that writes [the releases](#releases), writes them to `releases/` and checks them. It builds the schemes |
+| `just releases` | builds the module that writes the theorems of [the releases](#releases) and what their digests lead to, writes both to `releases/` and checks the releases, their examples too. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
 | `just instance FILE SCHEME NATURALS FOLDER [SECONDS]` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
 | `just test-path` | runs `just path` on the five texts of the library whose schemes are deployed over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
@@ -1164,9 +1165,9 @@ module of them.
 | `just measure-lean` | times [verdicts in Lean](#programs-written-by-hand) at claims of three sizes, and prints a table. It builds the schemes and the command of `erat/`, sets no bound on a time and changes no file |
 | `just count-lines` | counts [the lines that each published theorem rests on](#the-lines-under-a-published-theorem) in the folders of the schemes, and prints them beside the lines of the texts. It builds the schemes and changes no file |
 | `just count-lines-to-read` | counts [the lines that the statement of each published theorem leads to](#the-lines-to-read-for-a-published-theorem), an upper bound on the declarations to read to know what it says. It builds the schemes and changes no file |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, runs the rules for [the bytes of a proof](proof-bytes.md) on the examples that the cases have, and asks that [the releases](#releases) have the same. These are source checks. The kernel checks the proofs |
+| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, and runs the rules for [the bytes of a proof](proof-bytes.md) on the examples of [the releases](#releases) and of the cases. These are source checks. The kernel checks the proofs |
 | `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
-| `just check-digests` | computes the digests of the schemes' programs again with Python's `hashlib`: from the digests that `QuodSchemesTests.<scheme>.Digest` pins, through the sequences of bytes in the scheme's `digest-items.txt`, each part and each node that a node names. An item missing, changed or left over is refused, and so is a scheme with no such tests. It checks [the releases](#releases) in the same way from the digests that their theorems name. [When a program changes](#when-a-program-changes) says how the pins and the items move |
+| `just check-digests` | computes the digests that the theorems of [the releases](#releases) name again with Python's `hashlib`: through the sequences of bytes in the `items.txt` of a release, each record, each part and each node that a node names. An item missing, changed or left over is refused, and so are releases whose theorems are not those that the audit reports |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
 | `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
 | `just check-together` | builds the default targets and has Lean import all their modules into one environment, which `lake check` does before it replays a declaration. It fails where two modules declare one name, but for a theorem that both state alike, which Lean takes for one. It takes seconds after a build |
@@ -1178,27 +1179,27 @@ A change to the code of a scheme's verifier or prover changes its digest, and th
 new digest. Where the data of the scheme is written from a text, change the text and run `just data`
 first. Then, in this order:
 
-1. Run `python3 scripts/check_digests.py --write`. It builds the modules
-   `QuodSchemesTests.<scheme>.Programs`, which name the programs and pin nothing, writes every
-   `digest-items.txt`, and prints the digest of each verifier and prover. It then checks the
-   items against the pins and exits with an error, since these are not moved yet.
-2. Put the printed digests in `QuodSchemesTests.<scheme>.Digest`, run `just check-digests` and build
-   that module: the script and the kernel each compute them again.
+1. Run `just cases`, which puts the programs among the cases of the native side. It builds the
+   modules `QuodSchemesTests.<scheme>.Programs`, which name the programs and pin nothing, and
+   writes all its files. Then it exits with an error that says the digest of each program whose pin
+   is another.
+2. Put these digests in `QuodSchemesTests.<scheme>.Digest` and build that module, where the kernel
+   computes them again. `just check` refuses a pin that is not the digest of the program in the
+   cases.
 3. Where the scheme has a test of its instance, build `QuodSchemesTests.<scheme>.Instance`. It
    imports nothing that names a digest, and its refusal says the new digests of the scheme's
    instances. Put them there. Where the scheme is published, as `RepeatedRound` is, put them with
    those of the programs in `QuodSchemes.<scheme>.Published` and
-   `QuodSchemesTests.<scheme>.Published`, where the kernel computes them again.
-4. Run `just cases`, which puts the program among the cases of the native side. `just check` refuses
-   the pins until it is there. It also refuses the digest of an instance that a scheme publishes and
-   no case has: each is one of `instances` in `QuodSchemesTests.Support.ReleaseCases`.
-5. Where the scheme is published, put the new digests in the report of the published theorems in
+   `QuodSchemesTests.<scheme>.Published`, where the kernel computes them again. `just check` refuses
+   the digest of an instance that a scheme publishes and no case has: each is one of `instances` in
+   `QuodSchemesTests.Support.ReleaseCases`.
+4. Where the scheme is published, put the new digests in the report of the published theorems in
    `QuodSchemesTests.Axioms`, and run `just releases`.
-6. Run `just test-schemes`, which builds the audit and what the steps before it left out.
+5. Run `just test-schemes`, which builds the audit and what the steps before it left out.
 
 The digest of an instance moves also with the pins of its deployment: with what a unit declares, and
-with the digest of a unit's meaning. Then the steps from the third on are needed. A published
-theorem at the digest that was is a theorem about the instance that was.
+with the digest of a unit's meaning. Then the steps from the third on are needed, and `just cases`
+before them. A published theorem at the digest that was is a theorem about the instance that was.
 
 ## Releases
 
@@ -1218,6 +1219,12 @@ files:
 - `examples.txt` has proofs at the instances that the theorems name, each with its verdict, with
   what the hash of the line is asked at and with the coins that are read, for whoever
   [writes a verifier of their own](proof-bytes.md#the-examples-of-a-release).
+
+Lean writes all three. `just releases` writes the first two from the published theorems. `just
+cases` writes the examples, which are among the [cases of the native
+side](#tests-of-the-native-side) and rest on no published theorem, and makes the folder of a release
+that has none. So for a new release run `just cases`, and then `just releases`. No command takes a
+folder away.
 
 None of the files is trusted. Whoever holds a digest from a theorem takes the item that hashes to
 it, finds in the record of the instance the deployment, the naturals and the digests of what the
@@ -1242,7 +1249,8 @@ something else. So whoever relies on a theorem reads it and builds it at a revis
 repository; a release says which programs it is about.
 
 `QuodSchemesTests.Support.Releases` names the releases, each by the record of one text and the
-static naturals of every instance that is released. The rest is computed: `Quod.Datum.Scheme.made`
+static naturals of every instance that is released. The rest is computed
+(`QuodSchemesTests.Support.ReleaseFiles`): `Quod.Datum.Scheme.made`
 (`QuodSchemes.Record`) gives the instance of the record at naturals and its prover, at the library's
 catalogue and with the library's list of what makes provers, and closes the deployment at the widest
 block of coins that the verifier draws. The
@@ -1268,10 +1276,11 @@ What ties a release to the theorems, in this order:
    fails;
 3. `just check-digests` compares the releases with that report, and computes each digest again from
    the items;
-4. `just test-native` reads each release with the command: it is whole, and with its items the
-   proofs that the [native cases](#tests-of-the-native-side) have at its instance are made and
-   verified as in Lean, and each verdict that they have there is given, as is that of each example
-   of the release.
+4. `just test-native` checks each release with the command: it is whole, and has a theorem of
+   soundness of each instance. With its items, proofs of its examples are made and verified as in
+   Lean, one that is accepted for each prover that a theorem names, and each example is given its
+   verdict, as is each other pair of a claim and a proof that the [native
+   cases](#tests-of-the-native-side) have at its instances.
 
 `just releases` fails where the instance of a released scheme is named by no published theorem,
 where a theorem names another prover than the generated one, and where a published theorem of the
@@ -1289,25 +1298,12 @@ deployment stands in the text, so a protocol at another slot or at another modul
 it has a purpose of its own and is a release of its own. Its theorems stand in a namespace of their
 own too, since the check takes the folder of a theorem from the name after `QuodSchemes`.
 
-The native test of the releases (`erat/tool/tests/releases.rs`) takes from the native cases and from
-the examples of each release what it tries, so it names no release. It fails where a theorem names
-an instance or a prover that the cases do not have of its scheme, and where they lack an accepted
-proof of the prover, a rejected proof at the instance, or bytes there that are no claim. Lean writes
-the cases from the code of the schemes, and `just check` refuses a digest that a scheme publishes
-and that no case has.
-
-The native cases tie `examples.txt` to Lean. Lean writes the examples at each instance that the
-cases have (`erat/cases/release/examples.txt`), and [the index of the
-cases](#tests-of-the-native-side) covers them. `just check` refuses a release with other examples
-than the cases have at its instances. So it finds an example that is changed or left out in the
-release or in the cases, and one that was written by a definition with another text. After a change
-of such a definition run `just cases`, and then `just releases`.
-
-`just check` builds no Lean, so it need not find an example that is changed or left out by hand in
-the release, in the cases and in their index alike. It finds one where [the rules for the bytes of a
-proof](proof-bytes.md), which it runs on every example of the cases, give something else.
-`just test-native` compares the verdict of each with that of the command, and `just cases` writes
-again what Lean gives.
+The [index of the native cases](#tests-of-the-native-side) ties `examples.txt` to Lean. `just check`
+refuses an example that is changed or left out, and one that was written by a definition with
+another text. After a change of such a definition run `just cases`. `just check` builds no Lean, so
+it need not find an example that is changed or left out by hand in the release and in the index
+alike. It finds one where [the rules for the bytes of a proof](proof-bytes.md), which it runs on
+every example, give something else.
 
 ## Tests
 
@@ -1381,7 +1377,7 @@ command naming each library root. The commands run when the suites build.
 
 `just cases` writes what the definitions of Lean do (`QuodSchemesTests.Support.WriteNativeCases`),
 and the tests in `erat/` compare the crates with it. `erat/cases/` holds a file of text for each
-kind of case, with bytes in hexadecimal:
+kind of case, with bytes in hexadecimal, and the folder of each [release](#releases) its examples:
 
 | File | Holds | Compared |
 |---|---|---|
@@ -1393,7 +1389,7 @@ kind of case, with bytes in hexadecimal:
 | `names.txt` | the names of the functions of a hash that are known, each with the greatest number of bytes that it gives | the names and the numbers in `HASHES` |
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
-| `fields.txt` | modulo five primes and modulo 1, 6, 256 and 2^65 + 6, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
+| `fields.txt` | modulo six primes, the largest of 521 bits, and modulo nine other numbers, from 1 to one of 4,096 bits, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many; and the prover and the verifier of the equality of two logarithms over the line at the first two of the groups, as in `schemes.txt`, but for the proof at the longer one, of which one byte in 210 is changed | the same |
 | `digests.txt` | at digests of 1, 2, 32 and 33 bytes: the two functions of the units `tree` and `flat` between a digest and its bytes, each alone and after the other, the equality of digests, and their format at digests, at bytes with more after them, at bytes too few and at none; and that no coin gives a digest | the same |
 | `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
@@ -1401,9 +1397,10 @@ kind of case, with bytes in hexadecimal:
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of the repeated round at three instances, of equal ratio over the line at one, modulo `2 ^ 255 - 19`, of the opened entry, whose deployment has a commitment, of the equality of two logarithms as its text deploys it, of sum-check of a table at two instances, of the tree of products at one, and of two schemes of the tests: one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units; the instances that the schemes publish are among them; and at each instance the [examples](proof-bytes.md#the-examples-of-a-release) of a release | what its digests lead to, whole, and the verdict of each example |
-| `instances.txt` | claims at the instances of the release, true ones and false ones, each with the tag of a run, a witness, whether the prover samples, the proof that Lean's prover gives and whether Lean's verifier accepts it | the tag, what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
-| `verdicts.txt` | strings of bytes given as a claim and as a proof at the instances of the release, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: true claims and false ones, proofs, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
+| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, two of sum-check of a table, one of the tree of products, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
+| `examples.txt` of `release/` and of each release | the [examples](proof-bytes.md#the-examples-of-a-release) at each instance that is tried, which are those of the releases and of `release/` | the tag, and each verdict; where there is none, the refusal of the claim |
+| `instances.txt` | the examples whose proof is that of Lean's prover, true claims and false ones, each by its instance and its name, with the prover, a witness and whether the prover samples | what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
+| `verdicts.txt` | other strings of bytes given as a claim and as a proof at the same instances, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: claims with the proofs of others, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
 
 The words of a tree are the names of its constructors and fields and what they hold, in the text
 that Lean derives from the definitions (`QuodTests.Codec.Words`). A reader that takes one tag
@@ -1454,8 +1451,8 @@ bytes claim allocates nothing, and that a refusal is printed in a line.
 `scripts/native_tool_mistakes.py` in copies of the workspace, one in each, and asks that a test
 fails on each copy. With `--every` it also exchanges each two neighbouring tags of every table and
 each two neighbouring parts of one type. With parts of names, of sources or of mistakes, it tries
-those alone. A copy holds the workspace and not the [releases](#releases) beside it, so their tests
-are run on no copy, and nothing checks that they find a mistake of the command.
+those alone. A copy holds the workspace, and the [releases](#releases) stand beside it as they do
+beside the workspace.
 
 The first run in a tree looks for each mistake with the whole lists of tests for its source, one
 after the other until a test fails. It keeps which test that was in the target directory of Cargo.
@@ -1506,8 +1503,9 @@ written. `just cases` on the merged tree resolves it, and writes over what a con
 files of cases.
 
 The same check compares the digests of the programs in `tree.txt` with those that the tests of each
-scheme pin, and refuses a scheme whose verifier or prover is not there or has another digest. The
-native side computes each digest in `tree.txt` from the bytes, so it computes each pinned one.
+scheme pin, and refuses a scheme whose verifier or prover is not there or has another digest. A test
+of `erat` makes a release of each program in `tree.txt` with a digest for each item, and asks that
+the digest that Lean gives leads to the program in it.
 
 ### Known faults
 
@@ -1529,7 +1527,8 @@ says something else, and where it does not pass with nothing changed. `scripts/c
 the form of an entry.
 
 A mistake that `just test-native` seeds asks of the tests of `erat/` whether they see one point of a
-source. A known fault is taken from elsewhere, and names the one check that is to see it.
+source. A known fault is taken from elsewhere, and names the one check that is to see it. In a
+source of `erat/` it is made by one of these mistakes, which its entry names.
 
 ## CI
 

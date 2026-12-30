@@ -1,11 +1,14 @@
 //! The samples of a deployed prover: how random bytes give them, and proofs with fresh ones.
 
-use erat::{Deployment, ProverWorld, Random, System, Use, World, hash_named};
+mod uses;
+
+use erat::{Deployment, ProverWorld, Random, System, World};
 use erat_cases::build::{empty, literal, positions, program, rows};
 use erat_cases::runs::{LIMIT, UseLine, deployments, key};
 use erat_code::{OperationKey, Resolved, Statement, StaticArgs, Ty, decode, natural_prefix};
 use erat_run::{End, Limit, Refused, Run};
 use num_bigint::BigUint;
+use uses::use_of;
 
 /// A source that gives the strings of a length in turn: the numbers from zero up, the low byte
 /// first.
@@ -54,16 +57,14 @@ impl Random for Failing {
 fn field(modulus: u32, bytes: u32) -> Deployment {
     let arguments = vec![modulus.into(), bytes.into()];
     let one = UseLine::first("fields.txt", "arithmetic");
-    let unit = UseLine { arguments, ..one }.supplied();
-    let unit = unit.expect("a use that the unit takes");
-    Deployment::new(vec![], vec![Use { unit, hash: None }]).expect("one unit")
+    let one = use_of(&UseLine { arguments, ..one });
+    Deployment::new(vec![], vec![one]).expect("one unit")
 }
 
 /// The group of the eleven residues modulo 23 whose power by eleven is one.
 fn group() -> Deployment {
-    let unit = UseLine::first("groups.txt", "prime_group").supplied();
-    let unit = unit.expect("a use of the cases");
-    Deployment::new(vec![], vec![Use { unit, hash: None }]).expect("one unit")
+    let one = use_of(&UseLine::first("groups.txt", "prime_group"));
+    Deployment::new(vec![], vec![one]).expect("one unit")
 }
 
 fn operation(name: &str) -> OperationKey {
@@ -277,14 +278,6 @@ fn each_bit_of_the_system_is_a_zero_and_a_one() {
         }
     }
     assert_eq!((zeros, ones), ([255; 40], [255; 40]));
-}
-
-fn use_of(line: &UseLine) -> Use {
-    let hash = line.hash.as_ref();
-    Use {
-        unit: line.supplied().expect("a use of a known unit"),
-        hash: hash.map(|name| hash_named(name).expect("a known hash")),
-    }
 }
 
 /// The scheme over a field proves with samples of the operating system, and its verifier accepts:

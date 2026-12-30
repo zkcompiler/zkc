@@ -1,6 +1,7 @@
 module
 
 public meta import QuodSchemesTests.Support.ReleaseCases
+public meta import QuodTests.Support.NativeCommand
 
 /-!
 # How long Lean takes for a verdict
@@ -21,6 +22,7 @@ open QuodLibraryTests.Primes (large)
 open QuodSchemes.SumCheck (Table.scheme Tree.scheme)
 open QuodSchemesTests.Support.ReleaseCases
 open QuodSchemesTests.Support.SumCheckCases (tested written)
+open QuodTests.NativeCommand (callsIn)
 
 public meta section
 
@@ -63,17 +65,11 @@ def timed : List Timed :=
 /-- The proof that the native tool gives of a claim whose witness has no bytes. -/
 def proofOf (tool : String) (released : Released) (claim : List UInt8) : IO (List UInt8) :=
   IO.FS.withTempDir fun folder => do
-    let file := fun (name : String) => (folder / name).toString
-    ReaderCases.writeLines (folder / "items.txt") (← IO.ofExcept (items [released]))
-    IO.FS.writeBinFile (file "claim") ⟨claim.toArray⟩
-    IO.FS.writeBinFile (file "witness") .empty
-    let words := #["prove", "--release", folder.toString, "--instance",
-      digestText released.whole.digest, "--prover", digestText released.prover.number, "--claim",
-      file "claim", "--witness", file "witness", "--proof", file "proof", "--limit",
-      toString (2 ^ 20 + 2 * claim.length)]
-    let ended ← IO.Process.output { cmd := tool, args := words }
+    let calls ← callsIn QuodLibrary.records folder released.whole released.prover
+      ⟨claim.toArray⟩ .empty (2 ^ 20 + 2 * claim.length)
+    let ended ← IO.Process.output { cmd := tool, args := calls.prove.toArray }
     unless ended.exitCode == 0 do throw (.userError s!"no proof is made: {ended.stderr}")
-    return (← IO.FS.readBinFile (file "proof")).data.toList
+    return (← IO.FS.readBinFile calls.proof).data.toList
 
 /-- The row of a scheme at a number of variables. An error where the proof is refused. -/
 def Timed.row (one : Timed) (tool : String) (n : Nat) : IO String := do

@@ -2,13 +2,15 @@
 //! are made here, whose commitments serve kinds of messages.
 
 use erat::{Deployment, Refusal, Release, Use, hash_named};
-use erat_cases::build::{byte_string, empty, literal, no_statics, positions, program};
+use erat_cases::build::{
+    alone, byte_string, empty, kind, literal, no_statics, no_vocabulary, positions, program,
+};
 use erat_cases::release::{self, HASH, Items, Placed};
 use erat_cases::runs::{LIMIT, key};
-use erat_cases::{deployments, file};
+use erat_cases::{file, records};
 use erat_code::{
-    Carrier, ClosedDeployment, CommitmentUse, Digest, FunctionDecl, KindDecl, OperationDecl,
-    OperationKey, OperationStatics, ReadError, Statement, StaticSignature, Ty, TypeDecl, UnitUse,
+    Carrier, ClosedDeployment, CommitmentUse, Digest, FunctionDecl, ItemKind, KindDecl,
+    OperationDecl, OperationKey, ReadError, Statement, StaticSignature, Ty, TypeDecl, UnitUse,
     Vocabulary, decode,
 };
 use erat_run::{
@@ -17,22 +19,6 @@ use erat_run::{
 };
 
 const MEANING: Digest = Digest([7; 32]);
-
-/// A kind of messages, each a Boolean.
-fn kind(name: &str) -> KindDecl {
-    KindDecl {
-        key: key(name),
-        statics: OperationStatics {
-            naturals: 0_u8.into(),
-            types: vec![],
-        },
-        payload: Ty::Bool,
-        index: empty(),
-        answer: Ty::Bool,
-        read: key("read"),
-        read_args: no_statics(),
-    }
-}
 
 /// The function that reads the messages of a kind.
 fn reader(kind: &KindDecl) -> FunctionDecl {
@@ -49,19 +35,12 @@ fn reader(kind: &KindDecl) -> FunctionDecl {
     }
 }
 
-/// Some functions and kinds, and nothing else.
-fn vocabulary(functions: Vec<FunctionDecl>, kinds: Vec<KindDecl>) -> Vocabulary {
-    Vocabulary {
-        types: vec![],
-        functions,
-        operations: vec![],
-        kinds,
-    }
-}
-
 /// The function that reads the kinds, and nothing else.
 fn read() -> Vocabulary {
-    vocabulary(vec![reader(&kind("left"))], vec![])
+    Vocabulary {
+        functions: vec![reader(&kind("left"))],
+        ..no_vocabulary()
+    }
 }
 
 /// A type of coins and an operation on it that a hash answers.
@@ -78,7 +57,7 @@ fn point() -> Vocabulary {
             parameters: vec![Ty::Primitive { key: point }],
             reply: byte_string(literal(32)),
         }],
-        ..vocabulary(vec![], vec![])
+        ..no_vocabulary()
     }
 }
 
@@ -132,13 +111,12 @@ fn line() -> Placed {
 
 /// The unit of the function that reads the kinds.
 fn reading(name: &str) -> Placed {
-    used(name, "reading", &[], Declared::alone(read()))
+    used(name, "reading", &[], alone(read()))
 }
 
 /// The commitment to a kind, which asks a hash.
 fn locked(name: &str) -> Placed<CommitmentUse> {
     let asking = Vocabulary {
-        types: vec![],
         operations: vec![OperationDecl {
             key: OperationKey::Declared {
                 key: key(&format!("{name}/lock")),
@@ -146,19 +124,14 @@ fn locked(name: &str) -> Placed<CommitmentUse> {
             parameters: vec![Ty::Bytes],
             ..point().operations.remove(0)
         }],
-        ..vocabulary(vec![], vec![])
+        ..no_vocabulary()
     };
-    used(name, "locked", &[HASH], Declared::alone(asking)).serving(kind(name))
+    used(name, "locked", &[HASH], alone(asking)).serving(kind(name))
 }
 
 /// A unit that declares nothing.
 fn loose(name: &str) -> Placed {
-    used(
-        name,
-        "loose",
-        &[],
-        Declared::alone(vocabulary(vec![], vec![])),
-    )
+    used(name, "loose", &[], alone(no_vocabulary()))
 }
 
 /// The commitment to a kind, which asks nothing.
@@ -168,7 +141,7 @@ fn clear(name: &str) -> Placed<CommitmentUse> {
 
 /// The unit of the type of points and the operation on it.
 fn typed(name: &str) -> Placed {
-    used(name, "typed", &[HASH], Declared::alone(point()))
+    used(name, "typed", &[HASH], alone(point()))
 }
 
 /// A record of a deployment and the text of a release that has what its units declare.
@@ -257,7 +230,7 @@ fn a_deployment_is_served_where_lean_closes_it() {
     let release = Release::read(&file("declarations.txt")).expect("a release");
     let (mut served, mut unknown, mut unanswered, mut refused) = (0, 0, 0, 0);
     let mut more = vec![];
-    for case in deployments() {
+    for case in records() {
         let record: ClosedDeployment = decode(&case.bytes).expect("a deployment");
         let ours = Deployment::closed(&LIBRARY, &release, &record);
         let absent = matches!(ours, Err(Refusal::NoItem(_)));
@@ -269,11 +242,7 @@ fn a_deployment_is_served_where_lean_closes_it() {
             }
             Err(_) if !case.closed => &mut refused,
             Err(Refusal::Format(_) | Refusal::Carrier) => &mut unknown,
-            Err(Refusal::Unanswered(_) | Refusal::Run(End::Refused(Refused::Hash(_))))
-                if !case.answered =>
-            {
-                &mut unanswered
-            }
+            Err(Refusal::Unanswered(_) | Refusal::Hash(_)) if !case.answered => &mut unanswered,
             Ok(_) if case.answered => &mut served,
             Ok(_) => panic!("{}: served, and a hash does not answer", case.name),
             Err(why) => panic!("{}: {why}", case.name),
@@ -391,7 +360,7 @@ fn a_use_names_the_hash_that_its_unit_asks() {
         [other(&[HASH]), other(two)],
         [refused("other"), refused("other")]
     );
-    let unknown = |name| Some(Refused::Hash(key(name)).into());
+    let unknown = |name| Some(Refusal::Hash(key(name)));
     assert_eq!(line(&["sha3"]), unknown("sha3"));
     assert_eq!(other(&["sha3"]), unknown("sha3"));
     // The names of a commitment stand in its own record.
@@ -438,7 +407,7 @@ fn no_unit_declares_a_kind() {
     fn declaring<R>(one: Placed<R>) -> Placed<R> {
         let mut vocabulary = one.declared.vocabulary;
         vocabulary.kinds.push(kind("left"));
-        let declared = Declared::alone(vocabulary);
+        let declared = alone(vocabulary);
         Placed { declared, ..one }
     }
     let pair = |one| vec![one, locked("right")];
@@ -483,9 +452,9 @@ fn asking(name: &str, powers: &[u32], hashes: &[&str]) -> Placed {
     };
     let vocabulary = Vocabulary {
         operations: powers.iter().enumerate().map(operation).collect(),
-        ..vocabulary(vec![], vec![])
+        ..no_vocabulary()
     };
-    used(name, "asking", hashes, Declared::alone(vocabulary))
+    used(name, "asking", hashes, alone(vocabulary))
 }
 
 /// The hash of a use answers each operation that its unit declares, whichever place it has, and a
@@ -649,7 +618,10 @@ fn the_units_of_a_deployment_declare_so_much() {
     // A unit that is written over a kind with a long name, and the bytes of its item.
     let over = |length: usize| {
         let one = loose("one");
-        let fragment = vocabulary(vec![], vec![kind(&"k".repeat(length))]);
+        let fragment = Vocabulary {
+            kinds: vec![kind(&"k".repeat(length))],
+            ..no_vocabulary()
+        };
         let vocabulary = one.declared.vocabulary;
         let declared = Declared {
             vocabulary,
@@ -657,7 +629,7 @@ fn the_units_of_a_deployment_declare_so_much() {
         };
         let mut items = Items::default();
         let (ours, theirs) = (declared.vocabulary.clone(), declared.fragment.clone());
-        items.add(5, &(ours, theirs));
+        items.add(ItemKind::Declarations, &(ours, theirs));
         (items.text().len() / 2, Placed { declared, ..one })
     };
     let rest = over(1 << 15).0 - (1 << 15);

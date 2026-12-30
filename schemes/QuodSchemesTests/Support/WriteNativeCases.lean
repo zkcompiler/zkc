@@ -1,7 +1,6 @@
 module
 
 public meta import QuodSchemesTests.Support.InterfaceCases
-public meta import QuodSchemesTests.Support.LineExamples
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodSchemesTests.Support.ReleaseCases
 public meta import QuodSchemesTests.Support.RunDigests
@@ -12,6 +11,7 @@ public meta import QuodSchemesTests.Support.RunHashes
 public meta import QuodSchemesTests.Support.RunSchemes
 public meta import QuodSchemesTests.Support.RunScopes
 public meta import QuodSchemesTests.Support.Sources
+public meta import QuodTests.Support.NativeCommand
 
 /-!
 # The command that writes the cases of the native side
@@ -30,16 +30,18 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
   two such groups;
 * `digests.txt`: the digests of a tree and of a flat hash, their two functions and their format.
 
-`QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on, a release with
-its instances and deployments, `QuodSchemesTests.Support.LineExamples` proofs at the instances of
-this release with what the hash of the line is asked at, and
-`QuodSchemesTests.Support.InterfaceCases` programs that may ask one thing or another.
+`QuodSchemesTests.Support.ReleaseCases` writes what the native command is tried on: deployments, a
+release, and claims with proofs at its instances and at those of the [releases](../../../releases),
+the examples of each release among them. `QuodSchemesTests.Support.InterfaceCases` writes programs
+that may ask one thing or another.
 
 It also writes which modules it rests on itself (`QuodSchemesTests.Support.Sources`), which are
 those that the index of the cases is of.
 -/
 
 namespace QuodSchemesTests.Support.WriteNativeCases
+
+open QuodTests.NativeCommand (writeLines)
 
 /-- The runs of the programs that use the tests' own unit. -/
 public meta def formLines : Except String (List String) := do
@@ -48,11 +50,14 @@ public meta def formLines : Except String (List String) := do
   return RunCases.deploymentLines "forms" RunFunctions.deployment ++ lines.flatten ++
     (← RunHandles.lines)
 
-/-- Write the files of cases to the folder that is given, the runs of each file in a task, and the
-modules that this command rests on to the file that is given, a line for each. -/
+/-- Write the files of cases to the first folder that is given, the runs of each file in a task, the
+examples of each release to its folder in the second, and the modules that this command rests on to
+the file that is given, a line for each. -/
 public meta def main (arguments : List String) : IO UInt32 := do
-  let [folder, modules] := arguments
-    | throw (IO.userError "two arguments are needed: the folder of the cases, the file of modules")
+  let [folder, releases, modules] := arguments
+    | throw (IO.userError
+        "three arguments are needed: the folders of the cases and of the releases, and the file of \
+        the modules")
   let runs := [("runs.txt", Task.spawn fun _ => formLines),
     ("hashes.txt", Task.spawn fun _ => RunHashes.lines),
     ("outputs.txt", Task.spawn fun _ => .ok RunHashes.outputs),
@@ -61,12 +66,11 @@ public meta def main (arguments : List String) : IO UInt32 := do
     ("groups.txt", Task.spawn fun _ => RunGroups.lines),
     ("digests.txt", Task.spawn fun _ => RunDigests.lines)]
   ReaderCases.writeCases folder
-  ReleaseCases.write folder
-  LineExamples.write folder
+  ReleaseCases.write folder releases
   InterfaceCases.write folder
   for (name, lines) in runs do
-    ReaderCases.writeLines (System.FilePath.mk folder / name) (← IO.ofExcept lines.get)
-  ReaderCases.writeLines modules ((← Sources.under decl_name%).map toString).toList
+    writeLines (System.FilePath.mk folder / name) (← IO.ofExcept lines.get)
+  writeLines modules ((← Sources.under decl_name%).map toString).toList
   return 0
 
 end QuodSchemesTests.Support.WriteNativeCases

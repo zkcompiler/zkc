@@ -1,10 +1,10 @@
 module
 
 public meta import Demonstrandum.Statement.Published.Verdict
-public meta import DemonstrandumTests.Support.Published
 public meta import Quod.Codec.Instance
 public meta import QuodSchemesTests.Support.Bound
 public meta import QuodSchemesTests.Support.Path
+public meta import QuodTests.Support.NativeCommand
 
 /-!
 # The commands from a text to a verdict and to an instance, with its theorems
@@ -31,8 +31,8 @@ verified.
 namespace QuodSchemesTests.Support.RunPath
 
 open Quod.Datum Quod.Datum.Bytes Quod.Frontend
-open DemonstrandumTests.Support (shownDigest)
 open QuodSchemesTests.Support.Path QuodSchemesTests.Support.Bound
+open QuodTests.NativeCommand (callsIn digestText writeItems)
 
 public meta section
 
@@ -188,14 +188,6 @@ def native (tool : String) (words : List String) : ExceptT Result IO Bool := do
   let said := (ended.stdout ++ ended.stderr).trimAscii
   throw (.failed s!"`erat {words.headD ""}` ended with the code {ended.exitCode}: {said}")
 
-/-- Write what the native tool reads of an instance and of its prover to a folder. -/
-def writeItems (folder : System.FilePath) (placed : Placed) : ExceptT Result IO Unit := do
-  let some own := placed.whole.items QuodLibrary.records
-    | throw (.failed "the library does not have a unit of the instance")
-  let items := (own ++ placed.prover.inputs).eraseDups
-  IO.FS.writeFile (folder / "items.txt")
-    (String.join (items.map fun item => hex ⟨item.toArray⟩ ++ "\n"))
-
 /-- The limit that the native tool is given, for each string and each natural of a run: room for the
 claim and the witness, each twice, and for as many bytes as a file has that is read here. It is
 above the limit of 1 MiB that the tool has by itself. -/
@@ -215,21 +207,16 @@ def inTime {α : Type} (seconds : Nat) (value : Unit → α) : IO (Option α) :=
 same bytes, Lean within some seconds. The files lie in a folder that is removed afterwards. -/
 def verify (tool : String) (made : Prepared) (seconds : Nat) : ExceptT Result IO Unit := do
   IO.FS.withTempDir fun folder => do
-    let file := fun (name : String) => (folder / name).toString
-    writeItems folder made.placed
-    IO.FS.writeBinFile (file "claim") made.claim
-    IO.FS.writeBinFile (file "witness") made.witness
-    let whole := shownDigest made.placed.whole.digest.val
-    let prover := shownDigest made.placed.prover.number.val
-    let words := ["--release", folder.toString, "--instance", whole, "--claim", file "claim",
-      "--proof", file "proof", "--limit", toString (limit made)]
-    unless ← native tool ("prove" :: words ++ ["--prover", prover, "--witness", file "witness"]) do
+    let { whole, prover, .. } := made.placed
+    let calls ← (callsIn QuodLibrary.records folder whole prover made.claim made.witness
+      (limit made) : IO _)
+    unless ← native tool calls.prove do
       throw (.failed "`erat prove` gives no proof that its verifier accepts")
-    IO.FS.removeFile (file "witness")
-    let accepted ← native tool ("verify" :: words)
-    let proof ← (bytesOf (file "proof") : IO _)
-    let some inLean ← (inTime seconds fun _ => made.placed.whole.verdict QuodLibrary.catalogue
-        made.claim.data.toList proof.data.toList : IO _)
+    IO.FS.removeFile calls.witness
+    let accepted ← native tool calls.verify
+    let proof ← (bytesOf calls.proof : IO _)
+    let some inLean ← (inTime seconds fun _ =>
+        whole.verdict QuodLibrary.catalogue made.claim.data.toList proof.data.toList : IO _)
       | throw (.failed (s!"`erat verify` gives {shownVerdict (some accepted)}, and the instance " ++
           s!"in Lean gives no verdict within {seconds} seconds at these static naturals"))
     match oneVerdict accepted inLean with
@@ -316,8 +303,8 @@ def sayGoals (placed : Placed) (seconds : Nat) : ExceptT Result IO Result := do
 
 /-- Say the digests of an instance and of its prover. -/
 def sayDigests (placed : Placed) : IO Unit := do
-  IO.println s!"instance {shownDigest placed.whole.digest.val}"
-  IO.println s!"prover {shownDigest placed.prover.number.val}"
+  IO.println s!"instance {digestText placed.whole.digest}"
+  IO.println s!"prover {digestText placed.prover.number}"
 
 /-- The characters of the text in a file, and the static naturals of a word. -/
 def textAt (file naturals : String) : ExceptT Result IO (List Nat × List Nat) := do
@@ -374,7 +361,7 @@ def writeInstance (words : List String) : ExceptT Result IO Result := do
     | some (.ok (_, _, placed)) => pure placed
   if ← System.FilePath.pathExists folder then throw (.refused s!"{folder} is there")
   IO.FS.createDir folder
-  writeItems folder placed
+  writeItems QuodLibrary.records folder placed.whole placed.prover
   IO.FS.writeFile (System.FilePath.mk folder / "theorems.txt") ""
   sayDigests placed
   IO.println s!"written: {folder}, which `erat` takes as `--release {folder}`"

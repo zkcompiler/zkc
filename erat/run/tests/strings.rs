@@ -1,16 +1,10 @@
 //! Strings of a run that share a buffer: each says what it says, whatever is put behind it, and a
 //! line that goes on is not copied.
 
-use erat_cases::build::{called, compute, doing, empty, program, run, sending, tuple};
+use erat_cases::build::{called, compute, doing, empty, program, run, sending, string, tuple};
 use erat_cases::runs::LIMIT;
-use erat_code::{Bytes, Expression, Statement, Ty};
+use erat_code::{Statement, Ty};
 use erat_run::{Operation, Program, Run, Units, Value, World};
-
-/// The statement that computes the string of some bytes.
-fn string(bytes: &[u8]) -> Statement {
-    let value = Bytes(bytes.to_vec());
-    compute(Ty::Bytes, Expression::Bytes { value })
-}
 
 /// The statement that joins the strings at two positions.
 fn joined(left: u8, right: u8) -> Statement {

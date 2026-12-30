@@ -10,6 +10,7 @@ public meta import QuodSchemesTests.RepeatedRound.Programs
 public meta import QuodSchemesTests.Schnorr.Programs
 public meta import QuodSchemesTests.SumCheck.Programs
 public meta import QuodTests.Codec.Forms
+public meta import QuodTests.Support.NativeCommand
 
 /-!
 # The cases of the native reader of code
@@ -39,6 +40,7 @@ again.
 namespace QuodSchemesTests.Support.ReaderCases
 
 open Quod.Datum QuodTests.Codec
+open QuodTests.NativeCommand (writeLines)
 
 public meta section
 
@@ -137,9 +139,6 @@ def tree (name : String) (code : Resolved) : List String :=
 /-- The value of each task, in order, or the first error. -/
 def gather {α : Type} (tasks : List (Task (Except String α))) : IO (List α) :=
   tasks.mapM fun task => IO.ofExcept task.get
-
-def writeLines (path : System.FilePath) (lines : List String) : IO Unit :=
-  IO.FS.writeFile path (String.intercalate "\n" lines ++ "\n")
 
 /-- Write the files of cases to a folder. -/
 def writeCases (folder : System.FilePath) : IO Unit := do

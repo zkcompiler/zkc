@@ -5,6 +5,7 @@ public meta import QuodLibrary.Catalogue
 public meta import QuodSchemes.OpenedEntry.Spec
 public meta import QuodSchemes.RepeatedRound.Spec
 public meta import QuodSchemesTests.Support.ReaderCases
+public meta import QuodTests.Support.NativeCommand
 
 /-!
 # What a program may ask, as cases of the native command
@@ -42,6 +43,7 @@ of a kind, and refuses the program.
 namespace QuodSchemesTests.Support.InterfaceCases
 
 open Demonstrandum Quod.Datum
+open QuodTests.NativeCommand (writeLines)
 
 public meta section
 
@@ -175,7 +177,7 @@ def lines : Except String (List String) := do
 
 /-- Write the file to a folder. -/
 def write (folder : System.FilePath) : IO Unit := do
-  ReaderCases.writeLines (folder / "interfaces.txt") (← IO.ofExcept lines)
+  writeLines (folder / "interfaces.txt") (← IO.ofExcept lines)
 
 end
 

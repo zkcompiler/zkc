@@ -1,13 +1,14 @@
 //! What a run is refused for and what this machine bounds, on programs that the cases do not hold.
 
 use erat_cases::build::{
-    byte_string, called, compute, constant, doing, empty, index, literal, looped, natural, package,
-    parameter, positions, program, rows, run, searched, send, sending, size, tuple,
+    Writing, byte_string, called, compute, constant, doing, empty, index, literal, looped, natural,
+    no_statics, package, parameter, positions, program, rows, run, searched, send, sending, size,
+    string, tuple, unfilled,
 };
 use erat_cases::runs::{LIMIT, UseLine, deployments, key};
 use erat_code::{
-    Atom, Bytes, Expression, NatExpr, OperationDecl, OperationKey, OperationStatics, Resolved,
-    ResolvedPackage, Size, Statement, StaticArgs, Ty, TypeDecl, decode,
+    Atom, Expression, NatExpr, OperationDecl, OperationKey, OperationStatics, Resolved, Size,
+    Statement, StaticArgs, Ty, TypeDecl, decode,
 };
 use erat_run::{End, Limit, Operation, Program, Refused, Run, Units, Value, World};
 use num_bigint::BigUint;
@@ -65,14 +66,10 @@ fn ways_of_functions() -> Vec<Way> {
         doing(parameter, 0, vec![compute(result, value)])
     };
     // A line that is joined to itself is copied, and one that goes on is not.
-    let string = |length| {
-        let value = Bytes(vec![7; length]);
-        compute(Ty::Bytes, Expression::Bytes { value })
-    };
-    let mut line = vec![string(1020)];
+    let mut line = vec![string(&[7; 1020])];
     for _ in 0..4 {
         let joined = called("bytes.concat", vec![], vec![], &[1, 0]);
-        line.extend([string(1), compute(Ty::Bytes, joined)]);
+        line.extend([string(&[7]), compute(Ty::Bytes, joined)]);
     }
     let no_row = one(
         rows(Ty::Bool, 0),
@@ -151,10 +148,7 @@ fn ways_of_code() -> Vec<Way> {
     };
     let of_given = |value| doing(Ty::Bool, 1, vec![natural(value)]);
     let length = of_given(NatExpr::BitLength { value: given() });
-    let string = Expression::Bytes {
-        value: Bytes(vec![7; 1024]),
-    };
-    let string = doing(Ty::Bool, 0, vec![compute(Ty::Bytes, string)]);
+    let string = doing(Ty::Bool, 0, vec![string(&[7; 1024])]);
     let sequence = Expression::Sequence {
         items: positions(&[0; 1024]),
     };
@@ -228,9 +222,6 @@ impl World for Measuring {
 fn an_operation_of_more_bytes_than_the_limit_is_refused() {
     let units = Units::new(vec![], vec![]).expect("no unit");
     let (many, repeating) = repeated(Ty::Bool);
-    let text = Expression::Bytes {
-        value: Bytes(vec![7; 1024]),
-    };
     let zero = Expression::Natural {
         value: *constant(0_u8),
     };
@@ -239,7 +230,7 @@ fn an_operation_of_more_bytes_than_the_limit_is_refused() {
     // last with its bound, which has a byte for seven of its bits.
     for (ty, mut statements) in [
         (many, repeating),
-        (Ty::Bytes, vec![compute(Ty::Bytes, text)]),
+        (Ty::Bytes, vec![string(&[7; 1024])]),
         (below.clone(), vec![compute(below, zero)]),
     ] {
         statements.push(sending(ty));
@@ -268,19 +259,13 @@ fn arguments_of_more_bytes_than_the_limit_are_refused() {
         parameters: vec![Ty::Bytes; 2],
         reply: empty(),
     };
-    let text = Expression::Bytes {
-        value: Bytes(vec![7; 1024]),
-    };
     let asked = Statement::Op {
         r#type: empty(),
         key: both.key.clone(),
-        statics: StaticArgs {
-            naturals: vec![],
-            families: vec![],
-        },
+        statics: no_statics(),
         arguments: positions(&[0, 0]),
     };
-    let mut code = doing(Ty::Bool, 0, vec![compute(Ty::Bytes, text), asked]);
+    let mut code = doing(Ty::Bool, 0, vec![string(&[7; 1024]), asked]);
     code.code.header.vocabulary.operations = vec![both.clone()];
     let mut declaring = UseLine::first("hashes.txt", "hashes");
     declaring.declared.operations = vec![both];
@@ -316,10 +301,7 @@ impl World for Looking {
 #[test]
 fn a_string_is_asked_at_as_it_stands() {
     let units = Units::new(vec![], vec![]).expect("no unit");
-    let text = Expression::Bytes {
-        value: Bytes(vec![7; 1024]),
-    };
-    let statements = vec![compute(Ty::Bytes, text), sending(Ty::Bytes)];
+    let statements = vec![string(&[7; 1024]), sending(Ty::Bytes)];
     let code = doing(Ty::Bool, 0, statements);
     let program = Program::new(&code, &units).expect("a program of the core");
     let mut world = Looking(vec![]);
@@ -468,14 +450,8 @@ fn a_declaration_that_no_unit_has_is_refused() {
     code.code.header.vocabulary.functions[1].guarded = true;
     refused(&code, line(2, 3), "frames.valid");
     // So is one that stands in what fills a slot, and in a package there.
-    let inner = ResolvedPackage {
-        code: package(vec![]),
-        naturals: 0_u8.into(),
-        families: vec![],
-        interfaces: vec![],
-        slots: vec![(code, vec![])],
-        packages: vec![],
-    };
+    let mut inner = unfilled(package(vec![]));
+    inner.slots.push((code, vec![]));
     let mut middle = program(Ty::Bool, 0, vec![]);
     middle.packages.push((inner, vec![]));
     let mut outer = program(Ty::Bool, 0, vec![]);
@@ -498,16 +474,6 @@ fn a_declaration_that_no_unit_has_is_refused() {
             coin,
         });
         assert_eq!(Program::new(&typed, &units).is_ok(), same);
-    }
-}
-
-/// A world that writes the arguments of what it is asked, as a hash is asked, and replies nothing.
-struct Writing;
-
-impl World for Writing {
-    fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        operation.argument_strings()?;
-        Ok(Value::tuple(vec![]))
     }
 }
 

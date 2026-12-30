@@ -1,54 +1,47 @@
 //! What a deployment and a deployed run are refused for, and the hash on its own.
 
-use erat::{Deployment, Hash, Hashing, Use, World, hash_named};
-use erat_cases::build::{byte_string, literal, rows, size};
-use erat_cases::runs::{LIMIT, UseLine, hex, key};
-use erat_code::{
-    Atom, Body, Bytes, Def, Expression, Header, Interface, Key, KindDecl, KindOperation, NatExpr,
-    OperationDecl, OperationKey, OperationStatics, Resolved, Signature, Statement, StaticArgs, Ty,
-    TypeClass, UnitName, Vocabulary,
-};
-use erat_run::{Declared, End, Limit, Refused};
+mod uses;
 
-fn sha256() -> Option<&'static Hash> {
-    Some(hash_named(&key("sha2-256.mgf1")).expect("a known hash"))
+use erat::{Deployment, Hash, Hashing, Refusal, Use, World, hash_named};
+use erat_cases::build::{
+    byte_string, compute, constant, empty, index, kind, literal, natural, no_statics,
+    no_vocabulary, positions, program, rows, size, tuple, uncomputed,
+};
+use erat_cases::hex;
+use erat_cases::release::HASH;
+use erat_cases::runs::{LIMIT, UseLine, key};
+use erat_code::{
+    Expression, KindDecl, KindOperation, OperationDecl, OperationKey, OperationStatics, Resolved,
+    Statement, StaticArgs, Ty, TypeClass, Vocabulary,
+};
+use erat_run::{End, Limit, Refused};
+use uses::use_of;
+
+fn sha256() -> &'static Hash {
+    hash_named(&key(HASH)).expect("a known hash")
 }
 
 /// A use of a unit in the cases of the schemes, under a key.
 fn library(name: &str, unit: &str) -> Use {
     let mut one = UseLine::first("schemes.txt", unit);
     one.key = key(name);
-    Use {
-        unit: one.supplied().expect("a use of the library"),
-        hash: sha256(),
-    }
+    use_of(&one)
 }
 
 /// A unit of one operation.
 fn hashing(statics: Vec<TypeClass>, parameters: Vec<Ty>, reply: Ty) -> Use {
-    let vocabulary = Vocabulary {
-        types: vec![],
-        functions: vec![],
-        operations: vec![OperationDecl {
-            key: note(),
-            statics: OperationStatics {
-                naturals: 0_u8.into(),
-                types: statics,
-            },
-            parameters,
-            reply,
-        }],
-        kinds: vec![],
+    let operation = OperationDecl {
+        key: note(),
+        statics: OperationStatics {
+            naturals: 0_u8.into(),
+            types: statics,
+        },
+        parameters,
+        reply,
     };
-    let unit = UnitName {
-        key: key("notes"),
-        version: 1_u8.into(),
-    };
-    let declared = Declared::alone(vocabulary);
-    let unit = erat_run::Use::new(&[], key("notes"), unit, vec![], declared);
     Use {
-        unit: unit.expect("a unit that computes nothing"),
-        hash: sha256(),
+        unit: uncomputed("notes", vec![operation]),
+        hash: Some(sha256()),
     }
 }
 
@@ -64,17 +57,9 @@ fn note() -> OperationKey {
     OperationKey::Declared { key: key("note") }
 }
 
-fn empty() -> Ty {
-    Ty::Tuple { items: vec![] }
-}
-
-fn nothing_at_all() -> Expression {
-    Expression::Tuple { items: vec![] }
-}
-
 #[test]
 fn the_hash_is_mgf1_with_sha256() {
-    let hash = sha256().expect("a hash");
+    let hash = sha256();
     let whole = "382576a7841021cc28fc4c0948753fb8312090cea942ea4c4e735d10dc724b15\
                  5f9f6069f289d61daca0cb814502ef04eae1";
     let given = |strings: &[&[u8]], count| {
@@ -103,7 +88,7 @@ fn names_that_are_not_known_are_refused() {
         "",
     ] {
         let unknown = hash_named(&key(name)).expect_err("no such hash");
-        assert_eq!(unknown, Refused::Hash(key(name)));
+        assert_eq!(unknown, Refusal::Hash(key(name)));
     }
 }
 
@@ -134,10 +119,6 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
     let below = |bound| Ty::Bounded {
         bound: literal(bound),
     };
-    let row = |item, length| Ty::Sequence {
-        item: Box::new(item),
-        length: literal(length),
-    };
     let either = |ty| Ty::Variant {
         cases: vec![empty(), ty],
     };
@@ -149,28 +130,25 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
     };
     let named = || Expression::NamedHandle {
         kind: key("flag"),
-        statics: StaticArgs {
-            naturals: vec![],
-            families: vec![],
-        },
+        statics: no_statics(),
         name: 1_u8.into(),
     };
     for (at, value, reply, accepted) in [
-        (row(Ty::Bool, 0), nothing(), digest(), true),
-        (row(handle(), 0), nothing(), digest(), true),
+        (rows(Ty::Bool, 0), nothing(), digest(), true),
+        (rows(handle(), 0), nothing(), digest(), true),
         (either(Ty::Bool), first(), digest(), true),
         (either(handle()), first(), digest(), false),
         (handle(), named(), digest(), false),
-        (empty(), nothing_at_all(), below(256), true),
-        (empty(), nothing_at_all(), below(255), false),
-        (empty(), nothing_at_all(), below(257), false),
-        (empty(), nothing_at_all(), row(below(256), 2), true),
-        (empty(), nothing_at_all(), row(below(255), 2), false),
-        (empty(), nothing_at_all(), row(below(257), 2), false),
-        (empty(), nothing_at_all(), Ty::Bytes, false),
-        (empty(), nothing_at_all(), row(Ty::Bool, 0), true),
-        (empty(), nothing_at_all(), row(Ty::Bool, 1), false),
-        (empty(), nothing_at_all(), either(below(256)), false),
+        (empty(), tuple(&[]), below(256), true),
+        (empty(), tuple(&[]), below(255), false),
+        (empty(), tuple(&[]), below(257), false),
+        (empty(), tuple(&[]), rows(below(256), 2), true),
+        (empty(), tuple(&[]), rows(below(255), 2), false),
+        (empty(), tuple(&[]), rows(below(257), 2), false),
+        (empty(), tuple(&[]), Ty::Bytes, false),
+        (empty(), tuple(&[]), rows(Ty::Bool, 0), true),
+        (empty(), tuple(&[]), rows(Ty::Bool, 1), false),
+        (empty(), tuple(&[]), either(below(256)), false),
     ] {
         let parameter = Ty::Parameter {
             position: 0_u8.into(),
@@ -197,16 +175,12 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
 /// among them.
 #[test]
 fn a_reply_above_the_limit_is_refused() {
-    let repeated = |count, item| Ty::Sequence {
-        item: Box::new(item),
-        length: literal(count),
-    };
-    let rows = |count, width| repeated(count, byte_string(literal(width)));
+    let bytes = |count| byte_string(literal(count));
     for (reply, items) in [
-        (byte_string(literal(100)), 100),
-        (rows(100, 0), 100),
-        (rows(10, 9), 100),
-        (repeated(10, rows(9, 0)), 100),
+        (bytes(100), 100),
+        (rows(bytes(0), 100), 100),
+        (rows(bytes(9), 10), 100),
+        (rows(rows(bytes(0), 9), 10), 100),
     ] {
         let one = hashing(vec![], vec![], reply.clone());
         let code = performing(
@@ -247,9 +221,6 @@ fn a_hash_that_gives_too_few_bytes_is_refused() {
         most: 3,
         start: || Box::new(Short),
     };
-    let index = |depth: u8| Atom::Index {
-        depth: depth.into(),
-    };
     // The items before an item and those after it are one less than all.
     let by_place = |length| {
         let one = |atom| (1, vec![atom], literal(0));
@@ -288,94 +259,41 @@ fn performing(
     reply: Ty,
     vocabulary: &Vocabulary,
 ) -> Resolved {
-    let compute = |ty: &Ty, value| Statement::Compute {
-        r#type: ty.clone(),
-        value,
-    };
-    let zero = Expression::Natural {
-        value: NatExpr::Literal { value: 0_u8.into() },
-    };
-    let arguments = value.iter().map(|_| 0_u8.into()).collect();
-    let mut statements = vec![compute(&Ty::Nat, zero), compute(&empty(), nothing_at_all())];
-    statements.extend(value.map(|value| compute(at, value)));
-    statements.extend([
-        Statement::Op {
-            r#type: reply,
-            key: operation.clone(),
-            statics: StaticArgs {
-                naturals: vec![],
-                families: vec![at.clone()],
-            },
-            arguments,
+    let nothing = || compute(empty(), tuple(&[]));
+    let arguments = positions(if value.is_some() { &[0] } else { &[] });
+    let mut statements = vec![natural(*constant(0_u8)), nothing()];
+    statements.extend(value.map(|value| compute(at.clone(), value)));
+    let asked = Statement::Op {
+        r#type: reply,
+        key: operation.clone(),
+        statics: StaticArgs {
+            naturals: vec![],
+            families: vec![at.clone()],
         },
-        compute(&empty(), nothing_at_all()),
-    ]);
-    Resolved {
-        code: Def {
-            header: Header {
-                vocabulary: vocabulary.clone(),
-                families: vec![],
-                interfaces: vec![],
-                slots: vec![],
-                packages: vec![],
-            },
-            signature: Signature {
-                naturals: 0_u8.into(),
-                parameters: vec![],
-                result: empty(),
-                interface: Interface {
-                    keys: vec![operation],
-                    parameters: vec![],
-                },
-            },
-            body: Body {
-                statements,
-                result: 0_u8.into(),
-            },
-        },
-        naturals: 0_u8.into(),
-        families: vec![],
-        interfaces: vec![],
-        slots: vec![],
-        packages: vec![],
-    }
+        arguments,
+    };
+    statements.extend([asked, nothing()]);
+    let mut code = program(empty(), 0, statements);
+    code.code.header.vocabulary = vocabulary.clone();
+    code.code.signature.parameters.clear();
+    code.code.signature.interface.keys = vec![operation];
+    code
 }
 
 /// A coin of the core and a message of a kind are answered by a package or by nothing: the world
 /// of a deployment has hashes alone. A program takes a kind that the deployment has, in its words.
 #[test]
 fn an_operation_that_is_no_hash_is_refused() {
-    let core = Vocabulary {
-        types: vec![],
-        functions: vec![],
-        operations: vec![],
-        kinds: vec![],
-    };
+    let core = no_vocabulary();
     let flag = Vocabulary {
-        kinds: vec![KindDecl {
-            key: key("flag"),
-            statics: OperationStatics {
-                naturals: 0_u8.into(),
-                types: vec![],
-            },
-            payload: Ty::Bool,
-            index: empty(),
-            answer: Ty::Bool,
-            read: key("flag.read"),
-            read_args: StaticArgs {
-                naturals: vec![],
-                families: vec![],
-            },
-        }],
-        ..core.clone()
+        kinds: vec![kind("flag")],
+        ..no_vocabulary()
     };
     let received = OperationKey::OfKind {
         kind: key("flag"),
         operation: KindOperation::Receive,
     };
-    let coin = OperationKey::Declared {
-        key: Key(Bytes(b"coin".to_vec())),
-    };
+    let coin = OperationKey::Declared { key: key("coin") };
     let beside =
         |kinds| Deployment::new(kinds, vec![library("line", "transport")]).expect("a line");
     let deployment = beside(flag.kinds.clone());
@@ -398,27 +316,10 @@ fn an_operation_that_is_no_hash_is_refused() {
 /// of it in other words. Other kinds may stand beside them, in any order.
 #[test]
 fn a_kind_is_the_one_that_a_commitment_serves() {
-    let named = |name: &str| KindDecl {
-        key: key(name),
-        statics: OperationStatics {
-            naturals: 0_u8.into(),
-            types: vec![],
-        },
-        payload: Ty::Bool,
-        index: empty(),
-        answer: Ty::Bool,
-        read: key("read"),
-        read_args: StaticArgs {
-            naturals: vec![],
-            families: vec![],
-        },
-    };
-    let kinds = ["flag", "mark", "note"].map(named).to_vec();
+    let kinds = ["flag", "mark", "note"].map(kind).to_vec();
     let vocabulary = Vocabulary {
-        types: vec![],
-        functions: vec![],
-        operations: vec![],
         kinds: kinds.clone(),
+        ..no_vocabulary()
     };
     let sample = OperationKey::Declared { key: key("sample") };
     let code = performing(sample, &Ty::Bool, None, Ty::Bool, &vocabulary);
@@ -426,7 +327,7 @@ fn a_kind_is_the_one_that_a_commitment_serves() {
         let deployment = Deployment::new(kinds, vec![library("line", "transport")]);
         deployment.expect("a line").program(&code).map(drop)
     };
-    let more = [vec![named("other")], kinds.clone(), vec![named("more")]].concat();
+    let more = [vec![kind("other")], kinds.clone(), vec![kind("more")]].concat();
     let mut turned = more.clone();
     turned.reverse();
     for served in [kinds.clone(), more, turned] {
