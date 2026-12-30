@@ -13,6 +13,7 @@ public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemes.OpenedEntry.Published
 public import QuodSchemes.RepeatedRound.Published
 public import QuodSchemes.SumCheck.Published
+public import QuodSchemes.SumCheck.Released
 public import QuodSchemesTests.Support.Units
 public import Lean.Elab.Term
 public meta import Lean.Elab.Term

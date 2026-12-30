@@ -6,6 +6,7 @@ public meta import QuodSchemes.EqualRatioLine.Datum
 public meta import QuodSchemes.OpenedEntry.Datum
 public meta import QuodSchemes.Record
 public meta import QuodSchemes.RepeatedRound.Spec
+public meta import QuodSchemes.SumCheck.Datum
 
 /-!
 # What is released of the schemes
@@ -16,12 +17,12 @@ bytes that are hashed for the digests that the theorems name and for those that 
 in it, in the record the verifier by its digest and what each unit declares by its pin, and in the
 programs every part that they use. Beside them stand examples, to try a verifier on.
 
-**A release is of one text.** `releases` has for each the record of the text (`Quod.Datum.Scheme`)
-and the static naturals of each instance that is released. What is chosen of the deployment stands
-in the record, so the instances of a release have one purpose (`Release.purpose?`). A text with
-other numbers in its deployment is another text and another release, at a purpose of its own
-(`wellFormed`), and its theorems stand in a namespace of their own, since `scripts/check_digests.py`
-takes the folder of a theorem from its name.
+**A release is of one text.** `releases` has for each the record of every scheme of the text that is
+released (`Quod.Datum.Scheme`), with the static naturals of each instance. What is chosen of the
+deployment stands in the record, so the instances of a scheme have one purpose (`purpose?`), and no
+two schemes have the same, in one text or in two (`wellFormed`). A text with other numbers in its
+deployment is another text and another release, and its theorems stand in a namespace of their own,
+since `scripts/check_digests.py` takes the folder of a theorem from its name.
 
 **Two commands write a release.** `just releases` makes `theorems.txt` and `items.txt` from the
 theorems of the library (`QuodSchemesTests.Support.ReleaseFiles`). `just cases` writes
@@ -38,33 +39,36 @@ open Quod.Datum QuodSchemes
 
 public meta section
 
-/-- A text that is released: the name of the folder, the record of the text, and the static naturals
-of each instance that is released. -/
+/-- A text that is released: the name of the folder, and the record of each scheme that is released
+with the static naturals of its instances. -/
 structure Release where
   name : String
-  text : Scheme
-  naturals : List (List Nat)
+  schemes : List (Scheme × List (List Nat))
 
 /-- The releases, in the order of their names. -/
 def releases : List Release :=
-  [⟨"equal-logarithm", EqualLogarithm.Line.scheme, [[]]⟩,
-    ⟨"equal-ratio-line", EqualRatioLine.Line.scheme, [[]]⟩,
-    ⟨"opened-entry", OpenedEntry.Entry.scheme, [[]]⟩,
-    ⟨"repeated-round", RepeatedRound.Rounds.scheme, [[2, 255]]⟩]
+  [⟨"equal-logarithm", [(EqualLogarithm.Line.scheme, [[]])]⟩,
+    ⟨"equal-ratio-line", [(EqualRatioLine.Line.scheme, [[]])]⟩,
+    ⟨"opened-entry", [(OpenedEntry.Entry.scheme, [[]])]⟩,
+    ⟨"repeated-round", [(RepeatedRound.Rounds.scheme, [[2, 255]])]⟩,
+    ⟨"sum-check", [(SumCheck.Table.scheme, [[2, 3]]), (SumCheck.Tree.scheme, [[3]])]⟩]
 
-/-- **The purpose of the line of a release**, where its text is deployed over one. It is that of the
-text, and so of every instance of the release. -/
-def Release.purpose? (release : Release) : Option (List UInt8) :=
-  match release.text.choices.carrier with
+/-- **The purpose of the line of a scheme**, where its text deploys it over one. It is that of every
+instance of the scheme. -/
+def purpose? (scheme : Scheme) : Option (List UInt8) :=
+  match scheme.choices.carrier with
   | .line purpose _ => some purpose
   | _ => none
 
-/-- **Whether these can be the releases**: no two have one name, each is over a line, no two are at
-one purpose, and each is at some lists of static naturals, none of them twice. -/
+/-- **Whether these can be the releases**: no two have one name, and each has a scheme. Each scheme
+is over a line, no two of them are at one purpose, and each is at some lists of static naturals,
+none of them twice. That the schemes of a release are of one text is not asked here, since no record
+says its text: `scripts/check_digests.py` refuses a release with a theorem of another folder. -/
 def wellFormed (releases : List Release) : Bool :=
-  (releases.map (·.name)).Nodup && releases.all (·.purpose?.isSome) &&
-    (releases.map (·.purpose?)).Nodup &&
-    releases.all fun release => !release.naturals.isEmpty && release.naturals.Nodup
+  let schemes := releases.flatMap (·.schemes)
+  (releases.map (·.name)).Nodup && releases.all (!·.schemes.isEmpty) &&
+    schemes.all (fun one => (purpose? one.1).isSome) && (schemes.map (purpose? ·.1)).Nodup &&
+    schemes.all fun one => !one.2.isEmpty && one.2.Nodup
 
 end
 
@@ -74,43 +78,52 @@ A line starts from the purpose of its deployment, and the tag follows
 (`QuodLibrary.Transport.Wrapper`). In a run the tag is a digest of the digest of the instance, and
 tells the lines of two schemes at one purpose apart. In the games the player chooses the tag, so a
 published theorem speaks of lines at every tag, and there two schemes at one purpose can have a line
-in common. So a purpose is that of one release, and every published theorem is in a release
+in common. So a purpose is that of one scheme, and every published theorem is in a release
 (`everyTheorem`, in `QuodSchemesTests.Support.ReleaseFiles`). -/
 
 -- The releases as they are.
 example : wellFormed releases = true := by decide
 
-/-- A release beside those: of the text of the equal ratio, over a line at a purpose that no other
-release has. An argument takes the place of its name, of what it is deployed over, or of its
-naturals. -/
-meta def another (name : String := "another") (carrier : Option Carrier := none)
-    (naturals : List (List Nat) := [[]]) : Release :=
-  let choices := EqualRatioLine.Line.choices
+/-- The scheme of the equality of two logarithms, over a line at a purpose that no released scheme
+has. An argument takes the place of what it is deployed over, or of its naturals. -/
+meta def other (carrier : Option Carrier := none) (naturals : List (List Nat) := [[]]) :
+    Scheme × List (List Nat) :=
+  let choices := EqualLogarithm.Line.choices
   let own := choices.carrier.transport?.elim .transcript (.line [255])
-  ⟨name, { EqualRatioLine.Line.scheme with
-    choices := { choices with carrier := carrier.getD own } }, naturals⟩
+  ({ EqualLogarithm.Line.scheme with choices := { choices with carrier := carrier.getD own } },
+    naturals)
 
--- It stands beside them. With one thing else it is refused: a name that is taken; the line of the
--- equal ratio, whose purpose is taken; no line; no list of naturals; and one list of them twice.
-example : wellFormed (releases ++ [another]) = true := by decide
-example : wellFormed (releases ++ [another (name := "repeated-round")]) = false := by decide
-example : wellFormed (releases ++ [another (carrier := EqualRatioLine.Line.choices.carrier)]) =
-    false := by decide
-example : wellFormed (releases ++ [another (carrier := some .transcript)]) = false := by decide
-example : wellFormed (releases ++ [another (naturals := [])]) = false := by decide
-example : wellFormed (releases ++ [another (naturals := [[], []])]) = false := by decide
+/-- Whether a release with these schemes can stand beside those. -/
+meta def beside (schemes : List (Scheme × List (List Nat))) (name : String := "another") : Bool :=
+  wellFormed (releases ++ [⟨name, schemes⟩])
 
-/-- The text of the repeated round over a line at a purpose, at a slot of a byte more. -/
+-- A release of this scheme can. With one thing else it cannot: with a name that is taken; with no
+-- scheme; over the line of the text, whose purpose is taken; over no line; at no list of naturals;
+-- and at one list of them twice.
+example : beside [other] = true := by decide
+example : beside [other] (name := "sum-check") = false := by decide
+example : beside [] = false := by decide
+example : beside [other (carrier := EqualLogarithm.Line.choices.carrier)] = false := by decide
+example : beside [other (carrier := some .transcript)] = false := by decide
+example : beside [other (naturals := [])] = false := by decide
+example : beside [other (naturals := [[], []])] = false := by decide
+
+-- The schemes of one release have a purpose each, as those of two have.
+example : purpose? SumCheck.Table.scheme ≠ purpose? SumCheck.Tree.scheme ∧
+    beside [other, other] = false := by decide
+
+/-- Sum-check of a table over a line at a purpose, at a slot of a byte more. -/
 meta def wider (purpose : List UInt8) : Scheme :=
-  { RepeatedRound.Rounds.scheme with choices := { RepeatedRound.Rounds.choices with
-    carrier := .line purpose { RepeatedRound.lineUse with arguments := [2] } } }
+  let choices := SumCheck.Table.choices
+  { SumCheck.Table.scheme with choices := { choices with
+    carrier := choices.carrier.transport?.elim .transcript fun use =>
+      .line purpose { use with arguments := [65] } } }
 
--- With another slot the repeated round is another text, which has an instance at the same naturals.
--- Beside the repeated round it is refused at the purpose of that one, and not at one of its own.
-example : RepeatedRound.Rounds.choices.carrier = .line [2] RepeatedRound.lineUse ∧
-    RepeatedRound.lineUse.arguments ≠ [2] ∧
-    wellFormed (releases ++ [⟨"another", wider [2], [[2, 255]]⟩]) = false ∧
-    wellFormed (releases ++ [⟨"another", wider [255], [[2, 255]]⟩]) = true := by decide
-#guard ((wider [2]).made [2, 255] QuodLibrary.catalogue QuodLibrary.provers).isSome
+-- With another slot sum-check is the scheme of another text, which has an instance at the same
+-- naturals. Beside sum-check it is refused at the purpose of that one, and not at one of its own.
+example : (SumCheck.Table.choices.carrier.transport?.map (·.arguments)) = some [64] ∧
+    purpose? (wider [6]) = purpose? SumCheck.Table.scheme ∧
+    beside [(wider [6], [[2, 3]])] = false ∧ beside [(wider [255], [[2, 3]])] = true := by decide
+#guard ((wider [6]).made [2, 3] QuodLibrary.catalogue QuodLibrary.provers).isSome
 
 end QuodSchemesTests.Support.Releases

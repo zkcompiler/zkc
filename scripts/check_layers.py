@@ -61,10 +61,11 @@ Additional rules for imports and coverage
   the codec;
 - the approved statement reaches the generic statement and its chosen unit specifications.
 - a published statement is read against what its module imports in public: the statement that a
-  goal is published, the record of a scheme and the module `Published` of each scheme import in
-  public, themselves or through a module, only the layers that a reader of the statement reads,
-  and no law of the digest. A proof is imported in private. The schemes whose module imports its
-  proofs in public are listed, and are refused on the list where they need no place there.
+  goal is published, the record of a scheme and the modules `Published` and `Released` of each
+  scheme import in public, themselves or through a module, only the layers that a reader of the
+  statement reads, and no law of the digest. A proof is imported in private. The schemes whose
+  module imports its proofs in public are listed, and are refused on the list where they need no
+  place there.
 - the two equal-ratio proofs reach the same statement and neither imports the other.
 - the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
@@ -374,8 +375,11 @@ APPROVED = {
     }),
 }
 STATEMENTS = {STATEMENT: frozenset(), **APPROVED}
+# The last names of the modules of a scheme that have what is published of it. `Released` has it at
+# the digests of a release, where `Published` has it at every size.
+PUBLISHED_IN = ("Published", "Released")
 # What is said in public of a published goal: the statement that a goal is published, the record of
-# a scheme, and the module `Published` of each scheme, which `published_roots` adds.
+# a scheme, and the modules of `PUBLISHED_IN`, which `published_roots` adds.
 PUBLISHED_SAID = ("Demonstrandum.Statement.Published", "Demonstrandum.Statement.Published.Goal",
                   "QuodSchemes.Record")
 # The layers that these import in public, themselves or through a module: nothing of the theory, of
@@ -730,17 +734,17 @@ def check_theorems(modules: dict[str, list[Import]]) -> list[str]:
     return [
         f"{THEOREMS} does not import {module}, so it finds no theorem of it"
         for module in sorted(modules)
-        if module.startswith("QuodSchemes.") and module.endswith(".Published")
+        if module.startswith("QuodSchemes.") and module.rsplit(".", 1)[-1] in PUBLISHED_IN
         and module not in covered]
 
 
 def published_roots(modules: Iterable[str]) -> list[str]:
     """The modules that say a published goal in public: the generic ones, and each module of a
-    scheme that is named `Published` or lies under one. A published theorem in a module of another
-    name is not found here."""
+    scheme that has a name of `PUBLISHED_IN` or lies under one. A published theorem in a module of
+    another name is not found here."""
     return [*PUBLISHED_SAID, *sorted(
         module for module in modules
-        if module.startswith("QuodSchemes.") and "Published" in module.split(".")[2:])]
+        if module.startswith("QuodSchemes.") and set(PUBLISHED_IN) & set(module.split(".")[2:]))]
 
 
 def publicly_read(public: dict[str, frozenset[str]], root: str) -> set[str]:
@@ -779,8 +783,8 @@ def check_published_read(
                 "statement is not read against it" for target in beside]
     absent = sorted(PUBLISHED_WITH_PROOFS - set(published_roots(modules)))
     return findings + [
-        f"{module} is listed as a scheme that imports proofs in public and is no module "
-        "`Published` of a scheme" for module in absent]
+        f"{module} is listed as a scheme that imports proofs in public and is no module of what a "
+        "scheme publishes" for module in absent]
 
 
 def check_modules(
@@ -1166,6 +1170,10 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      {THEOREMS: [("QuodSchemes.Example.Published", False)], "QuodSchemes.Example.Published": [],
       "QuodSchemes.Other.Published": []},
      f"{THEOREMS} does not import QuodSchemes.Other.Published"),
+    ("the command from a text to its theorems does not import a scheme's released theorems",
+     {THEOREMS: [("QuodSchemes.Example.Published", False)], "QuodSchemes.Example.Published": [],
+      "QuodSchemes.Example.Released": []},
+     f"{THEOREMS} does not import QuodSchemes.Example.Released"),
     ("the text of a scheme imports a proof",
      {"QuodSchemesTests.Example.Text": [("QuodSchemes.Example.Sound", False)]},
      "which its layer does not"),
@@ -1310,18 +1318,20 @@ def published_self_test() -> list[str]:
     if found := refused({**over, said: frozenset({goal, relation})}):
         failures.append(f"self-test: a published statement over its relation is refused: {found}")
     # A module of each layer that a published statement is not read against, by the table of the
-    # layers, and a module of laws in a layer that it is read against.
-    beside = [(f"a module of the layer {layer(prefix + '.Example')}", prefix + ".Example", None)
+    # layers, and a module of laws in a layer that it is read against. Then a proof of the theory
+    # in a module of each name that is asked, and under one.
+    proof = "Demonstrandum.Theory.Route"
+    beside = [(f"a module of the layer {layer(prefix + '.Example')}", said, prefix + ".Example",
+               None)
               for prefix, _ in PREFIXES if layer(prefix + ".Example") not in PUBLISHED_READ]
-    for label, target, through in (
+    for label, asked, target, through in (
             *beside,
-            ("a law of the digest", "Quod.Bytes.Digest.Laws", None),
-            ("a law of a unit", "QuodLibrary.Example.Law", None),
-            ("a proof of the theory through a module of the scheme",
-             "Demonstrandum.Theory.Route", relation),
-            ("a proof of the theory under a module `Published`",
-             "Demonstrandum.Theory.Route", None)):
-        asked = f"{said}.Part" if "under" in label else said
+            ("a law of the digest", said, "Quod.Bytes.Digest.Laws", None),
+            ("a law of a unit", said, "QuodLibrary.Example.Law", None),
+            ("a proof of the theory through a module of the scheme", said, proof, relation),
+            ("a proof of the theory under a module `Published`", f"{said}.Part", proof, None),
+            ("a proof of the theory in a module `Released`", "QuodSchemes.Example.Released",
+             proof, None)):
         public = {**over, asked: frozenset({through or target})}
         if through:
             public[through] = frozenset({target})

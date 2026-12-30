@@ -36,6 +36,7 @@ namespace QuodSchemesTests.RepeatedRound.Path
 open Demonstrandum Quod.Datum Quod.Frontend QuodSchemesTests.Support.Path
 open QuodSchemesTests.Support.Bound (Magnitude magnitude magnitudeAt)
 open QuodSchemes.RepeatedRound (scheme deployed proverCode)
+open DemonstrandumTests.Support (Published)
 
 /-- The text of the scheme. -/
 local macro "text%" : term =>
@@ -258,39 +259,51 @@ example : (nearly (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") onP
 
 /-! ## The goals that are looked up are those of the published theorems -/
 
-/-- What the theorems of a list prove that are about one instance. -/
-meta def alone (theorems : List Publishing) : List Proved :=
-  (theorems.filter (·.over = 0)).filterMap fun stated => (stated.proves [] proverCode).toOption
+/-- What the theorems of a list prove that are over as many naturals as these, at these, each with
+the digests that a published theorem names: that of the instance, and for completeness that of the
+prover. -/
+meta def provedAt (goals : List Publishing) (naturals : List Nat) : List Published :=
+  (goals.filter (·.over = naturals.length)).filterMap fun stated =>
+    (stated.proves naturals proverCode).toOption.map fun proved =>
+      ⟨proved.name, proved.whole.digest.val,
+        if proved.goal.property = Property.soundness then none else some proved.prover.number.val⟩
 
-/-- Whether a published theorem says the property of an entry's goal at the digests of its instance
-and its prover. -/
-meta def saidBy (entry : Proved) (stated : DemonstrandumTests.Support.Published) : Bool :=
-  stated.whole == entry.whole.digest.val && match stated.prover with
-    | none => entry.goal.property == Property.soundness
-    | some prover => entry.goal.property == Property.completeness &&
-      prover == entry.prover.number.val
+/-- The static naturals that the name of a published theorem ends with, as `sound_2_3` does. The
+goal of such a theorem stands at every size. That of one with none is about its instance. -/
+meta def naturalsAtEnd (name : String) : List Nat := (name.splitOn "_").filterMap (·.toNat?)
 
-/-- The published theorems that say no goal of a list, and the goals that no theorem says. -/
-meta def unmatched (proved : List Proved) (theorems : List DemonstrandumTests.Support.Published) :
-    List String :=
-  (theorems.filter fun stated => !proved.any (saidBy · stated)).map (·.name) ++
-    (proved.filter fun entry => !theorems.any (saidBy entry)).map (·.name)
+/-- The published theorems whose goal a list does not have at the naturals of their names, and the
+goals about one instance that no theorem says. These are looked up whatever the names are. -/
+meta def unmatched (goals : List Publishing) (theorems : List Published) : List String :=
+  let same := fun one other : Published => one.whole == other.whole && one.prover == other.prover
+  let sizes := ([] :: theorems.map (naturalsAtEnd ·.name)).eraseDups
+  let proved := sizes.map fun naturals => (naturals, provedAt goals naturals)
+  let missing := theorems.filter fun stated =>
+    !((proved.lookup (naturalsAtEnd stated.name)).getD []).any (same stated)
+  let unsaid := ((proved.lookup []).getD []).filter fun goal => !theorems.any (same goal)
+  (missing ++ unsaid).map (·.name)
 
--- With a goal less the theorem is named that has none, and with a theorem less the goal.
+-- With a goal less the theorem is named that has none, where the goal is about one instance and
+-- where it is at every size. With a theorem less the goal is named. Where every theorem that is
+-- left has naturals in its name, each goal about one instance is.
 /--
 info: []
 [QuodSchemes.RepeatedRound.Published.sound_bytes]
+[QuodSchemes.SumCheck.Released.Table.sound_2_3]
 [QuodSchemes.RepeatedRound.Published.sound_bytes_goal]
+true
 -/
 #guard_msgs in
 #eval show IO Unit from do
   let theorems := published_theorems% QuodSchemes at QuodLibrary.catalogue
-  let proved := alone published
-  IO.println (unmatched proved theorems)
-  IO.println (unmatched
-    (proved.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes_goal")) theorems)
-  IO.println (unmatched proved
+  IO.println (unmatched published theorems)
+  for goal in ["QuodSchemes.RepeatedRound.Published.sound_bytes_goal",
+      "QuodSchemes.SumCheck.Published.Table.sound_goal"] do
+    IO.println (unmatched (published.filter (·.name != goal)) theorems)
+  IO.println (unmatched published
     (theorems.filter (·.name != "QuodSchemes.RepeatedRound.Published.sound_bytes")))
+  IO.println (unmatched published (theorems.filter fun stated => naturalsAtEnd stated.name != []) ==
+    (published.filter (·.over = 0)).map (·.name))
 
 -- The theorems that state a goal and have no entry in the list, each with why.
 /--

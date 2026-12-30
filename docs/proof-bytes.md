@@ -434,7 +434,7 @@ the deployment has a commitment, and
 
 ## The examples of a release
 
-`examples.txt` in the folder of a release has proofs at its instance, to try a verifier on. No
+`examples.txt` in the folder of a release has proofs at its instances, to try a verifier on. No
 digest that a theorem names covers this file: it is a test, and no part of a statement.
 [`just check`](development.md#releases) refuses it where its examples are others than those of the
 cases of the native side, which Lean writes too, and where [a definition that writes
@@ -444,8 +444,8 @@ in the cases and in their index alike. It finds one where the Python of this pag
 else.
 
 A row is a word and what it says. Bytes are in hexadecimal, a digest with `0x` before it, and
-numbers are decimal, with commas between them. `-` stands for none. First come the rows of the
-instance:
+numbers are decimal, with commas between them. `-` stands for none. For each instance there are
+first the rows of the instance:
 
 | Word | What it says |
 |---|---|
@@ -465,11 +465,15 @@ Then come the examples, each with these rows:
 
 The first examples are proofs that the prover in Lean gives, with fixed samples in the place of
 those that a prover draws anew for each proof. The name says what the claim or the witness is. The
-name of any other example, from `bit-turned` on, says what was done to the first proof or to its
-claim. Four at the equality of two logarithms are made in another way, from
-`claim-outside-the-group` to `response-too-large`: every element is 1 and the response is 0, but for
-the one that the name speaks of. The equations hold there at any coin, so a verifier that does not
-look for what the name says accepts these four.
+name of any other example of a release, from `bit-turned` on, says what was done to the first proof
+or to its claim, but for these:
+
+- at sum-check `modulus-for-zero`, `claim-modulus-for-zero` and each whose name begins with `zeros-`
+  are made in the same way from `true-claim-of-zeros`;
+- at the equality of two logarithms four are made in another way, from `claim-outside-the-group` to
+  `response-too-large`: every element is 1 and the response is 0, but for the one that the name
+  speaks of. The equations hold there at any coin, so a verifier that does not look for what the
+  name says accepts these four.
 
 A proof that is rejected has the questions that the verifier in Lean comes to before it rejects. A
 verifier that takes another order may ask more or fewer. The questions are those of the line alone:
@@ -485,15 +489,19 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
   taken for 0: then `false-claim` is accepted;
 - at the repeated round `false-claim-accepted`, by the one of its two coins that is the value in the
   message before it. A true claim is accepted there at any coins, and no example is accepted by the
-  other coin.
+  other coin;
+- at both schemes of [the release of sum-check](../releases/sum-check/theorems.txt) `true-claim`, by
+  each coin but the last one. At that one the verifier computes a value itself, which is the one
+  that the prover's messages give wherever these are right, so it shows in no verdict.
 
 At these instances every block has as many coins as `coins` says and comes after a message, the key
-of the use is `line`, and no proof has more than one opening. The cases of the native side have
-[examples in the same form](../erat/cases/release/examples.txt) at instances that no release has.
-Three of these are of the text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod), whose
-messages are elements of a field. Each has a true claim whose elements are all zero, and so are
-those of its proof, at any coins. Some of the examples there have this proof with one message
-changed, and one check alone fails. The last two instances are of schemes of the tests:
+of the use is `line`, and no proof has more than one opening. The messages of sum-check are elements
+of a field. In `true-claim-of-zeros` all elements of the claim are zero, and so are those of the
+proof, at any coins. Some of the examples there have this proof with one message changed, and one
+check alone fails.
+
+The cases of the native side have [examples in the same form](../erat/cases/release/examples.txt) at
+instances that no release has. The last two of these are of schemes of the tests:
 
 - [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) has another
   key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any
@@ -506,8 +514,8 @@ changed, and one check alone fails. The last two instances are of schemes of the
   opening stands twice. These three are accepted, and a verifier that takes the openings in another
   order, or each entry once, rejects at least one of them. Three more have the openings of the first
   proof in other places and are rejected: `openings-by-commitment`, `openings-by-place` and
-  `opening-beside-its-check`. In `first-check-fails` and `second-check-fails` each opening is right,
-  and one check alone fails.
+  `opening-beside-its-check`. In `first-check-fails` and `second-check-fails`, which are made from
+  `entries-alike`, each opening is right, and one check alone fails.
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the

@@ -19,7 +19,7 @@
 | `demonstrandum/` | the source folder of the library `Demonstrandum`, which imports `Quod` and the requirements, and of its tests (`DemonstrandumTests`) |
 | `library/` | versioned units (`QuodLibrary`) and their tests (`QuodLibraryTests`) |
 | `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
-| `releases/` | [what is released](#releases): for each released scheme its published theorems, the bytes behind their digests, and proofs as examples, written from Lean |
+| `releases/` | [what is released](#releases): for each text with released schemes their published theorems, the bytes behind the digests of these, and proofs as examples, written from Lean |
 | `erat/` | [the native side](#the-native-side), a Cargo workspace: what reads code in hand from its canonical bytes and runs it, and the cases that Lean writes for its tests |
 | `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals, the bytes of a proof and the list of holes |
 | `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the check of the rules for the bytes of a proof, the list of modules, the check of the index of the native cases, the check that the native tests find a mistake, with the mistakes, and the check that known faults are refused, with their list |
@@ -346,7 +346,7 @@ that instance.
 | `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
-| `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size |
+| `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size, and of the table and the tree at the digest of one instance (`Released`) |
 
 `Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
 `Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
@@ -1020,11 +1020,12 @@ from the other crates of the workspace, so it shows what it costs that `erat` ru
 its bytes.
 
 `just measure-native` times the two sides in one process (`tool/benches/times.rs`). It prints two
-tables with a row for each instance. The first one is in microseconds: the two instances that are
-released, and the repeated round at 64, 1,024 and 4,096 rounds, whose records it makes, so no
-theorem names them. The second one is in milliseconds, since a claim there grows as two to the
-number of variables: sum-check of a table with two columns and the tree of products, at 10 to 20
-variables. It makes these records and their claims too, and takes some minutes.
+tables with a row for each instance. The first one is in microseconds: the equality of two
+logarithms and the repeated round as they are released, and the latter at 64, 1,024 and 4,096
+rounds, whose records it makes, so no theorem names them. The second one is in milliseconds, since a
+claim there grows as two to the number of variables: sum-check of a table with two columns and the
+tree of products, at 10 to 20 variables. It makes these records and their claims too, and takes some
+minutes.
 
 - *Opened* is what `erat` takes to read the items of the release and to open the instance, once for
   any number of proofs.
@@ -1101,7 +1102,8 @@ Lean. `erat/tool/tests/closing.rs` names them, each with what it shows, and asks
 | what is above the limit of a run, and what stands in each other deeper than 128 levels | the instance is opened, or it is read or run |
 
 **What to ask of Lean.** Whether a theorem is about an instance, and what it says of an accepted
-proof, is read in its statement, with the digest that `verify` is given:
+proof, is read in its statement, with the digest that `verify` is given. The name of a theorem of [a
+release](#releases) begins with the module to import, which ends at `Published` or at `Released`:
 
 ```lean
 import QuodSchemes.EqualRatioLine.Published
@@ -1190,9 +1192,10 @@ first. Then, in this order:
    imports nothing that names a digest, and its refusal says the new digests of the scheme's
    instances. Put them there. Where the scheme is published, as `RepeatedRound` is, put them with
    those of the programs in `QuodSchemes.<scheme>.Published` and
-   `QuodSchemesTests.<scheme>.Published`, where the kernel computes them again. `just check` refuses
-   the digest of an instance that a scheme publishes and no case has: each is one of `instances` in
-   `QuodSchemesTests.Support.ReleaseCases`.
+   `QuodSchemesTests.<scheme>.Published`, where the kernel computes them again. `SumCheck` has them
+   in `QuodSchemes.SumCheck.Released` alone, and `just cases` writes the new ones to the examples of
+   its release. `just check` refuses the digest of an instance that a scheme publishes and no case
+   has: each is one of `instances` in `QuodSchemesTests.Support.ReleaseCases`.
 4. Where the scheme is published, put the new digests in the report of the published theorems in
    `QuodSchemesTests.Axioms`, and run `just releases`.
 5. Run `just test-schemes`, which builds the audit and what the steps before it left out.
@@ -1203,14 +1206,15 @@ before them. A published theorem at the digest that was is a theorem about the i
 
 ## Releases
 
-A release has the programs and the instance of what a scheme publishes, as data for whoever runs
-them outside Lean. The command `erat` [reads it](#the-native-side), shows its instances, and makes
-and verifies proofs at them. It is a folder of `releases/`, by the name of the scheme, with three
-files:
+A release has the programs and the instances of what the schemes of a text publish, as data for
+whoever runs them outside Lean. The command `erat` [reads it](#the-native-side), shows its
+instances, and makes and verifies proofs at them. It is a folder of `releases/`, by the name of the
+folder that the text has in `QuodSchemes`, with three files:
 
 - `theorems.txt` has a line for each published theorem, `sound NAME INSTANCE` or
   `complete NAME INSTANCE PROVER`, with the digests that its statement names, in the order of the
-  names. A name has the visible characters of ASCII;
+  names. A name has the visible characters of ASCII and begins with that of the theorem's module,
+  which ends at `Published` or at `Released`;
 - `items.txt` has every sequence of bytes that those digests lead to, each once, one on a line, in
   lower-case hexadecimal: the record of each instance, what each unit of its deployment declares,
   and the nodes, definitions and packages of its verifier and of the prover. They stand in the order
@@ -1225,6 +1229,17 @@ cases` writes the examples, which are among the [cases of the native
 side](#tests-of-the-native-side) and rest on no published theorem, and makes the folder of a release
 that has none. So for a new release run `just cases`, and then `just releases`. No command takes a
 folder away.
+
+**At another size.** A statement in a release names the digest of an instance, and so it is about
+one size. What is published of sum-check and of the tree of products [holds at every
+size](language.md#the-rules-of-a-text) at which the record makes an instance and the numbers of the
+goal cover its protocol, and the release has the two at a table of eight rows and at eight values.
+The statement at the digest of another size follows as these do in
+[`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean), with the static
+naturals of that size and with the two digests that
+[`just instance`](language.md#from-a-text-to-a-verdict-and-its-theorems) says there. The kernel
+computes the digests again. The folder that `just instance` writes is a release for `erat prove` and
+`erat verify`, but for the line of the theorem.
 
 None of the files is trusted. Whoever holds a digest from a theorem takes the item that hashes to
 it, finds in the record of the instance the deployment, the naturals and the digests of what the
@@ -1248,20 +1263,19 @@ makes other verifiers, has the same instances with the same digests, and a theor
 something else. So whoever relies on a theorem reads it and builds it at a revision of this
 repository; a release says which programs it is about.
 
-`QuodSchemesTests.Support.Releases` names the releases, each by the record of one text and the
-static naturals of every instance that is released. The rest is computed
-(`QuodSchemesTests.Support.ReleaseFiles`): `Quod.Datum.Scheme.made`
-(`QuodSchemes.Record`) gives the instance of the record at naturals and its prover, at the library's
-catalogue and with the library's list of what makes provers, and closes the deployment at the widest
-block of coins that the verifier draws. The
-theorems are those of the schemes (`#published_theorems`): every theorem whose statement is `Sound`
-or `Complete`, whatever its name is. The command that lists them refuses one at another catalogue
-than the library's, with a digest that is no numeral, over an axiom beside the three, or with a name
-that a line of the release cannot carry. It refuses as well what has one of the two forms in its
-type and is no theorem of it, as a statement with a premise, or one that names a form through a
-definition or a structure. And it refuses a statement over a definition whose body it does not see,
-whatever else it says, since that body may name a form: what a scheme's theorem names stands in an
-exposed section.
+`QuodSchemesTests.Support.Releases` names the releases, each by the records of the schemes of one
+text that are released, with the static naturals of every instance. The rest is computed
+(`QuodSchemesTests.Support.ReleaseFiles`): `Quod.Datum.Scheme.made` (`QuodSchemes.Record`) gives the
+instance of a record at naturals and its prover, at the library's catalogue and with the library's
+list of what makes provers, and closes the deployment at the widest block of coins that the verifier
+draws. The theorems are those of the schemes (`#published_theorems`): every theorem whose statement
+is `Sound` or `Complete`, whatever its name is. The command that lists them refuses one at another
+catalogue than the library's, with a digest that is no numeral, over an axiom beside the three, or
+with a name that a line of the release cannot carry. It refuses as well what has one of the two
+forms in its type and is no theorem of it, as a statement with a premise, or one that names a form
+through a definition or a structure. And it refuses a statement over a definition whose body it does
+not see, whatever else it says, since that body may name a form: what a scheme's theorem names
+stands in an exposed section.
 
 **What a release does not say.** The theorems that it lists are published. That no other theorem
 speaks of the instance is not said. A theorem that names neither form, over bodies that are all
@@ -1288,15 +1302,16 @@ schemes that the module of the releases imports is in no release. The check says
 theorem in the audit's report. It refuses a release with no theorem, and a theorem in the folder of
 another scheme.
 
-A release is over a line, and the purpose of the line is that of one release. The module of the
-releases does not build where a release is over none, where two are at one purpose or of one name,
-and where one has no list of naturals or a list twice. A line starts from its purpose, and the tag
-follows. In a run the tag is a digest of the digest of the instance, and tells the lines of two
-schemes at one purpose apart. In the games the player chooses it, so the theorems speak of lines at
-every tag, and there the purpose alone keeps the lines of two releases apart. What is chosen of a
-deployment stands in the text, so a protocol at another slot or at another modulus is another text:
-it has a purpose of its own and is a release of its own. Its theorems stand in a namespace of their
-own too, since the check takes the folder of a theorem from the name after `QuodSchemes`.
+A released scheme is over a line, and the purpose of the line is that of one scheme. The module of
+the releases does not build where a scheme is over none, where two are at one purpose, where one has
+no list of naturals or a list twice, where a release has no scheme, and where two releases have one
+name. A line starts from its purpose, and the tag follows. In a run the tag is a digest of the
+digest of the instance, and tells the lines of two schemes at one purpose apart. In the games the
+player chooses it, so the theorems speak of lines at every tag, and there the purpose alone keeps
+the lines of two schemes apart. What is chosen of a deployment stands in the text, so a protocol at
+another slot or at another modulus is another text: it has a purpose of its own and is a release of
+its own. Its theorems stand in a namespace of their own too, since the check takes the folder of a
+theorem from the name after `QuodSchemes`.
 
 The [index of the native cases](#tests-of-the-native-side) ties `examples.txt` to Lean. `just check`
 refuses an example that is changed or left out, and one that was written by a definition with
@@ -1397,7 +1412,7 @@ kind of case, with bytes in hexadecimal, and the folder of each [release](#relea
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, two of sum-check of a table, one of the tree of products, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
+| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, one of sum-check of a table with three columns, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
 | `examples.txt` of `release/` and of each release | the [examples](proof-bytes.md#the-examples-of-a-release) at each instance that is tried, which are those of the releases and of `release/` | the tag, and each verdict; where there is none, the refusal of the claim |
 | `instances.txt` | the examples whose proof is that of Lean's prover, true claims and false ones, each by its instance and its name, with the prover, a witness and whether the prover samples | what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
 | `verdicts.txt` | other strings of bytes given as a claim and as a proof at the same instances, each pair with the verdict of the instance (`Quod.Datum.Instance.verdict`) or with none: claims with the proofs of others, strings that are no proof, and strings that are no claim | the verdict; where there is none, the refusal of the claim |
