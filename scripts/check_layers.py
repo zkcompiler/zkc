@@ -42,8 +42,9 @@ proved:
   they are read as; of the other layers their laws, the schemes, which state their records through
   them, and the tests import them;
 - the laws by which a description is followed and its soundness composed
-  (`Demonstrandum.Source.Law`) import the sources and what the formal library imports; the schemes
-  and the tests import them, and no source does;
+  (`Demonstrandum.Source.Law`), and the same for values without their lengths
+  (`Demonstrandum.Source.Unsized`), import the sources and what the formal library imports; the
+  schemes and the tests import them, and no source does;
 - no library imports its tests, and nothing imports a unit of the library or a scheme but
   another of them.
 
@@ -153,6 +154,7 @@ PREFIXES = (
     ("Demonstrandum.Bridge", "bridges"),
     ("Demonstrandum.Publication", "publication"),
     ("Demonstrandum.Source.Law", "sources, laws"),
+    ("Demonstrandum.Source.Unsized", "sources, laws"),
     ("Demonstrandum.Source", "sources"),
     ("Demonstrandum.Derive", "metaprogram"),
     ("Demonstrandum.Gate", "gate"),

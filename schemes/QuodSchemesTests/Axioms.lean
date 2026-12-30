@@ -6,7 +6,13 @@ import QuodLibrary.Provers
 import QuodSchemes.Record
 import QuodSchemes.Record.Instance
 import QuodSchemes.Record.OverLine
+import QuodSchemes.Record.Law.OfExport
+import QuodSchemes.Record.Law.OfSpoken
 import QuodSchemes.Record.OverLine.Choices
+import QuodSchemes.Record.OverLine.Completeness
+import QuodSchemes.Record.OverLine.Covers
+import QuodSchemes.Record.OverLine.Error
+import QuodSchemes.Record.OverLine.Soundness
 import QuodSchemes.Record.Placed
 import QuodSchemes.Record.Round
 import QuodSchemes.EqualRatio.Datum

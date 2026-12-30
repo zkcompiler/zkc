@@ -242,6 +242,13 @@ The last is open to every record whose one protocol is a round that commits to n
 ([`Argues.of_placed` and `Honest.of_placed`](../schemes/QuodSchemes/Record/Round.lean)): its author
 proves one statement of the round for soundness and one for completeness.
 
+Where the choices are the line and the arithmetic of one field, the units are said once for every
+such record, and the protocol may have any shape
+([`OverField`](../schemes/QuodSchemes/Record/OverLine/Soundness.lean)). The author names no unit and
+no model: evidence of the protocol at typed values, wherever the arithmetic is, publishes the goal
+of soundness, and that its speaking roles pass publishes that of completeness. Most of it is
+[written from the text](language.md#the-rules-of-a-text).
+
 Where the deployment has commitments, the scheme proves its goals, and the rest is had from the
 record as well, at a catalogue that holds the line's unit under its name
 ([`publishes_of_made`](../schemes/QuodSchemes/Record/Instance.lean)). That the record makes the
