@@ -21,15 +21,8 @@ lemma (`Binders.Code.Related.each`): its items are paired, the statement formed 
 relates what follows it at every scope that extends the scope, and what follows all of them is
 related at the variables bound, which the levels from the scope's length on name
 (`Binders.bound_named`). A use of a variable bound before the list names it in the extended scope
-too (`Binders.Names.extend`), a use of a variable of the list at a rank
-is `Binders.Names.getD`, a part of the list is a part of the pairing (`Binders.PairedAll.drop`,
-`Binders.PairedAll.take`, `Binders.NamesAll.of_paired`), and arms generated from a list are
-related arm by arm (`Binders.Code.RelatedArms.generated`). Where the statement of an item binds
-values of its own before the one that it gives what follows, one more lemma relates the code
-(`Binders.Code.Related.each_with_locals`): what follows a statement is related at every scope
-that extends the scope by such values, and what follows all of them at every scope that extends
-it, at levels that name the values given. `Binders.Code.Related.each` asks what follows all of
-them at the one scope of the values given, so neither lemma is a case of the other.
+too (`Binders.Names.extend`), and a use of all the variables of the list names them there
+(`Binders.NamesAll.of_paired`).
 
 Adequacy is stated of two related readings.
 -/
@@ -206,22 +199,6 @@ theorem Names.extend {α : Type} {values : List α} {level : Nat} {value : α}
       omega]
   exact named
 
-/-- Levels that name values one by one, at each item of a list. -/
-theorem NamesAll.map {α ι : Type} {values : List α} (left : ι → Nat) (right : ι → α) :
-    ∀ items : List ι, (∀ item ∈ items, Names values (left item) (right item)) →
-      NamesAll values (items.map left) (items.map right)
-  | [], _ => .nil
-  | first :: others, each =>
-    .cons (each first (.head _)) (NamesAll.map left right others fun item inside =>
-      each item (.tail _ inside))
-
-/-- One level that names a value, as many times as wanted. -/
-theorem NamesAll.replicate {α : Type} {values : List α} {level : Nat} {value : α}
-    (named : Names values level value) :
-    ∀ count : Nat, NamesAll values (List.replicate count level) (List.replicate count value)
-  | 0 => .nil
-  | count + 1 => .cons named (NamesAll.replicate named count)
-
 /-- The variables bound after a scope, the first bound first, are named by the levels from the
 scope's length on. -/
 theorem Names.bound {α : Type} (values bounds : List α) (rank : Nat)
@@ -258,22 +235,6 @@ theorem bound_named {α : Type} (values : List α) :
     have named := Names.bound values (first :: others) 0 (by simp)
     simpa [List.reverse_cons, List.append_assoc] using named
 
-/-- A pairing without its first items. -/
-theorem PairedAll.drop {ι κ : Type} {paired : ι → κ → Prop} :
-    ∀ {lefts : List ι} {rights : List κ} (count : Nat), PairedAll paired lefts rights →
-      PairedAll paired (lefts.drop count) (rights.drop count)
-  | _, _, 0, all => all
-  | _, _, _ + 1, .nil => .nil
-  | _, _, count + 1, .cons _ rest => PairedAll.drop count rest
-
-/-- The first items of a pairing. -/
-theorem PairedAll.take {ι κ : Type} {paired : ι → κ → Prop} :
-    ∀ {lefts : List ι} {rights : List κ} (count : Nat), PairedAll paired lefts rights →
-      PairedAll paired (lefts.take count) (rights.take count)
-  | _, _, 0, _ => .nil
-  | _, _, _ + 1, .nil => .nil
-  | _, _, count + 1, .cons first rest => .cons first (PairedAll.take count rest)
-
 /-- Levels in a scope that name values there name them in a scope that extends it. -/
 theorem NamesAll.of_paired {α : Type} {values : List α} (extra : List α) :
     ∀ {levels : List Nat} {found : List α},
@@ -284,34 +245,10 @@ theorem NamesAll.of_paired {α : Type} {values : List α} (extra : List α) :
   | _, _, .cons first rest =>
     .cons (first.2.extend first.1 extra) (NamesAll.of_paired extra rest)
 
-/-- The level and the value at a rank of paired levels and values, or a default of each. -/
-theorem Names.getD {α : Type} {values : List α} (extra : List α) :
-    ∀ {levels : List Nat} {found : List α},
-      PairedAll (fun level value => level < values.length ∧ Names values level value) levels
-        found →
-      ∀ (rank : Nat) {level : Nat} {value : α}, Names (extra ++ values) level value →
-        Names (extra ++ values) (levels.getD rank level) (found.getD rank value)
-  | _, _, .nil, _, _, _, default => by simpa using default
-  | _, _, .cons first _, 0, _, _, _ => by simpa using first.2.extend first.1 extra
-  | _, _, .cons _ rest, rank + 1, _, _, default => by
-    simpa using Names.getD extra rest rank default
-
 /-- A list paired with itself, item by item. -/
 theorem paired_self {ι : Type} : ∀ items : List ι, PairedAll Eq items items
   | [] => .nil
   | _ :: others => .cons rfl (paired_self others)
-
-/-! ## Arms generated from a list -/
-
-/-- Arms generated from the items of a list, and a last arm, are related where each is. -/
-theorem Code.RelatedArms.generated {α ι : Type} {values : List α} (left : ι → Code Nat)
-    (right : ι → Code α) {lastLeft : Code Nat} {lastRight : Code α}
-    (last : Code.Related values lastLeft lastRight) :
-    ∀ items : List ι, (∀ item, Code.Related values (left item) (right item)) →
-      Code.RelatedArms values (items.map left ++ [lastLeft]) (items.map right ++ [lastRight])
-  | [], _ => .cons last .nil
-  | first :: others, each =>
-    .cons (each first) (Code.RelatedArms.generated left right last others each)
 
 /-! ## Code that binds a variable for each item of a list -/
 
@@ -359,45 +296,6 @@ theorem Code.Related.each {α ι κ : Type} {values : List α} {paired : ι → 
     Code.Related values (Code.each left itemsLeft restLeft)
       (Code.each right itemsRight restRight) :=
   Code.Related.each_from formed items [] restLeft restRight rests
-
-/-- **The two readings of code that binds a variable for each item of a list, where each
-statement binds values of its own** before the one that it gives what follows: the statement
-formed from paired items relates what follows it at every scope that extends the scope by
-values bound before the one given, and what follows all of them is related at every scope that
-extends the scope, at levels that name the values given. -/
-theorem Code.Related.each_with_locals {α ι κ : Type} {values : List α} {paired : ι → κ → Prop}
-    {left : ι → (Nat → Code Nat) → Code Nat} {right : κ → (α → Code α) → Code α}
-    (formed : ∀ itemLeft itemRight, paired itemLeft itemRight → ∀ (extra : List α)
-      (restLeft : Nat → Code Nat) (restRight : α → Code α),
-      (∀ (deeper : List α) bound, Code.Related (bound :: (deeper ++ (extra ++ values)))
-          (restLeft (deeper ++ (extra ++ values)).length) (restRight bound)) →
-      Code.Related (extra ++ values) (left itemLeft restLeft) (right itemRight restRight)) :
-    ∀ {itemsLeft : List ι} {itemsRight : List κ}, PairedAll paired itemsLeft itemsRight →
-      ∀ (extra : List α) (restLeft : List Nat → Code Nat) (restRight : List α → Code α),
-      (∀ (more : List α) (levels : List Nat) (bounds : List α),
-        PairedAll (fun level value => level < (more ++ (extra ++ values)).length ∧
-          Names (more ++ (extra ++ values)) level value) levels bounds →
-        Code.Related (more ++ (extra ++ values)) (restLeft levels) (restRight bounds)) →
-      Code.Related (extra ++ values) (Code.each left itemsLeft restLeft)
-        (Code.each right itemsRight restRight)
-  | _, _, .nil, _, _, _, rests => rests [] [] [] .nil
-  | _, _, .cons first rest, extra, restLeft, restRight, rests =>
-    formed _ _ first extra _ _ fun deeper bound => by
-      have step := Code.Related.each_with_locals formed rest (bound :: (deeper ++ extra))
-        (fun levels => restLeft ((deeper ++ (extra ++ values)).length :: levels))
-        (fun bounds => restRight (bound :: bounds)) (fun more levels bounds pairs => by
-          have same : more ++ ((bound :: (deeper ++ extra)) ++ values) =
-              (more ++ bound :: deeper) ++ (extra ++ values) := by simp
-          rw [same] at pairs ⊢
-          refine rests (more ++ bound :: deeper) _ (bound :: bounds) (.cons ⟨?_, ?_⟩ pairs)
-          · simp only [List.length_append, List.length_cons]
-            omega
-          · have named := (Names.latest bound (deeper ++ (extra ++ values))).extend
-              (by simp) more
-            simpa [List.append_assoc] using named)
-      rw [show (bound :: (deeper ++ extra)) ++ values = bound :: (deeper ++ (extra ++ values)) by
-        simp] at step
-      exact step
 
 end
 
