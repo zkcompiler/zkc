@@ -195,10 +195,13 @@ a kind that is not held are answered from the state and leave the table as it is
 that holds nothing the table takes no part
 ([`evalPackage_none`](../demonstrandum/Demonstrandum/Semantics/PackageStep.lean)).
 
-A name there means a place in that package's table and nothing to any other code. So the rules of the
-[check](../quod/Quod/Datum/Check/Code.lean) are for one property of code, whatever it is composed
-of: **a handle of a kind that a package holds is made by that package alone, and reaches no
-operation, package, slot, parameter or result outside it.**
+A name there means a place in that package's table and nothing to any other code. So checked code
+has one property, whatever it is composed of: **a handle of a kind that a package holds is made by
+that package alone, and reaches no operation, package, slot, parameter or result outside it.** It is
+[proved](../demonstrandum/Demonstrandum/Semantics/Checked/HeldHandles.lean) of every run in the
+instance of a definition (`code_holdsApart`) and of a package (`package_holdsApart`), where the
+code in hand is checked (`Resolved.checked`). The rules of the
+[check](../quod/Quod/Datum/Check/Code.lean) are for it.
 
 Of a package that holds a kind:
 

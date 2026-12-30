@@ -353,6 +353,10 @@ def goodTable (package : Package) (naturals : List Nat)
     (families : List (List Nat → GroundTy)) (table : HeldTable I) : Prop :=
   ∀ entry ∈ table, Reads I (heldType package naturals families entry.1) entry.2
 
+/-- An empty table is good. -/
+theorem goodTable_nil (package : Package) (naturals : List Nat)
+    (families : List (List Nat → GroundTy)) : goodTable I package naturals families [] := nofun
+
 /-- **The step of a checked package at an operation that it provides**, by a rule of processes and
 for two predicates of permitted names, `P` at the package and `W` at the code under it: from a state
 that reads at the package's state and a good table, both of permitted names at the package, the step
