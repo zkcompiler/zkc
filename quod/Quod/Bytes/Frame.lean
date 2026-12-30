@@ -251,9 +251,6 @@ theorem writeList_ne_nil {α : Type} (item : α → List UInt8) (items : List α
 theorem writeBytes_ne_nil (bytes : List UInt8) : writeBytes bytes ≠ [] := by
   simp [writeBytes, writeNatural_ne_nil]
 
-theorem writeBool_ne_nil (value : Bool) : writeBool value ≠ [] :=
-  writeNatural_ne_nil _
-
 theorem natural_readsBack : ReadsBack natural writeNatural := natural_write
 
 theorem bytes_readsBack : ReadsBack bytes writeBytes := bytes_write

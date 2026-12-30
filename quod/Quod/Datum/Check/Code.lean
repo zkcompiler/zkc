@@ -199,14 +199,6 @@ def Place.under (place : Place) (signature : PackageSignature) (allowed : Interf
     ⟨allowed.keys.filter (place.vocabulary.passes signature.holds) ++ signature.provides,
       allowed.parameters.filter (InterfaceUse.queriesOnly place.interfaces)⟩
 
-/-- Under a package that holds nothing, a body may perform what is allowed around it and what
-the package provides. -/
-theorem Place.under_none {signature : PackageSignature} (none : signature.holds = [])
-    (place : Place) (allowed : Interface) :
-    place.under signature allowed =
-      ⟨allowed.keys ++ signature.provides, allowed.parameters⟩ := by
-  simp only [Place.under, none, List.isEmpty_nil, ↓reduceIte]
-
 /-- Whether no handle of the kinds `holds` comes into a body by a value in scope, at the types
 `context`, or leaves it by its result: none of the types may hold one. A family parameter counts
 as holding one unless its class is data. Where nothing is held nothing is asked. -/
@@ -567,11 +559,6 @@ def Package.heldRules (package : Package) : List (Bool × CheckError) :=
      (package.state.isData fun position =>
         (package.families[position]?.map (·.bound.isData)).getD false, .role "held")] :
         List (Bool × CheckError)) ++ (package.holds.map package.heldScoped).flatten
-
-/-- A package that holds nothing has no rule of what it holds. -/
-theorem Package.heldRules_none {package : Package} (none : package.holds = []) :
-    package.heldRules = [] := by
-  simp only [Package.heldRules, none, List.isEmpty_nil, ↓reduceIte]
 
 /-- Whether a package is one that the printer prints: its vocabulary is one of a unit, the
 signatures that it holds and its own are in scope, each operation is provided once, it holds

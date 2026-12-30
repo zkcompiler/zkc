@@ -353,9 +353,6 @@ theorem InterfaceUse.read_write : ReadsBack InterfaceUse.readUse InterfaceUse.wr
     simp [InterfaceUse.readUse, InterfaceUse.write, StateT.run_bind, natural_write, ok_bind,
       StateT.run_map, map_ok]
 
-theorem Interface.write_ne_nil (interface : Interface) : interface.write ≠ [] := by
-  simp [Interface.write, writeList_ne_nil]
-
 theorem Interface.read_write : ReadsBack Interface.read Interface.write := by
   intro interface rest
   simp [Interface.read, Interface.write, StateT.run_bind, ok_bind,
@@ -382,9 +379,6 @@ theorem PackageSignature.read_write : ReadsBack PackageSignature.read PackageSig
     list_readsBack OperationKey.read_write OperationKey.write_ne_nil, Interface.read_write,
     list_readsBack Key.read_write Key.write_ne_nil]
   rfl
-
-theorem Expression.write_ne_nil (value : Expression) : value.write ≠ [] := by
-  cases value <;> simp [Expression.write, writeNatural_ne_nil]
 
 theorem Expression.read_write : ReadsBack Expression.read Expression.write := by
   intro value rest

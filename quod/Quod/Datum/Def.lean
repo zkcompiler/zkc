@@ -125,10 +125,6 @@ def Interface.at (bindings : List (List OperationKey)) (interface : Interface) :
 def Interface.within (inner outer : Interface) : Bool :=
   inner.parameters.isEmpty && inner.keys.all outer.keys.contains
 
-/-- The two interfaces together, each key and each parameter once. -/
-def Interface.union (first second : Interface) : Interface :=
-  ⟨(first.keys ++ second.keys).eraseDups, (first.parameters ++ second.parameters).eraseDups⟩
-
 /-- Whether every parameter use is declared and can be read in this direction. -/
 def Interface.wellScoped (bounds : List InterfaceBound) (interface : Interface) : Bool :=
   interface.parameters.all (InterfaceUse.scoped bounds)
