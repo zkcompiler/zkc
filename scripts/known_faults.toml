@@ -140,8 +140,8 @@ Weak Fiat-Shamir. Of the equality of two logarithms: Bernhard, Pereira and Warin
 Prove Yourself, ASIACRYPT 2012, section 3; and in a voting system, Haines, Lewis, Pereira and \
 Teague, How Not to Prove Your Election Outcome, IEEE S&P 2020."""
 file = "erat/tool/src/rule.rs"
-old = "strings.into_iter().map(Pieces::new)"
-new = "strings.into_iter().take(0).map(Pieces::new)"
+old = "let arguments = operation.argument_strings()?;"
+new = "let arguments = operation.argument_strings()?.into_iter().take(0).collect();"
 check = "cargo test --locked --package erat --test agreement"
 shows = "the program is not Lean's"
 says = "test the_rule_makes_the_inputs_that_it_makes_in_lean ... FAILED"

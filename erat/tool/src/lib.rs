@@ -37,7 +37,7 @@ mod show;
 pub use command::run;
 pub use deployment::{Deployment, Use, World};
 pub use digest::digest_of;
-pub use hash::{HASHES, Hash, hash_named};
+pub use hash::{HASHES, Hash, Hashing, hash_named};
 pub use instance::Instance;
 pub use outcome::Outcome;
 pub use refusal::Refusal;

@@ -1,6 +1,6 @@
 //! What a deployment and a deployed run are refused for, and the hash on its own.
 
-use erat::{Deployment, Hash, Use, World, hash_named};
+use erat::{Deployment, Hash, Hashing, Use, World, hash_named};
 use erat_cases::build::{byte_string, literal, rows, size};
 use erat_cases::runs::{LIMIT, UseLine, hex, key};
 use erat_code::{
@@ -77,7 +77,11 @@ fn the_hash_is_mgf1_with_sha256() {
     let hash = sha256().expect("a hash");
     let whole = "382576a7841021cc28fc4c0948753fb8312090cea942ea4c4e735d10dc724b15\
                  5f9f6069f289d61daca0cb814502ef04eae1";
-    let given = |strings: &[&[u8]], count| hex(&(hash.expand)(&mut strings.iter().copied(), count));
+    let given = |strings: &[&[u8]], count| {
+        let mut state = (hash.start)();
+        strings.iter().for_each(|string| state.take(string));
+        hex(&state.give(count))
+    };
     // However an input is cut, its strings are hashed one after the other.
     for strings in [&[&b"bar"[..]][..], &[b"b", b"ar"], &[b"", b"ba", b"", b"r"]] {
         assert_eq!(given(strings, 50), whole);
@@ -182,7 +186,7 @@ fn a_hash_of_what_is_not_bytes_is_refused() {
         );
         let deployment = Deployment::new(vec![], vec![one]).expect("one unit");
         let program = deployment.program(&code).expect("a program of the unit");
-        let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
+        let result = program.run(&mut World::new(&deployment), &[], &[], LIMIT);
         let refused = Err(End::Refused(Refused::NotBytes(note())));
         let expected = if accepted { Ok(vec![]) } else { refused };
         assert_eq!(result, expected, "{at:?} to {reply:?}");
@@ -216,7 +220,7 @@ fn a_reply_above_the_limit_is_refused() {
         let program = deployment
             .program(&code)
             .expect("a program of a known unit");
-        let at = |limit| program.run(&mut World(&deployment), &[], &[], Limit(limit));
+        let at = |limit| program.run(&mut World::new(&deployment), &[], &[], Limit(limit));
         assert_eq!(at(items), Ok(vec![]));
         assert_eq!(at(items - 1), Err(End::Refused(Refused::Limit)));
     }
@@ -227,10 +231,21 @@ fn a_reply_above_the_limit_is_refused() {
 /// of the position of a byte.
 #[test]
 fn a_hash_that_gives_too_few_bytes_is_refused() {
+    #[derive(Debug)]
+    struct Short;
+    impl Hashing for Short {
+        fn take(&mut self, _: &[u8]) {}
+        fn give(&self, count: usize) -> Vec<u8> {
+            vec![7; count.min(3)]
+        }
+        fn copied(&self) -> Box<dyn Hashing> {
+            Box::new(Self)
+        }
+    }
     static SHORT: Hash = Hash {
         name: "short",
         most: 3,
-        expand: |_, count| vec![7; count.min(3)],
+        start: || Box::new(Short),
     };
     let index = |depth: u8| Atom::Index {
         depth: depth.into(),
@@ -257,7 +272,7 @@ fn a_hash_that_gives_too_few_bytes_is_refused() {
         let code = performing(note(), &Ty::Bool, None, reply.clone(), declared);
         let deployment = Deployment::new(vec![], vec![one]).expect("a hash that gives bytes");
         let program = deployment.program(&code).expect("a program of the unit");
-        let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
+        let result = program.run(&mut World::new(&deployment), &[], &[], LIMIT);
         let refused = Err(End::Refused(Refused::NotBytes(note())));
         let expected = if accepted { Ok(vec![]) } else { refused };
         assert_eq!(result, expected, "{reply:?}");
@@ -374,7 +389,7 @@ fn an_operation_that_is_no_hash_is_refused() {
         let program = deployment
             .program(&code)
             .expect("a program of the deployment");
-        let result = program.run(&mut World(&deployment), &[], &[], LIMIT);
+        let result = program.run(&mut World::new(&deployment), &[], &[], LIMIT);
         assert_eq!(result, Err(End::Refused(Refused::Operation(operation))));
     }
 }

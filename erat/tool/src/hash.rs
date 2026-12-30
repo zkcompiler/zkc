@@ -6,6 +6,19 @@ use erat_code::{Key, OperationDecl, Size, Term, Ty, TypeClass};
 use erat_run::Refused;
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
+use std::fmt::Debug;
+
+/// A hash function on its way through an input.
+pub trait Hashing: Debug {
+    /// Go through the next bytes of the input. How an input is cut does not matter.
+    fn take(&mut self, bytes: &[u8]);
+
+    /// As many bytes as asked, up to the number that the function has, at the input so far.
+    fn give(&self, count: usize) -> Vec<u8>;
+
+    /// The same state, from which another input goes on.
+    fn copied(&self) -> Box<dyn Hashing>;
+}
 
 /// A hash function whose output is as long as is asked, up to a number.
 #[derive(Debug)]
@@ -14,9 +27,8 @@ pub struct Hash {
     pub name: &'static str,
     /// The greatest number of bytes that it has at an input.
     pub most: u64,
-    /// As many bytes as asked, up to that number, from an input in strings that stand one after the
-    /// other. How it is cut does not matter.
-    pub expand: fn(&mut dyn Iterator<Item = &[u8]>, usize) -> Vec<u8>,
+    /// Its state before any byte of an input.
+    pub start: fn() -> Box<dyn Hashing>,
 }
 
 impl Hash {
@@ -78,7 +90,7 @@ fn number(size: &Size) -> Option<BigUint> {
 pub static HASHES: &[Hash] = &[Hash {
     name: "sha2-256.mgf1",
     most: 1 << 37,
-    expand: sha256_mgf1,
+    start: || Box::new(Mgf1(Sha256::new())),
 }];
 
 /// The hash function of a name.
@@ -91,9 +103,20 @@ pub fn hash_named(name: &Key) -> Result<&'static Hash, Refused> {
 
 /// MGF1 of RFC 8017 with SHA-256: the hashes of the input and a counter of four bytes, the high
 /// byte first, one after the other. The counter has 2^32 values, and each hash 32 bytes.
-fn sha256_mgf1(input: &mut dyn Iterator<Item = &[u8]>, count: usize) -> Vec<u8> {
-    let mut start = Sha256::new();
-    input.for_each(|string| start.update(string));
-    let block = |number: u32| start.clone().chain_update(number.to_be_bytes()).finalize();
-    (0..=u32::MAX).flat_map(block).take(count).collect()
+#[derive(Debug, Clone)]
+struct Mgf1(Sha256);
+
+impl Hashing for Mgf1 {
+    fn take(&mut self, bytes: &[u8]) {
+        self.0.update(bytes);
+    }
+
+    fn give(&self, count: usize) -> Vec<u8> {
+        let block = |number: u32| self.0.clone().chain_update(number.to_be_bytes()).finalize();
+        (0..=u32::MAX).flat_map(block).take(count).collect()
+    }
+
+    fn copied(&self) -> Box<dyn Hashing> {
+        Box::new(self.clone())
+    }
 }
