@@ -234,7 +234,6 @@ import Demonstrandum.Semantics.Spec.Cost
 import Demonstrandum.Semantics.Checked.Safe
 import Demonstrandum.Semantics.Types.Facts
 import Demonstrandum.Semantics.Checked.Strict
-import Demonstrandum.Semantics.Checked.Congruence
 import Demonstrandum.Semantics.Checked.Function
 import Demonstrandum.Semantics.Checked.Expression
 import Demonstrandum.Semantics.Checked.Operation

@@ -236,19 +236,6 @@ rejections and what refused code would do. Checked code under any checked packag
 whatever the package holds, by the
 [law of a checked package](../demonstrandum/Demonstrandum/Semantics/Checked/Package.lean).
 
-## Replacing a filler
-
-Use [`Environment.Agree`](../demonstrandum/Demonstrandum/Semantics/Checked/Congruence.lean)
-to compare fillings of a checked definition or package. Families must agree at the
-arities of the header, and slots and packages must have the same meanings. When the
-families stay in place, `Environment.Agree.of_fillings` reduces this to ordered pairs of
-fillers and their leading size arguments. Apply `meaning_congr` or
-`packageMeaning_congr`. Check the interfaces of both instances independently.
-
-Equality of processes preserves the operation nodes and exits. Local work needs its own
-argument. The [cost bound](../demonstrandum/Demonstrandum/Semantics/Spends.lean)
-on operations does not reconstruct attempts to evaluate pure primitives.
-
 ## Filling what code leaves open
 
 A definition or a package names what it leaves open: naturals, families, interfaces, slots and
