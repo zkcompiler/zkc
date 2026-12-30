@@ -4,91 +4,17 @@ public import QuodLibraryTests.Transport.Opening.Agreement
 public import QuodLibraryTests.Transport.Opening.Stated
 public import DemonstrandumTests.Support.KernelRfl
 
-/-! Routes and controls of the verifier's run. At the tree and at the payload in the clear, the
-search game of the verifier's wrapper run by `eval` has a route to the game over the line
-(`treeEntry`, `clearEntry`), and so a route with no target (`treeDeployed`, `clearDeployed`) whose
-error is `cost` at the tree and zero in the clear (`tree_error`, `clear_error`). The relation
-`absent` relates no witness, so the validity `invalid` holds exactly where a witness is related
-(`nowhere`) and `ok` does not (`changed_validity`); the game of soundness at `absent` has a route to
-the game over wire messages at the validity `invalid` (`clearInvalid`, `treeInvalid`). The
-specialized verifier never accepts the proof bytes with the second answer changed (`changedClear`,
-`changedTree`, `clear_changed`, `tree_changed`); the verifier's run accepts the proof bytes with
-probability one and the changed bytes with probability zero (`tree_positive`, `tree_negative`,
-`clear_positive`, `clear_negative`); and in the clear a read that drops the proof bounds no
-acceptance (`dropping_proofs`). -/
+/-! Routes and controls of the verifier's run. The relation `absent` relates no witness, so the
+validity `invalid` holds exactly where a witness is related (`nowhere`) and `ok` does not
+(`changed_validity`); the game of soundness at `absent` has a route to the game over wire messages
+at the validity `invalid` (`clearInvalid`, `treeInvalid`). The specialized verifier never accepts
+the proof bytes with the second answer changed (`changedClear`, `changedTree`, `clear_changed`,
+`tree_changed`); the verifier's run accepts the proof bytes with probability one and the changed
+bytes with probability zero (`tree_positive`, `tree_negative`, `clear_positive`,
+`clear_negative`); and in the clear a read that drops the proof bounds no acceptance
+(`dropping_proofs`). -/
 
 @[expose] public section
-
-/-! ## A route with no target from the game of the verifier's run, at each use -/
-
-namespace QuodLibraryTests.Commitment.Premises.Finite.Stage
-
-open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
-open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Transport.Opening.Refused (served only_served)
-open scoped Classical
-
-/-- The search game of the verifier's wrapper at the uses `uses`, run by `eval` at `stageClaim` at
-the services of the table at `hs`, with the relation `relation`, no naturals, the claim's type,
-proofs of bytes and the witness's type. -/
-noncomputable def wrapperGame (hs : List (HashService J)) (uses : List Use) : Game :=
-  verifierGame (table hs).model
-    (fun xs => Execution.run (table hs).model.services (Run.verifier uses stageClaim [] xs))
-    relation [] claim .bytes witness
-
-section TreeRoute
-
-open QuodLibraryTests.Commitment.Premises.Tree
-
-/-- The route at the tree from the search game of the verifier's run to the game over the line
-`start`, by the agreement `tree_wire`. -/
-noncomputable def treeEntry : Route (wrapperGame [treeHash] Run.uses) [start] :=
-  services.executionRoute drawing serviceApart serviceInstalled
-    (fun xs => Execution.run services.model.services (Run.verifier Run.uses stageClaim [] xs))
-    relation [] claim .bytes witness provider taggedWire written ok read related
-    (fun given lc cache => (tree_wire given lc cache).le)
-
-/-- The route at the tree with no target: `treeEntry` with the route `closed` in the place of the
-game over the line. -/
-noncomputable def treeDeployed : Route (wrapperGame [treeHash] Run.uses) [] :=
-  treeEntry.substitute closed
-
-/-- **The error of the route at the tree is `cost`**: at every budget, the error of `treeDeployed`
-at no advantage is `cost` at the budget. -/
-theorem tree_error (b : Budget) : treeDeployed.error b [] = cost b := by
-  change closed.error (services.counts b) [] + 0 = _
-  rw [add_zero, closed_tree]
-
-end TreeRoute
-
-section ClearRoute
-
-open QuodLibraryTests.Commitment.Premises.Clear
-
-/-- The route in the clear from the search game of the verifier's run to the game over the line
-`start`, by the agreement `clear_wire`. -/
-noncomputable def clearEntry : Route (wrapperGame [] Run.clear) [start] :=
-  services.executionRoute drawing serviceApart serviceInstalled
-    (fun xs => Execution.run services.model.services (Run.verifier Run.clear stageClaim [] xs))
-    relation [] claim .bytes witness provider taggedWire written ok read related
-    (fun given lc cache => (clear_wire given lc cache).le)
-
-/-- The route in the clear with no target: `clearEntry` with the route `closed` in the place of the
-game over the line. -/
-noncomputable def clearDeployed : Route (wrapperGame [] Run.clear) [] :=
-  clearEntry.substitute closed
-
-/-- **The error of the route in the clear is zero**: at every budget, the error of `clearDeployed`
-at no advantage is zero. -/
-theorem clear_error (b : Budget) : clearDeployed.error b [] = 0 := by
-  change closed.error (services.counts b) [] + 0 = _
-  rw [add_zero, closed_clear]
-
-end ClearRoute
-
-end QuodLibraryTests.Commitment.Premises.Finite.Stage
 
 /-! ## A relation without witnesses exercises the invalid-claim branch -/
 

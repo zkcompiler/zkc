@@ -7,8 +7,7 @@ public import Demonstrandum.Theory.Speaking.Along
 /-!
 # From the theory's prover to the code that commits
 
-`committing_stage` (of `Demonstrandum.Bridge.Opening.CommittingStage`) reads the code that
-commits as the theory's prover. This module reads the other way, for the honest run.
+The honest run of the theory's prover is a run of the code that commits.
 
 `committing_reaches`: where the two parts of the theory's prover run (`Opening.speaking_parts`),
 the speaker at names under the theory's handler that commits and then the decision answered by

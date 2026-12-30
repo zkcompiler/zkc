@@ -11,7 +11,7 @@ looks its handle up by name in the table of commitments, hears the occurrence an
 the commitment at the name (`Checking.lookup`) and is accepted immediately where each occurrence
 heard is valid (`Checking.immediate_next`). So the hearing of chunks reaches a value exactly
 where the theory accepts the decision immediately, and the table is unchanged
-(`checked_decision_table`, `checked_decision`).
+(`checked_decision_table`).
 
 SKELETON: real.
 -/
@@ -296,23 +296,6 @@ theorem checked_decision_table (profile : Nat) (g : Grounds) (exact) (said : g.S
             exact ⟨b,t,x,e,h,a,(later _ t).mpr ⟨sameTable,tail⟩⟩
         · simp only [eq, ↓reduceDIte, hearingOfBy_exit, never, immediate_pure,
             reduceCtorEq, and_false]
-
-/-- **The checked decision**: a decision that asks queries of the kinds only, under the
-handler that checks, reaches a value exactly where the theory accepts it immediately on the
-chunks, answered by position on the table of commitments. -/
-theorem checked_decision (profile : Nat) (g : Grounds) (exact) (said : g.Said I profile)
-    (test : Occurrence I g → Process I Bool) (fixed) (valid : Occurrence I g → Prop)
-    [DecidablePred valid] (tests : Tests I g test fixed valid)
-    (keys : List Key) {α : Type} (program : Process I α)
-    (only : Effects.Only (keys.map (.ofKind · .query)) program)
-    (table : Handles OracleLabel (ComOf I g))
-    (path : Path (List UInt8) (CoinTypeOf v) (CoinOf I)) (out : α) :
-    (checkedHearing I profile g test fixed program table).advance path = some (.done (out, table)) ↔
-      Opening.immediate (occurrenceFormat I profile g exact) valid
-        (decideWith (byPosition table) (decidingOf I program)).run
-        (Path.mapHeard .plain path) out := by
-  exact (checked_decision_table I profile g exact said test fixed valid tests keys
-    program only table table path out).trans (and_iff_right rfl)
 
 end Demonstrandum.Opening
 
