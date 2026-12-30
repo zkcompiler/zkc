@@ -40,9 +40,6 @@ type (`Model.honest_safe_of_prepared`): the player owes no proof of access, and 
 none of its result. Coverage does not fix the condition: it keeps the model's own services off the
 operations of a kind, but it routes the code's queries of a kind to the table, and a verifier that
 runs a stage under a package that makes handles of a kind may also ask the world's table at another.
-The generated prover of a covered goal of completeness is checked code
-(`Model.prover_checked_of_prepared`), so a law that asks the check of the prover that it takes asks
-nothing more of such a goal.
 
 **The typed run is the run** at code that the model runs and that reads the table rightly
 (`Model.runsAt_of_runsCode`): every value that it gives reads at its result type, so reading
@@ -282,22 +279,6 @@ theorem Model.honest_safe_of_prepared (m : Model v) {construction : Option (Cons
   have runs := List.all_eq_true.mp running _ member
   exact ⟨prove, proving, fun rightly args types plain initial next result hit =>
     m.valid_of_runsCode runs rightly args types plain initial hit⟩
-
-/-- **The prover is checked code where the model runs the code of the game of completeness**: code
-that a model runs is checked against the vocabulary. A law of the prover that the generated prover
-takes may ask the check, and a goal that a model covers owes no proof of it. -/
-theorem Model.prover_checked_of_prepared (m : Model v)
-    {construction : Option (Constructed Resolved)}
-    {pieces : (completeness (vocabulary := v)).Pieces}
-    (prepared : completeness.prepare deployment scheme construction = some pieces)
-    (running : (completeness.code pieces).all
-      (fun code => m.runsCode code.statement code.naturals code.code) = true) {prove : Resolved}
-    (generated : scheme.prover v deployment = some prove) : prove.checked v = true := by
-  obtain ⟨other, proving, member⟩ := completeness_prover_of_prepared prepared
-  obtain rfl := Option.some.inj (generated.symm.trans proving)
-  have runs := List.all_eq_true.mp running _ member
-  simp only [Model.runsCode, Bool.and_eq_true] at runs
-  exact runs.1.1
 
 /-! ## The typed run -/
 

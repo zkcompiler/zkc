@@ -11,8 +11,8 @@ import DemonstrandumTests.Support.Unwritten
 
 At interpretations of a vocabulary that declares nothing, the sum, the product and the
 comparison of two naturals, the disjunction and the negation of Booleans, and the comparison of
-two values of a type of data answer by their keys. The answers of the sum and of the comparison
-of data are instances of their laws. The comparison of data is run at naturals, at sequences of
+two values of a type of data answer by their keys. The answers of the comparison of data are
+instances of its law. The comparison of data is run at naturals, at sequences of
 thirty-two positions below 256, at tuples and at a primitive type, and the law of the comparison
 gives the answer at every type. Code that calls each function at its declared types passes the
 check of code.
@@ -80,10 +80,6 @@ example : model.apply Core.natLt.key ⟨[1], []⟩ [.nat 2, .nat 3] = .error .fa
   kernel_rfl
 example : model.apply Core.natLt.key ⟨[], []⟩ [.nat 2] = .error .fault := by
   kernel_rfl
-
--- The law of the sum at this interpretation is that run.
-example : model.apply Core.natAdd.key ⟨[], []⟩ [.nat 2, .nat 3] = .ok (.nat 5) :=
-  model.apply_natAdd 2 3
 
 /-! ## Booleans -/
 

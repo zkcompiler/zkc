@@ -118,12 +118,6 @@ its effects, hold no query of a kind, so it asks the table at no name (`reads_of
 def readsRightly (code : Resolved) : Bool :=
   code.makesNoHandle || !code.signature.interface.keys.any queriesKind
 
-/-- Code that makes no handle reads the world's table rightly, so the programs of a checked
-description do (`Provenance.program_makesNoHandle`). -/
-theorem readsRightly_of_makesNoHandle {code : Resolved} (makesNone : code.makesNoHandle = true) :
-    readsRightly code = true := by
-  simp [readsRightly, makesNone]
-
 private theorem advance {rest : El I.carrier op.reply → Process I α}
     (can : within (storeKeys v) op = true)
     (reads : ReadsTable s (perform op >>= rest)) :

@@ -126,27 +126,13 @@ theorem written_of_safe {α : Type} {allowed : Operation I → Prop} {good : Val
       simp only [bind_assoc, map_bind]
       exact congrArg _ (funext fun reply => nomatch reply)
 
-/-! ## The rounds of a loop -/
+/-! ## The rule of safe processes -/
 
 /-- Safety within some operations as a rule of processes. -/
 @[expose] def safetyRule (allowed : Operation I → Prop) : ProcessRule I where
   holds := Safe I allowed
   pure := safe_pure I
   bind := safe_bind I
-
-/-- The rounds of a loop are safe where each round is, from a state that is good at the round
-to one that is good at the next, with a good item. -/
-theorem safe_rounds {σ : Type} {allowed : Operation I → Prop} (bound : Nat)
-    {ι : Fin bound → Type} (body : (round : Fin bound) → σ → Process I (σ × ι round))
-    (goodState : Nat → σ → Prop) (goodItem : (round : Fin bound) → ι round → Prop)
-    (each : ∀ round state, goodState round.val state →
-      Safe I allowed (fun result => goodState (round.val + 1) result.1 ∧ goodItem round result.2)
-        (body round state))
-    (initial : σ) (start : goodState 0 initial) :
-    Safe I allowed
-      (fun result => goodState bound result.1 ∧ ∀ round, goodItem round (result.2 round))
-      (rounds bound body initial) :=
-  (safetyRule I allowed).rounds_hold bound body goodState goodItem each initial start
 
 /-! ## A run under a package's handler -/
 

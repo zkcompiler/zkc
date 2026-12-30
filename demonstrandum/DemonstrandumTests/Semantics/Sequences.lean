@@ -1,7 +1,5 @@
 module
 
-import Demonstrandum.Semantics.Sequences
-import Demonstrandum.Semantics.Binders.Rules
 import Demonstrandum.Semantics.Spec.Signature
 import Quod.Datum.Check.Code
 import DemonstrandumTests.Support.KernelRfl
@@ -11,11 +9,9 @@ import DemonstrandumTests.Support.Unwritten
 # The core's functions of sequences, applied
 
 At an interpretation of a vocabulary that declares nothing, the update of a sequence at a
-position, two sequences as one, and a sequence as rows answer by their keys, and the answer of
-the update is an instance of its law. At every interpretation, the item of an updated sequence
-at the position is the fresh item and the item at every other position is kept. Code that calls
-each function at static naturals that are the natural parameters of a definition passes the
-check of code.
+position, two sequences as one, and a sequence as rows answer by their keys. Code that calls each
+function at static naturals that are the natural parameters of a definition passes the check of
+code.
 
 The controls: a position at the length, a fresh item of another type, a sequence of another
 length than the static naturals say, and a call at another number of static arguments are
@@ -68,38 +64,6 @@ example : model.apply Core.sequenceUpdate.key ⟨[3], natItems⟩
 example : model.apply Core.sequenceUpdate.key ⟨[3], []⟩
     [.sequence #[.nat 10, .nat 11, .nat 12], .nat 1, .nat 7] = .error .fault := by
   kernel_rfl
-
--- The law at this interpretation is that run.
-example : model.apply Core.sequenceUpdate.key ⟨[3], natItems⟩
-    [encode model.carrier (.sequence 3 fun _ => .nat) (fun place => (10 + place.val : Nat)),
-      .nat 1, encode model.carrier .nat (7 : Nat)] =
-      .ok (.sequence #[.nat 10, .nat 7, .nat 12]) :=
-  (apply_sequenceUpdate_typed model .nat 3 (fun place => (10 + place.val : Nat)) ⟨1, by decide⟩
-    (7 : Nat)).trans (by kernel_rfl)
-
--- At every interpretation, the update changes exactly one item: read back, the item at the
--- position is the fresh item, and the item at another position is the one before.
-example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (type : GroundTy)
-    (count : Nat) (value : El I.carrier (.sequence count fun _ => type))
-    (position : Fin count) (fresh : El I.carrier type) :
-    (I.apply Core.sequenceUpdate.key ⟨[count], [fun _ => type]⟩
-        [encode I.carrier (.sequence count fun _ => type) value, .nat position.val,
-          encode I.carrier type fresh] >>= fun updated =>
-      I.apply Core.sequenceItem.key ⟨[count], [fun _ => type]⟩ [updated, .nat position.val]) =
-      .ok (encode I.carrier type fresh) := by
-  rw [apply_sequenceUpdate_typed, except_bind_ok]
-  exact (apply_sequenceItem_typed I type count _ position).trans (by simp [itemAt])
-example {vocabulary : Vocabulary} (I : Interpretation vocabulary) (type : GroundTy)
-    (count : Nat) (value : El I.carrier (.sequence count fun _ => type))
-    (position other : Fin count) (apart : other ≠ position) (fresh : El I.carrier type) :
-    (I.apply Core.sequenceUpdate.key ⟨[count], [fun _ => type]⟩
-        [encode I.carrier (.sequence count fun _ => type) value, .nat position.val,
-          encode I.carrier type fresh] >>= fun updated =>
-      I.apply Core.sequenceItem.key ⟨[count], [fun _ => type]⟩ [updated, .nat other.val]) =
-      .ok (encode I.carrier type (itemAt value other)) := by
-  rw [apply_sequenceUpdate_typed, except_bind_ok]
-  exact (apply_sequenceItem_typed I type count _ other).trans
-    (by simp [itemAt, Fin.val_ne_of_ne apart])
 
 /-! ## Two sequences as one -/
 

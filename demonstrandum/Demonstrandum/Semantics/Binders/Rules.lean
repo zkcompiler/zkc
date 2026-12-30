@@ -21,8 +21,6 @@ one kind of value and is proved once:
   the sizes and the arguments (`callAt_known`), and a body under a package that is installed
   is the body run under the package's handler from the state, as the last state and the
   body's value (`Code.run_under`, `underAt_known`);
-* code that binds a variable for each item of a list is the steps of the items in order and
-  then what follows at their values (`Code.run_each`);
 * the item of a typed sequence is read through a named reader (`itemAt`), so that a law is
   typed without unfolding the type of typed values;
 * the core's read of a typed sequence of one type of item at a static position is its item
@@ -383,23 +381,6 @@ theorem Round.run_item (next : Val I.carrier → Round (Val I.carrier)) (first :
 theorem Round.run_code (round : Code (Val I.carrier)) (indices : List Nat) :
     (Round.code round).run I environment naturals [] indices =
       round.run I environment naturals indices := rfl
-
-/-- **The run of code that binds a variable for each item of a list**, where the run of the
-statement of an item is a step and then what follows at the step's value: the steps of the
-items in order, and then what follows all of them at the values. -/
-theorem Code.run_each {ι : Type}
-    (statement : ι → (Val I.carrier → Code (Val I.carrier)) → Code (Val I.carrier))
-    (step : ι → Process I (Val I.carrier)) (indices : List Nat)
-    (formed : ∀ item rest, (statement item rest).run I environment naturals indices =
-      step item >>= fun bound => (rest bound).run I environment naturals indices) :
-    ∀ (items : List ι) (rest : List (Val I.carrier) → Code (Val I.carrier)),
-      (Code.each statement items rest).run I environment naturals indices =
-        items.mapM step >>= fun bounds => (rest bounds).run I environment naturals indices
-  | [], rest => by simp [Code.each]
-  | first :: others, rest => by
-    simp only [Code.each, formed, List.mapM_cons, bind_assoc, pure_bind]
-    refine bind_congr fun bound => ?_
-    exact Code.run_each statement step indices formed others _
 
 /-- The run of an exit is the exit: what follows it is not run. -/
 theorem Code.run_exit (which : Exit) (rest : Val I.carrier → Code (Val I.carrier))

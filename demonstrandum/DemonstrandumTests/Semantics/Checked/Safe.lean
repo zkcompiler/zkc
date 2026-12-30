@@ -45,7 +45,7 @@ example (bound : Nat) :
       (rounds bound (fun _ count => (fun bit : Bool => (count + 1, bit)) <$>
         perform (sampleBool I)) 0) :=
   safe_mono I
-    (safe_rounds I bound _ (fun round count => count = round) (fun _ _ => True)
+    ((safetyRule I _).rounds_hold bound _ (fun round count => count = round) (fun _ _ => True)
       (fun round count same => safe_map I (mid := fun _ => True)
         (safe_perform I (sampleBool I) (by simp [samples, keyed, sampleBool]) fun _ => trivial)
         fun _ _ => ⟨by omega, trivial⟩) 0 rfl)
