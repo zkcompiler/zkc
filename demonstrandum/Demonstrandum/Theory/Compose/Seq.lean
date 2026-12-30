@@ -919,6 +919,29 @@ theorem Interaction.seqError_le [DecidableEq CoinType] {Claim First Middle Secon
     · exact latterBelow _ _
     · exact zero_le
 
+/-- One bound of the errors of both parts bounds the error of a position of their sequence, where
+the second part never starts at a coin: a position is then charged the error of its own part
+alone. -/
+theorem Interaction.seqError_le_of_start [DecidableEq CoinType]
+    {Claim First Middle Second Output : Type}
+    {first : Interaction Message CoinType Coin Claim First Middle}
+    {output : Claim → First → Middle}
+    {second : Interaction Message CoinType Coin Middle Second Output}
+    {former : Claim → Path Message CoinType Coin → ENNReal}
+    {latter : Middle → Path Message CoinType Coin → ENNReal} {largest : ENNReal}
+    (formerBelow : ∀ claim path, former claim path ≤ largest)
+    (latterBelow : ∀ claim path, latter claim path ≤ largest)
+    (start : ∀ claim, (second.hearing claim).atCoin = false)
+    (claim : Claim) (path : Path Message CoinType Coin) :
+    first.seqError output second former latter claim path ≤ largest := by
+  unfold Interaction.seqError
+  split
+  · exact latterBelow _ _
+  · refine le_of_le_of_eq (add_le_add (formerBelow claim path)
+      (iSup_le fun _ => iSup_le fun _ => iSup_le fun _ => ?_)) (add_zero _)
+    rw [start]
+    exact le_rfl
+
 /-- A run of a sequence has at most the blocks of a run of each part together. -/
 theorem Interaction.seq_blocksAtMost {Claim First Middle Second Output : Type}
     {first : Interaction Message CoinType Coin Claim First Middle}

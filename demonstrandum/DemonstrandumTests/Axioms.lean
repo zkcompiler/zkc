@@ -128,7 +128,6 @@ import Demonstrandum.Source.Round.Steps
 import Demonstrandum.Source.Round.Winning
 import Demonstrandum.Source.Round.Writing
 import Demonstrandum.Source.Law.Owes
-import Demonstrandum.Source.Law.Owes.AtClaim
 import Demonstrandum.Source.Law.Owes.Nothing
 import Demonstrandum.Source.Law.Whole
 import Demonstrandum.Source.Law.Whole.Transfer

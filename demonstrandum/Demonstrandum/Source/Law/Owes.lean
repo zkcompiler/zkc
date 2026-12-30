@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Theory.Compose.Decided
 public import Demonstrandum.Theory.Compose.Export
 public import Demonstrandum.Theory.Compose.InStep
-import Demonstrandum.Source.Law.Owes.AtClaim
 
 /-!
 # What a hearing owes at one claim
@@ -206,7 +205,7 @@ theorem Owes.bindSame {largest : ENNReal} (first : Owes hearing middle owed larg
     (start : ∀ transcript, (next transcript).atCoin = false) :
     Owes (hearing.bind next) wins owed largest :=
   first.bindWithin second fun path =>
-    seqError_le_of_start (fun _ _ => le_rfl) (fun _ _ => le_rfl) start () path
+    Interaction.seqError_le_of_start (fun _ _ => le_rfl) (fun _ _ => le_rfl) start () path
 
 end Sequence
 
