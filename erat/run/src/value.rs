@@ -5,41 +5,67 @@ use crate::ground::Ground;
 use crate::natural::{Limit, Natural};
 use crate::primitive::Primitive;
 use alloc::{rc::Rc, vec, vec::Vec};
+use core::cell::{Ref, RefCell};
 use erat_code::Key;
 use num_bigint::BigUint;
 
-/// A string of bytes of a run, or the end of one that others hold too.
-#[derive(Debug, Clone)]
+/// A string of bytes of a run: a part of a buffer that others may hold parts of. What stands in a
+/// buffer stays as it is, and bytes are put after it alone, so a string says the same as long as it
+/// is held.
+#[derive(Debug, Clone, Default)]
 pub struct Text {
-    data: Rc<Vec<u8>>,
+    buffer: Rc<RefCell<Vec<u8>>>,
     start: usize,
+    end: usize,
 }
 
 impl Text {
-    fn new(data: Vec<u8>, limit: Limit) -> Run<Self> {
+    pub(crate) fn new(data: Vec<u8>, limit: Limit) -> Run<Self> {
         limit.admit(data.len())?;
         Ok(Self {
-            data: Rc::new(data),
             start: 0,
+            end: data.len(),
+            buffer: Rc::new(RefCell::new(data)),
         })
     }
 
     /// The bytes.
-    pub fn as_slice(&self) -> &[u8] {
-        self.data.get(self.start..).unwrap_or_default()
+    pub fn bytes(&self) -> Ref<'_, [u8]> {
+        let part = self.start..self.end;
+        Ref::map(self.buffer.borrow(), |all| {
+            all.get(part).unwrap_or_default()
+        })
     }
 
     /// What is left of the string after its first bytes.
     pub(crate) fn after(&self, count: usize) -> Self {
         Self {
-            data: self.data.clone(),
             start: self.start.saturating_add(count),
+            ..self.clone()
         }
     }
 
-    /// This string and then another.
+    /// This string and then another. Where this one is all of its buffer, the other is put behind
+    /// it there, so a line that goes on is not copied at each message. No buffer is longer than
+    /// the limit by that.
     pub(crate) fn then(&self, other: &Self, limit: Limit) -> Run<Self> {
-        Self::new([self.as_slice(), other.as_slice()].concat(), limit)
+        let more = other.bytes();
+        let length = self.bytes().len();
+        let end = length.saturating_add(more.len());
+        limit.admit(end)?;
+        // A string is not put behind one of its own buffer, which is lent here.
+        if let Ok(mut buffer) = self.buffer.try_borrow_mut()
+            && buffer.len() == length
+        {
+            buffer.extend_from_slice(&more);
+            let buffer = self.buffer.clone();
+            return Ok(Self {
+                buffer,
+                start: 0,
+                end,
+            });
+        }
+        Self::new([&*self.bytes(), &*more].concat(), limit)
     }
 }
 
@@ -110,11 +136,10 @@ impl Row {
         (0..self.len()).filter_map(|place| self.get(place))
     }
 
-    /// The string of the bytes that the items are, where each is a natural below 256. Nothing is
-    /// copied where they are held as bytes.
-    pub(crate) fn text(&self) -> Option<Text> {
-        let data = self.0.bytes()?;
-        Some(Text { data, start: 0 })
+    /// The bytes that the items are, where each is a natural below 256. Nothing is copied where
+    /// they are held as bytes.
+    pub(crate) fn bytes(&self) -> Option<Rc<Vec<u8>>> {
+        self.0.bytes()
     }
 
     /// The items with another one at a place; none where no item is there.
@@ -257,7 +282,7 @@ impl Value {
         match (self, other) {
             (Self::Bool(left), Self::Bool(right)) => Ok(left == right),
             (Self::Nat(left), Self::Nat(right)) => Ok(left == right),
-            (Self::Bytes(left), Self::Bytes(right)) => Ok(left.as_slice() == right.as_slice()),
+            (Self::Bytes(left), Self::Bytes(right)) => Ok(*left.bytes() == *right.bytes()),
             (Self::Sequence(left), Self::Sequence(right)) => left.same(right),
             (Self::Tuple(left), Self::Tuple(right)) => all_same(left, right, Self::same),
             (Self::Inject(at, left), Self::Inject(place, right)) => {

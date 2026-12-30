@@ -118,7 +118,7 @@ pub(crate) fn function(name: &[u8]) -> Option<Function> {
         },
         b"coin.decode" => |call| match call.arguments.as_slice() {
             [Value::Bytes(text)] => {
-                let coin = reduced_coin(&family(&call)?, text.as_slice(), call.limit)?;
+                let coin = reduced_coin(&family(&call)?, &text.bytes(), call.limit)?;
                 Ok(coin.map_or_else(Value::none, Value::some))
             }
             _ => Err(ARGUMENTS),

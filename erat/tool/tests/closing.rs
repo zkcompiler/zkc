@@ -552,8 +552,9 @@ struct Asked<'a>(&'a Deployment, Vec<u8>);
 impl World for Asked<'_> {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
         let (_, asked, _) = self.0.asked(operation)?;
-        self.1 = asked.strings().collect::<Vec<_>>().concat();
-        erat::World(self.0).answer(operation)
+        self.1.clear();
+        asked.strings(&mut |string| self.1.extend_from_slice(string));
+        erat::World::new(self.0).answer(operation)
     }
 }
 
