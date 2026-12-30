@@ -256,8 +256,8 @@ logarithm, at a generator whose multiples by the scalars are the group, each
 once; it is no selected goal: its game is prepared, but the registry has no part that
 forks the adversary, so no model covers the goal and the
 [goal as worded is false](../schemes/QuodSchemesTests/Schnorr/Statement.lean). These proofs do not establish post-quantum security or
-cover a native implementation. The [decision results](composing-code.md#reading-a-decision)
-for generated programs are separate.
+cover a native implementation. The [laws of reading a message in a
+decision](composing-code.md#reading-a-decision) are separate.
 
 `QuodSchemes.EqualRatioLine` is the same protocol deployed over the line, with the same check and
 relation: its proof is bytes, and its challenge is reduced from a hash of the bytes heard. Its two
