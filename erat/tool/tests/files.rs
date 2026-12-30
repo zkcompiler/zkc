@@ -2,15 +2,11 @@
 //! files that are too long or not regular, the file of a proof, and what it says.
 
 use erat_cases::build::{
-    body, called, compute, doing, empty, literal, positions, program, rows, size, tuple,
+    body, called, compute, doing, empty, exit, literal, program, rows, sample, size, tuple,
 };
 use erat_cases::command::{Files, Of, ran};
 use erat_cases::release::{Items, instance};
-use erat_cases::runs::key;
-use erat_code::{
-    BranchForm, Bytes, Canonical, Exit, OperationKey, Resolved, Statement, StaticArgs, Ty,
-    natural_prefix,
-};
+use erat_code::{BranchForm, Bytes, Canonical, Exit, Resolved, Statement, Ty, natural_prefix};
 use std::collections::BTreeSet;
 use std::fs::{self, File};
 #[cfg(unix)]
@@ -51,10 +47,6 @@ fn prover(claim: Ty, statements: Vec<Statement>) -> Resolved {
     code
 }
 
-fn exit(which: Exit) -> Statement {
-    Statement::Exit { which }
-}
-
 /// The statements that reject where the proof is not the claim.
 fn same() -> Vec<Statement> {
     let equal = called("data.eq", vec![], vec![Ty::Bytes], &[0, 1]);
@@ -68,19 +60,6 @@ fn same() -> Vec<Statement> {
         ],
     };
     vec![compute(Ty::Bool, equal), branch]
-}
-
-/// The statement that asks for a sample of a type.
-fn sample(ty: Ty) -> Statement {
-    Statement::Op {
-        r#type: ty.clone(),
-        key: OperationKey::Declared { key: key("sample") },
-        statics: StaticArgs {
-            naturals: vec![],
-            families: vec![ty],
-        },
-        arguments: positions(&[]),
-    }
 }
 
 /// A release of one instance and a prover, with their digests.

@@ -2,21 +2,16 @@
 //! compared with the one that the rule makes in Lean, and what a world gives of it with what the
 //! hash gives in Lean.
 
-use erat::{Deployment, HASHES, Hash, Use, World, hash_named};
+mod uses;
+
+use erat::{Deployment, HASHES, Hash, World, hash_named};
 use erat_cases::release::HASH;
-use erat_cases::runs::{Answer, Compared, LIMIT, UseLine, brief, deployments, hex, key, told};
-use erat_cases::{declared, file};
+use erat_cases::runs::{Answer, Compared, LIMIT, brief, deployments, key, told};
+use erat_cases::{file, hex, operations};
 use erat_code::{Canonical, OperationDecl, Resolved, decode};
 use erat_run::{End, Operation, Refused, Run, Value, write_value};
 use num_bigint::BigUint;
-
-fn use_of(line: &UseLine) -> Use {
-    let hash = line.hash.as_ref();
-    Use {
-        unit: line.supplied().expect("a use of a known unit"),
-        hash: hash.map(|name| hash_named(name).expect("a known hash")),
-    }
-}
+use uses::use_of;
 
 /// The world of a deployment, with what a case says of each operation beside it.
 struct Checked<'c> {
@@ -152,7 +147,7 @@ fn a_hash_gives_what_it_gives_in_lean() {
 /// Lean, on what their declarations say.
 #[test]
 fn a_hash_answers_what_it_answers_in_lean() {
-    for case in declared() {
+    for case in operations() {
         let operation: OperationDecl = decode(&case.bytes).expect("a declaration");
         let hash = hash_named(&key(HASH)).expect("a hash that is known");
         assert_eq!(hash.answers(&operation), case.answered, "{}", case.name);

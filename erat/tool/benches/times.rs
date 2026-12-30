@@ -7,8 +7,8 @@
 use erat::{Goal, Instance, Release, System, theorems};
 use erat_by_hand::{RANDOM, Scheme};
 use erat_cases::release::Items;
-use erat_cases::{file, instances};
-use erat_code::{Digest, InstanceRecord};
+use erat_cases::{instances, place, text};
+use erat_code::{Digest, InstanceRecord, ItemKind};
 use erat_run::Limit;
 use num_bigint::BigUint;
 use sha2::{Digest as _, Sha256};
@@ -145,10 +145,11 @@ struct Row {
 }
 
 impl Released {
-    /// The scheme with a name in a release, which reads each of its files.
-    fn new(name: &'static str, read: impl Fn(&str) -> String) -> Self {
-        let (items, named) = (read("items.txt"), read("theorems.txt"));
-        let named = theorems(&named).expect("the theorems of a release");
+    /// The scheme with a name in the release of a folder.
+    fn new(name: &'static str, folder: &Path) -> Self {
+        let items = text(folder.join("items.txt"));
+        let named = theorems(&text(folder.join("theorems.txt")));
+        let named = named.expect("the theorems of a release");
         let complete = named.iter().find_map(|theorem| match theorem.goal {
             Goal::Complete(prover) if theorem.name.split('.').nth(1) == Some(name) => {
                 Some((theorem.instance, prover))
@@ -179,7 +180,7 @@ impl Released {
         let mut record = self.record.clone();
         record.naturals = naturals.iter().map(|value| (*value).into()).collect();
         let mut made = Items::default();
-        let digest = made.add(4, &record);
+        let digest = made.add(ItemKind::Instance, &record);
         let mut items = self.items.clone();
         if digest != self.instance {
             items += &made.text();
@@ -220,11 +221,7 @@ impl Released {
 
 /// The rows of a scheme of a release: one for each instance.
 fn rows(turns: usize, (folder, name, rounds): (&str, &'static str, &[usize])) -> Vec<String> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../releases")
-        .join(folder);
-    let read = |file: &str| fs::read_to_string(folder.join(file)).expect("a file of a release");
-    let scheme = Released::new(name, read);
+    let scheme = Released::new(name, &place("../../releases").join(folder));
     let (claim, witness) = scheme.case();
     let naturals = scheme.record.naturals.iter();
     let naturals = naturals.map(|value| value.try_into().expect("a small natural"));
@@ -261,7 +258,7 @@ fn growing(
     (name, before, claim): (&'static str, &[usize], Claim),
     variables: &[usize],
 ) -> impl Iterator<Item = String> {
-    let scheme = Released::new(name, |name: &str| file(&format!("release/{name}")));
+    let scheme = Released::new(name, &place("release"));
     variables.iter().map(move |variables| {
         let naturals = [before, &[*variables]].concat();
         let timed = scheme.timed(turns, &naturals, &claim(&naturals), &[]);

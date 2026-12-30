@@ -20,7 +20,7 @@ namespace QuodSchemesTests.Support.RunHashes
 
 open Demonstrandum Quod.Datum Quod.Datum.Bytes
 open QuodSchemesTests.Support.RunCases QuodSchemesTests.Support.RunFunctions
-open QuodSchemesTests.Support.RunForms (empty noStatics)
+open QuodSchemesTests.Support.RunForms (empty)
 
 @[expose] public meta section
 
@@ -73,10 +73,8 @@ def asking (vocabulary : Vocabulary) (declaration : OperationDecl) (naturals : L
   let written := Ty.instantiate statics.naturals statics.families
   let parameters := declaration.parameters.map written
   let reply := written declaration.reply
-  alone { program 0 parameters reply [.op reply declaration.key statics
-      (List.range parameters.length).reverse] with
-    vocabulary := vocabulary
-    signature := ⟨0, parameters, reply, ⟨[declaration.key], []⟩⟩ }
+  programOver vocabulary parameters reply
+    [.op reply declaration.key statics (List.range parameters.length).reverse] [declaration.key]
 
 /-- The hash at each type of the shapes, and at three naturals that write as one. -/
 def types : List (Runs hashes) :=
@@ -201,29 +199,17 @@ def lineAt (width capacity : Nat)
   equal := fun _ => (inferInstance : DecidableEq Unit)
   functions := (QuodLibrary.Transport.entry carrier width capacity).functions
 
-/-- The slot of a seed at positions in it and past it. -/
-def slotOf (width capacity : Nat) : Resolved :=
-  let found : Ty := .variant [empty, .tuple [.bytes, .nat]]
-  alone { program 0 [QuodLibrary.Transport.seed width capacity, .nat] found
-      [.compute found (.function QuodLibrary.Transport.slot.key
-        ⟨[.literal width, .literal capacity], []⟩ [1, 0])] with
-    vocabulary := QuodLibrary.Transport.vocabulary width capacity }
-
-/-- Whether bytes are frames end to end. -/
-def framed (width capacity : Nat) : Resolved :=
-  alone { program 0 [.bytes] .bool
-      [.compute .bool (.function QuodLibrary.Transport.chunked.key noStatics [0])] with
-    vocabulary := QuodLibrary.Transport.vocabulary width capacity }
-
 /-- Bytes that are frames end to end and that are not, some with a length that a machine's word
 would cut. -/
 def frames : List (List UInt8) :=
   [[], [0], [1, 7], [2, 7], [2, 7, 8, 0, 1, 9], [2, 7, 8, 0, 1], [0x80, 0], [0x80],
     writeNatural (2 ^ 32 + 1) ++ [7], writeNatural (2 ^ 64 + 1) ++ [7]]
 
-/-- The cases of the line's unit at a width and a capacity. -/
+/-- The cases of the line's unit at a width and a capacity: its hash, the slot of a seed at
+positions in it and past it, and whether bytes are frames end to end. -/
 def line (width capacity : Nat) : Except String (List String) :=
-  if checked : (QuodLibrary.Transport.vocabulary width capacity).check = .ok () then do
+  let vocabulary := QuodLibrary.Transport.vocabulary width capacity
+  if checked : vocabulary.check = .ok () then do
     let I := lineAt width capacity checked
     let name := s!"line-{width}-{capacity}"
     let record := QuodLibrary.Transport.record
@@ -233,13 +219,12 @@ def line (width capacity : Nat) : Except String (List String) :=
     let seed : Val I.carrier :=
       .sequence ((List.range capacity).map fun place => .sequence (slot place).toArray).toArray
     let runs : List (Runs I) := [
-      ⟨s!"{name}.hash", asking (QuodLibrary.Transport.vocabulary width capacity)
-        (QuodLibrary.Transport.hash width capacity) [] [],
+      ⟨s!"{name}.hash", asking vocabulary (QuodLibrary.Transport.hash width capacity) [] [],
         [[], [1, 2, 3]].map fun raw => ([], [.bytes ⟨raw.toArray⟩])⟩,
-      ⟨s!"{name}.slot", slotOf width capacity,
+      ⟨s!"{name}.slot", functionOver vocabulary QuodLibrary.Transport.slot [width, capacity] [],
         [0, 1, capacity - 1, capacity, capacity + 1, 2 * capacity, 2 ^ 70].map
           fun position => ([], [seed, nat position])⟩,
-      ⟨s!"{name}.frames", framed width capacity,
+      ⟨s!"{name}.frames", functionOver vocabulary QuodLibrary.Transport.chunked [] [],
         frames.map fun raw => ([], [.bytes ⟨raw.toArray⟩])⟩]
     return deploymentLines name deployment ++ (← runs.mapM (Runs.lines I deployment)).flatten
   else throw "a vocabulary of the line's unit is not checked"

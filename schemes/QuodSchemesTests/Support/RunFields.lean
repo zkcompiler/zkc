@@ -28,7 +28,6 @@ namespace QuodSchemesTests.Support.RunFields
 
 open Demonstrandum Quod.Datum Quod.Datum.Bytes
 open QuodSchemesTests.Support.RunCases
-open QuodSchemesTests.Support.RunFunctions (alone)
 open QuodSchemesTests.Support.RunSchemes (Tried proveAndVerify schemeLines)
 open QuodLibrary.Arithmetic (Takes carrier field)
 open QuodLibraryTests.Primes (large small)
@@ -62,33 +61,16 @@ abbrev Value := Val (carrier (ZMod modulus))
 def element (value : Nat) : Value (modulus := modulus) :=
   .primitive key% "field" (value : ZMod modulus)
 
-/-- A program over the arithmetic unit whose result is its last statement's. -/
-def program (parameters : List Ty) (result : Ty) (statements : List Statement)
-    (asks : List OperationKey := []) : Resolved :=
-  alone {
-    vocabulary := QuodLibrary.Arithmetic.vocabulary
-    families := []
-    interfaces := []
-    slots := []
-    packages := []
-    signature := ⟨0, parameters, result, ⟨asks, []⟩⟩
-    body := .mk statements 0 }
-
 /-- A function at families of types, on the arguments of the program. -/
 def called (name : String) (declaration : FunctionDecl) (naturals : List Nat) (families : List Ty)
     (arguments : List (List (Value (modulus := modulus)))) : Runs (At takes) :=
-  let statics : StaticArgs := ⟨naturals.map Size.literal, families⟩
-  let written := Ty.instantiate statics.naturals statics.families
-  let parameters := declaration.parameters.map written
-  let result := written declaration.result
-  ⟨name, program parameters result [.compute result
-      (.function declaration.key statics (List.range parameters.length).reverse)],
+  ⟨name, functionOver QuodLibrary.Arithmetic.vocabulary declaration naturals families,
     arguments.map (([], ·))⟩
 
 /-- A sample of a type. -/
 def sampled (name : String) (type : Ty) : Runs (At takes) :=
-  ⟨s!"field.sample.{name}", program [] type [.op type Core.sample.key ⟨[], [type]⟩ []]
-    [Core.sample.key], [([], [])]⟩
+  ⟨s!"field.sample.{name}", programOver QuodLibrary.Arithmetic.vocabulary [] type
+    [.op type Core.sample.key ⟨[], [type]⟩ []] [Core.sample.key], [([], [])]⟩
 
 /-- Whether the modulus is so long that fewer values are run. -/
 def long : Bool := 2 ^ 256 < modulus
@@ -132,7 +114,7 @@ def readings (type : Ty) (value : Value (modulus := modulus)) : List (List UInt8
 /-- Whether the inverse of an element is the element of a natural. Modulo one an element is written
 in no bytes, so there this program alone shows what the inverse is. -/
 def inverseIs : Runs (At takes) :=
-  ⟨"field.inv.is", program [field, .nat] .bool [
+  ⟨"field.inv.is", programOver QuodLibrary.Arithmetic.vocabulary [field, .nat] .bool [
       .compute field (.function key% "field.inv" ⟨[], []⟩ [1]),
       .compute field (.function key% "field.of" ⟨[], []⟩ [1]),
       .compute .bool (.function Core.dataEq.key ⟨[], [field]⟩ [1, 0])],

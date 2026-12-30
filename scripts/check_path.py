@@ -71,7 +71,7 @@ from tempfile import TemporaryDirectory
 import time
 
 from check_lean_hygiene import ROOT
-from run_path import COMMAND, RESULTS, native_tool
+from run_path import COMMAND, RESULTS, SIGNALS, native_tool
 
 TEXT = ROOT / "schemes" / "QuodSchemes" / "RepeatedRound" / "repeated_round.quod"
 RELEASED = ("2,255", "true", r'"\xc8\x01"')
@@ -82,8 +82,6 @@ NONE = "no theorem of the library publishes"
 ABOUT = "The theorems are about the instance, and none is about one claim.\n"
 # How many seconds a run is waited for.
 LONGEST = 900
-# What ends a run: the keyboard, `kill` and a terminal that is closed.
-SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 GOALS = ("    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))\n"
          "    goal completeness <= 0\n")
 

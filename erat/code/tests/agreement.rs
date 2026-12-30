@@ -1,9 +1,9 @@
 //! The reader and the writer against what Lean's do on the same bytes.
 
-use erat_cases::{Damaged, Words, damaged, deployments, file, hex, programs};
+use erat_cases::{DamagedCase, TreeWords, damaged, file, hex, programs, records};
 use erat_code::{
-    Bytes, ClosedDeployment, Digest, Exit, Key, ReadError, Resolved, decode, decode_part, encode,
-    encode_part,
+    Bytes, ClosedDeployment, Digest, Exit, ItemKind, Key, ReadError, Resolved, decode, decode_item,
+    encode, encode_item,
 };
 use num_bigint::BigUint;
 use sha2::{Digest as _, Sha256};
@@ -44,18 +44,29 @@ fn every_program_is_written_back() {
     }
 }
 
-/// The bytes that are hashed for a part are read as what they were written as, and as nothing
-/// else.
+/// The bytes that are hashed for a value are read as of the kind that they were written as, and as
+/// of no other. The byte before the value is the number of the kind.
 #[test]
-fn a_part_is_read_as_what_it_is() {
+fn an_item_is_read_as_what_it_is() {
+    let kinds = [
+        ItemKind::Definition,
+        ItemKind::Package,
+        ItemKind::DefinitionNode,
+        ItemKind::PackageNode,
+        ItemKind::Instance,
+        ItemKind::Declarations,
+        ItemKind::Run,
+    ];
     let value = Digest([7; 32]);
-    for written in 0..=u8::MAX {
-        let bytes = encode_part(written, &value);
-        for asked in 0..=u8::MAX {
-            let read = decode_part::<Digest>(asked, &bytes);
-            assert_eq!(read.is_ok(), asked == written, "{written} as {asked}");
+    for (number, written) in (0..).zip(kinds) {
+        let bytes = encode_item(written, &value);
+        assert_eq!(bytes, [&[0, number], &value.0[..]].concat(), "{written:?}");
+        for byte in 0..=u8::MAX {
+            let other = [&[0, byte], &value.0[..]].concat();
+            let read = decode_item::<Digest>(written, &other);
+            assert_eq!(read.is_ok(), byte == number, "{byte} as {written:?}");
         }
-        assert_eq!(decode_part(written, &bytes), Ok(value));
+        assert_eq!(decode_item(written, &bytes), Ok(value));
     }
 }
 
@@ -65,7 +76,7 @@ fn every_tree_has_the_words_of_lean() {
         let code: Resolved = decode(&program.bytes).expect("a program of the cases");
         let ours = words_of(&code);
         match program.words {
-            Words::InFull(leans) => {
+            TreeWords::InFull(leans) => {
                 assert!(
                     ours == leans,
                     "{}: {}",
@@ -73,7 +84,7 @@ fn every_tree_has_the_words_of_lean() {
                     difference(&ours, &leans)
                 );
             }
-            Words::Sha256(leans) => {
+            TreeWords::Sha256(leans) => {
                 assert_eq!(
                     hex(&Sha256::digest(&ours)),
                     leans,
@@ -88,7 +99,7 @@ fn every_tree_has_the_words_of_lean() {
 /// A record of a deployment is read as the record that Lean writes so, and written back.
 #[test]
 fn every_deployment_has_the_words_of_lean() {
-    for record in deployments() {
+    for record in records() {
         let ours: ClosedDeployment = decode(&record.bytes).expect("a deployment");
         assert_eq!(encode(&ours), record.bytes, "{}", record.name);
         let (ours, leans) = (words_of(&ours), record.words);
@@ -215,7 +226,7 @@ fn answer(bytes: &[u8]) -> Result<String, String> {
 fn every_damaged_copy_has_the_answer_of_lean() {
     let mut answers: BTreeMap<String, usize> = BTreeMap::new();
     let mut wrong = vec![];
-    for Damaged {
+    for DamagedCase {
         name,
         bytes,
         answer: leans,
@@ -366,11 +377,11 @@ fn missing(forms: Vec<String>, texts: impl Iterator<Item = String>) -> Vec<Strin
 /// deployment in a record.
 #[test]
 fn every_form_occurs_in_a_case() {
-    let program = |program: erat_cases::Program| {
+    let program = |program: erat_cases::TreeCase| {
         words_of(&decode::<Resolved>(&program.bytes).expect("a program of the cases"))
     };
     let none: Vec<String> = vec![];
     assert_eq!(missing(forms(), programs().into_iter().map(program)), none);
-    let records = deployments().into_iter().map(|record| record.words);
+    let records = records().into_iter().map(|record| record.words);
     assert_eq!(missing(forms_of_a_deployment(), records), none);
 }

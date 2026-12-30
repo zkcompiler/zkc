@@ -7,10 +7,10 @@ public import QuodSchemes.SumCheck.Datum
 /-!
 # The generated programs of sum-check and of the tree of products
 
-The programs whose digests `QuodSchemesTests.SumCheck.Digest` pins and whose sequences of bytes
-`scripts/check_digests.py --write` writes. The text has two schemes, and each has a verifier and a
-prover: those of the instance that the library makes of the scheme's record. This module pins
-nothing, so it builds where a program is another than the one whose digest is pinned.
+The programs whose digests `QuodSchemesTests.SumCheck.Digest` pins. The text has two schemes, and
+each has a verifier and a prover: those of the instance that the library makes of the scheme's
+record. The cases of the native side have them. This module pins nothing, so `just cases` writes
+them where a program is another than the one whose digest is pinned.
 -/
 
 namespace QuodSchemesTests.SumCheck.Programs

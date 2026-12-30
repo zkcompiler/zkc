@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the tests of the native side find a wrong reader, interpreter, digest, rule or tool.
+"""Check that the tests of the native side find a wrong reader, interpreter, rule or tool.
 
 A mistake is seeded: a copy of the workspace `erat/` is changed at one place, and its tests are
 to fail. The mistakes stand in `native_mistakes.py` and `native_tool_mistakes.py`. One whose place
@@ -35,6 +35,7 @@ import native_mistakes
 import native_tool_mistakes
 
 ERAT = Path(__file__).resolve().parent.parent / "erat"
+RELEASES = ERAT.with_name("releases")
 WORK = Path(os.environ.get("CARGO_TARGET_DIR", ERAT / "target")).resolve() / "mistakes"
 # Which test found each mistake.
 FOUND = WORK / "found.json"
@@ -51,12 +52,11 @@ Mistake = tuple[str, str, str, str]
 Test = tuple[str, ...]
 # The tests of the sources whose paths begin so, by the time they take: the next is run where the
 # ones before it find nothing. A mistake in one package is looked for by the tests of that package
-# and of those that rest on it, its own first; one in the digest, which no other source of the
-# package uses, by the test of the digest alone, and one in the words of a refusal by the test of
-# the outcomes alone.
+# and of those that rest on it, its own first, and one in the words of a refusal by the test of the
+# outcomes alone.
 TESTS = {
     "code/": (("erat-code", "agreement"), ("erat-code", "limits"), ("erat-code", "damage"),
-              ("erat", "digest"), ("erat", "instance")),
+              ("erat", "instance")),
     "code/src/record.rs": (("erat-code", "agreement"), ("erat-code", "limits"),
                            ("erat-code", "damage"), ("erat", "closing"), ("erat", "command")),
     "run/": (("erat-run", "sequences"), ("erat-run", "strings"), ("erat-run", "agreement"),
@@ -65,16 +65,14 @@ TESTS = {
              ("erat", "agreement"), ("erat", "refusals"), ("erat", "closing"),
              ("erat", "instance")),
     "tool/": (("erat", "kept"), ("erat", "closing"), ("erat", "refusals"), ("erat", "outcome"),
-              ("erat", "sample"), ("erat", "digest"), ("erat", "command"), ("erat", "files"),
-              ("erat", "agreement"), ("erat", "instance")),
+              ("erat", "sample"), ("erat", "command"), ("erat", "files"), ("erat", "agreement"),
+              ("erat", "instance")),
     "run/src/end.rs": (("erat", "outcome"),),
     "by-hand/": (("erat", "by_hand"),),
-    "tool/src/digest.rs": (("erat", "digest"), ("erat", "instance")),
 }
 # The sources that hold tables of canonical bytes.
 TABLES = ("code/src/code.rs", "code/src/node.rs", "code/src/record.rs")
-# The tests that a copy with no change passes: all of these. The tests of the releases are run on no
-# copy, since they read a folder that stands beside the workspace.
+# The tests that a copy with no change passes: all of these.
 EVERY_TEST = tuple(dict.fromkeys(test for tests in TESTS.values() for test in tests))
 
 
@@ -82,17 +80,21 @@ def every_exchange(name_of_source: str) -> list[Mistake]:
     """Each two neighbouring tags of a table, and each two neighbouring parts of one type."""
     source = (ERAT / name_of_source).read_text(encoding="utf-8")
     found: list[Mistake] = []
+
+    def exchange(what: str, text: str, first: re.Match[str], second: re.Match[str]) -> None:
+        """The table with the two exchanged that the first groups of these places have."""
+        changed = (
+            text[:first.start(1)] + second[1] + text[first.end(1):second.start(1)] + first[1]
+            + text[second.end(1):])
+        found.append((what, name_of_source, text, changed))
     for table in re.finditer(r"canonical! \{.*?\n\}\n", source, re.S):
         text = table[0]
         name = re.search(r"(?:enum|struct) (\w+)", text)
         assert name is not None
         cases = list(re.finditer(r"\n        (\d+) (\w+)", text))
         for first, second in zip(cases, cases[1:]):
-            changed = (
-                text[:first.start(1)] + second[1] + text[first.end(1):second.start(1)] + first[1]
-                + text[second.end(1):])
             what = f"{name[1]}: the tags of {first[2]} and {second[2]}"
-            found.append((what, name_of_source, text, changed))
+            exchange(what, text, first, second)
         plain = re.sub(r"///[^\n]*", lambda note: " " * len(note[0]), text)
         parts = list(re.finditer(
             r"((?:r#)?\b[a-z]\w*): ([\w<>(), ]+?),?(?=\s*(?:(?:r#)?[a-z]\w*:|\}))", plain))
@@ -100,11 +102,7 @@ def every_exchange(name_of_source: str) -> list[Mistake]:
             between = plain[first.end():second.start()]
             if first[2] != second[2] or "{" in between or "}" in between:
                 continue
-            changed = (
-                text[:first.start(1)] + second[1] + text[first.end(1):second.start(1)] + first[1]
-                + text[second.end(1):])
-            what = f"{name[1]}: the parts {first[1]} and {second[1]}"
-            found.append((what, name_of_source, text, changed))
+            exchange(f"{name[1]}: the parts {first[1]} and {second[1]}", text, first, second)
     return found
 
 
@@ -157,7 +155,8 @@ def lay(folder: Path, mistake: Mistake | None) -> None:
     """Make the copy in a folder the workspace with a mistake, or with none. Only what differs is
     written, so that Cargo builds again what a mistake is in and what rests on that. A file gets
     the time at which it is written: with the time of its source, Cargo would take it as older
-    than what was built in this folder before."""
+    than what was built in this folder before. The releases stand beside the copy by a link, as
+    they stand beside the workspace."""
     for name, content in workspace().items():
         if mistake is not None and name == mistake[1]:
             content = changed(content.decode(), mistake[2], mistake[3]).encode()
@@ -165,6 +164,9 @@ def lay(folder: Path, mistake: Mistake | None) -> None:
         if not copy.exists() or copy.read_bytes() != content:
             copy.parent.mkdir(parents=True, exist_ok=True)
             copy.write_bytes(content)
+    beside = folder / RELEASES.name
+    beside.unlink(missing_ok=True)
+    beside.symlink_to(os.path.relpath(RELEASES, folder))
 
 
 def tests_of(source: str) -> tuple[tuple[str, str], ...]:

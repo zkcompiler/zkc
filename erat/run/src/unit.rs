@@ -60,14 +60,6 @@ pub struct Declared {
 }
 
 impl Declared {
-    /// What is written over nothing else.
-    pub fn alone(vocabulary: Vocabulary) -> Self {
-        Self {
-            fragment: vocabulary.clone(),
-            vocabulary,
-        }
-    }
-
     /// Whether what is declared stands in what it is written over, in the order there, and is no
     /// kind.
     fn stands(&self) -> bool {

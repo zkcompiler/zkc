@@ -1,7 +1,7 @@
 module
 
 public meta import QuodLibrary.Catalogue
-public meta import QuodSchemesTests.Support.RunFunctions
+public meta import QuodSchemesTests.Support.RunCases
 
 /-!
 # The digests of a commitment as cases of the native interpreter
@@ -27,7 +27,6 @@ namespace QuodSchemesTests.Support.RunDigests
 open Demonstrandum Quod.Datum Quod.Datum.Bytes
 open QuodLibrary.Digest (Names digest noStatics)
 open QuodSchemesTests.Support.RunCases
-open QuodSchemesTests.Support.RunFunctions (alone)
 
 public meta section
 
@@ -67,26 +66,6 @@ section Programs
 
 variable {v : Vocabulary} (I : Interpretation v) (width : Nat) (declares : Declares)
 
-/-- A program over what the commitment declares, whose result is its last statement's. -/
-def program (parameters : List Ty) (result : Ty) (statements : List Statement) : Resolved :=
-  alone {
-    vocabulary := declares.vocabulary
-    families := []
-    interfaces := []
-    slots := []
-    packages := []
-    signature := ⟨0, parameters, result, ⟨[], []⟩⟩
-    body := .mk statements 0 }
-
-/-- A function of the core at the type of a digest that is said, or at one that holds it. -/
-def core (declaration : FunctionDecl) (naturals : List Nat) (type : Ty) : Resolved :=
-  let statics : StaticArgs := ⟨naturals.map Size.literal, [type]⟩
-  let written := Ty.instantiate statics.naturals statics.families
-  let parameters := declaration.parameters.map written
-  let result := written declaration.result
-  program declares parameters result [.compute result
-    (.function declaration.key statics (List.range parameters.length).reverse)]
-
 /-- Bytes that begin with a digest read and written again, with the bytes after it. No bytes where
 none is read. -/
 def rewritten : Resolved :=
@@ -94,19 +73,13 @@ def rewritten : Resolved :=
   let pair : Ty := .tuple [said, .bytes]
   let read : Ty := .variant [.tuple [], pair]
   let statics : StaticArgs := ⟨[.literal 0], [said]⟩
-  program declares [.bytes] .bytes [
+  programOver declares.vocabulary [.bytes] .bytes [
     .compute read (.function Core.formatRead.key statics [0]),
     .branch .bytes .variant 0 [
       .mk [.compute .bytes (.bytes ⟨#[]⟩)] 0,
       .mk [.compute .bytes (.project 0 1), .compute said (.project 1 0),
         .compute .bytes (.function Core.formatWrite.key statics [0]),
         .compute .bytes (.function Core.bytesConcat.key ⟨[], []⟩ [0, 2])] 0]]
-
-/-- The value of a type that some bytes are. An error where they are none, or more than one. -/
-def valueAt (type : Ty) (bytes : List UInt8) : Except String (Val I.carrier) :=
-  match readValue I.formats 0 (type.eval [] [] []) bytes with
-  | some (typed, []) => .ok (encode I.carrier _ typed)
-  | _ => .error s!"no value: {brief bytes}"
 
 /-- Digests that differ at the first byte, at the last and at each between: their bytes are at the
 edges of what one byte of a natural holds and of what a byte holds. -/
@@ -132,30 +105,34 @@ def programs : Except String (List (Runs I × Bool)) := do
   let kept ← valueAt I mixed (writeNatural 300 ++ rising ++ [1])
   -- Bytes of a digest, with more after them, with less than a digest, and none.
   let sources := [rising, rising ++ [9], rising ++ rising, rising.take (width - 1), []]
+  let program := programOver declares.vocabulary
+  -- A function of the core at the type of a digest that is said, or at one that holds it.
+  let core := fun (declaration : FunctionDecl) (naturals : List Nat) (type : Ty) =>
+    functionOver declares.vocabulary declaration naturals [type]
   let run := fun (name : String) (code : Resolved) (arguments : List (List (Val I.carrier))) =>
     (⟨s!"digest-{width}.{declares.name}.{name}", code, arguments.map (([], ·))⟩ : Runs I)
   return [
-    (run "pack" (program declares [replied] said [.compute said (pack [0])])
+    (run "pack" (program [replied] said [.compute said (pack [0])])
       ((digests width).map ([hashed ·])), true),
-    (run "unpack" (program declares [said] replied
+    (run "unpack" (program [said] replied
       [.compute replied (unpack [0])]) (values.map ([·])),
       true),
-    (run "packed" (program declares [replied] replied
+    (run "packed" (program [replied] replied
       [.compute said (pack [0]), .compute replied (unpack [0])]) ((digests width).map ([hashed ·])),
       true),
-    (run "unpacked" (program declares [said] said
+    (run "unpacked" (program [said] said
       [.compute replied (unpack [0]), .compute said (pack [0])]) (values.map ([·])), true),
-    (run "eq" (core declares Core.dataEq [] said)
+    (run "eq" (core Core.dataEq [] said)
       (values.flatMap fun left => values.map fun right => [left, right]), true),
-    (run "write" (core declares Core.formatWrite [0] said) (values.map ([·])), true),
-    (run "read" (core declares Core.formatRead [0] said) (sources.map ([strings ·])), true),
+    (run "write" (core Core.formatWrite [0] said) (values.map ([·])), true),
+    (run "read" (core Core.formatRead [0] said) (sources.map ([strings ·])), true),
     (run "rewritten" (rewritten declares) (sources.map ([strings ·])), true),
-    (run "read.row" (core declares Core.formatRead [0] row)
+    (run "read.row" (core Core.formatRead [0] row)
       ([rising ++ rising, rising ++ rising ++ [9], (rising ++ rising).take (2 * width - 1),
         rising].map ([strings ·])), true),
-    (run "write.mixed" (core declares Core.formatWrite [0] mixed) [[kept]], true),
+    (run "write.mixed" (core Core.formatWrite [0] mixed) [[kept]], true),
     -- No coin is made of bytes, and the check of code refuses the program.
-    (run "coin" (core declares Core.coinDecode [] said)
+    (run "coin" (core Core.coinDecode [] said)
       ([0, width, 2 * width + 1].map fun length => [strings (List.replicate length 1)]), false)]
 
 end Programs

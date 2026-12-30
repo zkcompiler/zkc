@@ -7,9 +7,9 @@ public import QuodSchemes.EqualLogarithm.Instance
 
 The verifier and the prover of the instance that the record of the text makes
 (`QuodSchemes.EqualLogarithm.deployed`). Their digests are pinned in
-`QuodSchemesTests.EqualLogarithm.Digest`, and `scripts/check_digests.py --write` writes their
-sequences of bytes. This module pins nothing, so it builds where a program is another than the one
-whose digest is pinned.
+`QuodSchemesTests.EqualLogarithm.Digest`, and the cases of the native side have them. This module
+pins nothing, so `just cases` writes them where a program is another than the one whose digest is
+pinned.
 -/
 
 namespace QuodSchemesTests.EqualLogarithm.Programs

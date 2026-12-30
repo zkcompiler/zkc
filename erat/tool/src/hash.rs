@@ -2,8 +2,8 @@
 //! `Demonstrandum.HashRule.functions`. That the two are one is not proved: the cases have the names
 //! that Lean knows, and compare the functions at each input that a run asks.
 
+use crate::refusal::Refusal;
 use erat_code::{Key, OperationDecl, Size, Term, Ty, TypeClass};
-use erat_run::Refused;
 use num_bigint::BigUint;
 use sha2::{Digest, Sha256};
 use std::fmt::Debug;
@@ -94,11 +94,11 @@ pub static HASHES: &[Hash] = &[Hash {
 }];
 
 /// The hash function of a name.
-pub fn hash_named(name: &Key) -> Result<&'static Hash, Refused> {
+pub fn hash_named(name: &Key) -> Result<&'static Hash, Refusal> {
     let mut known = HASHES.iter();
     known
         .find(|hash| hash.name.as_bytes() == name.0.0)
-        .ok_or_else(|| Refused::Hash(name.clone()))
+        .ok_or_else(|| Refusal::Hash(name.clone()))
 }
 
 /// MGF1 of RFC 8017 with SHA-256: the hashes of the input and a counter of four bytes, the high

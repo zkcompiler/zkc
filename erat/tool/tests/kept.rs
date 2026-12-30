@@ -3,14 +3,15 @@
 
 use erat::{Deployment, Hash, Hashing, ProverWorld, System, Use, World, hash_named};
 use erat_cases::build::{
-    byte_string, called, compute, doing, empty, literal, parameter, positions, size,
+    byte_string, called, compute, doing, empty, literal, parameter, positions, size, string,
+    uncomputed,
 };
+use erat_cases::release::HASH;
 use erat_cases::runs::{LIMIT, key};
 use erat_code::{
-    Bytes, Expression, OperationDecl, OperationKey, OperationStatics, Resolved, Statement,
-    StaticArgs, Ty, UnitName, Vocabulary,
+    OperationDecl, OperationKey, OperationStatics, Resolved, Statement, StaticArgs, Ty,
 };
-use erat_run::{Declared, Operation, Run, Value, write_value};
+use erat_run::{Operation, Run, Value, write_value};
 use std::cell::Cell;
 
 /// An operation on some strings, whose reply has as many bytes as its one natural says.
@@ -27,37 +28,20 @@ fn declared(name: &str, strings: usize) -> OperationDecl {
 }
 
 /// The operations of these tests: two on a line, one on two strings and one on none.
-fn vocabulary() -> Vocabulary {
+fn operations() -> Vec<OperationDecl> {
     let operations = [("line", 1), ("other", 1), ("pair", 2), ("none", 0)];
-    Vocabulary {
-        types: vec![],
-        functions: vec![],
-        operations: operations
-            .map(|(name, strings)| declared(name, strings))
-            .into(),
-        kinds: vec![],
-    }
+    operations
+        .map(|(name, strings)| declared(name, strings))
+        .into()
 }
 
 /// The deployment of one unit with these operations and a hash.
 fn deployment(hash: &'static Hash) -> Deployment {
-    let unit = UnitName {
-        key: key("kept"),
-        version: 1_u8.into(),
-    };
-    let declared = Declared::alone(vocabulary());
-    let unit = erat_run::Use::new(&[], key("kept"), unit, vec![], declared);
     let one = Use {
-        unit: unit.expect("a unit that computes nothing"),
+        unit: uncomputed("kept", operations()),
         hash: Some(hash),
     };
     Deployment::new(vec![], vec![one]).expect("a deployment of one unit")
-}
-
-/// The statement that computes the string of some bytes.
-fn string(bytes: &[u8]) -> Statement {
-    let value = Bytes(bytes.to_vec());
-    compute(Ty::Bytes, Expression::Bytes { value })
 }
 
 /// The statement that asks an operation for so many bytes at the strings at some positions.
@@ -76,8 +60,8 @@ fn asking(name: &str, count: u64, strings: &[u8]) -> Statement {
 /// The program that does something with these operations.
 fn using(statements: Vec<Statement>) -> Resolved {
     let mut code = doing(empty(), 0, statements);
-    code.code.header.vocabulary = vocabulary();
-    let keys = vocabulary().operations.into_iter().map(|one| one.key);
+    code.code.header.vocabulary.operations = operations();
+    let keys = operations().into_iter().map(|one| one.key);
     code.code.signature.interface.keys = keys.collect();
     code
 }
@@ -138,7 +122,7 @@ fn a_world_answers_as_a_new_one_does() {
         }
     }
     let code = using(statements);
-    let deployment = deployment(hash_named(&key("sha2-256.mgf1")).expect("a known hash"));
+    let deployment = deployment(hash_named(&key(HASH)).expect("a known hash"));
     let program = deployment.program(&code).expect("a program of the unit");
     let mut world = Beside {
         deployment: &deployment,

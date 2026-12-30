@@ -12,39 +12,6 @@ from __future__ import annotations
 from native_mistakes import Place
 
 
-def of_node(node: str, part: str) -> tuple[Place, ...]:
-    """What is put wrong in the node of a definition or of a package: each of its lists in four
-    ways, and its naturals in two."""
-    lists = {
-        "families": ("families", "code.families.clone()"),
-        "bindings": ("interfaces", "code.interfaces.clone()"),
-        "definitions": ("slots", "named(&code.slots, digest_of)"),
-        "packages": ("packages", "named(&code.packages, digest_of_package)"),
-    }
-    ways = {
-        "are left out": "vec![]",
-        "stand from the last to the first": "{}.into_iter().rev().collect()",
-        "are four at the most": "{}.into_iter().take(4).collect()",
-        "stand once where two neighbours are equal":
-            "{{ let mut items = {}; items.dedup(); items }}",
-    }
-    wrong = [
-        (f"{name} {how}", f"{field}: {value}", f"{field}: {way.format(value)}")
-        for name, (field, value) in lists.items() for how, way in ways.items()]
-    naturals = "naturals: code.naturals.clone()"
-    wrong += [
-        ("naturals are left out", naturals, "naturals: Default::default()"),
-        ("naturals are cut to 64 bits", naturals,
-         "naturals: code.naturals.iter_u64_digits().next().unwrap_or(0).into()"),
-        ("bindings are one", "interfaces: code.interfaces.clone()",
-         "interfaces: vec![code.interfaces.concat()]"),
-    ]
-    before = f"hashed({part}, &code.code),…"
-    return tuple(
-        (f"in the node of a {node} the {what}", before + old, before + new)
-        for what, old, new in wrong)
-
-
 MISTAKES: dict[str, tuple[Place, ...]] = {
     "by-hand/src/equal_logarithm.rs": (
         ("a residue that is not below the modulus is an element", "found < self.modulus && ", ""),
@@ -75,6 +42,17 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the blocks of a reply are counted from one", "(0..).flat_map", "(1..).flat_map"),
     ),
     "by-hand/src/product_tree.rs": (
+        ("the claim is not hashed", "&[self.variables], claim)",
+         "&[self.variables], &claim[..0])"),
+        ("the coin that joins two values is drawn before they are said",
+         "            run.say(&left[1..2]);\n            run.say(&left[2..]);\n"
+         "            point.push(run.coin());…"
+         "                let (low, high) = (run.hear(1)?.pop()?, run.hear(1)?.pop()?);…"
+         "                let at = run.coin();\n",
+         "            point.push(run.coin());\n            run.say(&left[1..2]);\n"
+         "            run.say(&left[2..]);…"
+         "                let at = run.coin();\n"
+         "                let (low, high) = (run.hear(1)?.pop()?, run.hear(1)?.pop()?);…"),
         ("a claim has any number of inputs",
          "(inputs.len() == 1 << self.variables).then_some((inputs, output))",
          "Some((inputs, output))"),
@@ -100,6 +78,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
     "by-hand/src/run.rs": (
         ("the prover does not hash what it says", "self.line.hear(&message);", ""),
         ("the verifier does not hash what it hears", "self.line.hear(message);", ""),
+        ("neither of the two hashes a message",
+         "self.line.hear(&message);…self.line.hear(message);", "…"),
         ("a coin is from the first half of its slot", "F::coin(&line.reply())",
          "F::coin(&line.reply()[..ELEMENT])"),
         ("a message is taken after any length", "self.rest.strip_prefix(&front[..])?",
@@ -111,31 +91,15 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "Some((table, sum))"),
         ("the sum of a polynomial at zero and at one is not asked",
          "if ends(&message) != claim {", "if false {"),
+        ("a polynomial after the first is not held to the one before it",
+         "if ends(&message) != claim {", "if point.is_empty() && ends(&message) != claim {"),
+        ("a polynomial of any degree is taken", "run.hear(columns + 1)?",
+         "(1..256).find_map(|count| run.hear(count))?"),
         ("the value of the table is not asked", "product(&table) == last && ", ""),
         ("bytes after the last message are taken", " && run.is_at_the_end()", ""),
         ("the naturals are hashed in the other order", "[self.columns, self.variables]",
          "[self.variables, self.columns]"),
         ("the line has another purpose", "PURPOSE: &[u8] = &[6]", "PURPOSE: &[u8] = &[7]"),
-    ),
-    "tool/src/digest.rs": (
-        ("a definition is hashed as a package", "const DEFINITION: u8 = 0;",
-         "const DEFINITION: u8 = 1;"),
-        ("a package is hashed as a definition", "const PACKAGE: u8 = 1;", "const PACKAGE: u8 = 0;"),
-        ("what a unit declares is hashed as the record of an instance",
-         "const DECLARATIONS: u8 = 5;", "const DECLARATIONS: u8 = 4;"),
-        ("the node of a definition is hashed as that of a package",
-         "const NODE_OF_DEFINITION: u8 = 2;", "const NODE_OF_DEFINITION: u8 = 3;"),
-        ("the node of a package is hashed as that of a definition",
-         "const NODE_OF_PACKAGE: u8 = 3;", "const NODE_OF_PACKAGE: u8 = 2;"),
-        *of_node("definition", "DEFINITION"),
-        *of_node("package", "PACKAGE"),
-        ("a node names its fillers with no naturals", "leading.clone()", "vec![]"),
-        ("a node names its fillers with four naturals at the most", "leading.clone()",
-         "leading.iter().take(4).cloned().collect()"),
-        ("a node names its fillers with their naturals from the last to the first",
-         "leading.clone()", "leading.iter().rev().cloned().collect()"),
-        ("a node names its fillers with one of two equal naturals", "leading.clone()",
-         "{ let mut leading = leading.clone(); leading.dedup(); leading }"),
     ),
     "tool/src/hash.rs": (
         ("the counter has its low byte first", "number.to_be_bytes()", "number.to_le_bytes()"),
@@ -240,6 +204,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "        rest.extend(operation.static_bytes()?);\n"),
         ("the static values and the length of the reply come before the arguments",
          "tagged.take(&input.tag);", "tagged.take(&input.tag);\n        tagged.take(&input.rest);"),
+        ("no argument is asked at", "let arguments = operation.argument_strings()?;",
+         "let arguments = operation.argument_strings()?.into_iter().take(0).collect();"),
         ("the first argument alone is asked at", "self.arguments.iter().enumerate()",
          "self.arguments.iter().take(1).enumerate()"),
         ("the last pieces of the arguments come from the last to the first",
@@ -457,14 +423,14 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "self.fronts.retain(|tag, _| *tag == input.tag);\n        let front = self.fronts.entry("),
     ),
     "tool/src/instance.rs": (
-        ("a program may ask what nothing answers", "self.deployment.answers(code)?;", ""),
+        ("a program may ask what nothing answers", "deployment.answers(code)?;", ""),
         ("the language is not looked at", "if record.language != LANGUAGE.into() {", "if false {"),
         ("an instance is opened within 1 MiB at the least",
-         "program.signature(&self.record.naturals, self.limit)?",
-         "program.signature(&self.record.naturals, Limit(self.limit.0.max(1 << 20)))?"),
+         "program.signature(naturals, limit)?",
+         "program.signature(naturals, Limit(limit.0.max(1 << 20)))?"),
         ("an instance is opened within 1 MiB at the most",
-         "program.signature(&self.record.naturals, self.limit)?",
-         "program.signature(&self.record.naturals, Limit(self.limit.0.min(1 << 20)))?"),
+         "program.signature(naturals, limit)?",
+         "program.signature(naturals, Limit(limit.0.min(1 << 20)))?"),
         ("an instance is run within 1 MiB at the least",
          "&arguments, self.limit)", "&arguments, Limit(self.limit.0.max(1 << 20)))"),
         ("an instance is run within 1 MiB at the most",
@@ -479,17 +445,18 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a program is given any three arguments", "Ok([Ground::Bytes, claim, beside]) =>",
          "Ok([_, claim, beside]) =>"),
         ("a verifier takes any proof",
-         "(Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(opened),",
-         "(_, Ground::Tuple(none)) if none.is_empty() => Ok(opened),"),
+         "(Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(Self {",
+         "(_, Ground::Tuple(none)) if none.is_empty() => Ok(Self {"),
         ("a verifier gives any tuple",
-         "(Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(opened),",
-         "(Ground::Bytes, Ground::Tuple(_)) => Ok(opened),"),
+         "(Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(Self {",
+         "(Ground::Bytes, Ground::Tuple(_)) => Ok(Self {"),
         ("a verifier gives anything",
-         "(Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(opened),",
-         "(Ground::Bytes, _) => Ok(opened),"),
+         "(Ground::Bytes, Ground::Tuple(none)) if none.is_empty() => Ok(Self {",
+         "(Ground::Bytes, _) => Ok(Self {"),
         ("a prover gives anything", "matches!(result, Ground::Bytes) && ", ""),
-        ("a prover is of any claim", " && claim.same(&self.claim()?)?", ""),
-        ("the tag is the digest of the instance", "hashed(RUN, &self.digest)", "self.digest"),
+        ("a prover is of any claim", " && claim.same(&self.claim)?", ""),
+        ("the tag is the digest of the instance",
+         "sha256(&encode_item(ItemKind::Run, &self.digest))", "self.digest"),
         ("the tag is given without its length", "&string(&self.tag().0)", "&self.tag().0"),
         ("the claim comes after what stands beside it",
          "[&string(&self.tag().0), claim, beside]", "[&string(&self.tag().0), beside, claim]"),
@@ -535,14 +502,13 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "items.insert(digest, Item { bytes, taken }).is_some() && false"),
         ("an item that was taken is said to be left", "item.taken.set(true);", ""),
         ("what a unit is written over comes first in what it declares",
-         "let (vocabulary, fragment) = self.item(", "let (fragment, vocabulary) = self.item("),
+         "let (vocabulary, fragment) =", "let (fragment, vocabulary) ="),
         ("what a unit is written over is not read",
-         "let (vocabulary, fragment) = self.item(DECLARATIONS, &pin.declarations, &mut left)?;",
-         "let (vocabulary, _): (erat_code::Vocabulary, erat_code::Vocabulary) =\n"
-         "                self.item(DECLARATIONS, &pin.declarations, &mut left)?;\n"
-         "            let fragment = vocabulary.clone();"),
+         "let (vocabulary, fragment) =…declarations, &mut left)?;",
+         "let (vocabulary, _): (erat_code::Vocabulary, erat_code::Vocabulary) =…"
+         "declarations, &mut left)?;\n            let fragment = vocabulary.clone();"),
         ("what each unit of a deployment declares is counted alone",
-         "&pin.declarations, &mut left)?", "&pin.declarations, &mut left.clone())?"),
+         "declarations, &mut left)?", "declarations, &mut left.clone())?"),
         ("the bytes of a program are not counted", ".checked_sub(item.bytes.len())",
          ".checked_sub(0)"),
         ("a program may have twice the bytes", "const MOST_BYTES: usize = 1 << 24;",
@@ -553,21 +519,23 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "const DEPTH: usize = 640;"),
         ("the depth of a program is not counted", "depth.checked_sub(1)", "depth.checked_sub(0)"),
         ("a program has no naturals",
-         "self.item(DEFINITION, &node.part)?,…naturals: node.naturals,",
-         "self.item(DEFINITION, &node.part)?,…naturals: Default::default(),"),
+         "self.item(ItemKind::Definition, &node.part)?,…naturals: node.naturals,",
+         "self.item(ItemKind::Definition, &node.part)?,…naturals: Default::default(),"),
         ("a program has no families",
-         "self.item(DEFINITION, &node.part)?,…families: node.families,",
-         "self.item(DEFINITION, &node.part)?,…families: vec![],"),
+         "self.item(ItemKind::Definition, &node.part)?,…families: node.families,",
+         "self.item(ItemKind::Definition, &node.part)?,…families: vec![],"),
         ("a program has no bindings",
-         "self.item(DEFINITION, &node.part)?,…interfaces: node.interfaces,",
-         "self.item(DEFINITION, &node.part)?,…interfaces: vec![],"),
-        ("a package has no naturals", "self.item(PACKAGE, &node.part)?,…naturals: node.naturals,",
-         "self.item(PACKAGE, &node.part)?,…naturals: Default::default(),"),
-        ("a package has no families", "self.item(PACKAGE, &node.part)?,…families: node.families,",
-         "self.item(PACKAGE, &node.part)?,…families: vec![],"),
+         "self.item(ItemKind::Definition, &node.part)?,…interfaces: node.interfaces,",
+         "self.item(ItemKind::Definition, &node.part)?,…interfaces: vec![],"),
+        ("a package has no naturals",
+         "self.item(ItemKind::Package, &node.part)?,…naturals: node.naturals,",
+         "self.item(ItemKind::Package, &node.part)?,…naturals: Default::default(),"),
+        ("a package has no families",
+         "self.item(ItemKind::Package, &node.part)?,…families: node.families,",
+         "self.item(ItemKind::Package, &node.part)?,…families: vec![],"),
         ("a package has no bindings",
-         "self.item(PACKAGE, &node.part)?,…interfaces: node.interfaces,",
-         "self.item(PACKAGE, &node.part)?,…interfaces: vec![],"),
+         "self.item(ItemKind::Package, &node.part)?,…interfaces: node.interfaces,",
+         "self.item(ItemKind::Package, &node.part)?,…interfaces: vec![],"),
         ("what fills a slot has no naturals", "Ok((one(self, &digest, depth)?, leading))",
          "Ok((one(self, &digest, depth)?, vec![]))"),
     ),
@@ -613,8 +581,6 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("the prover of a theorem is not told",
          'write!(f, "complete {name} {instance} {prover}")',
          'write!(f, "complete {name} {instance}{:.0}", prover.to_string())'),
-        ("a commitment is not told", "lines.extend(commitments.map(",
-         "lines.extend(commitments.take(0).map("),
         ("zero is told by its length", "0..=4096 => value.to_string(),",
          "1..=4096 => value.to_string(),"),
     ),

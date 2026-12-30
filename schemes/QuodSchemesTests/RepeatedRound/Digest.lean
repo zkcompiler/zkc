@@ -7,8 +7,8 @@ import Quod.Codec.Digest
 # The digests of the repeated round
 
 The kernel computes the digest of the generated verifier and of the generated prover from their
-code (`Quod.Datum.Resolved.digestNumber`). `scripts/check_digests.py` computes both again, outside
-Lean, from the sequences of bytes in `digest-items.txt`.
+code (`Quod.Datum.Resolved.digestNumber`). The cases of the native side have both programs, and
+`scripts/check_native_cases.py` compares the digests that they have there with these.
 -/
 
 namespace QuodSchemesTests.RepeatedRound.Digest

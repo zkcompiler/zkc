@@ -6,7 +6,7 @@
 //! needs them, so they are here with the feature `words` alone, which the tests of this crate ask
 //! for.
 
-use crate::bytes::Bytes;
+use crate::bytes::{Bytes, Hex};
 use crate::code::Key;
 use crate::node::Digest;
 use alloc::{
@@ -71,11 +71,6 @@ pub(crate) fn forms(forms: &[(&str, &[&str])]) -> Vec<String> {
     forms.iter().map(line).collect()
 }
 
-/// Bytes in hexadecimal, two digits each.
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
 impl Words for BigUint {
     fn words(&self, out: &mut String) {
         word(out, &self.to_string());
@@ -117,13 +112,13 @@ impl<T: Words> Words for Box<T> {
 
 impl Words for Bytes {
     fn words(&self, out: &mut String) {
-        word(out, &format!("bytes:{}", hex(&self.0)));
+        word(out, &format!("bytes:{}", Hex(&self.0)));
     }
 }
 
 impl Words for Digest {
     fn words(&self, out: &mut String) {
-        word(out, &format!("digest:{}", hex(&self.0)));
+        word(out, &format!("digest:{}", Hex(&self.0)));
     }
 }
 
@@ -139,7 +134,7 @@ impl Words for Key {
             let text: String = bytes.iter().map(|byte| char::from(*byte)).collect();
             word(out, &format!("key:{text}"));
         } else {
-            word(out, &format!("key:0x{}", hex(bytes)));
+            word(out, &format!("key:0x{}", Hex(bytes)));
         }
     }
 }

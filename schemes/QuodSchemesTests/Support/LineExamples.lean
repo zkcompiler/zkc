@@ -1,19 +1,19 @@
 module
 
 public meta import Demonstrandum.Semantics.Logged
-public meta import QuodLibrary.Provers
-public meta import QuodSchemes.Record
-public meta import QuodSchemesTests.Support.ReleaseCases
+public meta import QuodSchemes.OpenedEntry.Spec
+public meta import QuodSchemes.RepeatedRound.Spec
+public meta import QuodSchemesTests.Support.Tested
+public meta import QuodTests.Support.NativeCommand
 
 /-!
 # Proofs over the line, with what the hash is asked at them
 
-`ofRelease` writes `examples.txt` of a release. Whoever writes a verifier outside Lean by
-[the page on the bytes of a proof](../../../docs/proof-bytes.md) can try it on them: proofs at the
-instance, each with the verdict of the instance, and with every string of bytes that the hash of the
-line is asked at in the run of the verdict, what the hash replies, and the coins that are read.
-`write` writes the same at each instance of the release of the cases, where the index of the cases
-covers it. `just check` asks that a release has what the cases have.
+`lines` are those of an instance in `examples.txt` of a release. Whoever writes a verifier outside
+Lean by [the page on the bytes of a proof](../../../docs/proof-bytes.md) can try it on them: proofs
+at the instance, each with the verdict of the instance, and with every string of bytes that the hash
+of the line is asked at in the run of the verdict, what the hash replies, and the coins that are
+read.
 
 First come the lines of the instance: its digest (`instance`), what of its record stands in what is
 hashed (`purpose`, `use`, `coins` and `naturals`), the tag of its runs (`tag`), and a line for each
@@ -41,7 +41,8 @@ A commitment is checked by hashes too. What these are asked at is no line, and i
 namespace QuodSchemesTests.Support.LineExamples
 
 open Demonstrandum Quod.Datum
-open QuodSchemesTests.Support.ReleaseCases (Proved Released Tested digestText)
+open QuodSchemesTests.Support.ReleaseCases (Example Proved Released Tested)
+open QuodTests.NativeCommand (digestText)
 open QuodSchemesTests.Support.RunCases (commas hex useLine)
 
 public meta section
@@ -168,11 +169,11 @@ def Line.run (line : Line) (tag claim proof : List UInt8)
 /-- The tag of the runs of an instance. -/
 def Line.tag (line : Line) : List UInt8 := (runTag line.released.whole.digest []).write
 
-/-- The lines of an example. An error where its verdict is not one of those that it is to have, and
+/-- The lines of an example. An error where its verdict is not one of those that it may have, and
 where the run has another verdict than the instance, there or at the replies that have the coins and
 nothing else. -/
-def Line.lines (line : Line) (verdicts : List (Option Bool)) (name : String)
-    (claim proof : List UInt8) : Except String (List String) := do
+def Line.linesOf (line : Line) (one : Example) : Except String (List String) := do
+  let { name, claim, proof, verdicts } := one
   let some (verdict, asked) := line.run line.tag claim proof | throw s!"{name}: there is no run"
   unless verdicts.contains verdict do throw s!"{name}: the verdict is not the one of its name"
   unless verdict == line.released.verdict claim proof do
@@ -192,56 +193,12 @@ def Line.restsOnCoins (line : Line) (one : Proved) : Bool :=
   one.accepted &&
     (line.run (line.tag.modify 0 (· ^^^ 1)) one.claim one.proof).any (·.1 == some false)
 
-/-! ## Proofs that are damaged -/
+/-! ## The lines of an instance -/
 
-/-- The chunks at the front of bytes, up to a number of them. -/
-def chunks : Nat → List UInt8 → List (List UInt8)
-  | 0, _ => []
-  | more + 1, bytes => match Bytes.bytes.run bytes with
-    | .ok (chunk, rest) => chunk :: chunks more rest
-    | .error _ => []
-
-/-- A proof with a bit of its first message turned, the lowest of the first byte. Where this is a
-message too, the line is another one, and so are the coins. -/
-def turned (proof : List UInt8) : List UInt8 :=
-  let chunks := chunks proof.length proof
-  Bytes.writeBytes ((chunks.headD []).modify 0 (· ^^^ 1)) ++
-    (chunks.drop 1).flatMap Bytes.writeBytes
-
-/-- **A proof with its form damaged**, by what is done to it:
-
-* `chunk-added`: a chunk of no bytes at the end;
-* `chunk-cut`: the last chunk left out;
-* `no-chunk`: no byte at all;
-* `value-byte-added`: a byte of zero after the value in the last chunk;
-* `value-byte-cut`: the last byte of the value in the last chunk left out;
-* `byte-cut`: the last byte left out, and the length of its chunk as it was;
-* `length-too-large`: the length of the last chunk one more than its bytes;
-* `length-past-a-word`: the length of the first chunk with 2^64 added to it, so that 64 bits hold
-  the right one;
-* `length-in-long-form`: the length of the first chunk with a digit of zero after its own. -/
-def damaged (proof : List UInt8) : List (String × List UInt8) :=
-  let chunks := chunks proof.length proof
-  let first := chunks.headD []
-  let last := chunks.getLastD []
-  let before := chunks.dropLast.flatMap Bytes.writeBytes
-  let after := first ++ (chunks.drop 1).flatMap Bytes.writeBytes
-  [("chunk-added", proof ++ [0]), ("chunk-cut", before), ("no-chunk", []),
-    ("value-byte-added", before ++ Bytes.writeBytes (last ++ [0])),
-    ("value-byte-cut", before ++ Bytes.writeBytes last.dropLast), ("byte-cut", proof.dropLast),
-    ("length-too-large", before ++ Bytes.writeNatural (last.length + 1) ++ last),
-    ("length-past-a-word", Bytes.writeNatural (first.length + 2 ^ 64) ++ after),
-    ("length-in-long-form", ReleaseCases.longer (Bytes.writeNatural first.length) ++ after)]
-
-/-! ## The examples -/
-
-/-- **The examples at an instance** of a scheme: the claims that its prover gives a proof of, each
-with it; the first claim with this proof and a bit of its first message turned; bytes that are wrong
-for this scheme alone; the first claim with this proof damaged; and the first proof with bytes that
-are no claim, the first one with a byte after it and without its last byte. An error where the
-protocol of the scheme has a branch, where the first proof is not accepted, where no proof rests on
-the coins, and where what is refused by its name is not. -/
-def examples (tested : Tested) : Except String (List String) := do
+/-- **The lines of the examples at an instance** (`ReleaseCases.Tested.examples`). An error where
+the protocol of the scheme has a branch, where no proof rests on the coins, and where an example has
+another verdict than it may. -/
+def lines (tested : Tested) : Except String (List String) := do
   let released := tested.released
   let whole := released.whole
   let .line purpose use := whole.deployment.choices.carrier | throw "an instance has no line"
@@ -250,45 +207,14 @@ def examples (tested : Tested) : Except String (List String) := do
     | throw "a scheme has no blocks that are the same at each run"
   let line : Line := ⟨released, blocks, slot⟩
   let some sizes := blocks.mapM line.sizes | throw "a coin has no number of values"
-  let (_, first) :: _ := tested.proofs | throw "an instance has no proof"
-  unless first.accepted do throw "the first proof of an instance is not accepted"
-  let proofs ← tested.proofs.mapM fun (name, one) =>
-    line.lines [some one.accepted] name one.claim one.proof
   unless tested.proofs.any (line.restsOnCoins ·.2) do
     throw "an instance has no proof that rests on the coins"
-  let turned ← line.lines [some true, some false] "bit-turned" first.claim (turned first.proof)
-  let refused ← tested.refused.mapM fun one =>
-    line.lines [one.verdict] one.name one.claim one.proof
-  let damaged ← (damaged first.proof).mapM fun (name, proof) =>
-    line.lines [some false] name first.claim proof
-  let added ← line.lines [none] "claim-byte-added" (first.claim ++ [0]) first.proof
-  let cut ← line.lines [none] "claim-byte-cut" first.claim.dropLast first.proof
+  let examples ← (← tested.examples).mapM line.linesOf
   return [s!"instance {digestText whole.digest}", s!"purpose {hex purpose}", useLine use,
-    s!"coins {whole.deployment.capacity}", s!"naturals {commas (whole.naturals.map toString)}",
-    s!"tag {digestText (runTag whole.digest [])}"] ++
+      s!"coins {whole.deployment.capacity}", s!"naturals {commas (whole.naturals.map toString)}",
+      s!"tag {digestText (runTag whole.digest [])}"] ++
     (blocks.zip sizes).map (fun ((heard, _), sizes) =>
-      s!"block {heard} {commas (sizes.map toString)}") ++
-    proofs.flatten ++ turned ++ refused.flatten ++ damaged.flatten ++ added ++ cut
-
-/-- **The examples of a release**: those at the instance that its record makes at each of its
-naturals. An error where the record makes none there, and where the instance is not among those that
-are tried. -/
-def ofRelease (tested : List Tested) (text : Scheme) (naturals : List (List Nat)) :
-    Except String (List String) := do
-  let parts ← naturals.mapM fun naturals => do
-    let some (whole, _) := text.made naturals QuodLibrary.catalogue QuodLibrary.provers
-      | throw s!"the record makes no instance at the naturals {naturals}"
-    match tested.find? (·.released.whole.digest == whole.digest) with
-    | some tested => examples tested
-    | none => throw "a released instance has no proof that is tried"
-  return parts.flatten
-
-/-- Write the examples at every instance of the release of the cases, in the order of the instances,
-beside its other files. -/
-def write (folder : System.FilePath) : IO Unit := do
-  let tested ← IO.ofExcept ReleaseCases.instances
-  ReaderCases.writeLines (folder / "release" / "examples.txt")
-    (← IO.ofExcept (tested.mapM examples)).flatten
+      s!"block {heard} {commas (sizes.map toString)}") ++ examples.flatten
 
 end
 

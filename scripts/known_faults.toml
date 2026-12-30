@@ -140,8 +140,7 @@ Weak Fiat-Shamir. Of the equality of two logarithms: Bernhard, Pereira and Warin
 Prove Yourself, ASIACRYPT 2012, section 3; and in a voting system, Haines, Lewis, Pereira and \
 Teague, How Not to Prove Your Election Outcome, IEEE S&P 2020."""
 file = "erat/tool/src/rule.rs"
-old = "let arguments = operation.argument_strings()?;"
-new = "let arguments = operation.argument_strings()?.into_iter().take(0).collect();"
+mistake = "no argument is asked at"
 check = "cargo test --locked --package erat --test agreement"
 shows = "the program is not Lean's"
 says = "test the_rule_makes_the_inputs_that_it_makes_in_lean ... FAILED"
@@ -151,12 +150,7 @@ name = "a leaf and a node of a tree are hashed alike"
 known = """
 The two have to differ for no second list to have the same root: RFC 6962, section 2.1."""
 file = "erat/tool/src/rule.rs"
-old = """
-    used.arguments.write(&mut out);
-    key.write(&mut out);"""
-new = """
-    used.arguments.write(&mut out);
-    let _ = key;"""
+mistake = "the key of the operation is left out"
 check = "cargo test --locked --package erat --test agreement"
 shows = "the program is not Lean's"
 says = "test the_rule_makes_the_inputs_that_it_makes_in_lean ... FAILED"
@@ -167,8 +161,7 @@ known = """
 In a verifier of the equality of two logarithms: Chang-Fong and Essex, The Cloudier Side of \
 Cryptographic End-to-end Verifiable Voting, ACSAC 2016, section 4.1."""
 file = "erat/run/src/unit.rs"
-old = "residue.modpow(order, modulus)"
-new = "residue.modpow(&(modulus - 1_u8), modulus)"
+mistake = "the order of an element is not that of its group"
 check = "cargo test --locked --package erat-run --test agreement"
 shows = "the program is not Lean's"
 says = "test programs_over_a_group_run_as_in_lean ... FAILED"
@@ -179,11 +172,10 @@ known = """
 Another string for the same element of a claim: Chaliasos and others, SoK: What Don't We Know?, \
 USENIX Security 2024, appendix B.2.1."""
 file = "erat/run/src/format.rs"
-old = "if !ty.has(&natural) {"
-new = "if false {"
+mistake = "a natural that no element has is read"
 check = "cargo test --locked --package erat-run --test agreement"
 shows = "the program is not Lean's"
-says = "test programs_over_a_field_run_as_in_lean ... FAILED"
+says = "test a_run_ends_as_in_lean_at_each_limit_or_is_refused ... FAILED"
 
 [[fault]]
 name = "a natural is taken in a longer form"
@@ -191,8 +183,7 @@ known = """
 A number that is written with zeros after it, and so a second string for one transaction: Wuille, \
 BIP 62, Dealing with Malleability, the fourth source."""
 file = "erat/code/src/bytes.rs"
-old = "if digits.len() > 1 && digits.last() == Some(&0) {"
-new = "if false {"
+mistake = "a longer form of a natural is read"
 check = "cargo test --locked --package erat-code --test agreement"
 shows = "the program is not Lean's"
 says = "test every_damaged_copy_has_the_answer_of_lean ... FAILED"
@@ -206,8 +197,7 @@ The claim is not hashed. In proofs by sum-check: Dao, Miller, Wright and Grubbs,
 Attacks on Modern Proof Systems, IEEE S&P 2023, section VI; and in one by layers, Sheoran and Wik, \
 Unfaithful claims: breaking 6 zkVMs, OtterSec, 3 March 2026, the fifth system."""
 file = "erat/by-hand/src/product_tree.rs"
-old = "Line::new(PURPOSE, SLOT, instance, &[self.variables], claim)"
-new = "Line::new(PURPOSE, SLOT, instance, &[self.variables], &claim[..0])"
+mistake = "the claim is not hashed"
 check = "cargo test --locked --package erat --test by_hand"
 shows = "the program is not Lean's"
 says = "test each_verdict_is_that_of_lean ... FAILED"
@@ -219,8 +209,7 @@ One or more of the messages left out of what is hashed: Dao, Miller, Wright and 
 Fiat-Shamir Attacks on Modern Proof Systems, IEEE S&P 2023, section VIII, the first of the other \
 misuses."""
 file = "erat/by-hand/src/run.rs"
-old = "self.line.hear(&message);…self.line.hear(message);"
-new = "…"
+mistake = "neither of the two hashes a message"
 check = "cargo test --locked --package erat --test by_hand"
 shows = "the program is not Lean's"
 says = "test each_verdict_is_that_of_lean ... FAILED"
@@ -232,20 +221,7 @@ Of the values that the layers start from: Sheoran and Wik, Unfaithful claims: br
 OtterSec, 3 March 2026, the fourth system; and of those that a layer ends with, issues 1150 and \
 1162 of its repository."""
 file = "erat/by-hand/src/product_tree.rs"
-old = """
-            run.say(&left[1..2]);
-            run.say(&left[2..]);
-            point.push(run.coin());…
-                let (low, high) = (run.hear(1)?.pop()?, run.hear(1)?.pop()?);…
-                let at = run.coin();
-"""
-new = """
-            point.push(run.coin());
-            run.say(&left[1..2]);
-            run.say(&left[2..]);…
-                let at = run.coin();
-                let (low, high) = (run.hear(1)?.pop()?, run.hear(1)?.pop()?);…
-"""
+mistake = "the coin that joins two values is drawn before they are said"
 check = "cargo test --locked --package erat --test by_hand"
 shows = "the program is not Lean's"
 says = "test each_verdict_is_that_of_lean ... FAILED"
@@ -256,8 +232,7 @@ known = """
 Between the first round of a proof by sum-check and the rounds after it: Kim, Breaking Jolt's \
 Verifier with an Unbound Uni-Skip Claim, ZK/SEC Quarterly, 9 May 2026."""
 file = "erat/by-hand/src/sum_check.rs"
-old = "if ends(&message) != claim {"
-new = "if point.is_empty() && ends(&message) != claim {"
+mistake = "a polynomial after the first is not held to the one before it"
 check = "cargo test --locked --package erat --test by_hand"
 shows = "the program is not Lean's"
 says = "test each_verdict_is_that_of_lean ... FAILED"
@@ -269,8 +244,7 @@ Of the last polynomial of another protocol: Missing final polynomial degree chec
 advisory GHSA-f69f-5fx9-w9r9, 3 June 2025. A verifier of sum-check asks the degree in each round: \
 Thaler, Proofs, Arguments, and Zero-Knowledge, section 4.1."""
 file = "erat/by-hand/src/sum_check.rs"
-old = "run.hear(columns + 1)?"
-new = "(1..256).find_map(|count| run.hear(count))?"
+mistake = "a polynomial of any degree is taken"
 check = "cargo test --locked --package erat --test by_hand"
 shows = "the program is not Lean's"
 says = "test each_verdict_is_that_of_lean ... FAILED"
@@ -281,8 +255,7 @@ known = """
 Where a commitment stands for the table, its opening was not held to the point of the coins: Veria \
 Labs, A Technical Breakdown of Jolt's Cryptography (and the exploit), 13 July 2026."""
 file = "erat/by-hand/src/sum_check.rs"
-old = "product(&table) == last && "
-new = ""
+mistake = "the value of the table is not asked"
 check = "cargo test --locked --package erat --test by_hand"
 shows = "the program is not Lean's"
 says = "test each_verdict_is_that_of_lean ... FAILED"

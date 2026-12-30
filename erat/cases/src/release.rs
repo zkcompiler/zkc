@@ -1,13 +1,13 @@
 //! Releases made here, for what the one that Lean writes does not hold: instances of programs of a
 //! few statements over a line, and records of deployments that are wrong in one place.
 
-use crate::build::positions;
+use crate::build::{first_version, positions};
 use crate::runs::key;
-use crate::{deployments, file, hex, unhex};
+use crate::{file, hex, records, unhex};
 use erat_code::{
     Bytes, Canonical, Carrier, ClosedDeployment, CommitmentUse, DeploymentChoices, Digest,
-    Implementation, InstanceRecord, KindDecl, Node, Pin, Resolved, ResolvedPackage, Size, UnitName,
-    UnitUse, decode, decode_part, encode_part,
+    Implementation, InstanceRecord, ItemKind, KindDecl, Node, Pin, Resolved, ResolvedPackage, Size,
+    UnitUse, decode, decode_item, encode_item,
 };
 use erat_run::Declared;
 use sha2::{Digest as _, Sha256};
@@ -23,10 +23,7 @@ pub fn used(name: &str, unit: &str, arguments: &[u8], hashes: &[&str]) -> UnitUs
     };
     UnitUse {
         key: key(name),
-        unit: UnitName {
-            key: key(unit),
-            version: 1_u8.into(),
-        },
+        unit: first_version(unit),
         arguments: positions(arguments),
         implementations: hashes.iter().map(named).collect(),
     }
@@ -64,7 +61,7 @@ impl Placed {
 /// of `deployments.txt`, with what its pin has the digest of.
 pub fn line() -> Placed {
     static LINE: LazyLock<Placed> = LazyLock::new(|| {
-        let whole = deployments().swap_remove(0);
+        let whole = records().swap_remove(0);
         let whole: ClosedDeployment = decode(&whole.bytes).expect("a deployment");
         let (Carrier::Line { transport, .. }, [pin]) = (whole.choices.carrier, &whole.pins[..])
         else {
@@ -74,7 +71,8 @@ pub fn line() -> Placed {
         let mut items = items.lines().map(unhex);
         let item = items.find(|item| Sha256::digest(item)[..] == pin.declarations.0);
         let item = item.expect("what the line declares");
-        let (vocabulary, fragment) = decode_part(5, &item).expect("what a unit declares");
+        let (vocabulary, fragment) =
+            decode_item(ItemKind::Declarations, &item).expect("what a unit declares");
         Placed {
             record: transport,
             declared: Declared {
@@ -101,10 +99,13 @@ pub fn instance(naturals: &[u8], verifier: Digest) -> InstanceRecord {
 #[derive(Default)]
 pub struct Items(Vec<Vec<u8>>);
 
+/// What fills slots, each by its digest, with its leading naturals.
+type Fillers = Vec<(Digest, Vec<Size>)>;
+
 impl Items {
-    /// The digest of a value under the byte that says what it is. Its bytes become an item.
-    pub fn add<T: Canonical>(&mut self, kind: u8, value: &T) -> Digest {
-        self.bytes(encode_part(kind, value))
+    /// The digest of a value of a kind. Its bytes become an item.
+    pub fn add<T: Canonical>(&mut self, kind: ItemKind, value: &T) -> Digest {
+        self.bytes(encode_item(kind, value))
     }
 
     /// The digest of some bytes, which become an item.
@@ -118,55 +119,53 @@ impl Items {
 
     /// The digest of code in hand, with the items of all that fills it.
     pub fn whole(&mut self, code: &Resolved) -> Digest {
+        let slots = self.fillers(&code.slots, Self::whole);
+        let packages = self.fillers(&code.packages, Self::package);
+        self.definition(code, slots, packages)
+    }
+
+    /// The digest of a program whose slots are filled by programs with digests. It has no packages.
+    pub fn program(&mut self, code: &Resolved, slots: Fillers) -> Digest {
+        self.definition(code, slots, vec![])
+    }
+
+    fn definition(&mut self, code: &Resolved, slots: Fillers, packages: Fillers) -> Digest {
         let node = Node {
-            part: self.add(0, &code.code),
+            part: self.add(ItemKind::Definition, &code.code),
             naturals: code.naturals.clone(),
             families: code.families.clone(),
             interfaces: code.interfaces.clone(),
-            slots: self.fillers(&code.slots, Self::whole),
-            packages: self.fillers(&code.packages, Self::package),
+            slots,
+            packages,
         };
-        self.add(2, &node)
+        self.add(ItemKind::DefinitionNode, &node)
     }
 
     fn package(&mut self, code: &ResolvedPackage) -> Digest {
         let node = Node {
-            part: self.add(1, &code.code),
+            part: self.add(ItemKind::Package, &code.code),
             naturals: code.naturals.clone(),
             families: code.families.clone(),
             interfaces: code.interfaces.clone(),
             slots: self.fillers(&code.slots, Self::whole),
             packages: self.fillers(&code.packages, Self::package),
         };
-        self.add(3, &node)
+        self.add(ItemKind::PackageNode, &node)
     }
 
     fn fillers<T>(
         &mut self,
         fillers: &[(T, Vec<Size>)],
         one: fn(&mut Self, &T) -> Digest,
-    ) -> Vec<(Digest, Vec<Size>)> {
+    ) -> Fillers {
         let filler = |(code, leading): &(T, Vec<Size>)| (one(self, code), leading.clone());
         fillers.iter().map(filler).collect()
-    }
-
-    /// The digest of a program whose slots are filled by programs with digests. It has no packages.
-    pub fn program(&mut self, code: &Resolved, slots: Vec<(Digest, Vec<Size>)>) -> Digest {
-        let node = Node {
-            part: self.add(0, &code.code),
-            naturals: code.naturals.clone(),
-            families: code.families.clone(),
-            interfaces: code.interfaces.clone(),
-            slots,
-            packages: vec![],
-        };
-        self.add(2, &node)
     }
 
     /// The digest of an instance over a line with no other unit. Its record becomes an item, and so
     /// does what the line declares.
     pub fn instance(&mut self, record: &InstanceRecord) -> Digest {
-        let digest = self.add(4, record);
+        let digest = self.add(ItemKind::Instance, record);
         self.deployment(line(), vec![], vec![]);
         digest
     }
@@ -176,7 +175,7 @@ impl Items {
     fn pinned<R>(&mut self, one: Placed<R>, pins: &mut Vec<Pin>) -> R {
         let declared = (one.declared.vocabulary, one.declared.fragment);
         pins.push(Pin {
-            declarations: self.add(5, &declared),
+            declarations: self.add(ItemKind::Declarations, &declared),
             meaning: one.meaning,
         });
         one.record

@@ -52,23 +52,8 @@ fn agrees(file: &str) {
 }
 
 #[test]
-fn the_forms_of_the_language_run_as_in_lean() {
-    agrees("runs.txt");
-}
-
-#[test]
-fn programs_that_ask_a_hash_run_as_in_lean() {
-    agrees("hashes.txt");
-}
-
-#[test]
 fn the_programs_of_schemes_run_as_in_lean() {
     agrees("schemes.txt");
-}
-
-#[test]
-fn programs_over_a_field_run_as_in_lean() {
-    agrees("fields.txt");
 }
 
 /// The functions of a group of residues, the reader of its elements at strings that are none, and a
@@ -78,21 +63,23 @@ fn programs_over_a_group_run_as_in_lean() {
     agrees("groups.txt");
 }
 
-/// The digests of a tree and of a flat hash, their two functions and their format at strings that are
-/// none.
+/// The digests of a tree and of a flat hash, their two functions and their format at strings that
+/// are none.
 #[test]
 fn programs_over_digests_run_as_in_lean() {
     agrees("digests.txt");
 }
 
-/// A limit refuses a run and changes nothing else: what cannot be made or known within it is taken
-/// for no other answer. Where a run ends within a limit, it does so within each higher one.
+/// The forms of the language, programs that ask a hash, and programs over a field, at each limit. A
+/// limit refuses a run and changes nothing else: what cannot be made or known within it is taken
+/// for no other answer. Where a run ends within a limit, it does so within each higher one, and
+/// each run ends within the limit of the other cases, which is the last.
 #[test]
 fn a_run_ends_as_in_lean_at_each_limit_or_is_refused() {
     let limits = [0, 1, 2, 3]
         .into_iter()
-        .chain((2..=20).map(|power| 1 << power));
-    let limits: Vec<usize> = limits.collect();
+        .chain((2..20).map(|power| 1 << power));
+    let limits: Vec<usize> = limits.chain([LIMIT.0]).collect();
     let mut refused = 0;
     for file in ["runs.txt", "hashes.txt", "fields.txt"] {
         each_run(file, |program, run| {

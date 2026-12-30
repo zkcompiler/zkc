@@ -2,12 +2,12 @@
 
 use erat_cases::build::{
     body, called, compute, empty, interface, literal, looped, package, positions, program, row,
-    run, searched, send, sending, size, tuple,
+    run, searched, send, sending, size, string, tuple, unfilled,
 };
 use erat_cases::runs::{LIMIT, key};
 use erat_code::{
-    Atom, Body, BranchForm, Bytes, Expression, NatExpr, PackageSignature, Resolved,
-    ResolvedPackage, Statement, Ty, decode, encode,
+    Atom, Body, BranchForm, Expression, NatExpr, PackageSignature, Resolved, Statement, Ty, decode,
+    encode,
 };
 use erat_run::{DEPTH, End, Refused, TYPE_DEPTH};
 
@@ -83,12 +83,7 @@ fn relayed(
             compute(empty(), first),
         ];
     }
-    statements.push(compute(
-        Ty::Bytes,
-        Expression::Bytes {
-            value: Bytes(vec![]),
-        },
-    ));
+    statements.push(string(b""));
     let mut code = program(Ty::Bytes, 0, statements);
     let (ty, mut relay) = relay;
     relay.push(sending(ty));
@@ -101,17 +96,7 @@ fn relayed(
             uses: interface(),
             holds: vec![],
         });
-        code.packages.push((
-            ResolvedPackage {
-                code: one,
-                naturals: 0_u8.into(),
-                families: vec![],
-                interfaces: vec![],
-                slots: vec![],
-                packages: vec![],
-            },
-            vec![],
-        ));
+        code.packages.push((unfilled(one), vec![]));
     }
     code
 }

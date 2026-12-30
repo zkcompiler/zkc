@@ -23,7 +23,6 @@
 
 mod command;
 mod deployment;
-mod digest;
 mod file;
 mod hash;
 mod instance;
@@ -36,7 +35,6 @@ mod show;
 
 pub use command::run;
 pub use deployment::{Deployment, Use, World};
-pub use digest::digest_of;
 pub use hash::{HASHES, Hash, Hashing, hash_named};
 pub use instance::Instance;
 pub use outcome::Outcome;

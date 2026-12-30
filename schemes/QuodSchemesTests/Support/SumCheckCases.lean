@@ -95,13 +95,13 @@ def tested (name : String) (text : Scheme) (naturals sizes values : List Nat) (r
     (parts ++ start :: (List.range size).map (start + front + 32 * ·), start + front + 32 * size)
   let last := related.proof.length - 32
   let proofs := [("true-claim", related), ("false-claim", other), ("true-claim-of-zeros", zeros)]
-  let refused : List Refused :=
+  let refused : List Example :=
     [{ name := "residue-too-large", claim := related.claim, proof := raised related.proof last },
       { name := "modulus-for-zero", claim := zeros.claim, proof := raised zeros.proof last },
       { name := "claim-residue-too-large", claim := raised related.claim 0, proof := related.proof,
-        verdict := none },
+        verdicts := [none] },
       { name := "claim-modulus-for-zero", claim := raised zeros.claim 0, proof := zeros.proof,
-        verdict := none }] ++
+        verdicts := [none] }] ++
       others.map fun (name, proof) => { name, claim := zeros.claim, proof }
   return ⟨released, proofs, refused,
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++

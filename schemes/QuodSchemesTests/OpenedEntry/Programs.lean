@@ -5,9 +5,9 @@ public import QuodSchemes.OpenedEntry.Generated
 /-!
 # The generated programs of the opened entry
 
-The programs whose digests `QuodSchemesTests.OpenedEntry.Digest` pins and whose sequences of bytes
-`scripts/check_digests.py --write` writes. This module pins nothing, so it builds where a program
-is another than the one whose digest is pinned.
+The programs whose digests `QuodSchemesTests.OpenedEntry.Digest` pins. The cases of the native side
+have them. This module pins nothing, so `just cases` writes them where a program is another than the
+one whose digest is pinned.
 
 Where the tests change the scheme, its vocabulary has more declarations, or its protocol has a kind
 more. The deployment of such a scheme is made in its vocabulary, with a tree for each of its kinds
