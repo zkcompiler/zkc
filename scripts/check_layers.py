@@ -1283,7 +1283,8 @@ ACCEPTED: dict[str, list[Import]] = {
     "QuodSchemesTests.Support.RunPath": [
         (THEOREMS, False), ("QuodSchemesTests.Support.Bound", False),
         ("Quod.Codec.Instance", False)],
-    "QuodSchemesTests.Support.CountLines": [(THEOREMS, False)],
+    "QuodSchemesTests.Support.CountLines": [
+        (THEOREMS, False), ("QuodSchemesTests.Support.WriteData", False)],
     "QuodSchemesTests.Support.CountLinesToRead": [
         ("QuodSchemesTests.Support.CountLines", False),
         ("DemonstrandumTests.Support.Example", False)],

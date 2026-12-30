@@ -1,5 +1,6 @@
-// Sum-check, and a tree of products whose layers are checked by it: the protocol of Goldwasser,
-// Kalai and Rothblum for the circuit that multiplies its inputs two by two.
+// Sum-check of a table, and two protocols whose layers are checked by it, as in the protocol of
+// Goldwasser, Kalai and Rothblum: a tree of products, which is the circuit that multiplies its
+// inputs two by two, and a layered circuit of gates that add and multiply.
 //
 // A column of 2 ^ n values gives a polynomial in n variables, of degree at most one in each. It has
 // these values at the points whose coordinates are zeros and ones, and there the first coordinate
@@ -275,9 +276,13 @@ scheme Tree of Product:
 
 // A layered circuit of gates that add and multiply. Every layer has 2 ^ w values. Layer n is the
 // inputs and layer 0 the outputs, and a layer of gates computes each layer from the one below it.
+// The layers of values count from the outputs, and those of gates from the inputs: the first gates
+// of a circuit compute layer n - 1.
 //
 // A gate has a kind and the places of its two inputs in the layer below. It adds where the kind is
 // zero and multiplies where it is one, and a place is the digits of a position, the lowest first.
+// The verifier refuses no other element as a kind or as a digit: what a gate gives is defined there
+// too.
 type Gate<w: nat> = (field, [field; w], [field; w])
 
 // A weight for each value of a layer, and the weighted sum that is claimed.

@@ -9,7 +9,7 @@ public meta import QuodSchemesTests.Support.Units
 `just data` runs `main`. It reads each text below the folder of the schemes and below that of their
 tests, beside the units and the records of the schemes' texts (`textUnits`, `textRecords`), and
 writes the module of its data beside the text. It imports none of these modules, so it is built
-where one of them is damaged or missing.
+where one of them is damaged or missing. `writes` says of a module whether the command writes it.
 -/
 
 namespace QuodSchemesTests.Support.WriteData
@@ -22,6 +22,15 @@ public meta def ruled : List Lean.Name :=
 /-- The same of the texts of the tests. -/
 public meta def ruledTests : List Lean.Name :=
   [`QuodSchemesTests.Support.RandomMultiple]
+
+/-- **Whether the command writes this module**: the data of a text of a scheme or of a test, or what
+is printed beside a text of the two lists. -/
+public meta def writes (module : Lean.Name) : Bool :=
+  let sheets := Quod.Cli.Rules.codeSheets ++ Quod.Cli.Rules.ruleSheets ++
+    Quod.Cli.Rules.recordSheets
+  [`QuodSchemes, `QuodSchemesTests].contains module.getRoot &&
+    (module.getString! == "Datum" ||
+      (ruled ++ ruledTests).any fun space => sheets.any (module == space ++ ·.name))
 
 /-- Write the module of data beside each text of a scheme and of a test, and beside those of the two
 lists the modules of their rules. The arguments are the folder of the schemes and that of their

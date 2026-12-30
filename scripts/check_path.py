@@ -167,18 +167,19 @@ RELATIONS = (
 
 
 # What the command says of the goals of each, at the sizes of the claims below. A coin is a block of
-# 64 bytes, whose value is an element of the field. The verifier draws one at a time, and of the
-# circuit by its outputs the first two together. A query and a turn of coins add the same: a degree
-# over the order of the field, by the bias of a coin to the number of those that are drawn together.
+# 64 bytes, whose value is an element of the field, and at these sizes the verifier draws one at a
+# time. A query and a turn of coins add the same: a degree over the order of the field, times a
+# power of the bias of a coin. The power is one, and `w + 1` in the goal of a circuit by its
+# outputs.
 SUMS_THEOREMS = "QuodSchemes.SumCheck.Published."
 BIAS, FIELD = Fraction(2 ** 256 + 1, 2 ** 256), 2 ** 255 - 19
 SUMS_PROVED, PRODUCTS_PROVED, VALUE_PROVED, OUTPUTS_PROVED = (
     f"soundness: {SUMS_THEOREMS}{name}.sound_goal at {sizes}\n"
-    f"{bound(lambda queries: (queries + turns) * BIAS ** coins * Fraction(degree, FIELD), 'line')}"
+    f"{bound(lambda queries: (queries + turns) * BIAS ** power * Fraction(degree, FIELD), 'line')}"
     f"completeness: {SUMS_THEOREMS}{name}.complete_goal at {sizes}\n{NOTHING}proved:"
-    for name, sizes, turns, coins, degree in (
+    for name, sizes, turns, power, degree in (
         ("Table", "d = 2, n = 2", 2, 1, 2), ("Tree", "n = 2", 2 * 3 // 2, 1, 3),
-        ("CircuitAt", "w = 1, n = 1", 4, 1, 3), ("Circuit", "w = 1, n = 1", 1 + 4, 2, 1 + 3)))
+        ("CircuitAt", "w = 1, n = 1", 4, 1, 3), ("Circuit", "w = 1, n = 1", 1 + 4, 1 + 1, 1 + 3)))
 
 
 def numbers_of(*numbers: int) -> str:

@@ -40,12 +40,12 @@ or that names another file, and a module with such a digest and no text beside i
 Each run also checks that damage is refused, at each text: a byte added to the text, another digit
 of the digest, a module with no digest, a module that names another file, no module, no test of the
 module, no text, and in the place of the theorem another statement, one of other data or of another
-file, one with a premise or a variable, one with something after the lines, one with another proof,
-alone, beside the tactic or after the names, one that names no theorem but has a term there, and one
-of which an error is expected. At a text of a scheme it is also checked that in the place of the
-second theorem none is taken, nor one of another theorem, nor one of another number, nor one that
-names a line without arguments, nor one with a premise, nor one in another namespace, nor one of
-which an error is expected.
+file, one with a premise or a variable, one with something after the lines, one by another tactic,
+one with another proof, alone, beside the tactic or after the names, one that names no theorem but
+has a term there, and one of which an error is expected. At a text of a scheme it is also checked
+that in the place of the second theorem none is taken, nor one of another theorem, nor one of
+another number, nor one that names a line without arguments, nor one with a premise, nor one in
+another namespace, nor one of which an error is expected.
 """
 
 from __future__ import annotations
@@ -319,6 +319,7 @@ def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
             ("a statement with a variable", rf": {STATEMENT}\b", f"(count : Nat) : {STATEMENT}"),
             ("a statement or another", rf":=\s+by\s+{PROOF}", f"∨ True := by {PROOF}"),
             ("what follows from a statement", rf":=\s+by\s+{PROOF}", f"→ True := by {PROOF}"),
+            ("another tactic", rf"\b{PROOF}\b", "decide"),
             ("another proof", rf"\b{PROOF}\b", "exact proof"),
             ("another proof beside this one", rf"\b{PROOF}\b", f"{PROOF} <|> exact proof"),
             ("another proof after the names", rf"\b{PROOF}\b",

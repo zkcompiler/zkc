@@ -663,7 +663,8 @@ such as imports and the text of a module. Nor is a macro, which leaves no name i
   each module there.
 - *By hand in other folders* is those in the other folders of `QuodSchemes`: `Record`, which is of
   no one scheme, and the folder of another scheme that it takes something from.
-- *Data* is the lines of the modules that `just data` writes.
+- *Data* is the lines of the modules that `just data` writes: the data of the text, and of a text
+  whose rules are printed the modules of its rules too.
 
 What stands in the other three libraries is not counted. Two theorems of a scheme share much of what
 they rest on, and each row has all of it, so the rows are not to be added.
@@ -690,9 +691,11 @@ table.
   `GoalPublished` of a goal of a text.
 - *By hand* is the lines in the four libraries, and *By folder* gives them for each folder of a
   library.
-- *Data* is the lines of the modules that `just data` writes for the schemes. A reader has the text
-  in their place, with the theorem that
-  [the code means what the text says](language.md#what-a-text-says).
+- *Data* is the lines of the modules that `just data` writes for the schemes. In the place of the
+  data of a text a reader has the text, with the theorem that
+  [the code means what the text says](language.md#what-a-text-says). Of the other modules a
+  statement can name the one with the types of a claim and of a witness and with the bound
+  (`Stated`), and its lines are read.
 - *Constants of Lean and of other packages* is how many of these the statement and the counted
   declarations name, by the package that has them. What these name in turn is not counted.
 

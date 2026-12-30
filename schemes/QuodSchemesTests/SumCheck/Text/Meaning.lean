@@ -2,8 +2,9 @@ module
 
 import Demonstrandum.Semantics.Loops
 import Demonstrandum.Semantics.Types.Size
-import Demonstrandum.Text.Meaning
-import QuodSchemes.SumCheck.Datum
+public import Demonstrandum.Text.Meaning
+public import Quod.Description.Hearer
+public import QuodSchemes.SumCheck.Datum
 import QuodSchemesTests.SumCheck.Text.Meaning.Functions
 import QuodSchemesTests.SumCheck.Text.Meaning.Gates.Roles
 import QuodSchemesTests.SumCheck.Text.Meaning.Gates.Verdict
@@ -15,7 +16,7 @@ import QuodSchemesTests.SumCheck.Text.Meaning.OutputAt.Verdict
 import QuodSchemesTests.SumCheck.Text.Meaning.Product
 import QuodSchemesTests.SumCheck.Text.Meaning.Rounds
 import QuodSchemesTests.SumCheck.Text.Meaning.SumCheck
-import QuodSchemesTests.Support.Units
+public import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
 import QuodTests.Support.TextLines
 
@@ -41,7 +42,7 @@ set_option maxHeartbeats 400000
 
 /-- **The code means what the text says**, in the definitions, the protocols and the relations of
 `sum_check.quod`. -/
-theorem code_as_said : Says sum_check.vocabulary textRecords
+public theorem code_as_said : Says sum_check.vocabulary textRecords
     (file_characters% "../../../QuodSchemes/SumCheck/sum_check.quod") [
       ⟨.definition key% "repeated", repeated.linked⟩,
       ⟨.definition key% "fixed", fixed.linked⟩,

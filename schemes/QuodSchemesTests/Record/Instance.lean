@@ -13,14 +13,14 @@ import QuodTests.Cli.Shapes.Datum
 /-!
 # What the instance of a record is, at the records of the texts
 
-Each of the four schemes that the library publishes is the record of a text over the line. That the
-record makes the instance and the prover gives, at whatever assembly the catalogue means by its
-choices, that the instance is one that a statement can be about, and that its two programs are the
-ones that the games run at the types of the relation (`ratio_runs`, `logarithm_runs`, `rounds_run`,
-`entry_runs`). The last commits to its message, and the third is at two rounds and challenges of a
-whole byte. The catalogue is any that has the line's unit under its name: the last is so at the two
-units alone that its deployment names (`entry_runs_alone`), and with the tree alone the record makes
-no instance (`entry_alone`).
+The four records here are of texts over the line: the equal ratio, the equality of two logarithms,
+the repeated round and the opened entry. That a record makes the instance and the prover gives, at
+whatever assembly the catalogue means by its choices, that the instance is one that a statement can
+be about, and that its two programs are the ones that the games run at the types of the relation
+(`ratio_runs`, `logarithm_runs`, `rounds_run`, `entry_runs`). The last commits to its message, and
+the third is at two rounds and challenges of a whole byte. The catalogue is any that has the line's
+unit under its name: the last is so at the two units alone that its deployment names
+(`entry_runs_alone`), and with the tree alone the record makes no instance (`entry_alone`).
 
 What a statement asks of the instance and the scheme together is had too, once the relation computes
 the published one: of the repeated round, that the claim is true (`rounds_publish`), and not that it

@@ -4,6 +4,7 @@ public meta import Lean.DeclarationRange
 public meta import Lean.Elab.Command
 public meta import Lean.Util.FoldConsts
 public meta import QuodSchemesTests.Support.Path
+public meta import QuodSchemesTests.Support.WriteData
 
 /-!
 # How many lines a published theorem rests on
@@ -18,8 +19,9 @@ from its comment to its end, and a line is counted once (`linesUnder`): the fiel
 stand in its lines, and what a command declares stands in those of the command. What leaves no name
 in a term is not found, such as a macro. The text of a module and its imports are no declarations.
 
-The module `Datum` of a scheme is written by `just data`, so its lines are apart from those that are
-written by hand. No other line is sorted.
+The lines of the modules that `just data` writes (`WriteData.writes`) are apart from those that are
+written by hand. These modules are the data of a text, and of a text whose rules are printed the
+modules of its rules too. No other line is sorted.
 -/
 
 namespace QuodSchemesTests.Support.CountLines
@@ -85,9 +87,9 @@ def byName (parts : List (String × Nat)) : String :=
 
 /-- What a row says of the lines of modules, for a scheme by the name of its folder: those by hand
 in the folder, the same by the module, those by hand in other folders, by the folder, and those of
-modules of data. -/
+the modules that `just data` writes. -/
 def cells (scheme : Name) (lines : List (Name × Nat)) : List String :=
-  let (data, written) := lines.partition (·.1.getString! == "Datum")
+  let (data, written) := lines.partition (WriteData.writes ·.1)
   let (own, others) := written.partition (scheme.isPrefixOf ·.1)
   let sum := fun (part : List (Name × Nat)) => toString (part.map (·.2)).sum
   let folder := fun (module : Name) =>
@@ -96,8 +98,12 @@ def cells (scheme : Name) (lines : List (Name × Nat)) : List String :=
       (toString (module.replacePrefix scheme .anonymous), count)),
     byName (others.map fun (module, count) => (folder module, count)), sum data]
 
-#guard cells `A.S [(`A.S.Datum, 5), (`A.S.Proof, 7), (`A.S.Round.Step, 2), (`A.T, 1),
-  (`A.T.Law, 3)] = ["9", "Proof 7, Round.Step 2", "T 4", "5"]
+-- Beside the text of sum-check its rules are printed, and beside that of the opened entry none.
+#guard cells `QuodSchemes.SumCheck [(`QuodSchemes.SumCheck.Datum, 5),
+    (`QuodSchemes.SumCheck.Rules, 6), (`QuodSchemes.SumCheck.Author.Given, 7),
+    (`QuodSchemes.SumCheck.Author.Rounds.Step, 2), (`QuodSchemes.Record, 1),
+    (`QuodSchemes.Record.OverLine, 3), (`QuodSchemes.OpenedEntry.Rules, 8)] =
+  ["9", "Author.Given 7, Author.Rounds.Step 2", "OpenedEntry 8, Record 4", "11"]
 
 /-- How many lines the text of a folder has. -/
 def textLines (folder : System.FilePath) : IO Nat := do
