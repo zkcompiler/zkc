@@ -3,8 +3,8 @@ module
 import QuodSchemesTests.SumCheck.Programs
 import QuodSchemesTests.Support.PrivateCode
 
-/-! The published verifiers of sum-check and of the tree of products over the line, and the private
-code of their provers (`QuodSchemesTests.Unmoved`). -/
+/-! The published verifiers of sum-check, of the tree of products and of a circuit over the line,
+and the private code of their provers (`QuodSchemesTests.Unmoved`). -/
 
 namespace QuodSchemesTests.SumCheck.PrivateCode
 
@@ -20,6 +20,15 @@ theorem table_unmoved : Unmoved Table.scheme (declared QuodSchemes.SumCheck.Tabl
 
 theorem tree_unmoved : Unmoved Tree.scheme (declared QuodSchemes.SumCheck.Tree.choices)
     Tree.deployment Tree.verifier Tree.prover := by
+  decide +kernel
+
+theorem circuit_unmoved : Unmoved Circuit.scheme (declared QuodSchemes.SumCheck.Circuit.choices)
+    Circuit.deployment Circuit.verifier Circuit.prover := by
+  decide +kernel
+
+theorem circuit_at_unmoved : Unmoved CircuitAt.scheme
+    (declared QuodSchemes.SumCheck.CircuitAt.choices)
+    CircuitAt.deployment CircuitAt.verifier CircuitAt.prover := by
   decide +kernel
 
 end QuodSchemesTests.SumCheck.PrivateCode

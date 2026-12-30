@@ -53,6 +53,25 @@ theorem Product.check_value (n : Nat) (claim : (Nat → Element I) × Element I 
   (rfl)
 
 omit [Declared v] [OfRing I] in
+/-- The value of `Below.check` as typed code is its function. -/
+theorem Below.check_value (w : Nat)
+    (claim : (Nat → Element I × (Nat → Element I) × (Nat → Element I) × Unit) × (Nat → Element I) ×
+    ((Nat → Element I) × Element I × Unit) × Unit) (message : Nat → Element I) :
+    Below.check.typed.value (ring I.carrier) I.equal [w] (claim, message, ()) = Below.check w claim
+        message :=
+  (rfl)
+
+omit [Declared v] [OfRing I] in
+/-- The value of `OutputAt.check` as typed code is its function. -/
+theorem OutputAt.check_value (w n : Nat)
+    (claim : (Nat → Nat → Element I × (Nat → Element I) × (Nat → Element I) × Unit) ×
+    (Nat → Element I) × (Nat → Element I) × Element I × Unit)
+    (last : (Nat → Element I) × Element I × Unit) :
+    OutputAt.check.typed.value (ring I.carrier) I.equal [w, n] (claim, last, ()) = OutputAt.check w
+        n claim last :=
+  (rfl)
+
+omit [Declared v] [OfRing I] in
 /-- The value of the decision of `Round` as typed code is its function. -/
 theorem Round.judged_value (d i m : Nat) (claim : (Nat → Element I) × Element I × Unit)
     (wire : (Nat → Element I) × Element I × Unit) :
@@ -304,6 +323,258 @@ theorem Product.decided (known : Known I) (n : Nat)
   Judgement.judged_eq Declared.holds OfRing.agree (past I) (judgement := Product.judged)
       (root := Product.linked) Product.judged_is known (sizes := [n]) rfl claim wire
       (Product.judged_value I n _ _)
+
+omit [Declared v] [OfRing I] in
+/-- The value of the decision of `Below` as typed code is its function. -/
+theorem Below.judged_value (w : Nat)
+    (claim : (Nat → Element I × (Nat → Element I) × (Nat → Element I) × Unit) × (Nat → Element I) ×
+    ((Nat → Element I) × Element I × Unit) × Unit) (wire : (Nat → Element I) × Element I × Unit) :
+    Below.judged.value (ring I.carrier) I.equal [w] (claim, wire, ()) = Below.decision w claim wire
+        :=
+  demand_eq rfl rfl (Below.check_value I _ _ _) rfl
+
+/-- The typed code is the decision that projection gives for `Below`. -/
+theorem Below.judged_is : Below.judged.decidesRound Arithmetic.vocabulary Below.linked = true :=
+    by decide +kernel
+
+/-- **What `Below` decides**, at every size and wherever the arithmetic is that of a ring. -/
+theorem Below.decided (known : Known I) (w : Nat)
+    (claim : (Fin (2 ^ w) → Element I × (Fin w → Element I) × (Fin w → Element I) × Unit) ×
+    (Fin (2 ^ w) → Element I) × ((Fin (2 * w + 1) → Element I) × Element I × Unit) × Unit)
+    (wire : (Fin 2 → Element I) × Element I × Unit) :
+    judgedBy I known (linkedDecision I Below.linked [w]
+        (encode I.carrier (.tuple [.sequence (2 ^ w) fun _ => .tuple
+        [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w fun _ =>
+        .primitive key% "field"], .sequence (2 ^ w) fun _ => .primitive key% "field", .tuple
+        [.sequence (2 * w + 1) fun _ => .primitive key% "field", .primitive key% "field"]]) claim)
+        (encode I.carrier (.tuple [.sequence 2 fun _ => .primitive key% "field",
+        .primitive key% "field"]) wire)) =
+      OptionT.mk (some ((Below.decision (F := Element I) w
+          (nth fun j => ((claim.1 j).1, nth (claim.1 j).2.1, nth (claim.1 j).2.2.1, ()), nth
+          claim.2.1, (nth claim.2.2.1.1, claim.2.2.1.2.1, ()), ()) (nth wire.1, wire.2.1, ())).map
+          fun out => encode I.carrier (.tuple
+          [.sequence (2 ^ w) fun _ => .primitive key% "field", .primitive key% "field"])
+          (fun j => out.1 j, out.2.1, ()))) :=
+  Judgement.judged_eq Declared.holds OfRing.agree (past I) (judgement := Below.judged)
+      (root := Below.linked) (Bool.and_eq_true_iff.mp Below.judged_is).2 known (sizes := [w]) rfl
+      claim wire (Below.judged_value I w _ _)
+
+/-- The type of the claim of `Below`, as an author writes it. -/
+theorem Below.claimType (w : Nat) : Source.Round.claimType Below.linked [w] = .tuple
+    [.sequence (2 ^ w) fun _ => .tuple
+    [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w fun _ =>
+    .primitive key% "field"], .sequence (2 ^ w) fun _ => .primitive key% "field", .tuple
+    [.sequence (2 * w + 1) fun _ => .primitive key% "field", .primitive key% "field"]] :=
+  (Ty.tidy_eq [w] [] Below.linked.source.signature.claim []).symm
+
+/-- The wire of `Below`, with its types as an author writes them. -/
+theorem Below.wireType (w : Nat) : Source.Round.wire Below.linked [w] =
+    [.said (.sequence 2 fun _ => .primitive key% "field"), .drawn (.primitive key% "field")] :=
+  wire_written (root := Below.linked)
+      (entries := [(true, .sequence (.primitive key% "field") (.literal 2)),
+      (false, .primitive key% "field")]) (by decide +kernel) [w]
+
+/-- The type of the output claim of `Below`, as an author writes it. -/
+theorem Below.outputType (w : Nat) : Source.Round.outputType Below.linked [w] = .tuple
+    [.sequence (2 ^ w) fun _ => .primitive key% "field", .primitive key% "field"] :=
+  (Ty.tidy_eq [w] [] Below.linked.source.signature.output []).symm
+
+/-- **What the round `Below` gives**, at every size and wherever the arithmetic is that of a ring,
+at types as an author writes them. -/
+theorem Below.gives {At : Demonstrandum.OracleLabel → Type} (behind : Source.Round.Behind I At)
+    (w : Nat) (claim : (Fin (2 ^ w) → Element I × (Fin w → Element I) × (Fin w → Element I) × Unit)
+    × (Fin (2 ^ w) → Element I) × ((Fin (2 * w + 1) → Element I) × Element I × Unit) × Unit)
+    (wire : (Fin 2 → Element I) × Element I × Unit) :
+    givesAt behind (Below.claimType w) (Below.wireType w) (Below.outputType w) claim wire =
+      (Below.decision (F := Element I) w
+          (nth fun j => ((claim.1 j).1, nth (claim.1 j).2.1, nth (claim.1 j).2.2.1, ()), nth
+          claim.2.1, (nth claim.2.2.1.1, claim.2.2.1.2.1, ()), ()) (nth wire.1, wire.2.1, ())).map
+          fun out => ((fun j => out.1 j, out.2.1, ()) : (Fin (2 ^ w) → Element I) × Element I ×
+          Unit) :=
+  Judgement.gives_eq Declared.holds OfRing.agree (past I) (judgement := Below.judged)
+      (root := Below.linked) Below.judged_is behind (sizes := [w]) rfl (Below.claimType w)
+      (Below.wireType w) (Below.outputType w) claim wire wire rfl (Below.judged_value I w _ _) _
+      fun _ _ => rfl
+
+omit [Declared v] [OfRing I] in
+/-- The value of the decision of `Gates` as typed code is its function. -/
+theorem Gates.judged_value (w : Nat)
+    (claim : (Nat → Element I × (Nat → Element I) × (Nat → Element I) × Unit) ×
+    ((Nat → Element I) × Element I × Unit) × Unit)
+    (wire : ((Nat → ((Nat → Element I) × Element I × Unit) × Unit) × Unit) ×
+    ((Nat → Element I) × Element I × Unit) × Unit) :
+    Gates.judged.value (ring I.carrier) I.equal [w] (claim, wire, ()) = Gates.decision w claim wire
+        :=
+  ask_eq rfl rfl (SumCheck.judged_value I _ _ _ _) fun _ => ask_eq rfl rfl
+      (Below.judged_value I _ _ _) fun _ => rfl
+
+/-- The typed code is the decision that projection gives for `Gates`. -/
+theorem Gates.judged_is : Gates.judged.decides Arithmetic.vocabulary Gates.linked = true :=
+    by decide +kernel
+
+/-- **What `Gates` decides**, at every size and wherever the arithmetic is that of a ring. -/
+theorem Gates.decided (known : Known I) (w : Nat)
+    (claim : (Fin (2 ^ w) → Element I × (Fin w → Element I) × (Fin w → Element I) × Unit) ×
+    ((Fin (2 ^ w) → Element I) × Element I × Unit) × Unit)
+    (wire : ((Fin (2 * w + 1) → ((Fin 4 → Element I) × Element I × Unit) × Unit) × Unit) ×
+    ((Fin 2 → Element I) × Element I × Unit) × Unit) :
+    judgedBy I known (linkedDecision I Gates.linked [w]
+        (encode I.carrier (.tuple [.sequence (2 ^ w) fun _ => .tuple
+        [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w fun _ =>
+        .primitive key% "field"], .tuple
+        [.sequence (2 ^ w) fun _ => .primitive key% "field", .primitive key% "field"]]) claim)
+        (encode I.carrier (.tuple [.tuple
+        [.sequence (2 * w + 1) fun _ => .tuple
+        [.tuple [.sequence 4 fun _ => .primitive key% "field", .primitive key% "field"]]], .tuple
+        [.sequence 2 fun _ => .primitive key% "field", .primitive key% "field"]]) wire)) =
+      OptionT.mk (some ((Gates.decision (F := Element I) w
+          (nth fun j => ((claim.1 j).1, nth (claim.1 j).2.1, nth (claim.1 j).2.2.1, ()),
+          (nth claim.2.1.1, claim.2.1.2.1, ()), ())
+          ((nth fun j => ((nth (wire.1.1 j).1.1, (wire.1.1 j).1.2.1, ()), ()), ()),
+          (nth wire.2.1.1, wire.2.1.2.1, ()), ())).map fun out => encode I.carrier
+          (.tuple [.sequence (2 ^ w) fun _ => .primitive key% "field", .primitive key% "field"])
+          (fun j => out.1 j, out.2.1, ()))) :=
+  Judgement.judged_eq Declared.holds OfRing.agree (past I) (judgement := Gates.judged)
+      (root := Gates.linked) Gates.judged_is known (sizes := [w]) rfl claim wire
+      (Gates.judged_value I w _ _)
+
+omit [Declared v] [OfRing I] in
+/-- The value of the decision of `OutputAt` as typed code is its function. -/
+theorem OutputAt.judged_value (w n : Nat)
+    (claim : (Nat → Nat → Element I × (Nat → Element I) × (Nat → Element I) × Unit) ×
+    (Nat → Element I) × (Nat → Element I) × Element I × Unit)
+    (wire : (Nat → (((Nat → ((Nat → Element I) × Element I × Unit) × Unit) × Unit) ×
+    ((Nat → Element I) × Element I × Unit) × Unit) × Unit) × Unit) :
+    OutputAt.judged.value (ring I.carrier) I.equal [w, n] (claim, wire, ()) = OutputAt.decision w n
+        claim wire :=
+  loop_eq rfl rfl rfl rfl (fun _ _ => ask_eq rfl rfl (Gates.judged_value I _ _ _) fun _ => rfl)
+      fun _ => demand_eq rfl rfl (OutputAt.check_value I _ _ _ _) rfl
+
+/-- The typed code is the decision that projection gives for `OutputAt`. -/
+theorem OutputAt.judged_is : OutputAt.judged.decides Arithmetic.vocabulary OutputAt.linked = true :=
+    by decide +kernel
+
+/-- **What `OutputAt` decides**, at every size and wherever the arithmetic is that of a ring. -/
+theorem OutputAt.decided (known : Known I) (w n : Nat)
+    (claim : (Fin n → Fin (2 ^ w) → Element I × (Fin w → Element I) × (Fin w → Element I) × Unit) ×
+    (Fin (2 ^ w) → Element I) × (Fin w → Element I) × Element I × Unit)
+    (wire : (Fin n → (((Fin (2 * w + 1) → ((Fin 4 → Element I) × Element I × Unit) × Unit) × Unit) ×
+    ((Fin 2 → Element I) × Element I × Unit) × Unit) × Unit) × Unit) :
+    judgedBy I known (linkedDecision I OutputAt.linked [w, n]
+        (encode I.carrier (.tuple [.sequence n fun _ => .sequence (2 ^ w) fun _ => .tuple
+        [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w fun _ =>
+        .primitive key% "field"], .sequence (2 ^ w) fun _ => .primitive key% "field", .sequence w
+        fun _ => .primitive key% "field", .primitive key% "field"]) claim)
+        (encode I.carrier (.tuple [.sequence n fun _ => .tuple
+        [.tuple [.tuple [.sequence (2 * w + 1) fun _ => .tuple
+        [.tuple [.sequence 4 fun _ => .primitive key% "field", .primitive key% "field"]]], .tuple
+        [.sequence 2 fun _ => .primitive key% "field", .primitive key% "field"]]]]) wire)) =
+      OptionT.mk (some ((OutputAt.decision (F := Element I) w n
+          (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth
+          (claim.1 j k).2.2.1, ()), nth claim.2.1, nth claim.2.2.1, claim.2.2.2.1, ())
+          (nth fun j => (((nth fun k => ((nth ((wire.1 j).1.1.1 k).1.1, ((wire.1 j).1.1.1 k).1.2.1,
+          ()), ()), ()), (nth (wire.1 j).1.2.1.1, (wire.1 j).1.2.1.2.1, ()), ()), ()), ())).map
+          fun out => encode I.carrier (.tuple []) out)) :=
+  Judgement.judged_eq Declared.holds OfRing.agree (past I) (judgement := OutputAt.judged)
+      (root := OutputAt.linked) OutputAt.judged_is known (sizes := [w, n]) rfl claim wire
+      (OutputAt.judged_value I w n _ _)
+
+omit [Declared v] [OfRing I] in
+/-- The value of the decision of `Pick` as typed code is its function. -/
+theorem Pick.judged_value (i : Nat) (claim : Nat → Element I) (wire : Element I × Unit) :
+    Pick.judged.value (ring I.carrier) I.equal [i] (claim, wire, ()) = Pick.decision i claim wire :=
+  (rfl)
+
+/-- The typed code is the decision that projection gives for `Pick`. -/
+theorem Pick.judged_is : Pick.judged.decidesRound Arithmetic.vocabulary Pick.linked = true :=
+    by decide +kernel
+
+/-- **What `Pick` decides**, at every size and wherever the arithmetic is that of a ring. -/
+theorem Pick.decided (known : Known I) (i : Nat) (claim : Fin i → Element I)
+    (wire : Element I × Unit) :
+    judgedBy I known (linkedDecision I Pick.linked [i]
+        (encode I.carrier (.sequence i fun _ => .primitive key% "field") claim)
+        (encode I.carrier (.tuple [.primitive key% "field"]) wire)) =
+      OptionT.mk (some ((Pick.decision (F := Element I) i (nth claim) (wire.1, ())).map fun out =>
+          encode I.carrier (.sequence (i + 1) fun _ => .primitive key% "field") (fun j => out j)))
+          :=
+  Judgement.judged_eq Declared.holds OfRing.agree (past I) (judgement := Pick.judged)
+      (root := Pick.linked) (Bool.and_eq_true_iff.mp Pick.judged_is).2 known (sizes := [i]) rfl
+      claim wire (Pick.judged_value I i _ _)
+
+/-- The type of the claim of `Pick`, as an author writes it. -/
+theorem Pick.claimType (i : Nat) : Source.Round.claimType Pick.linked [i] = .sequence i fun _ =>
+    .primitive key% "field" :=
+  (Ty.tidy_eq [i] [] Pick.linked.source.signature.claim []).symm
+
+/-- The wire of `Pick`, with its types as an author writes them. -/
+theorem Pick.wireType (i : Nat) : Source.Round.wire Pick.linked [i] =
+    [.drawn (.primitive key% "field")] :=
+  wire_written (root := Pick.linked) (entries := [(false, .primitive key% "field")])
+      (by decide +kernel) [i]
+
+/-- The type of the output claim of `Pick`, as an author writes it. -/
+theorem Pick.outputType (i : Nat) : Source.Round.outputType Pick.linked [i] = .sequence (i + 1)
+    fun _ => .primitive key% "field" :=
+  (Ty.tidy_eq [i] [] Pick.linked.source.signature.output []).symm
+
+/-- **What the round `Pick` gives**, at every size and wherever the arithmetic is that of a ring, at
+types as an author writes them. -/
+theorem Pick.gives {At : Demonstrandum.OracleLabel → Type} (behind : Source.Round.Behind I At)
+    (i : Nat) (claim : Fin i → Element I) (wire : Element I × Unit) :
+    givesAt behind (Pick.claimType i) (Pick.wireType i) (Pick.outputType i) claim wire =
+      (Pick.decision (F := Element I) i (nth claim) (wire.1, ())).map fun out =>
+          ((fun j => out j) : Fin (i + 1) → Element I) :=
+  Judgement.gives_eq Declared.holds OfRing.agree (past I) (judgement := Pick.judged)
+      (root := Pick.linked) Pick.judged_is behind (sizes := [i]) rfl (Pick.claimType i)
+      (Pick.wireType i) (Pick.outputType i) claim wire wire rfl (Pick.judged_value I i _ _) _ fun _
+      _ => rfl
+
+omit [Declared v] [OfRing I] in
+/-- The value of the decision of `Output` as typed code is its function. -/
+theorem Output.judged_value (w n : Nat)
+    (claim : (Nat → Nat → Element I × (Nat → Element I) × (Nat → Element I) × Unit) ×
+    (Nat → Element I) × (Nat → Element I) × Unit)
+    (wire : (Nat → (Element I × Unit) × Unit) ×
+    ((Nat → (((Nat → ((Nat → Element I) × Element I × Unit) × Unit) × Unit) ×
+    ((Nat → Element I) × Element I × Unit) × Unit) × Unit) × Unit) × Unit) :
+    Output.judged.value (ring I.carrier) I.equal [w, n] (claim, wire, ()) = Output.decision w n
+        claim wire :=
+  loop_eq rfl rfl rfl rfl (fun _ _ => ask_eq rfl rfl (Pick.judged_value I _ _ _) fun _ => rfl) fun _
+      => ask_eq rfl rfl (OutputAt.judged_value I _ _ _ _) fun _ => rfl
+
+/-- The typed code is the decision that projection gives for `Output`. -/
+theorem Output.judged_is : Output.judged.decides Arithmetic.vocabulary Output.linked = true :=
+    by decide +kernel
+
+/-- **What `Output` decides**, at every size and wherever the arithmetic is that of a ring. -/
+theorem Output.decided (known : Known I) (w n : Nat)
+    (claim : (Fin n → Fin (2 ^ w) → Element I × (Fin w → Element I) × (Fin w → Element I) × Unit) ×
+    (Fin (2 ^ w) → Element I) × (Fin (2 ^ w) → Element I) × Unit)
+    (wire : (Fin w → (Element I × Unit) × Unit) ×
+    ((Fin n → (((Fin (2 * w + 1) → ((Fin 4 → Element I) × Element I × Unit) × Unit) × Unit) ×
+    ((Fin 2 → Element I) × Element I × Unit) × Unit) × Unit) × Unit) × Unit) :
+    judgedBy I known (linkedDecision I Output.linked [w, n]
+        (encode I.carrier (.tuple [.sequence n fun _ => .sequence (2 ^ w) fun _ => .tuple
+        [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w fun _ =>
+        .primitive key% "field"], .sequence (2 ^ w) fun _ => .primitive key% "field", .sequence
+        (2 ^ w) fun _ => .primitive key% "field"]) claim)
+        (encode I.carrier (.tuple [.sequence w fun _ => .tuple [.tuple [.primitive key% "field"]],
+        .tuple [.sequence n fun _ => .tuple
+        [.tuple [.tuple [.sequence (2 * w + 1) fun _ => .tuple
+        [.tuple [.sequence 4 fun _ => .primitive key% "field", .primitive key% "field"]]], .tuple
+        [.sequence 2 fun _ => .primitive key% "field", .primitive key% "field"]]]]]) wire)) =
+      OptionT.mk (some ((Output.decision (F := Element I) w n
+          (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth
+          (claim.1 j k).2.2.1, ()), nth claim.2.1, nth claim.2.2.1, ())
+          (nth fun j => (((wire.1 j).1.1, ()), ()),
+          (nth fun j => (((nth fun k => ((nth ((wire.2.1.1 j).1.1.1 k).1.1,
+          ((wire.2.1.1 j).1.1.1 k).1.2.1, ()), ()), ()),
+          (nth (wire.2.1.1 j).1.2.1.1, (wire.2.1.1 j).1.2.1.2.1, ()), ()), ()), ()), ())).map
+          fun out => encode I.carrier (.tuple []) out)) :=
+  Judgement.judged_eq Declared.holds OfRing.agree (past I) (judgement := Output.judged)
+      (root := Output.linked) Output.judged_is known (sizes := [w, n]) rfl claim wire
+      (Output.judged_value I w n _ _)
 
 end
 

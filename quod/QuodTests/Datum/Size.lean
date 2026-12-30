@@ -173,6 +173,12 @@ example : (Size.mk [.mk 0 [.parameter 0] .zero]).normal = false := by decide +ke
 example : (Size.atom (.sum (.index 0) (number 2))).normal = false := by decide +kernel
 example : (Size.atom (.select [1, 2] (number 1))).normal = false := by decide +kernel
 
+/-! ## The value -/
+
+/-- The value of a size is computed term by term. Where a natural is not known, the units and the
+zeros of its data stay. -/
+example (rounds : Nat) : variables.eval [rounds] [] = 1 * (rounds * 1) * 2 ^ 0 + 0 := rfl
+
 /-! ## Scope -/
 
 example : (widths variables).wellScoped 1 0 = true := by decide +kernel

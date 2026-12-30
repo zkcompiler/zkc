@@ -62,7 +62,8 @@ def purpose? (scheme : Scheme) : Option (List UInt8) :=
 
 /-- **Whether these can be the releases**: no two have one name, and each has a scheme. Each scheme
 is over a line, no two of them are at one purpose, and each is at some lists of static naturals,
-none of them twice. -/
+none of them twice. That the schemes of a release are of one text is not asked here, since no record
+says its text: `scripts/check_digests.py` refuses a release with a theorem of another folder. -/
 def wellFormed (releases : List Release) : Bool :=
   let schemes := releases.flatMap (·.schemes)
   (releases.map (·.name)).Nodup && releases.all (!·.schemes.isEmpty) &&

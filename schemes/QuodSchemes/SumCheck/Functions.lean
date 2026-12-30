@@ -448,6 +448,392 @@ def multiplied.typed : Function primitives where
 def multiplied (m : Nat) (xs : Nat → F) : F :=
   stateAt (fun i s => s * xs i) ((1 : Nat) : F) m
 
+/-- `weighed` as typed code. -/
+def weighed.typed : Function primitives where
+  parameters := [.sequence (.primitive key% "field"), .sequence (.primitive key% "field")]
+  result := .primitive key% "field"
+  body :=
+    .compute (.natural 0) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .loop (.parameter 0) (.at 0 rfl) (.more (.more .none (.at 3 rfl)) (.at 2 rfl))
+      (.compute (.function (.at 2 rfl) [] (.at [2, 1] rfl)) <|
+      .compute (.function (.at 0 rfl) [] (.at [1, 0] rfl)) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `weighed<m>(shares, values)`. -/
+def weighed (m : Nat) (shares : Nat → F) (values : Nat → F) : F :=
+  stateAt (fun i s => s + shares i * values i) ((0 : Nat) : F) m
+
+/-- `plus` as typed code. -/
+def plus.typed : Function primitives where
+  parameters := [.sequence (.primitive key% "field"), .sequence (.primitive key% "field")]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .compute (.tuple (.at [] rfl)) <|
+    .loop (.parameter 0) (.at 0 rfl) (.more (.more .none (.at 2 rfl)) (.at 1 rfl))
+      (.compute (.function (.at 0 rfl) [] (.at [2, 1] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 1 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `plus<m>(xs, ys)`. -/
+def plus (_m : Nat) (xs : Nat → F) (ys : Nat → F) : Nat → F :=
+  fun j => xs j + ys j
+
+/-- `computed` as typed code. -/
+def computed.typed : Function primitives where
+  parameters := [.sequence (.tuple
+      [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]), .sequence (.primitive key% "field")]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .compute (.natural 1) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .compute (.tuple (.at [] rfl)) <|
+    .loop (.two (.parameter 0)) (.at 0 rfl) (.more .none (.at 4 rfl))
+      (.compute (.part (.at 1 rfl) (.at 0 rfl)) <|
+      .compute (.part (.at 2 rfl) (.at 1 rfl)) <|
+      .call evaluate.typed.body [.parameter 0] (.at [7, 0] rfl) <|
+      .compute (.part (.at 4 rfl) (.at 2 rfl)) <|
+      .call evaluate.typed.body [.parameter 0] (.at [9, 0] rfl) <|
+      .compute (.function (.at 1 rfl) [] (.at [8, 4] rfl)) <|
+      .compute (.function (.at 0 rfl) [] (.at [3, 1] rfl)) <|
+      .compute (.function (.at 2 rfl) [] (.at [1, 0] rfl)) <|
+      .compute (.function (.at 2 rfl) [] (.at [7, 5] rfl)) <|
+      .compute (.function (.at 2 rfl) [] (.at [0, 4] rfl)) <|
+      .compute (.function (.at 0 rfl) [] (.at [2, 0] rfl)) <|
+      .compute (.tuple (.at [11, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 1 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `computed<w>(gates, values)`. -/
+def computed (w : Nat) (gates : Nat → F × (Nat → F) × (Nat → F) × Unit) (values : Nat → F) : Nat →
+    F :=
+  fun j => (((1 : Nat) : F) - (gates j).1) *
+      (evaluate w values (gates j).2.1 + evaluate w values (gates j).2.2.1) + (gates j).1 * evaluate
+      w values (gates j).2.1 * evaluate w values (gates j).2.2.1
+
+/-- `flat` as typed code. -/
+def flat.typed : Function primitives where
+  parameters := [.sequence (.sequence (.primitive key% "field"))]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .compute (.natural 0) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .call repeated.typed.body [.literal 0] (.at [0] rfl) <|
+    .loop (.parameter 1) (.at 0 rfl) (.more .none (.at 3 rfl))
+      (.compute (.append (.mul (.parameter 0) (.index 0)) (.parameter 0) (.at 0 rfl) (.at 1 rfl)) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `flat<m, k>(rows)`. -/
+def flat (m k : Nat) (rows : Nat → Nat → F) : Nat → F :=
+  stateAt (fun i s => fun j => if j < m * i then s j else rows i (j - m * i))
+      (repeated 0 ((0 : Nat) : F)) k
+
+/-- `place` as typed code. -/
+def place.typed : Function primitives where
+  parameters := [.tuple [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .compute (.part (.at 0 rfl) (.at 1 rfl)) <|
+    .compute (.part (.at 1 rfl) (.at 2 rfl)) <|
+    .compute (.append (.parameter 0) (.parameter 0) (.at 1 rfl) (.at 0 rfl)) <|
+    .compute (.part (.at 3 rfl) (.at 0 rfl)) <|
+    .compute (.list (.at 0 rfl) []) <|
+    .compute (.append (.mul (.literal 2) (.parameter 0)) (.literal 1) (.at 2 rfl) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `place<w>(gate)`. -/
+def place (w : Nat) (gate : F × (Nat → F) × (Nat → F) × Unit) : Nat → F :=
+  fun j => if j < 2 * w then if j < w then gate.2.1 j else gate.2.2.1 (j - w) else gate.1
+
+/-- `wired` as typed code. -/
+def wired.typed : Function primitives where
+  parameters := [.sequence (.tuple
+      [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]), .sequence (.primitive key% "field")]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .compute (.natural 0) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .call repeated.typed.body [.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))]
+        (.at [0] rfl) <|
+    .loop (.two (.parameter 0)) (.at 0 rfl) (.more (.more .none (.at 4 rfl)) (.at 3 rfl))
+      (.call place.typed.body [.parameter 0] (.at [2] rfl) <|
+      .call weights.typed.body [.add (.mul (.literal 2) (.parameter 0)) (.literal 1)] (.at [0] rfl)
+          <|
+      .call scaled.typed.body [.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))]
+          (.at [0, 3] rfl) <|
+      .call plus.typed.body [.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))]
+          (.at [3, 0] rfl) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `wired<w>(gates, shares)`. -/
+def wired (w : Nat) (gates : Nat → F × (Nat → F) × (Nat → F) × Unit) (shares : Nat → F) : Nat → F :=
+  stateAt (fun i s => plus (2 ^ (2 * w + 1)) s
+      (scaled (2 ^ (2 * w + 1)) (weights (2 * w + 1) (place w (gates i))) (shares i)))
+      (repeated (2 ^ (2 * w + 1)) ((0 : Nat) : F)) (2 ^ w)
+
+/-- `wires` as typed code. -/
+def wires.typed : Function primitives where
+  parameters := [.sequence (.tuple
+      [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]), .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]
+  result := .sequence (.sequence (.primitive key% "field"))
+  body :=
+    .compute (.tuple (.at [] rfl)) <|
+    .loop (.two (.parameter 0)) (.at 0 rfl) .none
+      (.compute (.tuple (.at [0, 2] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.tuple (.at [] rfl)) <|
+    .loop (.two (.parameter 0)) (.at 0 rfl) (.more .none (.at 3 rfl))
+      (.call repeated.typed.body [.two (.parameter 0)] (.at [1] rfl) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.tuple (.at [] rfl)) <|
+    .compute (.part (.at 1 rfl) (.at 1 rfl)) <|
+    .loop (.two (.parameter 0)) (.at 1 rfl) (.more .none (.at 0 rfl))
+      (.call plus.typed.body [.two (.parameter 0)] (.at [8, 1] rfl) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .call wired.typed.body [.parameter 0] (.at [9, 8] rfl) <|
+    .compute (.natural 1) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .call repeated.typed.body [.two (.mul (.literal 2) (.parameter 0))] (.at [0] rfl) <|
+    .compute (.part (.at 9 rfl) (.at 1 rfl)) <|
+    .call flat.typed.body [.two (.parameter 0), .two (.parameter 0)] (.at [0] rfl) <|
+    .compute (.append (.two (.mul (.literal 2) (.parameter 0)))
+        (.two (.mul (.literal 2) (.parameter 0))) (.at 2 rfl) (.at 0 rfl)) <|
+    .compute (.part (.at 7 rfl) (.at 1 rfl)) <|
+    .call flat.typed.body [.two (.parameter 0), .two (.parameter 0)] (.at [0] rfl) <|
+    .compute (.part (.at 12 rfl) (.at 1 rfl)) <|
+    .call flat.typed.body [.two (.parameter 0), .two (.parameter 0)] (.at [0] rfl) <|
+    .compute (.append (.two (.mul (.literal 2) (.parameter 0)))
+        (.two (.mul (.literal 2) (.parameter 0))) (.at 2 rfl) (.at 0 rfl)) <|
+    .compute (.tuple (.at [] rfl)) <|
+    .loop (.mul (.literal 2) (.two (.mul (.literal 2) (.parameter 0)))) (.at 0 rfl)
+        (.more (.more (.more .none (.at 12 rfl)) (.at 6 rfl)) (.at 1 rfl))
+      (.compute (.list (.at 3 rfl) [(.at 2 rfl), (.at 1 rfl)]) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 1 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `wires<w>(gates, shares, values)`. -/
+def wires (w : Nat) (gates : Nat → F × (Nat → F) × (Nat → F) × Unit) (shares : Nat → F)
+    (values : Nat → F) : Nat → Nat → F :=
+  fun k => listed (wired w gates shares k)
+      [if k < 2 ^ (2 * w) then repeated (2 ^ (2 * w)) ((1 : Nat) : F) k else flat (2 ^ w) (2 ^ w)
+      (fun _ => values) (k - 2 ^ (2 * w)), if k < 2 ^ (2 * w) then flat (2 ^ w) (2 ^ w)
+      (fun j => plus (2 ^ w) values (repeated (2 ^ w) (values j))) k else flat (2 ^ w) (2 ^ w)
+      (fun j => repeated (2 ^ w) (values j)) (k - 2 ^ (2 * w))]
+
+/-- `kept` as typed code. -/
+def kept.typed : Function primitives where
+  parameters := [.sequence (.primitive key% "field")]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .result (.at 0 rfl)
+
+/-- The function `kept<i, k>(xs)`. -/
+def kept (_i _k : Nat) (xs : Nat → F) : Nat → F :=
+  xs
+
+/-- `initial` as typed code. -/
+def initial.typed : Function primitives where
+  parameters := [.sequence (.primitive key% "field")]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .compute (.natural 0) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .call repeated.typed.body [.literal 0] (.at [0] rfl) <|
+    .compute (.tuple (.at [3, 0] rfl)) <|
+    .loop (.parameter 0) (.at 0 rfl) .none
+      (.compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+      .compute (.get (.index 1) (.add (.index 0) (.literal 1)) (.at 0 rfl)) <|
+      .compute (.list (.at 0 rfl) []) <|
+      .compute (.part (.at 3 rfl) (.at 1 rfl)) <|
+      .compute (.append (.literal 1) (.index 0) (.at 1 rfl) (.at 0 rfl)) <|
+      .compute (.part (.at 5 rfl) (.at 0 rfl)) <|
+      .call kept.typed.body [.index 0, .add (.index 1) (.literal 1)] (.at [0] rfl) <|
+      .compute (.tuple (.at [0, 2] rfl)) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 1 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `initial<m>(xs)`. -/
+def initial (m : Nat) (xs : Nat → F) : Nat → F :=
+  (stateAt (fun i (s : (Nat → F) × (Nat → F) × Unit) =>
+      (kept i (m - i - 1 + 1) s.1, fun j => if j < 1 then s.1 (m - i - 1) else s.2.1 (j - 1), ()))
+      (xs, repeated 0 ((0 : Nat) : F), ()) m).2.1
+
+/-- `inputs_at` as typed code. -/
+def inputs_at.typed : Function primitives where
+  parameters := [.sequence (.primitive key% "field")]
+  result := .sequence (.sequence (.primitive key% "field"))
+  body :=
+    .call initial.typed.body [.mul (.literal 2) (.parameter 0)] (.at [0] rfl) <|
+    .compute (.chunks (.literal 2) (.parameter 0) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `inputs_at<w>(point)`. -/
+def inputs_at (w : Nat) (point : Nat → F) : Nat → Nat → F :=
+  fun j k => initial (2 * w) point (j * w + k)
+
+/-- `closed` as typed code. -/
+def closed.typed : Function primitives where
+  parameters := [.sequence (.tuple
+      [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]), .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field"), .sequence (.primitive key% "field")]
+  result := .primitive key% "field"
+  body :=
+    .compute (.get (.mul (.literal 2) (.parameter 0)) (.literal 0) (.at 1 rfl)) <|
+    .compute (.natural 1) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .compute (.function (.at 1 rfl) [] (.at [0, 2] rfl)) <|
+    .compute (.get (.literal 0) (.literal 1) (.at 4 rfl)) <|
+    .compute (.get (.literal 1) (.literal 0) (.at 5 rfl)) <|
+    .compute (.natural 0) <|
+    .compute (.function (.at 3 rfl) [] (.at [0] rfl)) <|
+    .loop (.two (.parameter 0)) (.at 0 rfl) (.more (.more .none (.at 10 rfl)) (.at 11 rfl))
+      (.call place.typed.body [.parameter 0] (.at [1] rfl) <|
+      .call weight.typed.body [.add (.mul (.literal 2) (.parameter 0)) (.literal 1)]
+          (.at [0, 13] rfl) <|
+      .compute (.function (.at 2 rfl) [] (.at [4, 0] rfl)) <|
+      .compute (.function (.at 0 rfl) [] (.at [3, 0] rfl)) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .compute (.function (.at 2 rfl) [] (.at [9, 5] rfl)) <|
+    .compute (.function (.at 0 rfl) [] (.at [7, 0] rfl)) <|
+    .compute (.function (.at 2 rfl) [] (.at [2, 0] rfl)) <|
+    .compute (.function (.at 0 rfl) [] (.at [8, 7] rfl)) <|
+    .compute (.function (.at 2 rfl) [] (.at [10, 0] rfl)) <|
+    .compute (.function (.at 2 rfl) [] (.at [14, 9] rfl)) <|
+    .compute (.function (.at 0 rfl) [] (.at [1, 0] rfl)) <|
+    .compute (.function (.at 2 rfl) [] (.at [4, 0] rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `closed<w>(gates, shares, point, said)`. -/
+def closed (w : Nat) (gates : Nat → F × (Nat → F) × (Nat → F) × Unit) (shares : Nat → F)
+    (point : Nat → F) (said : Nat → F) : F :=
+  (stateAt (fun i s => s + shares i * weight (2 * w + 1) (place w (gates i)) point) ((0 : Nat) : F)
+      (2 ^ w)) * (((1 : Nat) : F) - point (2 * w) + point (2 * w) * said 0) *
+      ((((1 : Nat) : F) - point (2 * w)) * (said 0 + said 1) + point (2 * w) * said 1)
+
+/-- `carried` as typed code. -/
+def carried.typed : Function primitives where
+  parameters := [.sequence (.sequence
+      (.tuple [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]))]
+  result := .sequence (.sequence (.tuple
+      [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")]))
+  body :=
+    .result (.at 0 rfl)
+
+/-- The function `carried<w, m, k>(circuit)`. -/
+def carried (_w _m _k : Nat) (circuit : Nat → Nat → F × (Nat → F) × (Nat → F) × Unit) : Nat → Nat →
+    F × (Nat → F) × (Nat → F) × Unit :=
+  circuit
+
+/-- `below` as typed code. -/
+def below.typed : Function primitives where
+  parameters := [.sequence (.sequence
+      (.tuple [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")])), .sequence (.primitive key% "field")]
+  result := .sequence (.sequence (.primitive key% "field"))
+  body :=
+    .compute (.tuple (.at [] rfl)) <|
+    .loop (.literal 0) (.at 0 rfl) .none
+      (.compute (.tuple (.at [0, 2] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 1 rfl)) <|
+    .compute (.tuple (.at [3, 0] rfl)) <|
+    .loop (.parameter 1) (.at 0 rfl) (.more .none (.at 5 rfl))
+      (.compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+      .compute (.list (.at 0 rfl) []) <|
+      .compute (.part (.at 2 rfl) (.at 1 rfl)) <|
+      .compute (.append (.literal 1) (.index 0) (.at 1 rfl) (.at 0 rfl)) <|
+      .compute (.part (.at 4 rfl) (.at 0 rfl)) <|
+      .call computed.typed.body [.parameter 0] (.at [6, 0] rfl) <|
+      .compute (.tuple (.at [0, 2] rfl)) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 1 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `below<w, n>(circuit, inputs)`. -/
+def below (w n : Nat) (circuit : Nat → Nat → F × (Nat → F) × (Nat → F) × Unit) (inputs : Nat → F) :
+    Nat → Nat → F :=
+  (stateAt (fun i (s : (Nat → F) × (Nat → Nat → F) × Unit) =>
+      (computed w (circuit i) s.1, fun j => if j < 1 then s.1 else s.2.1 (j - 1), ()))
+      (inputs, fun _ => inputs, ()) n).2.1
+
+/-- `through` as typed code. -/
+def through.typed : Function primitives where
+  parameters := [.sequence (.sequence
+      (.tuple [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")])), .sequence (.primitive key% "field")]
+  result := .sequence (.primitive key% "field")
+  body :=
+    .loop (.parameter 1) (.at 0 rfl) (.more .none (.at 1 rfl))
+      (.call computed.typed.body [.parameter 0] (.at [1, 0] rfl) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `through<w, n>(circuit, inputs)`. -/
+def through (w n : Nat) (circuit : Nat → Nat → F × (Nat → F) × (Nat → F) × Unit) (inputs : Nat → F)
+    : Nat → F :=
+  stateAt (fun i s => computed w (circuit i) s) inputs n
+
+/-- `agree` as typed code. -/
+def agree.typed : Function primitives where
+  parameters := [.sequence (.primitive key% "field"), .sequence (.primitive key% "field")]
+  result := .bool
+  body :=
+    .compute (.boolean true) <|
+    .loop (.parameter 0) (.at 0 rfl) (.more (.more .none (.at 2 rfl)) (.at 1 rfl))
+      (.compute (.tuple (.at [0, 2] rfl)) <|
+      .compute (.boolean true) <|
+      .compute (.tuple (.at [0, 3] rfl)) <|
+      .compute (.equal (.pair .bool (.pair .primitive .unit)) (.at 2 rfl) (.at 0 rfl)) <|
+      .compute (.tuple (.at [] rfl)) <|
+      .compute (.tuple (.at [1, 0] rfl)) <|
+      .result (.at 0 rfl)) <|
+    .compute (.part (.at 0 rfl) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `agree<m>(xs, ys)`. -/
+def agree [DecidableEq F] (m : Nat) (xs : Nat → F) (ys : Nat → F) : Bool :=
+  stateAt (fun i s => decide ((s, xs i, ()) = (true, ys i, ()))) true m
+
 /-- `Adds` as typed code. -/
 def Adds.typed : Function primitives where
   parameters := [.tuple [.sequence (.sequence (.primitive key% "field")), .primitive key% "field"],
@@ -479,6 +865,50 @@ def Multiplies.typed : Function primitives where
 /-- The function `Multiplies<n>(claim, witness)`. -/
 def Multiplies [DecidableEq F] (n : Nat) (claim : (Nat → F) × F × Unit) (_witness : Unit) : Bool :=
   decide (multiplied (2 ^ n) claim.1 = claim.2.1)
+
+/-- `ComputesAt` as typed code. -/
+def ComputesAt.typed : Function primitives where
+  parameters := [.tuple [.sequence
+      (.sequence (.tuple [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")])), .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field"), .primitive key% "field"], .tuple []]
+  result := .bool
+  body :=
+    .compute (.part (.at 1 rfl) (.at 0 rfl)) <|
+    .compute (.part (.at 2 rfl) (.at 1 rfl)) <|
+    .call through.typed.body [.parameter 0, .parameter 1] (.at [1, 0] rfl) <|
+    .compute (.part (.at 4 rfl) (.at 2 rfl)) <|
+    .call evaluate.typed.body [.parameter 0] (.at [1, 0] rfl) <|
+    .compute (.part (.at 6 rfl) (.at 3 rfl)) <|
+    .compute (.equal .primitive (.at 1 rfl) (.at 0 rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The function `ComputesAt<w, n>(claim, witness)`. -/
+def ComputesAt [DecidableEq F] (w n : Nat)
+    (claim : (Nat → Nat → F × (Nat → F) × (Nat → F) × Unit) × (Nat → F) × (Nat → F) × F × Unit)
+    (_witness : Unit) : Bool :=
+  decide (evaluate w (through w n claim.1 claim.2.1) claim.2.2.1 = claim.2.2.2.1)
+
+/-- `Computes` as typed code. -/
+def Computes.typed : Function primitives where
+  parameters := [.tuple [.sequence
+      (.sequence (.tuple [.primitive key% "field", .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")])), .sequence (.primitive key% "field"), .sequence
+      (.primitive key% "field")], .tuple []]
+  result := .bool
+  body :=
+    .compute (.part (.at 1 rfl) (.at 0 rfl)) <|
+    .compute (.part (.at 2 rfl) (.at 1 rfl)) <|
+    .call through.typed.body [.parameter 0, .parameter 1] (.at [1, 0] rfl) <|
+    .compute (.part (.at 4 rfl) (.at 2 rfl)) <|
+    .call agree.typed.body [.two (.parameter 0)] (.at [1, 0] rfl) <|
+    .result (.at 0 rfl)
+
+/-- The function `Computes<w, n>(claim, witness)`. -/
+def Computes [DecidableEq F] (w n : Nat)
+    (claim : (Nat → Nat → F × (Nat → F) × (Nat → F) × Unit) × (Nat → F) × (Nat → F) × Unit)
+    (_witness : Unit) : Bool :=
+  agree (2 ^ w) (through w n claim.1 claim.2.1) claim.2.2.1
 
 end
 

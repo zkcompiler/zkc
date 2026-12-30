@@ -5,9 +5,9 @@ public import QuodSchemes.Record
 public import QuodSchemes.SumCheck.Datum
 
 /-!
-# The generated programs of sum-check and of the tree of products
+# The generated programs of sum-check, of the tree of products and of a circuit
 
-The programs whose digests `QuodSchemesTests.SumCheck.Digest` pins. The text has two schemes, and
+The programs whose digests `QuodSchemesTests.SumCheck.Digest` pins. The text has four schemes, and
 each has a verifier and a prover: those of the instance that the library makes of the scheme's
 record. The cases of the native side have them. This module pins nothing, so `just cases` writes
 them where a program is another than the one whose digest is pinned.
@@ -75,6 +75,55 @@ example : programs QuodSchemes.SumCheck.Tree.scheme [0] ≠ some (verifier, prov
   decide +kernel
 
 end Tree
+
+namespace Circuit
+
+/-- The outputs of a circuit with a layer of two gates. -/
+def scheme : CheckedScheme := QuodSchemes.SumCheck.Circuit.scheme.checkedAt [1, 1]
+
+def deployment : Deployment := over QuodSchemes.SumCheck.Circuit.choices
+
+/-- The generated verifier and prover. -/
+def verifier : Resolved := (scheme.verifier sum_check.vocabulary deployment).get (by decide +kernel)
+def prover : Resolved := (scheme.prover sum_check.vocabulary deployment).get (by decide +kernel)
+
+example : programs QuodSchemes.SumCheck.Circuit.scheme [1, 1] = some (verifier, prover) := by
+  decide +kernel
+
+/-- They are the same with three layers, -/
+example : programs QuodSchemes.SumCheck.Circuit.scheme [1, 3] = some (verifier, prover) := by
+  decide +kernel
+
+/-- and others with four gates in a layer: the coins of the first point are one block, and
+the line is asked for as many bytes. -/
+example : programs QuodSchemes.SumCheck.Circuit.scheme [2, 1] ≠ some (verifier, prover) := by
+  decide +kernel
+
+end Circuit
+
+namespace CircuitAt
+
+/-- The value of these outputs at a point. -/
+def scheme : CheckedScheme := QuodSchemes.SumCheck.CircuitAt.scheme.checkedAt [1, 1]
+
+def deployment : Deployment := over QuodSchemes.SumCheck.CircuitAt.choices
+
+/-- The generated verifier and prover. -/
+def verifier : Resolved := (scheme.verifier sum_check.vocabulary deployment).get (by decide +kernel)
+def prover : Resolved := (scheme.prover sum_check.vocabulary deployment).get (by decide +kernel)
+
+example : programs QuodSchemes.SumCheck.CircuitAt.scheme [1, 1] = some (verifier, prover) := by
+  decide +kernel
+
+/-- They are the same with three layers of four gates, -/
+example : programs QuodSchemes.SumCheck.CircuitAt.scheme [2, 3] = some (verifier, prover) := by
+  decide +kernel
+
+/-- and others with no layer. -/
+example : programs QuodSchemes.SumCheck.CircuitAt.scheme [1, 0] ≠ some (verifier, prover) := by
+  decide +kernel
+
+end CircuitAt
 
 end
 

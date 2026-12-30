@@ -171,9 +171,9 @@ digest, and its deployment has a commitment: a tree of hashes. Which unit commit
 stands in the instance, and of the two statements only the bound speaks of it, by the queries of
 the tree's hash.
 [`QuodSchemes.SumCheck`](../schemes/QuodSchemes/SumCheck/Published.lean) has the two statements of
-each of its two schemes, sum-check of a table and a tree of products, at every size at which the
-record makes an instance and the numbers of the goal cover its protocol, and
-[at one digest of each](../schemes/QuodSchemes/SumCheck/Author/Published.lean).
+each of its four schemes, at every size at which the record makes an instance and the numbers of the
+goal cover its protocol. Two of them, sum-check of a table and a tree of products, are published
+[at one digest](../schemes/QuodSchemes/SumCheck/Released.lean) too.
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
@@ -253,7 +253,7 @@ such record, and the protocol may have any shape
 no model: evidence of the protocol at typed values, wherever the arithmetic is, publishes the goal
 of soundness, and that its speaking roles pass publishes that of completeness. Most of it is
 [written from the text](language.md#the-rules-of-a-text), as it is for
-[sum-check and a tree of products](../schemes/QuodSchemes/SumCheck/Published.lean).
+[sum-check, a tree of products and a circuit](../schemes/QuodSchemes/SumCheck/Published.lean).
 
 Where the deployment has commitments, the scheme proves its goals, and the rest is had from the
 record as well, at a catalogue that holds the line's unit under its name
