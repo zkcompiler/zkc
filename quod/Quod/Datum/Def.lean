@@ -60,8 +60,7 @@ and a run under a package that owes complies (`Demonstrandum.Provenance.runningO
 library has no such package: its packages of commitments hold their kinds
 (`QuodLibrary.Commitment.checkingPackage`, `QuodLibrary.Commitment.committingPackage`).
 Owed: the law of a handle's origin at code in hand that holds such a package, where what the
-package owes is asked of the state that the code starts it from; the printing of the two
-expressions, which waits on the printer.
+package owes is asked of the state that the code starts it from.
 -/
 
 namespace Quod.Datum
@@ -124,10 +123,6 @@ def Interface.at (bindings : List (List OperationKey)) (interface : Interface) :
 /-- Whether an interface of keys alone leaves unbound no more than another. -/
 def Interface.within (inner outer : Interface) : Bool :=
   inner.parameters.isEmpty && inner.keys.all outer.keys.contains
-
-/-- The two interfaces together, each key and each parameter once. -/
-def Interface.union (first second : Interface) : Interface :=
-  ⟨(first.keys ++ second.keys).eraseDups, (first.parameters ++ second.parameters).eraseDups⟩
 
 /-- Whether every parameter use is declared and can be read in this direction. -/
 def Interface.wellScoped (bounds : List InterfaceBound) (interface : Interface) : Bool :=

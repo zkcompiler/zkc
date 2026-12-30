@@ -1,10 +1,11 @@
 module
 
-import Quod.Frontend.File
+import Quod.Frontend.File.Laws
 import QuodTests.Description.Calls
 import QuodTests.Description.Check
 import QuodTests.Description.Folding
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 import QuodTests.Support.SourceTexts
@@ -29,7 +30,7 @@ open Quod.Datum Quod.Frontend
 
 /-- The description of each protocol that a text gives, in order. -/
 def descriptions (vocabulary : Vocabulary) (text : List Nat) : Option (List Description) :=
-  valueOf (·.protocols.map (·.code)) (elaborate vocabulary text)
+  valueOf (·.protocols.map (·.code)) (readBeside vocabulary text)
 
 /-! ## The three moves -/
 
@@ -47,7 +48,7 @@ example : descriptions Description.Sumcheck.vocabulary Texts.terminal =
     some [(Description.Sumcheck.terminal false).least, Description.Sumcheck.direct.least] := by
   kernel_rfl
 
-example : (valueOf (·.definitions.map (·.code)) (elaborate Description.Sumcheck.vocabulary
+example : (valueOf (·.definitions.map (·.code)) (readBeside Description.Sumcheck.vocabulary
     Texts.terminal)) = some [some Description.Sumcheck.ask.least, none] := by kernel_rfl
 
 /-! ## Messages in private -/
@@ -72,28 +73,20 @@ example : descriptions Description.Calls.words Texts.calling =
 and passes the check of a description in hand. -/
 def inHand (vocabulary : Vocabulary) (text : List Nat) : Option (List Bool) :=
   valueOf (·.protocols.map fun found =>
-    (found.linked.map (·.checked vocabulary)).getD false) (elaborate vocabulary text)
+    (found.linked.map (·.checked vocabulary)).getD false) (readBeside vocabulary text)
 
-/-- `checked_of_elaborate` read at one text that declares no kind of oracle message: a description
-in hand that the text gives passes the check of one. -/
+/-- `checked_of_elaborateWith` read at one text: a description in hand that the text gives passes
+the check of one in the vocabulary of the text. -/
 theorem checked_of_inHand {vocabulary : Vocabulary} {text : List Nat} {place : Nat}
     {whole : ResolvedDescription}
-    (found : ((valueOf (fun made => (made.kinds, made.protocols)) (elaborate vocabulary text)).bind
-      fun | ([], protocols) => (protocols[place]?).bind (·.linked) | _ => none) = some whole) :
+    (found : valueOf (fun made => (made.vocabulary, (made.protocols[place]?).bind (·.linked)))
+      (readBeside vocabulary text) = some (vocabulary, some whole)) :
     whole.checked vocabulary = true := by
-  cases accepted : elaborate vocabulary text with
-  | error => rw [accepted] at found; nomatch found
-  | ok made =>
-    rw [accepted] at found
-    obtain ⟨read, same, found⟩ := Option.bind_eq_some_iff.mp found
-    split at found
-    case h_2 => nomatch found
-    obtain ⟨kinds, protocols⟩ := Prod.mk.inj (Option.some.inj same)
-    subst protocols
-    obtain ⟨protocol, at_, linked⟩ := Option.bind_eq_some_iff.mp found
-    rw [← vocabulary_of_elaborate_of_none accepted kinds]
-    exact (((checked_of_elaborate accepted).protocols protocol
-      (List.mem_of_getElem? at_)).linked whole linked).checked
+  obtain ⟨made, accepted, found⟩ := exists_of_valueOf found
+  obtain ⟨same, found⟩ := Prod.mk.inj found
+  obtain ⟨protocol, at_, linked⟩ := Option.bind_eq_some_iff.mp found
+  exact same ▸ (((checked_of_elaborateWith accepted).protocols protocol
+    (List.mem_of_getElem? at_)).linked whole linked).checked
 
 -- The three moves by hand, with their check in the slot.
 example : (ResolvedDescription.mk Description.Thread.schnorr.least 0 [] []
@@ -185,7 +178,7 @@ example : descriptions Description.Folding.vocabulary Texts.foldingTest =
 -- The code of the two definitions is in the text, so the description is linked with it, and that
 -- is what the check of a description in hand accepts.
 example : (valueOf (·.protocols.map (·.linked))
-      (elaborate Description.Folding.vocabulary Texts.foldingTest)) =
+      (readBeside Description.Folding.vocabulary Texts.foldingTest)) =
     (descriptions Description.Folding.vocabulary Texts.foldingTest).map (·.map fun found =>
       some (.mk found 0 [] [] [(.mk Description.Folding.fold.least 0 [] [] [] [], []),
         (.mk Description.Folding.check.least 0 [] [] [] [], [])] [] [])) := by kernel_rfl
@@ -238,19 +231,19 @@ example : descriptions Description.Sumcheck.vocabulary Texts.sumcheckRounds =
 
 example : valueOf (·.protocols.map fun found => (found.name, found.exported, found.naturals,
       found.roles, found.ports.map fun port => (port.name, port.who)))
-    (elaborate Description.Sumcheck.vocabulary Texts.sumcheckRounds) =
+    (readBeside Description.Sumcheck.vocabulary Texts.sumcheckRounds) =
     some [(key% "sumcheck", false, [key% "n", key% "q"], [key% "P", key% "V"],
       [(key% "claim", none), (key% "table", some 0)])] := by kernel_rfl
 
 example : valueOf (·.protocols.map fun found =>
       (found.results.map fun result => (result.name, result.who),
         found.slots.map (·.name?), found.calls, found.linked.isSome))
-    (elaborate Description.Sumcheck.vocabulary Texts.sumcheckRounds) =
+    (readBeside Description.Sumcheck.vocabulary Texts.sumcheckRounds) =
     some [([(key% "reduced", none), (key% "rest", some 0)],
       [some key% "message", some key% "check_round", some key% "fold", none], [], false)] := by
   kernel_rfl
 
 example : valueOf (·.protocols.map (·.exported))
-    (elaborate Description.Thread.vocabulary Texts.threeMoves) = some [true] := by kernel_rfl
+    (readBeside Description.Thread.vocabulary Texts.threeMoves) = some [true] := by kernel_rfl
 
 end QuodTests.Frontend.Protocols

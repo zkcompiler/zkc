@@ -6,10 +6,9 @@ public import Quod.Bytes.Packed
 # The digest
 
 A definition is identified by the digest of its canonical bytes. The digest is SHA-256
-(FIPS 180-4), of the name of a domain and then the bytes: the domain says what the bytes are
-the canonical bytes of, so the bytes of one kind of thing are never digested as the bytes of
-another. The parts of code in hand are digested with no domain (`Digest.ofBytes`), since they
-begin with the version and then say which part they are (`Quod.Codec.Digest`).
+(FIPS 180-4) of the bytes and of nothing else (`Digest.ofBytes`). So the bytes say themselves what
+they are the bytes of: those of a part of code in hand begin with the version and then say which
+part it is (`Quod.Codec.Digest`).
 
 `Sha256.hash` is run as compiled code, and it is the definition to read. The kernel computes the
 same function of packed bytes (`Sha256.packed` in `Quod.Bytes.Digest.Packed`, and
@@ -164,15 +163,8 @@ theorem ext {left right : Digest} (same : left.bytes = right.bytes) : left = rig
   cases same
   rfl
 
-/-- The digest of canonical bytes in a domain: the SHA-256 of the domain's name, written as
-text with its length, and then the bytes. Two domains never digest the same sequence: the
-name with its length is a prefix that no other name's is. The bytes become an array only here,
-as the input of the hash. -/
-def of (domain : String) (canonical : List UInt8) : Digest :=
-  ⟨Sha256.hash ⟨(Bytes.writeText domain ++ canonical).toArray⟩, Sha256.size_hash _⟩
-
-/-- The digest of bytes with no domain, their SHA-256 alone: for bytes that say themselves what
-they are the bytes of. -/
+/-- The digest of bytes, their SHA-256. The bytes become an array only here, as the input of the
+hash. -/
 def ofBytes (bytes : List UInt8) : Digest :=
   ⟨Sha256.hash ⟨bytes.toArray⟩, Sha256.size_hash _⟩
 

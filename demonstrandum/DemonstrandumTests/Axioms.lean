@@ -375,9 +375,6 @@ import Quod.Datum.Check.Least
 import Quod.Datum.Check.Mentions
 import Quod.Datum.Check.Total
 import Quod.Description.Check
-import Quod.Description.Check.Header
-import Quod.Description.Check.Least
-import Quod.Description.Check.Mentions
 import Quod.Description.Check.Nodes
 import Quod.Description.Typing
 import Quod.Datum.Core
@@ -416,6 +413,7 @@ import Quod.Description.Description
 import Quod.Frontend.Beside
 import Quod.Frontend.Code
 import Quod.Frontend.File
+import Quod.Frontend.File.Laws
 import Quod.Frontend.Kind
 import Quod.Frontend.Linked
 import Quod.Frontend.Magnitude
@@ -425,6 +423,7 @@ import Quod.Frontend.Refusal
 import Quod.Frontend.Relation
 import Quod.Frontend.Scheme
 import Quod.Frontend.Scheme.Laws
+import Quod.Frontend.Scheme.Statements
 import Quod.Frontend.Site
 import Quod.Frontend.Size
 import Quod.Frontend.State

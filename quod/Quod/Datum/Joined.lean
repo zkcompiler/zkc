@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Check.Vocabulary
-public import Quod.Datum.Selection
+public import Quod.Datum.Unit
 
 /-!
 # What units declare together

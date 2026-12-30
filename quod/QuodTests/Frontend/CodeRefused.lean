@@ -2,6 +2,7 @@ module
 
 import Quod.Frontend.File
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -24,11 +25,11 @@ def vocabulary : Vocabulary :=
 
 /-- Whether a module with these lines is refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary) stage rule marked
+  refusedBeside vocabulary stage rule marked
 
 /-- Whether a module with these lines is accepted. -/
 def accepted (lines : List Nat) (vocabulary : Vocabulary := vocabulary) : Bool :=
-  (valueOf (fun _ => ()) (elaborate vocabulary ((characters% "module m\n") ++ lines))).isSome
+  (valueOf (fun _ => ()) (readBeside vocabulary ((characters% "module m\n") ++ lines))).isSome
 
 /-! ## Names -/
 
@@ -464,8 +465,8 @@ example : refused .name (.unknown .operation)
 
 -- A unit that declares an operation under the name of a kind's query leaves the name with two
 -- meanings.
-example : refusedIn (elaborate { vocabulary with operations :=
-      [⟨.declared key% "codeword.query", ⟨0, []⟩, [], .bool⟩] }) .name .twoOperations
+example : refusedBeside { vocabulary with operations :=
+      [⟨.declared key% "codeword.query", ⟨0, []⟩, [], .bool⟩] } .name .twoOperations
     (characters% "def f() -> bool:
     b <- ask ¶codeword::query()
     return b") := by kernel_rfl
@@ -538,11 +539,11 @@ def paired : Vocabulary :=
       ⟨0, [⟨0, .data⟩, ⟨0, .coin⟩]⟩, [.parameter 0 [], .parameter 1 []], .bool, false, false⟩] }
 
 -- Each type is asked for the class of its own place.
-example : refusedIn (elaborate paired) .type (.ofClass .data)
+example : refusedBeside paired .type (.ofClass .data)
     (characters% "def f(w: Oracle<codeword<2, field>>, x: field) -> bool:
     return sequence::pairing<¶Oracle<codeword<2, field>>, field>(w, x)") := by kernel_rfl
 
-example : refusedIn (elaborate paired) .type (.ofClass .coin)
+example : refusedBeside paired .type (.ofClass .coin)
     (characters% "def f(x: nat, y: nat) -> bool:
     return sequence::pairing<nat, ¶nat>(x, y)") := by kernel_rfl
 
@@ -561,10 +562,13 @@ def g<n: nat>(xs: [index<n>; 4]) -> [index<n>; 4]:
 
 /-! ## The check of the datum
 
-The code of each definition is checked at the end, at the vocabulary that the text is read at. Here
-the vocabulary declares one type twice, which is no rule of the text. -/
+The code of each definition is checked at the end, at the vocabulary around the text. Here this
+declares one type twice, which is no rule of the text. No units give such a vocabulary, so the
+declarations of the text are read in it by themselves. -/
 
-example : refusedIn (elaborate { vocabulary with types := vocabulary.types ++ vocabulary.types })
+example : refusedIn (fun text => do
+      declareAll { vocabulary := { vocabulary with types := vocabulary.types ++ vocabulary.types } }
+        (← parse text).items)
     .code (.check (.order "types")) (characters% "def ¶f(x: field) -> field: x") := by
   kernel_rfl
 

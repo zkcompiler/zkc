@@ -1,7 +1,6 @@
 module
 
-public import Quod.Frontend.Linked
-public import Quod.Frontend.Relation
+public import Quod.Datum.Joined
 public import Quod.Frontend.Unit
 
 /-!
@@ -141,17 +140,6 @@ def readUses (kinds : List Key) (units : List UnitName) (records : List UnitReco
   | first :: rest => do
     return (← readUse kinds units records first) :: (← readUses kinds units records rest)
 
-/-- Uses in increasing order of their keys with one more. -/
-def orderedWith (use : UnitUse) : List UnitUse → List UnitUse
-  | [] => [use]
-  | first :: rest =>
-    if first.key.code < use.key.code then first :: orderedWith use rest else use :: first :: rest
-
-/-- The uses of a deployment in increasing order of their keys. -/
-def inOrder : List ReadUse → List UnitUse
-  | [] => []
-  | first :: rest => orderedWith first.use (inOrder rest)
-
 /-- Uses as commitments, each to the kind that has its key; a use under the key of none of these
 kinds is left out. -/
 def committed (kinds : List KindDecl) (uses : List UnitUse) : List CommitmentUse :=
@@ -190,9 +178,9 @@ def readDeployment (kinds : List KindDecl) (units : List UnitName) (records : Li
     (item : DeploymentItem) : Except Refusal (DeploymentChoices × List ReadUse) := do
   let uses ← readUses (kinds.map (·.key)) units records item.uses
   let (carrier, format) ← readCarrier item (ofPart .transport uses)
+  let ordered (part : UnitPart) := orderBy (·.key.code) ((ofPart part uses).map (·.use))
   let choices : DeploymentChoices :=
-    ⟨format, carrier, committed kinds (inOrder (ofPart .commitment uses)),
-      inOrder (ofPart .protocol uses)⟩
+    ⟨format, carrier, committed kinds (ordered .commitment), ordered .protocol⟩
   if choices.ordered then return (choices, uses)
   else refuse ((repeated [] (item.uses.map (·.key))).getD item.carrier.position) .twice
 

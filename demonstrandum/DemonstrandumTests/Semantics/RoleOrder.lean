@@ -71,7 +71,7 @@ def views : List (Option (List Nat)) :=
 -- Check even the groupings omitted by the description check.
 def admitted (d : Description) : Bool :=
   passed d.check && d.publicCoin && views.all (fun group =>
-    (buildFor d group).any fun code => code.checked words && code.linked words)
+    (buildFor d group).any fun code => code.checked words)
 
 theorem checked : admitted protocol := by decide +kernel
 

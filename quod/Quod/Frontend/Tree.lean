@@ -176,7 +176,6 @@ inductive Code where
 
 /-- `type T<n: nat> = t`. -/
 structure TypeItem where
-  position : Position
   exported : Bool
   name : Name
   naturals : List Name
@@ -184,7 +183,6 @@ structure TypeItem where
 
 /-- `def f<n: nat>(x: t) -> t asks (q)`, and a body. -/
 structure DefItem where
-  position : Position
   exported : Bool
   name : Name
   naturals : List Name
@@ -218,7 +216,6 @@ def Results.ports : Results → List Port
 
 /-- `protocol S<n: nat> roles(P, public V)(x: t @P) -> y: t @V`, and a suite. -/
 structure ProtocolItem where
-  position : Position
   exported : Bool
   name : Name
   naturals : List Name
@@ -229,7 +226,6 @@ structure ProtocolItem where
 
 /-- `relation R of S`, and a body as that of a definition. -/
 structure RelationItem where
-  position : Position
   exported : Bool
   name : Name
   /-- The protocol whose claims and witnesses it relates. -/
@@ -283,7 +279,6 @@ structure PartItem where
 /-- `scheme S of P`, and a suite with its relation, its deployment, the parts of its bounds that
 have names, and its goals. -/
 structure SchemeItem where
-  position : Position
   exported : Bool
   name : Name
   /-- The protocol of which the scheme claims something. -/

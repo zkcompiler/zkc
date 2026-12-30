@@ -1,6 +1,7 @@
 module
 
 import Quod.Frontend.File
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -38,16 +39,16 @@ def vocabulary : Vocabulary where
 /-- Whether a module with these lines is refused for a size that is too large, and where the mark
 stands. -/
 def refused (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary) .size (.large 65536) marked
+  refusedBeside vocabulary .size (.large 65536) marked
 
 /-- Whether a module with these lines is refused for the type of a value that a loop carries, and
 where the mark stands. -/
 def refusedCarried (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary) .size (.largeCarried 65536) marked
+  refusedBeside vocabulary .size (.largeCarried 65536) marked
 
 /-- Whether a module with these lines is accepted. -/
 def accepted (lines : List Nat) : Bool :=
-  (valueOf (fun _ => ()) (elaborate vocabulary ((characters% "module m\n") ++ lines))).isSome
+  (valueOf (fun _ => ()) (readBeside vocabulary ((characters% "module m\n") ++ lines))).isSome
 
 /-! ## A power that a text writes -/
 

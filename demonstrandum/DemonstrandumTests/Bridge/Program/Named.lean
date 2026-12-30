@@ -238,7 +238,7 @@ def ignoreReply : Def where
 
 def code : Resolved := .mk ignoreReply 0 [] [] [] []
 
-example : code.checked vocabulary = true ∧ code.linked vocabulary = true ∧
+example : code.checked vocabulary = true ∧
     code.signature.interface.keys.all InterfaceBound.queries.admits = true := by decide +kernel
 
 def arguments : List (Val I.carrier) := [.handle word.key [2] [] 0, .nat 1]

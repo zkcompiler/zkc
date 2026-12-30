@@ -205,9 +205,6 @@ theorem StaticArgs.read_write : ReadsBack StaticArgs.read StaticArgs.write := by
     list_readsBack Size.read_write Size.write_ne_nil, list_readsBack Ty.read_write Ty.write_ne_nil]
   rfl
 
-theorem StaticArgs.write_ne_nil (statics : StaticArgs) : statics.write ≠ [] := by
-  simp [StaticArgs.write, writeList_ne_nil]
-
 theorem TypeDecl.write_ne_nil (declaration : TypeDecl) : declaration.write ≠ [] := by
   simp [TypeDecl.write, Key.write_ne_nil]
 
@@ -258,9 +255,6 @@ theorem KindDecl.read_write : ReadsBack KindDecl.readKind KindDecl.write := by
   simp [KindDecl.readKind, KindDecl.write, StateT.run_bind, ok_bind, Key.read_write,
     OperationStatics.read_write, Ty.read_write, StaticArgs.read_write]
   rfl
-
-theorem Vocabulary.write_ne_nil (vocabulary : Vocabulary) : vocabulary.write ≠ [] := by
-  simp [Vocabulary.write, writeList_ne_nil]
 
 theorem Vocabulary.read_write : ReadsBack Vocabulary.read Vocabulary.write := by
   intro vocabulary rest

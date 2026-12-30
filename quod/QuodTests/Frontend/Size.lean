@@ -2,6 +2,7 @@ module
 
 import Quod.Frontend.File
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -22,7 +23,7 @@ abbrev vocabulary : Vocabulary := Description.Sumcheck.vocabulary
 /-- The type that a text writes, over the static naturals `n`, `k` and `m`, in a module that names
 the types `Word` and `Halves`. -/
 def typeRead (text : List Nat) : Except Refusal Ty := do
-  let made ← elaborate vocabulary ((characters% "module m
+  let made ← readBeside vocabulary ((characters% "module m
 type Word<k: nat> = [field; 2 ^ k]
 type Halves<n: nat> = [Word<n - i> for i in 0..n]
 def f<n: nat, k: nat, m: nat>(x: ") ++ text ++ characters% ") -> bool = given")
@@ -132,7 +133,7 @@ example : oneType (characters% "[Word<n - i> for i in 0..n]")
 
 /-- Whether a module with these lines is refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary) stage rule marked
+  refusedBeside vocabulary stage rule marked
 
 /-! ### Sizes -/
 

@@ -8,21 +8,19 @@ import Quod.Bytes.Natural.Laws
 
 The one form in which a datum is written, read and hashed. A value has exactly one sequence of
 bytes: the writer is a function, and the reader refuses every sequence that the writer does not
-produce (a natural that is not in its shortest form, text that is not the UTF-8 of a string,
-bytes left over).
+produce (a natural that is not in its shortest form, bytes left over).
 
 Bytes are a list. A writer gives the list of a value, and a reader reads a value off the front
 of a list and gives the bytes after it (`Reader`). Both are structural recursions with published
 bodies, so that the kernel computes canonical bytes and a proof unfolds a reader. An array of
 bytes appears only where bytes enter or leave the frame: the input and the output of the hash
-(`Quod.Bytes.Digest`), the UTF-8 of text, and the bytes of the name of a key (`Quod.Datum.Key`).
+(`Quod.Bytes.Digest`), and the bytes of the name of a key (`Quod.Datum.Key`).
 
 The pieces:
 
 * a natural: base 128, least significant digit first, every digit but the last with its high
   bit set (`Quod.Bytes.Natural`, the one writer and the one reader of a natural);
 * a sequence of bytes: its length, then the bytes; a fixed number of bytes has no length;
-* text: its UTF-8 as a sequence of bytes;
 * a list: its count, then the items;
 * a Boolean: the natural 0 or 1.
 
@@ -57,8 +55,6 @@ inductive ReadError where
   | truncated
   /-- A natural has a longer form than its shortest. -/
   | longNatural
-  /-- A sequence of bytes that should be text is not the UTF-8 of a string. -/
-  | notText
   /-- A tag names no case of the kind of value that is read. The first is the kind. -/
   | unknownTag (kind : String) (tag : Nat)
   /-- The bytes were written in another version of the form. -/
@@ -93,13 +89,6 @@ def exactly (count : Nat) : Reader (List UInt8) :=
 /-- A sequence of bytes: its length, then the bytes. -/
 def bytes : Reader (List UInt8) := do
   exactly (← natural)
-
-/-- Text. A string is its UTF-8, so the string that some bytes decode to is written as those
-bytes again. -/
-def text : Reader String := do
-  match String.fromUTF8? ⟨(← bytes).toArray⟩ with
-  | some value => return value
-  | none => throw .notText
 
 /-- `count` items, each read by `item`. -/
 def items {α : Type} (item : Reader α) : Nat → Reader (List α)
@@ -140,10 +129,6 @@ def decode {α : Type} (reader : Reader α) (bytes : List UInt8) : Except ReadEr
 /-- The bytes of a sequence of bytes: its length, then the bytes. -/
 def writeBytes (bytes : List UInt8) : List UInt8 :=
   writeNatural bytes.length ++ bytes
-
-/-- The bytes of text: its UTF-8 as a sequence of bytes. -/
-def writeText (text : String) : List UInt8 :=
-  writeBytes text.toUTF8.data.toList
 
 /-- The bytes of a list, each item written by `item`: its count, then the items. -/
 def writeList {α : Type} (item : α → List UInt8) (items : List α) : List UInt8 :=
@@ -250,9 +235,6 @@ theorem writeList_ne_nil {α : Type} (item : α → List UInt8) (items : List α
 
 theorem writeBytes_ne_nil (bytes : List UInt8) : writeBytes bytes ≠ [] := by
   simp [writeBytes, writeNatural_ne_nil]
-
-theorem writeBool_ne_nil (value : Bool) : writeBool value ≠ [] :=
-  writeNatural_ne_nil _
 
 theorem natural_readsBack : ReadsBack natural writeNatural := natural_write
 

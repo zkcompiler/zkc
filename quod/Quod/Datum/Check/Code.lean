@@ -199,14 +199,6 @@ def Place.under (place : Place) (signature : PackageSignature) (allowed : Interf
     ⟨allowed.keys.filter (place.vocabulary.passes signature.holds) ++ signature.provides,
       allowed.parameters.filter (InterfaceUse.queriesOnly place.interfaces)⟩
 
-/-- Under a package that holds nothing, a body may perform what is allowed around it and what
-the package provides. -/
-theorem Place.under_none {signature : PackageSignature} (none : signature.holds = [])
-    (place : Place) (allowed : Interface) :
-    place.under signature allowed =
-      ⟨allowed.keys ++ signature.provides, allowed.parameters⟩ := by
-  simp only [Place.under, none, List.isEmpty_nil, ↓reduceIte]
-
 /-- Whether no handle of the kinds `holds` comes into a body by a value in scope, at the types
 `context`, or leaves it by its result: none of the types may hold one. A family parameter counts
 as holding one unless its class is data. Where nothing is held nothing is asked. -/
@@ -568,11 +560,6 @@ def Package.heldRules (package : Package) : List (Bool × CheckError) :=
         (package.families[position]?.map (·.bound.isData)).getD false, .role "held")] :
         List (Bool × CheckError)) ++ (package.holds.map package.heldScoped).flatten
 
-/-- A package that holds nothing has no rule of what it holds. -/
-theorem Package.heldRules_none {package : Package} (none : package.holds = []) :
-    package.heldRules = [] := by
-  simp only [Package.heldRules, none, List.isEmpty_nil, ↓reduceIte]
-
 /-- Whether a package is one that the printer prints: its vocabulary is one of a unit, the
 signatures that it holds and its own are in scope, each operation is provided once, it holds
 kinds within the rules of what is held, and the body of each operation is one. -/
@@ -711,33 +698,6 @@ def packagesMakeNoHandle : List (ResolvedPackage × List Size) → Bool
 
 end
 
-mutual
-
-/-- Whether no package in the reach of code in hand provides an operation of a kind. -/
-def Resolved.providesNoKind : Resolved → Bool
-  | .mk _ _ _ _ slots packages => fillersProvideNoKind slots && packagesProvideNoKind packages
-
-/-- Whether a package in hand provides no operation of a kind, and no package in the reach of
-its fillers does. -/
-def ResolvedPackage.providesNoKind : ResolvedPackage → Bool
-  | .mk code _ _ _ slots packages =>
-    code.operations.all (·.1.kind?.isNone) && fillersProvideNoKind slots &&
-      packagesProvideNoKind packages
-
-/-- Whether no package in the reach of the fillers of a list of slots provides an operation of
-a kind. -/
-def fillersProvideNoKind : List (Resolved × List Size) → Bool
-  | [] => true
-  | (filler, _) :: rest => filler.providesNoKind && fillersProvideNoKind rest
-
-/-- Whether no package in the reach of the fillers of a list of packages provides an operation
-of a kind. -/
-def packagesProvideNoKind : List (ResolvedPackage × List Size) → Bool
-  | [] => true
-  | (filler, _) :: rest => filler.providesNoKind && packagesProvideNoKind rest
-
-end
-
 theorem fillersMakeNoHandle_iff {fillers : List (Resolved × List Size)} :
     fillersMakeNoHandle fillers = true ↔ ∀ entry ∈ fillers, entry.1.makesNoHandle = true := by
   induction fillers with
@@ -763,51 +723,6 @@ theorem checkedAll_iff {vocabulary : Vocabulary} {statement : Bool}
   | cons first rest ih =>
     obtain ⟨filler, leading⟩ := first
     simp [checkedAll, ih]
-
-/-! ## What the code check entails -/
-
-variable {vocabulary : Vocabulary} {statement : Bool}
-
-mutual
-
-/-- Checking code also checks the bindings of every instance below it. -/
-theorem Resolved.linked_of_checked : (code : Resolved) →
-    code.checked vocabulary statement = true → code.linked vocabulary = true
-  | .mk _ _ _ _ slots packages, checked => by
-    simp only [Resolved.checked, Bool.and_eq_true] at checked
-    simp only [Resolved.linked, Bool.and_eq_true]
-    exact ⟨⟨checked.1.1.2, linkedAll_of_checked slots checked.1.2⟩,
-      linkedPackages_of_checked packages checked.2⟩
-termination_by structural code => code
-
-theorem ResolvedPackage.linked_of_checked : (code : ResolvedPackage) →
-    code.checked vocabulary statement = true → code.linked vocabulary = true
-  | .mk _ _ _ _ slots packages, checked => by
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
-    simp only [ResolvedPackage.linked, Bool.and_eq_true]
-    exact ⟨⟨checked.1.1.2, linkedAll_of_checked slots checked.1.2⟩,
-      linkedPackages_of_checked packages checked.2⟩
-termination_by structural code => code
-
-theorem linkedAll_of_checked : (slots : List (Resolved × List Size)) →
-    checkedAll vocabulary statement slots = true → linkedAll vocabulary slots = true
-  | [], _ => rfl
-  | (first, _) :: rest, checked => by
-    simp only [checkedAll, Bool.and_eq_true] at checked
-    simp only [linkedAll, Bool.and_eq_true]
-    exact ⟨first.linked_of_checked checked.1, linkedAll_of_checked rest checked.2⟩
-termination_by structural slots => slots
-
-theorem linkedPackages_of_checked : (packages : List (ResolvedPackage × List Size)) →
-    checkedPackages vocabulary statement packages = true → linkedPackages vocabulary packages = true
-  | [], _ => rfl
-  | (first, _) :: rest, checked => by
-    simp only [checkedPackages, Bool.and_eq_true] at checked
-    simp only [linkedPackages, Bool.and_eq_true]
-    exact ⟨first.linked_of_checked checked.1, linkedPackages_of_checked rest checked.2⟩
-termination_by structural packages => packages
-
-end
 
 end
 

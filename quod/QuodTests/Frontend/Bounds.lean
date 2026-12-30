@@ -1,6 +1,7 @@
 module
 
 public import QuodTests.Frontend.Schemes
+public import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -56,7 +57,7 @@ scheme S of Ask:
 
 /-- The reading of a text with these lines after the deployment. -/
 def reading (lines : List Nat) : Except Refusal Module :=
-  elaborate vocabulary ((characters% "module m\n") ++ deployed ++ lines) records
+  readBeside vocabulary ((characters% "module m\n") ++ deployed ++ lines) records
 
 end
 
@@ -76,7 +77,7 @@ def parted : List (List Number × List Error) :=
 
 /-- Whether these lines after the deployment are refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary · records) stage rule (deployed ++ marked)
+  refusedBeside vocabulary stage rule (deployed ++ marked) records
 
 /-- The same for the bound of a goal. -/
 def refusedBound (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
@@ -279,29 +280,27 @@ theorem coin_of_given {vocabulary : Vocabulary} {naturals : Nat} {choices : Depl
       type.isCoin vocabulary.coinType (fun _ => false) = true
   | .values _ coin => coin
 
-/-- `checked_of_elaborate` read at one number: a verifier can draw a coin of the type whose values a
-goal counts. -/
+/-- `checked_of_elaborateWith` read at one number: a verifier can draw a coin of the type whose
+values a goal counts. -/
 theorem coin_of_number {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)
     {scheme : SchemeDefinition} (found : scheme ∈ made.schemes) {type : Ty}
     (read : .values type ∈ scheme.numbers) :
-    type.isCoin vocabulary.coinType (fun _ => false) = true := by
-  have coin := coin_of_given (((checked_of_elaborate accepted).schemes scheme found).numbers _ read)
-  obtain ⟨kinds, -, same⟩ := vocabulary_of_elaborate accepted
-  rwa [same] at coin
+    type.isCoin made.vocabulary.coinType (fun _ => false) = true :=
+  coin_of_given (((checked_of_elaborateWith accepted).schemes scheme found).numbers _ read)
 
 /-- The same at a setting: a use of the deployment has the argument. -/
 theorem argument_of_number {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)
     {scheme : SchemeDefinition} (found : scheme ∈ made.schemes) {key : Key} {position : Nat}
     (read : .setting key position ∈ scheme.numbers) :
     ∃ use ∈ scheme.choices.all, use.key = key ∧ (use.arguments[position]?).isSome := by
-  cases ((checked_of_elaborate accepted).schemes scheme found).numbers _ read with
+  cases ((checked_of_elaborateWith accepted).schemes scheme found).numbers _ read with
   | setting member below => exact ⟨_, member, rfl, by simp [below]⟩
 
 /-- The same at any number: a scheme lists it once. -/
 theorem count_of_number {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)
     {scheme : SchemeDefinition} (found : scheme ∈ made.schemes) {number : Number}
     (read : number ∈ scheme.numbers) : scheme.numbers.count number = 1 :=
-  ((checked_of_elaborate accepted).schemes scheme found).once.count_of_mem read
+  ((checked_of_elaborateWith accepted).schemes scheme found).once.count_of_mem read
 
 /-- The same at one error: it is over the static naturals and after them the numbers. -/
 theorem over_of_error {lines : List Nat} {made : Module} (accepted : reading lines = .ok made)
@@ -309,7 +308,7 @@ theorem over_of_error {lines : List Nat} {made : Module} (accepted : reading lin
     (states : goal ∈ scheme.goals) :
     Bound (scheme.naturals.length + scheme.numbers.length) (scheme.choices.counts records ·)
       goal.error :=
-  (((checked_of_elaborate accepted).schemes scheme found).goals goal states).2.2
+  (((checked_of_elaborateWith accepted).schemes scheme found).goals goal states).2.2
 
 /-! ### Numbers that are none of a scheme -/
 

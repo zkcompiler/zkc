@@ -164,7 +164,7 @@ vocabulary, beside [the kinds of oracle message](#kinds-of-oracle-message) that 
 the functions, the operations and the kinds of oracle message that they declare, those among them that a unit needs
 from another one, in one order whatever the order of the lines. A text says nothing else of a unit. What a unit
 declares is data that is given beside the text
-([`UnitData`](../quod/Quod/Datum/Selection.lean)). Where the declarations of a unit depend on numbers, as those of a
+([`UnitData`](../quod/Quod/Datum/Unit.lean)). Where the declarations of a unit depend on numbers, as those of a
 line on the width of a slot, the unit is given at its numbers, and a line with `use` does not say them. A deployment
 does ([Schemes](#schemes)), and the reader does not compare its numbers with those at which the unit is given.
 
@@ -173,8 +173,7 @@ and a name and version under which two units are given. A unit by itself declare
 what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. A unit that owns a kind of
 oracle message is refused: no deployment takes one, and a text declares its kinds itself. Two units are refused that
 declare one type, one function, one operation or one kind in two ways. One name may stand for one of each, and the
-place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and refuses
-a line with `use`.
+place in the text says which is meant.
 
 What the units of an accepted text declare, together with the kinds of the text, passes the check of a vocabulary,
 whatever else the text declares (`vocabulary_of_elaborateWith`).

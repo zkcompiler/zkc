@@ -242,10 +242,10 @@ def applied : Nat → Name → Reader Exp
   | 0, _ => wrong .depth
   | fuel + 1, name => do
     let statics ←
-      if ← take? (.symbol key% "<") then expressions fuel key% ">" else pure []
+      if ← take? (.symbol key% "<") then elements (expression fuel) key% ">" fuel else pure []
     if ← take? (.symbol key% "(") then
       if ← take? (.symbol key% ")") then return .use name statics (some [])
-      else return .use name statics (some (← expressions fuel key% ")"))
+      else return .use name statics (some (← elements (expression fuel) key% ")" fuel))
     else return .use name statics none
 
 /-- What follows `(`. -/
@@ -260,7 +260,7 @@ def roundBracket : Nat → Position → Reader Exp
       else if found.tok = .symbol key% "," then
         advance
         if ← take? (.symbol key% ")") then return .tuple position [first]
-        else return .tuple position (first :: (← expressions fuel key% ")"))
+        else return .tuple position (first :: (← elements (expression fuel) key% ")" fuel))
       else refuse found.position (.commaOr key% ")")
 
 /-- What follows `[`. -/
@@ -272,7 +272,7 @@ def squareBracket : Nat → Position → Reader Exp
     if found.tok = .symbol key% "]" then advance; return .list position [first]
     else if found.tok = .symbol key% "," then
       advance
-      return .list position (first :: (← expressions fuel key% "]"))
+      return .list position (first :: (← elements (expression fuel) key% "]" fuel))
     else if found.tok = .symbol key% ";" then
       advance
       let length ← expression fuel
@@ -287,27 +287,15 @@ def squareBracket : Nat → Position → Reader Exp
       return .family position first index length
     else refuse found.position (.commaOr key% "]")
 
-/-- One expression or more, up to a closing bracket, which is taken. -/
-def expressions : Nat → (closing : Key) → Reader (List Exp)
-  | 0, _ => wrong .depth
-  | fuel + 1, closing => do
-    let first ← expression fuel
-    let found ← next
-    if found.tok = .symbol key% "," then
-      advance; return first :: (← expressions fuel closing)
-    else if found.tok = .symbol closing then advance; return [first]
-    else refuse found.position (.commaOr closing)
-
 end
 
 /-- Static arguments, if there are any. -/
 def staticArguments (fuel : Nat) : Reader (List Exp) := do
-  if ← take? (.symbol key% "<") then expressions fuel key% ">" else return []
+  if ← take? (.symbol key% "<") then elements (expression fuel) key% ">" fuel else return []
 
 /-- The arguments of a question or of a call. -/
-def arguments (fuel : Nat) : Reader (List Exp) := do
-  let _ ← symbol key% "("
-  if ← take? (.symbol key% ")") then return [] else expressions fuel key% ")"
+def arguments (fuel : Nat) : Reader (List Exp) :=
+  bracketedOrNone (expression fuel) fuel
 
 /-! ## Statements -/
 
@@ -655,7 +643,6 @@ def parts (fuel : Nat) : Nat → Reader (List PartItem)
 
 /-- A declaration. -/
 def item (fuel : Nat) : Reader Item := do
-  let start := (← next).position
   let exported ← take? (.word key% "pub")
   let found ← next
   if found.tok = .word key% "type" then
@@ -665,7 +652,7 @@ def item (fuel : Nat) : Reader Item := do
     let _ ← symbol key% "="
     let type ← expression fuel
     lineEnd
-    return .type ⟨start, exported, name, taken, type⟩
+    return .type ⟨exported, name, taken, type⟩
   else if found.tok = .word key% "def" then
     advance
     let name ← newName
@@ -675,8 +662,7 @@ def item (fuel : Nat) : Reader Item := do
     let _ ← symbol key% "->"
     let result ← expression fuel
     let asked ← clause key% "asks" anyName (fun name => [name]) fuel
-    return .definition
-      ⟨start, exported, name, taken, parameters, result, asked, ← code fuel⟩
+    return .definition ⟨exported, name, taken, parameters, result, asked, ← code fuel⟩
   else if found.tok = .word key% "protocol" then
     advance
     let name ← newName
@@ -685,15 +671,14 @@ def item (fuel : Nat) : Reader Item := do
     let players ← distinct (fun role => [role.name]) (← bracketed roleItem fuel)
     let ports ← distinct (fun one => [one.name]) (← bracketedOrNone (port fuel) fuel)
     let yielded ← results fuel
-    return .protocol
-      ⟨start, exported, name, taken, players, ports, yielded, ← suite fuel false⟩
+    return .protocol ⟨exported, name, taken, players, ports, yielded, ← suite fuel false⟩
   else if found.tok = .name key% "relation" then
     advance
     let name ← newName
     let _ ← expect (.name key% "of")
     let protocol ← anyName
     if (← next).tok ≠ .symbol key% ":" then wrong (.expected (.symbol key% ":"))
-    return .relation ⟨start, exported, name, protocol, ← code fuel⟩
+    return .relation ⟨exported, name, protocol, ← code fuel⟩
   else if found.tok = .name key% "scheme" then
     advance
     let name ← newName
@@ -709,7 +694,7 @@ def item (fuel : Nat) : Reader Item := do
     let deployed ← deployment fuel
     let named ← parts fuel fuel
     let goals ← linesUp (goal fuel) fuel
-    return .scheme ⟨start, exported, name, protocol, relation, deployed, named, goals⟩
+    return .scheme ⟨exported, name, protocol, relation, deployed, named, goals⟩
   else refuse found.position .declaration
 
 /-- The declarations up to the end of the text. -/

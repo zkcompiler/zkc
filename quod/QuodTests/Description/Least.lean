@@ -3,7 +3,6 @@ module
 public import Quod.Description.Least
 public import QuodTests.Description.Role
 import Quod.Datum.Equality
-import Quod.Description.Check.Least
 import QuodTests.Datum.Instance
 import QuodTests.Datum.Least
 import QuodTests.Description.Check
@@ -20,7 +19,7 @@ The three-move protocol, whose header declares a function that only its check ca
 protocol that calls it. With the least vocabularies both pass the check, and each gives, at every
 request, the program that it gives with the whole vocabulary but for the headers. That the check
 passes with the least vocabulary where it passes with the whole one is computed for each of a list
-of descriptions; that typing does is a law.
+of descriptions.
 -/
 
 namespace QuodTests.Description.Least
@@ -48,49 +47,19 @@ example : keys schnorr.least.vocabulary =
 
 example : passed schnorr.least.check = true := by decide +kernel
 
-/-- It types so by the law. -/
-example : schnorr.least.typed = .ok () := Description.least_typed (by decide +kernel)
-
 /-- Without any one declaration of the least vocabulary the check refuses the description. -/
 example : ((oneLess schnorr.least.vocabulary).any fun vocabulary =>
     passed ({ schnorr with vocabulary } : Description).check) = false := by decide +kernel
 
-/-- The same by the law, of a function that the prover alone calls. -/
-example : ({ schnorr with
-    vocabulary := schnorr.least.vocabulary.without (.function key% "field.add") } :
-      Description).typed ≠ .ok () :=
-  Description.least_erased (by decide +kernel)
-    (kept := (.function key% "field.add", Ty.mentionsAll [field, field, field]))
-    (by decide +kernel)
-
-/-- **With which vocabularies the description types, by the law.** Over a vocabulary of two
-declarations more than it mentions it types, and so it does with one of the two, which holds the
-least vocabulary. -/
+/-- The description over a vocabulary of two declarations more than it mentions. -/
 def wide : Description :=
   { schnorr with vocabulary := { vocabulary with kinds := [Thread.codeword] } }
-
-theorem wide_types : wide.typed = .ok () := by decide +kernel
-
-theorem narrower_types : ({ wide with vocabulary } : Description).typed = .ok () :=
-  (Description.typed_iff wide_types (by decide +kernel)).mpr
-    ⟨by decide +kernel, by decide +kernel⟩
-
-example : vocabulary.holds wide.least.vocabulary = true ∧ vocabulary ≠ wide.least.vocabulary :=
-  ⟨Description.least_held wide_types (by decide +kernel) narrower_types, by decide +kernel⟩
 
 /-- **The least vocabulary has no smaller one**, by the law: with it the description is its own
 least form, and with more it is not. -/
 example : wide.least.least = wide.least ∧ wide.least ≠ wide :=
   ⟨Description.least_least _,
     fun same => absurd (congrArg (·.vocabulary) same) (by decide +kernel)⟩
-
-/-- With a vocabulary that leaves out what the description mentions it does not. That one does not
-hold the least. -/
-def lacking : Vocabulary := vocabulary.without (.function key% "group.exp")
-
-example : lacking.holds wide.least.vocabulary = false := by decide +kernel
-example : ({ wide with vocabulary := lacking } : Description).typed ≠ .ok () := fun types =>
-  absurd ((Description.typed_iff wide_types (by decide +kernel)).mp types).2 (by decide +kernel)
 
 /-- Descriptions that pass the check, with branches, loops, oracle messages, performed operations
 and calls among them. -/
@@ -148,12 +117,9 @@ example : keys linked.least.source.vocabulary = ([key% "field", key% "group"], [
 example : linked.least = .mk calling.least 0 [] [] [] []
     [(.mk schnorr.least 0 [] [] [plain check.least] [] [], [])] := rfl
 
-/-- The tree and its least differ in the headers alone and are both checked in one vocabulary, so
-they have one least. -/
+/-- The tree and its least differ in the headers, and they have one least. -/
 example : linked.least.source.vocabulary ≠ linked.source.vocabulary ∧
-    linked.least.least = linked.least :=
-  ⟨by decide +kernel, ResolvedDescription.least_eq (whole := vocabulary) _ _ rfl
-    (by decide +kernel) (by decide +kernel)⟩
+    linked.least.least = linked.least := ⟨by decide +kernel, by kernel_rfl⟩
 
 /-- Every role, the two together, an observer and the decision. -/
 def requests : List Request := [.live [0], .live [1], .live [0, 1], .live [], .decide]

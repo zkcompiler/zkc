@@ -2,6 +2,7 @@ module
 
 import Quod.Frontend.File
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -24,11 +25,11 @@ def vocabulary : Vocabulary :=
 
 /-- Whether a module with these lines is refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary) stage rule marked
+  refusedBeside vocabulary stage rule marked
 
 /-- Whether a module with these lines is accepted. -/
 def accepted (lines : List Nat) : Bool :=
-  (valueOf (fun _ => ()) (elaborate vocabulary ((characters% "module m\n") ++ lines))).isSome
+  (valueOf (fun _ => ()) (readBeside vocabulary ((characters% "module m\n") ++ lines))).isSome
 
 /-! ## Who computes -/
 
@@ -525,7 +526,7 @@ example : refused .protocol .otherResult
     return (¶a, b)") := by kernel_rfl
 
 -- A body may give a value the name of the result that it is returned for.
-example : valueOf (·.protocols.length) (elaborate vocabulary (characters% "module m
+example : valueOf (·.protocols.length) (readBeside vocabulary (characters% "module m
 protocol t roles(P, public V)(y: field @all) -> (b: field @all, a: field @all):
     a = field::mul(y, y)
     return (y, a)")) = some 1 := by kernel_rfl
@@ -608,10 +609,13 @@ example : accepted (characters% "protocol t roles(P, public V)(y: field @all, x:
 
 /-! ## The check of the datum
 
-The description is checked at the end, at the vocabulary that the text is read at. Here the
-vocabulary declares one type twice, which is no rule of the text. -/
+The description is checked at the end, at the vocabulary around the text. Here this declares one
+type twice, which is no rule of the text. No units give such a vocabulary, so the declarations of
+the text are read in it by themselves. -/
 
-example : refusedIn (elaborate { vocabulary with types := vocabulary.types ++ vocabulary.types })
+example : refusedIn (fun text => do
+      declareAll { vocabulary := { vocabulary with types := vocabulary.types ++ vocabulary.types } }
+        (← parse text).items)
     .code (.check (.order "types")) (characters% "protocol ¶t roles(P, public V)(x: field @P):
     a <- send x to V") := by kernel_rfl
 
