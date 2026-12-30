@@ -112,7 +112,7 @@ rests on no hole are the laws of the two wrappers in hand (`verifierInHand_proce
 (`accepts_of_inHand`), that the test which the code of the uses gives is the check of each use, and
 the two programs which a prover runs of them the commit and the present of each
 (`checkShares_inHand`, `commitShares_inHand`), the laws of the three programs of the hash tree as a
-commitment (`treeCheck_law`, `treeCommit_law`, `treePresent_law`), the laws of the tree at the
+commitment (`treeCheck_law`, `treeCommit_law`, `presentMeaning`), the laws of the tree at the
 labels that a use serves, among uses whose kinds' keys are apart (`HashTree.Serves.side`,
 `HashTree.Serves.tests`, `HashTree.Serves.honest`, `HashTree.Serves.runs_honest`), with the fixed
 answers of its port at every width (`HashTree.TreeAnswers.ofPort`), the same laws of the flat hash

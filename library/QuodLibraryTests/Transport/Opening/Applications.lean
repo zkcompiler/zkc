@@ -191,8 +191,8 @@ theorem present_siblings :
         [.tuple [], encode J.carrier witness known,
           HashTree.writtenRows (width := 1) J (Commitment.rowsOf witnessTree), .nat 2] =
       pure (tree_packs.sequence (witnessTree.siblings 2).reverse) :=
-  HashTree.treePresent_law J vectorUse 0 1 [] Run.kind sizes [] shaped holding tree_packs counted
-    scope (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
+  HashTree.presentMeaning (I := J) tree_packs scope shaped (width := 1) (types := []) holding
+    counted 0 (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
 
 end Tree
 

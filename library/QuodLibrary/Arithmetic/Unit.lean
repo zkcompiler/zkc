@@ -22,7 +22,7 @@ The functions are those of the unit's specification (`functionsAt`), at any carr
 integers at the key of the field, so the unit stands beside units that supply other types. That key
 is one whatever the key of the use, so a deployment with two uses of the unit means nothing. Alone,
 its type gives the carriers, the equality, the ranks and the formats of the unit's specification
-(`carriers_supplied` and the laws after it).
+(`ranks_supplied`, `formats_supplied`; the first two by computation).
 
 **The operators of the record are those of the ring** (`operator_law`): at every two values the
 function under `+` gives their sum, the function under `-` the first less the second, and the
@@ -52,10 +52,6 @@ def supplied (F : Type) [Nonempty F] [DecidableEq F] (presented : Presented F) :
 section Alone
 
 variable (F : Type) [Field F] [DecidableEq F] (presented : Presented F)
-
-theorem carriers_supplied : SuppliedType.carriers [supplied F presented] = carrier F := rfl
-
-theorem equals_supplied : SuppliedType.equals [supplied F presented] = equal F := rfl
 
 theorem ranks_supplied : SuppliedType.ranks [supplied F presented] = ranks F presented := by
   funext key
