@@ -41,9 +41,9 @@ proved:
   import descriptions, the reading of code as a hearing and the theory, whose composition
   they are read as; of the other layers their laws, the schemes, which state their records through
   them, and the tests import them;
-- the laws by which a description is followed and its soundness composed (`Demonstrandum.Source.Law`)
-  import the sources and what the formal library imports; the schemes and the tests import them, and
-  no source does;
+- the laws by which a description is followed and its soundness composed
+  (`Demonstrandum.Source.Law`) import the sources and what the formal library imports; the schemes
+  and the tests import them, and no source does;
 - no library imports its tests, and nothing imports a unit of the library or a scheme but
   another of them.
 
@@ -390,8 +390,8 @@ PUBLISHED_NOT_READ = frozenset({
     "bridges", "challenge", "command line", "constructions", "frontend", "game laws", "gate",
     "meaning of a text", "meaning, laws", "metaprogram", "path", "printer", "publication",
     "sources", "sources, laws", "tests of the compiler", "tests of the formal library",
-    "tests of the schemes", "tests of the schemes, data", "tests of the units", "texts and instances",
-    "texts of the schemes", "theory, definitions", "theory, proofs",
+    "tests of the schemes", "tests of the schemes, data", "tests of the units",
+    "texts and instances", "texts of the schemes", "theory, definitions", "theory, proofs",
 })
 # The last name of a module of laws. One in a permitted layer is refused all the same: a proof
 # imports it, and no published statement does in public.
