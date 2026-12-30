@@ -396,6 +396,7 @@ import Quod.Datum.Key
 import Quod.Datum.Least
 import Quod.Datum.Mention
 import Quod.Datum.NatExpr
+import Quod.Description.Blocks
 import Quod.Description.Code
 import Quod.Description.Demand
 import Quod.Description.Tally
