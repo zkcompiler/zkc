@@ -204,6 +204,7 @@ import Demonstrandum.Statement.Sampling
 import Demonstrandum.Statement.World
 import Demonstrandum.Theory.StateRestoration.Bound
 import Demonstrandum.Theory.StateRestoration.TableRuns
+import Demonstrandum.Theory.StateRestoration.TableWorld
 import Demonstrandum.Bridge.World.Worlds
 import Demonstrandum.Bridge.World.Sampled
 import Demonstrandum.Bridge.World.Store

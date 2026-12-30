@@ -222,6 +222,18 @@ theorem simulateQ_replay {ι : Type} {spec : OracleSpec ι} {r : Type → Type} 
       replay draw (fun before => simulateQ impl (cell before)) hearing before rest :=
   replay_mmap (simulateQ' impl) draw cell hearing before rest
 
+/-- A replay asks its cells through a handler: it is the simulation, under the handler that
+gives each cell, of the replay that asks a table of seeds keyed by the values heard before a
+block. -/
+theorem replay_eq_simulateQ {m : Type → Type} [Monad m] [LawfulMonad m] {Seed : Type}
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
+    (hearing : Hearing Message CoinType Coin Transcript) (before heard : List Message) :
+    replay draw cell hearing before heard =
+      simulateQ (⟨cell⟩ : QueryImpl (Table (List Message) Seed) m)
+        (replay draw (fun before => (liftM ((Table (List Message) Seed).query before) :
+          OracleComp (Table (List Message) Seed) Seed)) hearing before heard) := by
+  simp [simulateQ_replay]
+
 /-! ## Seeds given at once -/
 
 /-- Settling a block from seeds given at once: the coins drawn from the seed of the values

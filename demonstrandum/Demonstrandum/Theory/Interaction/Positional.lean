@@ -5,6 +5,7 @@ public import Demonstrandum.Theory.Line.Route
 public import Demonstrandum.Theory.Route.Carried
 public import Demonstrandum.Theory.Route.Keys
 import Demonstrandum.Theory.Commitment.Replay
+import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # A hearing of wire messages read by position
@@ -35,8 +36,9 @@ generic in the hearing, this is the route from the non-interactive game of a hea
 messages at a line of wire messages to state restoration of the hearing that it reads.
 
 The carrying of a play whose referee wins at most as often under the carried state
-(`advantage_translated_map_le`) and a handler of a partial map of keys of a table with the
-merge of its tables (`keyHandler`, `keyMerge`) are general (`Demonstrandum.Theory.Route.Keys`).
+(`advantage_translated_map_le`, of `Demonstrandum.Theory.Route.Carried`) and a handler of a
+partial map of keys of a table with the merge of its tables (`keyHandler`, `keyMerge`, of
+`Demonstrandum.Theory.Route.Keys`) are general.
 
 SKELETON: real.
 -/
