@@ -2,8 +2,7 @@ module
 
 public import Lean.Expr
 public import Lean.Util.FoldConsts
-public import Quod.Bytes.Digest
-public import Quod.Bytes.Frame
+public import Quod.Codec.Digest
 
 /-!
 # The digest of terms of Lean
@@ -157,13 +156,13 @@ SHA-256 of the text `terms of Lean`, of the records of them all, and of a last o
 record is the term's, which are the names of its parameters in their order, and which are the
 declarations'. A term that is not closed has none. -/
 def digestOver (levels : List Name) (stated : Expr) (over : List Declared) :
-    Except String Digest := do
+    Except String DigestNumber := do
   let write : Writing Nat := do
     let whole ← term stated
     record 24 [writeNatural whole, writeList writeNatural (← levels.mapM name),
       writeList writeNatural (← over.mapM declaration)]
   let (_, written) ← write.run {}
-  return .ofBytes (writeText "terms of Lean" ++ written.bytes.data.toList)
+  return (Pieces.raw (writeText "terms of Lean" ++ written.bytes.data.toList)).digest
 
 end
 

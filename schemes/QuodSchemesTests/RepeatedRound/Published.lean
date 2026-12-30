@@ -764,7 +764,7 @@ theorem muted_refuted (types : Carriers) (relation : Relates types .bool (.bound
 among the sequences of bytes of the instance or among those of the prover. -/
 theorem muted_published {types : Carriers} {relation : Relates types .bool (.bounded 256)}
     {bound : Budget → ENNReal} (holds : Complete QuodLibrary.catalogue (deployed 2 255).digest
-      muted.number types .bool (.bounded 256) relation bound) :
+      muted.digestNumber types .bool (.bounded 256) relation bound) :
     (∃ other : Quod.Datum.Instance, CollisionIn other.inputs (deployed 2 255).inputs) ∨
       ∃ other : Resolved, CollisionIn other.inputs muted.inputs :=
   holds.holds_or_collides.resolve_left (muted_refuted _ _ _)

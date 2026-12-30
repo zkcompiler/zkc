@@ -50,12 +50,12 @@ theorem takes : QuodLibrary.Arithmetic.Takes small 4 := by decide +kernel
 /-! ## The statements -/
 
 /-- The digest of the generated verifier at a slot of 8 bytes. -/
-theorem verifier_number : (verifierCode 8).number =
+theorem verifier_number : (verifierCode 8).digestNumber =
     ⟨0x685ce2624b369be8d8bf0a338c4aae84bdef6bdc9c7c39ef2e91fd899a9131eb, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover at a slot of 8 bytes. -/
-theorem prover_number : (proverCode 8).number =
+theorem prover_number : (proverCode 8).digestNumber =
     ⟨0xb5d7ac1d89f77a904115041f867b218bd8ce7da998b2570f6c74f541f57a8921, by decide⟩ :=
   Fin.ext (by decide +kernel)
 

@@ -304,7 +304,7 @@ def sayGoals (placed : Placed) (seconds : Nat) : ExceptT Result IO Result := do
 /-- Say the digests of an instance and of its prover. -/
 def sayDigests (placed : Placed) : IO Unit := do
   IO.println s!"instance {digestText placed.whole.digest}"
-  IO.println s!"prover {digestText placed.prover.number}"
+  IO.println s!"prover {digestText placed.prover.digestNumber}"
 
 /-- The characters of the text in a file, and the static naturals of a word. -/
 def textAt (file naturals : String) : ExceptT Result IO (List Nat × List Nat) := do

@@ -100,12 +100,12 @@ theorem complete : deployed.Complete QuodLibrary.catalogue proverCode plainCarri
 /-! ## At the digests -/
 
 /-- The digest of the generated verifier. -/
-theorem verifier_number : verifierCode.number =
+theorem verifier_number : verifierCode.digestNumber =
     ⟨0x8edcd8f12b21c2fe05e42fcb52131ba2a0456153ba96c64d6b79397f5c663633, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover. -/
-theorem prover_number : proverCode.number =
+theorem prover_number : proverCode.digestNumber =
     ⟨0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5, by decide⟩ :=
   Fin.ext (by decide +kernel)
 

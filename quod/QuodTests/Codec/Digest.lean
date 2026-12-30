@@ -1,7 +1,8 @@
 module
 
-import Quod.Bytes.Digest.Laws
 import Quod.Codec.Digest
+meta import Quod.Codec.Digest
+import QuodTests.Support.Expect
 
 /-!
 # Tests of the digest of code in hand
@@ -12,13 +13,15 @@ child's (`Resolved.digestNumber_mk`). Code of one other byte has another digest,
 the caller, and so has a child at other leading naturals.
 
 Code with the digest of the caller is the caller, or two of the sequences hashed collide
-(`Resolved.eq_or_collide_of_number`). The second case is no way out: at two callers that differ in
+(`Resolved.eq_or_collide`). The second case is no way out: at two callers that differ in
 one byte no two of the sequences hashed collide.
+
+A digest is written as its 32 bytes and read back.
 -/
 
 namespace QuodTests.Codec.Digest
 
-open Quod.Datum Quod.Datum.Bytes
+open Quod.Datum Quod.Datum.Bytes QuodTests
 
 /-- A definition with the given slots and body, of a Boolean. -/
 def definition (slots : List Signature) (body : Body) : Def where
@@ -63,10 +66,12 @@ theorem caller_digest : (caller true []).digestNumber =
   rw [caller, Resolved.digestNumber_mk, calling_digest, List.map_singleton, child_digest]
   decide +kernel
 
-/-- The digest itself is what the kernel computed. -/
-example : (caller true []).digest.number =
-    0xfb76b75e94397d5213ebbdd87b74b6748db350b9808ef499aa84fc49ac3d2fe1 := by
-  rw [Resolved.number_digest, caller_digest]
+/-- What the kernel computed is the SHA-256 of what is hashed for the caller's node, the second of
+its inputs. -/
+example : (caller true []).inputs[1]?.map (fun input =>
+      (Sha256.hash ⟨input.toArray⟩).data.toList) =
+    some (lastBytes 32 0xfb76b75e94397d5213ebbdd87b74b6748db350b9808ef499aa84fc49ac3d2fe1) :=
+  congrArg some ((write_partDigest 2 _).symm.trans (congrArg DigestNumber.write caller_digest))
 
 /-! ## Other code has another digest -/
 
@@ -87,16 +92,16 @@ example (other : Resolved)
     (same : other.digestNumber =
       0xfb76b75e94397d5213ebbdd87b74b6748db350b9808ef499aa84fc49ac3d2fe1) :
     other = caller true [] ∨ CollisionIn other.inputs (caller true []).inputs :=
-  Resolved.eq_or_collide_of_number (same.trans caller_digest.symm)
+  Resolved.eq_or_collide _ _ (same.trans caller_digest.symm)
 
 /-! ## No collision between two different pieces of code -/
 
-/-- What is hashed for a caller, each sequence with the digest number that the kernel computes. -/
+/-- What is hashed for a caller, each sequence with the digest that the kernel computes. -/
 def numbered (value : Bool) (bytes : List UInt8) : Prop :=
-  bytes = partInput 0 calling.write ∧ (Digest.ofBytes bytes).number = calling.digestNumber ∨
-    (Digest.ofBytes bytes).number = (caller value []).digestNumber ∨
-    (Digest.ofBytes bytes).number = (giving value).digestNumber ∨
-    (Digest.ofBytes bytes).number = (child value).digestNumber
+  bytes = partInput 0 calling.write ∧ (Pieces.raw bytes).digest = calling.digestNumber ∨
+    (Pieces.raw bytes).digest = (caller value []).digestNumber ∨
+    (Pieces.raw bytes).digest = (giving value).digestNumber ∨
+    (Pieces.raw bytes).digest = (child value).digestNumber
 
 theorem inputs_numbered (value : Bool) : ∀ bytes ∈ (caller value []).inputs,
     numbered value bytes := by
@@ -104,22 +109,36 @@ theorem inputs_numbered (value : Bool) : ∀ bytes ∈ (caller value []).inputs,
   simp only [caller, child, Resolved.inputs, Resolved.inputsAll, ResolvedPackage.inputsAll,
     List.append_nil, List.mem_cons, List.not_mem_nil, or_false] at hashed
   rcases hashed with rfl | rfl | rfl | rfl
-  · exact .inl ⟨rfl, calling.number_digest⟩
-  · exact .inr (.inl (caller value []).number_digest)
-  · exact .inr (.inr (.inl (giving value).number_digest))
-  · exact .inr (.inr (.inr (child value).number_digest))
+  · exact .inl ⟨rfl, (partDigest_eq 0 _).symm⟩
+  · exact .inr (.inl (partDigest_eq 2 _).symm)
+  · exact .inr (.inr (.inl (partDigest_eq 0 _).symm))
+  · exact .inr (.inr (.inr (partDigest_eq 2 _).symm))
 
 example : (caller true []).write ≠ (caller false []).write ∧
     ¬ CollisionIn (caller true []).inputs (caller false []).inputs := by
   refine ⟨by decide +kernel, ?_⟩
   rintro ⟨left, here, right, there, different, same⟩
-  have numbers : (Digest.ofBytes left).number = (Digest.ofBytes right).number := by
-    rw [Digest.number_ofBytes, Digest.number_ofBytes, Sha256.packed_of, Sha256.packed_of, same]
+  have numbers : (Pieces.raw left).digest = (Pieces.raw right).digest := by
+    simp only [Pieces.digest_eq, Pieces.digestCompiled, Pieces.writes, same]
   rcases inputs_numbered true left here with ⟨rfl, one⟩ | one | one | one <;>
     rcases inputs_numbered false right there with ⟨rfl, two⟩ | two | two | two
   · exact different rfl
   all_goals
     rw [one, two] at numbers
     exact absurd numbers (by decide +kernel)
+
+/-! ## A digest as bytes -/
+
+meta def sample : DigestNumber := (Pieces.raw [97, 98, 99]).digest
+
+#guard sample.write == (Sha256.hash "abc".toUTF8).data.toList
+#guard sample.hex == Bytes.hex (Sha256.hash "abc".toUTF8)
+#guard gives (DigestNumber.read.run sample.write) (sample, [])
+-- Leading zeros are bytes too, and what follows a digest is left.
+#guard gives ((exactly 1 *> DigestNumber.read).run (7 :: (DigestNumber.write 5 ++ [9]))) (5, [9])
+#guard (DigestNumber.write 5).length == 32
+-- Fewer bytes are refused, also where the whole input has 32.
+#guard refuses (DigestNumber.read.run (List.replicate 31 1)) .truncated
+#guard refuses ((exactly 1 *> DigestNumber.read).run (List.replicate 32 1)) .truncated
 
 end QuodTests.Codec.Digest

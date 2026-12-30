@@ -46,7 +46,7 @@ def about (theorems : List Published) (scheme : Scheme) (naturals : List Nat) :
   if own.isEmpty then
     throw s!"no published theorem names the instance at the naturals {naturals}"
   for stated in own do
-    if stated.prover.any (· != prover.number.val) then
+    if stated.prover.any (· != prover.digestNumber.val) then
       throw s!"{stated.name} names another prover than the one generated from the text"
   own.mapM fun stated => do
     let provers := if stated.prover.isSome then [prover] else []

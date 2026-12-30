@@ -35,7 +35,7 @@ private theorem Table.digests_2_3 :
     ∃ made : (Table.scheme.made [2, 3] catalogue provers).isSome = true,
       ((Table.scheme.made [2, 3] catalogue provers).get made).1.digest =
           0x997d4dea7d64aa4fa9d8e07d7a0ce7fff087589017aa32a498cdb165a516cfc4 ∧
-        ((Table.scheme.made [2, 3] catalogue provers).get made).2.number =
+        ((Table.scheme.made [2, 3] catalogue provers).get made).2.digestNumber =
           0xcf5cff7aa94fd06231ccf69b20b87f4a850d8a8ae6affa3eebaf0638e5ceef05 := by
   decide +kernel
 
@@ -67,7 +67,7 @@ private theorem Tree.digests_3 :
     ∃ made : (Tree.scheme.made [3] catalogue provers).isSome = true,
       ((Tree.scheme.made [3] catalogue provers).get made).1.digest =
           0xd9aede197959e1196a93aebd905558a6dc60c606c231e9d9e6e211ffd8e4775c ∧
-        ((Tree.scheme.made [3] catalogue provers).get made).2.number =
+        ((Tree.scheme.made [3] catalogue provers).get made).2.digestNumber =
           0x6905c6e1ba2089a9f213e67d376c4e8896efda7c16f1b3f88fd37ea8dd13abc3 := by
   decide +kernel
 

@@ -4,7 +4,6 @@ public import Quod.Codec.Digest
 public import Quod.Codec.Vocabulary
 public import Quod.Datum.Deployment
 public import Quod.Datum.Joined
-import Quod.Bytes.Digest.Laws
 
 /-!
 # The canonical bytes of a deployment, its digests and its closing
@@ -13,11 +12,10 @@ The records of a deployment as bytes: a constructor as its tag, then its fields 
 structure as its fields in order; a list as its count, then its items; a digest as its 32 bytes.
 Each is read back from its bytes (`ClosedDeployment.read_write` and the laws before it).
 
-**The digest of a record** (`recordDigest`) is the SHA-256 of the version of the form, a byte that
-says what follows, and the bytes. The byte goes on from those of the parts of code
+**The digest of a record** is that of a part (`partDigest`): the SHA-256 of the version of the form,
+a byte that says what follows, and the bytes. The byte goes on from those of the parts of code
 (`Quod.Codec.Digest`): 4 is an instance and 6 a run of one (`Quod.Codec.Instance`), and 5 is what a
-unit declares. The kernel computes the digest as a number from the packed bytes, compiled code from
-the bytes, and the two are the same (`recordDigest_eq`).
+unit declares.
 
 **Closing** a deployment (`DeploymentChoices.close`) writes out what follows from an author's
 choices at a list of records and a capacity: the pin of each use. It refuses:
@@ -51,60 +49,6 @@ together is a question to the meanings of their units (`Demonstrandum.Catalogue.
 namespace Quod.Datum
 
 open Bytes
-
-/-! ## A digest as a number -/
-
-@[expose] public section
-
-/-- The pieces of a digest that is given as a number: its 32 bytes, with no length. -/
-def DigestNumber.pieces (digest : DigestNumber) : Pieces := .last 32 digest.val
-
-/-- The bytes of a digest that is given as a number: its 32 bytes, with no length. -/
-abbrev DigestNumber.write (digest : DigestNumber) : List UInt8 :=
-  (DigestNumber.pieces digest).write
-
-end
-
-public section
-
-theorem Digest.number_lt (digest : Digest) : digest.number < 2 ^ 256 := by
-  have := Bytes.number_lt digest.write
-  rw [Digest.length_write] at this
-  exact this
-
-end
-
-@[expose] public section
-
-/-- A digest as a number. -/
-def Digest.toNumber (digest : Digest) : DigestNumber := ⟨digest.number, digest.number_lt⟩
-
-/-- A digest that is given as a number. -/
-def DigestNumber.read : Reader DigestNumber := do
-  let ⟨bytes, long⟩ ← fixed 32
-  return ⟨number bytes, by have := number_lt bytes; rw [long] at this; exact this⟩
-
-end
-
-public section
-
-theorem DigestNumber.write_ne_nil (digest : DigestNumber) : DigestNumber.write digest ≠ [] :=
-  List.ne_nil_of_length_eq_add_one (length_lastBytes 32 digest.val)
-
-/-- **The number of a digest is written as the bytes of the digest.** -/
-theorem Digest.write_toNumber (digest : Digest) :
-    DigestNumber.write digest.toNumber = digest.write := lastBytes_number digest
-
-theorem DigestNumber.read_write : ReadsBack DigestNumber.read DigestNumber.write := by
-  intro digest rest
-  simp only [DigestNumber.read, DigestNumber.write, DigestNumber.pieces, Pieces.writes,
-    StateT.run_bind, fixed_write _ rest (length_lastBytes 32 digest.val), ok_bind]
-  have same : number (lastBytes 32 digest.val) = digest.val := by
-    rw [number_lastBytes]
-    exact Nat.mod_eq_of_lt digest.isLt
-  exact congrArg Except.ok (congrArg (·, rest) (Fin.ext same))
-
-end
 
 /-! ## The bytes -/
 
@@ -306,57 +250,6 @@ theorem ClosedDeployment.write_injective : Function.Injective ClosedDeployment.w
 
 end
 
-/-! ## The digest of a record -/
-
-@[expose] public section
-
-/-- The digest of a record by its pieces and by the byte that says what they are, as compiled code
-computes it. -/
-def recordDigestCompiled (kind : UInt8) (record : Pieces) : DigestNumber :=
-  (Digest.ofBytes (partInput kind record.write)).toNumber
-
-/-- **The digest of a record** by its pieces and by the byte that says what they are, as the kernel
-computes it. -/
-noncomputable def recordDigest (kind : UInt8) (record : Pieces) : DigestNumber :=
-  ⟨partNumber kind record, by rw [partNumber_eq]; exact Digest.number_lt _⟩
-
-end
-
-public section
-
-/-- The kernel and compiled code compute one digest. -/
-@[csimp] theorem recordDigest_eq : @recordDigest = @recordDigestCompiled := by
-  funext kind record
-  exact Fin.ext (partNumber_eq kind record)
-
-/-- The digest of a record is of its bytes: pieces with the same bytes have one digest. -/
-theorem recordDigest_congr (kind : UInt8) {first second : Pieces}
-    (same : first.write = second.write) : recordDigest kind first = recordDigest kind second := by
-  rw [recordDigest_eq, recordDigestCompiled, recordDigestCompiled, same]
-
-/-- The digest of a record is written as the 32 bytes that SHA-256 gives of the version of the form,
-the byte that says what follows, and the bytes. -/
-theorem write_recordDigest (kind : UInt8) (record : Pieces) :
-    DigestNumber.write (recordDigest kind record) =
-      (Digest.ofBytes (partInput kind record.write)).write := by
-  rw [recordDigest_eq]
-  exact Digest.write_toNumber _
-
-theorem Digest.toNumber_injective : Function.Injective Digest.toNumber := fun _ _ same =>
-  Digest.number_injective (congrArg Fin.val same)
-
-/-- Two records of one kind with one digest have the same bytes, or what was hashed for the two
-collides. -/
-theorem recordDigest_eq_or_collide {kind : UInt8} {first second : Pieces}
-    (same : recordDigest kind first = recordDigest kind second) :
-    first.write = second.write ∨
-      Sha256.Collide (partInput kind first.write) (partInput kind second.write) := by
-  rw [recordDigest_eq] at same
-  exact (Digest.eq_or_collide (Digest.toNumber_injective same)).imp_left
-    fun equal => partInput_injective kind equal
-
-end
-
 /-! ## Closing -/
 
 @[expose] public section
@@ -370,7 +263,7 @@ def UnitData.declarationPieces (data : UnitData) : Pieces :=
 abbrev UnitData.writeDeclarations (data : UnitData) : List UInt8 := data.declarationPieces.write
 
 /-- The digest of what a unit declares. -/
-def UnitData.digest (data : UnitData) : DigestNumber := recordDigest 5 data.declarationPieces
+def UnitData.digest (data : UnitData) : DigestNumber := partDigest 5 data.declarationPieces
 
 /-- **Closing an author's choices** at a list of records and a capacity: the pin of each use
 written out. -/
@@ -406,7 +299,7 @@ theorem UnitData.eq_or_collide {first second : UnitData} (same : first.digest = 
     (first.owned = second.owned ∧ first.fragment = second.fragment) ∨
       Sha256.Collide (partInput 5 first.writeDeclarations)
         (partInput 5 second.writeDeclarations) := by
-  refine (recordDigest_eq_or_collide same).imp_left fun equal => ?_
+  refine (partDigest_eq_or_collide same).imp_left fun equal => ?_
   have front := Vocabulary.read_write first.owned first.fragment.write
   rw [show first.owned.write ++ first.fragment.write = second.owned.write ++ second.fragment.write
     from equal, Vocabulary.read_write second.owned] at front
@@ -442,13 +335,12 @@ in their order. -/
 theorem ClosedDeployment.items_of_closed {records : List UnitRecord}
     {deployment : ClosedDeployment} (closed : deployment.closed records = true) :
     ∃ items, deployment.items records = some items ∧
-      items.map (fun item => (Digest.ofBytes item).toNumber) =
+      items.map (fun item => (Pieces.raw item).digest) =
         deployment.pins.map (·.declarations) := by
   obtain ⟨found, here, whole⟩ := DeploymentChoices.found_of_close (eq_of_beq closed)
   refine ⟨_, congrArg (Option.map _) here, ?_⟩
   rw [congrArg ClosedDeployment.pins whole, List.map_map, List.map_map]
-  exact List.map_congr_left fun one _ =>
-    (congrFun (congrFun recordDigest_eq 5) one.2.declarationPieces).symm
+  exact List.map_congr_left fun one _ => (partDigest_eq 5 one.2.declarationPieces).symm
 
 end
 

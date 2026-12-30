@@ -19,7 +19,7 @@ open Quod.Datum
 
 public meta section
 
-def digestText (digest : DigestNumber) : String := "0x" ++ Bytes.hex ⟨digest.write.toArray⟩
+def digestText (digest : DigestNumber) : String := "0x" ++ digest.hex
 
 def writeLines (path : System.FilePath) (lines : List String) : IO Unit :=
   IO.FS.writeFile path (String.intercalate "\n" lines ++ "\n")
@@ -58,7 +58,7 @@ def callsIn (folder : System.FilePath) (whole : Instance) (prover : Resolved)
   let words := ["--release", folder.toString, "--instance", digestText whole.digest, "--claim",
     claimed.toString, "--proof", proof.toString, "--limit", toString limit]
   return ⟨"prove" :: words ++
-      ["--prover", digestText prover.number, "--witness", witnessed.toString],
+      ["--prover", digestText prover.digestNumber, "--witness", witnessed.toString],
     "verify" :: words, witnessed, proof⟩
 
 end

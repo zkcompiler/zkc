@@ -597,29 +597,3 @@ public theorem packed_of (bytes : List UInt8) :
   rfl
 
 end Quod.Datum.Sha256
-
-/-! ## Digests as naturals -/
-
-namespace Quod.Datum.Digest
-
-public section
-
-/-- The digest of bytes as a natural is what the kernel computes of the packed bytes. -/
-theorem number_ofBytes (bytes : List UInt8) :
-    (ofBytes bytes).number = Sha256.packed (.of bytes) := by
-  rw [Sha256.packed_of]
-  rfl
-
-/-- Two digests with one natural are the same. -/
-theorem number_injective : Function.Injective number := fun first second same =>
-  ext (ByteArray.ext (Array.toList_inj.mp (Bytes.number_injective
-    ((length_write first).trans (length_write second).symm) same)))
-
-/-- Two sequences of bytes with one digest are the same, or they collide under SHA-256. -/
-theorem eq_or_collide {first second : List UInt8} (same : ofBytes first = ofBytes second) :
-    first = second ∨ Sha256.Collide first second :=
-  (Classical.em (first = second)).imp_right fun other => ⟨other, congrArg bytes same⟩
-
-end
-
-end Quod.Datum.Digest

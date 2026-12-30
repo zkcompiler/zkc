@@ -262,7 +262,7 @@ prover with the second, where each primitive type that the claim or the witness 
 def Complete (catalogue : Catalogue) (digest prover : DigestNumber) (types : Carriers)
     (claim witness : GroundTy) (relation : Relates types claim witness)
     (bound : Budget → ENNReal) : Prop :=
-  ∃ (deployed : Instance) (code : Resolved), deployed.digest = digest ∧ code.number = prover ∧
+  ∃ (deployed : Instance) (code : Resolved), deployed.digest = digest ∧ code.digestNumber = prover ∧
     deployed.Complete catalogue code types claim witness relation bound
 
 end

@@ -119,12 +119,12 @@ theorem complete_goal (count : Nat) {top : Nat} (fits : reduces 1 (top + 1) = tr
 /-! ## At two rounds and challenges of a whole byte -/
 
 /-- The digest of the generated verifier. -/
-theorem verifier_number : verifierCode.number =
+theorem verifier_number : verifierCode.digestNumber =
     ⟨0xacf5f9c375057e1cbfd7ea7a9c1b160ff4fd2d1d4a062e3e6fbaaf26eb3b2e99, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover. -/
-theorem prover_number : proverCode.number =
+theorem prover_number : proverCode.digestNumber =
     ⟨0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434, by decide⟩ :=
   Fin.ext (by decide +kernel)
 

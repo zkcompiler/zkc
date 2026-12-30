@@ -388,6 +388,7 @@ import Quod.Datum.Equality
 import Quod.Bytes.Digest
 import Quod.Bytes.Digest.Laws
 import Quod.Bytes.Digest.Packed
+import Quod.Bytes.Digest.Pieces
 import Quod.Bytes.Packed
 import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts

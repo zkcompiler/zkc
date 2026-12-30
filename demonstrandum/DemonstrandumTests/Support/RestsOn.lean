@@ -17,7 +17,7 @@ Lean derived for them, and which names two modules declare.
 -/
 
 open Lean Elab Command
-open Quod.Datum (Digest)
+open Quod.Datum (DigestNumber)
 open DemonstrandumTests.Support.TermDigest (Declared Says digestOver)
 
 /-- Computes the axioms of every theorem and every definition of the modules under the given
@@ -121,11 +121,11 @@ private meta def under (what : MessageData) (libraries named : Array Name) (name
 /-- What `#hole_statements` reports of a declaration. -/
 private meta structure Statement where
   /-- The digest of the statement alone. -/
-  alone : Digest
+  alone : DigestNumber
   /-- The declarations of the libraries that the statement is stated over. -/
   over : Array Declared
   /-- The digest of the statement with those declarations. -/
-  whole : Digest
+  whole : DigestNumber
 
 /-- The declarations of the libraries that a statement is stated over. -/
 private meta def statedOver (info : ConstantInfo) : MetaM (Array Declared) :=
@@ -133,7 +133,7 @@ private meta def statedOver (info : ConstantInfo) : MetaM (Array Declared) :=
 
 private meta def statement (info : ConstantInfo) : MetaM Statement := do
   let over ← statedOver info
-  let digest (over : List Declared) : MetaM Digest :=
+  let digest (over : List Declared) : MetaM DigestNumber :=
     match digestOver info.levelParams info.type over with
     | .ok digest => return digest
     | .error reason => throwError "{info.name}: {reason}"
@@ -364,7 +364,7 @@ elab "#meanings_recorded " catalogue:ident : command => do
       match digestOver [] meaning over.toList with
       | .error reason => throwError "{unit}: {reason}"
       | .ok computed =>
-        unless recorded == computed.number do
+        unless recorded == computed.val do
           wrong := wrong.push
             m!"{unit}: recorded 0x{digits recorded}, and its meaning has 0x{computed.hex}"
       rest ← Meta.whnfD rest.appArg!

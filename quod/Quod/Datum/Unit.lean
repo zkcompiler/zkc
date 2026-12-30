@@ -20,7 +20,7 @@ which functions of the unit a text writes as operators (`UnitRecord.operators`).
 operators serve a text alone and are in no bytes.
 
 A digest in a record is a natural below `2 ^ 256` (`DigestNumber`): the number of its 32 bytes, the
-first byte highest. As bytes it is those 32, with no length (`Quod.Codec.Deployment`).
+first byte highest. As bytes it is those 32, with no length (`Quod.Codec.Digest`).
 -/
 
 namespace Quod.Datum

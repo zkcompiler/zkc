@@ -166,7 +166,7 @@ theorem digest : deployed.1.digest =
     0x85a1fe18702b5b6f968f3f06b9ed8697aea9428fcdc3bb7ed349b9fbc6b10b36 := by decide +kernel
 
 /-- The digest of the prover. -/
-theorem prover_number : deployed.2.number =
+theorem prover_number : deployed.2.digestNumber =
     0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273 := by decide +kernel
 
 /-- **Soundness of the equality of two logarithms over the line, as it is published**, in the group

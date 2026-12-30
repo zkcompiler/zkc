@@ -52,7 +52,7 @@ deriving instance Repr for Resolved, ResolvedPackage
 /-! The records of a deployment and of an instance. A digest and a purpose are written as bytes. -/
 
 instance (priority := high) : Repr DigestNumber :=
-  ⟨fun digest _ => "digest:" ++ Bytes.hex digest.write.toByteArray⟩
+  ⟨fun digest _ => "digest:" ++ digest.hex⟩
 
 instance (priority := high) : Repr (List UInt8) :=
   ⟨fun bytes _ => "bytes:" ++ Bytes.hex bytes.toByteArray⟩
@@ -99,7 +99,7 @@ digest and a sequence of bytes have no form: they are written as their bytes. Ea
 as used, since the strings that are made of it do not name it. -/
 def formsFrom (roots : List Name) : MetaM (List String) := do
   let mut lines : Array String := #[]
-  let mut seen : NameSet := NameSet.empty.insert ``Key |>.insert ``Digest
+  let mut seen : NameSet := NameSet.empty.insert ``Key
   let mut waiting := roots
   while !waiting.isEmpty do
     let type := waiting.head!

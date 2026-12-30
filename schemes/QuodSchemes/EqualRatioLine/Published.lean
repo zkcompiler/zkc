@@ -143,12 +143,12 @@ theorem decided_wide : Decided 64 :=
 theorem takes_p25519 : Takes Primes.p25519 32 := by decide +kernel
 
 /-- The digest of the generated verifier at a slot of 64 bytes. -/
-theorem verifier_number : (verifierCode 64).number =
+theorem verifier_number : (verifierCode 64).digestNumber =
     ⟨0x59469c317fc07b2c0fb5621f20bdf8d85ff1dc6802d71f842f08f916caa1f057, by decide⟩ :=
   Fin.ext (by decide +kernel)
 
 /-- The digest of the generated prover at a slot of 64 bytes. -/
-theorem prover_number : (proverCode 64).number =
+theorem prover_number : (proverCode 64).digestNumber =
     ⟨0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a, by decide⟩ :=
   Fin.ext (by decide +kernel)
 

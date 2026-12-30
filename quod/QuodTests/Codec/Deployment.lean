@@ -69,8 +69,9 @@ example : record.write = [0] ++ written ++ [2, 2, 3] ++ List.replicate 31 0 ++ [
 
 /-- The digest of the record is that of the version, the byte 4 and the bytes. -/
 example : record.digest.val = Sha256.packed (.of ([0, 4] ++ record.write)) := by decide +kernel
-example : DigestNumber.write record.digest = (Digest.ofBytes ([0, 4] ++ record.write)).write :=
-  write_recordDigest 4 record.pieces
+example : DigestNumber.write record.digest =
+    (Sha256.hash ⟨([0, 4] ++ record.write).toArray⟩).data.toList :=
+  write_partDigest 4 record.pieces
 
 example : { record with language := 1 }.digest ≠ record.digest := by decide +kernel
 example : { record with naturals := [3, 2] }.digest ≠ record.digest := by decide +kernel
@@ -92,8 +93,8 @@ example : { record with deployment := elsewhere }.digest ≠ record.digest := by
 example : runTag 1 [2, 3] =
     0x2950906873de8699e2d1af424c6dec383e98113c9c6454e8b51011e7e4499a03 := by decide +kernel
 -- Without a setup no byte follows the instance's digest, and another setup is another run.
-example : runTag record.digest [] = recordDigest 6 (DigestNumber.pieces record.digest) :=
-  recordDigest_congr 6 (List.append_nil _)
+example : runTag record.digest [] = partDigest 6 (DigestNumber.pieces record.digest) :=
+  Bytes.Pieces.digest_congr (congrArg (partInput 6) (List.append_nil _))
 example : runTag 1 [2] ≠ runTag 1 [2, 3] ∧ runTag 1 [] ≠ runTag 1 [0] ∧
     runTag 1 [2] ≠ runTag 2 [2] := by decide +kernel
 
@@ -246,7 +247,7 @@ example : itemsOf (beside [] [named key% "e" key% "over", named key% "f" key% "f
 -- one above, whose pin has another.
 example {closed : ClosedDeployment} (closes : choices.close records 3 = some closed) :
     ∃ items, closed.items records = some items ∧
-      items.map (fun item => (Digest.ofBytes item).toNumber) = closed.pins.map (·.declarations) :=
+      items.map (fun item => (Bytes.Pieces.raw item).digest) = closed.pins.map (·.declarations) :=
   ClosedDeployment.items_of_closed (DeploymentChoices.closed_of_close closes)
 example : (deployment.items records).map (·.map fun item => Sha256.packed (.of item)) ≠
     some (deployment.pins.map (·.declarations.val)) := by decide +kernel
@@ -259,7 +260,7 @@ example : ({ deployment with choices := { choices with
 
 -- Those of an instance begin with its record and end with what is hashed for its verifier.
 example (code : Resolved) : (⟨0, deployment, [2, 3], code⟩ : Quod.Datum.Instance).items records =
-    some (([0, 4] ++ (⟨0, deployment, [2, 3], code.number⟩ : InstanceRecord).write) ::
+    some (([0, 4] ++ (⟨0, deployment, [2, 3], code.digestNumber⟩ : InstanceRecord).write) ::
       item (called key% "a/b" 5 3) (called key% "a/b" 5 3) :: code.inputs) := by
   rw [Quod.Datum.Instance.items, show deployment.items records =
     some [item (called key% "a/b" 5 3) (called key% "a/b" 5 3)] by decide +kernel]

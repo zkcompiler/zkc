@@ -1,19 +1,23 @@
 module
 
-public import Quod.Bytes.Digest
-public import Quod.Bytes.Digest.Packed
+public import Quod.Bytes.Digest.Pieces
 public import Quod.Codec.Resolved
-import Quod.Bytes.Digest.Laws
+public import Quod.Datum.Unit
 
 /-!
 # The digest of code in hand
 
-Code in hand is named by one SHA-256 over its parts (`Resolved.digest`). A **part** is a
+Code in hand is named by one SHA-256 over its parts (`Resolved.digestNumber`). A **part** is a
 definition or a package, digested as its canonical bytes, and a **node** is a part in use: its
 bytes hold the digest of the part, the naturals, the families and the bindings that it is used at,
 and for each filler the filler's digest with its leading naturals (`Node`). So the digest of a node
-is a function of the digests of its children (`Resolved.digest`), a part that is used twice is
-digested once, and a change of a part changes the digests on the way to the root and no other.
+is a function of the digests of its children (`Resolved.digestNumber_mk`), a part that is used twice
+is digested once, and a change of a part changes the digests on the way to the root and no other.
+
+A digest is a number below `2 ^ 256` (`DigestNumber`), and its bytes are the 32 bytes of the hash,
+with no length (`write_partDigest`). The kernel and compiled code compute it each in its way
+(`Quod.Bytes.Digest.Pieces`). A lemma for each node, by `Resolved.digestNumber_mk`, gives the kernel
+the digest of a large program without a second computation of a child.
 
 What is hashed begins with the version of the form (`Bytes.version`), as whatever is stored or
 digested does (`Bytes.encode`). The byte after it says what follows: 0 a definition, 1 a package, 2
@@ -24,39 +28,107 @@ there (`Quod.Codec.Deployment`).
 different sequences of bytes among those that were hashed for them have one SHA-256
 (`Resolved.eq_or_collide`): the collision is among the inputs of the two (`Resolved.inputs`), so
 whoever holds the two pieces of code has it.
-
-**In the kernel** the digest is computed as a natural from the packed bytes
-(`Resolved.digestNumber`), and that natural is the digest (`Resolved.number_digest`). A lemma for
-each node, by `Resolved.digestNumber_mk`, gives the digest of a large program without a second
-computation of a child.
 -/
 
 namespace Quod.Datum
 
 open Bytes
 
+/-! ## A digest as bytes -/
+
 @[expose] public section
 
-/-! ## The digest -/
+/-- The pieces of a digest: its 32 bytes, with no length. -/
+def DigestNumber.pieces (digest : DigestNumber) : Pieces := .last 32 digest.val
+
+/-- The bytes of a digest: its 32 bytes, with no length. -/
+abbrev DigestNumber.write (digest : DigestNumber) : List UInt8 :=
+  (DigestNumber.pieces digest).write
+
+/-- A digest in hexadecimal, 64 digits in lower case. -/
+def DigestNumber.hex (digest : DigestNumber) : String :=
+  Bytes.hex ⟨(DigestNumber.write digest).toArray⟩
+
+/-- A digest: the next 32 bytes. -/
+def DigestNumber.read : Reader DigestNumber := do
+  let ⟨bytes, long⟩ ← fixed 32
+  return ⟨number bytes, by have := number_lt bytes; rw [long] at this; exact this⟩
+
+end
+
+public section
+
+theorem DigestNumber.write_ne_nil (digest : DigestNumber) : DigestNumber.write digest ≠ [] :=
+  List.ne_nil_of_length_eq_add_one (length_lastBytes 32 digest.val)
+
+/-- A digest is read back from its bytes. -/
+theorem DigestNumber.read_write : ReadsBack DigestNumber.read DigestNumber.write := by
+  intro digest rest
+  simp only [DigestNumber.read, DigestNumber.write, DigestNumber.pieces, Pieces.writes,
+    StateT.run_bind, fixed_write _ rest (length_lastBytes 32 digest.val), ok_bind]
+  have same : number (lastBytes 32 digest.val) = digest.val := by
+    rw [number_lastBytes]
+    exact Nat.mod_eq_of_lt digest.isLt
+  exact congrArg Except.ok (congrArg (·, rest) (Fin.ext same))
+
+end
+
+/-! ## The digest of a part -/
+
+@[expose] public section
 
 /-- What is hashed for a part, a node or a record: the version of the form, then a byte that says
 what it is, then its canonical bytes. -/
 def partInput (kind : UInt8) (bytes : List UInt8) : List UInt8 := encode (kind :: ·) bytes
 
-/-- The pieces of what is hashed for a part, a node or a record. -/
-def partPieces (kind : UInt8) (pieces : Pieces) : Pieces :=
-  .natural Bytes.version ++ (.raw [kind] ++ pieces)
+/-- **The digest of a part**, a node or a record, by the byte that says what it is and by its
+pieces: the SHA-256 of what is hashed for it (`partInput`). -/
+def partDigest (kind : UInt8) (pieces : Pieces) : DigestNumber :=
+  (.natural Bytes.version ++ (.raw [kind] ++ pieces) : Pieces).digest
+
+end
+
+public section
+
+theorem partInput_injective (kind : UInt8) : Function.Injective (partInput kind) :=
+  encode_injective fun _ _ same => (List.cons.inj same).2
+
+/-- The digest of a part is that of the bytes that are hashed for it. -/
+theorem partDigest_eq (kind : UInt8) (pieces : Pieces) :
+    partDigest kind pieces = (Pieces.raw (partInput kind pieces.write)).digest :=
+  Pieces.digest_congr rfl
+
+/-- The digest of a part is written as the 32 bytes that SHA-256 gives of the version of the form,
+the byte that says what follows, and the bytes. -/
+theorem write_partDigest (kind : UInt8) (pieces : Pieces) :
+    DigestNumber.write (partDigest kind pieces) =
+      (Sha256.hash ⟨(partInput kind pieces.write).toArray⟩).data.toList :=
+  Pieces.lastBytes_digest _
+
+/-- Two parts of one kind with one digest have the same bytes, or what was hashed for the two
+collides. -/
+theorem partDigest_eq_or_collide {kind : UInt8} {first second : Pieces}
+    (same : partDigest kind first = partDigest kind second) :
+    first.write = second.write ∨
+      Sha256.Collide (partInput kind first.write) (partInput kind second.write) :=
+  (Pieces.eq_or_collide same).imp_left fun equal => partInput_injective kind equal
+
+end
+
+/-! ## The digest -/
+
+@[expose] public section
 
 /-- The digest of a definition. -/
-def Def.digest (code : Def) : Digest := .ofBytes (partInput 0 code.write)
+def Def.digestNumber (code : Def) : DigestNumber := partDigest 0 code.pieces
 
 /-- The digest of a package. -/
-def Package.digest (code : Package) : Digest := .ofBytes (partInput 1 code.write)
+def Package.digestNumber (code : Package) : DigestNumber := partDigest 1 code.pieces
 
 /-- A part in use, with a digest for the part and for each filler. -/
 structure Node where
   /-- The digest of the definition or the package. -/
-  part : Digest
+  part : DigestNumber
   /-- The number of the naturals that it is used at. -/
   naturals : Nat
   /-- The families that it is used at. -/
@@ -64,75 +136,68 @@ structure Node where
   /-- What the parameters of its interfaces are bound to. -/
   interfaces : List (List OperationKey)
   /-- The digest of what fills each slot, with its leading naturals. -/
-  slots : List (Digest × List Size)
+  slots : List (DigestNumber × List Size)
   /-- The digest of what fills each package, with its leading naturals. -/
-  packages : List (Digest × List Size)
+  packages : List (DigestNumber × List Size)
 
 namespace Node
 
-/-- The pieces of a node: those of code in hand, with digests for the part and the fillers, where
-`digest` gives the pieces of a digest. -/
-def piecesOf {δ : Type} (digest : δ → Pieces) (part : δ) (naturals : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots packages : List (δ × List Size)) : Pieces :=
-  digest part ++ .natural naturals ++ .listOf Ty.pieces families ++
-    .listOf (.listOf OperationKey.pieces) interfaces ++ .listOf (fillerPieces digest) slots ++
-    .listOf (fillerPieces digest) packages
-
-/-- The pieces of a digest: its 32 bytes, with no length. -/
-def digestPieces (digest : Digest) : Pieces := .last 32 digest.number
-
-/-- The pieces of a node. -/
+/-- The pieces of a node: those of code in hand, with digests for the part and the fillers. -/
 def pieces (node : Node) : Pieces :=
-  piecesOf digestPieces node.part node.naturals node.families node.interfaces node.slots
-    node.packages
+  DigestNumber.pieces node.part ++ .natural node.naturals ++ .listOf Ty.pieces node.families ++
+    .listOf (.listOf OperationKey.pieces) node.interfaces ++
+    .listOf (fillerPieces DigestNumber.pieces) node.slots ++
+    .listOf (fillerPieces DigestNumber.pieces) node.packages
 
 /-- The bytes of a node. -/
 abbrev write (node : Node) : List UInt8 := node.pieces.write
 
 /-- A node. -/
 def read : Reader Node := do
-  let part ← Digest.read
+  let part ← DigestNumber.read
   let naturals ← natural
   let families ← list Ty.read
   let interfaces ← list (list OperationKey.read)
-  let slots ← list (readFiller Digest.read)
-  let packages ← list (readFiller Digest.read)
+  let slots ← list (readFiller DigestNumber.read)
+  let packages ← list (readFiller DigestNumber.read)
   return ⟨part, naturals, families, interfaces, slots, packages⟩
 
 /-- The digest of a node of a definition. -/
-def digest (node : Node) : Digest := .ofBytes (partInput 2 node.write)
+def digest (node : Node) : DigestNumber := partDigest 2 node.pieces
 
 /-- The digest of a node of a package. -/
-def packageDigest (node : Node) : Digest := .ofBytes (partInput 3 node.write)
+def packageDigest (node : Node) : DigestNumber := partDigest 3 node.pieces
 
 end Node
 
 mutual
 
 /-- **The digest of code in hand**: that of its node. -/
-def Resolved.digest : Resolved → Digest
+def Resolved.digestNumber : Resolved → DigestNumber
   | .mk code naturals families interfaces slots packages =>
-    Node.digest ⟨code.digest, naturals, families, interfaces, Resolved.digests slots,
-      ResolvedPackage.digests packages⟩
+    Node.digest ⟨code.digestNumber, naturals, families, interfaces, Resolved.digestNumbers slots,
+      ResolvedPackage.digestNumbers packages⟩
 termination_by structural code => code
 
 /-- The digest of each filler of a slot, with its leading naturals. -/
-def Resolved.digests : List (Resolved × List Size) → List (Digest × List Size)
+def Resolved.digestNumbers : List (Resolved × List Size) → List (DigestNumber × List Size)
   | [] => []
-  | (filler, leading) :: rest => (filler.digest, leading) :: Resolved.digests rest
+  | (filler, leading) :: rest => (filler.digestNumber, leading) :: Resolved.digestNumbers rest
 termination_by structural slots => slots
 
 /-- The digest of a package in hand: that of its node. -/
-def ResolvedPackage.digest : ResolvedPackage → Digest
+def ResolvedPackage.digestNumber : ResolvedPackage → DigestNumber
   | .mk code naturals families interfaces slots packages =>
-    Node.packageDigest ⟨code.digest, naturals, families, interfaces, Resolved.digests slots,
-      ResolvedPackage.digests packages⟩
+    Node.packageDigest ⟨code.digestNumber, naturals, families, interfaces,
+      Resolved.digestNumbers slots, ResolvedPackage.digestNumbers packages⟩
 termination_by structural code => code
 
 /-- The digest of each filler of a package, with its leading naturals. -/
-def ResolvedPackage.digests : List (ResolvedPackage × List Size) → List (Digest × List Size)
+def ResolvedPackage.digestNumbers :
+    List (ResolvedPackage × List Size) → List (DigestNumber × List Size)
   | [] => []
-  | (filler, leading) :: rest => (filler.digest, leading) :: ResolvedPackage.digests rest
+  | (filler, leading) :: rest =>
+    (filler.digestNumber, leading) :: ResolvedPackage.digestNumbers rest
 termination_by structural packages => packages
 
 end
@@ -146,8 +211,8 @@ node's, and those of its fillers. -/
 def Resolved.inputs : Resolved → List (List UInt8)
   | .mk code naturals families interfaces slots packages =>
     partInput 0 code.write ::
-      partInput 2 (Node.write ⟨code.digest, naturals, families, interfaces, Resolved.digests slots,
-        ResolvedPackage.digests packages⟩) ::
+      partInput 2 (Node.write ⟨code.digestNumber, naturals, families, interfaces,
+        Resolved.digestNumbers slots, ResolvedPackage.digestNumbers packages⟩) ::
       (Resolved.inputsAll slots ++ ResolvedPackage.inputsAll packages)
 termination_by structural code => code
 
@@ -161,8 +226,8 @@ termination_by structural slots => slots
 def ResolvedPackage.inputs : ResolvedPackage → List (List UInt8)
   | .mk code naturals families interfaces slots packages =>
     partInput 1 code.write ::
-      partInput 3 (Node.write ⟨code.digest, naturals, families, interfaces, Resolved.digests slots,
-        ResolvedPackage.digests packages⟩) ::
+      partInput 3 (Node.write ⟨code.digestNumber, naturals, families, interfaces,
+        Resolved.digestNumbers slots, ResolvedPackage.digestNumbers packages⟩) ::
       (Resolved.inputsAll slots ++ ResolvedPackage.inputsAll packages)
 termination_by structural code => code
 
@@ -170,59 +235,6 @@ termination_by structural code => code
 def ResolvedPackage.inputsAll : List (ResolvedPackage × List Size) → List (List UInt8)
   | [] => []
   | (filler, _) :: rest => filler.inputs ++ ResolvedPackage.inputsAll rest
-termination_by structural packages => packages
-
-end
-
-end
-
-/-! ## The digest in the kernel -/
-
-@[expose] public noncomputable section
-
-/-- The digest of a part or a node as a natural, from its kind and its pieces. -/
-def partNumber (kind : UInt8) (pieces : Pieces) : Nat := Sha256.packed (partPieces kind pieces).pack
-
-/-- The digest of a definition as a natural. -/
-def Def.digestNumber (code : Def) : Nat := partNumber 0 code.pieces
-
-/-- The digest of a package as a natural. -/
-def Package.digestNumber (code : Package) : Nat := partNumber 1 code.pieces
-
-/-- The digest of a node as a natural, from the naturals of the digests of the part and of the
-fillers, and the kind: 2 for a definition, 3 for a package. -/
-def nodeNumber (kind : UInt8) (part naturals : Nat) (families : List Ty)
-    (interfaces : List (List OperationKey)) (slots packages : List (Nat × List Size)) : Nat :=
-  partNumber kind (Node.piecesOf (.last 32) part naturals families
-    interfaces slots packages)
-
-mutual
-
-/-- **The digest of code in hand as a natural**, as the kernel computes it. -/
-def Resolved.digestNumber : Resolved → Nat
-  | .mk code naturals families interfaces slots packages =>
-    nodeNumber 2 code.digestNumber naturals families interfaces (Resolved.digestNumbers slots)
-      (ResolvedPackage.digestNumbers packages)
-termination_by structural code => code
-
-/-- The digest of each filler of a slot as a natural, with its leading naturals. -/
-def Resolved.digestNumbers : List (Resolved × List Size) → List (Nat × List Size)
-  | [] => []
-  | (filler, leading) :: rest => (filler.digestNumber, leading) :: Resolved.digestNumbers rest
-termination_by structural slots => slots
-
-/-- The digest of a package in hand as a natural. -/
-def ResolvedPackage.digestNumber : ResolvedPackage → Nat
-  | .mk code naturals families interfaces slots packages =>
-    nodeNumber 3 code.digestNumber naturals families interfaces (Resolved.digestNumbers slots)
-      (ResolvedPackage.digestNumbers packages)
-termination_by structural code => code
-
-/-- The digest of each filler of a package as a natural, with its leading naturals. -/
-def ResolvedPackage.digestNumbers : List (ResolvedPackage × List Size) → List (Nat × List Size)
-  | [] => []
-  | (filler, leading) :: rest =>
-    (filler.digestNumber, leading) :: ResolvedPackage.digestNumbers rest
 termination_by structural packages => packages
 
 end
@@ -249,81 +261,13 @@ theorem ResolvedPackage.digestNumbers_eq (packages : List (ResolvedPackage × Li
 variable (naturals : Nat) (families : List Ty) (interfaces : List (List OperationKey))
   (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
 
-/-- The natural of the digest of a node is a function of those of its children. -/
+/-- The digest of a node is a function of those of its children. -/
 theorem Resolved.digestNumber_mk (code : Def) :
     (Resolved.mk code naturals families interfaces slots packages).digestNumber =
-      nodeNumber 2 code.digestNumber naturals families interfaces
-        (slots.map fun slot => (slot.1.digestNumber, slot.2))
-        (packages.map fun slot => (slot.1.digestNumber, slot.2)) := by
+      Node.digest ⟨code.digestNumber, naturals, families, interfaces,
+        slots.map fun slot => (slot.1.digestNumber, slot.2),
+        packages.map fun slot => (slot.1.digestNumber, slot.2)⟩ := by
   rw [Resolved.digestNumber, Resolved.digestNumbers_eq, ResolvedPackage.digestNumbers_eq]
-
-end
-
-/-! ## The kernel computes the digest -/
-
-public section
-
-theorem partNumber_eq (kind : UInt8) (pieces : Pieces) :
-    partNumber kind pieces = (Digest.ofBytes (partInput kind pieces.write)).number := by
-  rw [Digest.number_ofBytes, partNumber, Pieces.pack_eq]
-  rfl
-
-theorem Def.number_digest (code : Def) : code.digest.number = code.digestNumber :=
-  (partNumber_eq 0 code.pieces).symm
-
-theorem Package.number_digest (code : Package) : code.digest.number = code.digestNumber :=
-  (partNumber_eq 1 code.pieces).symm
-
-/-- The number of a digest gives its bytes back. -/
-theorem lastBytes_number (digest : Digest) : lastBytes 32 digest.number = digest.write := by
-  refine Bytes.number_injective ((length_lastBytes 32 _).trans digest.length_write.symm) ?_
-  have small := number_lt digest.write
-  rw [digest.length_write] at small
-  rw [number_lastBytes]
-  exact Nat.mod_eq_of_lt small
-
-private theorem nodeNumber_eq (kind : UInt8) (node : Node) :
-    nodeNumber kind node.part.number node.naturals node.families node.interfaces
-        (node.slots.map fun slot => (slot.1.number, slot.2))
-        (node.packages.map fun slot => (slot.1.number, slot.2)) =
-      (Digest.ofBytes (partInput kind node.write)).number := by
-  rw [← partNumber_eq, nodeNumber, Node.pieces, Node.piecesOf, Node.piecesOf]
-  simp only [Pieces.listOf, List.map_map, Function.comp_def, fillerPieces, Node.digestPieces]
-  rfl
-
-mutual
-
-/-- **The kernel computes the digest**: the natural of the digest of code in hand is what
-`Resolved.digestNumber` computes. -/
-theorem Resolved.number_digest : (code : Resolved) → code.digest.number = code.digestNumber
-  | .mk code naturals families interfaces slots packages => by
-    rw [Resolved.digest, Node.digest, ← nodeNumber_eq, Resolved.digestNumber, ← Def.number_digest,
-      ← Resolved.number_digests slots, ← ResolvedPackage.number_digests packages]
-
-theorem Resolved.number_digests : (slots : List (Resolved × List Size)) →
-    ((Resolved.digests slots).map fun slot => (slot.1.number, slot.2)) =
-      Resolved.digestNumbers slots
-  | [] => rfl
-  | (filler, leading) :: rest => by
-    rw [Resolved.digests, List.map_cons, Resolved.number_digests rest, Resolved.digestNumbers,
-      Resolved.number_digest filler]
-
-theorem ResolvedPackage.number_digest : (code : ResolvedPackage) →
-    code.digest.number = code.digestNumber
-  | .mk code naturals families interfaces slots packages => by
-    rw [ResolvedPackage.digest, Node.packageDigest, ← nodeNumber_eq, ResolvedPackage.digestNumber,
-      ← Package.number_digest, ← Resolved.number_digests slots,
-      ← ResolvedPackage.number_digests packages]
-
-theorem ResolvedPackage.number_digests : (packages : List (ResolvedPackage × List Size)) →
-    ((ResolvedPackage.digests packages).map fun slot => (slot.1.number, slot.2)) =
-      ResolvedPackage.digestNumbers packages
-  | [] => rfl
-  | (filler, leading) :: rest => by
-    rw [ResolvedPackage.digests, List.map_cons, ResolvedPackage.number_digests rest,
-      ResolvedPackage.digestNumbers, ResolvedPackage.number_digest filler]
-
-end
 
 end
 
@@ -331,21 +275,15 @@ end
 
 public section
 
-theorem partInput_injective (kind : UInt8) : Function.Injective (partInput kind) :=
-  encode_injective fun _ _ same => (List.cons.inj same).2
-
 /-- A node is read back from its bytes, followed by any bytes. -/
 theorem Node.read_write : ReadsBack Node.read Node.write := by
-  have written (digest : Digest) : (digestPieces digest).write = digest.write :=
-    lastBytes_number digest
-  have fillers : ReadsBack (list (readFiller Digest.read)) (writeList fun slot =>
-      (fillerPieces digestPieces slot).write) :=
-    list_readsBack
-      (fun slot => readFiller_write slot (by rw [written]; exact Digest.read_write slot.1))
-      (filler_ne_nil fun digest => by rw [written]; exact Digest.write_ne_nil digest)
+  have fillers : ReadsBack (list (readFiller DigestNumber.read)) (writeList fun slot =>
+      (fillerPieces DigestNumber.pieces slot).write) :=
+    list_readsBack (fun slot => readFiller_write slot (DigestNumber.read_write slot.1))
+      (filler_ne_nil DigestNumber.write_ne_nil)
   intro node rest
-  simp only [Node.read, Node.write, Node.pieces, Node.piecesOf, Pieces.writes, StateT.run_bind,
-    List.append_assoc, written, Digest.read_write, ok_bind, natural_write,
+  simp only [Node.read, Node.write, Node.pieces, Pieces.writes, StateT.run_bind,
+    List.append_assoc, DigestNumber.read_write, ok_bind, natural_write,
     list_readsBack Ty.read_write Ty.write_ne_nil,
     list_readsBack (list_readsBack OperationKey.read_write OperationKey.write_ne_nil)
       (writeList_ne_nil _), fillers]
@@ -366,17 +304,18 @@ mutual
 
 /-- **Two pieces of code in hand with one digest are the same code, or two different sequences of
 bytes that were hashed, one for each, have one SHA-256.** -/
-theorem Resolved.eq_or_collide : (first second : Resolved) → first.digest = second.digest →
-    first = second ∨ CollisionIn first.inputs second.inputs
+theorem Resolved.eq_or_collide : (first second : Resolved) →
+    first.digestNumber = second.digestNumber →
+      first = second ∨ CollisionIn first.inputs second.inputs
   | .mk code naturals families interfaces slots packages,
     .mk other counts types bindings fillers uses, same => by
-    simp only [Resolved.digest, Node.digest] at same
-    rcases Digest.eq_or_collide same with equal | collide
-    · have nodes := Node.write_injective (partInput_injective _ equal)
+    simp only [Resolved.digestNumber, Node.digest] at same
+    rcases partDigest_eq_or_collide same with equal | collide
+    · have nodes := Node.write_injective equal
       injection nodes with part naturals families interfaces slotted packaged
       subst naturals families interfaces
-      rcases Digest.eq_or_collide part with written | collide
-      · obtain rfl := Def.read_write.injective (partInput_injective _ written)
+      rcases partDigest_eq_or_collide part with written | collide
+      · obtain rfl := Def.read_write.injective written
         rcases Resolved.eq_or_collideAll slots fillers slotted with rfl | collision
         · rcases ResolvedPackage.eq_or_collideAll packages uses packaged with rfl | collision
           · exact .inl rfl
@@ -388,11 +327,11 @@ theorem Resolved.eq_or_collide : (first second : Resolved) → first.digest = se
     · exact .inr ⟨_, by simp [Resolved.inputs], _, by simp [Resolved.inputs], collide⟩
 
 theorem Resolved.eq_or_collideAll : (first second : List (Resolved × List Size)) →
-    Resolved.digests first = Resolved.digests second →
+    Resolved.digestNumbers first = Resolved.digestNumbers second →
     first = second ∨ CollisionIn (Resolved.inputsAll first) (Resolved.inputsAll second)
   | [], [], _ => .inl rfl
   | (filler, leading) :: rest, (other, sizes) :: more, same => by
-    simp only [Resolved.digests, List.cons.injEq, Prod.mk.injEq] at same
+    simp only [Resolved.digestNumbers, List.cons.injEq, Prod.mk.injEq] at same
     obtain ⟨⟨filled, rfl⟩, later⟩ := same
     rcases Resolved.eq_or_collide filler other filled with rfl | collision
     · rcases Resolved.eq_or_collideAll rest more later with rfl | collision
@@ -404,16 +343,17 @@ theorem Resolved.eq_or_collideAll : (first second : List (Resolved × List Size)
 
 /-- Two packages in hand with one digest are the same, or two of the sequences hashed collide. -/
 theorem ResolvedPackage.eq_or_collide : (first second : ResolvedPackage) →
-    first.digest = second.digest → first = second ∨ CollisionIn first.inputs second.inputs
+    first.digestNumber = second.digestNumber →
+      first = second ∨ CollisionIn first.inputs second.inputs
   | .mk code naturals families interfaces slots packages,
     .mk other counts types bindings fillers uses, same => by
-    simp only [ResolvedPackage.digest, Node.packageDigest] at same
-    rcases Digest.eq_or_collide same with equal | collide
-    · have nodes := Node.write_injective (partInput_injective _ equal)
+    simp only [ResolvedPackage.digestNumber, Node.packageDigest] at same
+    rcases partDigest_eq_or_collide same with equal | collide
+    · have nodes := Node.write_injective equal
       injection nodes with part naturals families interfaces slotted packaged
       subst naturals families interfaces
-      rcases Digest.eq_or_collide part with written | collide
-      · obtain rfl := Package.read_write.injective (partInput_injective _ written)
+      rcases partDigest_eq_or_collide part with written | collide
+      · obtain rfl := Package.read_write.injective written
         rcases Resolved.eq_or_collideAll slots fillers slotted with rfl | collision
         · rcases ResolvedPackage.eq_or_collideAll packages uses packaged with rfl | collision
           · exact .inl rfl
@@ -427,12 +367,12 @@ theorem ResolvedPackage.eq_or_collide : (first second : ResolvedPackage) →
         ⟨_, by simp [ResolvedPackage.inputs], _, by simp [ResolvedPackage.inputs], collide⟩
 
 theorem ResolvedPackage.eq_or_collideAll : (first second : List (ResolvedPackage × List Size)) →
-    ResolvedPackage.digests first = ResolvedPackage.digests second →
+    ResolvedPackage.digestNumbers first = ResolvedPackage.digestNumbers second →
     first = second ∨
       CollisionIn (ResolvedPackage.inputsAll first) (ResolvedPackage.inputsAll second)
   | [], [], _ => .inl rfl
   | (filler, leading) :: rest, (other, sizes) :: more, same => by
-    simp only [ResolvedPackage.digests, List.cons.injEq, Prod.mk.injEq] at same
+    simp only [ResolvedPackage.digestNumbers, List.cons.injEq, Prod.mk.injEq] at same
     obtain ⟨⟨filled, rfl⟩, later⟩ := same
     rcases ResolvedPackage.eq_or_collide filler other filled with rfl | collision
     · rcases ResolvedPackage.eq_or_collideAll rest more later with rfl | collision
@@ -443,14 +383,6 @@ theorem ResolvedPackage.eq_or_collideAll : (first second : List (ResolvedPackage
         (by simp +contextual [ResolvedPackage.inputsAll]))
 
 end
-
-/-- Two pieces of code whose digests the kernel computes to one natural are the same, or two of the
-sequences hashed for them collide. -/
-theorem Resolved.eq_or_collide_of_number {first second : Resolved}
-    (same : first.digestNumber = second.digestNumber) :
-    first = second ∨ CollisionIn first.inputs second.inputs :=
-  Resolved.eq_or_collide first second (Digest.number_injective (by
-    rw [Resolved.number_digest, Resolved.number_digest, same]))
 
 end
 
