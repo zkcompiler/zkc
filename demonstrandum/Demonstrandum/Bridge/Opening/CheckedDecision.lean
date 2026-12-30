@@ -31,8 +31,6 @@ variable {v : Vocabulary} {I : Interpretation v} {α : Type} {g : Grounds} {prof
 
 /-- The theory's table of commitments: a label and a commitment for each handle made. -/
 abbrev Table (I : Interpretation v) (g : Grounds) := Handles OracleLabel (ComOf I g)
-/-- The chunks of the line. -/
-abbrev Chunks := List (List UInt8)
 
 /-- A process under the handler that checks, from a table, with every operation other than
 the interaction answered by the fixed functions. -/
