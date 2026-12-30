@@ -11,8 +11,8 @@ use crate::value::{Label, Row, Value};
 use alloc::{rc::Rc, vec, vec::Vec};
 use core::cell::{Cell, OnceCell};
 use erat_code::{
-    Body, BranchForm, Exit, Expression, KindOperation, OperationKey, Package, Resolved,
-    ResolvedPackage, Size, Statement, StaticArgs, Ty, Vocabulary,
+    Body, BranchForm, Exit, Expression, InHand, KindOperation, OperationKey, Package, Part,
+    Resolved, ResolvedPackage, Size, Statement, StaticArgs, Vocabulary,
 };
 use num_bigint::BigUint;
 
@@ -117,24 +117,20 @@ fn pair(value: Value) -> Run<(Value, Value)> {
     }
 }
 
-/// The environment of an instance at the naturals that it is given: its own first.
-fn environment<'c>(
-    own: &BigUint,
-    families: &[Ty],
+/// The environment of a part in hand at the naturals that it is given: its own first.
+fn environment<'c, P: Part>(
+    one: &'c InHand<P>,
     given: &[Natural],
-    slots: &'c [(Resolved, Vec<Size>)],
-    packages: &'c [(ResolvedPackage, Vec<Size>)],
-    vocabulary: &'c Vocabulary,
     basis: &Basis,
 ) -> Run<Environment<'c>> {
-    let found = Scope::of_instance(own, families, given, basis);
+    let found = Scope::of_instance(&one.naturals, &one.families, given, basis);
     let (own, scope) = found.ok_or(End::Fault("the naturals of an instance"))?;
     Ok(Environment {
         own: own.to_vec(),
         scope,
-        slots,
-        packages,
-        vocabulary,
+        slots: &one.slots,
+        packages: &one.packages,
+        vocabulary: &one.code.header().vocabulary,
     })
 }
 
@@ -188,15 +184,7 @@ impl<'w> Machine<'w> {
         under: Option<&Frame<'_, '_>>,
     ) -> Run<Value> {
         let definition = &code.code;
-        let environment = environment(
-            &code.naturals,
-            &code.families,
-            given,
-            &code.slots,
-            &code.packages,
-            &definition.header.vocabulary,
-            &self.basis,
-        )?;
+        let environment = environment(code, given, &self.basis)?;
         if definition.signature.naturals != environment.scope.naturals.len().into()
             || definition.signature.parameters.len() != arguments.len()
         {
@@ -630,12 +618,8 @@ fn frame<'f, 'c>(
         outside: site.under,
         package: &filler.code,
         environment: environment(
-            &filler.naturals,
-            &filler.families,
+            filler,
             &site.naturals(leading, naturals)?,
-            &filler.slots,
-            &filler.packages,
-            &filler.code.header.vocabulary,
             &site.scope.basis,
         )?,
         arguments: all(values, arguments)?,

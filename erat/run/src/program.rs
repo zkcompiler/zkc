@@ -9,7 +9,7 @@ use crate::operation::World;
 use crate::primitive::Basis;
 use crate::unit::Units;
 use alloc::{vec, vec::Vec};
-use erat_code::{Header, Resolved, ResolvedPackage, Size, Ty};
+use erat_code::{Header, InHand, Part, Resolved, Ty};
 use num_bigint::BigUint;
 
 /// Code in hand, each of whose declarations is one of a unit.
@@ -19,25 +19,11 @@ pub struct Program<'a> {
     units: &'a Units,
 }
 
-/// The definition or the package of an instance, and the types that the instance binds in it.
-type Bound<'c> = (&'c Header, &'c [Ty]);
-
-/// An instance and all that it links.
-fn instances<'c>(
-    own: Bound<'c>,
-    slots: &'c [(Resolved, Vec<Size>)],
-    packages: &'c [(ResolvedPackage, Vec<Size>)],
-    out: &mut Vec<Bound<'c>>,
-) {
-    out.push(own);
-    for (one, _) in slots {
-        let own = (&one.code.header, one.families.as_slice());
-        instances(own, &one.slots, &one.packages, out);
-    }
-    for (one, _) in packages {
-        let own = (&one.code.header, one.families.as_slice());
-        instances(own, &one.slots, &one.packages, out);
-    }
+/// Of a part in hand and of all that it links, what it declares and the types that it binds.
+fn linked<'c, P: Part>(one: &'c InHand<P>, out: &mut Vec<(&'c Header, &'c [Ty])>) {
+    out.push((one.code.header(), &one.families));
+    one.slots.iter().for_each(|(one, _)| linked(one, out));
+    one.packages.iter().for_each(|(one, _)| linked(one, out));
 }
 
 /// The naturals that a program is run at, each within the limit.
@@ -54,8 +40,7 @@ impl<'a> Program<'a> {
     /// unit computes a kind: a package provides it.
     pub fn new(code: &'a Resolved, units: &'a Units) -> Result<Self, Refused> {
         let mut found = vec![];
-        let own = (&code.code.header, code.families.as_slice());
-        instances(own, &code.slots, &code.packages, &mut found);
+        linked(code, &mut found);
         for (header, families) in found {
             units.declare(&header.vocabulary, Refused::Declaration)?;
             families.iter().try_for_each(|ty| units.provide(ty))?;

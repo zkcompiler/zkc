@@ -6,7 +6,7 @@ use crate::runs::key;
 use crate::{file, hex, records, unhex};
 use erat_code::{
     Bytes, Canonical, Carrier, ClosedDeployment, CommitmentUse, DeploymentChoices, Digest,
-    Implementation, InstanceRecord, ItemKind, KindDecl, Node, Pin, Resolved, ResolvedPackage, Size,
+    Implementation, InHand, InstanceRecord, ItemKind, KindDecl, Node, Part, Pin, Resolved, Size,
     UnitUse, decode, decode_item, encode_item,
 };
 use erat_run::Declared;
@@ -117,48 +117,32 @@ impl Items {
         digest
     }
 
-    /// The digest of code in hand, with the items of all that fills it.
-    pub fn whole(&mut self, code: &Resolved) -> Digest {
-        let slots = self.fillers(&code.slots, Self::whole);
-        let packages = self.fillers(&code.packages, Self::package);
-        self.definition(code, slots, packages)
+    /// The digest of a part in hand, with the items of all that fills it.
+    pub fn whole<P: Part>(&mut self, one: &InHand<P>) -> Digest {
+        let slots = self.fillers(&one.slots);
+        let packages = self.fillers(&one.packages);
+        self.filled(one, slots, packages)
     }
 
     /// The digest of a program whose slots are filled by programs with digests. It has no packages.
     pub fn program(&mut self, code: &Resolved, slots: Fillers) -> Digest {
-        self.definition(code, slots, vec![])
+        self.filled(code, slots, vec![])
     }
 
-    fn definition(&mut self, code: &Resolved, slots: Fillers, packages: Fillers) -> Digest {
+    fn filled<P: Part>(&mut self, one: &InHand<P>, slots: Fillers, packages: Fillers) -> Digest {
         let node = Node {
-            part: self.add(ItemKind::Definition, &code.code),
-            naturals: code.naturals.clone(),
-            families: code.families.clone(),
-            interfaces: code.interfaces.clone(),
+            part: self.add(P::ITEM, &one.code),
+            naturals: one.naturals.clone(),
+            families: one.families.clone(),
+            interfaces: one.interfaces.clone(),
             slots,
             packages,
         };
-        self.add(ItemKind::DefinitionNode, &node)
+        self.add(P::NODE, &node)
     }
 
-    fn package(&mut self, code: &ResolvedPackage) -> Digest {
-        let node = Node {
-            part: self.add(ItemKind::Package, &code.code),
-            naturals: code.naturals.clone(),
-            families: code.families.clone(),
-            interfaces: code.interfaces.clone(),
-            slots: self.fillers(&code.slots, Self::whole),
-            packages: self.fillers(&code.packages, Self::package),
-        };
-        self.add(ItemKind::PackageNode, &node)
-    }
-
-    fn fillers<T>(
-        &mut self,
-        fillers: &[(T, Vec<Size>)],
-        one: fn(&mut Self, &T) -> Digest,
-    ) -> Fillers {
-        let filler = |(code, leading): &(T, Vec<Size>)| (one(self, code), leading.clone());
+    fn fillers<P: Part>(&mut self, fillers: &[(InHand<P>, Vec<Size>)]) -> Fillers {
+        let filler = |(one, leading): &(InHand<P>, Vec<Size>)| (self.whole(one), leading.clone());
         fillers.iter().map(filler).collect()
     }
 

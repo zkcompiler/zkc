@@ -31,6 +31,12 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
         ("a key is said as its bytes are", "self.0.0.escape_ascii()",
          "alloc::string::String::from_utf8_lossy(&self.0.0)"),
         ("a key is said with no quotes", 'write!(f, "\\"{}\\"", ', 'write!(f, "{}", '),
+        ("the kinds of a definition and of a package are exchanged",
+         "ItemKind::Definition;…ItemKind::Package;", "ItemKind::Package;…ItemKind::Definition;"),
+        ("the kinds of the two parts in use are exchanged",
+         "ItemKind::DefinitionNode;…ItemKind::PackageNode;",
+         "ItemKind::PackageNode;…ItemKind::DefinitionNode;"),
+        ("a package in hand has the name of a definition", '"ResolvedPackage.mk"', '"Resolved.mk"'),
         ("a quote in a key is said as it is", "self.0.0.escape_ascii()",
          "alloc::string::ToString::to_string(&self.0.0.escape_ascii())"
          '.replace("\\\\\\"", "\\"")'),
@@ -887,10 +893,9 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "        basis.limit = limit;\n"
          "        let scope = self.scope(&naturals, &basis)?;…self.units.basis(limit)?;\n"
          "        let mut machine ="),
-        ("what fills a slot is not looked at", "for (one, _) in slots {",
-         "for (one, _) in slots.iter().take(0) {"),
-        ("what fills a package is not looked at", "for (one, _) in packages {",
-         "for (one, _) in packages.iter().take(0) {"),
+        ("what fills a slot is not looked at", "one.slots.iter()", "one.slots.iter().take(0)"),
+        ("what fills a package is not looked at", "one.packages.iter()",
+         "one.packages.iter().take(0)"),
         ("a primitive type that an instance binds needs no unit",
          "families.iter().try_for_each(|ty| units.provide(ty))?;", "let _ = families;"),
     ),

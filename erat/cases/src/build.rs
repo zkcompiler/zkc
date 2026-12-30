@@ -2,8 +2,8 @@
 
 use crate::runs::key;
 use erat_code::{
-    Atom, Body, Bytes, Def, Exit, Expression, Header, Interface, KindDecl, NatExpr, OperationDecl,
-    OperationKey, OperationStatics, Package, Resolved, ResolvedPackage, Signature, Size, Statement,
+    Atom, Body, Bytes, Def, Exit, Expression, Header, InHand, Interface, KindDecl, NatExpr,
+    OperationDecl, OperationKey, OperationStatics, Package, Resolved, Signature, Size, Statement,
     StaticArgs, Term, Ty, UnitName, Vocabulary,
 };
 use erat_run::{Declared, Limit, Operation, Program, Refused, Run, Unit, Units, Use, Value, World};
@@ -181,26 +181,19 @@ pub fn tuple(items: &[u8]) -> Expression {
 
 /// A program of one parameter whose result is of the same type.
 pub fn program(ty: Ty, naturals: u8, statements: Vec<Statement>) -> Resolved {
-    Resolved {
-        code: Def {
-            header: header(),
-            signature: Signature {
-                naturals: naturals.into(),
-                parameters: vec![ty.clone()],
-                result: ty,
-                interface: interface(),
-            },
-            body: Body {
-                statements,
-                result: 0_u8.into(),
-            },
+    unfilled(Def {
+        header: header(),
+        signature: Signature {
+            naturals: naturals.into(),
+            parameters: vec![ty.clone()],
+            result: ty,
+            interface: interface(),
         },
-        naturals: 0_u8.into(),
-        families: vec![],
-        interfaces: vec![],
-        slots: vec![],
-        packages: vec![],
-    }
+        body: Body {
+            statements,
+            result: 0_u8.into(),
+        },
+    })
 }
 
 /// A program of one parameter that does something and gives the empty tuple.
@@ -274,9 +267,9 @@ pub fn package(statements: Vec<Statement>) -> Package {
     }
 }
 
-/// A package that nothing fills.
-pub fn unfilled(code: Package) -> ResolvedPackage {
-    ResolvedPackage {
+/// A definition or a package that nothing fills.
+pub fn unfilled<P>(code: P) -> InHand<P> {
+    InHand {
         code,
         naturals: 0_u8.into(),
         families: vec![],

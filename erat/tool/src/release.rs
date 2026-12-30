@@ -11,7 +11,7 @@
 
 use crate::refusal::Refusal;
 use erat_code::{
-    Canonical, Digest, InstanceRecord, ItemKind, Node, Pin, Resolved, ResolvedPackage, Size,
+    Canonical, Digest, InHand, InstanceRecord, ItemKind, Node, Part, Pin, Resolved, Size,
     decode_item,
 };
 use erat_run::Declared;
@@ -184,7 +184,7 @@ impl Release {
     /// The program with a digest.
     pub fn program(&self, digest: &Digest) -> Result<Resolved, Refusal> {
         let left = MOST_BYTES;
-        Building { from: self, left }.definition(digest, DEPTH)
+        Building { from: self, left }.part(digest, DEPTH)
     }
 
     /// An item that nothing came to.
@@ -193,6 +193,9 @@ impl Release {
         items.find_map(|(digest, item)| (!item.taken.get()).then_some(*digest))
     }
 }
+
+/// What fills the slots of a part, each at its leading naturals.
+type Fillers<P> = Vec<(InHand<P>, Vec<Size>)>;
 
 /// A program that is written whole from the items that it shares.
 struct Building<'a> {
@@ -206,40 +209,28 @@ impl Building<'_> {
         self.from.item(kind, digest, &mut self.left)
     }
 
-    fn definition(&mut self, digest: &Digest, depth: usize) -> Result<Resolved, Refusal> {
-        let node: Node = self.item(ItemKind::DefinitionNode, digest)?;
-        Ok(Resolved {
-            code: self.item(ItemKind::Definition, &node.part)?,
+    /// The part in hand with a digest.
+    fn part<P: Part>(&mut self, digest: &Digest, depth: usize) -> Result<InHand<P>, Refusal> {
+        let node: Node = self.item(P::NODE, digest)?;
+        Ok(InHand {
+            code: self.item(P::ITEM, &node.part)?,
             naturals: node.naturals,
             families: node.families,
             interfaces: node.interfaces,
-            slots: self.fillers(node.slots, depth, Self::definition)?,
-            packages: self.fillers(node.packages, depth, Self::package)?,
-        })
-    }
-
-    fn package(&mut self, digest: &Digest, depth: usize) -> Result<ResolvedPackage, Refusal> {
-        let node: Node = self.item(ItemKind::PackageNode, digest)?;
-        Ok(ResolvedPackage {
-            code: self.item(ItemKind::Package, &node.part)?,
-            naturals: node.naturals,
-            families: node.families,
-            interfaces: node.interfaces,
-            slots: self.fillers(node.slots, depth, Self::definition)?,
-            packages: self.fillers(node.packages, depth, Self::package)?,
+            slots: self.fillers(node.slots, depth)?,
+            packages: self.fillers(node.packages, depth)?,
         })
     }
 
     /// What fills slots, each named by its digest, with its leading naturals.
-    fn fillers<T>(
+    fn fillers<P: Part>(
         &mut self,
         named: Vec<(Digest, Vec<Size>)>,
         depth: usize,
-        one: fn(&mut Self, &Digest, usize) -> Result<T, Refusal>,
-    ) -> Result<Vec<(T, Vec<Size>)>, Refusal> {
+    ) -> Result<Fillers<P>, Refusal> {
         let filler = |(digest, leading): (Digest, Vec<Size>)| {
             let depth = depth.checked_sub(1).ok_or(Refusal::Large(digest))?;
-            Ok((one(self, &digest, depth)?, leading))
+            Ok((self.part(&digest, depth)?, leading))
         };
         named.into_iter().map(filler).collect()
     }

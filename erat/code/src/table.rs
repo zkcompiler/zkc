@@ -6,14 +6,15 @@
 //!
 //! A `struct` is a structure of Lean, whose words name each field. A `struct … mk` is a type of
 //! Lean with the one constructor `mk`, whose words name the constructor and no field. Names are
-//! Lean's in the case that Rust has for them.
+//! Lean's in the case that Rust has for them. A `struct … mk` over a [`Part`](crate::Part) stands
+//! for a type of Lean for each kind of part, and the part says the constructor.
 
 macro_rules! canonical {
     ($(#[$note:meta])* struct $name:ident {
         $($(#[$of:meta])* $field:ident: $type:ty),+ $(,)?
     }) => {
         canonical!(@record
-            [$(#[$note])*] $name [$($(#[$of])* $field: $type),+] [stringify!($name)]);
+            [$(#[$note])*] $name [] [$($(#[$of])* $field: $type),+] [stringify!($name)]);
 
         #[cfg(feature = "words")]
         impl $name {
@@ -29,36 +30,39 @@ macro_rules! canonical {
         }
     };
 
-    ($(#[$note:meta])* struct $name:ident mk {
+    ($(#[$note:meta])* struct $name:ident $(<$part:ident>)? mk {
         $($(#[$of:meta])* $field:ident: $type:ty),+ $(,)?
     }) => {
-        canonical!(@record [$(#[$note])*] $name [$($(#[$of])* $field: $type),+]
-            [concat!(stringify!($name), ".mk")]);
+        canonical!(@record [$(#[$note])*] $name [$($part)?] [$($(#[$of])* $field: $type),+]
+            [canonical!(@constructor $name $($part)?)]);
 
         #[cfg(feature = "words")]
-        impl $name {
+        impl $(<$part: $crate::Part + $crate::Words>)? $name $(<$part>)? {
             fn put_words(&self, out: &mut String) {
-                $crate::words::word(out, concat!(stringify!($name), ".mk"));
+                $crate::words::word(out, canonical!(@constructor $name $($part)?));
                 $($crate::words::Words::words(&self.$field, out);)+
             }
         }
     };
 
-    (@record [$(#[$note:meta])*] $name:ident [$($(#[$of:meta])* $field:ident: $type:ty),+]
-        [$form:expr]) => {
+    (@constructor $name:ident) => { concat!(stringify!($name), ".mk") };
+    (@constructor $name:ident $part:ident) => { $part::IN_HAND };
+
+    (@record [$(#[$note:meta])*] $name:ident [$($part:ident)?]
+        [$($(#[$of:meta])* $field:ident: $type:ty),+] [$form:expr]) => {
         $(#[$note])*
         #[derive(Debug, Clone, PartialEq, Eq)]
-        pub struct $name { $($(#[$of])* pub $field: $type),+ }
+        pub struct $name $(<$part>)? { $($(#[$of])* pub $field: $type),+ }
 
         #[cfg(feature = "words")]
-        impl $name {
+        impl $(<$part: $crate::Part>)? $name $(<$part>)? {
             /// The form of the type: its name in Lean, then the names of its parts in order.
             pub fn forms() -> Vec<String> {
                 $crate::words::forms(&[($form, &[$(stringify!($field)),+])])
             }
         }
 
-        impl $crate::bytes::Canonical for $name {
+        impl $(<$part: $crate::Part>)? $crate::bytes::Canonical for $name $(<$part>)? {
             fn read(from: &mut $crate::bytes::Reader<'_>) -> $crate::bytes::Result<Self> {
                 from.enter()?;
                 let value = Self { $($field: <$type>::read(from)?),+ };
@@ -71,7 +75,7 @@ macro_rules! canonical {
         }
 
         #[cfg(feature = "words")]
-        impl $crate::words::Words for $name {
+        impl $(<$part: $crate::Part + $crate::Words>)? $crate::Words for $name $(<$part>)? {
             fn words(&self, out: &mut String) {
                 self.put_words(out);
             }
