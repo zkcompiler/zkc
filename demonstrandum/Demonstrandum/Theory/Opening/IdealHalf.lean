@@ -127,9 +127,9 @@ theorem Rules.extractingIdeal_advantage
       Pr{let outcome ← (simulateQ (tableWorld (drawsAnd (CommitmentPackage.logged world))
           (CommitmentPackage.notes messages)) (player ())).run ((start, [], []), ∅) >>=
         fun played => (do
-          let resolved := (resolvingPackage (Plain := Plain) (Position := Position)
-            (Reply := Reply) extract).resolve messages (played.2.1.2.2.note played.2.1.2.1
-              (Heard.handles (played.1.2.1.take messages))) 0 (played.1.2.1.take messages)
+          let resolved := (resolvingPackage extract).resolve messages
+            (played.2.1.2.2.note played.2.1.2.1 (Heard.handles (played.1.2.1.take messages))) 0
+            (played.1.2.1.take messages)
           let found ← splitAtEnd drawing.draw (fun before =>
               (Cells Claim (Heard Plain Label (Salted Com Payload)) drawing.Seed).randomOracle
                 (played.1.1, before))
@@ -144,15 +144,14 @@ theorem Rules.extractingIdeal_advantage
           pure (replayed.elim false fun found =>
             decide ((names.acceptance.ideal Com P.read).accepts played.1.1 found.2 () ∧
               ¬ valid played.1.1))).run'
-          ((resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-            extract).idealCells messages played.2.1.2.2 played.2.2)}[outcome = true] := by
+          ((resolvingPackage extract).idealCells messages played.2.1.2.2
+            played.2.2)}[outcome = true] := by
   simp only [NamedInteraction.idealGame, Interaction.stateRestoration]
   rw [stateRestoration_advantage]
   simp only [Provider.extractingIdeal, simulateQ_bind, StateT.run_bind]
   rw [show ((), (∅ : (Cells Claim (Heard Plain Label (Salted Com Payload))
       drawing.Seed).QueryCache)) =
-    ((), (resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-      extract).idealCells messages ([] : Seen prim Label Com) ∅) by
+    ((), (resolvingPackage extract).idealCells messages ([] : Seen prim Label Com) ∅) by
       rw [CommitmentPackage.idealCells_empty]]
   rw [run_simulateQ_idealHandler _ messages world (player ()) (start, [], []) ∅
     (cellsSeen_empty messages _)]
@@ -188,9 +187,8 @@ theorem Rules.accepted_le_of_extracts
                   entry))⟩ : (label : Label) × Salted Com Payload label)) () ∧
             ¬ valid claim))}[outcome = true] ≤
       Pr{let outcome ← (do
-          let resolved := (resolvingPackage (Plain := Plain) (Position := Position)
-            (Reply := Reply) extract).resolve messages (trace.2.2.note trace.2.1
-              (Heard.handles (heard.take messages))) 0 (heard.take messages)
+          let resolved := (resolvingPackage extract).resolve messages
+            (trace.2.2.note trace.2.1 (Heard.handles (heard.take messages))) 0 (heard.take messages)
           let found ← splitAtEnd drawing.draw (fun before =>
               (Cells Claim (Heard Plain Label (Salted Com Payload)) drawing.Seed).randomOracle
                 (claim, before))
@@ -205,8 +203,7 @@ theorem Rules.accepted_le_of_extracts
           pure (replayed.elim false fun found =>
             decide ((names.acceptance.ideal Com P.read).accepts claim found.2 () ∧
               ¬ valid claim))).run'
-          ((resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-            extract).idealCells messages trace.2.2 cache)}[outcome = true] := by
+          ((resolvingPackage extract).idealCells messages trace.2.2 cache)}[outcome = true] := by
   rcases Nat.lt_or_ge messages heard.length with long | short
   · refine le_trans (le_of_eq ?_) zero_le
     have nothing := splitAtEnd_bind_eq_none_of_heardAtMost
@@ -219,8 +216,7 @@ theorem Rules.accepted_le_of_extracts
     rw [nothing]
     simp
   rw [List.take_of_length_le short]
-  set package := resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-    extract with packageDef
+  set package := resolvingPackage extract with packageDef
   set seen := trace.2.2.note trace.2.1 (Heard.handles heard) with seenDef
   rw [CommitmentPackage.resolve_eq_map package messages seen 0 heard (by simpa using short)]
   have hearingOver : (names.over Com).hearing claim = (names.hearing claim).positioned [] := rfl

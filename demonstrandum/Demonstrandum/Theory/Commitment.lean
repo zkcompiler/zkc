@@ -6,9 +6,8 @@ public import Demonstrandum.Theory.StateRestoration
 /-!
 # Commitments seen, and the payloads extracted from them
 
-A commitment stands where an oracle message was. A package says how a commitment is opened and
-checked, and extracts its payload from what has been asked of its oracles, a hash in the main case
-(`CommitmentPackage`).
+A commitment stands where an oracle message was. A package extracts its payload from what has been
+asked of its oracles, a hash in the main case (`CommitmentPackage`).
 
 A commitment is taken note of with what had been asked of the hash when it was first seen in a key,
 and its payload is extracted from that (`Seen`, `Seen.note`). A commitment further in a key than
@@ -40,16 +39,11 @@ open Quod.Datum OracleSpec OracleComp
 @[expose] public section
 
 variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Opening Claim : Type}
+  {Com Payload : Label → Type} {Claim : Type}
 
-/-- A commitment package for oracle messages, with an opening of one message. -/
-structure CommitmentPackage {ι : Type} (hash : OracleSpec.{0, 0} ι) (Plain Label : Type)
-    (Position Reply Com Payload : Label → Type) (Opening : Type) where
-  /-- The opening as a value that is heard. -/
-  opening : Plain → Option Opening
-  /-- The table of an opening against the commitments heard. -/
-  check : Handles Label Com → Opening →
-    OptionT (OracleComp hash) ((label : Label) → Com label → Position label → Option (Reply label))
+/-- A commitment package for oracle messages: what a commitment is resolved to. -/
+structure CommitmentPackage {ι : Type} (hash : OracleSpec.{0, 0} ι) (Label : Type)
+    (Com Payload : Label → Type) where
   /-- The payload of a commitment, from what has been asked of the hash. -/
   extract : (label : Label) → Com label → QueryLog hash → Payload label
 
@@ -77,7 +71,7 @@ end Seen
 
 namespace CommitmentPackage
 
-variable (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
+variable (package : CommitmentPackage hash Label Com Payload)
 
 section Resolve
 

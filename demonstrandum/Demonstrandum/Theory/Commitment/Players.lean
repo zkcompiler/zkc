@@ -104,10 +104,10 @@ end Extraction
 section Ideal
 
 variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Opening Claim Seed : Type}
+  {Com Payload : Label → Type} {Claim Seed : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)] [SampleableType Seed]
-  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening) (messages : Nat)
+  (package : CommitmentPackage hash Label Com Payload) (messages : Nat)
 
 /-- The table of the ideal game that a table of the committed game is, at the commitments
 seen: a key with payloads holds the seed of the key with commitments where the payloads are
@@ -342,14 +342,13 @@ end Ideal
 section Counts
 
 variable {ι τ : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Opening Claim : Type}
+  {Com Payload : Label → Type} {Claim : Type}
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim]
   [∀ label, DecidableEq (Com label)] [∀ label, DecidableEq (Payload label)]
 
 omit [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Payload label)] in
 /-- The built player of the ideal game asks no more cells than the given player. -/
-theorem toIdeal_cells (package : CommitmentPackage hash Plain Label Position Reply Com Payload
-    Opening)
+theorem toIdeal_cells (package : CommitmentPackage hash Label Com Payload)
     (messages : Nat) (world : QueryImpl hash (StateT τ ProbComp)) (start : τ) {Seed Answer : Type}
     (player : Unit → OracleComp ((unifSpec + hash) + Cells Claim (Heard Plain Label Com) Seed)
       (Claim × List (Heard Plain Label Com) × Answer)) (count : Nat)

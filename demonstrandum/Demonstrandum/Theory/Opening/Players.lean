@@ -54,12 +54,9 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ type, SampleableType (Coin type)]
 
-/-- The package that resolves the commitments of labels that all extract: the
-extraction, with no opening. Only its resolution of commitments to payloads is used. -/
+/-- The package that resolves the commitments of labels that all extract, by the extraction. -/
 def resolvingPackage (extract : (label : Label) → Com label → QueryLog prim → Payload label) :
-    CommitmentPackage prim Plain Label Position Reply Com Payload Empty where
-  opening := fun _ => none
-  check := fun _ opening => opening.elim
+    CommitmentPackage prim Label Com Payload where
   extract := extract
 
 /-- The built player of the ideal game at labels that all extract: the given
@@ -77,11 +74,10 @@ def Provider.extractingIdeal
     Unit → OracleComp (unifSpec + Cells Claim (Heard Plain Label (Salted Com Payload))
       drawing.Seed) (Claim × List (Heard Plain Label (Salted Com Payload)) × (Unit × Unit)) :=
   fun input => do
-    let (given, trace) ← (simulateQ ((resolvingPackage (Plain := Plain) (Position := Position)
-      (Reply := Reply) extract).idealHandler messages world) (player input)).run (start, [], [])
+    let (given, trace) ← (simulateQ ((resolvingPackage extract).idealHandler messages world)
+      (player input)).run (start, [], [])
     let seen := trace.2.2.note trace.2.1 (Heard.handles (given.2.1.take messages))
-    let resolved := (resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-      extract).resolve messages seen 0 (given.2.1.take messages)
+    let resolved := (resolvingPackage extract).resolve messages seen 0 (given.2.1.take messages)
     let found ← splitAtEnd drawing.draw (fun before =>
       (liftM ((unifSpec + Cells Claim (Heard Plain Label (Salted Com Payload)) drawing.Seed).query
         (.inr (given.1, before))) : OracleComp _ drawing.Seed))
@@ -224,8 +220,8 @@ theorem Rules.ideal_within (budget : Budget) (player)
     stateRestoration, stateRestorationAt, Game.search, List.map_nil] at member
   obtain rfl := List.mem_singleton.mp member
   cases input
-  have first := toIdeal_cells (resolvingPackage (Plain := Plain) (Position := Position)
-    (Reply := Reply) extract) (messages + count) world start player _ (held () _ List.mem_cons_self)
+  have first := toIdeal_cells (resolvingPackage extract) (messages + count) world start player _
+    (held () _ List.mem_cons_self)
   simp only [CommitmentPackage.toIdeal, bind_pure_comp, isQueryBoundP_map_iff] at first
   simp only [Provider.extractingIdeal]
   refine isQueryBoundP_bind_le (p := fun index : ℕ ⊕ (Claim × List (Heard Plain Label

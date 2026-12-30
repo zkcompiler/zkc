@@ -165,9 +165,9 @@ end Seen
 section Attach
 
 variable {ι : Type} {hash : OracleSpec.{0, 0} ι} {Plain Label : Type}
-  {Position Reply Com Payload : Label → Type} {Opening : Type}
+  {Com Payload : Label → Type}
   [DecidableEq Label] [∀ label, DecidableEq (Com label)]
-  (package : CommitmentPackage hash Plain Label Position Reply Com Payload Opening)
+  (package : CommitmentPackage hash Label Com Payload)
 
 /-- A heard value with its commitment beside the payload extracted from the log at which the
 commitment was seen. -/
