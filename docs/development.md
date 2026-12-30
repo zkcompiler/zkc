@@ -849,10 +849,18 @@ An argument in pieces is 127 bytes after their number as long as there are so ma
 left, which may be no byte, after the number of these. So the number of all its bytes does not stand
 before them. Where a line goes on, the full pieces that it has stay at the front of the input, with
 the tag before them, and nothing that stands there tells the static values or the reply
-(`Demonstrandum.HashRule.write_of_front`). A hash that takes its input from the front could answer
-the next question of a line from where it was. `erat` does not do so: the line of a proof, which has
-the whole claim in it and is asked at each block of coins, is hashed each time from its front. It is
-not copied for that: a full piece is hashed where the run holds the line.
+(`Demonstrandum.HashRule.write_of_front`). So a hash that takes its input from the front goes on at
+the next question of a line from where it was. In `erat` the world of a run keeps for each operation
+its first argument at the last question and the state of the hash behind the full pieces of that
+argument (`Front` in `tool/src/rule.rs`). Where the first argument of the next question begins with
+these pieces, no byte of them is hashed again, and elsewhere the hash begins again. The two are
+compared by their bytes where they do not stand in one place, so what a world answers does not say
+what it was asked before.
+
+The line of a proof has the whole claim in it, goes on with each message and is asked at each block
+of coins. It is hashed once in a run, where the run holds it. A message is put behind it in the
+buffer in which it stands, so it is not copied for that (`Text::then` in `run/src/value.rs`). A
+string is a part of such a buffer and keeps the whole of it, which is no longer than the limit.
 
 The items of a reply are the bytes that the hash gives, in order (`Demonstrandum.HashRule.reply`).
 The strings that are as long as the input says give a value, no others do, and each value is given
@@ -1018,11 +1026,7 @@ variables. It makes these records and their claims too, and takes some minutes.
 Both sides take their numbers from `num-bigint` and their hash from `sha2`, and in one process they
 run one copy of that code. A verdict on two logarithms has ten powers in a group of 4,096 bits and
 little beside them. A round of the repeated round is a message, a coin and a comparison, so there
-the time is the interpreter's. It is more for each round where there are many: `erat` hashes the
-line from its front at each coin, and the program by hand goes on from the full pieces that it has
-hashed. The claim is at the front, so in the second table `erat` hashes all of it at each coin. The
-tree of products has 210 coins at 20 variables, and its claim there has 32 MiB. At 18 variables
-this hash takes about half of a verdict on it.
+the time is the interpreter's. Neither side hashes a full piece of the line twice.
 
 How long the powers take rests on where their code stands in memory, by a quarter and more. So the
 recipe builds each function at a multiple of 64 bytes, and the tables of two commits can be
@@ -1401,10 +1405,16 @@ limits has no case either, since Lean's meaning has no limits. Tests of the crat
 refusal; that a run of some code which the check refuses ends in a fault where its types do not
 hold; that programs which make a longer value, by a function, by a form of the language, by a size
 or at a primitive type, are refused at a limit of one less than they need, and at no higher one;
-that a string which a hash is asked at is not copied for it; that every case of `runs.txt`,
+that a string which a hash is asked at is not copied for it, nor a line for a message behind it;
+that a string says the same whatever is put behind it; that every case of `runs.txt`,
 `hashes.txt` and `fields.txt` ends as in Lean or is refused at each of 23 limits, from none to a
 mebibyte; and that the deepest run computes with the deepest code within three quarters of the stack
 that is said to hold it.
+
+What a hash gives is compared with Lean at each question of a run, from a world that keeps what it
+was asked before. Other tests of `erat` ask a world a list of questions in which each comes after
+each other one, and compare what it answers with what a new world does. They also count the bytes
+that a hash goes through as a line goes on.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as

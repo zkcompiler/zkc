@@ -3,14 +3,14 @@
 use crate::hash::{Hash, hash_named};
 use crate::refusal::Refusal;
 use crate::release::Release;
-use crate::rule::{Input, byte_count, filled};
+use crate::rule::{Front, Input, byte_count, filled};
 use crate::sample::is_sample;
 use erat_code::{
     Carrier, ClosedDeployment, CommitmentUse, Digest, Implementation, InterfaceUse, KindDecl,
     OperationKey, Pin, Resolved, UnitUse,
 };
 use erat_run::{Declared, Operation, Part, Program, Refused, Run, Unit, Units, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 
 /// The number of the format of values that is known.
@@ -182,10 +182,7 @@ impl Deployment {
     /// The hash function that computes an operation, with what it is asked at and the number of
     /// bytes that it gives. An operation that takes what may hold a handle, or whose reply is not
     /// bytes, is refused at the types that it is asked at.
-    pub fn asked<'a>(
-        &self,
-        operation: &'a Operation<'_>,
-    ) -> Run<(&'static Hash, Input<'a>, usize)> {
+    pub fn asked(&self, operation: &Operation<'_>) -> Run<(&'static Hash, Input, usize)> {
         let serving = self.serving(operation.key);
         let (of, hash) = serving.ok_or_else(|| Refused::Operation(operation.key.clone()))?;
         let mut left = operation.limit().0;
@@ -194,14 +191,29 @@ impl Deployment {
     }
 }
 
-/// The world of a deployed program: the hashes of the deployment, and nothing else.
+/// The world of a deployed program: the hashes of the deployment, and nothing else. It keeps how
+/// far a hash was at the last question of each operation. What it answers does not say so.
 #[derive(Debug)]
-pub struct World<'a>(pub &'a Deployment);
+pub struct World<'a> {
+    deployment: &'a Deployment,
+    /// What is kept of each operation, by the frame of its tag.
+    fronts: BTreeMap<Vec<u8>, Front>,
+}
+
+impl<'a> World<'a> {
+    /// The world of a deployment, before any question.
+    pub fn new(deployment: &'a Deployment) -> Self {
+        let fronts = BTreeMap::new();
+        Self { deployment, fronts }
+    }
+}
 
 impl erat_run::World for World<'_> {
     fn answer(&mut self, operation: &Operation<'_>) -> Run<Value> {
-        let (hash, input, count) = self.0.asked(operation)?;
-        let output = (hash.expand)(&mut input.strings(), count);
+        let (hash, input, count) = self.deployment.asked(operation)?;
+        let front = self.fronts.entry(input.tag.clone());
+        let front = front.or_insert_with(|| Front::new(hash, &input));
+        let output = front.output(&input, count);
         filled(&operation.reply()?, &mut output.into_iter(), operation)
     }
 }

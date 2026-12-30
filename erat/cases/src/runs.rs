@@ -299,8 +299,9 @@ fn operation_name(key: &OperationKey) -> String {
 fn question(operation: &Operation<'_>) -> Run<Vec<u8>> {
     let mut out = operation.static_bytes()?;
     for string in operation.argument_strings()? {
-        BigUint::from(string.len()).write(&mut out);
-        out.extend_from_slice(&string);
+        let bytes = string.bytes();
+        BigUint::from(bytes.len()).write(&mut out);
+        out.extend_from_slice(&bytes);
     }
     Ok(out)
 }

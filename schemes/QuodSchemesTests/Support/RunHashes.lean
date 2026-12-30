@@ -94,13 +94,16 @@ def widths : List (Runs hashes) :=
   [⟨"hash.byte", asking words single [] [], [([], [bytes [1, 2, 3]])]⟩]
 
 /-- Arguments whose bytes are as many as a full piece has, or two of them, and one byte fewer or
-more: a string alone, a string with another one after it, and a row of naturals of one byte. -/
+more: a string alone, a string with another one after it or before it, and a row of naturals of one
+byte. -/
 def pieces : List (Runs hashes) :=
   let long : Nat → Value := fun length => bytes ((List.range length).map UInt8.ofNat)
   let lengths := [126, 127, 128, 253, 254, 255]
   [⟨"hash.piece", asking words sized [32] [], lengths.map fun length => ([], [long length])⟩,
     ⟨"hash.piece.first", asking words typed [] [.bytes],
       lengths.map fun length => ([], [long length, bytes [1, 2, 3]])⟩,
+    ⟨"hash.piece.second", asking words typed [] [.bytes],
+      lengths.map fun length => ([], [bytes [1, 2, 3], long length])⟩,
     ⟨"hash.piece.row", asking words typed [] [.sequence .nat (.literal 127)],
       [([], [row (List.replicate 127 (nat 5)), bytes [1, 2, 3]])]⟩]
 
