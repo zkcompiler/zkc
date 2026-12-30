@@ -6,7 +6,7 @@ public import QuodLibrary.Transport.Spec
 public import Demonstrandum.Bridge.Goal.Deployed
 public import Demonstrandum.Bridge.Line.Transport
 public import QuodLibrary.Transport.Law
-import Demonstrandum.Bridge.World.RandomOracle
+import QuodLibrary.Transport.Opening.Cell
 import Demonstrandum.Semantics.Types.Size
 
 /-!
@@ -118,52 +118,11 @@ theorem isChunked_eq (bytes : List UInt8) :
       | none => rfl
       | some read => simp [ih]
 
-/-- The world of an oracle table answers the hash at a line as the random function at the
-line's bytes, where the hash is one of the table's ports and the port reads the line off the
-operation: the hash reaches the port of the table's one service, whose answer is the random
-function at the bytes that the port reads, cast to the seed and back. -/
-private theorem hash_answer (a : OracleTable v ByteArray (Seed width capacity))
-    (installed : a.assembly.valid = true)
-    (admitted : admits v (hash width capacity) [] [] = true) (line : List UInt8)
-    (paid : within (a.ports.map (·.operation)) (hashAt a.model.interpretation admitted line) = true)
-    (projected : (a.port.project ⟨hashAt a.model.interpretation admitted line, paid⟩).val =
-      ⟨line.toArray⟩)
-    (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
-    (Execution.run a.model.services
-        ((fun reply =>
-            cast (seed_values a.model.interpretation.carrier width capacity [] []).symm reply) <$>
-          perform (hashAt a.model.interpretation admitted line))).run (a.state cache) =
-      (fun answer => (Except.ok answer.1, a.state answer.2)) <$>
-        ((ByteArray →ₒ Seed width capacity).randomOracle ⟨line.toArray⟩).run cache := by
-  let ref : Ideal.Reference a.service.install a.model.ideals := .here []
-  have provided :
-      within a.model.serviceKeys (hashAt a.model.interpretation admitted line) = true := by
-    have deep := ref.provided _ paid
-    simp only [within, Model.serviceKeys, List.contains_append, Bool.or_eq_true] at deep ⊢
-    exact Or.inr (Or.inr (Or.inr deep))
-  have ordinary : within (storeKeys v) (hashAt a.model.interpretation admitted line) = false := by
-    refine Bool.eq_false_iff.mpr fun hit => ?_
-    simp only [within, storeKeys, hashAt, List.contains_iff_mem, List.mem_flatMap,
-      List.mem_cons, List.not_mem_nil, or_false] at hit
-    obtain ⟨kind, -, same | same⟩ := hit <;> cases same
-  change (Execution.run a.model.services (perform (hashAt a.model.interpretation admitted line) >>=
-      fun reply => pure (cast (seed_values a.model.interpretation.carrier width capacity [] []).symm
-        reply))).run (a.state cache) = _
-  rw [Execution.run_service_bind _ _ ordinary provided]
-  simp only [Execution.run_pure]
-  erw [StateT.run_bind, Assembly.service_step installed ref _ provided paid [] []
-    (a.service.install.single cache), a.port.answer ⟨_, paid⟩ cache]
-  simp only [map_eq_bind_pure_comp]
-  erw [projected, map_eq_bind_pure_comp, bind_assoc, bind_assoc]
-  congr 1
-  funext result
-  erw [Function.comp_apply, pure_bind, Function.comp_apply, pure_bind, StateT.run_pure,
-    cast_cast, cast_eq]
-  rfl
-
 /-- The world of the library's table answers the hash at the cell of a line as the random
 function at the cell's bytes, from the state of a cache, with the state of the world the state
-of the cache that the random function leaves. -/
+of the cache that the random function leaves: the table is one of services with no other hash
+(`ServiceTable.ofOracle`), so this is the answer of the line's hash there
+(`ServiceTable.line_answer`). -/
 theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
     (line : a = lineTable a.library a.sampling a.name a.charge found)
@@ -178,7 +137,9 @@ theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
   obtain ⟨library, sampling, name, charge, ports, answering⟩ := a
   dsimp only [lineTable] at line
   cases line
-  exact hash_answer _ installed admitted _ (by simp [within, hashAt, port]) rfl cache
+  exact ServiceTable.line_answer
+    (ServiceTable.ofOracle (lineTable library sampling name charge found)) installed admitted _
+    (by simp [ServiceTable.ofOracle, lineTable, within, hashAt, port]) rfl cache ∅
 
 /-- A valid library holds the vocabulary of the unit that it supplies. -/
 theorem holds_of_valid (library : Library v)
@@ -476,7 +437,8 @@ theorem lineInstance_accepts (model : Model v)
                 (meaning model.interpretation decision naturals
                   [encode model.interpretation.carrier claim given.2.1, read.2])).run'
                 (project answer.2) := by
-  rw [lineInstance_world model install root profile hearing decision naturals claimType
+  unfold Model.runs
+  rw [lineInstance_process install root profile hearing decision naturals claimType
       transcriptType outputType queries claim typed given]
   have framed := lineProcess_accepts model install.admitted project profile root.data.toList
     (lineInput model.interpretation profile naturals claim given.1 given.2.1)

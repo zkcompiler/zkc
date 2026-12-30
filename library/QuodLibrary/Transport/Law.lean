@@ -41,8 +41,8 @@ on the hearing program or the decision: the run of the wrapper is the guard, the
 root and the input, the hearing program under the reader, the check of bytes left, and the
 decision (`lineProcess`). The result, the reason of an end, the input left and every hash asked,
 in order, are on both sides, so under any world the two runs are equal with the world's whole
-state (`lineInstance_world`). Its projections are the verdict, the verdict with the path parsed
-(`lineProcess_stream`, with every end read as a rejection), and the state.
+state. Its projections are the verdict, the verdict with the path parsed (`lineProcess_stream`,
+with every end read as a rejection), and the state.
 
 SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.Line.LineReader` as
 its theory, is proved in `QuodLibrary.Transport.Sender`; the body of `coin` (`coinBody_eval`)
@@ -811,28 +811,6 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
     · simp only [left, emptyData, decide_false, ↓reduceIte, evalArm_zero, ending, evalBody_mk,
         evalStatements_cons, evalStatement_exit, exit_bind]
       rfl
-
-/-- The wrapper's equation under a world: the model's run of the wrapper is the model's run of
-the theory's side, with the world's whole state. -/
-theorem lineInstance_world (model : Model v) (install : LineInstallation model.interpretation
-      width capacity) (root : ByteArray) (profile : Nat) (hearing decision : Resolved)
-    (naturals : List Nat) (claimType transcriptType outputType : Ty)
-    (queries : List OperationKey) (claim : GroundTy) (typed : claim = claimType.eval naturals [] [])
-    (given : ElAll model.interpretation.carrier [.bytes, claim, .bytes]) :
-    model.runs (lineInstance root profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] queries) naturals
-        (encodeAll model.interpretation.carrier _ given) =
-      Execution.run model.services
-        (lineProcess model.interpretation profile install.admitted root.data.toList
-          (lineInput model.interpretation profile naturals claim given.1 given.2.1)
-          (meaning model.interpretation hearing naturals
-            [encode model.interpretation.carrier claim given.2.1])
-          (fun transcript => meaning model.interpretation decision naturals
-            [encode model.interpretation.carrier claim given.2.1, transcript])
-          given.2.2.1.data.toList) := by
-  unfold Model.runs
-  rw [lineInstance_process install root profile hearing decision naturals claimType
-    transcriptType outputType queries claim typed given]
 
 /-- The theory's side with the path: where the hearing program asks only `receive` and `coin`,
 it is the guard, the stream of the program's hearing over the proof, which gives the path heard

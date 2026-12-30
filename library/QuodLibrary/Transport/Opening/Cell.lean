@@ -1,14 +1,15 @@
 module
 
 public import Demonstrandum.Bridge.Opening.Charges
-public import QuodLibrary.Transport.Line
+public import QuodLibrary.Transport.Law
 
 /-! # The cell of the line in a table of services
 
 At a valid assembly, an operation that the line's port pays is answered by the line's random
 oracle at the port's projection, with every cache of the primitives as it was
 (`ServiceTable.run_line_bind`); at the line's hash of the bytes `line`, the run is the line's
-random oracle at those bytes (`ServiceTable.line_answer`).
+random oracle at those bytes (`ServiceTable.line_answer`). A table of the line's hash alone is a
+table of services with no other hash (`ServiceTable.ofOracle`), so the law is of it too.
 
 SKELETON: real.
 -/
@@ -23,6 +24,11 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 
 variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
   (a : ServiceTable v X Seed)
+
+/-- **A table of one hash as a table of services with no other hash.** The two are one assembly, and
+the state of the one at a cache is that of the other at the cache and no other. -/
+def ofOracle {X Seed : Type} (table : OracleTable v X Seed) : ServiceTable v X Seed :=
+  ⟨table.library, table.sampling, table.name, table.charge, table.ports, table.port, []⟩
 
 /-- **An operation that the line's port pays is answered by the line's random oracle**: at a valid
 assembly, the run of the operation and then `rest` at the table's state is the line's random oracle
