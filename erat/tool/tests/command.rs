@@ -53,8 +53,8 @@ not asked here of an instance, which may accept anything where one of these does
 
 /// Make the proof of a case from files on the release that has its instance, and verify it. The
 /// verdict is that of Lean, and the proof is the one that Lean has, but where the prover samples.
-/// One with a byte more or a byte less is rejected. A proof that the verifier rejects is not given
-/// out.
+/// One with a byte more or a byte less is rejected; where the prover says nothing, none has a byte
+/// less. A proof that the verifier rejects is not given out.
 fn as_in_lean(files: &Files, case: &InstanceCase) {
     let InstanceCase {
         release,
@@ -90,7 +90,9 @@ fn as_in_lean(files: &Files, case: &InstanceCase) {
         let made = fs::read(&proof).expect("a proof");
         assert_eq!(made == case.proof, !case.samples, "{release}: {digest}");
         assert_eq!(verdict(&[&made[..], &[0]].concat()), rejected, "{release}");
-        assert_eq!(verdict(&made[..made.len() - 1]), rejected, "{release}");
+        if let [less @ .., _] = &made[..] {
+            assert_eq!(verdict(less), rejected, "{release}");
+        }
     } else {
         assert_eq!(made, rejected, "{release}");
         assert_eq!(verdict(&case.proof), rejected, "{release}");

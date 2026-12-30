@@ -51,7 +51,8 @@ def releases : List Release :=
     ⟨"equal-ratio-line", [(EqualRatioLine.Line.scheme, [[]])]⟩,
     ⟨"opened-entry", [(OpenedEntry.Entry.scheme, [[]])]⟩,
     ⟨"repeated-round", [(RepeatedRound.Rounds.scheme, [[2, 255]])]⟩,
-    ⟨"sum-check", [(SumCheck.Table.scheme, [[2, 3]]), (SumCheck.Tree.scheme, [[3]])]⟩]
+    ⟨"sum-check", [(SumCheck.Table.scheme, [[2, 3]]), (SumCheck.Tree.scheme, [[3]]),
+      (SumCheck.CircuitAt.scheme, [[1, 1]]), (SumCheck.Circuit.scheme, [[1, 2]])]⟩]
 
 /-- **The purpose of the line of a scheme**, where its text deploys it over one. It is that of every
 instance of the scheme. -/

@@ -172,8 +172,8 @@ stands in the instance, and of the two statements only the bound speaks of it, b
 the tree's hash.
 [`QuodSchemes.SumCheck`](../schemes/QuodSchemes/SumCheck/Published.lean) has the two statements of
 each of its four schemes, at every size at which the record makes an instance and the numbers of the
-goal cover its protocol. Two of them, sum-check of a table and a tree of products, are published
-[at one digest](../schemes/QuodSchemes/SumCheck/Released.lean) too.
+goal cover its protocol, and at one digest of each
+([`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean)).
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
@@ -340,8 +340,9 @@ The gate of a release has a layer in the table and no module: tests and scripts 
 text. The frontend reads a text of [the language](language.md) at the units that the text uses and
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
-beside the text, but for the names of the types, and the kernel ties the two. The data of the six
-schemes is printed so. What is published of a scheme is about the programs that are generated from
+beside the text, but for the names of the types, and the kernel ties the two. The data of every
+scheme is printed so. What is published of a scheme is about the programs that are generated from
 this data. Of the properties, the two of zero knowledge and strong unforgeability have no template.
-Of the protocols, the library holds no sumcheck and no proximity test: the schemes are small ones
-that exercise the parts. The [list of holes](holes.md) names the parts that have no declaration.
+Of the protocols, there is no proximity test, and no scheme joins sum-check to a commitment: its
+verifier reads the whole claim. The other schemes are small ones that exercise the parts. The [list
+of holes](holes.md) names the parts that have no declaration.

@@ -680,8 +680,9 @@ def equalLogarithm : Except String Tested := do
 /-! ### Coins in blocks of one, three and one -/
 
 /-- The scheme of `uneven_blocks.quod`, whose coins are drawn in blocks of one, three and one, with
-two claims that their witnesses have, and one that its witness has not. No scheme of the library has
-two blocks with unlike numbers of coins, or a block before the first message.
+two claims that their witnesses have, and one that its witness has not. Of the schemes of the
+library `Circuit` alone has blocks with unlike numbers of coins, and a block before the first
+message, and the coins of each block there are elements of one field.
 
 The prover says each coin again, so a proof is accepted at its own coins alone. Two of the coins are
 Booleans, and each is another one at the second true claim than at the first: a verifier that takes
@@ -823,12 +824,16 @@ def lateOpenings : Except String Tested := do
 /-- **The instances that are tried**, each released one among them: of the repeated round the
 longest proof with the widest challenge, a short one and the released one, equal ratio, the opened
 entry, the equality of two logarithms, sum-check of a table with two columns and of one with three,
-the product of eight values, and the two schemes of these tests: the one whose blocks are uneven and
-the one whose openings come after a later message. -/
+the product of eight values, the outputs of a layer of four gates, whose first coins are a block of
+two, of two layers of two gates, of a circuit with no layer, and of two layers of one gate, where
+no coin comes before the first message, the value of the outputs of a layer of two gates at a point,
+and the two schemes of these tests: the one whose blocks are uneven and the one whose openings come
+after a later message. -/
 def instances : Except String (List Tested) :=
   [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
     equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2, SumCheckCases.tree 3,
-    unevenBlocks, lateOpenings].mapM id
+    SumCheckCases.outputs 2 1, SumCheckCases.outputs 1 2, SumCheckCases.outputs 1 0,
+    SumCheckCases.outputs 0 2, SumCheckCases.outputsAt 1 1, unevenBlocks, lateOpenings].mapM id
 
 /-- The instances of each release, in the order of its schemes and of the naturals of each. An error
 where a record makes none there, and where one is not tried. -/
@@ -887,9 +892,16 @@ def write (folder releases : System.FilePath) : IO Unit := do
     (deployments.flatMap fun (name, deployment) => deploymentCase name deployment)
   writeLines (folder / "declarations.txt")
     ((← IO.ofExcept (declarations deployments)).map hex)
-  writeLines (release / "items.txt") (← IO.ofExcept (others.mapM fun one =>
-    itemLines QuodLibrary.records one.released.whole [one.released.prover])).flatten.eraseDups
+  let items := fun (instances : List Released) => (instances.mapM fun one =>
+    itemLines QuodLibrary.records one.whole [one.prover]).map (·.flatten.eraseDups)
+  let ofOthers ← IO.ofExcept (items (others.map (·.released)))
+  writeLines (release / "items.txt") ofOthers
   writeLines (release / "theorems.txt") (others.flatMap (theorems ·.released))
+  let timed ← IO.ofExcept SumCheckCases.timed
+  let alone := folder / "timed"
+  IO.FS.createDirAll alone
+  writeLines (alone / "items.txt") ((← IO.ofExcept (items timed)).filter (!ofOthers.contains ·))
+  writeLines (alone / "theorems.txt") (timed.flatMap theorems)
   writeLines (folder / "instances.txt") (instances.flatMap proofLines)
   writeLines (folder / "verdicts.txt")
     (← IO.ofExcept (instances.mapM verdictLines)).flatten

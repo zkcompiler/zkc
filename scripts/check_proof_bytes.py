@@ -766,16 +766,21 @@ def changed(alone: Release) -> Iterator[tuple[str, str, Release]]:
     """A release at one instance with one digit of its examples changed, after the line and the
     name of its example. The digit is at the front, in the middle or at the end of a line that
     a question rests on. These are the lines of the instance, where every example stays and no name
-    is given; and of an example with a question, which stays alone, the claim, the first chunk of
-    the proof, and each question with its reply and its coins. A line that says `-` has no digit."""
+    is given; and of an example with a question, which stays alone, the claim, each question with
+    its reply and its coins, and the first chunk of the proof where the last question is asked
+    after a message. A line that says `-` has no digit."""
     head, *examples = re.split("^(?=example )", alone.examples, flags=re.M)
+    before_blocks = [int(heard) for heard in re.findall("^block ([0-9]+)", head, flags=re.M)]
     for name, before, lines, after in (
             ("", "", head.splitlines(), "".join(examples)),
             *((one.split()[1], head, one.splitlines(), "") for one in examples
               if "\nasked " in one)):
+        asked = sum(line.startswith("asked ") for line in lines)
         for place, line in enumerate(lines):
             word, _, rest = line.partition(" ")
             if word in ("example", "verdict") or rest == "-":
+                continue
+            if word == "proof" and not before_blocks[asked - 1]:
                 continue
             end = 2 + 2 * int(rest[:2], 16) if word == "proof" else len(rest)
             for at in sorted({0, end // 2, end - 1}):

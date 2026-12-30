@@ -109,6 +109,10 @@ QuodSchemes.OpenedEntry.Published.complete_opening rests on the axiom Classical.
 QuodSchemes.OpenedEntry.Published.sound_opening rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
 QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.Circuit.complete_1_2 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.Circuit.sound_1_2 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.CircuitAt.complete_1_1 rests on the axiom Classical.choice
+QuodSchemes.SumCheck.Released.CircuitAt.sound_1_1 rests on the axiom Classical.choice
 QuodSchemes.SumCheck.Released.Table.complete_2_3 rests on the axiom Classical.choice
 QuodSchemes.SumCheck.Released.Table.sound_2_3 rests on the axiom Classical.choice
 QuodSchemes.SumCheck.Released.Tree.complete_3 rests on the axiom Classical.choice
@@ -141,6 +145,10 @@ example : published.map (·.name) = ["QuodSchemes.EqualLogarithm.Published.compl
     "QuodSchemes.OpenedEntry.Published.sound_opening",
     "QuodSchemes.RepeatedRound.Published.complete_bytes",
     "QuodSchemes.RepeatedRound.Published.sound_bytes",
+    "QuodSchemes.SumCheck.Released.Circuit.complete_1_2",
+    "QuodSchemes.SumCheck.Released.Circuit.sound_1_2",
+    "QuodSchemes.SumCheck.Released.CircuitAt.complete_1_1",
+    "QuodSchemes.SumCheck.Released.CircuitAt.sound_1_1",
     "QuodSchemes.SumCheck.Released.Table.complete_2_3",
     "QuodSchemes.SumCheck.Released.Table.sound_2_3",
     "QuodSchemes.SumCheck.Released.Tree.complete_3",

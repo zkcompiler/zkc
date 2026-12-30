@@ -464,12 +464,16 @@ Then come the examples, each with these rows:
 | `verdict` | `accepted`, `rejected`, or `none` where the claim is no value |
 
 The first examples are proofs that the prover in Lean gives, with fixed samples in the place of
-those that a prover draws anew for each proof. The name says what the claim or the witness is. The
-name of any other example of a release, from `bit-turned` on, says what was done to the first proof
-or to its claim, but for these:
+those that a prover draws anew for each proof. The name says what the claim or the witness is. In
+`true-claim` each gate of a circuit adds or multiplies. In `true-claim-of-mixed-gates` all but one
+at the most have an element that is neither zero nor one, and do neither. The name of any other
+example of a release, from `bit-turned` on, says what was done to the first proof or to its claim,
+but for these:
 
 - at sum-check `modulus-for-zero`, `claim-modulus-for-zero` and each whose name begins with `zeros-`
   are made in the same way from `true-claim-of-zeros`;
+- at sum-check `zero-result` has the claim of `true-claim` with zeros for the sum, the product, the
+  outputs or their value at the point, and the proof of `true-claim-of-zeros`;
 - at the equality of two logarithms four are made in another way, from `claim-outside-the-group` to
   `response-too-large`: every element is 1 and the response is 0, but for the one that the name
   speaks of. The equations hold there at any coin, so a verifier that does not look for what the
@@ -490,15 +494,28 @@ show in a verdict. Each instance has an accepted proof that is rejected at other
 - at the repeated round `false-claim-accepted`, by the one of its two coins that is the value in the
   message before it. A true claim is accepted there at any coins, and no example is accepted by the
   other coin;
-- at both schemes of [the release of sum-check](../releases/sum-check/theorems.txt) `true-claim`, by
-  each coin but the last one. At that one the verifier computes a value itself, which is the one
-  that the prover's messages give wherever these are right, so it shows in no verdict.
+- at the four schemes of [the release of sum-check](../releases/sum-check/theorems.txt)
+  `true-claim`, by each coin but the last one, and at the two that are about a circuit not by the
+  last coin of a layer's sum-check either. At these coins the verifier computes a value itself,
+  which is the one that the prover's messages give wherever these are right, so they show in no
+  verdict.
 
-At these instances every block has as many coins as `coins` says and comes after a message, the key
-of the use is `line`, and no proof has more than one opening. The messages of sum-check are elements
-of a field. In `true-claim-of-zeros` all elements of the claim are zero, and so are those of the
-proof, at any coins. Some of the examples there have this proof with one message changed, and one
-check alone fails.
+At these instances every block has as many coins as `coins` says, the key of the use is `line`, and
+no proof has more than one opening. A block comes after a message, but for the first one at the
+outputs of a circuit. The messages of sum-check are elements of a field.
+
+In `true-claim-of-zeros` all elements of the claim are zero, and so are those of the proof, at any
+coins. This proof passes all but one check in `zero-result`, and so does what is made of it in the
+examples whose names begin with `zeros-`, but for three. A verifier without that check accepts the
+example. Each equation of the verifier fails alone in one of these, but for the first one, which
+does in `false-claim`.
+
+The three are `zeros-changed-at-message-4` at both circuits and `zeros-changed-at-message-8` at the
+one with two layers. They have another message in the place of the two values at the end of a layer.
+These go into two equations, the one there and the next one, and both fail. The examples whose names
+begin with `zeros-chosen-` have `1` and `k - 1` there, where `k` is the coin that is drawn before
+them, as a prover that cheats would choose them. So the first of the two equations holds, and the
+second alone fails.
 
 The cases of the native side have [examples in the same form](../erat/cases/release/examples.txt) at
 instances that no release has. The last two of these are of schemes of the tests:

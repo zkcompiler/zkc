@@ -58,7 +58,7 @@ impl Rounds {
     fn drawn(self, line: &Line) -> Option<usize> {
         let size = self.top + 1;
         let given = 256 % size == 0 || size <= 16;
-        given.then(|| usize::from(line.reply()[0]) % size)
+        given.then(|| usize::from(line.reply(1)[0]) % size)
     }
 
     fn line(self, instance: &[u8; 32], claim: &[u8]) -> Line {

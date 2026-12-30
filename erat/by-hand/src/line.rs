@@ -1,5 +1,5 @@
 //! The line of a proof, and the bytes that a coin is read from: the unit `transport` of version 1
-//! with SHA-256, under the key `line`, at an instance that draws one coin at a time.
+//! with SHA-256, under the key `line`.
 
 use sha2::{Digest, Sha256};
 
@@ -22,7 +22,9 @@ pub fn frame(bytes: &[u8], to: &mut Vec<u8>) {
 /// question goes through the full pieces of an earlier one again.
 pub struct Line {
     /// How many bytes a coin is read from.
-    slot: usize,
+    pub slot: usize,
+    /// The most coins of the instance that are drawn with no message between them.
+    coins: usize,
     /// The hash of a question up to the last full piece of the line.
     front: Sha256,
     /// What the line has after that piece.
@@ -31,7 +33,7 @@ pub struct Line {
 
 impl Line {
     /// The line before the first message, for a purpose and a slot, which is the number of bytes
-    /// that a coin is read from.
+    /// that a coin is read from. The instance draws one coin at a time.
     pub fn new(
         purpose: &[u8],
         slot: usize,
@@ -63,9 +65,19 @@ impl Line {
         frame(b"line.hash", &mut operation);
         frame(&operation, &mut front);
         let front = Sha256::new().chain_update(front);
-        let mut line = Self { slot, front, left };
+        let mut line = Self {
+            slot,
+            coins: 1,
+            front,
+            left,
+        };
         line.hash_full_pieces();
         line
+    }
+
+    /// The line of an instance that draws up to so many coins with no message between them.
+    pub fn in_blocks(self, coins: usize) -> Self {
+        Self { coins, ..self }
     }
 
     fn hash_full_pieces(&mut self) {
@@ -83,16 +95,18 @@ impl Line {
         self.hash_full_pieces();
     }
 
-    /// The bytes that a coin is read from here.
-    pub fn reply(&self) -> Vec<u8> {
+    /// The bytes that so many coins are read from here, one after the other. The hash is asked for
+    /// as many bytes as the most coins need, and gives the same first ones for each number of
+    /// coins.
+    pub fn reply(&self, coins: usize) -> Vec<u8> {
         let mut rest = vec![];
         // The last piece of the line.
         frame(&self.left, &mut rest);
         // No static naturals and no static types.
         rest.extend([0, 0]);
-        natural(self.slot, &mut rest);
+        natural(self.slot * self.coins, &mut rest);
         let asked = self.front.clone().chain_update(rest);
         let block = |at: u32| asked.clone().chain_update(at.to_be_bytes()).finalize();
-        (0..).flat_map(block).take(self.slot).collect()
+        (0..).flat_map(block).take(self.slot * coins).collect()
     }
 }

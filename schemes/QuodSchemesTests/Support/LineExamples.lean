@@ -116,6 +116,15 @@ structure Line where
   blocks : List Block
   slot : Nat
 
+/-- The line of an instance. An error where its deployment has none, and where the protocol of its
+scheme has a branch. -/
+def Line.of (released : Released) : Except String Line := do
+  let .line _ use := released.whole.deployment.choices.carrier | throw "an instance has no line"
+  let [slot] := use.arguments | throw "a line has another number of arguments than one"
+  let some blocks := LineExamples.blocks (released.text.checkedAt released.naturals)
+    | throw "a scheme has no blocks that are the same at each run"
+  return ⟨released, blocks, slot⟩
+
 /-- How many values the type of each coin of a block has. -/
 def Line.sizes (line : Line) (block : Block) : Option (List Nat) :=
   let deployment := line.released.whole.deployment
@@ -169,6 +178,12 @@ def Line.run (line : Line) (tag claim proof : List UInt8)
 /-- The tag of the runs of an instance. -/
 def Line.tag (line : Line) : List UInt8 := (runTag line.released.whole.digest []).write
 
+/-- The coins that the verifier draws at a claim and a proof: of each block that it comes to, how
+many messages it has heard before it, and the coins. -/
+def Line.drawn (line : Line) (claim proof : List UInt8) : Option (List (Nat × List Nat)) :=
+  (line.run line.tag claim proof).map fun (_, asked) =>
+    (line.blocks.zip asked).map fun ((heard, _), one) => (heard, one.coins)
+
 /-- The lines of an example. An error where its verdict is not one of those that it may have, and
 where the run has another verdict than the instance, there or at the replies that have the coins and
 nothing else. -/
@@ -196,24 +211,21 @@ def Line.restsOnCoins (line : Line) (one : Proved) : Bool :=
 /-! ## The lines of an instance -/
 
 /-- **The lines of the examples at an instance** (`ReleaseCases.Tested.examples`). An error where
-the protocol of the scheme has a branch, where no proof rests on the coins, and where an example has
-another verdict than it may. -/
+the protocol of the scheme has a branch, where the prover says something and no proof rests on the
+coins, and where an example has another verdict than it may. -/
 def lines (tested : Tested) : Except String (List String) := do
   let released := tested.released
   let whole := released.whole
   let .line purpose use := whole.deployment.choices.carrier | throw "an instance has no line"
-  let [slot] := use.arguments | throw "a line has another number of arguments than one"
-  let some blocks := blocks (released.text.checkedAt released.naturals)
-    | throw "a scheme has no blocks that are the same at each run"
-  let line : Line := ⟨released, blocks, slot⟩
-  let some sizes := blocks.mapM line.sizes | throw "a coin has no number of values"
-  unless tested.proofs.any (line.restsOnCoins ·.2) do
+  let line ← Line.of released
+  let some sizes := line.blocks.mapM line.sizes | throw "a coin has no number of values"
+  unless tested.proofs.all (·.2.proof.isEmpty) || tested.proofs.any (line.restsOnCoins ·.2) do
     throw "an instance has no proof that rests on the coins"
   let examples ← (← tested.examples).mapM line.linesOf
   return [s!"instance {digestText whole.digest}", s!"purpose {hex purpose}", useLine use,
       s!"coins {whole.deployment.capacity}", s!"naturals {commas (whole.naturals.map toString)}",
       s!"tag {digestText (runTag whole.digest [])}"] ++
-    (blocks.zip sizes).map (fun ((heard, _), sizes) =>
+    (line.blocks.zip sizes).map (fun ((heard, _), sizes) =>
       s!"block {heard} {commas (sizes.map toString)}") ++ examples.flatten
 
 end
