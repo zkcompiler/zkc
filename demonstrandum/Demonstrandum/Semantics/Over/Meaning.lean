@@ -251,7 +251,7 @@ theorem loopMeaning_over (naturals indices : List Nat) (values : List (Val I.car
     loopMeaning naturals indices values bound initial over round =
       Process.widen held (loopMeaning (I := I.over small checked functions) naturals indices values
         bound initial over inner) := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   cases inScope values[initial]? with
   | error which => exact (Process.widen_exit held which).symm
   | ok start =>
@@ -286,7 +286,7 @@ theorem searchMeaning_over (naturals indices : List Nat) (values : List (Val I.c
     searchMeaning naturals indices values bound initial over round =
       Process.widen held (searchMeaning (I := I.over small checked functions) naturals indices
         values bound initial over inner) := by
-  unfold searchMeaning
+  dsimp only [searchMeaning, searchRounds]
   cases inScope values[initial]? with
   | error which => exact (Process.widen_exit held which).symm
   | ok start =>

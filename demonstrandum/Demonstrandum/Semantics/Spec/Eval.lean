@@ -258,11 +258,60 @@ def itemsAt {carrier : Key → Type} (sequences : List (Val carrier)) (position 
     | .sequence items => items[position]?
     | _ => none
 
+/-! ### The rounds of a loop and of a search
+
+Each is a function of its own, since compiled code computes it in another way: by `loopTurns` or by
+`turns`, so a program keeps nothing of a round that performs no operation. A theorem says that the
+two ways are one function. It stands before what uses the function, since the compiler takes it in
+what it compiles after it alone. -/
+
+/-- The rounds of a loop in order from an initial value, each at the rounds done and the carried
+value, and giving the next carried value and an item; the last carried value and the items. -/
+def loopRounds {vocabulary : Vocabulary} {I : Interpretation vocabulary} (count : Nat)
+    (round : Nat → Val I.carrier → Process I (Val I.carrier × Val I.carrier))
+    (start : Val I.carrier) : Process I (Val I.carrier) :=
+  (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
+    rounds count (fun index carried => round index.val carried) start
+
+/-- The rounds of a loop, as compiled code computes them. -/
+def loopRoundsCompiled {vocabulary : Vocabulary} {I : Interpretation vocabulary} (count : Nat)
+    (round : Nat → Val I.carrier → Process I (Val I.carrier × Val I.carrier))
+    (start : Val I.carrier) : Process I (Val I.carrier) :=
+  (fun result => Val.tuple [result.1, .sequence result.2]) <$> loopTurns count round start
+
+/-- The kernel and compiled code have the same rounds of a loop. -/
+@[csimp] theorem loopRounds_eq : @loopRounds = @loopRoundsCompiled := by
+  funext vocabulary I count round start
+  rw [loopRounds, loopRoundsCompiled, ← rounds_eq_loopTurns, Functor.map_map]
+
+/-- The rounds of a search in order from an initial value, each at the rounds done and the carried
+value, until one gives a result; the result, or the last carried value where none does. -/
+def searchRounds {vocabulary : Vocabulary} {I : Interpretation vocabulary} (count : Nat)
+    (round : Nat → Val I.carrier → Process I (Val I.carrier ⊕ Val I.carrier))
+    (start : Val I.carrier) : Process I (Val I.carrier) :=
+  (fun
+    | .inl last => Val.inject 0 last
+    | .inr result => Val.inject 1 result) <$>
+    search count round start
+
+/-- The rounds of a search, as compiled code computes them. -/
+def searchRoundsCompiled {vocabulary : Vocabulary} {I : Interpretation vocabulary} (count : Nat)
+    (round : Nat → Val I.carrier → Process I (Val I.carrier ⊕ Val I.carrier))
+    (start : Val I.carrier) : Process I (Val I.carrier) :=
+  (fun
+    | .inl last => Val.inject 0 last
+    | .inr result => Val.inject 1 result) <$>
+    turns round count 0 start
+
+/-- The kernel and compiled code have the same rounds of a search. -/
+@[csimp] theorem searchRounds_eq : @searchRounds = @searchRoundsCompiled := by
+  funext vocabulary I count round start
+  rw [searchRounds, searchRoundsCompiled, search_eq_turns]
+
 /-- The meaning of a loop, of the meaning of one round at the rounds done, the rounds after,
-a carried value and the items at the round of the sequences that the loop reads: the rounds
-in order from the initial value, each giving the next carried value and an item; the last
-carried value and the items. A fault where a value that the loop reads is no sequence or has
-no item at a round. -/
+a carried value and the items at the round of the sequences that the loop reads: its rounds
+(`loopRounds`), as many as the bound. A fault where a value that the loop reads is no sequence or
+has no item at a round. -/
 def loopMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
     (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
     (initial : Nat) (over : List Nat)
@@ -274,20 +323,18 @@ def loopMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
       let read ← inScope (valuesAt values over)
       pure (start, count, read) : Except Ending _) with
   | .ok (start, count, read) =>
-    (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
-      rounds count (fun index carried =>
-        match itemsAt read index.val with
-        | some items =>
-          round index.val (count - index.val - 1) carried items >>= fun
-            | .tuple [next, item] => pure (next, item)
-            | _ => exit .fault
-        | none => exit .fault) start
+    loopRounds count (fun index carried =>
+      match itemsAt read index with
+      | some items =>
+        round index (count - index - 1) carried items >>= fun
+          | .tuple [next, item] => pure (next, item)
+          | _ => exit .fault
+      | none => exit .fault) start
   | .error which => exit which
 
 /-- The meaning of a search, of the meaning of one round at the rounds done, the rounds
-after, a carried value and the items at the round of the sequences that the search reads:
-the rounds in order until one gives a result; the result, or the last carried value where
-none does. -/
+after, a carried value and the items at the round of the sequences that the search reads: its
+rounds (`searchRounds`), as many as the bound at most. -/
 def searchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
     (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
     (initial : Nat) (over : List Nat)
@@ -299,87 +346,15 @@ def searchMeaning {vocabulary : Vocabulary} {I : Interpretation vocabulary}
       let read ← inScope (valuesAt values over)
       pure (start, count, read) : Except Ending _) with
   | .ok (start, count, read) =>
-    (fun
-      | .inl last => Val.inject 0 last
-      | .inr result => Val.inject 1 result) <$>
-      search count (fun index carried =>
-        match itemsAt read index with
-        | some items =>
-          round index (count - index - 1) carried items >>= fun
-            | .inject 0 next => pure (.inl next)
-            | .inject 1 result => pure (.inr result)
-            | _ => exit .fault
-        | none => exit .fault) start
+    searchRounds count (fun index carried =>
+      match itemsAt read index with
+      | some items =>
+        round index (count - index - 1) carried items >>= fun
+          | .inject 0 next => pure (.inl next)
+          | .inject 1 result => pure (.inr result)
+          | _ => exit .fault
+      | none => exit .fault) start
   | .error which => exit which
-
-/-! ### A loop and a search, as compiled code computes them
-
-Each of the two has its rounds by `loopTurns` or by `turns`, so a program keeps nothing of a round
-that performs no operation, and a theorem says that it is the function above. The two theorems stand
-before the interpreter, since the compiler uses them in what it compiles after them alone. -/
-
-/-- The meaning of a loop, as compiled code computes it. -/
-def loopMeaningCompiled {vocabulary : Vocabulary} {I : Interpretation vocabulary}
-    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
-    (initial : Nat) (over : List Nat)
-    (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)) :
-    Process I (Val I.carrier) :=
-  match (do
-      let start ← inScope values[initial]?
-      let count ← sized naturals indices bound
-      let read ← inScope (valuesAt values over)
-      pure (start, count, read) : Except Ending _) with
-  | .ok (start, count, read) =>
-    (fun result => Val.tuple [result.1, .sequence result.2]) <$>
-      loopTurns count (fun index carried =>
-        match itemsAt read index with
-        | some items =>
-          round index (count - index - 1) carried items >>= fun
-            | .tuple [next, item] => pure (next, item)
-            | _ => exit .fault
-        | none => exit .fault) start
-  | .error which => exit which
-
-/-- The kernel and compiled code have one meaning of a loop. -/
-@[csimp] theorem loopMeaning_eq : @loopMeaning = @loopMeaningCompiled := by
-  funext vocabulary I naturals indices values bound initial over round
-  unfold loopMeaning loopMeaningCompiled
-  split
-  · rw [← rounds_eq_loopTurns, Functor.map_map]
-  · rfl
-
-/-- The meaning of a search, as compiled code computes it. -/
-def searchMeaningCompiled {vocabulary : Vocabulary} {I : Interpretation vocabulary}
-    (naturals indices : List Nat) (values : List (Val I.carrier)) (bound : Size)
-    (initial : Nat) (over : List Nat)
-    (round : Nat → Nat → Val I.carrier → List (Val I.carrier) → Process I (Val I.carrier)) :
-    Process I (Val I.carrier) :=
-  match (do
-      let start ← inScope values[initial]?
-      let count ← sized naturals indices bound
-      let read ← inScope (valuesAt values over)
-      pure (start, count, read) : Except Ending _) with
-  | .ok (start, count, read) =>
-    (fun
-      | .inl last => Val.inject 0 last
-      | .inr result => Val.inject 1 result) <$>
-      turns (fun index carried =>
-        match itemsAt read index with
-        | some items =>
-          round index (count - index - 1) carried items >>= fun
-            | .inject 0 next => pure (.inl next)
-            | .inject 1 result => pure (.inr result)
-            | _ => exit .fault
-        | none => exit .fault) count 0 start
-  | .error which => exit which
-
-/-- The kernel and compiled code have one meaning of a search. -/
-@[csimp] theorem searchMeaning_eq : @searchMeaning = @searchMeaningCompiled := by
-  funext vocabulary I naturals indices values bound initial over round
-  unfold searchMeaning searchMeaningCompiled
-  split
-  · rw [search_eq_turns]
-  · rfl
 
 /-- The meaning of a body under a package, of the meaning of the body: the package installed
 at the naturals and the values that the statement gives, the body's operations answered by

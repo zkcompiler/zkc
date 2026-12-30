@@ -82,7 +82,7 @@ theorem loopMeaning_rounds {naturals indices : List Nat} {values : List (Val I.c
       (fun result => Val.tuple [result.1, .sequence (Array.ofFn result.2)]) <$>
         rounds count (ι := fun _ => Val I.carrier)
           (fun index carried => loopRound read count round index.val carried) first := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   simp only [start, counted, found, inScope, bind, Except.bind, pure, Except.pure]
   rfl
 
@@ -94,7 +94,7 @@ theorem loopMeaning_error {naturals indices : List Nat} {values : List (Val I.ca
     (start : values[initial]? = some first)
     (counted : sized naturals indices bound = .error which) :
     loopMeaning naturals indices values bound initial over round = exit which := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   simp only [start, counted, inScope, bind, Except.bind]
 
 /-- One round of the fold's loop: the body's steps on the round's transcript, the last of the

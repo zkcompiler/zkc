@@ -19,7 +19,7 @@ the reply is there at once, until all that runs under the package is done (`runM
 (`rounds_eq_loopTurns`).
 
 This module gives nothing a meaning. The interpreter is defined by `rounds` and `search`, and
-compiled code has `loopTurns` and `turns` in their places (`loopMeaning_eq` and `searchMeaning_eq`,
+compiled code has `loopTurns` and `turns` in their places (`loopRounds_eq` and `searchRounds_eq`,
 in `Demonstrandum.Semantics.Spec.Eval`).
 -/
 

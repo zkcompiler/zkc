@@ -231,7 +231,7 @@ theorem loop_local {values : List (Val I.carrier)} {initialLevel : Nat} {overLev
       loopMeaning naturals indices (initial :: over) bound 0 (List.range' 1 over.length)
         second := by
   have hereInitial : values[distance values.length initialLevel]? = some initial := atInitial
-  simp only [loopMeaning, hereInitial, valuesAt_of atOver, valuesAt_tail,
+  simp only [loopMeaning, loopRounds, hereInitial, valuesAt_of atOver, valuesAt_tail,
     List.getElem?_cons_zero, inScope]
   cases sized naturals indices bound with
   | error which => rfl
@@ -260,7 +260,7 @@ theorem search_local {values : List (Val I.carrier)} {initialLevel : Nat}
       searchMeaning naturals indices (initial :: over) bound 0 (List.range' 1 over.length)
         second := by
   have hereInitial : values[distance values.length initialLevel]? = some initial := atInitial
-  simp only [searchMeaning, hereInitial, valuesAt_of atOver, valuesAt_tail,
+  simp only [searchMeaning, searchRounds, hereInitial, valuesAt_of atOver, valuesAt_tail,
     List.getElem?_cons_zero, inScope]
   cases sized naturals indices bound with
   | error which => rfl

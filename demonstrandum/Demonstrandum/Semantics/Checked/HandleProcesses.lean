@@ -210,7 +210,7 @@ theorem start {s : Val c}
 theorem loop (ok : Knows P vs)
     (each : ∀ i a c l, Known P c → Knows P l → Complies P (Known P) (run i a c l)) :
     Complies P (Known P) (loopMeaning ns is vs bound initial over run) := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   split
   next first count read made =>
     obtain ⟨initial, others⟩ := start ok made
@@ -231,7 +231,7 @@ theorem loop (ok : Knows P vs)
 theorem seek (ok : Knows P vs)
     (each : ∀ i a c l, Known P c → Knows P l → Complies P (Known P) (run i a c l)) :
     Complies P (Known P) (searchMeaning ns is vs bound initial over run) := by
-  unfold searchMeaning
+  dsimp only [searchMeaning, searchRounds]
   split
   next first count read made =>
     obtain ⟨initial, others⟩ := start ok made

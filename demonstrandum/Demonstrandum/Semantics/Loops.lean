@@ -296,7 +296,7 @@ theorem loopMeaning_states {vocabulary : Quod.Datum.Vocabulary} {I : Interpretat
         pure (.tuple [state (index.val + 1), item index])) :
     loopMeaning naturals indices values bound initial over round =
       pure (.tuple [state count, .sequence (Array.ofFn item)]) := by
-  unfold loopMeaning
+  dsimp only [loopMeaning, loopRounds]
   rw [start, counted, reads]
   refine (congrArg (Functor.map _) (rounds_states _ state item fun index => ?_)).trans rfl
   rw [here]

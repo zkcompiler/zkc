@@ -64,8 +64,8 @@ theorem unroll (env : Environment I) (ns : List Nat)
     (Code.loop type bound state initial over item body rest).run I env ns indices =
       roundsOver (pairStep I env ns indices count body inputs) 0 xs initial >>= fun result =>
         (rest (.tuple [result.1, .sequence result.2.toArray])).run I env ns indices := by
-  simp only [Code.run, loopMeaning, List.getElem?_cons_zero, inScope, counted, valuesAt_tail,
-    except_bind_ok, except_pure_ok]
+  simp only [Code.run, loopMeaning, loopRounds, List.getElem?_cons_zero, inScope, counted,
+    valuesAt_tail, except_bind_ok, except_pure_ok]
   rw [bind_map_left]
   simp only [← List.toArray_ofFn]
   refine (rounds_over id id xs (pairStep I env ns indices count body inputs)
