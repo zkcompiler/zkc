@@ -135,8 +135,8 @@ theorem defMakesNoHandle_of_check {code : Def} {statement : Bool}
 
 end
 
-/- Code in hand makes no handle where no package in its reach provides a kind, and so does
-every program of a checked description. -/
+/- The code that projection gives from a checked description makes no handle where it is checked,
+and so does every program of the description. -/
 section
 
 variable {v : Vocabulary} {statement : Bool}
