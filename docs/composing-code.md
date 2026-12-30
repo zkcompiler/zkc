@@ -169,6 +169,39 @@ Two things are asked beside that the deployment has the vocabulary of the code, 
 The law is about the process. How its operations are answered, as what a table of a hash holds or how
 a coin is drawn, is said of the world that the process runs in, and not here.
 
+## The function that code is
+
+Code names a value by its position and says the length of each sequence in its type. A proof about
+what the code computes wants the function.
+[*Typed code*](../demonstrandum/Demonstrandum/Semantics/Unsized/Code.lean) is code with the shape of
+each value beside it, where a sequence has a value at every natural and no length. Its function
+(`Function.value`) is defined by recursion on it, so at given typed code it unfolds to the function
+that an author would write. Whether typed code is a definition in hand is a closed question
+(`Function.is`), which the kernel decides.
+
+Where it is, and the definition passes its check,
+[`Function.meaning_eq`](../demonstrandum/Demonstrandum/Semantics/Unsized/Means.lean) says what the
+definition means at typed arguments, at every value of its sizes: that function, of what the code
+reads of the arguments, written at the type of the result. Of an argument the code reads the value
+without its lengths, with some value past the end of a sequence, or any value without lengths that
+the argument is written of (`Shape.Written`).
+[`Judgement.meaning_eq`](../demonstrandum/Demonstrandum/Semantics/Unsized/Decides.lean) says it of
+code that may reject: it computes a value or nothing, and rejects where there is nothing.
+
+Two things are asked, and
+[each is needed](../demonstrandum/DemonstrandumTests/Semantics/Unsized.lean).
+
+- The definition passes its check. Code that reads past the end of a sequence is typed code, whose
+  function has a value there, and the code ends with a fault.
+- The functions that the typed code calls are those of the interpretation (`Interprets`). Over the
+  arithmetic they are the sum, the difference and the product of a ring and the element that a
+  natural is, and [`Arithmetic.means`](../library/QuodLibrary/Arithmetic/Unsized.lean) is the
+  theorem at every interpretation that has them, whatever units stand beside.
+
+Typed code covers a part of code, which its module states, and for code that may reject
+[`Decision`](../demonstrandum/Demonstrandum/Semantics/Unsized/Decision.lean). Code with a search, a
+variant or a handle, and code that performs an operation, is outside.
+
 ## Keeping a value for each handle
 
 A package answers operations by code with a state. An operation of a kind of oracle message
