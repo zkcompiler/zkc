@@ -77,8 +77,7 @@ query-only prover and a prover that can sample locally.
 `Description.publicCoin` classifies the declared interfaces separately. There must be a
 designated verifier. The interface of the designated roles together lists only values
 heard and coins drawn, and that of the decision only queries. A general decision may
-also perform local work. That a role's program performs only the operations of its own
-interface is `ResolvedDescription.roleProgram_only`.
+also perform local work. The predicate reads the declared interfaces alone.
 
 Starting from a successful selection, `ResolvedDescription.program_origin` identifies
 the generated definition of the returned code and supplies its ordinary check.
