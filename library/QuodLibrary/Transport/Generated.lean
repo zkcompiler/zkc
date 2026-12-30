@@ -32,7 +32,7 @@ theorem generated_lineVerifier {hearer : Resolved} (heard : scheme.hearer v = so
     scheme.verifier v (lineDeployment purpose profile width capacity) =
       some (lineEntry purpose profile width capacity hearer decision
         stage.source.signature.naturals [stage.source.signature.claim,
-          stage.source.signature.transcript, stage.source.signature.output] []) := by
+          stage.source.signature.transcript, stage.source.signature.output]) := by
   simp [CheckedScheme.verifier, last, heard, decided, CheckedScheme.context, bare, lineDeployment,
     Programs.ofStage]
 

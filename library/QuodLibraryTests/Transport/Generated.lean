@@ -183,7 +183,7 @@ theorem lined_holds : GoalStatement overLine table.model lined ⟨0, Nat.zero_lt
 
 -- The verifier is the line's wrapper over the generated programs, by construction.
 example : lined.verifier (vocabulary 1 1) overLine = some (lineEntry purpose 0 1 1
-    silentHearerR silentDecisionR 0 [.bool, .tuple [], .tuple []] []) := by
+    silentHearerR silentDecisionR 0 [.bool, .tuple [], .tuple []]) := by
   unfold CheckedScheme.verifier
   rw [lined_heard, lined_decided]
   rfl

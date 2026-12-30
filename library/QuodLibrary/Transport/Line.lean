@@ -246,7 +246,7 @@ structure LineDeployed (deployment : Deployment)
   generated : scheme.verifier v deployment =
     some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
       [stage.source.signature.claim, stage.source.signature.transcript,
-        stage.source.signature.output] [])
+        stage.source.signature.output])
   /-- The hearer that projection gives of the stage. -/
   heard : scheme.hearer v = some hearing
   /-- The decision that projection gives of the stage. -/
@@ -274,10 +274,10 @@ theorem verifier (line :
     scheme.GeneratedVerifier v deployment
       (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
         [stage.source.signature.claim, stage.source.signature.transcript,
-          stage.source.signature.output] []) ⟨claim, .bytes, witness⟩ :=
+          stage.source.signature.output]) ⟨claim, .bytes, witness⟩ :=
   have types := lineInstance_types (lineRoot purpose) profile width capacity hearing decision
     scheme.naturals.length stage.source.signature.claim stage.source.signature.transcript
-    stage.source.signature.output [] scheme.naturals
+    stage.source.signature.output scheme.naturals
   .of_types line.bare line.generated (line.typed ▸ types.1) (types.2.trans line.gives)
     line.relation rfl rfl
 
@@ -402,7 +402,7 @@ theorem lineInstance_accepts (model : Model v)
     (install : LineInstallation model.interpretation width capacity) {Other : Type}
     (project : Other → Execution.State model.services) (root : ByteArray) (profile : Nat)
     (hearing decision : Resolved) (naturals : List Nat)
-    (claimType transcriptType outputType : Ty) (queries : List OperationKey) (claim : GroundTy)
+    (claimType transcriptType outputType : Ty) (claim : GroundTy)
     (typed : claim = claimType.eval naturals [] [])
     (given : ElAll model.interpretation.carrier [.bytes, claim, .bytes])
     (other : List (List UInt8) → StateT Other ProbComp (Seed width capacity))
@@ -416,7 +416,7 @@ theorem lineInstance_accepts (model : Model v)
         [encode model.interpretation.carrier claim given.2.1]))
     (state : Other) :
     (accepts <$> model.runs (lineInstance root profile width capacity hearing decision
-        naturals.length [claimType, transcriptType, outputType] queries) naturals
+        naturals.length [claimType, transcriptType, outputType]) naturals
         (encodeAll model.interpretation.carrier _ given)).run' (project state) =
       match chunkFrames.parse given.2.2.1.data.toList with
       | none => pure false
@@ -435,7 +435,7 @@ theorem lineInstance_accepts (model : Model v)
                 (project answer.2) := by
   unfold Model.runs
   rw [lineInstance_process install root profile hearing decision naturals claimType
-      transcriptType outputType queries claim typed given]
+      transcriptType outputType claim typed given]
   have framed := lineProcess_accepts model install.admitted project profile root.data.toList
     (lineInput model.interpretation profile naturals claim given.1 given.2.1)
     (meaning model.interpretation hearing naturals
@@ -478,7 +478,7 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     (accepts <$> a.model.runs
         (lineEntry purpose profile width capacity hearing decision naturals.length
-          [claimType, transcriptType, outputType] []) naturals
+          [claimType, transcriptType, outputType]) naturals
         (encodeAll a.model.interpretation.carrier _ given)).run' (a.state cache) =
       lineAccepts
         ((chunkInteraction a.model.interpretation profile hearing decision naturals
@@ -490,11 +490,11 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
         (taggedRead a.model.interpretation claim given) cache := by
   classical
   rw [show lineEntry purpose profile width capacity hearing decision naturals.length
-      [claimType, transcriptType, outputType] [] = lineInstance (lineRoot purpose)
+      [claimType, transcriptType, outputType] = lineInstance (lineRoot purpose)
         profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] [] from rfl,
+        [claimType, transcriptType, outputType] from rfl,
     lineInstance_accepts a.model table.installation a.state _ profile hearing decision naturals
-      claimType transcriptType outputType [] claim typed given
+      claimType transcriptType outputType claim typed given
       (fun before => (ByteArray →ₒ Seed width capacity).randomOracle
         ⟨(addressCell (lineRoot purpose).data.toList
           (lineInput a.model.interpretation profile naturals claim given.1 given.2.1)

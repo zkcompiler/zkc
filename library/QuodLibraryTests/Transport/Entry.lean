@@ -19,11 +19,11 @@ def hearingR : Resolved := .mk hearing 0 [] [] [] []
 
 /-- The verifier of a decision, at a purpose. -/
 def verifierOf (purpose : List UInt8) (verdict : Def) : Resolved :=
-  lineEntry purpose 0 1 1 hearingR (.mk verdict 0 [] [] [] []) 0 [.bool, heardType, Core.unit] []
+  lineEntry purpose 0 1 1 hearingR (.mk verdict 0 [] [] [] []) 0 [.bool, heardType, Core.unit]
 
 -- The verifier holds the purpose as its root; it is checked as code.
 example : verifierOf [1] decision = lineInstance ⟨#[1]⟩ 0 1 1
-    hearingR (.mk decision 0 [] [] [] []) 0 [.bool, heardType, Core.unit] [] := rfl
+    hearingR (.mk decision 0 [] [] [] []) 0 [.bool, heardType, Core.unit] := rfl
 example : (verifierOf [1] decision).checked (vocabulary 1 1) = true := by decide +kernel
 
 /-! ## Two purposes, two decisions, two tags -/

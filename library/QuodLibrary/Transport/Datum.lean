@@ -307,12 +307,11 @@ def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
 
 /-- The verifier in hand at a root: the wrapper with the hearing program and the decision of a
 description, each given the instance's naturals, the code of the frames of the naturals at
-them, and the package of the line. `naturals` is the number of the description's naturals,
-`families` the claim's type, the transcript's and the output's, and `queries` what the
-decision may ask. -/
+them, and the package of the line. `naturals` is the number of the description's naturals and
+`families` the claim's type, the transcript's and the output's. The decision may ask nothing. -/
 def lineInstance (root : ByteArray) (profile width capacity : Nat) (hearing decision : Resolved)
-    (naturals : Nat) (families : List Ty) (queries : List OperationKey) : Resolved :=
-  .mk (lineVerifier root profile width capacity) naturals families [queries]
+    (naturals : Nat) (families : List Ty) : Resolved :=
+  .mk (lineVerifier root profile width capacity) naturals families [[]]
     [(hearing, (List.range naturals).map Size.parameter),
       (decision, (List.range naturals).map Size.parameter),
       (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],

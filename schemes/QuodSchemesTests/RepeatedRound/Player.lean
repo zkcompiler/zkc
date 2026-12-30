@@ -246,7 +246,7 @@ theorem chance : Pr{let seed ← $ᵗ (Seed 1 1)}[(cut (seed 0 0)).val = 0] = 1 
 abbrev verifierWith (hears decides : Resolved) : Resolved :=
   lineEntry purpose 0 1 1 hears decides 2
     [Repeated.description.signature.claim, Repeated.description.signature.transcript,
-      Repeated.description.signature.output] []
+      Repeated.description.signature.output]
 
 /-- The game of soundness at a count of rounds and the size four, at that verifier and the
 scheme's relation, in the model of the assembly's table. -/

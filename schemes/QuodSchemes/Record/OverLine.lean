@@ -216,7 +216,7 @@ theorem deployed_of_overLine :
   refine ⟨table, stage, rfl, charge, one,
     { table := installed, bare, last, counted
       generated := generated.trans
-        (congrArg (fun count => some (lineEntry _ _ _ _ _ _ count _ _)) counted)
+        (congrArg (fun count => some (lineEntry _ _ _ _ _ _ count _)) counted)
       heard := heard', decided := decided'
       typed := (Scheme.relation_of_made made one takes).1
       gives := GroundTy.eq_of_same _ _ admitted.1.1.1.1.2.2

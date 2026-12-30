@@ -85,7 +85,7 @@ def accepts : Def where
 
 def entryOf (interface : List OperationKey) : Resolved :=
   lineInstance ⟨#[7]⟩ 0 1 1 (.mk (hearsOne interface) 0 [] [] [] []) (.mk accepts 0 [] [] [] []) 0
-    [.bool, .bool, Core.unit] []
+    [.bool, .bool, Core.unit]
 
 example : (entryOf [Core.coin.key, Core.receive.key]).checked (vocabulary 1 1) = true := by
   decide +kernel
@@ -96,14 +96,14 @@ example : (lineInstance ⟨#[7]⟩ 0 1 1
     (.mk { hearsOne [Core.receive.key] with signature := ⟨2, [.bool], .bool, [Core.receive.key]⟩ }
       0 [] [] [] [])
     (.mk { accepts with signature := ⟨2, [.bool, .bool], Core.unit, ⟨[], []⟩⟩ } 0 [] [] [] []) 2
-    [.bool, .bool, Core.unit] []).checked (vocabulary 1 1) = true := by
+    [.bool, .bool, Core.unit]).checked (vocabulary 1 1) = true := by
   decide +kernel
 -- Refused: a hearing program that may also say something fills no slot of the wrapper.
 example : (entryOf [Core.receive.key, Core.send.key]).checked (vocabulary 1 1) = false := by
   decide +kernel
 -- Refused: a claim that is no type of data.
 example : (lineInstance ⟨#[7]⟩ 0 1 1 (.mk (hearsOne [Core.receive.key]) 0 [] [] [] [])
-    (.mk accepts 0 [] [] [] []) 0 [.handle key% "word" [] [], .bool, Core.unit] []).checked
+    (.mk accepts 0 [] [] [] []) 0 [.handle key% "word" [] [], .bool, Core.unit]).checked
       (vocabulary 1 1) = false := by
   decide +kernel
 

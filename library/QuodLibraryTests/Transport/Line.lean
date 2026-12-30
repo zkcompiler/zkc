@@ -70,7 +70,7 @@ def proveR : Resolved := .mk prove 0 [] [] [] []
 
 /-- The verifier: the wrapper of the line at one slot of one byte, profile zero. -/
 def verify : Resolved :=
-  lineEntry purpose 0 1 1 hearingR decisionR 0 [.bool, heardType, Core.unit] []
+  lineEntry purpose 0 1 1 hearingR decisionR 0 [.bool, heardType, Core.unit]
 
 /-- Soundness, with the error of a guess of the coin at each line asked and at the proof, times
 the ratio of the bias of a slot of one byte. -/

@@ -40,7 +40,7 @@ def programs : Programs :=
 /-- The line around the two programs. -/
 def made (purpose : List UInt8) (format width capacity : Nat) : Resolved :=
   lineEntry purpose format width capacity programs.hearer programs.decision 0
-    [.bool, heardType, Core.unit] []
+    [.bool, heardType, Core.unit]
 
 /-- Whether a deployment at the purpose of one byte 7, in the first format, with slots of one byte
 and blocks of two coins, carries a verifier. -/
@@ -52,7 +52,7 @@ theorem makes (purpose : List UInt8) (format : Nat) {width : Nat} (positive : wi
     (capacity : Nat) (programs : Programs) :
     catalogue.verifier (over purpose format width) capacity programs =
       some (lineEntry purpose format width capacity programs.hearer programs.decision
-        programs.naturals [programs.claim, programs.transcript, programs.output] []) := by
+        programs.naturals [programs.claim, programs.transcript, programs.output]) := by
   have places : catalogue.place capacity (use width) =
       some (placed width capacity (use width).key) :=
     (ite_eq_right positive : unit.meaning (use width) capacity = _)

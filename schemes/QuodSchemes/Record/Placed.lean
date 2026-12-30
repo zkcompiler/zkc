@@ -191,7 +191,7 @@ theorem verifier_of_overLine {hearing : Resolved} (heard : scheme.hearer v = som
     scheme.verifier v (catalogue.deployment provers choices capacity) =
       some (lineEntry (purposeOf choices) choices.format (slotOf choices) capacity hearing decision
         stage.source.signature.naturals [stage.source.signature.claim,
-          stage.source.signature.transcript, stage.source.signature.output] []) := by
+          stage.source.signature.transcript, stage.source.signature.output]) := by
   obtain ⟨transport, line, named, slot, plain⟩ := transport_of_overLine carried over placed
   simp [CheckedScheme.verifier, last, heard, decided, CheckedScheme.context, bare,
     Catalogue.deployment, verifier_of_line carried line named slot placed plain, Programs.ofStage]

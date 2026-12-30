@@ -200,7 +200,7 @@ theorem empty_rejected (count top : Nat) (tag : ByteArray) (stated : El L.carrie
   have install : LineInstallation L 1 1 := table_installed.installation
   have process := lineInstance_process install (lineRoot purpose) 0 hearer decision
     [count + 1, top] Repeated.description.signature.claim Repeated.description.signature.transcript
-    Repeated.description.signature.output [] .bool rfl
+    Repeated.description.signature.output .bool rfl
     (tag, stated, ⟨#[]⟩, ())
   erw [process]
   unfold lineProcess

@@ -91,10 +91,10 @@ def verify (u : Use) : Resolved :=
     [(.mk (linePackage 1 1) 0 [] [] [] [], [])]
 
 /-- The verifier in hand that `lineInstance` gives at the root of `Run`, the profile 0, the width 1
-and the capacity 1, with the hearing `receive` and the decision `finish`, at no naturals, the
-families of the empty tuple, the view and the empty tuple, and the keys `asks`. -/
+and the capacity 1, with the hearing `receive` and the decision `finish`, at no naturals and the
+families of the empty tuple, the view and the empty tuple. -/
 def lineForm (u : Use) :=
-  lineInstance Run.root 0 1 1 (receive u) (finish u) 0 [Core.unit, view u, Core.unit] (asks u)
+  lineInstance Run.root 0 1 1 (receive u) (finish u) 0 [Core.unit, view u, Core.unit]
 
 /-- The meaning of `verify` at a use is the meaning of the verifier in hand that `lineInstance`
 gives. -/

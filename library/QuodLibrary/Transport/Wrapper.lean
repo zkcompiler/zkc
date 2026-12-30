@@ -47,8 +47,8 @@ def lineRoot (purpose : List UInt8) : ByteArray :=
 /-- The verifier in hand: the wrapper at the root of its purpose. -/
 def lineEntry (purpose : List UInt8)
     (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
-    (families : List Ty) (queries : List OperationKey) : Resolved :=
-  lineInstance (lineRoot purpose) profile width capacity hearing decision naturals families queries
+    (families : List Ty) : Resolved :=
+  lineInstance (lineRoot purpose) profile width capacity hearing decision naturals families
 
 /-- The operations of a speaking group's program that are no interaction: the sender leaves them to
 its caller. -/
@@ -80,7 +80,7 @@ def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) : Deplo
   verifier context programs :=
     if context.isEmpty then
       some (lineEntry purpose profile width capacity programs.hearer programs.decision
-        programs.naturals [programs.claim, programs.transcript, programs.output] [])
+        programs.naturals [programs.claim, programs.transcript, programs.output])
     else none
   prover context signature _ speaker :=
     if context.isEmpty then lineProver purpose profile width capacity signature speaker else none

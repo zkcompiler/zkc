@@ -149,7 +149,7 @@ def closing (choices : DeploymentChoices) : ClosedDeployment :=
 def lined (purpose : List UInt8) (format width : Nat) : Resolved :=
   let signature := Repeated.description.signature
   lineEntry purpose format width 1 hearer decision 2
-    [signature.claim, signature.transcript, signature.output] []
+    [signature.claim, signature.transcript, signature.output]
 
 -- The published instance is the scheme's two programs in the line at purpose 2, format 0 and slots
 -- of one byte, and it is well formed.
@@ -233,7 +233,7 @@ def spreading (capacity : Nat) : Quod.Datum.Instance :=
   { deployed 2 255 with
     deployment := spread capacity
     verifier := lineEntry purpose 0 32 capacity hearer decision 2
-      [signature.claim, signature.transcript, signature.output] [] }
+      [signature.claim, signature.transcript, signature.output] }
 
 -- The function that the deployment names has 2 ^ 37 bytes at an input. An instance whose hash of a
 -- line gives as many is well formed. One whose hash gives a slot more is not, and its deployment is
@@ -366,7 +366,7 @@ def silent : Resolved := plain [.bool] Core.unit [] [.compute Core.unit (.tuple 
 statements, which asks the given operations. -/
 def deciding (result : Ty) (queries : List OperationKey) (statements : List Statement) : Resolved :=
   lineEntry purpose 0 1 1 silent (plain [.bool, Core.unit] result queries statements) 2
-    [.bool, Core.unit, result] []
+    [.bool, Core.unit, result]
 
 /-- What gives the empty tuple. -/
 def accept : List Statement := [.compute Core.unit (.tuple [])]

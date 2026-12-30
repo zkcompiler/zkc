@@ -136,7 +136,7 @@ wrapper, which leaves nothing else open. -/
 theorem asks_of_lineEntry {hearing decision : Resolved} {naturals : Nat}
     {claim transcript output : Ty} {v : Vocabulary}
     (checked : (lineEntry purpose format width capacity hearing decision naturals
-      [claim, transcript, output] []).checked v = true) :
+      [claim, transcript, output]).checked v = true) :
     (∀ key ∈ hearing.signature.interface.keys, key ∈ [Core.coin.key, Core.receive.key]) ∧
       decision.signature.interface.keys = [] := by
   simp only [lineEntry, lineInstance, lineVerifier, Resolved.checked, Header.fits,

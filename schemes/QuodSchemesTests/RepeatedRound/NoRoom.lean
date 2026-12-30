@@ -165,7 +165,7 @@ theorem accepts_none (given : ElAll L.carrier [.bytes, .bool, .bytes])
       (encodeAll L.carrier _ given)).run' (table.state cache)), accepted = false := by
   have runs := lineInstance_accepts table.model table_installed.installation table.state
     (lineRoot purpose) 0 hearer decision [2, 250] Repeated.description.signature.claim
-    Repeated.description.signature.transcript Repeated.description.signature.output [] .bool rfl
+    Repeated.description.signature.transcript Repeated.description.signature.output .bool rfl
     given _ (fun before state => table_installed.answers _ _ before state)
     ((lineDeployed table table_installed 2 250).only L _ _) cache
   intro accepted reached

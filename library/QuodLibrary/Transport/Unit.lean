@@ -35,7 +35,7 @@ checks the commitments where something is. -/
 def wrapped (width capacity : Nat) (whole : Vocabulary) (uses : List Use) (purpose : List UInt8)
     (format : Nat) (programs : Programs) : Option Resolved :=
   if uses.isEmpty then some (lineEntry purpose format width capacity programs.hearer
-    programs.decision programs.naturals [programs.claim, programs.transcript, programs.output] [])
+    programs.decision programs.naturals [programs.claim, programs.transcript, programs.output])
   else committedVerifier whole uses purpose format width capacity programs
 
 /-- The programs in a verifier of the line: its first two slots, at its naturals and its types. -/

@@ -78,7 +78,7 @@ example : overLine.capacity = some 1 ∧ overLine.kinds = [] ∧ overLine.overCh
 example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary overLine
     (lineEntry purpose 0 1 1 hearer decision 2
       [Repeated.description.signature.claim, Repeated.description.signature.transcript,
-        Repeated.description.signature.output] [])
+        Repeated.description.signature.output])
     ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=
   (lineDeployed table table_installed count top).verifier
 -- The deployment makes the two programs with no table. The control: the deployment whose proof is

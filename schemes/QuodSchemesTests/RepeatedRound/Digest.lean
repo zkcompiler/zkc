@@ -30,7 +30,7 @@ theorem prover_digest : prover.digestNumber =
 def otherPurpose : Resolved :=
   lineEntry [3] 0 1 1 hearer decision 2
     [Repeated.description.signature.claim, Repeated.description.signature.transcript,
-      Repeated.description.signature.output] []
+      Repeated.description.signature.output]
 
 -- One byte of code changed gives another digest.
 example : (verifier.write.zip otherPurpose.write).countP (fun pair => pair.1 != pair.2) = 1 ∧

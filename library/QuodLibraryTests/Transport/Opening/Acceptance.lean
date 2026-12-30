@@ -105,7 +105,7 @@ theorem agrees (valid : (table hs).assembly.valid = true)
     wireAccepts P wire written drawing (table hs).prim.randomOracle (read given) lc cache := by
   have run := lineInstance_accepts (table hs).model install
     (fun s => (table hs).state s cache) Run.root 0 (receive u) (finish u) []
-    Core.unit (view u) Core.unit (asks u) claim rfl given
+    Core.unit (view u) Core.unit claim rfl given
     (cellAt (read given).1) (answers hs valid given cache) (only checked _) lc
   unfold Model.runs
   rw [as_lineForm]
