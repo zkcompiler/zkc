@@ -50,18 +50,35 @@ once and keeps them in one sequence, whose item at each place is twice as long a
 computes no layer.
 
 The other two are about a circuit of `n` layers, each of `2 ^ w` gates that add or multiply. The layers are part of the
-claim. `CircuitAt` is about the value of the list of outputs at a point, and `Circuit` about the outputs. The protocol
-takes the layers from the outputs down. A claim on a layer is a weight for each of its values and their weighted sum,
-and sum-check brings it down to a gate's place: a point for each of its two inputs and an element for its kind. There
-the prover says two values of the layer below, and a coin makes them one claim. The verifier goes through the gates of
-each layer once, and computes no value that a gate gives. In `Circuit` it draws a point first, and calls the protocol
-of `CircuitAt` at the value there of the outputs in the claim.
+claim. `CircuitAt` is about the value of the list of outputs at a point, and `Circuit` about the outputs. A gate has an
+element for its kind and a point for each of its two inputs. These may be any elements of the field: the relation says
+what such a gate gives, and the verifier refuses none. Where the kinds are zeros and ones and the points are corners,
+which are the digits of positions of the layer below, the gates are ordinary ones that add or multiply the values at two
+positions. Then the relation of `Circuit` says that the outputs are the ones that the gates compute, and at a corner
+that of `CircuitAt` says that the value is the output there (`Circuit.related_ordinary` and
+`CircuitAt.related_ordinary`, in [`Author/Ordinary`](../schemes/QuodSchemes/SumCheck/Author/Ordinary.lean)). Whoever
+wants an ordinary circuit asks of the claim that each kind, and each coordinate of a gate's points, is zero or one, and
+that is enough (`exists_ordinary`).
+
+The protocol takes the layers from the outputs down. A claim on a layer is a weight for each of its values and their
+weighted sum, and sum-check brings it down to a gate's place: a point for each of its two inputs and an element for its
+kind. There the prover says two values of the layer below, and a coin makes them one claim. The verifier goes through
+the gates of each layer once, and computes no value that a gate gives. In `Circuit` it draws a point first, and calls
+the protocol of `CircuitAt` at the value there of the outputs in the claim.
+
+The verifier reads the whole claim, and for each gate it multiplies `2 * w + 1` factors. That is more than it takes to
+compute an ordinary gate: the claim gives a circuit gate by gate, and a verifier saves work only where the layers have a
+shorter description. For each layer the prover adds up `2 ^ w` tables, one for each gate, and each has
+`2 ^ (2 * w + 1)` rows. So its work grows as `8 ^ w`, and it is a prover for narrow layers. Of one layer with 64, 128
+and 256 ordinary gates [`erat`](development.md#the-native-side), in a release build, took 0.7, 5 and 42 seconds to make
+a proof, and less than a tenth of a second to verify it.
 
 The stated errors of `Tree`, `CircuitAt` and `Circuit` are not the least that the protocols have, since each counts the
-same number of elements of the field for every block of coins. The first two count three for a coin: a round of
-sum-check lets a false claim pass at three elements at the most, and the coin that joins two values at one. `Circuit`
-counts `w + 3` for a block. The first block is the point that the verifier draws, and needs `w`, and no other one needs
-more than three.
+same for every block of coins. The first two count three elements of the field: a round of sum-check lets a false claim
+pass at three elements at the most, and the coin that joins two values at one. `Circuit` counts `w + 3` elements, and
+the bias of a coin, which is `(2 ^ 256 + 1) / 2 ^ 256`, to the power `w + 1`. Its first block is the point that the
+verifier draws, with `w` coins, and needs `w` elements. Every other block has one coin, and needs three elements at the
+most.
 
 A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
 slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
@@ -833,8 +850,9 @@ records are those that the catalogue has of the units of the instance. Each func
 gives it, and each operation that the text asks is the same one of the larger vocabulary, by the definitions of
 [`Semantics/Over`](../demonstrandum/Demonstrandum/Semantics/Over.lean). Of the scheme the kernel decides that its record
 makes the two, that the catalogue has the declarations of the text and gives it the same operators, and that the theorem
-of the text has the lines. A [test](../schemes/QuodSchemesTests/Record/Said.lean) has this of each of the four schemes
-that the library publishes, and of the repeated round at every size at which its record makes an instance.
+of the text has the lines. A [test](../schemes/QuodSchemesTests/Record/Said.lean) has this of each scheme that the
+library publishes: of those of the text of sum-check and of the repeated round, at every size at which the record makes
+an instance.
 
 The law does not say that the choices of the record, the numbers in its bounds and its goals are those of the text. The
 test of the [data of a text](#the-data-of-a-text) compares them with what the frontend makes of it. What a deployment

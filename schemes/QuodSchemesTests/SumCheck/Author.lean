@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Field.ZMod
 import QuodSchemes.SumCheck.Author.Completeness
+import QuodSchemes.SumCheck.Author.Ordinary
 import QuodSchemes.SumCheck.Author.Soundness
 
 /-!
@@ -81,6 +82,41 @@ example : CircuitAt.Related 1 1 (circuit, two 3 4, fun _ => 2, 3, ()) () ∧
 of one and four has the values three and five, and with the kind two a gate computes
 `(1 - 2) * (3 + 5) + 2 * (3 * 5)`, which is one. -/
 example : gateValues 1 (fun _ => (2, fun _ => 3, fun _ => 6, ())) (two 1 4) 0 = 1 := by
+  decide +kernel
+
+/-- No ordinary gate has the kind two, and none has the place three. -/
+example (gate : OrdinaryGate 1) : (gate.claimed (F := ZMod 7)).1 ≠ 2 ∧
+    (gate.claimed (F := ZMod 7)).2.1 ≠ fun _ => 3 := by
+  obtain ⟨multiplies, left, right⟩ := gate
+  revert multiplies left right
+  decide +kernel
+
+/-- The gates of the circuit are ordinary, since its kinds and places are zeros and ones. -/
+example : ∃ gates : Fin 1 → Fin (2 ^ 1) → OrdinaryGate 1,
+    (fun layer gate => (gates layer gate).claimed) = circuit :=
+  exists_ordinary (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+/-- The two gates by the positions that they read. -/
+def gates : Fin 1 → Fin (2 ^ 1) → OrdinaryGate 1 := fun _ gate => ⟨gate ≠ 0, 0, 1⟩
+
+example : (fun layer gate => (gates layer gate).claimed) = circuit := by decide +kernel
+
+/-- A claim on them is related with their outputs, and not with others. -/
+example :
+    Circuit.Related 1 1 (fun layer gate => (gates layer gate).claimed, two 3 4, two 0 5, ()) () ∧
+      ¬ Circuit.Related 1 1
+        (fun layer gate => (gates layer gate).claimed, two 3 4, two 0 4, ()) () := by
+  simp only [Circuit.related_ordinary]
+  decide +kernel
+
+/-- At the corner of the second position it is related with the second output, and not with the
+first one. -/
+example :
+    CircuitAt.Related 1 1
+        (fun layer gate => (gates layer gate).claimed, two 3 4, corner 1, 5, ()) () ∧
+      ¬ CircuitAt.Related 1 1
+        (fun layer gate => (gates layer gate).claimed, two 3 4, corner 1, 0, ()) () := by
+  simp only [CircuitAt.related_ordinary]
   decide +kernel
 
 /-! ## Claims that are false -/

@@ -16,7 +16,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `sum_check.quod`. -/
-def fileDigest : Nat := 0x318272089ffafdb7ff7ca09059d0f71257ea78fa72cef51a19c35aa0a0a227de
+def fileDigest : Nat := 0x57180eec44087770aa3e9649998177a13c3d2906c93991d23b380b6965c4c64b
 
 /-- What the units in use declare. -/
 def sum_check.vocabulary : Vocabulary where

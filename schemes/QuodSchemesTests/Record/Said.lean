@@ -2,24 +2,27 @@ module
 
 import QuodSchemes.EqualLogarithm.Published
 import QuodSchemes.OpenedEntry.Instance
+import QuodSchemes.Record.OverLine.Soundness
+import QuodSchemes.SumCheck.Published
 import QuodSchemesTests.EqualLogarithm.Text.Meaning
 import QuodSchemesTests.EqualRatioLine.Record
 import QuodSchemesTests.EqualRatioLine.Text.Meaning
 import QuodSchemesTests.OpenedEntry.Text.Meaning
 import QuodSchemesTests.RepeatedRound.Record
 import QuodSchemesTests.RepeatedRound.Text.Meaning
+import QuodSchemesTests.SumCheck.Text.Meaning
 import QuodSchemesTests.Support.InstanceAsSaid
 import QuodTests.Support.KernelRfl
 
 /-!
 # The published instances, and what their texts say
 
-Each of the four schemes that the library publishes is the record of a text. Its instance and its
-prover are made of programs that mean what the text says of the scheme (`logarithm_as_said`,
-`ratio_as_said`, `rounds_as_said`, `entry_as_said`). Each is the theorem of the text
-(`code_as_said`) and that the record makes the two, with nothing else said of a program. The
-repeated round has this at every size at which its record makes an instance
-(`rounds_as_said_of_made`).
+Each scheme that the library publishes is the record of a text. Its instance and its prover are made
+of programs that mean what the text says of the scheme (`logarithm_as_said`, `ratio_as_said`,
+`rounds_as_said`, `entry_as_said`, `sums_as_said`). Each is the theorem of the text (`code_as_said`)
+and that the record makes the two, with nothing else said of a program. The repeated round and the
+four schemes of the text of sum-check have this at every size at which the record makes an instance
+(`rounds_as_said_of_made`, `sums_as_said`).
 
 An instance or a prover that the record does not make is not made as the text says
 (`not_said_of_not_made`). Nor is anything made as a text says under a name of no scheme, or where
@@ -86,6 +89,50 @@ theorem entry_as_said : MadeAsSaid OpenedEntry.opened_entry.vocabulary
     (names := ⟨key% "Opening", [key% "P"], key% "Zero"⟩)
     (by decide +kernel) (by kernel_rfl)
     (by kernel_rfl) rfl (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
+
+/-- The units of a record over the line and one field declare what the text of sum-check does, at
+every capacity. -/
+theorem sums_held {text : Scheme}
+    (over : OverLine.overField text 64 QuodLibrary.Arithmetic.Primes.p25519 32 = true)
+    (capacity : Nat) :
+    (catalogue.assembly text.choices capacity).all (·.1.holds SumCheck.sum_check.vocabulary) =
+      true := by
+  obtain ⟨wide, room, kinds, _, _, all, carries, slot, computes, given⟩ :=
+    OverLine.of_overField over
+  rw [Catalogue.assembly,
+    OverLine.placed_units 64 capacity _ 32 room all carries slot wide computes given]
+  dsimp only
+  split
+  · rfl
+  split
+  · change (PlacedUnit.vocabulary text.choices.kinds _).holds _ = true
+    rw [kinds]
+    rfl
+  · rfl
+
+set_option maxRecDepth 100000 in
+/-- **The four schemes of the text of sum-check**, each at every size at which its record makes an
+instance. They are said together, so the kernel reads the text once. -/
+theorem sums_as_said {naturals : List Nat} {whole : Instance} {prover : Resolved} :
+    ∀ one ∈ [(key% "Table", SumCheck.Table.scheme), (key% "Tree", SumCheck.Tree.scheme),
+        (key% "CircuitAt", SumCheck.CircuitAt.scheme), (key% "Circuit", SumCheck.Circuit.scheme)],
+      one.2.made naturals catalogue provers = some (whole, prover) →
+        MadeAsSaid SumCheck.sum_check.vocabulary
+          (file_characters% "../../QuodSchemes/SumCheck/sum_check.quod") one.1 one.2 catalogue
+          provers whole prover := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+  refine ⟨fun made => .of_says SumCheck.Text.code_as_said made
+      (names := ⟨key% "Sum", [key% "P"], key% "Adds"⟩) (sums_held (by decide +kernel) _)
+      ?_ ?_ rfl ?_ ?_ ?_ ?_,
+    fun made => .of_says SumCheck.Text.code_as_said made
+      (names := ⟨key% "Product", [key% "P"], key% "Multiplies"⟩) (sums_held (by decide +kernel) _)
+      ?_ ?_ rfl ?_ ?_ ?_ ?_,
+    fun made => .of_says SumCheck.Text.code_as_said made
+      (names := ⟨key% "OutputAt", [key% "P"], key% "ComputesAt"⟩) (sums_held (by decide +kernel) _)
+      ?_ ?_ rfl ?_ ?_ ?_ ?_,
+    fun made => .of_says SumCheck.Text.code_as_said made
+      (names := ⟨key% "Output", [key% "P"], key% "Computes"⟩) (sums_held (by decide +kernel) _)
+      ?_ ?_ rfl ?_ ?_ ?_ ?_⟩ <;> kernel_rfl
 
 /-! ## What the record does not make, or the text does not declare -/
 
