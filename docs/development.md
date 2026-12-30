@@ -116,9 +116,10 @@ a child take it from the part that the child's steps follow (`Source/Follows/Par
 A bound of what the public verifiers hear or draw is a fold of the description, at the naturals of
 a run and with no program (`Description/Tally` of `Quod`): a tally keeps something of each value
 heard and each coin drawn, or refuses it. One theorem (`Source/Tally/Tells`) carries what a tally
-says to the hearing of the hearer that projection gives. The blocks, the values heard and their
-types are such tallies (`Source/Tally/Counts`), and so is the demand of coins that admission and
-coverage read (`Description/Demand` of `Quod`), which bounds the coins of a block.
+says to the hearing of the hearer that projection gives. The blocks are such a tally
+(`Description/Blocks` of `Quod`), and so are the values heard and their types
+(`Source/Tally/Counts`), and the demand of coins that admission and coverage read
+(`Description/Demand` of `Quod`), which bounds the coins of a block.
 `Source/Tally/Bounds` states the bound that each gives of a checked stage. At given sizes a tally is
 computed; at a symbolic count of rounds the author states its value in closed form and proves it
 from what one round does to it. A checked description whose public verifiers only hear has the
@@ -356,12 +357,14 @@ the one that the games run where it takes a witness of the relation (`prover_of_
 witness is data, the relation is typed as the games read it (`typed_of_made`). What a published
 statement asks of the instance and the scheme together is had once the relation computes the
 published one (`publishes_of_made`).
-`Record.Placed` says when the choices of a scheme are over the line alone and what they make at a
-catalogue, and `Record.OverLine` gives what is published of such a record from that, the form of its
-goal and the argument of its author. Where the one protocol of the record is a plain round,
-`Record.Round` gives that argument from the author's part of the round, which is one statement for
-soundness (`RoundSound`) and one for completeness (`RoundComplete`). The hearer, the decision and
-the program that speaks are those that the instance is made of
+`Record.OverLine.Choices` defines the numbers of a record over the line that a program reads and a
+published statement names: the bytes of a slot, the class of the queries and the number of the
+blocks of coins. `Record.Placed` says when the choices of a scheme are over the line alone and what
+they make at a catalogue, and `Record.OverLine` gives what is published of such a record from that,
+the form of its goal and the argument of its author. Where the one protocol of the record is a plain
+round, `Record.Round` gives that argument from the author's part of the round, which is one
+statement for soundness (`RoundSound`) and one for completeness (`RoundComplete`). The hearer, the
+decision and the program that speaks are those that the instance is made of
 (`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. The author states
 the part at the units that the uses of the text place, and it holds at whatever the catalogue means
 by the choices (`Argues.of_placed`, `Honest.of_placed`), so the author says nothing of an assembly.
