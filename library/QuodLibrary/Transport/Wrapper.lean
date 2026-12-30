@@ -8,7 +8,7 @@ public import Demonstrandum.Semantics.Spec.Format
 # The wrapper of the line at the root of its deployment, and the deployment over the line
 
 This module holds what a statement over the line reads of the line's unit beyond its meanings:
-the wrapper in hand at the root of its deployment, and the deployment. It imports no writer of
+the root of its deployment, the prover there, and the deployment. It imports no writer of
 canonical bytes, and nothing of the laws, the theory or the bridges.
 
 **The root.** The root of a deployment of the wrapper is its purpose, the bytes that its author
@@ -22,13 +22,13 @@ Owed and not stated: that a purpose belongs to one scheme, which nothing here ch
 **The deployment.** `lineDeployment` is the deployment over the line at a purpose, a profile and the
 width and the capacity of a seed, as the statement of a goal reads one (`Demonstrandum.Deployment`).
 Its verifier is the wrapper at the root around the hearer and the decision of a stage with no
-context (`lineEntry`). Its prover is the sender at the same root around the speaking group's program
-(`lineProver`), which runs the program, hears each coin as the wrapper draws it, from the hash of
-the line by the same decoder, and says the chunks that the wrapper hears. It draws the coin types
-that a slot of its width reduces to (`Demonstrandum.coinReduces`), where the values of a primitive
-type are as many as a model says, and commits to no kind of oracle message. An author writes a
-deployment as other data, with the names of the units (`Quod.Datum.DeploymentChoices`). What a
-catalogue that holds the line's unit makes of choices over the line alone is this deployment
+context (`lineInstance`). Its prover is the sender at the same root around the speaking group's
+program (`lineProver`), which runs the program, hears each coin as the wrapper draws it, from the
+hash of the line by the same decoder, and says the chunks that the wrapper hears. It draws the coin
+types that a slot of its width reduces to (`Demonstrandum.coinReduces`), where the values of a
+primitive type are as many as a model says, and commits to no kind of oracle message. An author
+writes a deployment as other data, with the names of the units (`Quod.Datum.DeploymentChoices`).
+What a catalogue that holds the line's unit makes of choices over the line alone is this deployment
 (`QuodLibrary.Transport.deployment_of_line`).
 -/
 
@@ -38,17 +38,11 @@ open Quod.Datum Demonstrandum
 
 @[expose] public section
 
-/-! ## The root and the wrapper in hand -/
+/-! ## The root and the prover in hand -/
 
 /-- The root of a deployment of the wrapper: the bytes of its purpose. -/
 def lineRoot (purpose : List UInt8) : ByteArray :=
   ⟨purpose.toArray⟩
-
-/-- The verifier in hand: the wrapper at the root of its purpose. -/
-def lineEntry (purpose : List UInt8)
-    (profile width capacity : Nat) (hearing decision : Resolved) (naturals : Nat)
-    (families : List Ty) : Resolved :=
-  lineInstance (lineRoot purpose) profile width capacity hearing decision naturals families
 
 /-- The operations of a speaking group's program that are no interaction: the sender leaves them to
 its caller. -/
@@ -79,7 +73,7 @@ types that it draws are those that a slot of its width reduces to (`Demonstrandu
 def lineDeployment (purpose : List UInt8) (profile width capacity : Nat) : Deployment where
   verifier context programs :=
     if context.isEmpty then
-      some (lineEntry purpose profile width capacity programs.hearer programs.decision
+      some (lineInstance (lineRoot purpose) profile width capacity programs.hearer programs.decision
         programs.naturals [programs.claim, programs.transcript, programs.output])
     else none
   prover context signature _ speaker :=

@@ -78,8 +78,8 @@ theorem prover (line :
     LineProved deployment a scheme purpose profile stage hearing decision speaker claimSlot
       witnessSlot claim witness) :
     scheme.GeneratedProver v deployment
-      (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-        [stage.source.signature.claim, stage.source.signature.transcript,
+      (lineInstance (lineRoot purpose) profile width capacity hearing decision
+        scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output])
       (senderInstance (lineRoot purpose) profile width capacity speaker
         scheme.naturals.length stage.source.signature.roles.length

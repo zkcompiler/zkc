@@ -34,7 +34,7 @@ wrapper around the two alone where nothing is committed to, and the wrapper with
 checks the commitments where something is. -/
 def wrapped (width capacity : Nat) (whole : Vocabulary) (uses : List Use) (purpose : List UInt8)
     (format : Nat) (programs : Programs) : Option Resolved :=
-  if uses.isEmpty then some (lineEntry purpose format width capacity programs.hearer
+  if uses.isEmpty then some (lineInstance (lineRoot purpose) format width capacity programs.hearer
     programs.decision programs.naturals [programs.claim, programs.transcript, programs.output])
   else committedVerifier whole uses purpose format width capacity programs
 
@@ -115,7 +115,7 @@ theorem asks_of_wraps {width capacity : Nat} {whole : Vocabulary} {uses : List U
   unfold wrapped at makes
   split at makes
   · cases makes
-    exact .inl (by simpa [lineEntry, lineInstance, lineVerifier, Resolved.signature,
+    exact .inl (by simpa [lineInstance, lineVerifier, Resolved.signature,
       Signature.atInstance, Interface.at, InterfaceUse.read] using asked)
   · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp makes
     simp only [committedVerifierIn, verifierInHand, Resolved.signature, Signature.atInstance,

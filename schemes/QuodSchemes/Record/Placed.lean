@@ -189,8 +189,8 @@ wrapper of the line around the hearer and the decision of the claim's stage, at 
 format and the slot of the choices. Nothing is asked of what makes provers. -/
 theorem verifier_of_overLine {hearing : Resolved} (heard : scheme.hearer v = some hearing) :
     scheme.verifier v (catalogue.deployment provers choices capacity) =
-      some (lineEntry (purposeOf choices) choices.format (slotOf choices) capacity hearing decision
-        stage.source.signature.naturals [stage.source.signature.claim,
+      some (lineInstance (lineRoot (purposeOf choices)) choices.format (slotOf choices) capacity
+        hearing decision stage.source.signature.naturals [stage.source.signature.claim,
           stage.source.signature.transcript, stage.source.signature.output]) := by
   obtain ⟨transport, line, named, slot, plain⟩ := transport_of_overLine carried over placed
   simp [CheckedScheme.verifier, last, heard, decided, CheckedScheme.context, bare,

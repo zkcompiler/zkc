@@ -18,8 +18,8 @@ bytes of a proof (`types_of_proves`). Each takes as many naturals as the protoco
 code around two programs, and the check of code in hand asks that what it is around fits the header
 of the wrapper. So where the verifier is checked, the claim is data and has a value
 (`claim_of_wraps`), and where nothing is committed to, the program that hears draws coins and
-receives and asks nothing else, and the decision asks nothing (`asks_of_lineEntry`). Where a prover
-is checked, the witness that it takes has a value (`witness_of_proves`).
+receives and asks nothing else, and the decision asks nothing (`asks_of_lineInstance`). Where a
+prover is checked, the witness that it takes has a value (`witness_of_proves`).
 -/
 
 namespace QuodLibrary.Transport
@@ -91,7 +91,7 @@ theorem claim_of_wraps {uses : List Use} {programs : Programs} {made : Resolved}
     unfold wrapped at makes
     split at makes
     · cases makes
-      simp only [lineEntry, lineInstance, Resolved.checked, Bool.and_eq_true] at checked
+      simp only [lineInstance, Resolved.checked, Bool.and_eq_true] at checked
       exact ⟨_, _, _, _, rfl, checked.1.1.2⟩
     · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp makes
       simp only [committedVerifierIn, verifierInHand, Resolved.checked, Bool.and_eq_true] at checked
@@ -133,13 +133,13 @@ theorem witness_of_proves {uses : List CommittingUse} {signature : DescriptionSi
 /-- **What the two programs of a checked verifier of the line ask**, where nothing is committed to:
 the one that hears draws coins and receives, and the decision asks nothing. Each fills a slot of the
 wrapper, which leaves nothing else open. -/
-theorem asks_of_lineEntry {hearing decision : Resolved} {naturals : Nat}
+theorem asks_of_lineInstance {hearing decision : Resolved} {naturals : Nat}
     {claim transcript output : Ty} {v : Vocabulary}
-    (checked : (lineEntry purpose format width capacity hearing decision naturals
+    (checked : (lineInstance (lineRoot purpose) format width capacity hearing decision naturals
       [claim, transcript, output]).checked v = true) :
     (∀ key ∈ hearing.signature.interface.keys, key ∈ [Core.coin.key, Core.receive.key]) ∧
       decision.signature.interface.keys = [] := by
-  simp only [lineEntry, lineInstance, lineVerifier, Resolved.checked, Header.fits,
+  simp only [lineInstance, lineVerifier, Resolved.checked, Header.fits,
     List.zip_cons_cons, List.all_cons, Bool.and_eq_true, Signature.fills, Interface.within,
     List.all_eq_true, List.contains_iff_mem] at checked
   obtain ⟨⟨-, -, -, hears⟩, ⟨-, -, -, decides⟩, -⟩ := checked.1.1.2.1.1.2

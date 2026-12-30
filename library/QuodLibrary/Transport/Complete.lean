@@ -455,7 +455,7 @@ theorem honest_eq (a : OracleTable v ByteArray (Seed width capacity)) (table : L
     (typed : claim = claimType.eval naturals [] [])
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, witness]) :
     a.model.honest
-      (lineEntry purpose profile width capacity hearing decision naturals.length
+      (lineInstance (lineRoot purpose) profile width capacity hearing decision naturals.length
         [claimType, transcriptType, outputType])
       (senderInstance (lineRoot purpose) profile width capacity speaker
         naturals.length roles [claimType, witnessType, speaker.signature.result] keys)
@@ -522,7 +522,7 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, witness])
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     ∀ ended ∈ support ((a.model.honest
-        (lineEntry purpose profile width capacity hearing decision naturals.length
+        (lineInstance (lineRoot purpose) profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType])
         (senderInstance (lineRoot purpose) profile width capacity speaker
           naturals.length roles [claimType, witnessType, speaker.signature.result] keys)
@@ -705,7 +705,7 @@ theorem accepted_of_related (a : OracleTable v ByteArray (Seed width capacity))
           (fun type => slotSupports a.model.interpretation width type = true) capacity)
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     ∀ ended ∈ support ((a.model.honest
-        (lineEntry purpose profile width capacity hearing decision naturals.length
+        (lineInstance (lineRoot purpose) profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType])
         (senderInstance (lineRoot purpose) profile width capacity speaker
           naturals.length roles [claimType, witnessType, speaker.signature.result] keys)

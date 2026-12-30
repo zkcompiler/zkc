@@ -76,7 +76,7 @@ example : overLine.capacity = some 1 ∧ overLine.kinds = [] ∧ overLine.overCh
 -- the hearer and the decision, and the convention of a Boolean claim, a proof of bytes and a
 -- witness below the size.
 example (count top : Nat) : (scheme count top).GeneratedVerifier vocabulary overLine
-    (lineEntry purpose 0 1 1 hearer decision 2
+    (lineInstance (lineRoot purpose) 0 1 1 hearer decision 2
       [Repeated.description.signature.claim, Repeated.description.signature.transcript,
         Repeated.description.signature.output])
     ⟨.bool, .bytes, .bounded (challengeSize top)⟩ :=

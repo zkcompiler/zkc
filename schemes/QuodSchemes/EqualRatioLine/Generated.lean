@@ -93,7 +93,7 @@ theorem stage_checked : Exchange.linked.checked (vocabulary width) = true := by
 /-- The verifier at a width: the wrapper of the line, at the scheme's purpose and one slot of that
 many bytes, around the hearer and the decision. -/
 def verifierCode : Resolved :=
-  lineEntry purpose 0 width 1 hearer decision 0 [claimTy, transcriptTy, unit]
+  lineInstance (lineRoot purpose) 0 width 1 hearer decision 0 [claimTy, transcriptTy, unit]
 
 /-- The prover at a width: the sender of the line at the root of the verifier, around the prover's
 program, whose sample it leaves to its caller. -/

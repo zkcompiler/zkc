@@ -13,9 +13,9 @@ import Demonstrandum.Semantics.Types.Size
 # The goal of a verifier deployed over the line
 
 A scheme over the line, whose deployment makes of it the wrapper of the line around the program that
-hears and draws and the decision of its claim's stage (`lineEntry`), as the deployment over the line
-does (`lineDeployment`, in `QuodLibrary.Transport.Wrapper`), meets its goal of soundness at a table
-of the line (`lineTable`) where its author has a round-by-round record of soundness of the two
+hears and draws and the decision of its claim's stage (`lineInstance`), as the deployment over the
+line does (`lineDeployment`, in `QuodLibrary.Transport.Wrapper`), meets its goal of soundness at a
+table of the line (`lineTable`) where its author has a round-by-round record of soundness of the two
 programs heard over universal values (`goal_of_line`). Admission at that deployment compares what
 the claim's hearer needs, read off its demand of coins, with what the deployment says of itself: its
 widest block within the capacity of the seed, and each coin type that it draws one that a slot
@@ -50,7 +50,7 @@ structure (`LineTable`), proved once (`lineTable_installs`). The record over val
 over chunks, since the program heard over chunks is the program over values read node by node.
 The run of the wrapper against the random function of the hash is the acceptance of the line of
 that interaction over chunks, with the coins of a block drawn from the slots of one seed
-(`lineEntry_reads`): it follows from the wrapper's equation, the fusion of the reader with the
+(`lineInstance_reads`): it follows from the wrapper's equation, the fusion of the reader with the
 stream of the hearing, and the world's answer to a cell. The goal then follows from that one
 equation of the verifier's run (`Demonstrandum.OracleTable.goal_of_reads`), by the bound of a check
 that is the verifier of a line (`Demonstrandum.OracleTable.line_bound`).
@@ -244,8 +244,8 @@ structure LineDeployed (deployment : Deployment)
   /-- The deployment makes of the scheme the verifier of the line around the hearer and the
   decision. -/
   generated : scheme.verifier v deployment =
-    some (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-      [stage.source.signature.claim, stage.source.signature.transcript,
+    some (lineInstance (lineRoot purpose) profile width capacity hearing decision
+      scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
         stage.source.signature.output])
   /-- The hearer that projection gives of the stage. -/
   heard : scheme.hearer v = some hearing
@@ -272,8 +272,8 @@ variable {deployment : Deployment} {a : OracleTable v ByteArray (Seed width capa
 theorem verifier (line :
     LineDeployed deployment a scheme purpose profile stage hearing decision claim witness) :
     scheme.GeneratedVerifier v deployment
-      (lineEntry purpose profile width capacity hearing decision scheme.naturals.length
-        [stage.source.signature.claim, stage.source.signature.transcript,
+      (lineInstance (lineRoot purpose) profile width capacity hearing decision
+        scheme.naturals.length [stage.source.signature.claim, stage.source.signature.transcript,
           stage.source.signature.output]) ⟨claim, .bytes, witness⟩ :=
   have types := lineInstance_types (lineRoot purpose) profile width capacity hearing decision
     scheme.naturals.length stage.source.signature.claim stage.source.signature.transcript
@@ -456,7 +456,7 @@ function.
 It is the wrapper's run at acceptance (`lineInstance_accepts`) at the world's answer to a cell
 (`LineTable.answers`) and a decision that asks nothing. The hearing program asks only `receive`
 and `coin`; nothing is asked of how it ends. -/
-theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
+theorem lineInstance_reads (a : OracleTable v ByteArray (Seed width capacity))
     (table : LineTable a) [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (ratio : ENNReal)
     (within : ∀ {Message Transcript : Type}
@@ -477,7 +477,7 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
     (cache : (ByteArray →ₒ Seed width capacity).QueryCache) :
     (accepts <$> a.model.runs
-        (lineEntry purpose profile width capacity hearing decision naturals.length
+        (lineInstance (lineRoot purpose) profile width capacity hearing decision naturals.length
           [claimType, transcriptType, outputType]) naturals
         (encodeAll a.model.interpretation.carrier _ given)).run' (a.state cache) =
       lineAccepts
@@ -489,11 +489,7 @@ theorem lineEntry_reads (a : OracleTable v ByteArray (Seed width capacity))
           profile naturals claim)
         (taggedRead a.model.interpretation claim given) cache := by
   classical
-  rw [show lineEntry purpose profile width capacity hearing decision naturals.length
-      [claimType, transcriptType, outputType] = lineInstance (lineRoot purpose)
-        profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] from rfl,
-    lineInstance_accepts a.model table.installation a.state _ profile hearing decision naturals
+  rw [lineInstance_accepts a.model table.installation a.state _ profile hearing decision naturals
       claimType transcriptType outputType claim typed given
       (fun before => (ByteArray →ₒ Seed width capacity).randomOracle
         ⟨(addressCell (lineRoot purpose).data.toList
@@ -580,7 +576,7 @@ theorem goal_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (taggedLine_injective a.model.interpretation _ profile scheme.naturals claim written)
     (taggedRead a.model.interpretation claim) (fun given => related given.2.1) ?_ stated
   intro given cache
-  exact lineEntry_reads a line.table
+  exact lineInstance_reads a line.table
     (slotRatio width ^ capacity) (slotDrawing a.model.interpretation width capacity).within
     purpose profile hearing decision scheme.naturals stage.source.signature.claim
     stage.source.signature.transcript stage.source.signature.output

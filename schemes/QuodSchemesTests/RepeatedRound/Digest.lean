@@ -28,7 +28,7 @@ theorem prover_digest : prover.digestNumber =
 
 /-- The verifier at another purpose, whose one byte is the only byte of the code that differs. -/
 def otherPurpose : Resolved :=
-  lineEntry [3] 0 1 1 hearer decision 2
+  lineInstance (lineRoot [3]) 0 1 1 hearer decision 2
     [Repeated.description.signature.claim, Repeated.description.signature.transcript,
       Repeated.description.signature.output]
 

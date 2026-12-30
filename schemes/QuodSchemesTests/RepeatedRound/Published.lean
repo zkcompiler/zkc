@@ -52,7 +52,7 @@ namespace QuodSchemesTests.RepeatedRound.Published
 open Demonstrandum Quod.Datum OracleSpec OracleComp
 open DemonstrandumTests.Statement.Published
 open QuodLibrary
-open QuodLibrary.Transport (lineEntry)
+open QuodLibrary.Transport (lineInstance lineRoot)
 open QuodSchemes.RepeatedRound QuodSchemes.RepeatedRound.Published
 open QuodSchemes.RepeatedRound.Protocol (challenge)
 
@@ -148,7 +148,7 @@ def closing (choices : DeploymentChoices) : ClosedDeployment :=
 /-- The scheme's two programs in the line at a purpose, a format and the bytes of a slot. -/
 def lined (purpose : List UInt8) (format width : Nat) : Resolved :=
   let signature := Repeated.description.signature
-  lineEntry purpose format width 1 hearer decision 2
+  lineInstance (lineRoot purpose) format width 1 hearer decision 2
     [signature.claim, signature.transcript, signature.output]
 
 -- The published instance is the scheme's two programs in the line at purpose 2, format 0 and slots
@@ -232,7 +232,7 @@ def spreading (capacity : Nat) : Quod.Datum.Instance :=
   let signature := Repeated.description.signature
   { deployed 2 255 with
     deployment := spread capacity
-    verifier := lineEntry purpose 0 32 capacity hearer decision 2
+    verifier := lineInstance (lineRoot purpose) 0 32 capacity hearer decision 2
       [signature.claim, signature.transcript, signature.output] }
 
 -- The function that the deployment names has 2 ^ 37 bytes at an input. An instance whose hash of a
@@ -365,8 +365,8 @@ def silent : Resolved := plain [.bool] Core.unit [] [.compute Core.unit (.tuple 
 /-- The scheme's line around a hearer that hears nothing and a decision with a result and these
 statements, which asks the given operations. -/
 def deciding (result : Ty) (queries : List OperationKey) (statements : List Statement) : Resolved :=
-  lineEntry purpose 0 1 1 silent (plain [.bool, Core.unit] result queries statements) 2
-    [.bool, Core.unit, result]
+  lineInstance (lineRoot purpose) 0 1 1 silent (plain [.bool, Core.unit] result queries statements)
+    2 [.bool, Core.unit, result]
 
 /-- What gives the empty tuple. -/
 def accept : List Statement := [.compute Core.unit (.tuple [])]

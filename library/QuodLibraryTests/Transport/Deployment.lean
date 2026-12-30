@@ -123,8 +123,8 @@ def speaker : Resolved := (three.speaker (vocabulary 1 1)).get (by decide +kerne
 
 example (purpose : List UInt8) (profile width capacity : Nat) :
     let deployment := lineDeployment purpose profile width capacity
-    three.verifier (vocabulary 1 1) deployment = some (lineEntry purpose profile width capacity
-        hearer decision 1 [rounds.signature.claim, rounds.signature.transcript,
+    three.verifier (vocabulary 1 1) deployment = some (lineInstance (lineRoot purpose) profile width
+        capacity hearer decision 1 [rounds.signature.claim, rounds.signature.transcript,
           rounds.signature.output]) ∧
       three.prover (vocabulary 1 1) deployment =
         lineProver purpose profile width capacity rounds.signature speaker :=
