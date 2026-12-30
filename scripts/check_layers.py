@@ -39,8 +39,11 @@ proved:
   what the formal library imports;
 - the hearing and the acceptance of a description on its source (`Demonstrandum.Source`)
   import descriptions, the reading of code as a hearing and the theory, whose composition
-  they are read as; of the other layers the schemes, which state their records through
+  they are read as; of the other layers their laws, the schemes, which state their records through
   them, and the tests import them;
+- the laws by which a description is followed and its soundness composed (`Demonstrandum.Source.Law`)
+  import the sources and what the formal library imports; the schemes and the tests import them, and
+  no source does;
 - no library imports its tests, and nothing imports a unit of the library or a scheme but
   another of them.
 
@@ -149,6 +152,7 @@ PREFIXES = (
     ("Demonstrandum.Construction", "constructions"),
     ("Demonstrandum.Bridge", "bridges"),
     ("Demonstrandum.Publication", "publication"),
+    ("Demonstrandum.Source.Law", "sources, laws"),
     ("Demonstrandum.Source", "sources"),
     ("Demonstrandum.Derive", "metaprogram"),
     ("Demonstrandum.Gate", "gate"),
@@ -199,13 +203,14 @@ ALLOWED: dict[str, frozenset[str]] = {
     "publication": frozenset({"bridges", "published", "publication"}),
     "sources": frozenset({
         "description", "theory, definitions", "theory, proofs", "bridges", "sources"}),
+    "sources, laws": FORMAL | {"sources", "sources, laws"},
     "metaprogram": COMPILER | frozenset({
         "substrate", "meaning, read", "meaning, laws", "metaprogram"}),
     "gate": COMPILER | BASE | {"meaning, read", "statements", "gate"},
     "tests of the formal library": FORMAL | {
         "codec", "frontend", "printer", "command line", "metaprogram", "gate", "inputs of a hash",
-        "published", "publication", "sources", "meaning of a text", "tests of the compiler",
-        "tests of the formal library"},
+        "published", "publication", "sources", "sources, laws", "meaning of a text",
+        "tests of the compiler", "tests of the formal library"},
     "unit, data": frozenset({"datum", "description", "unit, data"}),
     "unit, wrapper": frozenset({
         "datum", "meaning, read", "statements", "unit, data", "unit, wrapper",
@@ -222,17 +227,19 @@ ALLOWED: dict[str, frozenset[str]] = {
         "datum", "bytes", "meaning, read", "statements", "unit, data", "unit, read",
         "constructions", "requirement"}) | BASE,
     "scheme of a record": FORMAL | {
-        "published", "publication", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
-        "scheme of a record"},
+        "published", "publication", "sources", "sources, laws", "unit, data", "unit, wrapper",
+        "unit, read", "unit", "scheme of a record"},
     "scheme": FORMAL | {
-        "metaprogram", "published", "publication", "sources", "unit, data", "unit, wrapper",
-        "unit, read", "unit", "scheme of a record", "scheme, data", "scheme, read", "scheme"},
+        "metaprogram", "published", "publication", "sources", "sources, laws", "unit, data",
+        "unit, wrapper", "unit, read", "unit", "scheme of a record", "scheme, data",
+        "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
         "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
     "tests of the schemes, data": frozenset({"datum", "description"}),
     "tests of the schemes": FORMAL | {
         "codec", "metaprogram", "inputs of a hash", "published", "publication", "sources",
+        "sources, laws",
         "unit, data", "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read",
         "challenge", "scheme of a record", "scheme", "tests of the compiler",
         "tests of the formal library",
@@ -382,8 +389,8 @@ PUBLISHED_READ = READ | frozenset({
 PUBLISHED_NOT_READ = frozenset({
     "bridges", "challenge", "command line", "constructions", "frontend", "game laws", "gate",
     "meaning of a text", "meaning, laws", "metaprogram", "path", "printer", "publication",
-    "sources", "tests of the compiler", "tests of the formal library", "tests of the schemes",
-    "tests of the schemes, data", "tests of the units", "texts and instances",
+    "sources", "sources, laws", "tests of the compiler", "tests of the formal library",
+    "tests of the schemes", "tests of the schemes, data", "tests of the units", "texts and instances",
     "texts of the schemes", "theory, definitions", "theory, proofs",
 })
 # The last name of a module of laws. One in a permitted layer is refused all the same: a proof
@@ -1029,6 +1036,9 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("the source of a description imports a law of the meaning",
      {"Demonstrandum.Source.Hearing": [("Demonstrandum.Semantics.Exits", False)]},
      "which its layer does not"),
+    ("the source of a description imports a law of the sources",
+     {"Demonstrandum.Source.Hearing": [("Demonstrandum.Source.Law.Example", False)]},
+     "which its layer does not"),
     ("a bridge imports the source of a description",
      {"Demonstrandum.Bridge.Program.Reading": [("Demonstrandum.Source.Hearing", False)]},
      "which its layer does not"),
@@ -1223,6 +1233,8 @@ ACCEPTED: dict[str, list[Import]] = {
         ("Demonstrandum.Source.Meaning", False), ("Demonstrandum.Bridge.Program.Reading", False)],
     "Demonstrandum.Source.Supported": [
         ("Demonstrandum.Source.Decides", False), ("Quod.Description.Typing", False)],
+    "Demonstrandum.Source.Law.Example": [
+        ("Demonstrandum.Source.Hearing", False), ("Demonstrandum.Semantics.Types.Size", False)],
     "DemonstrandumTests.Source.Decides": [("Demonstrandum.Source.Decides", False)],
     "QuodSchemesTests.Support.ReaderCases": [("QuodTests.Codec.Forms", False)],
     "QuodSchemesTests.Support.Units": [
