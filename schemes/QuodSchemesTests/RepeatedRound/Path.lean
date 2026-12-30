@@ -226,8 +226,9 @@ example : compared released (changed%
 
 /-- Of the schemes of a text at the released naturals, the theorems that are near to what is not
 proved. -/
-def nearly (text : List Nat) : List (List (String × Kept)) :=
-  (placed text [2, 255]).reduceOption.flatMap nearTo
+def nearly (text : List Nat) (theorems : List Publishing := published) :
+    List (List (String × Kept)) :=
+  (placed text [2, 255]).reduceOption.flatMap (nearTo · theorems)
 
 /-- What is another in the theorem that is near to a goal is said: the bound, or the relation. The
 theorems at every size are as near as those about the one instance. -/
@@ -240,6 +241,19 @@ example : nearly (changed% "of Repeated: claim" "of Repeated: true") =
         ("QuodSchemes.RepeatedRound.Published.sound_goal", .others ["relation"])],
       [("QuodSchemes.RepeatedRound.Published.complete_bytes_goal", .others ["relation"]),
         ("QuodSchemes.RepeatedRound.Published.complete_goal", .others ["relation"])]] := by
+  kernel_rfl
+
+/-- The theorems at every size, as they would stand where their instance rested on a premise. -/
+def onPremise : List Publishing :=
+  [published_goal% QuodSchemes.RepeatedRound.Published.sound_goal,
+    published_goal% QuodSchemes.RepeatedRound.Published.complete_goal].map
+      fun stated => { stated with whole := fun _ => none }
+
+/-- Such a theorem is near where the relation is the same, as with another bound. With another
+relation it is not, and no premise of it is decided. -/
+example : (nearly (changed% "(17 / 16 * (1 / (top + 1)))" "(1 / (top + 1))") onPremise,
+      nearly (changed% "of Repeated: claim" "of Repeated: true") onPremise) =
+    ([[("QuodSchemes.RepeatedRound.Published.sound_goal", .others ["bound"])]], [[], []]) := by
   kernel_rfl
 
 /-! ## The goals that are looked up are those of the published theorems -/

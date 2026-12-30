@@ -867,7 +867,9 @@ A theorem publishes a goal of the scheme where its instance, its relation and it
 to those of the text, and for completeness its prover too (`published_of_proved`, in `QuodSchemesTests.Support.Path`).
 Soundness holds whatever the prover is. A text with a smaller bound, with another relation or with another prover can
 have the same instance. So where a goal has no theorem, the command names those about this instance that are near, each
-with what is another in it, or with the premise that does not hold and the naturals that it is decided at.
+with what is another in it, or with the premise that does not hold and the naturals that it is decided at. A theorem at
+every size whose instance is over a premise is named only where the relation is the same. With another relation its
+premise is not decided, since that may take too long at the naturals of another scheme.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
 that says it through a definition. One that has a premise which no program decides, as those of the equal ratio over the
