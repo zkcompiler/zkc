@@ -114,10 +114,10 @@ def untie (constant space : Lean.Name) (read : Read) : CommandElabM Unit := do
 /-- Refuses a module that is not, word for word, the one that is written from the text of a file. -/
 def asWritten (units : List Quod.Datum.UnitData) (records : List Quod.Datum.UnitRecord)
     (space : Lean.Name) (file text module : String) : CommandElabM Unit := do
-  match Quod.Cli.printed units records space file text.toUTF8 with
+  match Quod.Cli.readFile units records file text.toUTF8 with
   | .error problem => throwError problem
-  | .ok source =>
-    unless source = module do
+  | .ok made =>
+    unless Quod.Cli.dataSource made space file text.toUTF8 = module do
       throwError "the module beside {file} is not the one that `just data` writes from it"
 
 /-- The source of the module of a text's data, whose namespace is `Printed`. -/

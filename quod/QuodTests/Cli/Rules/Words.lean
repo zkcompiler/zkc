@@ -1,0 +1,118 @@
+module
+
+public meta import Quod.Cli.Rules.Line
+
+/-!
+# The words of printed terms
+
+A printed module is text. Here are the pieces that it is made of: brackets by how strongly a term
+holds together, names that do not meet, and lines of the width.
+-/
+
+namespace QuodTests.Cli.Rules.Words
+
+open Quod.Cli.Rules
+
+meta section
+
+def a : Phrase := word "a"
+def b : Phrase := word "b"
+def c : Phrase := word "c"
+
+/-! ## Brackets -/
+
+#guard ((a.plus b).times c).text = "(a + b) * c"
+#guard ((a.times b).plus c).text = "a * b + c"
+#guard ((a.minus b).minus c).text = "a - b - c"
+#guard (a.minus (b.minus c)).text = "a - (b - c)"
+#guard ((a.plus b).power c).text = "(a + b) ^ c"
+#guard (apply "f" [a, a.times b, apply "g" [c]]).text = "f a (a * b) (g c)"
+#guard (apply "f" []).text = "f"
+#guard ((apply "f" [a]).part 1).text = "(f a).2.1"
+#guard ((a.equals b).holds).text = "a = b = true"
+#guard (conjunction [a, a.equals b]).text = "a ∧ a = b"
+#guard (conjunction []).text = "True"
+#guard (tuple []).text = "()"
+#guard (tuple ["a", "b"]).text = "(a, b, ())"
+
+/-! ## Functions of names
+
+A term that is a function at these names is that function. -/
+
+#guard (function "i" "a").text = "fun i => a"
+#guard (function "i" "fun j => a").text = "fun i j => a"
+#guard (under ["x", "y"] (apply "f" [a, word "x", word "y"])).text = "f a"
+#guard (under ["x", "y"] (apply "f" [word "y", word "x"])).text = "fun x y => f y x"
+#guard (under ["x", "y"] (apply "f" [word "x", a])).text = "fun x _ => f x a"
+-- The name stands in the function too, so the function is not one of the name.
+#guard (under ["x"] (apply "f" [word "x", word "x"])).text = "fun x => f x x"
+
+/-! ## Names -/
+
+#guard uses "s.1 + state" "s"
+#guard !uses "state" "s"
+#guard occurrences "x + x2 * x" "x" = 2
+#guard put "x + x2 * x" "x" "(a)" = "(a) + x2 * (a)"
+-- A name with a dot in it is one name.
+#guard mentions "(Round.check a)" "Round.check"
+#guard !mentions "Round.check2 a" "Round.check"
+#guard !mentions "Other.Round.check a" "Round.check"
+
+#guard unused ["x", "x2"] "x" = "x3"
+#guard distinct ["message", "coin", "message"] = ["message1", "coin", "message2"]
+-- The number behind a name may make a name that is there.
+#guard distinct ["x", "x", "x2"] = ["x1", "x2", "x22"]
+#guard renamed ["F", "I"] ["n", "F", "F2"] = ["n", "F2", "F22"]
+#guard letter ["i", "j"] (["i"].contains ·) = "j"
+#guard letter ["i", "j"] (["i", "j", "j2"].contains ·) = "j3"
+-- A place has a letter that the text around it has no use of.
+#guard placeOf (fun place => s!"s {place.text}") = "j"
+#guard placeOf (fun place => s!"j {place.text}") = "k"
+
+/-! ## Marks -/
+
+#guard !computes (a.plus b).text
+#guard computes ((computed (a.plus b)).times c).text
+#guard unmarked ((computed (a.plus b)).times c).text = "(a + b) * c"
+-- A function of the text has its namespace where a variable of the declaration has its name.
+#guard plainly "Rules" [s!"theorem one (x : F) : {ofText "value"} x = x"] =
+  ["theorem one (x : F) : value x = x"]
+#guard plainly "Rules" ["/-- Of a value. -/", s!"theorem one : {ofText "value"} 1 = 1"] =
+  ["/-- Of a value. -/", "theorem one : value 1 = 1"]
+#guard plainly "Rules" ["theorem one (value : F) :", s!"    {ofText "value"} value = 1"] =
+  ["theorem one (value : F) :", "    Rules.value value = 1"]
+-- The name of the function is no use of the variable.
+#guard orBlank s!"{ofText "value"} x" "value" = "_"
+-- A letter or a word of the printer may have a number behind it.
+#guard ["i", "x2", "known", "known2"].all isOwn && !["Round", "total", "knowns"].any isOwn
+
+/-! ## Lines -/
+
+def terms (count : Nat) : String :=
+  " ".intercalate (List.replicate count "(f (g a) b)")
+
+def fits (lines : List String) : Bool :=
+  lines.all (·.length ≤ width)
+
+/-- The words of some lines, in one line. -/
+def again (lines : List String) : String :=
+  " ".intercalate (lines.map (·.trimAscii.toString))
+
+#guard balanced (terms 8) = [terms 8]
+#guard fits (balanced (terms 40)) && again (balanced (terms 40)) = terms 40
+#guard fits (filled (terms 40)) && again (filled (terms 40)) = terms 40
+-- A line is broken where the fewest brackets are open, though more words would fit.
+#guard balanced s!"theorem name : {terms 6} (f (g (h a b c d e f)) (g (h a b c d e f)))" =
+  [s!"theorem name : {terms 6}", "    (f (g (h a b c d e f)) (g (h a b c d e f)))"]
+-- What follows the mark stands on a line of its own.
+#guard balanced "  one⏎two" = ["  one", "      two"]
+-- A tactic stays with its configuration, and a comment has its mark in each line.
+#guard (filled s!"{terms 7} (by decide +kernel) rfl").map (·.contains "by decide +kernel") =
+  [false, true]
+#guard (balanced s!"-- {terms 12}").all (·.startsWith "-- ")
+-- A word that is longer than a line stays whole.
+#guard balanced ("".pushn 'x' 120) = ["".pushn 'x' 120]
+
+end
+
+end QuodTests.Cli.Rules.Words
