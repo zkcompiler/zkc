@@ -97,27 +97,21 @@ theorem data (naturals : List Nat) : (use.kind.payload.eval naturals [] []).isDa
   refine isData_eval _ naturals [] (fun position has => ?_) _ _ kind.1.1
   simp [serves.plain] at has
 
+/-- The payload at a served label has a value. -/
+theorem payload_valued : (label.val.payload v).hasValue = true :=
+  serves.payload_type label ▸ serves.valued _
+
 /-- There is a payload at a served label. -/
-theorem payload_nonempty : Nonempty (PayloadOf I label.val) := by
-  refine nonempty_of_hasValue I _ ?_
-  rw [serves.payload_type label]
-  exact serves.valued _
+theorem payload_nonempty : Nonempty (PayloadOf I label.val) :=
+  nonempty_of_hasValue I _ (serves.payload_valued label)
 
 variable (uses) in
 /-- A payload as the bytes that the hash takes, written in its format at the profile; bytes that
 read as no payload are read as some payload. -/
 noncomputable def encoding :
-    Opening.Encoding (fun label : Served uses use => PayloadOf I label.val) (List UInt8) where
-  put label payload := writeValue I.formats profile (label.val.payload v) payload
-  get label bytes :=
-    ((readValue I.formats profile (label.val.payload v) bytes).map Prod.fst).getD
-      (Classical.choice (serves.payload_nonempty label))
-  roundtrip label payload := by
-    have read := readValue_writeValue I.formats profile serves.readsBack (label.val.payload v)
-      (by rw [serves.payload_type label]; exact serves.data _) payload []
-    rw [List.append_nil] at read
-    rw [read]
-    rfl
+    Opening.Encoding (fun label : Served uses use => PayloadOf I label.val) (List UInt8) :=
+  encodingAt serves.readsBack (fun label : Served uses use => label.val.payload v)
+    serves.payload_valued fun label => serves.payload_type label ▸ serves.data _
 
 open Classical in
 omit label in

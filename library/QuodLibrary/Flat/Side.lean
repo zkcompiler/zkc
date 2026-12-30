@@ -55,19 +55,8 @@ the use serves, with the loss of the hash at the class of a key. -/
 noncomputable def side (counted : Key) :
     Side I (groundsOf uses) (fun label : Served uses use => label.val)
       (List UInt8 →ₒ Digest width) (List UInt8 →ₒ Digest width).randomOracle
-      (Hashed.classes (List UInt8) counted) where
-  rules := (serves.presented uses).rules
-  reads := rfl
-  valid answers occurrence :=
-    (simulateQ answers ((serves.hash uses).test
-      ((serves.presented uses).item occurrence)).run).run = some ⟨⟩
-  separate answers :=
-    (serves.presented uses).separate answers _ ((serves.hash uses).separate answers)
-  tariff := (serves.hash uses).tariff
-  loss count work := Hash.loss (Digest width) counted 1 count work
-  bounded := fun count work =>
-    (serves.presented uses).game (serves.hash uses).tariff count work _ ∅ _ _
-      ((serves.hash uses).bounded (serves.sound uses) counted count work)
+      (Hashed.classes (List UInt8) counted) :=
+  (serves.presented uses).side (serves.sound uses) counted
 
 variable (uses) in
 /-- The rules of the use's side extract a payload at every label that the use serves. -/

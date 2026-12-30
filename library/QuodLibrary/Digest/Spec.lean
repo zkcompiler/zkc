@@ -37,6 +37,18 @@ def read (width : Nat) (bytes : List UInt8) : Option (Digest width × List UInt8
       bytes.drop width)
   else none
 
+/-- What a unit gives at the arguments of a use, where it takes one argument, the bytes of a digest,
+and gives nothing for digests of no bytes, is of a number of bytes that the use gives. -/
+theorem of_width {α : Type _} {arguments : List Nat} {made : Nat → α} {given : α}
+    (gives : (match arguments with
+      | [width] => if width = 0 then none else some (made width)
+      | _ => none) = some given) :
+    ∃ width, arguments = [width] ∧ width ≠ 0 ∧ given = made width := by
+  split at gives
+  · split at gives <;> cases gives
+    exact ⟨_, rfl, ‹_›, rfl⟩
+  · cases gives
+
 /-! ## The values of the type that a hash replies -/
 
 /-- A literal size evaluates to its value at any naturals and indices. -/
