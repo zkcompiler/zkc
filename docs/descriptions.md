@@ -78,18 +78,10 @@ query-only prover and a prover that can sample locally.
 designated verifier. The designated roles together only hear values or draw coins, and
 the decision only queries. A general decision may also perform local work.
 
-The [execution laws](../demonstrandum/Demonstrandum/Semantics/Checked/Description.lean)
-apply to checked instances of the generated definitions and typed inputs.
-`decision_local` excludes communication from the decision of a jointly typed source.
-For public-coin records, `publicVerifier_safe` and `publicDecision_safe` restrict every
-performed operation to the corresponding class. These statements permit exits. They
-impose no sampling law, message authenticity or security guarantee.
-
 Starting from a successful selection, `ResolvedDescription.program_origin` identifies
 the generated definition of the returned code and supplies its ordinary check.
 `ResolvedDescription.typed_of_checked` recovers the joint judgment from the checked
-root. The [client examples](../demonstrandum/DemonstrandumTests/Semantics/Checked/Description.lean)
-apply all three laws using one batch and the runtime input conditions.
+root.
 
 ## Invoke a child
 
@@ -211,8 +203,6 @@ arguments and performs its own effects.
 - `ResolvedDescription.program_spec` says what a program is: the code that projection emits,
   checked. `ResolvedDescription.program_origin` gives the generated source of it.
 - `ResolvedDescription.typed_of_checked` gives the joint check of the source from `checked`.
-- The [joint run example](../demonstrandum/DemonstrandumTests/Semantics/JointRun.lean) takes three
-  programs from one description.
 
 ## Install the two sides
 
@@ -252,39 +242,3 @@ Omitting the claim on both sides would preserve their agreement and still give
 the wrong preimage. A test handler supplies fixed replies. The caller supplies
 the tag. A deployment must still specify the domain, authentication, formats
 and law of its operations.
-
-## Compare separate and joint runs
-
-[`JointRun`](../demonstrandum/Demonstrandum/Semantics/JointRun.lean) fixes the
-interpretation, checked instance, two disjoint groups, their three checked programs,
-ordinary naturals, distinct addresses, claim and witness vector. The first group asks
-the second in `link`. The joint program runs in the order of the description.
-On corresponding successes, `JointRun.Common` requires one transcript, one public
-output and one vector indexed by formal roles. Each result keeps just the private
-entries for its group, in formal order.
-
-A [schedule](../demonstrandum/Demonstrandum/Semantics/Schedule.lean) relates the
-actual processes. It relates returns by the chosen condition, matches each operation
-at every reply and records exchanges of independent requests. Every allowed exchange
-must preserve the two answers in their original positions in the handler monad.
-With state this includes the final state. Choose the label for exits explicitly.
-The identity distinguishes all exits. A constant forgets which exit occurred.
-The handler's effects up to the exit remain observable in both cases.
-
-Given this evidence, `JointRun.compare` allows any two continuations that agree on
-the corresponding results. `compare_public` lets either side supply the public
-record to the same continuation, which can run the decision. The decision can still
-stop or reject. Checking the root alone supplies neither a schedule nor a guarantee
-that the decision will reproduce a result.
-
-- In the [bit transfer](../demonstrandum/DemonstrandumTests/Semantics/JointRun.lean),
-  the listener asks first. Both programs and the union return the message as their
-  public output. The decision on that transcript also returns the message.
-  A second example hands a bit to another role in private, reverses the players
-  and then gives both roles to the same player. All three calls retain their
-  own empty transcripts. Two results of the same player can carry different bits.
-- In [two calls of one child](../demonstrandum/DemonstrandumTests/Semantics/Schedule.lean),
-  exchanging requests can change who gets which bit even when the final state agrees.
-- In the [role-order example](../demonstrandum/DemonstrandumTests/Semantics/RoleOrder.lean),
-  one side stops before another rejects. No permission to exchange operations can
-  give a schedule with identical exit labels. See [comparing role deployments](composing-code.md).

@@ -8,10 +8,10 @@ public import Demonstrandum.Bridge.Opening.Grounds
 A decision of code asks queries of the kinds only. Under the handler that checks, each query
 looks its handle up by name in the table of commitments, hears the occurrence and checks it
 (`Checking.checking_query`); the theory's decision, answered by position on the same table, asks
-the commitment at the name (`Checking.lookup`) and is accepted immediately where each occurrence
-heard is valid (`Checking.immediate_next`). So the hearing of chunks reaches a value exactly
-where the theory accepts the decision immediately, and the table is unchanged
-(`checked_decision_table`, `checked_decision`).
+the commitment at the name (`decideWith_byPosition_bind`) and is accepted immediately where each
+occurrence heard is valid (`Checking.immediate_next`). So the hearing of chunks reaches a value
+exactly where the theory accepts the decision immediately, and the table is unchanged
+(`checked_decision_table`).
 
 SKELETON: real.
 -/
@@ -31,8 +31,6 @@ variable {v : Vocabulary} {I : Interpretation v} {α : Type} {g : Grounds} {prof
 
 /-- The theory's table of commitments: a label and a commitment for each handle made. -/
 abbrev Table (I : Interpretation v) (g : Grounds) := Handles OracleLabel (ComOf I g)
-/-- The chunks of the line. -/
-abbrev Chunks := List (List UInt8)
 
 /-- A process under the handler that checks, from a table, with every operation other than
 the interaction answered by the fixed functions. -/
@@ -181,31 +179,6 @@ variable {v : Vocabulary} {I : Interpretation v} {α : Type} {g : Grounds} {prof
 abbrev WithCom (I : Interpretation v) (g : Grounds) :=
   Queries OracleLabel (ComOf I g) (QueryPosition I) (AnswerOf I)
 
-/-- A query decided by position on a table: nothing at a name past the table or at a
-handle of another label, and otherwise the theory's query at its commitment. -/
-theorem lookup (table : Table I g) (l : OracleLabel) (n : Nat) (p : QueryPosition I l)
-    (k : AnswerOf I l → OptionT (OracleComp (Asks I)) α) :
-    (decideWith (byPosition table) (OptionT.lift
-      (liftM ((Asks I).query ⟨l,n,p⟩)) >>= k)).run =
-      match table[n]? with
-      | none => pure none
-      | some ⟨found, com⟩ =>
-        if eq : found = l then
-          liftM ((WithCom I g).query ⟨l,eq ▸ com,p⟩) >>= fun reply =>
-            (decideWith (byPosition table) (k reply)).run
-        else pure none := by
-  erw [decideWith_query_bind]
-  simp only [byPosition]
-  cases table[n]? with
-  | none => simp
-  | some entry =>
-    obtain ⟨found, com⟩ := entry
-    by_cases eq : found = l
-    · subst found
-      simp only [↓reduceDIte, OptionT.run_bind, OptionT.run_lift, Option.elimM,
-        bind_assoc, pure_bind, Option.elim_some]
-    · simp [eq]
-
 /-- A query of the theory and the rest are accepted immediately exactly where the path
 starts with a chunk that reads as a valid occurrence and the rest is accepted at its answer. -/
 theorem immediate_next (exact) (l : OracleLabel) (com : ComOf I g l) (p : QueryPosition I l)
@@ -277,7 +250,8 @@ theorem checked_decision_table (profile : Nat) (g : Grounds) (exact) (said : g.S
       obtain ⟨⟨l,n,p⟩,same,asked,decides⟩ := decidingAt_query I op
         (fun r => decidingOf I (k r)) query
       have decideStep : decidingOf I (perform op >>= k) = _ := decides
-      erw [checking_query tests op k table query asked same, decideStep, lookup]
+      erw [checking_query tests op k table query asked same, decideStep,
+        decideWith_byPosition_bind]
       cases lookupAt : table[n]? with
       | none =>
         rw [hearingOfBy_exit, immediate_pure]
@@ -298,23 +272,6 @@ theorem checked_decision_table (profile : Nat) (g : Grounds) (exact) (said : g.S
             exact ⟨b,t,x,e,h,a,(later _ t).mpr ⟨sameTable,tail⟩⟩
         · simp only [eq, ↓reduceDIte, hearingOfBy_exit, never, immediate_pure,
             reduceCtorEq, and_false]
-
-/-- **The checked decision**: a decision that asks queries of the kinds only, under the
-handler that checks, reaches a value exactly where the theory accepts it immediately on the
-chunks, answered by position on the table of commitments. -/
-theorem checked_decision (profile : Nat) (g : Grounds) (exact) (said : g.Said I profile)
-    (test : Occurrence I g → Process I Bool) (fixed) (valid : Occurrence I g → Prop)
-    [DecidablePred valid] (tests : Tests I g test fixed valid)
-    (keys : List Key) {α : Type} (program : Process I α)
-    (only : Effects.Only (keys.map (.ofKind · .query)) program)
-    (table : Handles OracleLabel (ComOf I g))
-    (path : Path (List UInt8) (CoinTypeOf v) (CoinOf I)) (out : α) :
-    (checkedHearing I profile g test fixed program table).advance path = some (.done (out, table)) ↔
-      Opening.immediate (occurrenceFormat I profile g exact) valid
-        (decideWith (byPosition table) (decidingOf I program)).run
-        (Path.mapHeard .plain path) out := by
-  exact (checked_decision_table I profile g exact said test fixed valid tests keys
-    program only table table path out).trans (and_iff_right rfl)
 
 end Demonstrandum.Opening
 

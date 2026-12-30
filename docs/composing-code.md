@@ -272,19 +272,6 @@ rejections and what refused code would do. Checked code under any checked packag
 whatever the package holds, by the
 [law of a checked package](../demonstrandum/Demonstrandum/Semantics/Checked/Package.lean).
 
-## Replacing a filler
-
-Use [`Environment.Agree`](../demonstrandum/Demonstrandum/Semantics/Checked/Congruence.lean)
-to compare fillings of a checked definition or package. Families must agree at the
-arities of the header, and slots and packages must have the same meanings. When the
-families stay in place, `Environment.Agree.of_fillings` reduces this to ordered pairs of
-fillers and their leading size arguments. Apply `meaning_congr` or
-`packageMeaning_congr`. Check the interfaces of both instances independently.
-
-Equality of processes preserves the operation nodes and exits. Local work needs its own
-argument. The [cost bound](../demonstrandum/Demonstrandum/Semantics/Spends.lean)
-on operations does not reconstruct attempts to evaluate pure primitives.
-
 ## Filling what code leaves open
 
 A definition or a package names what it leaves open: naturals, families, interfaces, slots and
@@ -324,23 +311,7 @@ result types after substitution must agree with the payload, index and answer. F
 example, a block at parameters `(row, n, T)` can use the core sequence reader at
 `(n + 1, T)`. The row is still part of the label checked at each query.
 
-At a given view, prove `ReadsFrom sent process` by following the actual answers of the
-store. Each requested name must have a message of its label at that position. The
-[decision theorem](../demonstrandum/Demonstrandum/Bridge/Program/Decision.lean) compares a run
-against this store to the ideal interaction with the same ordered messages. Both may
-append further messages and the ideal table may use arbitrary salts. The result covers
-adaptive queries, rejection and missing verdicts. The comparison alone assumes a view
-and a table.
-
-For a [selected public decision](../demonstrandum/Demonstrandum/Bridge/Program/PublicDecision.lean),
-`Execution.run_selected` derives the restriction to queries and shows that the run
-preserves both the table and the service state. With the matching live verifier of a
-checked description and a successful positioned hearing, `selectedDecision_issued` derives
-`ReadsFrom` for the returned view. Every handle used in a query was issued after the initial prefix,
-even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/Program/PublicDecision.lean)
-uses the programs of a checked description.
-
-More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/World/Safety.lean)
+[`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/World/Safety.lean)
 rules out a fault in the support of any checked entry that reads the world's table rightly
 (`Execution.readsRightly`), run with the right number of static arguments, well-typed
 inputs without handles and the interface coverage checked by `Execution.covers`. Checked
@@ -355,23 +326,13 @@ Every successful return also reads at the declared result type.
 for the entries the game runs, including a proof returned by the prover; that the
 generated code reads the table rightly is decided on the code.
 
-For an actual output value, `idealInteraction_accepts_value_iff` needs no prior
-access proof. At a fixed view and table the query-only computation returns the value
-exactly when the ideal interaction accepts it. Either result implies `ReadsFrom`.
-An arbitrary process can also write, so this comparison requires the read-only
-restriction. The [tests](../demonstrandum/DemonstrandumTests/Statement/Store.lean)
-include a successful sender that cannot serve as an ideal decision.
-
-[An absent name](../demonstrandum/DemonstrandumTests/Bridge/Program/Named.lean) illustrates why
-access matters for the other verdicts. The ideal lookup rejects every output at that
-position. The code runner faults, even if the continuation would ignore the answer.
-The fault is a missing verdict. The game of soundness counts it for no one.
+At [an absent name](../demonstrandum/DemonstrandumTests/Bridge/Program/Named.lean) the ideal
+lookup rejects every output. The code runner faults, even if the continuation would ignore the
+answer. The fault is a missing verdict. The game of soundness counts it for no one.
 
 ## Comparing role deployments
 
 A deployment fixes which roles run together and in which order the sides answer.
-[Comparing a link with the program of its union](descriptions.md#compare-separate-and-joint-runs)
-requires a schedule, a law for each allowed exchange of requests and a choice of exit labels.
 A local stop can precede a rejection when the roles run apart. The two runs then agree
 on acceptance and end differently: one has no verdict and the other rejects. Every game
 of a property reads a run at acceptance, so a comparison that preserves acceptance and the

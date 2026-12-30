@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.HeldTypes
 public import Demonstrandum.Semantics.Checked.Package
-public import Demonstrandum.Semantics.Checked.Description
 import Demonstrandum.Semantics.Checked.Operation
 
 /-!
@@ -25,6 +24,9 @@ kinds: of those the property says nothing, so any package may make them.
 are for safety: at values that hold permitted names only, for every such predicate, a filler asks
 and gives permitted names only. A package that holds kinds owes it with its own handles permitted
 under it and nowhere else.
+
+The parameters of an interface are bound to keys. `Honors` says that each key is within the bound that
+the header gives its parameter, and the check of an instance gives it (`honors_of_zip`).
 -/
 
 namespace Demonstrandum.Provenance
@@ -34,6 +36,36 @@ open Quod.Datum OracleSpec OracleComp
 @[expose] public section
 
 variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+
+/-! ## Bindings within their bounds -/
+
+/-- Whether every key that the parameters of an interface are bound to is within its bound. -/
+def Honors (bounds : List InterfaceBound) (bindings : List (List OperationKey)) : Prop :=
+  ∀ position bound, bounds[position]? = some bound →
+    ∀ key ∈ bindings.getD position [], bound.admits key = true
+
+/-- Bindings that the check of an instance admits are within their bounds. -/
+theorem honors_of_zip {vocabulary : Vocabulary} (bounds : List InterfaceBound)
+    (bindings : List (List OperationKey)) (count : bindings.length = bounds.length)
+    (checked : (bounds.zip bindings).all (fun entry =>
+      entry.2.all fun key => entry.1.admits key && vocabulary.declaresOperation key) = true) :
+    Honors bounds bindings := by
+  induction bounds generalizing bindings with
+  | nil => intro position bound; simp
+  | cons bound bounds rest =>
+    cases bindings with
+    | nil => simp at count
+    | cons row rows =>
+      simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at checked
+      intro position actual found
+      cases position with
+      | zero =>
+        simp at found
+        cases found
+        exact fun key member =>
+          (Bool.and_eq_true _ _ ▸ List.all_eq_true.mp checked.1 key member).1
+      | succ position =>
+        exact rest rows (by simpa using count) checked.2 position actual found
 
 /-! ## Names permitted -/
 

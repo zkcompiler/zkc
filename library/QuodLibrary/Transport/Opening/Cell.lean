@@ -3,45 +3,21 @@ module
 public import Demonstrandum.Bridge.Opening.Charges
 public import QuodLibrary.Transport.Line
 
-/-! # The cell of the line in a table of services
+/-! # The line's hash in a table of services
 
-At a valid assembly, an operation that the line's port pays is answered by the line's random
-oracle at the port's projection, with every cache of the primitives as it was
-(`ServiceTable.run_line_bind`); at the line's hash of the bytes `line`, the run is the line's
-random oracle at those bytes (`ServiceTable.line_answer`).
+At a valid assembly, the run of the line's hash of the bytes `line` is the line's random oracle at
+those bytes, with every cache of the primitives as it was (`ServiceTable.line_answer`).
 
 SKELETON: real.
 -/
 
 @[expose] public section
 
-/-! ## A cell step leaves every primitive cache unchanged -/
-
 namespace QuodLibrary.Transport.ServiceTable
 
 open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 
-variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
-  (a : ServiceTable v X Seed)
-
-/-- **An operation that the line's port pays is answered by the line's random oracle**: at a valid
-assembly, the run of the operation and then `rest` at the table's state is the line's random oracle
-at the port's projection of the operation, and then `rest` at its answer, with the cache of the
-primitives as it was. -/
-theorem run_line_bind (valid : a.assembly.valid = true) (op : Operation a.model.interpretation)
-    (paid : within (a.linePorts.map (·.operation)) op = true) {α : Type}
-    (rest : El a.model.interpretation.carrier op.reply → Process a.model.interpretation α)
-    (lineCache : (X →ₒ Seed).QueryCache) (hashCache : a.prim.QueryCache) :
-    (Execution.run a.model.services (perform op >>= rest)).run (a.state lineCache hashCache) =
-      ((X →ₒ Seed).randomOracle (a.linePort.project ⟨op, paid⟩).val).run lineCache >>=
-        fun answer => (Execution.run a.model.services
-          (rest (cast (a.linePort.project ⟨op, paid⟩).property answer.1))).run
-            (a.state answer.2 hashCache) := by
-  let ref : Ideal.Reference a.lineService.install a.model.ideals := .here _
-  refine (Assembly.run_service_bind valid ref op paid rest [] []
-    (lineCache, HashService.states a.hashes hashCache)).trans ?_
-  erw [a.linePort.answer ⟨_, paid⟩ lineCache, bind_map_left]
-  rfl
+variable {v : Vocabulary}
 
 open QuodLibrary.Transport
 
@@ -70,7 +46,7 @@ theorem line_answer {width capacity : Nat}
   change (Execution.run s.model.services (perform (hashAt s.model.interpretation admitted line) >>=
       fun reply => pure (cast (seed_values s.model.interpretation.carrier width capacity
         [] []).symm reply))).run (s.state lineCache hashCache) = _
-  rw [run_line_bind s valid _ paid]
+  rw [s.run_cell_bind valid _ paid]
   simp only [Execution.run_pure, map_eq_bind_pure_comp]
   erw [projected]
   congr 1

@@ -29,15 +29,6 @@ theorem Sent.answer_at (sent : List (Sent I)) {name : Nat} {label : OracleLabel}
       some (encode I.carrier _ (I.read label payload index)) := by
   simp [Sent.answer, held]
 
-/-- A query can be routed to the store. -/
-theorem Operation.within_store {op : Operation I} {request : OracleQuery I}
-    (asked : op.query? = some request) : within (storeKeys vocabulary) op = true := by
-  obtain ⟨key, query⟩ := op.key_of_query asked
-  obtain ⟨kind, found, _⟩ := op.declared_kind query
-  have same : kind.key = key := by simpa using List.find?_some found
-  rw [within, query, List.contains_iff_mem]
-  exact List.mem_flatMap.mpr ⟨kind, List.mem_of_find?_eq_some found, by simp [same]⟩
-
 /-- The answer of the reader at the reply type expected by the continuation. -/
 def Operation.storedReply (op : Operation I) {request : OracleQuery I}
     (asked : op.query? = some request) (payload : PayloadOf I request.1) :
@@ -96,23 +87,6 @@ theorem step_read (asked : op.query? = some request) {payload : PayloadOf I requ
   rw [← op.encode_storedReply asked payload]
   simp
 
-/-- A bad position or a different label gives no typed response. -/
-theorem step_missing (asked : op.query? = some request)
-    (missing : ¬ ∃ payload : PayloadOf I request.1,
-      sent[request.2.1]? = some ⟨request.1, payload⟩) : step op sent = none := by
-  obtain ⟨_, key⟩ := op.key_of_query asked
-  have fails : Sent.answer I sent request = none := by
-    unfold Sent.answer
-    cases found : sent[request.2.1]? with
-    | none => simp [found]
-    | some pair =>
-      obtain ⟨label, payload⟩ := pair
-      by_cases same : label = request.1
-      · subst label
-        exact (missing ⟨_, found⟩).elim
-      · simp [same, found]
-  simp [step, Sent.step, key, asked, fails]
-
 variable (services : World I keys)
 
 /-- Only a successful transition gives control to the continuation. -/
@@ -125,14 +99,6 @@ theorem run_table_bind (inside : within (storeKeys vocabulary) op = true)
   rw [run_perform_bind]
   simp only [handle, inside, ite_true, ExceptT.run_mk, StateT.run_mk, pure_bind]
   cases step op state.sent <;> rfl
-
-theorem run_read (asked : op.query? = some request) {payload : PayloadOf I request.1}
-    (held : sent[request.2.1]? = some ⟨request.1, payload⟩)
-    (rest : El I.carrier op.reply → Process I α) (state : services.State) :
-    (run services (perform op >>= rest)).run ⟨sent, state⟩ =
-      (run services (rest (op.storedReply asked payload))).run ⟨sent, state⟩ := by
-  rw [run_table_bind services (Operation.within_store asked)]
-  simp only [step_read asked held]
 
 end Execution
 

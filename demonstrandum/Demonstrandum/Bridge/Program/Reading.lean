@@ -1,8 +1,6 @@
 module
 
-public import Quod.Description.Description
 public import Demonstrandum.Theory.Oracle
-public import Demonstrandum.Theory.Oracle.Salt
 public import Demonstrandum.Statement.Messages
 public import Demonstrandum.Statement.Sampling
 public import Demonstrandum.Semantics.Spec.Eval
@@ -44,9 +42,7 @@ rejection, so a handle is heard as an oracle message and in no other way, and th
 the theory counts are the ones that the program has heard. The decision is a process that asks:
 a query of a kind through a handle is a query at the handle's label and name, at an admitted
 position. The decision and the store share the typed request (`Operation.query?`). Every query
-reaches its continuation with the answer to that request (`decidingAt_query`). At a given view,
-the comparison of a whole decision with a run against stored messages is
-`ReadsFrom.idealInteraction` in `Demonstrandum.Bridge.Program.Decision`.
+reaches its continuation with the answer to that request (`decidingAt_query`).
 
 The claim of the interaction of code is a typed value: a value of the type of the description's
 claim at the naturals, which is of data (`Start`), so what the hearer is given holds no handle.
@@ -350,12 +346,6 @@ structure Start where
 /-- What the hearer is given: the claim, in the universal form. -/
 def Start.given (start : Start) (claim : El I.carrier start.claim) : List (Val I.carrier) :=
   [encode I.carrier start.claim claim]
-
-/-- What the hearer is given holds no handle. -/
-theorem Start.given_holdsNoHandle (start : Start) (claim : El I.carrier start.claim) :
-    Val.anyHoldsHandle (start.given I claim) = false := by
-  rw [Start.given, Val.anyHoldsHandle, holdsHandle_encode I.carrier start.claim start.data claim]
-  rfl
 
 /-- The interaction at names of the code of a description: its hearer, at the description's
 naturals, of a claim, whose result is the transcript; and its decision, at the description's

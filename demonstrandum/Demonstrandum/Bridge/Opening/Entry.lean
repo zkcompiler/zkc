@@ -11,10 +11,9 @@ player of a verifier's game of soundness, a player of the interface's game over 
 within the budget counted, and with an advantage no larger wherever the run of the verifier
 accepts at most as often as its proof on the line of wire messages (`entry_le`). For a verifier
 given by its process semantics, the advantage is no larger under the same condition
-(`execution_le`), and both give routes with no added loss (`ServiceTable.entry`,
-`ServiceTable.executionRoute`). A route from the game of soundness through the game over wire
-messages to the end, at a generated verifier and within the goal's error, states the goal
-(`goal_of_closed`).
+(`execution_le`). `entry_le` gives a route with no added loss (`ServiceTable.entry`). A route from
+the game of soundness through the game over wire messages to the end, at a generated verifier and
+within the goal's error, states the goal (`goal_of_closed`).
 
 SKELETON: real.
 -/
@@ -296,58 +295,6 @@ noncomputable def entry (drawing : Drawing CoinType Coin) (a : ServiceTable v X 
   Route.added ⟨a.toPlayer read, a.counts, result.1⟩ (fun _ => 0) fun b p held => by
     rw [add_zero]
     exact result.2 b p held
-
-end Demonstrandum.Opening.ServiceTable
-
-/-! ## Entry from the operational semantics -/
-
-namespace Demonstrandum.Opening.ServiceTable
-
-open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-
-variable {v : Vocabulary} {X : Type} [DecidableEq X]
-  {Label CoinType : Type} {Coin : CoinType → Type}
-  {Position Reply Com Payload Evidence : Label → Type} {Claim View Output Wire : Type}
-  [∀ type, SampleableType (Coin type)]
-
-/-- **The entry of a verifier given by its process semantics as a route**: at the premises of
-`execution_le` and with the cells and the classes apart, the route from `verifierGame` to the
-interface's game over wire messages, by the table's player within its counts, with no added
-loss. -/
-noncomputable def executionRoute (drawing : Drawing CoinType Coin)
-    (a : ServiceTable v X drawing.Seed)
-    (apart : (cells :: a.hashes.map (·.counted)).Nodup)
-    (installed : a.assembly.valid = true)
-    (verify : List (Val a.model.interpretation.carrier) →
-      StateT a.model.world.State ProbComp (Except Ending (Val a.model.interpretation.carrier)))
-    (relation : Resolved) (naturals : List Nat) (claim proof witness : GroundTy)
-    (P : Opening.Rules a.prim Com Payload Position Reply Evidence)
-    (wire : Claim → Hearing Wire CoinType Coin
-      (Opening.Transcript Com Position Reply Evidence View Output))
-    (line : Line Claim Wire X) (valid : Claim → Prop)
-    (read : ElAll a.model.interpretation.carrier [.bytes, claim, proof] →
-      Claim × Option (List Wire))
-    (related : ∀ submitted, valid (read submitted).1 ↔
-      ∃ witnessed : El a.model.interpretation.carrier witness,
-        relates a.model.interpretation relation naturals
-          [encode a.model.interpretation.carrier claim submitted.2.1,
-            encode a.model.interpretation.carrier witness witnessed])
-    (reads : ∀ submitted lineCache hashCache,
-      Pr{let accepted ← ((accepts <$> verify
-        (encodeAll a.model.interpretation.carrier _ submitted)).run'
-          (a.state lineCache hashCache))}[accepted = true] ≤
-      Pr{let accepted ← (wireAccepts P wire line drawing a.prim.randomOracle
-        (read submitted) lineCache hashCache)}[accepted = true]) :
-    Route (verifierGame a.model verify relation naturals claim proof witness)
-      [P.overWire drawing a.prim.randomOracle ∅ (HashService.classes a.hashes) valid wire line] :=
-  -- The player and its budget do not depend on the referee: the budget theorem's verifier is
-  -- given as `relation`, which it does not read.
-  Route.added ⟨a.toPlayer read, a.counts,
-    a.player_within drawing apart relation relation naturals claim proof witness
-      P wire line valid read⟩ (fun _ => 0) fun _ player _ => by
-        rw [add_zero]
-        exact execution_le drawing a installed verify relation naturals claim proof
-          witness P wire line valid read related reads player
 
 end Demonstrandum.Opening.ServiceTable
 
