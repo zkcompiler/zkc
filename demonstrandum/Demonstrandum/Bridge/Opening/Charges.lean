@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Bridge.Opening.Services
 public import Demonstrandum.Bridge.Table.OracleTable
 import VCVio.OracleComp.MapLens
+import Demonstrandum.Theory.Route.Draws
 
 /-!
 # The handler of a table of services: its queries, the player's budget and its steps

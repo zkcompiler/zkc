@@ -1,6 +1,9 @@
 module
 
 public import Demonstrandum.Theory.StateRestoration
+public import PolyFun.Control.Monad.Hom
+import Demonstrandum.Theory.Route.Carried
+import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # The world of a game with a table, step by step
@@ -13,6 +16,12 @@ and leave its state as it was.
 A step of a table drawn as it is asked moves through a map of tables that reads, at a key of the
 second table, the entry of the first at a key, and stores there what is stored at that key
 (`randomOracle_run_map`): so a table under other names for its cells is the table.
+
+Where a key is not noted, a cell is the table's beside a state that it keeps (`besideState`,
+`tableWorld_cell`), so a replay in the world is the replay over the table alone
+(`replay_tableWorld`), and the advantage in a game of state restoration is read after the player's
+play: the heard values are replayed over the table that it left
+(`stateRestoration_advantage`).
 
 SKELETON: real.
 -/
@@ -90,6 +99,83 @@ theorem simulateQ_tableWorld_ownDraws_liftComp (noted : K → Unit → Unit) {α
     (liftM ((unifSpec + Table K Seed).query (.inl asked)))).run (state, table) = _
   rw [simulateQ_spec_query, tableWorld_run_inl]
   simp [ownDraws, map_eq_bind_pure_comp]
+
+/-! ## A world that keeps another state beside the table -/
+
+/-- A computation over a table, run beside another state that it keeps. -/
+def besideState {σ C : Type} : StateT C ProbComp →ᵐ StateT (σ × C) ProbComp where
+  toFun _ computation := StateT.mk fun state =>
+    (fun result => (result.1, (state.1, result.2))) <$> computation.run state.2
+  toFun_pure' value := StateT.ext fun state => by simp
+  toFun_bind' first rest := StateT.ext fun state => by simp
+
+/-- A computation run beside another state is its run, with the other state as it was. -/
+theorem besideState_run {σ C α : Type} (computation : StateT C ProbComp α) (state : σ × C) :
+    (besideState computation).run state =
+      (fun result => (result.1, (state.1, result.2))) <$> computation.run state.2 := by rfl
+
+section Beside
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Claim : Type}
+  [DecidableEq Claim] [DecidableEq Message] {Seed : Type} [SampleableType Seed]
+
+/-- A cell of a game with a table, at a key that is not noted, is the cell of the table beside the
+state of the other oracles. -/
+theorem tableWorld_cell {K κ σ : Type} [DecidableEq K] {others : OracleSpec.{0, 0} κ}
+    (world : QueryImpl others (StateT σ ProbComp)) (key : K) :
+    tableWorld (Seed := Seed) world (fun _ (state : σ) => state) (.inr key) =
+      besideState ((Table K Seed).randomOracle key) :=
+  StateT.ext fun state => by simp [tableWorld, besideState_run]
+
+/-- The replay of a game with a table, whose world keeps another state beside the table, is
+the replay over the table alone, and keeps the other state. -/
+theorem replay_tableWorld {κ σ : Type} {others : OracleSpec.{0, 0} κ}
+    (world : QueryImpl others (StateT σ ProbComp))
+    (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (claim : Claim)
+    (hearing : Hearing Message CoinType Coin Transcript) (before heard : List Message)
+    (state : σ) (cache : (Cells Claim Message Seed).QueryCache) :
+    (replay draw (fun before => tableWorld world (fun _ (state : σ) => state)
+        (.inr (claim, before))) hearing before heard).run (state, cache) =
+      (fun result => (result.1, (state, result.2))) <$>
+        (replay draw (fun before => (Cells Claim Message Seed).randomOracle (claim, before))
+          hearing before heard).run cache := by
+  simp only [tableWorld_cell, ← replay_mmap besideState, besideState_run]
+
+/-- The advantage in a game of state restoration: after the player's play, the heard values
+are replayed over the table that the play left, and the verdict is read at the state of the
+other oracles as the play left it. -/
+theorem stateRestoration_advantage [∀ type, SampleableType (Coin type)]
+    (drawing : Drawing CoinType Coin) (hearing : Claim → Hearing Message CoinType Coin Transcript)
+    {κ σ Answer : Type} (others : OracleSpec.{0, 0} κ)
+    (world : QueryImpl others (StateT σ ProbComp)) (initial : σ)
+    (classes : List (Key × (κ → Bool)))
+    (won : σ → Claim → Path Message CoinType Coin → Transcript → Answer → StateT σ ProbComp Bool)
+    (noted : Claim × List Message → σ → σ)
+    (player : Unit → OracleComp (others + Cells Claim Message drawing.Seed)
+      (Claim × List Message × Answer)) :
+    (stateRestoration drawing hearing others world initial classes won noted).advantage player =
+      Pr{let outcome ← (simulateQ (tableWorld world noted) (player ())).run (initial, ∅) >>=
+        fun played =>
+          (replay drawing.draw
+            (fun before => (Cells Claim Message drawing.Seed).randomOracle (played.1.1, before))
+            (hearing played.1.1) [] played.1.2.1).run' played.2.2 >>= fun replayed =>
+          replayed.elim (pure false) fun found =>
+            (won played.2.1 played.1.1 found.1 found.2 played.1.2.2).run'
+              played.2.1}[outcome = true] := by
+  simp only [stateRestoration, stateRestorationAt]
+  rw [Game.search_advantage]
+  congr 2
+  refine bind_congr fun played => ?_
+  obtain ⟨given, state, cache⟩ := played
+  simp only [StateT.run'_eq, StateT.run_bind, StateT.run_get, pure_bind, id, map_bind]
+  rw [replay_tableWorld world drawing.draw given.1 (hearing given.1) [] given.2.1 state cache]
+  simp only [bind_map_left]
+  refine bind_congr fun result => ?_
+  rcases result with ⟨_ | ⟨path, transcript⟩, cache⟩
+  · simp
+  · simp
+
+end Beside
 
 end
 

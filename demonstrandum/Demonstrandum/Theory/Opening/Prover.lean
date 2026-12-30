@@ -1,7 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.Core
-public import Demonstrandum.Theory.Commitment.Referee
+public import Demonstrandum.Theory.Interaction.Positional
 public import Demonstrandum.Theory.Speaking.Through
 
 /-!

@@ -12,9 +12,11 @@ drawn from one seed, the backward maps along a segment, and the referee's replay
 
 A replay is written in any monad, so a map of monads moves through it: the replay of a
 computation over the oracles of a game, simulated by a world, is the replay whose cells the
-world answers. Where the seeds are given at once, a replay reads only the cells of values
-heard before each block: the place it reaches after some heard values, before the block that
-starts there, reads no cell of those values or of longer ones.
+world answers. A process that has ended is replayed on no more values and one that rejects on
+none, and heard values more than a process can hear give nothing
+(`replay_eq_none_of_heardAtMost`). Where the seeds are given at once, a replay reads only the
+cells of values heard before each block: the place it reaches after some heard values, before the
+block that starts there, reads no cell of those values or of longer ones.
 
 SKELETON: real.
 -/
@@ -183,6 +185,119 @@ theorem Backward.along_append {Claim Output Witness OutputWitness Candidate : Ty
   | cons step rest holds =>
     simp only [List.cons_append, Backward.along, holds (before ++ [step]), List.append_assoc,
       List.nil_append, Option.bind_assoc]
+
+/-! ## Processes that have ended, and bounds on what is heard -/
+
+section Steps
+
+variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Seed : Type}
+  {m : Type → Type} [Monad m] [LawfulMonad m]
+  (draw : Nat → (type : CoinType) → Seed → Option (Coin type)) (cell : List Message → m Seed)
+
+/-- A process that has ended, replayed on no more values, gives its transcript. -/
+theorem replay_done_nil (transcript : Transcript) (before : List Message) :
+    replay draw cell (.done transcript : Hearing Message CoinType Coin Transcript) before [] =
+      pure (some ([], transcript)) := by
+  simp [replay, settle]
+
+/-- A process that has ended, replayed on more values, gives nothing. -/
+theorem replay_done_cons (transcript : Transcript) (before : List Message) (message : Message)
+    (rest : List Message) :
+    replay draw cell (.done transcript : Hearing Message CoinType Coin Transcript) before
+      (message :: rest) = pure none := by
+  simp [replay, settle]
+
+/-- A process that rejects gives nothing. -/
+theorem replay_reject (before rest : List Message) :
+    replay draw cell (.reject : Hearing Message CoinType Coin Transcript) before rest =
+      pure none := by
+  cases rest <;> simp [replay, settle]
+
+/-- A block keeps a bound on what a process hears. -/
+theorem Hearing.heardAtMost_blockFrom (count : Nat) :
+    ∀ (index : Nat) (hearing : Hearing Message CoinType Coin Transcript) (seed : Seed) coins after,
+      Hearing.blockFrom draw index hearing seed = some (coins, after) →
+      hearing.heardAtMost count → after.heardAtMost count
+  | index, .coin type next, seed, coins, after, drawn, bounded => by
+    simp only [Hearing.blockFrom] at drawn
+    split at drawn
+    · simp at drawn
+    · rename_i value _
+      split at drawn
+      · simp at drawn
+      · rename_i rest later found
+        simp only [Option.some.injEq, Prod.mk.injEq] at drawn
+        obtain ⟨_, rfl⟩ := drawn
+        exact Hearing.heardAtMost_blockFrom count (index + 1) (next value) seed rest later found
+          (bounded value)
+  | index, .done _, seed, coins, after, drawn, bounded => by
+    simp only [Hearing.blockFrom, Option.some.injEq, Prod.mk.injEq] at drawn
+    obtain ⟨_, rfl⟩ := drawn
+    exact bounded
+  | index, .reject, seed, coins, after, drawn, bounded => by
+    simp only [Hearing.blockFrom, Option.some.injEq, Prod.mk.injEq] at drawn
+    obtain ⟨_, rfl⟩ := drawn
+    exact bounded
+  | index, .hear _, seed, coins, after, drawn, bounded => by
+    simp only [Hearing.blockFrom, Option.some.injEq, Prod.mk.injEq] at drawn
+    obtain ⟨_, rfl⟩ := drawn
+    exact bounded
+
+/-- Settling a process is drawing a seed and its block, where the process stands at a coin. -/
+theorem settle_eq (hearing : Hearing Message CoinType Coin Transcript) (before : List Message)
+    {α : Type} (continuation : Option (Path Message CoinType Coin ×
+      Hearing Message CoinType Coin Transcript) → m α) :
+    settle draw cell hearing before >>= continuation =
+      if hearing.atCoin then cell before >>= fun seed =>
+        continuation (Hearing.blockFrom draw 0 hearing seed)
+      else continuation (some ([], hearing)) := by
+  cases hearing <;> simp [settle, Hearing.atCoin]
+
+/-- Heard values more than a process can hear are no full path of it: the replay gives
+nothing. -/
+theorem replay_eq_none_of_heardAtMost :
+    ∀ (heard : List Message) (hearing : Hearing Message CoinType Coin Transcript)
+      (before : List Message) (count : Nat), hearing.heardAtMost count → count < heard.length →
+      replay draw cell hearing before heard =
+        (fun _ => none) <$> replay draw cell hearing before heard
+  | [], _, _, _, _, long => absurd long (Nat.not_lt_zero _)
+  | message :: rest, hearing, before, count, bounded, long => by
+    have step : ∀ drawn : Option (Path Message CoinType Coin × Hearing Message CoinType Coin
+        Transcript), (∀ coins after, drawn = some (coins, after) → after.heardAtMost count) →
+        (match drawn with
+          | some (coins, .hear next) => do
+            let tail ← replay draw cell (next message) (before ++ [message]) rest
+            pure (tail.map fun (path, transcript) => (coins ++ .heard message :: path, transcript))
+          | _ => pure none : m (Option (Path Message CoinType Coin × Transcript))) =
+        (fun _ => none) <$> (match drawn with
+          | some (coins, .hear next) => do
+            let tail ← replay draw cell (next message) (before ++ [message]) rest
+            pure (tail.map fun (path, transcript) => (coins ++ .heard message :: path, transcript))
+          | _ => pure none : m (Option (Path Message CoinType Coin × Transcript))) := by
+      rintro (_ | ⟨coins, _ | _ | next | ⟨type, next⟩⟩) bound
+      · simp
+      · simp
+      · simp
+      · cases count with
+        | zero => exact absurd (bound coins _ rfl) id
+        | succ count =>
+          have shorter : count < rest.length := by simp at long; omega
+          simp only
+          rw [replay_eq_none_of_heardAtMost rest (next message) (before ++ [message]) count
+            (bound coins _ rfl message) shorter]
+          simp
+      · simp
+    rw [replay.eq_2, settle_eq]
+    split
+    · simp only [map_bind]
+      refine bind_congr fun seed => step _ fun coins after drawn =>
+        Hearing.heardAtMost_blockFrom draw count 0 hearing seed coins after drawn bounded
+    · exact step _ fun coins after drawn => by
+        simp only [Option.some.injEq, Prod.mk.injEq] at drawn
+        obtain ⟨_, rfl⟩ := drawn
+        exact bounded
+
+end Steps
 
 /-! ## A replay through a map of monads -/
 

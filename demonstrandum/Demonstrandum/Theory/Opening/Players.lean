@@ -4,13 +4,14 @@ public import Demonstrandum.Theory.Opening.Games
 public import Demonstrandum.Theory.Commitment.Players
 public import Demonstrandum.Theory.Interaction.Split
 public import Demonstrandum.Theory.Oracle.Ideal
+import Demonstrandum.Theory.Route.Draws
 
 /-!
 # The two players built from a player of the compiled game, and their budgets
 
 A player of the game of the compiled interaction (`Rules.committed`, of `Games`) gives a player
 of the provider game and a player of the ideal game. The player of the provider game
-(`Rules.providerPlayer`) runs the given player under the handler of the game of a package
+(`Rules.providerPlayer`) runs the given player under the handler of the game of commitments
 (`CommitmentPackage.extractionHandler`, of `Demonstrandum.Theory.Commitment`): the primitive is
 passed on, the commitments among the first values of a key are declared before the key's seed is
 given, and the cells are answered from a table of its own. It then replays the compiled hearing
@@ -19,7 +20,7 @@ occurrences of the transcript reached, or none. The replay asks nothing of the p
 referee pays for the check.
 
 Where the given player is within a budget, the player of the provider game is within the counts
-of the game of the package at the values heard and the queries together (`Rules.claims_within`):
+of the game of commitments at the values heard and the queries together (`Rules.claims_within`):
 the primitive as the given player asks it, and the commitments among the first values of each
 key, with no charge to the primitive for the replay of the decision; and the built player of the
 ideal game, which resolves each commitment to the payload extracted at the log at which it was

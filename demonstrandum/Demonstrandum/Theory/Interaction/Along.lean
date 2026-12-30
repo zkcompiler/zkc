@@ -1,8 +1,10 @@
 module
 
-public import Demonstrandum.Theory.Commitment.Referee
 public import Demonstrandum.Theory.Oracle.Salt
 public import Demonstrandum.Theory.Speaking
+public import Demonstrandum.Theory.StateRestoration
+import Demonstrandum.Theory.Interaction.Paths
+import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # Hearings that hear alike through a map

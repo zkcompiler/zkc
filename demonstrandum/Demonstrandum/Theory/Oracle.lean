@@ -66,6 +66,23 @@ def Heard.handles {Plain Label : Type} {Handle : Label → Type} :
   | .plain _ :: rest => Heard.handles rest
   | .oracle label handle :: rest => ⟨label, handle⟩ :: Heard.handles rest
 
+/-- The handles among values heard one after the other. -/
+theorem Heard.handles_append {Plain Label : Type} {Handle : Label → Type} :
+    ∀ first second : List (Heard Plain Label Handle),
+      Heard.handles (first ++ second) = Heard.handles first ++ Heard.handles second
+  | [], _ => rfl
+  | .plain _ :: rest, second => by
+    simp only [List.cons_append, Heard.handles, Heard.handles_append rest second]
+  | .oracle _ _ :: rest, second => by
+    simp only [List.cons_append, Heard.handles, Heard.handles_append rest second, List.cons_append]
+
+/-- Heard values have no more handles than values. -/
+theorem Heard.length_handles {Plain Label : Type} {Handle : Label → Type} :
+    ∀ heard : List (Heard Plain Label Handle), (Heard.handles heard).length ≤ heard.length
+  | [] => le_rfl
+  | .plain _ :: rest => (Heard.length_handles rest).trans (Nat.le_succ _)
+  | .oracle _ _ :: rest => Nat.succ_le_succ (Heard.length_handles rest)
+
 /-- The queries of a decision: a position of a handle, asked at the handle's label. -/
 abbrev Queries (Label : Type) (Handle Position Reply : Label → Type) :
     OracleSpec ((label : Label) × Handle label × Position label) := fun asked => Reply asked.1

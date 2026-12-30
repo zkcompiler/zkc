@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Theory.Commitment.Referee
+public import Demonstrandum.Theory.Commitment.World
 public import Demonstrandum.Theory.Hash.Logged
 
 /-!

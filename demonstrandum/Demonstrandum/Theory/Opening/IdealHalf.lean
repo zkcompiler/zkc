@@ -65,26 +65,7 @@ theorem splitAtEnd_tableWorld {Message Transcript Seed κ σ : Type} [DecidableE
       (fun result => (result.1, (state, result.2))) <$>
         (splitAtEnd draw (fun before => (Cells Claim Message Seed).randomOracle (claim, before))
           hearing before heard).run cache := by
-  let beside : {α : Type} → StateT (Cells Claim Message Seed).QueryCache ProbComp α →
-      StateT (σ × (Cells Claim Message Seed).QueryCache) ProbComp α := fun computation =>
-    StateT.mk fun state => (fun result => (result.1, (state.1, result.2))) <$>
-      computation.run state.2
-  have cells : (fun before => tableWorld world (fun _ (state : σ) => state)
-      (.inr (claim, before))) = fun before =>
-        beside ((Cells Claim Message Seed).randomOracle (claim, before)) := by
-    funext before
-    refine StateT.ext fun state => ?_
-    simp [tableWorld, beside]
-  rw [cells, splitAtEnd_of_monad_map (m := StateT (Cells Claim Message Seed).QueryCache ProbComp)
-    (n := StateT (σ × (Cells Claim Message Seed).QueryCache) ProbComp) beside ?_ ?_ draw
-    (fun before => (Cells Claim Message Seed).randomOracle (claim, before))]
-  · simp [beside]
-  · intro α value
-    refine StateT.ext fun state => ?_
-    simp [beside]
-  · intro α β first rest
-    refine StateT.ext fun state => ?_
-    simp [beside]
+  simp only [tableWorld_cell, ← splitAtEnd_mmap besideState, besideState_run]
 
 end Walk
 
@@ -178,9 +159,7 @@ theorem Rules.extractingIdeal_advantage
   simp only [bind_map_left, bind_assoc]
   congr 2
   refine bind_congr fun played => ?_
-  rw [← splitAtEnd_of_monad_map (fun computation => simulateQ (tableWorld ownDraws
-    fun _ (state : Unit) => state) computation) (fun value => simulateQ_pure _ value)
-    (fun first rest => simulateQ_bind _ first rest)]
+  rw [simulateQ_splitAtEnd]
   simp only [simulateQ_spec_query]
   rw [splitAtEnd_tableWorld]
   simp only [simulateQ_pure, StateT.run_pure, bind_map_left, pure_bind, StateT.run'_eq,

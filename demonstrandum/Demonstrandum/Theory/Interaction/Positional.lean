@@ -4,7 +4,6 @@ public import Demonstrandum.Theory.Interaction.Reads
 public import Demonstrandum.Theory.Line.Route
 public import Demonstrandum.Theory.Route.Carried
 public import Demonstrandum.Theory.Route.Keys
-import Demonstrandum.Theory.Commitment.Replay
 import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!

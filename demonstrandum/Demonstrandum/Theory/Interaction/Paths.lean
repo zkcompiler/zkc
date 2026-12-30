@@ -7,7 +7,8 @@ public import Demonstrandum.Theory.Interaction
 
 The lemmas of `Path.messages`, the values that a path hears in order: along no step, along a
 step that hears and one that draws, and along two paths in sequence. They are simplification
-lemmas of every module that follows a path.
+lemmas of every module that follows a path. A path through a function that keeps each value heard
+along it is the path (`Path.map_eq_self`).
 
 `Path.coinsSince` counts the coins at the end of a path after the last value heard: the index
 of the next coin of the block that is open there. After a value heard it is zero
@@ -44,6 +45,19 @@ open block. -/
   path.foldl (fun count step => match step with
     | .heard _ => 0
     | .coin _ _ => count + 1) 0
+
+/-- A path through a function that keeps each value heard along it is the path. -/
+theorem Path.map_eq_self (change : Message → Message) :
+    ∀ path : Path Message CoinType Coin,
+      (∀ message ∈ Path.messages path, change message = message) →
+      path.map (Path.Step.map change) = path
+  | [], _ => rfl
+  | .heard message :: rest, kept => by
+    simp only [Path.messages, List.mem_cons, forall_eq_or_imp] at kept
+    simp only [List.map_cons, Path.Step.map, kept.1, Path.map_eq_self change rest kept.2]
+  | .coin _ _ :: rest, kept => by
+    simp only [Path.messages] at kept
+    simp only [List.map_cons, Path.Step.map, Path.map_eq_self change rest kept]
 
 /-- The coins at the end of a path after a value heard: none. -/
 theorem Path.coinsSince_heard (path : Path Message CoinType Coin) (message : Message) :

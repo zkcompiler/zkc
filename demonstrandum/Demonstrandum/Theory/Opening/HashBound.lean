@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.HashRules
+import Demonstrandum.Theory.Bounds
 
 /-!
 # The hash potential and the bound of the provider's game over a hash

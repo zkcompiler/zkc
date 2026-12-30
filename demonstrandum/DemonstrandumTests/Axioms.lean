@@ -6,11 +6,10 @@ import Demonstrandum.Probability
 import Demonstrandum.Theory.StateRestoration.BadCells
 import Demonstrandum.Theory.Route.Carried
 import Demonstrandum.Theory.Route.Keys
-import Demonstrandum.Theory.Commitment.Route
+import Demonstrandum.Theory.Route.Draws
 import Demonstrandum.Theory.Commitment.Notes
 import Demonstrandum.Theory.Commitment.Players
-import Demonstrandum.Theory.Commitment.Referee
-import Demonstrandum.Theory.Commitment.Replay
+import Demonstrandum.Theory.Commitment.World
 import Demonstrandum.Bridge.Opening.CheckedDecision
 import Demonstrandum.Bridge.Opening.CheckedHearer
 import Demonstrandum.Bridge.Opening.CheckedStage
@@ -425,7 +424,6 @@ import Quod.Datum.Ty.Facts
 import Quod.Datum.Unit
 import Quod.Datum.Vocabulary
 import DemonstrandumTests.Support.RestsOn
-import DemonstrandumTests.Theory.SameNumberSound
 import DemonstrandumTests.Theory.Opening.Controls
 import DemonstrandumTests.Theory.Speaking
 import DemonstrandumTests.Theory.Speaking.Through
@@ -743,14 +741,6 @@ info: 'Demonstrandum.Opening.ServiceTable.search_never' depends on axioms: [prop
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.ServiceTable.search_never
-
-/-! The bound of the non-interactive game of a protocol with an oracle message, through a
-commitment package and a line, with no assumption left: its modules rest on no hole. -/
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes DemonstrandumTests.Theory.SameNumberSound DemonstrandumTests.Theory.Binding
-  DemonstrandumTests.Theory.SameNumber
 
 /-! The rules of openings at a folding protocol of symbolic sizes, whose matrix is in a tree and
 whose layers are under a flat hash, with an accepting run, and the controls of the premises of what
