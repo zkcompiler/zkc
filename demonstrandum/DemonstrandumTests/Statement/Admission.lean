@@ -6,7 +6,7 @@ import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
-import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Bare
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Generic
 
@@ -35,32 +35,12 @@ game and a reduction's part builds no solver.
 
 namespace DemonstrandumTests.Statement.Admission
 
-open Demonstrandum Quod.Datum OracleSpec OracleComp
-
-def vocabulary : Vocabulary := ⟨[], [], [], []⟩
-
-def library : Library vocabulary where
-  checked := rfl
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := []
-  readers := ReadersAligned.empty rfl
-  formats := DemonstrandumTests.unwritten _
-  supplied := rfl
-
-def install : Assembly vocabulary :=
-  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
-    []⟩
+open Demonstrandum Quod.Datum OracleSpec OracleComp DemonstrandumTests.Bare
 
 /-- The names of the assembly. -/
 def request : ModelRequest := ⟨[], [], []⟩
 
 example : install.names = request := rfl
-
-/-- Code of the vocabulary with no slot. -/
-def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
-  .mk { vocabulary, families := [], interfaces := [], slots := [], packages := []
-        signature := ⟨0, args, result, ⟨[], []⟩⟩, body } 0 [] [] [] []
 
 /-- Code that gives the Boolean `value`. -/
 def returning (value : Bool) (args : List Ty) : Resolved :=

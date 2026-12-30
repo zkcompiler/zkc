@@ -4,7 +4,7 @@ public import Demonstrandum.Theory.Interaction.Reads
 public import Demonstrandum.Theory.Line.Route
 public import Demonstrandum.Theory.Route.Carried
 public import Demonstrandum.Theory.Route.Keys
-import Demonstrandum.Theory.Commitment.Replay
+import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # A hearing of wire messages read by position
@@ -35,15 +35,9 @@ generic in the hearing, this is the route from the non-interactive game of a hea
 messages at a line of wire messages to state restoration of the hearing that it reads.
 
 The carrying of a play whose referee wins at most as often under the carried state
-(`advantage_translated_map_le`) and a handler of a partial map of keys of a table with the
-merge of its tables (`keyHandler`, `keyMerge`) are general (`Demonstrandum.Theory.Route.Keys`).
-
-**The total form is not an instance.** The route of the trivial provider carries the committed
-game onto the ideal game through a map of messages that is total (`Hearing.Along`): every
-message has an image, the hearing of images need not refuse what is no image, and the transcript
-is carried by a map. A positional reading goes the other way, from wire messages to messages,
-is partial, refuses where it reads nothing, and keeps the transcript; so neither is an instance
-of the other, and the route of the trivial provider stays as it is.
+(`advantage_translated_map_le`, of `Demonstrandum.Theory.Route.Carried`) and a handler of a
+partial map of keys of a table with the merge of its tables (`keyHandler`, `keyMerge`, of
+`Demonstrandum.Theory.Route.Keys`) are general.
 
 SKELETON: real.
 -/
@@ -96,19 +90,6 @@ structure PositionalReading {Claim Wire : Type}
   /-- Each place reads one to one. -/
   oneToOne : ∀ claim place (said said' : Wire) message, readAt claim place said = some message →
     readAt claim place said' = some message → said = said'
-
-/-- A reading by position at claims read through a map: each claim reads as the claim that it
-reads as. -/
-def PositionalReading.comap {Claim Wire Tagged : Type}
-    {other : Claim → Hearing Wire CoinType Coin Transcript}
-    {hearing : Claim → Hearing Message CoinType Coin Transcript}
-    (change : Tagged → Claim) (reading : PositionalReading other hearing) :
-    PositionalReading (fun tagged => other (change tagged))
-      (fun tagged => hearing (change tagged)) where
-  readAt tagged := reading.readAt (change tagged)
-  reads tagged := reading.reads (change tagged)
-  positional tagged := reading.positional (change tagged)
-  oneToOne tagged := reading.oneToOne (change tagged)
 
 /-- The key of a claim and wire messages, as the key of the claim and the messages that the wire
 messages read as. -/
@@ -665,13 +646,7 @@ noncomputable def PositionalReading.route (reading : PositionalReading other hea
         (beside classes) won noted] :=
   have law := reading.restoration_le drawing rest world initial classes won pathFree noted
     notedWire notes
-  { constructions := (⟨reading.toRead, fun budget => budget, law.1⟩, ())
-    error := fun _ advantages => advantages.headD 0
-    monotone := fun _ _ _ related => by
-      cases related with
-      | nil => exact le_rfl
-      | cons first _ => exact first
-    bound := law.2 }
+  .lossless ⟨reading.toRead, fun budget => budget, law.1⟩ law.2
 
 /-- **From the non-interactive game of a hearing of wire messages to state restoration of the
 hearing that it reads**: the route of a line of wire messages, generic in the hearing, and then

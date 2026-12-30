@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Theory.Opening.Reading
 public import Demonstrandum.Theory.Transport.Slots
+import Demonstrandum.Theory.Compose.Seq
 
 /-!
 # The resources of the compiled hearing

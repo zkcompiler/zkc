@@ -66,6 +66,23 @@ def Heard.handles {Plain Label : Type} {Handle : Label → Type} :
   | .plain _ :: rest => Heard.handles rest
   | .oracle label handle :: rest => ⟨label, handle⟩ :: Heard.handles rest
 
+/-- The handles among values heard one after the other. -/
+theorem Heard.handles_append {Plain Label : Type} {Handle : Label → Type} :
+    ∀ first second : List (Heard Plain Label Handle),
+      Heard.handles (first ++ second) = Heard.handles first ++ Heard.handles second
+  | [], _ => rfl
+  | .plain _ :: rest, second => by
+    simp only [List.cons_append, Heard.handles, Heard.handles_append rest second]
+  | .oracle _ _ :: rest, second => by
+    simp only [List.cons_append, Heard.handles, Heard.handles_append rest second, List.cons_append]
+
+/-- Heard values have no more handles than values. -/
+theorem Heard.length_handles {Plain Label : Type} {Handle : Label → Type} :
+    ∀ heard : List (Heard Plain Label Handle), (Heard.handles heard).length ≤ heard.length
+  | [] => le_rfl
+  | .plain _ :: rest => (Heard.length_handles rest).trans (Nat.le_succ _)
+  | .oracle _ _ :: rest => Nat.succ_le_succ (Heard.length_handles rest)
+
 /-- The queries of a decision: a position of a handle, asked at the handle's label. -/
 abbrev Queries (Label : Type) (Handle Position Reply : Label → Type) :
     OracleSpec ((label : Label) × Handle label × Position label) := fun asked => Reply asked.1
@@ -86,15 +103,6 @@ def AskingInteraction.answered {Message CoinType : Type} {Coin : CoinType → Ty
   hearing := interaction.hearing
   accepts := fun claim transcript output =>
     (simulateQ answers (interaction.decision claim transcript).run).run = some output
-
-/-- An interaction at claims read through a map: the hearing and the decision at the claim that
-each reads as. A tag of a line is a claim whose part that the interaction reads is the claim. -/
-def AskingInteraction.comap {Message CoinType : Type} {Coin : CoinType → Type} {ι : Type}
-    {asks : OracleSpec.{0, 0} ι} {Claim Transcript Output Other : Type} (change : Other → Claim)
-    (interaction : AskingInteraction Message CoinType Coin asks Claim Transcript Output) :
-    AskingInteraction Message CoinType Coin asks Other Transcript Output where
-  hearing := fun other => interaction.hearing (change other)
-  decision := fun other => interaction.decision (change other)
 
 /-- A decision with what it asks answered by a handler that may reject. -/
 def decideWith {ι κ : Type} {asks : OracleSpec.{0, 0} ι} {into : OracleSpec.{0, 0} κ} {α : Type}
@@ -236,15 +244,6 @@ def NamedInteraction.acceptance
     NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit where
   hearing := names.hearing
   decision := fun claim view => (fun _ => ()) <$> names.decision claim view
-
-/-- An interaction at names with no output is the interaction that says whether it accepts. -/
-theorem NamedInteraction.acceptance_unit
-    (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Unit) :
-    names.acceptance = names := by
-  obtain ⟨hearing, decision⟩ := names
-  simp only [NamedInteraction.acceptance, AskingInteraction.mk.injEq, true_and]
-  funext claim view
-  exact id_map (decision claim view)
 
 end Named
 

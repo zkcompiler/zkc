@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.Opening.HashRules
+import Demonstrandum.Theory.Bounds
 
 /-!
 # The hash potential and the bound of the provider's game over a hash
@@ -28,9 +29,7 @@ within a budget logs at most its budget of queries of the hash and notes at most
 declarations, so the ceiling at the end of its run is at most the loss at the budget. Each step
 of the player's world (`Hashed.world`) is a step of the potential
 (`Hashed.world_potentialStep`), the empty state keeps the invariant, and the referee's bound
-pays for the rest. `Hash.certificate` is the certificate of the game (`Certificate`, in
-`Opening.Games`) with no problems: the route of the bound (`Route.ofBounded`, in
-`Theory.Route`).
+pays for the rest.
 
 SKELETON: real.
 -/
@@ -177,13 +176,6 @@ theorem bounded (sound : H.Sound) (key : Key) (count work : Nat) :
         limit infinite fits
     · refine le_trans (prEvent_mono _ _ (fun _ => False) fun won both => fits both.2) ?_
       simp
-
-/-- The certificate of the provider's game of a sound hash: no problems, and the route of its
-bound (`Hash.bounded`). -/
-noncomputable def certificate (sound : H.Sound) (key : Key) (count work : Nat) :
-    Certificate (H.rules.game H.tariff count work (Query →ₒ Digest).randomOracle ∅
-      (Hashed.classes Query key)) :=
-  ⟨[], Route.ofBounded (H.bounded sound key count work)⟩
 
 end Hash
 

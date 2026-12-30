@@ -10,8 +10,7 @@ of it, each at the output of the one before, are its iteration: the hearing hear
 three times, the decision accepts the output that the rounds give, the record is that of the
 sequence round by round, a run has three blocks and not two, and the error of a position is at
 most three halves; where a round starts at a coin, the first block of two rounds holds the
-coins of both, and its error is above the bound of each. No round accepts its claim alone, and
-the transcripts of rounds read back from their list.
+coins of both, and its error is above the bound of each. No round accepts its claim alone.
 -/
 
 namespace DemonstrandumTests.Theory.Compose.Iterate
@@ -87,9 +86,6 @@ example (claim heard said : Bool) :
     Interaction.iterateError (fun _ => guess) (fun _ => guessOutput) (fun _ _ _ => 1 / 2) 2 1
       (guessOutput claim (heard, said)) [] := rfl
 
--- The transcripts of rounds as a list.
-example : Rounds.toList 3 (((true, false), (true, true), (false, false), ()) :
-    Rounds (Bool × Bool) 3) = [(true, false), (true, true), (false, false)] := rfl
 /-- A round of one coin: it starts at a coin. -/
 def coinRound : Interaction Bool Unit Bit Bool Bool Bool where
   hearing _ := .coin () fun said => .done said

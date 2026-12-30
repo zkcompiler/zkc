@@ -1,20 +1,18 @@
 module
 
-public import Demonstrandum.Theory.Route.Carried
-public import Demonstrandum.Theory.Line.Route
+public import Demonstrandum.Theory.StateRestoration.TableWorld
+import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
 
 /-!
-# Plays carried at least as well, and a table read through a partial map of keys
+# A table read through a partial map of keys
 
-Two general parts of carrying a game onto another. A play is carried onto another that wins at
-least as often where the setups and the queries agree and, under the carried state, the first
-referee says yes at most as often as the second (`play_translated_map_le`,
-`advantage_translated_map_le`); this is the carrying of `Demonstrandum.Theory.Route.Carried`
-with an inequality of the referees in place of an equation. And a table of seeds is read through
-a partial map of keys (`keyHandler`): a key that reads as another key asks the cell of the
-other, and a key that reads as none is answered from a table of the handler's own; the merge of
-the two tables (`keyMerge`) is the table of the first key space that the handler's run keeps,
-with as many cells of the other asked as the run asks.
+A table of seeds is read through a partial map of keys (`keyHandler`): a key that reads as
+another key asks the cell of the other, and a key that reads as none is answered from a table of
+the handler's own. The merge of the two tables (`keyMerge`) is the table of the first key space
+that the handler's run keeps, with as many cells of the other asked as the run asks.
+
+A line is such a map, the reading of a string (`Demonstrandum.Theory.Line.Route`), and so is a
+positional reading of wire messages (`Demonstrandum.Theory.Interaction.Positional`).
 
 SKELETON: real.
 -/
@@ -22,98 +20,6 @@ SKELETON: real.
 namespace Demonstrandum
 
 open Quod.Datum OracleSpec OracleComp
-
-/-! ## A play carried onto another that wins at least as often -/
-
-section Carried
-
-variable {Index Index' : Type} {oracles : OracleSpec.{0, 0} Index}
-  {oracles' : OracleSpec.{0, 0} Index'} {Own State State' Hidden Input Output Output' : Type}
-
-public section
-
-/-- **A play carried onto another that wins at least as often.** The first game's play by a
-player wins at most as often as the second game's play by the translated player whose output is
-mapped, where the setups and the queries agree as in `play_translated` and, under the carried
-state, the first referee says yes at most as often as the second at the map of what the player
-gives. -/
-theorem play_translated_map_le
-    (handler : QueryImpl oracles (StateT Own (OracleComp oracles'))) (start : Own)
-    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
-    (setup : StateT State ProbComp (Hidden × Input))
-    (referee : Hidden → Output → StateT State ProbComp Bool)
-    (world' : QueryImpl.Stateful unifSpec oracles' State') (initial' : State')
-    (setup' : StateT State' ProbComp (Hidden × Input))
-    (referee' : Hidden → Output' → StateT State' ProbComp Bool) (map : Output → Output')
-    (carry : Own × State' → State)
-    (setups : Prod.map id (fun state => carry (start, state)) <$> setup'.run initial' =
-      setup.run initial)
-    (queries : ∀ asked own state,
-      (fun result => (result.1.1, carry (result.1.2, result.2))) <$>
-          (simulateQ world' ((handler asked).run own)).run state =
-        (world asked).run (carry (own, state)))
-    (referees : ∀ hidden output own state,
-      Pr{let won ← (Prod.fst <$> (referee hidden output).run (carry (own, state)))}[won = true] ≤
-        Pr{let won ← (Prod.fst <$> (referee' hidden (map output)).run state)}[won = true])
-    (player : Input → OracleComp oracles Output) :
-    Pr{let won ← play world initial setup referee player}[won = true] ≤
-      Pr{let won ← (play world' initial' setup' referee'
-        (fun input => map <$> translated handler start player input))}[won = true] := by
-  rw [play_map]
-  have carried : ∀ (input : Input) (state : State'),
-      (simulateQ world (player input)).run (carry (start, state)) =
-        Prod.map id carry <$> (simulateQ (underWorld handler world') (player input)).run
-          (start, state) := fun input state =>
-    (map_run_simulateQ_eq_of_query_map_eq _ _ carry (fun asked restored => by
-      rw [← queries asked restored.1 restored.2, underWorld_run, Functor.map_map]
-      rfl) (player input) (start, state)).symm
-  simp only [play, translated, StateT.run'_eq, StateT.run_bind, ← setups, bind_map_left,
-    Prod.map_fst, Prod.map_snd, id_eq, carried, map_bind]
-  simp only [← StateT.run'_eq, run_simulateQ_simulateQ_run']
-  refine prEvent_bind_mono_of_support _ _ _ fun drawn _ => ?_
-  rw [bind_map_left]
-  refine prEvent_bind_mono_of_support _ _ _ fun result _ => ?_
-  have held := referees drawn.1.1 result.1 result.2.1 result.2.2
-  simp only [StateT.run'_eq, Functor.map_map] at held ⊢
-  exact held
-
-/-- The advantage of a player in a game carried onto another that wins at least as often is at
-most the advantage of the translated player whose output is mapped, under the hypotheses of
-`play_translated_map_le` and with one baseline. -/
-theorem advantage_translated_map_le
-    (handler : QueryImpl oracles (StateT Own (OracleComp oracles'))) (start : Own)
-    (world : QueryImpl.Stateful unifSpec oracles State) (initial : State)
-    (setup : StateT State ProbComp (Hidden × Input))
-    (referee : Hidden → Output → StateT State ProbComp Bool)
-    (world' : QueryImpl.Stateful unifSpec oracles' State') (initial' : State')
-    (setup' : StateT State' ProbComp (Hidden × Input))
-    (referee' : Hidden → Output' → StateT State' ProbComp Bool) (map : Output → Output')
-    (baseline : ENNReal) (classes : List (Key × (Index → Bool)))
-    (classes' : List (Key × (Index' → Bool)))
-    (carry : Own × State' → State)
-    (setups : Prod.map id (fun state => carry (start, state)) <$> setup'.run initial' =
-      setup.run initial)
-    (queries : ∀ asked own state,
-      (fun result => (result.1.1, carry (result.1.2, result.2))) <$>
-          (simulateQ world' ((handler asked).run own)).run state =
-        (world asked).run (carry (own, state)))
-    (referees : ∀ hidden output own state,
-      Pr{let won ← (Prod.fst <$> (referee hidden output).run (carry (own, state)))}[won = true] ≤
-        Pr{let won ← (Prod.fst <$> (referee' hidden (map output)).run state)}[won = true])
-    (player : Input → OracleComp oracles Output) :
-    (Game.search oracles world initial setup referee baseline classes).advantage player ≤
-      (Game.search oracles' world' initial' setup' referee' baseline classes').advantage
-        (fun input => map <$> translated handler start player input) :=
-  tsub_le_tsub_right (play_translated_map_le handler start world initial setup referee world'
-    initial' setup' referee' map carry setups queries referees player) baseline
-
-end
-
-end Carried
-
-/-! ## A table read through a partial map of keys -/
-
-section Keys
 
 variable {K K' Seed : Type} {κ : Type} {rest : OracleSpec.{0, 0} κ}
 
@@ -295,7 +201,5 @@ theorem run_keyHandler_keyMerge [DecidableEq K']
       rfl
 
 end
-
-end Keys
 
 end Demonstrandum

@@ -3,8 +3,9 @@ module
 public import QuodLibrary.Commitment.Sides
 public import QuodLibrary.Commitment.Presentation
 public import Demonstrandum.Bridge.Opening.Services
-public import Demonstrandum.Theory.Opening.HashRules
+public import Demonstrandum.Theory.Opening.HashBound
 public import Demonstrandum.Theory.Opening.Uncommitted
+public import Demonstrandum.Theory.Opening.Independent
 
 /-!
 # Sides of the labels, each with its bound, together

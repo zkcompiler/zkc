@@ -2,7 +2,8 @@ module
 
 public import Demonstrandum.Theory.Opening.Resources
 public import Demonstrandum.Theory.Opening.Players
-public import Demonstrandum.Theory.Commitment.Referee
+public import Demonstrandum.Theory.StateRestoration.TableWorld
+import Demonstrandum.Theory.Route.Draws
 
 /-!
 # One recorded play for the committed referee and the provider's referee

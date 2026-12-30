@@ -4,6 +4,7 @@ public import Demonstrandum.Theory.Opening.Prover
 public import Demonstrandum.Theory.Opening.Reading
 public import Demonstrandum.Theory.Interaction.Along
 public import Demonstrandum.Theory.StateRestoration.Replay
+import Demonstrandum.Theory.Compose.Seq
 
 /-!
 # The completeness of the compiled decision, with no query budget

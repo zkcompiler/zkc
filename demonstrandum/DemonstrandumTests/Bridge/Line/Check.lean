@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Bridge.Goal.Deployed
+import Demonstrandum.Bridge.Goal.Line
 import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.World.Total
@@ -22,10 +22,10 @@ accepted with one half. The line is the frames of a root, the claim and the chun
 The verifier of the scheme is code. The interpreter's run of that code, from the state of
 a cache, accepts exactly where the verifier of the line accepts, and the statement of
 the scheme's goal of soundness follows with no hypothesis, at the model and at the assembly
-of the table, by the deployed route at the trivial provider, whose transfer is proved. The
-verifier is a straight line of code and its line is the meaning of
-one function: it exercises every hypothesis of the theorem from a verifier's run to a goal's
-statement, and it is no verifier that reads frames under a package. The same code with a stop
+of the table, by the bound of a check that is the verifier of a line. The verifier is a straight
+line of code and its line is the meaning of one function: it exercises every hypothesis of the
+theorem from a verifier's run to a goal's statement, and it is no verifier that reads frames
+under a package. The same code with a stop
 in place of its first rejection has the equation too: a stop is no acceptance, and the verifier
 of the line gives nothing there. The run itself ends with a stop and not with a rejection
 (`runs_stop`): the equation is of acceptance.
@@ -414,13 +414,6 @@ theorem related (given : ElAll carrier [.bytes, .bytes, .bytes]) :
       relates I linkedRelation [] [.bytes given.2.1, encode carrier (.tuple []) witnessed] :=
   ⟨fun empty => ⟨(), (relates_iff given.2.1).mpr empty⟩,
     fun ⟨_, held⟩ => (relates_iff given.2.1).mp held⟩
-
-/-- The entry at the table, at the verifier's one equation and its relation: the built player
-keeps to the budget and wins the non-interactive game at the trivial provider at least as
-often. -/
-example := table.trivial_entry_le (Drawing.oneCoin Bool) installed linkedVerify linkedRelation []
-  .bytes .bytes (.tuple []) guess (fun claim => claim = []) line line_injective reading related
-  reads
 
 /-- Soundness of the scheme at the installation, with no hypothesis. -/
 theorem goalHolds : GoalStatement deployment table.model scheme ⟨0, Nat.zero_lt_one⟩ :=

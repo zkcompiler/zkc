@@ -1327,7 +1327,7 @@ library that declares one. In the proofs of a library `decide +kernel` decides a
 no variable in it, and `cbv` computes a term that has one, as a program that projection gives at an
 open width. To run one module's tests: `lake build QuodTests.Bytes.Frame`.
 A test module lies under the name of the folder or the module of the library that it tests
-(`QuodTests.Bytes.Frame`, `DemonstrandumTests.Theory.Binding`). What tests share and is no
+(`QuodTests.Bytes.Frame`, `DemonstrandumTests.Theory.Line`). What tests share and is no
 test lies under `Support`: what a test expects of a reading, the tactic of a computed
 meaning, the commands of the test of axioms, formats for the tests, and the fixed function
 that stands in place of the line's hash, whose coins do not depend on the root. A text that is a

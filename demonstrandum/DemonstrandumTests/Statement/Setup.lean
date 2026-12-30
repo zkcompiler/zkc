@@ -3,7 +3,7 @@ module
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Publication
-import DemonstrandumTests.Support.Unwritten
+import DemonstrandumTests.Support.Bare
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.KernelRfl
 
@@ -28,27 +28,7 @@ statement takes a tag, a claim and a proof, and this one takes the setup's outpu
 
 namespace DemonstrandumTests.Statement.Setup
 
-open Demonstrandum Quod.Datum OracleSpec OracleComp
-
-def vocabulary : Vocabulary := ⟨[], [], [], []⟩
-
-def library : Library vocabulary where
-  checked := rfl
-  carrier := fun _ => Unit
-  inhabited := fun _ => ⟨()⟩
-  units := []
-  readers := ReadersAligned.empty rfl
-  formats := DemonstrandumTests.unwritten _
-  supplied := rfl
-
-def install : Assembly vocabulary :=
-  ⟨library, ⟨fun _ h => absurd h (by simp [Vocabulary.coinType, Vocabulary.type?, vocabulary])⟩,
-    []⟩
-
-/-- Code of the vocabulary with no slot. -/
-def code (args : List Ty) (result : Ty) (body : Body) : Resolved :=
-  .mk { vocabulary, families := [], interfaces := [], slots := [], packages := []
-        signature := ⟨0, args, result, ⟨[], []⟩⟩, body } 0 [] [] [] []
+open Demonstrandum Quod.Datum OracleSpec OracleComp DemonstrandumTests.Bare
 
 def reject : Body := .mk [.exit .reject, .compute Core.unit (.tuple [])] 0
 def accept : Body := .mk [.compute Core.unit (.tuple [])] 0
@@ -201,7 +181,7 @@ example {catalogue : Catalogue} {deployed : Quod.Datum.Instance}
   rintro ⟨-, -, _, _, runs, -⟩
   have takes := congrArg List.length runs.verifies.2.2.1
   rw [generated] at takes
-  simp [parametersAt, readsOutput, code, Resolved.signature, Signature.atInstance] at takes
+  simp [parametersAt, readsOutput, Bare.code, Resolved.signature, Signature.atInstance] at takes
 
 -- Nor is a goal of the scheme carried to an instance: what the two would have in common asks for a
 -- scheme with no setup.

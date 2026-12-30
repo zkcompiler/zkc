@@ -4,13 +4,14 @@ public import Demonstrandum.Theory.Opening.Games
 public import Demonstrandum.Theory.Commitment.Players
 public import Demonstrandum.Theory.Interaction.Split
 public import Demonstrandum.Theory.Oracle.Ideal
+import Demonstrandum.Theory.Route.Draws
 
 /-!
 # The two players built from a player of the compiled game, and their budgets
 
 A player of the game of the compiled interaction (`Rules.committed`, of `Games`) gives a player
 of the provider game and a player of the ideal game. The player of the provider game
-(`Rules.providerPlayer`) runs the given player under the handler of the game of a package
+(`Rules.providerPlayer`) runs the given player under the handler of the game of commitments
 (`CommitmentPackage.extractionHandler`, of `Demonstrandum.Theory.Commitment`): the primitive is
 passed on, the commitments among the first values of a key are declared before the key's seed is
 given, and the cells are answered from a table of its own. It then replays the compiled hearing
@@ -19,7 +20,7 @@ occurrences of the transcript reached, or none. The replay asks nothing of the p
 referee pays for the check.
 
 Where the given player is within a budget, the player of the provider game is within the counts
-of the game of the package at the values heard and the queries together (`Rules.claims_within`):
+of the game of commitments at the values heard and the queries together (`Rules.claims_within`):
 the primitive as the given player asks it, and the commitments among the first values of each
 key, with no charge to the primitive for the replay of the decision; and the built player of the
 ideal game, which resolves each commitment to the payload extracted at the log at which it was
@@ -53,12 +54,9 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {Plain Label CoinType : Ty
   [DecidableEq Label] [DecidableEq Plain] [DecidableEq Claim] [∀ label, DecidableEq (Com label)]
   [∀ type, SampleableType (Coin type)]
 
-/-- The package that resolves the commitments of labels that all extract: the
-extraction, with no opening. Only its resolution of commitments to payloads is used. -/
+/-- The package that resolves the commitments of labels that all extract, by the extraction. -/
 def resolvingPackage (extract : (label : Label) → Com label → QueryLog prim → Payload label) :
-    CommitmentPackage prim Plain Label Position Reply Com Payload Empty where
-  opening := fun _ => none
-  check := fun _ opening => opening.elim
+    CommitmentPackage prim Label Com Payload where
   extract := extract
 
 /-- The built player of the ideal game at labels that all extract: the given
@@ -76,11 +74,10 @@ def Provider.extractingIdeal
     Unit → OracleComp (unifSpec + Cells Claim (Heard Plain Label (Salted Com Payload))
       drawing.Seed) (Claim × List (Heard Plain Label (Salted Com Payload)) × (Unit × Unit)) :=
   fun input => do
-    let (given, trace) ← (simulateQ ((resolvingPackage (Plain := Plain) (Position := Position)
-      (Reply := Reply) extract).idealHandler messages world) (player input)).run (start, [], [])
+    let (given, trace) ← (simulateQ ((resolvingPackage extract).idealHandler messages world)
+      (player input)).run (start, [], [])
     let seen := trace.2.2.note trace.2.1 (Heard.handles (given.2.1.take messages))
-    let resolved := (resolvingPackage (Plain := Plain) (Position := Position) (Reply := Reply)
-      extract).resolve messages seen 0 (given.2.1.take messages)
+    let resolved := (resolvingPackage extract).resolve messages seen 0 (given.2.1.take messages)
     let found ← splitAtEnd drawing.draw (fun before =>
       (liftM ((unifSpec + Cells Claim (Heard Plain Label (Salted Com Payload)) drawing.Seed).query
         (.inr (given.1, before))) : OracleComp _ drawing.Seed))
@@ -223,8 +220,8 @@ theorem Rules.ideal_within (budget : Budget) (player)
     stateRestoration, stateRestorationAt, Game.search, List.map_nil] at member
   obtain rfl := List.mem_singleton.mp member
   cases input
-  have first := toIdeal_cells (resolvingPackage (Plain := Plain) (Position := Position)
-    (Reply := Reply) extract) (messages + count) world start player _ (held () _ List.mem_cons_self)
+  have first := toIdeal_cells (resolvingPackage extract) (messages + count) world start player _
+    (held () _ List.mem_cons_self)
   simp only [CommitmentPackage.toIdeal, bind_pure_comp, isQueryBoundP_map_iff] at first
   simp only [Provider.extractingIdeal]
   refine isQueryBoundP_bind_le (p := fun index : ℕ ⊕ (Claim × List (Heard Plain Label

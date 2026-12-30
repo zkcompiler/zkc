@@ -1,8 +1,10 @@
 module
 
-public import Demonstrandum.Theory.Commitment.Referee
 public import Demonstrandum.Theory.Oracle.Salt
 public import Demonstrandum.Theory.Speaking
+public import Demonstrandum.Theory.StateRestoration
+import Demonstrandum.Theory.Interaction.Paths
+import Demonstrandum.Theory.StateRestoration.Replay
 
 /-!
 # Hearings that hear alike through a map
@@ -235,27 +237,6 @@ theorem replay_map {m : Type → Type} [Monad m] [LawfulMonad m] {Seed : Type}
     rw [Path.map_eq_self id path fun _ _ => rfl]
 
 end Mapped
-
-section Carried
-
-variable {CoinType : Type} {Coin : CoinType → Type}
-
-/-- A hearing process with its transcript through a map hears alike as the process, where the
-carried transcript is read through the map. -/
-theorem Hearing.Along.map_left {Message Other Transcript Mid Later : Type}
-    {change : Message → Other} {carry : Transcript → Later} {carry' : Mid → Later}
-    (through : Transcript → Mid)
-    (same : ∀ transcript, carry' (through transcript) = carry transcript)
-    {hearing : Hearing Message CoinType Coin Transcript} {other : Hearing Other CoinType Coin Later}
-    (along : Hearing.Along change carry hearing other) :
-    Hearing.Along change carry' (hearing.map through) other := by
-  induction along with
-  | done transcript => rw [← same]; exact .done _
-  | reject => exact .reject
-  | hear _ inner => exact .hear inner
-  | coin type _ inner => exact .coin type inner
-
-end Carried
 
 /-! ## Hearings followed to their ends along a path -/
 

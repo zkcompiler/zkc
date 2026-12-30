@@ -3,7 +3,6 @@ module
 public import Quod.Datum.Joined
 public import Quod.Datum.Selection
 public import Demonstrandum.Game
-public import Quod.Datum.Check.Code
 public import Demonstrandum.Semantics.Spec.Cost
 public import Demonstrandum.Semantics.Spec.Interpretation
 

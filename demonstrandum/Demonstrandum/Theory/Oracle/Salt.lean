@@ -260,18 +260,6 @@ theorem NamedInteraction.accepts_ideal_mapHandle {Claim Output : Type} {Salt' Pa
     decideWith, OptionT.run_mk, simulateQ_map]
   rw [simulateQ_reads_byPosition_mapHandle read read' change commutes]
 
-/-- A process that asks names, with its queries asked of the handles at their positions and
-answered by reading the payloads, gives at the salted handles what it gives at the handles
-with no salt: no answer reads a salt. -/
-theorem simulateQ_reads_byPosition_unsalted
-    (read : (label : Label) → Payload label → Position label → Reply label)
-    (table : Handles Label (Salted Salt Payload)) {Result : Type}
-    (computation : OracleComp (Queries Label (Name Label) Position Reply) Result) :
-    simulateQ (reads read) (simulateQ (byPosition table) computation).run =
-      simulateQ (reads read) (simulateQ (byPosition (Handles.unsalted table)) computation).run :=
-  (simulateQ_reads_byPosition_mapHandle read read (Salt := Salt) (Salt' := fun _ => Unit)
-    (fun _ handle => ((), handle.2)) (fun _ _ _ => rfl) table computation).symm
-
 /-- The ideal interaction at salted payloads accepts an output where the one with no salt
 accepts it at the handles with no salt. -/
 theorem NamedInteraction.accepts_ideal_unsalted {Claim Output : Type}

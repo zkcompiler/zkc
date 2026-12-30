@@ -51,12 +51,6 @@ structure Construction (source target : Game) where
   within : ∀ budget player, source.within budget player →
     target.within (counts budget) (build player)
 
-/-- The construction that changes nothing. -/
-def Construction.same (game : Game) : Construction game game where
-  build := fun player => player
-  counts := fun budget => budget
-  within := fun _ _ held => held
-
 /-- One construction and then another. -/
 def Construction.andThen {first second third : Game} (before : Construction first second)
     (after : Construction second third) : Construction first third where
@@ -181,6 +175,19 @@ def added {source target : Game} (construction : Construction source target)
     cases related with
     | nil => exact le_rfl
     | cons first _ => exact add_le_add first le_rfl
+  bound := bound
+
+/-- A route to one target with no loss. -/
+def lossless {source target : Game} (construction : Construction source target)
+    (bound : ∀ budget player, source.within budget player →
+      source.advantage player ≤ target.advantage (construction.build player)) :
+    Route source [target] where
+  constructions := (construction, ())
+  error := fun _ advantages => advantages.headD 0
+  monotone := fun _ _ _ related => by
+    cases related with
+    | nil => exact le_rfl
+    | cons first _ => exact first
   bound := bound
 
 /-- A route for the first target of a route is put in its place: the targets of the second
