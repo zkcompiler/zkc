@@ -82,11 +82,6 @@ public section
 
 variable {v : Vocabulary} (I : Interpretation v)
 
-/-- The own naturals of an instance, at those naturals, are the naturals. -/
-theorem sized_ownNaturals (naturals : List Nat) :
-    (ownNaturals naturals.length).mapM (sized naturals []) = .ok naturals :=
-  sized_parameters naturals
-
 /-- The wrapper of the verifier calls each slot as the slot declares. -/
 theorem verifierDef_calls (vocabulary : Vocabulary) (kinds : List KindDecl) (setups : Ty)
     (keeper : PackageSignature) (root : ByteArray) (profile width capacity : Nat) :

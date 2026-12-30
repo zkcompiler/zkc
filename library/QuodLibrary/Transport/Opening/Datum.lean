@@ -186,9 +186,6 @@ def senderDef (vocabulary : Vocabulary) (kinds : List KindDecl) (setups : Ty)
 
 /-! ## The two wrappers in hand -/
 
-/-- The leading naturals of a filler that is given every natural of the instance, in order. -/
-def ownNaturals (count : Nat) : List Size := (List.range count).map Size.parameter
-
 /-- The package that checks the commitments, in hand: the checks of the uses fill its slots. -/
 def checkingInHand (vocabulary : Vocabulary) (uses : List Use) : ResolvedPackage :=
   .mk (checkingPackage vocabulary uses) 0 [] [] (uses.map fun use => (use.code.check, [])) []

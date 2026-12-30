@@ -305,6 +305,9 @@ def lineVerifier (root : ByteArray) (profile width capacity : Nat) : Def where
       .branch output .boolean 0 [ending .reject output,
         .mk [.call output 1 [] [22, 4]] 0]]) 0]] 0
 
+/-- The leading naturals of a filler that is given every natural of the instance, in order. -/
+def ownNaturals (count : Nat) : List Size := (List.range count).map Size.parameter
+
 /-- The verifier in hand at a root: the wrapper with the hearing program and the decision of a
 description, each given the instance's naturals, the code of the frames of the naturals at
 them, and the package of the line. `naturals` is the number of the description's naturals and
@@ -312,10 +315,8 @@ them, and the package of the line. `naturals` is the number of the description's
 def lineInstance (root : ByteArray) (profile width capacity : Nat) (hearing decision : Resolved)
     (naturals : Nat) (families : List Ty) : Resolved :=
   .mk (lineVerifier root profile width capacity) naturals families [[]]
-    [(hearing, (List.range naturals).map Size.parameter),
-      (decision, (List.range naturals).map Size.parameter),
-      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],
-        (List.range naturals).map Size.parameter)]
+    [(hearing, ownNaturals naturals), (decision, ownNaturals naturals),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [], ownNaturals naturals)]
     [(.mk (linePackage width capacity) 0 [] [] [] [], [])]
 
 /-! ## The sender -/
@@ -400,9 +401,8 @@ of the speaking group that are no interaction. -/
 def senderInstance (root : ByteArray) (profile width capacity : Nat) (speaker : Resolved)
     (naturals roles : Nat) (families : List Ty) (local_ : List OperationKey) : Resolved :=
   .mk (lineSender root profile width capacity) naturals families [local_]
-    [(speaker, (List.range naturals).map Size.parameter ++ (List.range roles).map Size.literal),
-      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [],
-        (List.range naturals).map Size.parameter)]
+    [(speaker, ownNaturals naturals ++ (List.range roles).map Size.literal),
+      (.mk (naturalsCode profile width capacity naturals) 0 [] [] [] [], ownNaturals naturals)]
     [(.mk (senderPackage width capacity) 0 [] [] [] [], [])]
 
 end
