@@ -67,7 +67,7 @@ def record : UnitRecord where
   settings := []
   classes := []
   declares := fun use arguments _ => (Arguments.nothing? arguments).map fun _ => declarations use
-  meaning := 0xc4bfaf5f0f5cc9ad16cd54af52fea97f12801772bf6e3a65594ff9e265f40d52
+  meaning := 0x822ca0af855b5838c0831e04a099863eda0ee3c2839f04f1c00551b1391e0591
 
 end
 

@@ -242,7 +242,7 @@ first of them, which in an opening are the answer, and `…` where some are left
 10 5f 4d …           the first commitment, 16 bytes
 02 80 01             the natural 128
 20 b8 3b …           the second commitment, 32 bytes
-22 f2 01 …           the first vector at the first place: two bytes of an answer, 32 of evidence
+22 f3 01 …           the first vector at the first place: two bytes of an answer, 32 of evidence
 05 71 70 71 72 73    the second vector at the second place: its answer, and the whole vector
 22 f1 01 …           the first vector at the second place
 ```

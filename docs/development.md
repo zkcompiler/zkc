@@ -248,7 +248,9 @@ order. A unit of the deployment declares each type, function and operation of it
 and a commitment holds each kind of it. No deployment that has a meaning is refused for this
 (`Demonstrandum.Catalogue.together_of_assembly`).
 A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
-every coin would be the same.
+every coin would be the same. What the arguments give a unit that takes none, or a number of bytes,
+is read in one place (`QuodLibrary.Arguments`): what such a unit declares, what it supplies and what
+a prover runs of it are functions of that.
 
 A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
 that stands at its key, the equality of its values, their format with its two laws, and their ranks

@@ -199,7 +199,7 @@ def record : UnitRecord where
   settings := [key% "digest"]
   classes := [hashClass]
   declares := fun use arguments _ => (Arguments.width? arguments).map (declarations use)
-  meaning := 0xdba05b157b44bd94d2904b6488facda93c591db64445c8054be14ac64d371974
+  meaning := 0x8e9260cf22619c02c87d5fc10a09b8e4f1a50e01e042d62fc7312fab07ffb369
 
 end
 

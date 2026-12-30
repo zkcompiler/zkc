@@ -132,7 +132,7 @@ end
 
 /-- **Soundness as it is published**, from the record. -/
 theorem sound_p25519 : Sound QuodLibrary.catalogue
-    0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+    0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19)))
     fun budget => (budget key% "line.queries" + 1) *
       ((16 ^ 64 + 1 : Nat) / (16 ^ 64 : Nat) * (1 / (2 ^ 255 - 19 : Nat))) :=
@@ -153,7 +153,7 @@ theorem sound_p25519 : Sound QuodLibrary.catalogue
 
 /-- **Completeness as it is published**, from the record. -/
 theorem complete_p25519 : Complete QuodLibrary.catalogue
-    0x1eab66d0b56347f0192b936582909ef81542cbe9b4ac95b75ea09b7f9c86721a
+    0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
     0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
     (carrier (ZMod (2 ^ 255 - 19))) claim element (Ratio (ZMod (2 ^ 255 - 19))) fun _ => 0 :=
   ⟨deployed 64 Primes.p25519 32, proverCode 64, digest_p25519, prover_number,

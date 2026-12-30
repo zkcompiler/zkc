@@ -112,7 +112,7 @@ def record : UnitRecord where
   settings := [key% "slot"]
   classes := [hashClass]
   declares := fun _ arguments capacity => (Arguments.width? arguments).map (declarations · capacity)
-  meaning := 0x20909cf8696c912df2ec961f9a548882258ee2cf3f880f9a18c6d1e7327cc02f
+  meaning := 0x70e839269ce6b4d14c366e550ccff8c1ab89ff1b5d84446210b3fd01f6032e0b
 
 /-- The port of the hash: the operation, asked at the bytes of a line. -/
 def port (width capacity : Nat) : PortName :=

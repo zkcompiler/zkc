@@ -28,9 +28,9 @@ public section
 /-! ## Decided verdicts -/
 
 /-- The bytes of a proof of the true claim: what the generated prover gives of the vector of four
-zeros in the cases of the native side (`erat/cases/instances.txt`). It is two messages, each after
-the count of its bytes: the root of 32 bytes, and the opening, which is the answer zero in one byte
-and the two siblings of 32 bytes. -/
+zeros, in the example `zero-everywhere` of the release (`releases/opened-entry/examples.txt`). It is
+two messages, each after the count of its bytes: the root of 32 bytes, and the opening, which is the
+answer zero in one byte and the two siblings of 32 bytes. -/
 def proof : List UInt8 :=
   [0x20, 0x87, 0xe7, 0x54, 0x4b, 0x96, 0xaf, 0x4e, 0xbb, 0x43, 0x37, 0x52, 0xc6, 0x83, 0x5b, 0x12,
     0x7d, 0xc4, 0xa4, 0xce, 0xab, 0x6a, 0x08, 0x9e, 0x50, 0xee, 0x66, 0x22, 0x88, 0x11, 0xa4, 0x25,
@@ -42,7 +42,7 @@ def proof : List UInt8 :=
 
 /-- **The verifier of the published digest accepts the true claim and the proof.** -/
 theorem accepted : ∃ whole : Quod.Datum.Instance,
-    whole.digest = 0x7ac1548d9bd63333f5409461e76fb9cc1054c2270a0ece303af1811588a6ad9c ∧
+    whole.digest = 0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e ∧
       whole.verdict catalogue [1] proof = some true :=
   ⟨deployed, digest_opening, by decide +kernel⟩
 
