@@ -4,6 +4,7 @@ public import QuodLibrary.Flat.Programs
 public import QuodLibrary.Flat.Spec
 public import Demonstrandum.Bridge.World.Worlds
 import QuodLibrary.Digest.Supplied
+import Demonstrandum.Semantics.Checked.Function
 
 /-!
 # What the laws of the flat code ask of a library and of fixed functions

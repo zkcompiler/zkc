@@ -41,8 +41,8 @@ on the hearing program or the decision: the run of the wrapper is the guard, the
 root and the input, the hearing program under the reader, the check of bytes left, and the
 decision (`lineProcess`). The result, the reason of an end, the input left and every hash asked,
 in order, are on both sides, so under any world the two runs are equal with the world's whole
-state (`lineInstance_world`). Its projections are the verdict, the verdict with the path parsed
-(`lineProcess_stream`, with every end read as a rejection), and the state.
+state. Its projections are the verdict, the verdict with the path parsed (`lineProcess_stream`,
+with every end read as a rejection), and the state.
 
 SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.Line.LineReader` as
 its theory, is proved in `QuodLibrary.Transport.Sender`; the body of `coin` (`coinBody_eval`)
@@ -261,6 +261,23 @@ private theorem apply_coinDecode (family : List Nat → GroundTy) (bytes : ByteA
     rw [read']
     rfl
 
+/-- An operation at the key of a declaration that takes no naturals and one type is that declaration
+at a type, given by its arguments. -/
+theorem exists_type {declaration : OperationDecl} (none : declaration.statics.naturals = 0)
+    (one : declaration.statics.types.length = 1)
+    (found : v.operationInScope? declaration.key = some declaration)
+    (operation : Operation I) (same : operation.declaration.key = declaration.key) :
+    ∃ (type : GroundTy) (admitted : _) (arguments : _),
+      operation = ⟨declaration, [], [type], admitted, arguments⟩ := by
+  obtain ⟨given, naturals, types, admitted, arguments⟩ := operation
+  obtain rfl := declaration_of_key declaration given naturals types admitted found
+    (by simp only at same; simp [same])
+  have counts := admitted
+  simp only [admits, Bool.and_eq_true, beq_iff_eq, none] at counts
+  obtain rfl := List.eq_nil_of_length_eq_zero counts.1.1.2
+  obtain ⟨type, rfl⟩ := List.length_eq_one_iff.mp ((length_of_admitsTypes _ _ counts.1.2).trans one)
+  exact ⟨type, admitted, arguments, rfl⟩
+
 /-- The reader's step at `receive`, at any type and from any state, is the package's. -/
 theorem receive_step (install : LineInstallation I width capacity) {profile : Nat}
     (root input : List UInt8)
@@ -271,18 +288,7 @@ theorem receive_step (install : LineInstallation I width capacity) {profile : Na
       packageStep I ⟨[], [], []⟩ (linePackage width capacity) [profile] [] operation
         (packageState I width capacity root input state) := by
   rw [lineReader_receive profile _ _ operation receives state]
-  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
-  have same := declaration_of_key Core.receive declaration naturals types admitted rfl
-    (by simp only at receives; simp [receives])
-  subst same
-  have counts := admitted
-  simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
-  have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
-  have one := length_of_admitsTypes _ _ counts.1.2
-  obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
-    match types, one with
-    | [type], _ => exact ⟨type, rfl⟩
-  subst noNaturals
+  obtain ⟨type, admitted, arguments, rfl⟩ := exists_type rfl rfl rfl operation receives
   have found : (linePackage width capacity).body? Core.receive.key =
       some (receiveBody width capacity) := by
     simp [Package.body?, linePackage]
@@ -536,10 +542,36 @@ theorem coinBody_eval (install : LineInstallation I width capacity) (profile : N
       evalStatements_cons, evalStatement_exit, exit_bind]
     rfl
 
+/-- What a package whose body is `coinBody` gives of a coin, at a state that `coinBody_eval` reads:
+the coin at the block's next index with the block that is then open, or a rejection. -/
+theorem coinBody_step (install : LineInstallation I width capacity) (profile : Nat)
+    (root input : List UInt8) (type : GroundTy) (coin : GroundTy.isCoin v.coinType type = true)
+    (first : Val I.carrier) (before : List (List UInt8))
+    (block : Option (Seed width capacity × Nat)) :
+    (evalBody I ⟨[fun _ => type], [], []⟩ [profile] (coinBody width capacity) []
+        [.tuple [first, .bytes ⟨(addressCell root input before).toArray⟩,
+          blockValue I width capacity block]] >>= fun result => match result with
+        | .tuple [next, reply] =>
+          (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
+        | _ => exit .fault) =
+      (openBlock (lineCell I install.admitted root input) before block >>= fun opened =>
+        match drawAt I (lineDraw I width capacity) opened.2 type opened.1 with
+        | none => exit .reject
+        | some value => pure (value, .tuple [first,
+            .bytes ⟨(addressCell root input before).toArray⟩,
+            blockValue I width capacity (some (opened.1, opened.2 + 1))])) := by
+  rw [coinBody_eval install profile root input type coin, bind_assoc]
+  refine bind_congr fun opened => ?_
+  cases drawAt I (lineDraw I width capacity) opened.2 type opened.1 with
+  | none => exact exit_bind ..
+  | some value =>
+    simp only [pure_bind, decode_encode]
+    rfl
+
 /-- The reader's step at `coin`, at any coin type and from any state, is the package's: where
 the block is closed, the package asks the hash at its line and the reader its cell at the chunks
 heard, which is one operation at the same bytes; then both take the slot of the seed at the
-block's next index and read the coin of the node's type from it (`coinBody_eval`). -/
+block's next index and read the coin of the node's type from it (`coinBody_step`). -/
 theorem coin_step (install : LineInstallation I width capacity) {profile : Nat}
     (root input : List UInt8)
     (operation : Operation I) (draws : operation.declaration.key = Core.coin.key)
@@ -549,18 +581,7 @@ theorem coin_step (install : LineInstallation I width capacity) {profile : Nat}
       packageStep I ⟨[], [], []⟩ (linePackage width capacity) [profile] [] operation
         (packageState I width capacity root input state) := by
   rw [lineReader_coin profile _ _ operation draws state]
-  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
-  have same := declaration_of_key Core.coin declaration naturals types admitted rfl
-    (by simp only at draws; simp [draws])
-  subst same
-  have counts := admitted
-  simp only [admits, Bool.and_eq_true, beq_iff_eq] at counts
-  have noNaturals : naturals = [] := List.eq_nil_of_length_eq_zero counts.1.1.2
-  have one := length_of_admitsTypes _ _ counts.1.2
-  obtain ⟨type, rfl⟩ : ∃ type, types = [type] := by
-    match types, one with
-    | [type], _ => exact ⟨type, rfl⟩
-  subst noNaturals
+  obtain ⟨type, admitted, arguments, rfl⟩ := exists_type rfl rfl rfl operation draws
   have found : (linePackage width capacity).body? Core.coin.key =
       some (coinBody width capacity) := by
     have apart : (Core.receive.key = Core.coin.key) = False := eq_false (by decide)
@@ -572,24 +593,15 @@ theorem coin_step (install : LineInstallation I width capacity) {profile : Nat}
         | .tuple [next, reply] =>
           (fun value => (value, next)) <$> orEnd (inScope (decode I.carrier type reply))
         | _ => exit .fault)
-  have coin : GroundTy.isCoin v.coinType type = true :=
-    isCoin_coinOf Core.coin [] [type] rfl admitted
-  obtain ⟨before, block, rest⟩ := state
-  rw [packageState, coinBody_eval install profile root input type coin]
-  rw [map_bind, bind_assoc]
-  refine bind_congr fun opened => ?_
-  have decoded : ∀ value, decode I.carrier type (encode I.carrier type value) = some value :=
-    fun value => decode_encode _ _ _
+  refine ((map_bind _ _ _).trans (bind_congr fun opened => ?_)).trans
+    (coinBody_step install profile root input type
+      (isCoin_coinOf Core.coin [] [type] rfl admitted) _ _ _).symm
   split
   · rename_i drawn
-    have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = none := drawn
-    simp only [drawn', exit_bind]
+    erw [drawn]
     exact map_exit _ _
   · rename_i value drawn
-    have drawn' : drawAt I (lineDraw I width capacity) opened.2 type opened.1 = some value :=
-      drawn
-    simp only [drawn', pure_bind]
-    erw [decoded]
+    erw [drawn]
     rfl
 
 /-- The law of the line package: the reader at a root and an input simulates the package. -/
@@ -799,28 +811,6 @@ theorem lineInstance_process (install : LineInstallation I width capacity) (root
     · simp only [left, emptyData, decide_false, ↓reduceIte, evalArm_zero, ending, evalBody_mk,
         evalStatements_cons, evalStatement_exit, exit_bind]
       rfl
-
-/-- The wrapper's equation under a world: the model's run of the wrapper is the model's run of
-the theory's side, with the world's whole state. -/
-theorem lineInstance_world (model : Model v) (install : LineInstallation model.interpretation
-      width capacity) (root : ByteArray) (profile : Nat) (hearing decision : Resolved)
-    (naturals : List Nat) (claimType transcriptType outputType : Ty)
-    (queries : List OperationKey) (claim : GroundTy) (typed : claim = claimType.eval naturals [] [])
-    (given : ElAll model.interpretation.carrier [.bytes, claim, .bytes]) :
-    model.runs (lineInstance root profile width capacity hearing decision naturals.length
-        [claimType, transcriptType, outputType] queries) naturals
-        (encodeAll model.interpretation.carrier _ given) =
-      Execution.run model.services
-        (lineProcess model.interpretation profile install.admitted root.data.toList
-          (lineInput model.interpretation profile naturals claim given.1 given.2.1)
-          (meaning model.interpretation hearing naturals
-            [encode model.interpretation.carrier claim given.2.1])
-          (fun transcript => meaning model.interpretation decision naturals
-            [encode model.interpretation.carrier claim given.2.1, transcript])
-          given.2.2.1.data.toList) := by
-  unfold Model.runs
-  rw [lineInstance_process install root profile hearing decision naturals claimType
-    transcriptType outputType queries claim typed given]
 
 /-- The theory's side with the path: where the hearing program asks only `receive` and `coin`,
 it is the guard, the stream of the program's hearing over the proof, which gives the path heard

@@ -197,15 +197,12 @@ theorem reads (given : Submitted) (lc : LC) (cache : services.prim.QueryCache) :
     Tree.said serves setups Run.root hearer (decisionAt 3 2) Tree.reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
     ?decides ?checked ?covered given lc cache
-  case apart => decide +kernel
+  case apart | checked | covered => decide +kernel
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => Tree.carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
 
 end Reads
 
@@ -320,17 +317,11 @@ theorem accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc : LC)
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
     exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
-  case apart => decide +kernel
-  case unsampled => decide +kernel
+  case apart | unsampled | checked | covered | proved | provided => decide +kernel
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => Tree.carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
-  case proved => decide +kernel
-  case provided => decide +kernel
+  case paid | projected => exact fun _ => rfl
   case passes =>
     exact fun _ _ tape => told_ends provider.read _ _ _ (speaker_names given.2.2.1 tape)
   case permits => exact permitted given.2.1

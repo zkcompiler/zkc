@@ -1,10 +1,8 @@
 module
 
 public import QuodLibrary.Transport.Opening.Reads
-public import QuodLibraryTests.HashTree.Reads
-public import QuodLibraryTests.Transport.Opening.Agreement
-public import QuodLibraryTests.Transport.Opening.Exact
 public import QuodLibraryTests.Transport.Opening.InHand
+public import QuodLibraryTests.Transport.Opening.Scheme
 
 /-! The verifier in hand at the test library's stage against the line of wire messages, at its tree
 and at its payload in the clear.
@@ -15,8 +13,7 @@ the test asks the tree's two hashes, and the fixed functions of the table answer
 table's side of the primitive does, by computation at an open table.
 
 **The comparison** (`Tree.inHand_reads`, `Clear.inHand_reads`): `reads_of_inHand` at the stage, with
-every premise had from the stage's own facts. Its right side is that of `tree_reads` and
-`clear_reads`, which are proved at the wrapper run by `eval`.
+every premise had from the stage's own facts.
 
 **Control** (`Tree.unchecked`): a code whose check passes every occurrence serves the kind of the
 stage, at the grounds of the stage (`Tree.passing_grounds`). The test that it gives decides no
@@ -81,15 +78,12 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
     serves setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid ?projected
     ?decides ?checked ?covered given lc cache
-  case apart => decide +kernel
+  case apart | checked | covered => decide +kernel
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
 
 end QuodLibraryTests.Commitment.Premises.Tree
 
@@ -135,15 +129,12 @@ theorem inHand_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
     said serves setups Run.root (hearerAt 3) (decisionAt 3 2) reader []
     verifierTypes claim Tree.typedInHand kindAt kinds ?hears ?asks ?carried ?injective ?paid
     ?projected ?decides ?checked ?covered given lc cache
-  case apart => decide +kernel
+  case apart | checked | covered => decide +kernel
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
 
 end QuodLibraryTests.Commitment.Premises.Clear
 

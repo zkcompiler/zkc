@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.Opening.Grounds
+public import Demonstrandum.Theory.Opening.HashOpenings
 
 /-!
 # The labels that a use serves
@@ -10,7 +11,8 @@ A use among the uses of a deployment serves the labels at which it is the first 
 (`Served.facts`); where no use before it has the key of its kind, it serves every such label
 (`Keeper.useAt`). A commitment states its side at the labels that its use serves. A deployment has
 its labels in a type of its own, and a label of the use there is a label that the use serves
-(`Served.of`), two of them apart where the deployment's labels are (`Served.of_injective`).
+(`Served.of`), two of them apart where the deployment's labels are (`Served.of_injective`). A hash
+of bytes takes the values of a type at each label as they are written (`encodingAt`).
 
 SKELETON: real.
 -/
@@ -49,5 +51,20 @@ def Served.of (lab : L → OracleLabel) (label : { l : L // useAt? uses (lab l) 
 theorem Served.of_injective {lab : L → OracleLabel} (apart : Function.Injective lab) :
     Function.Injective (Served.of (uses := uses) (use := use) lab) := fun _ _ same =>
   Subtype.ext (apart (congrArg Subtype.val same))
+
+/-- The values of a type at each label as bytes, written in their format at a profile; bytes that
+read as no value are read as some value. -/
+noncomputable def encodingAt {v : Vocabulary} {I : Interpretation v} {profile : Nat}
+    (readsBack : I.formats.readsBack profile) (type : L → GroundTy)
+    (valued : ∀ l, (type l).hasValue = true) (data : ∀ l, (type l).isData = true) :
+    Opening.Encoding (fun l => El I.carrier (type l)) (List UInt8) where
+  put l value := writeValue I.formats profile (type l) value
+  get l bytes := ((readValue I.formats profile (type l) bytes).map Prod.fst).getD
+    (Classical.choice (nonempty_of_hasValue I _ (valued l)))
+  roundtrip l value := by
+    have read := readValue_writeValue I.formats profile readsBack (type l) (data l) value []
+    rw [List.append_nil] at read
+    rw [read]
+    rfl
 
 end QuodLibrary.Commitment

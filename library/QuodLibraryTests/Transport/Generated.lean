@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Semantics.Checked.HandleValues
 import QuodLibraryTests.Transport.Table
+import QuodLibraryTests.Transport.Guess
 import QuodLibrary.Transport.Sender
 import QuodLibrary.Transport.Complete
 import DemonstrandumTests.Support.KernelRfl
@@ -46,6 +47,7 @@ namespace QuodLibraryTests.Transport.Generated
 
 open Demonstrandum Quod.Datum QuodLibrary.Transport OracleSpec OracleComp
 open QuodLibraryTests.Transport.Table
+open QuodLibraryTests.Transport.Guess (guessThen guessThen_done guessThen_blocks guessingRecord)
 open DemonstrandumTests (silent silentStage)
 
 /-! ## The silent protocol
@@ -356,10 +358,7 @@ def guessAfter {Message : Type} (guess : El L.carrier .bool) :
 are the transcript; a message that does not read is a rejection. -/
 def guessBy {Message : Type} (read : Reader L Message) :
     Hearing Message Coins (CoinOf L) (Val L.carrier) :=
-  .hear fun first =>
-    match read .bool first with
-    | none => .reject
-    | some guess => .coin boolCoin (guessAfter guess)
+  guessThen read guessAfter
 
 /-- The generated hearer heard at any reader is the closed form at that reader. -/
 theorem guess_closed {Message : Type} (read : Reader L Message) (stated : Bool) :
@@ -383,101 +382,17 @@ example : ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing fal
     some (.done (.tuple [.bool false, .bool true])) :=
   (congrArg (Hearing.advance · _) (guess_hearing guessDecisionR false)).trans rfl
 
-/-! ### The paths of the closed form -/
+/-- What follows the coin draws no other. -/
+theorem quiet_after {Message : Type} (guess : El L.carrier .bool) (coin : CoinOf L boolCoin) :
+    (guessAfter (Message := Message) guess coin).blocksAtMost 0 := trivial
 
-/-- A path that the closed form ends with a transcript along: a bit that reads, a coin, and
-the transcript of the two. -/
-theorem guessBy_done {Message : Type} {read : Reader L Message}
+/-- A path to a transcript after the coin: none, and the transcript is of the bit and the coin. -/
+theorem guessAfter_done {Message : Type} {guess : El L.carrier .bool} {coin : CoinOf L boolCoin}
     {path : Path Message Coins (CoinOf L)} {transcript : Val L.carrier}
-    (found : (guessBy read).advance path = some (.done transcript)) :
-    ∃ (first : Message) (guess : El L.carrier .bool) (coin : CoinOf L boolCoin),
-      path = [.heard first, .coin boolCoin coin] ∧ read .bool first = some guess ∧
-        transcript = .tuple [.bool guess, .bool coin] := by
-  rcases path with _ | ⟨step, rest⟩
-  · cases found
-  rcases step with first | ⟨type, value⟩
-  swap
-  · cases found
-  change (match read .bool first with
-    | none => Hearing.reject
-    | some guess => Hearing.coin boolCoin (guessAfter guess)).advance rest = _ at found
-  split at found
-  · rcases rest with _ | ⟨step, rest⟩ <;> cases found
-  rename_i guess reads
-  rcases rest with _ | ⟨step, rest⟩
-  · cases found
-  rcases step with second | ⟨type, coin⟩
-  · cases found
-  change (if same : type = boolCoin then (guessAfter guess (same ▸ coin)).advance rest
-    else none) = _ at found
-  split at found
-  · rename_i same
-    subst same
-    rcases rest with _ | ⟨step, rest⟩
-    · cases found
-      exact ⟨first, guess, coin, rfl, reads, rfl⟩
-    · cases found
-  · cases found
-
-/-- A path along which the closed form stands at a coin: one bit that reads. -/
-theorem guessBy_atCoin {Message : Type} {read : Reader L Message}
-    {path : Path Message Coins (CoinOf L)}
-    {hearing : Hearing Message Coins (CoinOf L) (Val L.carrier)}
-    (found : (guessBy read).advance path = some hearing) (coin : hearing.atCoin = true) :
-    ∃ (first : Message) (guess : El L.carrier .bool), path = [.heard first] ∧
-      read .bool first = some guess ∧
-        hearing = .coin boolCoin (guessAfter guess) := by
-  rcases path with _ | ⟨step, rest⟩
-  · cases found
-    cases coin
-  rcases step with first | ⟨type, value⟩
-  swap
-  · cases found
-  change (match read .bool first with
-    | none => Hearing.reject
-    | some guess => Hearing.coin boolCoin (guessAfter guess)).advance rest = _ at found
-  split at found
-  · rcases rest with _ | ⟨step, rest⟩
-    · cases found
-      cases coin
-    · cases found
-  rename_i guess reads
-  rcases rest with _ | ⟨step, rest⟩
-  · cases found
-    exact ⟨first, guess, rfl, reads, rfl⟩
-  rcases step with second | ⟨type, value⟩
-  · cases found
-  change (if same : type = boolCoin then (guessAfter guess (same ▸ value)).advance rest
-    else none) = _ at found
-  split at found
-  · rcases rest with _ | ⟨step, rest⟩
-    · cases found
-      cases coin
-    · cases found
-  · cases found
-
-/-- No branch of the closed form has more than one block. -/
-theorem guessBy_blocks {Message : Type} (read : Reader L Message) :
-    (guessBy read).blocksAtMost 1 := by
-  intro first
-  change (match read .bool first with
-    | none => .reject
-    | some guess => .coin boolCoin (guessAfter guess) :
-      Hearing Message Coins (CoinOf L) (Val L.carrier)).blocksAtMost 1
-  split
-  · trivial
-  · intro coin
-    trivial
-
-/-- The block at the coin: one uniform Boolean coin. -/
-theorem guess_block {Message : Type} (guess : El L.carrier .bool) :
-    Hearing.block (.coin boolCoin (guessAfter guess) :
-        Hearing Message Coins (CoinOf L) (Val L.carrier)) =
-      (fun coin => ([.coin boolCoin coin], guessAfter guess coin)) <$>
-        ($ᵗ (CoinOf L boolCoin)) := by
-  simp only [Hearing.block, map_eq_bind_pure_comp]
-  refine bind_congr fun coin => ?_
-  rfl
+    (found : (guessAfter guess coin).advance path = some (.done transcript)) :
+    path = [] ∧ transcript = .tuple [.bool guess, .bool coin] := by
+  rcases path with _ | ⟨step, rest⟩ <;> cases found
+  exact ⟨rfl, rfl⟩
 
 /-! ### The decision at the false claim -/
 
@@ -495,62 +410,17 @@ example : meaning L guessDecisionR [] [.bool false, .tuple [.bool true, .bool tr
 
 /-! ### The record of soundness over universal values -/
 
-/-- The predicate of the record: the claim holds, or the path starts with a guess of the
-coin. -/
-def guessedCoin (stated : El L.carrier .bool) (path : Path (Val L.carrier) Coins (CoinOf L))
-    (_ : Unit) : Prop :=
-  stated = true ∨ ∃ (guess : Bool) (rest : Path (Val L.carrier) Coins (CoinOf L)),
-    path = .heard (.bool guess) :: .coin boolCoin guess :: rest
-
 /-- The record of soundness of the generated programs over universal values: a false claim is
 accepted only where the bit is the coin, which a uniform coin is with one half. -/
 noncomputable def guessRecord :
     RoundByRound (valueInteraction L guessHearerR guessDecisionR [] .bool)
       (fun stated (_ : Unit) => stated = true) (fun _ (_ : Unit) => True)
       (Backward.unit (Val L.carrier) Coins (CoinOf L) (El L.carrier .bool))
-      (fun _ _ => (1 : ENNReal) / 2) where
-  holds := guessedCoin
-  start := fun _ _ held => ⟨(), rfl, held.resolve_right fun ⟨_, _, empty⟩ => by cases empty⟩
-  heard := fun _ path _ _ held => ⟨(), rfl, held.imp_right fun ⟨guess, rest, same⟩ => by
-    rcases path with _ | ⟨first, _ | ⟨second, path⟩⟩
-    · simp at same
-    · simp at same
-    · simp only [List.cons_append, List.cons.injEq] at same
-      exact ⟨guess, path, by rw [same.1, same.2.1]⟩⟩
-  finish := fun stated path transcript _ _ found accepted _ => ⟨(), rfl, by
-    rcases Bool.eq_false_or_eq_true stated with held | refused
-    · exact .inl held
-    · right
-      rw [guess_hearing] at found
-      obtain ⟨first, guess, coin, rfl, reads, rfl⟩ := guessBy_done found
-      rw [decode_bool reads]
-      refine ⟨guess, [], ?_⟩
-      by_cases same : guess = coin
-      · rw [same]
-      · subst refused
-        obtain ⟨output, returned⟩ := accepted
-        exact (exit_ne_pure _ output ((guess_rejects same).symm.trans returned)).elim⟩
-  bound := fun stated path hearing found atCoin => by
-    rw [guess_hearing] at found
-    obtain ⟨first, guess, rfl, reads, rfl⟩ := guessBy_atCoin found atCoin
-    rw [decode_bool reads, guess_block, prEvent_map]
-    rcases Bool.eq_false_or_eq_true stated with held | refused
-    · refine le_of_eq_of_le (prEvent_eq_zero_of_forall_not _ _ fun coin event => ?_) zero_le
-      obtain ⟨_, _, fresh⟩ := event
-      exact fresh ⟨(), Backward.unit_along _ _ _ _, .inl held⟩
-    · subst refused
-      calc _ ≤ Pr{let coin ← $ᵗ (CoinOf L boolCoin)}[coin = guess] :=
-            prEvent_mono _ _ _ fun coin event => by
-              obtain ⟨_, after, _⟩ := event
-              rcases after with held | ⟨other, rest, same⟩
-              · cases held
-              · obtain ⟨front, tail⟩ := List.cons.inj same
-                obtain ⟨said, -⟩ := List.cons.inj tail
-                exact (eq_of_heq (Path.Step.coin.inj said).2).trans
-                  (Val.bool.inj (Path.Step.heard.inj front)).symm
-        _ = 1 / 2 :=
-          (SampleableType.prEvent_uniformSample_eq_singleton_natCard (α := CoinOf L boolCoin)
-            guess).trans (by show ((Nat.card Bool : Nat) : ENNReal)⁻¹ = 1 / 2; simp)
+      (fun _ _ => (1 : ENNReal) / 2) :=
+  guessingRecord (guess_hearing guessDecisionR) quiet_after
+    fun ends differs ⟨output, returned⟩ => by
+      obtain ⟨-, rfl⟩ := guessAfter_done ends
+      exact exit_ne_pure _ output ((guess_rejects differs).symm.trans returned)
 
 /-! ### The goal -/
 
@@ -577,7 +447,7 @@ example : ¬ LineDeployed overLine table guessed purpose 0 guessingLinked guessH
 theorem guess_atMost (stated : El L.carrier .bool) :
     ((valueInteraction L guessHearerR guessDecisionR [] .bool).hearing stated).blocksAtMost 1 := by
   rw [guess_hearing]
-  exact guessBy_blocks _
+  exact guessThen_blocks quiet_after
 
 /-- The error of the goal at every budget is at least what the record gives: the queries of
 the hash and the one proof, each at one half times the ratio of a slot. -/
@@ -728,7 +598,7 @@ theorem guess_passes (stated : El L.carrier .bool) (known : Bool)
   change FailsAtMost _ _ _ (simulateQ (classify L)
     (meaning L guessSpeakerR ([] ++ List.range 2) [.bool true, .bool known])) _ _
   rw [guess_wire]
-  unfold guessBy
+  unfold guessBy guessThen
   refine FailsAtMost.say ?_
   simp only [read]
   refine FailsAtMost.coin fun coin => ?_
@@ -742,7 +612,8 @@ theorem guess_readable (stated : El L.carrier .bool) :
       (ReadsBack (I := L) 0) := by
   intro path transcript reached message inside
   rw [guess_hearing] at reached
-  obtain ⟨first, guess, coin, rfl, reads, -⟩ := guessBy_done reached
+  obtain ⟨first, guess, coin, rest, rfl, reads, ends⟩ := guessThen_done reached
+  obtain ⟨rfl, -⟩ := guessAfter_done ends
   simp only [Path.messages, List.mem_singleton] at inside
   subst inside
   rw [← Provenance.reencode _ _ _ reads]

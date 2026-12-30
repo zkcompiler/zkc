@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.HashTree.Loops
-public import QuodLibrary.Commitment.Interfaces
+public import QuodLibrary.HashTree.Answers
 
 /-!
 # The tree's present is the siblings of the theory's tree
@@ -12,7 +12,7 @@ nothing. The rows kept of a tree of the theory (`rowsOf`) are complete (`Complet
 many as the depth, of lengths two to the depth down to two. Along a position, the item at the other
 position of each pair (`opposite`), row by row from the leaves (`select`), is the tree's siblings
 from the leaf up (`selects`), by the rows of two subtrees side by side (`joined`, `selected_left`,
-`selected_right`). Both are as many as the depth (`select_length`, `siblings_length`).
+`selected_right`). They are as many as the depth (`select_length`).
 
 A round of the present's loop (`siblingRound`) at a row and a position gives half the position and
 the digest at the other position of its pair, as it is said (`follow_one`), so the rounds over
@@ -178,17 +178,6 @@ theorem selects (zero : α) {d : Nat} (tree : DigestTree α d) (p : Nat) (lt : p
       simpa only [joined, Commitment.rowsOf, Nat.add_sub_of_le (Nat.le_of_not_lt high)] using
         selected_right zero (complete left) (complete right) left.digest right.digest (p - 2 ^ d) ok
 
-/-- The siblings of a tree at a position are as many as its depth. -/
-theorem siblings_length {d : Nat} (tree : DigestTree α d) (p : Nat) :
-    (tree.siblings p).length = d := by
-  induction tree generalizing p with
-  | leaf => rfl
-  | node _ _ _ hl hr =>
-    rw [DigestTree.siblings]
-    split
-    · rw [List.length_cons, hl]
-    · rw [List.length_cons, hr]
-
 end QuodLibrary.HashTree
 
 /-! ## The loop over retained rows -/
@@ -240,7 +229,7 @@ theorem item_read {type : GroundTy} (xs : List (El I.carrier type)) (zero : El I
   subst n
   rw [List.getElem?_eq_getElem lt, Option.getD_some]
   unfold sequence
-  rw [← written xs]
+  rw [← encode_list xs]
   exact apply_sequenceItem_typed I type xs.length (fun i => xs[i]) ⟨p, lt⟩
 
 /-- A round of the present's loop, with `after` rounds after it, at a row of `2 ^ (after + 1)`

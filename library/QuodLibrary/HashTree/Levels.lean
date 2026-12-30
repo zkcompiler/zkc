@@ -39,7 +39,7 @@ theorem pair_left (I : Interpretation v) {t : GroundTy} (p : El I.carrier t × E
     I.apply Core.sequenceGet.key ⟨[0,1], [fun _ => t]⟩ [pair I p] =
       .ok (encode I.carrier t p.1) := by
   unfold pair sequence
-  rw [← written [p.1,p.2]]
+  rw [← encode_list [p.1,p.2]]
   exact apply_sequenceGet I t (0 : Fin 2) (fun i => [p.1,p.2][i.val]'(by exact i.isLt))
 
 /-- The core's second item of a pair is the pair's second value. -/
@@ -47,7 +47,7 @@ theorem pair_right (I : Interpretation v) {t : GroundTy} (p : El I.carrier t × 
     I.apply Core.sequenceGet.key ⟨[1,0], [fun _ => t]⟩ [pair I p] =
       .ok (encode I.carrier t p.2) := by
   unfold pair sequence
-  rw [← written [p.1,p.2]]
+  rw [← encode_list [p.1,p.2]]
   exact apply_sequenceGet I t (1 : Fin 2) (fun i => [p.1,p.2][i.val]'(by exact i.isLt))
 
 /-- The core's only item of a sequence of one is its value. -/
@@ -55,7 +55,7 @@ theorem last_one (I : Interpretation v) {t : GroundTy} (x : El I.carrier t) :
     I.apply Core.sequenceGet.key ⟨[0,0], [fun _ => t]⟩ [sequence I [x]] =
       .ok (encode I.carrier t x) := by
   unfold sequence
-  rw [← written [x]]
+  rw [← encode_list [x]]
   exact apply_sequenceGet I t (0 : Fin 1) (fun i => [x][i.val]'(by exact i.isLt))
 
 /-- The hash of a node, asked at a pair of digests, the left first. -/

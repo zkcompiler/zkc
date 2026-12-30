@@ -96,9 +96,9 @@ def closedState (width capacity : Nat) {V : Type} (bytes line : V)
   .compute (blockType width capacity) (.inject 0 nothing) fun closed =>
   .compute (stateType width capacity) (.tuple [bytes, line, closed]) rest
 
-/-- **The one wrapper of a verifier**: under the line's package and, in it, the package of the
-commitments at the setups read from the claim, the hearer and THEN the decision; the bytes left are
-looked at after both. -/
+/-- **The wrapper of a verifier with commitments**: under the line's package and, in it, the package
+of the commitments at the setups read from the claim, the hearer and THEN the decision; the bytes
+left are looked at after both. -/
 def verifierCode (root : ByteArray) (setups : Ty) (profile width capacity : Nat) {V : Type}
     (tag claimed proof : V) : Binders.Code V :=
   .compute .bool (.function chunked.key noStatics [proof]) fun framed =>
@@ -120,10 +120,10 @@ def verifierCode (root : ByteArray) (setups : Ty) (profile width capacity : Nat)
       .compute .bool (.function Core.dataEq.key ⟨[], [.bytes]⟩ [left, empty]) fun whole =>
       .branch output whole (rejected output) (.ret result) .ret) .ret
 
-/-- The verifier as a definition. The commitments' package is its second package; where a protocol
-has no oracle message it is the package that serves none. `setups` is the type of its parameter. The
-output is of data. The decision asks queries and nothing else, as the theory's decision does, so no
-interface is a parameter. -/
+/-- The verifier as a definition. The commitments' package is its second package; a protocol with no
+oracle message has the wrapper with the line's package alone (`lineVerifier`). `setups` is the type
+of its parameter. The output is of data. The decision asks queries and nothing else, as the theory's
+decision does, so no interface is a parameter. -/
 def verifierDef (vocabulary : Vocabulary) (kinds : List KindDecl) (setups : Ty)
     (keeper : PackageSignature) (root : ByteArray) (profile width capacity : Nat) : Def where
   vocabulary
@@ -146,9 +146,9 @@ def senderOutput : Ty := .parameter 3 []
 /-- What the sender's speaking group gives: the transcript, the output and the results. -/
 def senderSpoken : Ty := .tuple [senderTranscript, senderOutput, results]
 
-/-- **The one wrapper of a prover**: under the line's sender and, in it, the package that commits,
-the speaking group's program and THEN the decision on its transcript. The proof is what was
-said. -/
+/-- **The wrapper of a prover with commitments**: under the line's sender and, in it, the package
+that commits, the speaking group's program and THEN the decision on its transcript. The proof is
+what was said. -/
 def senderCode (root : ByteArray) (setups : Ty) (profile width capacity : Nat) {V : Type}
     (tag claimed witnessed : V) : Binders.Code V :=
   startCode root profile 2 tag claimed fun line =>

@@ -165,7 +165,7 @@ def asEl (xs : List (El I.carrier type)) {n : Nat} (len : xs.length = n) :
 theorem encode_asEl (xs : List (El I.carrier type)) {n : Nat} (len : xs.length = n) :
     encode I.carrier (.sequence n (fun _ => type)) (asEl I xs len) = sequence I xs := by
   subst n
-  exact written xs
+  exact encode_list xs
 
 /-- The core's join of two sequences, at the sequences of two lists, is the sequence of the lists
 joined. -/

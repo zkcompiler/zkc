@@ -43,13 +43,8 @@ def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
 /-- What the tree supplies at a use is of the bytes of a digest that the use gives. -/
 theorem placed_of_meaning {capacity : Nat} {use : UnitUse} {supplied : PlacedUnit}
     (means : meaning use capacity = some supplied) :
-    ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ supplied = placed width use.key := by
-  unfold meaning at means
-  split at means
-  · next width given =>
-    split at means <;> cases means
-    exact ⟨width, given, ‹_›, rfl⟩
-  · cases means
+    ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ supplied = placed width use.key :=
+  Digest.of_width means
 
 /-- The check of the tree asks its two hashes. -/
 theorem asks_of_commits {width format : Nat} {key : Key} {types : List TypeDecl}

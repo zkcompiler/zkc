@@ -37,13 +37,8 @@ public section
 /-- What a prover runs of the unit at a use is of the bytes of a digest that the use gives. -/
 theorem run_of_provingAt {capacity : Nat} {use : UnitUse} {made : PlacedProver}
     (runs : provingAt use capacity = some made) :
-    ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ made = run width use.key := by
-  unfold provingAt at runs
-  split at runs
-  · next width given =>
-    split at runs <;> cases runs
-    exact ⟨width, given, ‹_›, rfl⟩
-  · cases runs
+    ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ made = run width use.key :=
+  Digest.of_width runs
 
 /-- **What a prover runs of the tree asks its two hashes**, and nothing else. -/
 theorem asks_of_run {width format : Nat} {key : Key} {types : List TypeDecl}
