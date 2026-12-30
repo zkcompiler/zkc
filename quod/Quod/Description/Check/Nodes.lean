@@ -1,7 +1,7 @@
 module
 
 public import Quod.Description.Typing
-import Quod.Description.Check.Mentions
+import Quod.Datum.Check.Mentions
 
 /-!
 # The nodes of a description, read from its steps
@@ -89,6 +89,12 @@ def Description.resultsAt (description : Description) : List Nat :=
 namespace Joint
 
 variable {d : Description}
+
+theorem holds_of_demand {holds : Bool} {why : CheckError} (passed : demand holds why = .ok ()) :
+    holds = true := by
+  cases holds with
+  | true => rfl
+  | false => nomatch passed
 
 /-- An action binds one value, of its type. -/
 theorem of_action {indices : Nat} {context after : List Bound} {readers : Holders}
