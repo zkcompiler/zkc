@@ -193,13 +193,6 @@ use group 2
 ") = .ok made) : made.vocabulary.check = .ok () :=
   vocabulary_of_elaborateWith accepted
 
-/-- A vocabulary that is given is not checked by itself: here it declares one type twice, and the
-text has no code that is checked at it. -/
-example : valueOf (fun made => passed made.vocabulary.check)
-    (elaborate { fields with types := fields.types ++ fields.types } (characters% "module m
-type T = field
-def f(x: T) -> T = given")) = some false := by kernel_rfl
-
 /-- `checked_of_elaborateWith` read at one text: a relation in hand that the text gives passes the
 check of code in hand. -/
 theorem checked_in_hand {text : List Nat} {made : Module} {relation : Relation} {code : Resolved}
@@ -356,10 +349,6 @@ example : refused .tree (.expected .newline) (characters% "use arithmetic 1 ¶2"
 -- The units stand before the declarations.
 example : refused .tree .declaration (characters% "type T = bool
 ¶use arithmetic 1") := by kernel_rfl
-
--- A text that is read at a vocabulary that is given names no unit of its own.
-example : refusedIn (elaborate fields) .name (.unknown .unit)
-    (characters% "use ¶arithmetic 1") := by kernel_rfl
 
 -- `use`, `relation`, `of` and `oracle` have their meaning where the grammar has them, and are names
 -- elsewhere.

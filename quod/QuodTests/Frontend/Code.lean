@@ -2,6 +2,7 @@ module
 
 import Quod.Frontend.File
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -27,7 +28,7 @@ def vocabulary : Vocabulary := { Description.Sumcheck.vocabulary with operations
 
 /-- The last definition of a module with these lines. -/
 def last (text : List Nat) : Option Definition :=
-  match elaborate vocabulary ((characters% "module m\n") ++ text) with
+  match readBeside vocabulary ((characters% "module m\n") ++ text) with
   | .ok made => made.definitions.getLast?
   | .error _ => none
 
@@ -158,7 +159,7 @@ example : (last calling).map (·.signature.interface) =
 
 /-- The definitions of a module with these lines, by name. -/
 def named (text : List Nat) (name : Key) : Option Definition :=
-  match elaborate vocabulary ((characters% "module m\n") ++ text) with
+  match readBeside vocabulary ((characters% "module m\n") ++ text) with
   | .ok made => made.definitions.find? (·.name = name)
   | .error _ => none
 
@@ -297,33 +298,22 @@ example : (last (characters% "def f(w: Oracle<codeword<2, field>>, at: index<2>)
 
 /-! ## What an accepted text gives is checked -/
 
-/-- The code in hand of the definition at a place of a text that declares no kind of oracle
-message. -/
-def inHand (text : List Nat) (place : Nat) : Option Resolved :=
-  (valueOf (fun made => (made.kinds, made.definitions)) (elaborate vocabulary text)).bind fun
-    | ([], definitions) => (definitions[place]?).bind (·.linked)
-    | _ => none
+/-- The vocabulary of a text, and the code in hand of the definition at a place of it. -/
+def inHand (text : List Nat) (place : Nat) : Option (Vocabulary × Option Resolved) :=
+  valueOf (fun made => (made.vocabulary, (made.definitions[place]?).bind (·.linked)))
+    (readBeside vocabulary text)
 
-/-- `checked_of_elaborate` read at one text: code in hand that the text gives passes the check of
-code in hand, and each item of it declares what the item mentions and nothing else. -/
+/-- `checked_of_elaborateWith` read at one text: code in hand that the text gives passes the check
+of code in hand, and each item of it declares what the item mentions and nothing else. -/
 theorem checked_of_inHand {text : List Nat} {place : Nat} {whole : Resolved}
-    (found : inHand text place = some whole) :
+    (found : inHand text place = some (vocabulary, some whole)) :
     whole.checked vocabulary = true ∧ whole.least = whole := by
-  unfold inHand at found
-  cases accepted : elaborate vocabulary text with
-  | error => rw [accepted] at found; nomatch found
-  | ok made =>
-    rw [accepted] at found
-    obtain ⟨read, same, found⟩ := Option.bind_eq_some_iff.mp found
-    split at found
-    case h_2 => nomatch found
-    obtain ⟨kinds, definitions⟩ := Prod.mk.inj (Option.some.inj same)
-    subst definitions
-    obtain ⟨definition, at_, linked⟩ := Option.bind_eq_some_iff.mp found
-    rw [← vocabulary_of_elaborate_of_none accepted kinds]
-    have holds := ((checked_of_elaborate accepted).definitions definition
-      (List.mem_of_getElem? at_)).linked whole linked
-    exact ⟨holds.checked, holds.least⟩
+  obtain ⟨made, accepted, found⟩ := exists_of_valueOf found
+  obtain ⟨same, found⟩ := Prod.mk.inj found
+  obtain ⟨definition, at_, linked⟩ := Option.bind_eq_some_iff.mp found
+  have holds := ((checked_of_elaborateWith accepted).definitions definition
+    (List.mem_of_getElem? at_)).linked whole linked
+  exact ⟨same ▸ holds.checked, holds.least⟩
 
 /-- A text of two definitions, the second of which calls the first. -/
 abbrev twice : List Nat := characters% "module m
@@ -376,7 +366,7 @@ def f<n: nat, k: nat>(x: field, at: (index<k>, index<n>)) -> field: h(g(h(x)))")
 -- `pub` marks a type and a definition, and the module has its name.
 example : valueOf (fun made => (made.name, made.types.map fun type => (type.name, type.exported),
       made.definitions.map fun found => (found.name, found.exported)))
-    (elaborate vocabulary (characters% "module shapes
+    (readBeside vocabulary (characters% "module shapes
 pub type A = bool
 type B = nat
 def f(a: A) -> A: a

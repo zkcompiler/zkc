@@ -97,14 +97,14 @@ that takes nothing, whose type is written `result` and whose body is the tree of
 the definition after everything that the text says, or is refused as the definition is, and the code
 of `e` beside the text is the code of this definition. The positions in the added declaration are
 those of the expression, and a definition that is accepted holds none. -/
-theorem value_eq_last {vocabulary : Vocabulary} {units : List UnitData}
-    {records : List UnitRecord} {file : File} {environment : Environment} {type : Ty}
+theorem value_eq_last {units : List UnitData} {records : List UnitRecord}
+    {file : File} {environment : Environment} {type : Ty}
     {text : List Nat} {value result : Exp}
-    (said : Environment.ofFile vocabulary units records file = .ok environment)
+    (said : Environment.ofFile units records file = .ok environment)
     (free : environment.names.contains key% "value" = false)
     (tree : parseExpression text = .ok value)
     (written : headType environment environment.besideScope 0 result = .ok type) :
-    Environment.ofFile vocabulary units records
+    Environment.ofFile units records
         { file with items := file.items ++ [.definition (value.definition result)] } =
       (define environment (value.definition result)).map (fun last =>
         { environment with definitions := environment.definitions ++ [last] }) ∧

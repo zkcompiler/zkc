@@ -173,8 +173,7 @@ and a name and version under which two units are given. A unit by itself declare
 what is another unit's, and whatever it owns, or it is refused, whatever stands beside it. A unit that owns a kind of
 oracle message is refused: no deployment takes one, and a text declares its kinds itself. Two units are refused that
 declare one type, one function, one operation or one kind in two ways. One name may stand for one of each, and the
-place in the text says which is meant. `elaborate` reads a text at a vocabulary that is given without units, and refuses
-a line with `use`.
+place in the text says which is meant.
 
 What the units of an accepted text declare, together with the kinds of the text, passes the check of a vocabulary,
 whatever else the text declares (`vocabulary_of_elaborateWith`).

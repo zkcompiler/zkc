@@ -49,7 +49,7 @@ def calls(x: nat) -> nat: left(x)
 
 /-- The declarations of the text, with these lines after them. -/
 def declared (last : List Nat := []) : Except Refusal Environment := do
-  Environment.ofFile ⟨[], [], [], []⟩ [line] records (← parse (text ++ last))
+  Environment.ofFile [line] records (← parse (text ++ last))
 
 /-- The code of an expression beside the text. -/
 def beside (type : Ty) (value : List Nat) : Option Resolved :=
@@ -103,10 +103,10 @@ example : isBody .nat (characters% "nat::add(\n1,\n  2)")
 /-- `value_eq_last` read at the type `nat`, which a text writes `nat`: where the text goes on with
 `def value() -> nat: e`, the code of `e` beside it is that of its last definition. -/
 example {file : File} {environment after : Environment} {text : List Nat} {value : Exp}
-    (said : Environment.ofFile ⟨[], [], [], []⟩ [line] records file = .ok environment)
+    (said : Environment.ofFile [line] records file = .ok environment)
     (free : environment.names.contains key% "value" = false)
     (tree : parseExpression text = .ok value)
-    (goesOn : Environment.ofFile ⟨[], [], [], []⟩ [line] records { file with
+    (goesOn : Environment.ofFile [line] records { file with
       items := file.items ++ [.definition (value.definition
         (.use ⟨⟨1, 1⟩, key% "nat", false⟩ [] none))] } = .ok after) :
     ∃ last, after = { environment with definitions := environment.definitions ++ [last] } ∧
@@ -120,12 +120,12 @@ example {file : File} {environment after : Environment} {text : List Nat} {value
 
 -- The premise on the name: where the text declares `value`, it does not go on with another one,
 -- and an expression has its code all the same.
-example : (Environment.ofFile ⟨[], [], [], []⟩ [] [] =<< parse (characters% "module m
+example : (Environment.ofFile [] [] =<< parse (characters% "module m
 def value(x: nat) -> nat: x
 def value() -> nat: value(3)")).toOption.isNone = true := by kernel_rfl
 
 example : ((parse (characters% "module m\ndef value(x: nat) -> nat: x")).bind fun file => do
-    (← Environment.ofFile ⟨[], [], [], []⟩ [] [] file).value .nat
+    (← Environment.ofFile [] [] file).value .nat
       (characters% "value(3)")).toOption.isSome = true := by kernel_rfl
 
 /-- `of_value` read at `twice(3)`: its code passes the check, takes nothing and asks nothing. -/
@@ -137,7 +137,7 @@ example : ∃ (environment : Environment) (whole : Resolved),
   obtain ⟨file, tree, -⟩ := exists_of_valueOf (result := parse text) (read := (·.name.key))
     (value := key% "m") (by kernel_rfl)
   obtain ⟨environment, said, value⟩ := exists_of_valueOf
-    (result := (parse text).bind (Environment.ofFile ⟨[], [], [], []⟩ [line] records))
+    (result := (parse text).bind (Environment.ofFile [line] records))
     (read := fun made => (valueOf (fun _ => ()) (made.value .nat (characters% "twice(3)"))))
     (value := some ()) (by kernel_rfl)
   obtain ⟨whole, accepted, -⟩ := exists_of_valueOf value

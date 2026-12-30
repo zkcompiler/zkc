@@ -2,6 +2,7 @@ module
 
 import Quod.Frontend.File
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -26,7 +27,7 @@ def vocabulary : Vocabulary :=
 /-- The steps of the last protocol of a module with these lines, what it yields, and the code of
 its slots. -/
 def stepsGiven (text : List Nat) : Option (List Step × List Nat × List Def) :=
-  match elaborate vocabulary ((characters% "module m\n") ++ text) with
+  match readBeside vocabulary ((characters% "module m\n") ++ text) with
   | .error _ => none
   | .ok made => do
     match (← made.protocols.getLast?).linked with
@@ -38,7 +39,7 @@ def stepsGiven (text : List Nat) : Option (List Step × List Nat × List Def) :=
 /-- What the decision of the last protocol of a module asks, its last two steps, and the code of
 its slots. -/
 def asked (text : List Nat) : Option (Interface × List Step × List Def) :=
-  match elaborate vocabulary ((characters% "module m\n") ++ text) with
+  match readBeside vocabulary ((characters% "module m\n") ++ text) with
   | .error _ => none
   | .ok made => do
     match (← made.protocols.getLast?).linked with
@@ -125,7 +126,7 @@ example : stepsGiven (characters% "protocol t roles(P, public V)(y: field @all, 
 /-- What fills the slots of the last protocol of a module with these lines: the name of the
 definition, or `none` for one that the text writes in place. -/
 def filled (text : List Nat) : Option (List (Option Key)) :=
-  match elaborate vocabulary ((characters% "module m
+  match readBeside vocabulary ((characters% "module m
 def one<a: nat>(x: field) -> field = given
 def two<a: nat, b: nat>(x: field) -> field = given
 def holds(x: field) -> bool = given
@@ -342,7 +343,7 @@ protocol t roles(A, B, public V)(x: field @B):
 
 example : (valueOf (·.protocols.map fun found => (found.code.signature.roles.map (·.tells),
       found.code.signature.decisionInterface, found.linked.isSome))
-    (elaborate vocabulary recorded)) =
+    (readBeside vocabulary recorded)) =
     some [([[1], [], []], ⟨[.ofKind key% "codeword" .query], []⟩, true),
       ([[], [0], []], ⟨[.ofKind key% "codeword" .query], []⟩, true)] := by kernel_rfl
 

@@ -2,6 +2,7 @@ module
 
 import Quod.Frontend.File
 import QuodTests.Description.Sumcheck
+import QuodTests.Support.GivenVocabulary
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
 
@@ -30,7 +31,7 @@ def relations (text : List Nat) :
     Option (List (Key × Key × List Key × Signature × Option Body)) :=
   valueOf (·.relations.map fun made => (made.protocol, made.definition.name,
       made.definition.naturals, made.definition.signature, made.definition.code.map (·.body)))
-    (elaborate vocabulary ((characters% "module m\n") ++ text))
+    (readBeside vocabulary ((characters% "module m\n") ++ text))
 
 /-- One more than the static natural. -/
 def next : Size := (Size.parameter 0).add (.literal 1)
@@ -79,7 +80,7 @@ relation R of t:
 -- What is linked holds the definition that is called, and `pub` is kept.
 example : valueOf (·.relations.map fun made =>
       (made.definition.exported, made.definition.calls, made.definition.linked.isSome))
-    (elaborate vocabulary (characters% "module m
+    (readBeside vocabulary (characters% "module m
 def yes(a: bool) -> bool: a
 def far(a: bool) -> bool = given
 protocol t roles(P, public V)(a: bool @all):
@@ -92,7 +93,7 @@ relation S of t: far(a)")) =
 
 /-- Whether a module with these lines is refused where the mark stands. -/
 def refused (stage : Stage) (rule : Rule) (marked : List Nat) : Bool :=
-  refusedIn (elaborate vocabulary) stage rule marked
+  refusedBeside vocabulary stage rule marked
 
 /-- A protocol before a last declaration. -/
 def after (last : List Nat) : List Nat := (characters% "protocol t<n: nat> roles(P, public V)(
@@ -114,8 +115,8 @@ example : refused .protocol .relationAsks (after (characters% "relation ¶R of t
     return h == x")) := by kernel_rfl
 
 -- A relation is checked as code that runs is, so it calls no function that nothing implements.
-example : refusedIn (elaborate ⟨[⟨key% "field", true⟩],
-    [⟨key% "field.log", ⟨0, []⟩, [field], field, false, true⟩], [], []⟩)
+example : refusedBeside ⟨[⟨key% "field", true⟩],
+    [⟨key% "field.log", ⟨0, []⟩, [field], field, false, true⟩], [], []⟩
     .type .statementsAlone (after (characters% "relation R of t:
     return ¶field::log(x) == x")) = true := by kernel_rfl
 
