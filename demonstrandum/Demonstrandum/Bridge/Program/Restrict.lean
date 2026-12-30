@@ -25,7 +25,8 @@ than it has fillers calls a filler that the restriction does not keep, since wha
 counted by the definition. The run of the full code calls the filler there, and the run of
 the restricted code ends with a fault. And the vocabulary of the interpretation holds the header:
 where it does not, the run of the full code ends with a fault, and the restricted code, whose header
-has fewer declarations, may run. That the code is linked says the first and not the second.
+has fewer declarations, may run. That what an instance binds fits its header
+(`Quod.Datum.Header.fits`) says the first and not the second.
 
 The proof goes with the interpreter. Renamed code runs under an environment that gives each
 slot and package that the code reaches, at its new position, what the other environment

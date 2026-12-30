@@ -33,8 +33,9 @@ def Interface.observes (bounds : List InterfaceBound) (interface : Interface) : 
       | .hear p => bounds[p]? == some .sent
       | .direct _ => false
 
-/-- The combined designated roles hear values and draw coins. Their decision only asks
-queries. This is an upper bound on operations, independent of how replies are sampled. -/
+/-- Whether there are designated roles, their interface together lists only values heard and
+coins drawn, and that of the decision lists only queries. This reads what the description
+declares, independent of how replies are sampled. -/
 def Description.publicCoin (description : Description) : Bool :=
   let signature := description.signature
   let heard := signature.interface (RoleSet.of signature signature.verifiers)

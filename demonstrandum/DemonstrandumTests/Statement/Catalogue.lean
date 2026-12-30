@@ -148,7 +148,7 @@ definition.
 meta def digest (stated : Expr) (over : List Declared := []) : Option Digest :=
   (digestOver [] stated over).toOption
 
--- The bytes of the numeral 5 with no declaration are the text of the domain with its length, a
+-- The bytes of the numeral 5 with no declaration are the text `terms of Lean` with its length, a
 -- record of the kind 15 that holds 5, and the last record, of the kind 24, that says the place of
 -- the first and two empty lists. Their SHA-256, computed by another program.
 #guard (digest (mkRawNatLit 5)).map (·.hex) ==

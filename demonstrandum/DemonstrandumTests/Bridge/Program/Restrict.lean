@@ -21,8 +21,9 @@ run of another is walked in `DemonstrandumTests.Source.Meaning`.
 
 The law needs the check, in both of its parts. Code whose definition declares no slot, with a
 filler, calls the filler, and its restriction, which keeps no filler, ends with a fault there.
-Linked code whose header declares what the vocabulary of the interpretation does not ends with a
-fault, and its restriction, which drops the declaration, runs.
+Code whose definition passes its check, and which binds what fits its header, ends with a fault
+where the header declares what the vocabulary of the interpretation does not, and its restriction,
+which drops the declaration, runs.
 -/
 
 namespace DemonstrandumTests.Bridge.Program.Restrict
