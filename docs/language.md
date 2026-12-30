@@ -624,6 +624,40 @@ can also give other programs, as the exchange of two lines does that do not read
 the scheme has its purpose from the text. The test that pins the digests of the scheme's programs refuses that
 (`QuodSchemesTests.<scheme>.Digest`).
 
+## The rules of a text
+
+A proof about a protocol is by its steps: at each call, at each check and at each round of a loop. The steps are in the
+text, so `just data` writes this part of a proof too, as modules beside the module of the data. An author is left with
+the mathematics: a relation at each call, an invariant of each loop, and a count of the coins that fail a round. The
+texts with such modules are those whose data has one of the namespaces in `ruled`
+([`WriteData`](../schemes/QuodSchemesTests/Support/WriteData.lean)). No text of the repository is in this list.
+
+| Module | What it has |
+|---|---|
+| `Functions` | each definition and each relation of the text as [typed code](composing-code.md), and as a function of Lean over any ring |
+| `Decisions` | the same of what a protocol checks in place and of what it decides |
+| `Decided`, `Steps` | that the protocols decide what these functions say, and what each step gives that everyone takes |
+| `Nodes` | the rules at the nodes of each protocol, with what they leave open |
+| `Rules` | for a protocol `P` the rule `P.sound`: evidence of `P` at relations of an author, from evidence of what `P` calls. A round has `P.sound_few` too, from a count of the coins that pass |
+| `SpokenSteps`, `SpokenRules` | what the steps of the roles that speak give, and for a protocol `P` the proposition `P.Passes`: by the functions alone, over any ring, each check is true. Where it holds, these roles pass |
+| `Stated` | of each scheme the types of a claim and of a witness, and its bound |
+| `Records`, `SpokenRecords` | what the relation of a scheme says of typed values, and what an author gives for its goals (`R.Soundness`, `R.Completeness`) |
+| `Published` | the goals of each scheme, proved of the instances that its record makes |
+
+The last four are there where the text has a scheme. `Published` reads two modules that an author writes:
+`Author.Relations`, with the relation of a scheme `R` in a reader's words (`Author.R.Related`), and `Author.Given`,
+with `Author.R.soundness` and `Author.R.completeness`. All these modules but `Published` have the namespace of the data
+with `Rules` behind it.
+
+Nothing rests on the printer, since Lean checks each theorem of these modules like any other. What the printer has no
+rule for it leaves out, and a comment says at that place what it is and why; the command prints the same sentence.
+Among these are a definition that is `= given`, an equality of sequences, a loop over an array that the verifiers hold,
+and a scheme that is not over the line and one field.
+
+The printed theorems have variables of their own. A static natural of a protocol with the name of one has a number
+behind it there, `count2` for `count`, and a function with such a name has its namespace before it where the variable
+stands beside it. Nothing is printed of a protocol with such a name, nor of a function whose name is a word of Lean.
+
 ## What a text says
 
 The data is what the frontend makes of a text. What the text means is said apart from it, in

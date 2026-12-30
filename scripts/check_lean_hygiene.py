@@ -14,8 +14,9 @@ environment, which holds a name once, and a build does so only where one module 
 reads the names that a source writes: not those that Lean makes for a declaration or for a macro.
 
 The limit of lines is for a source that a person writes. The modules that `just data` writes from
-texts may be longer. Which these are the recipe says, with the folders that it gives its commands.
-Every other rule holds of them.
+texts may be longer: the module of the data of a text, and those of its rules. Which these are the
+recipe says, with the folders that it gives its commands, and the printer, with its table of the
+modules of the rules. Every other rule holds of them.
 
 Before it reads the sources it reads its own cases, so a rule on names or on lengths that stopped
 refusing fails the check.
@@ -38,6 +39,10 @@ MAX_LINES = 1000
 # `just data` writes beside it.
 TEXT_SUFFIX = ".quod"
 DATA_MODULE = "Datum.lean"
+# The table of the modules of the rules of a text, which `just data` writes beside the data, and a
+# row of it.
+RULE_TABLE = ROOT / "quod/Quod/Cli/Rules/Modules.lean"
+RULE_MODULE = re.compile(r"\{ +name := `(\w+)\n")
 # The recipe that writes these modules, with its lines, and how it runs a command of Lean.
 DATA_RECIPE = re.compile(r"^data:\n((?:[ \t].*\n)+)", re.MULTILINE)
 RUN_COMMAND = ["python3", "scripts/run_main.py"]
@@ -360,14 +365,16 @@ def texts() -> list[Path]:
     return [path.relative_to(ROOT) for path in tracked(TEXT_SUFFIX)]
 
 
-def written_modules(justfile: str, sources: Iterable[Path]) -> set[Path]:
-    """The modules that `just data` writes: one beside each of these texts that stands below a
-    folder which the recipe gives a command. A recipe that is not read gives none."""
+def written_modules(justfile: str, table: str, sources: Iterable[Path]) -> set[Path]:
+    """The modules that `just data` writes: that of the data and those of the table, beside each of
+    these texts that stands below a folder which the recipe gives a command. A recipe that is not
+    read gives none."""
     recipe = DATA_RECIPE.search(justfile)
     commands = [line.split() for line in recipe[1].splitlines()] if recipe else []
     folders = [folder for words in commands if words[:2] == RUN_COMMAND for folder in words[3:]]
-    return {text.with_name(DATA_MODULE) for text in sources
-            if any(text.is_relative_to(folder) for folder in folders)}
+    names = [DATA_MODULE, *(f"{name}.lean" for name in RULE_MODULE.findall(table))]
+    return {text.with_name(name) for text in sources
+            if any(text.is_relative_to(folder) for folder in folders) for name in names}
 
 
 def too_long(path: Path, lines: int, written: set[Path]) -> list[str]:
@@ -469,16 +476,27 @@ RECIPES = """data:
 other:
     python3 scripts/run_main.py Three.Write three
 """
+# A table of the modules of the rules, with two rows.
+TABLE = """def sheets : List Sheet :=
+  [{  name := `Steps
+      title := ("The steps of {·}") },
+    { name := `Rules
+      beside := [`Steps]
+      title := ("The rules of {·}") }]
+"""
 TEXTS = tuple(Path(name) for name in (
     "one/some/one.quod", "two/second/two.quod", "two/three.quod", "three/four.quod",
     "scripts/five.quod"))
-WRITTEN = {Path("one/some/Datum.lean"), Path("two/second/Datum.lean")}
+WRITTEN = {Path(folder) / f"{name}.lean" for folder in ("one/some", "two/second")
+           for name in ("Datum", "Steps", "Rules")}
 # Sources by their number of lines, each with whether it is refused.
 LENGTHS = (
     ("one/some/Datum.lean", MAX_LINES + 1, False),
+    ("one/some/Rules.lean", MAX_LINES + 1, False),
     ("one/some/Other.lean", MAX_LINES, False),
     ("one/some/Other.lean", MAX_LINES + 1, True),
     ("one/other/Datum.lean", MAX_LINES + 1, True),
+    ("one/other/Rules.lean", MAX_LINES + 1, True),
     ("two/Datum.lean", MAX_LINES + 1, True),
     ("three/Datum.lean", MAX_LINES + 1, True),
 )
@@ -487,9 +505,9 @@ LENGTHS = (
 def length_test() -> list[str]:
     """What the rule on lengths reads wrongly in its own cases."""
     failures = []
-    if (found := written_modules(RECIPES, TEXTS)) != WRITTEN:
+    if (found := written_modules(RECIPES, TABLE, TEXTS)) != WRITTEN:
         failures.append(f"self-test: `just data` is read as writing {sorted(map(str, found))}")
-    if written_modules(RECIPES.replace("data:", "data other:"), TEXTS):
+    if written_modules(RECIPES.replace("data:", "data other:"), TABLE, TEXTS):
         failures.append("self-test: a module is written by a recipe that is not there")
     return failures + [
         f"self-test: {path} with {lines} lines is {'taken' if refused else 'refused'}"
@@ -691,7 +709,10 @@ def main() -> int:
         print("lean hygiene: no Lean source found", file=sys.stderr)
         return 1
     findings = self_test() + length_test()
-    written = written_modules((ROOT / "justfile").read_text(encoding="utf-8"), texts())
+    table = RULE_TABLE.read_text(encoding="utf-8")
+    if not RULE_MODULE.search(table):
+        findings.append(f"{RULE_TABLE.relative_to(ROOT)}: no row of the table of modules is read")
+    written = written_modules((ROOT / "justfile").read_text(encoding="utf-8"), table, texts())
     names: dict[str, dict[str, int]] = {}
     for path in sources:
         refused, names[str(path.relative_to(ROOT))] = check_file(path, written)
