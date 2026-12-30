@@ -100,7 +100,7 @@ def whole(x: field) -> field: x * x
 
 /-- What is said of the bytes of a file, where they give no module. -/
 def refused (bytes : ByteArray) : Option String :=
-  match Quod.Cli.printed Units.units records `Data "a.quod" bytes with
+  match Quod.Cli.readFile Units.units records "a.quod" bytes with
   | .ok _ => none
   | .error problem => some problem
 

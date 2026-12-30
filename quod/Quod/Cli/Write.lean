@@ -2,13 +2,16 @@ module
 
 public import Quod.Bytes.Digest
 public import Quod.Cli.Data
+public import Quod.Cli.Rules.Modules
 
 /-!
-# The module of data beside a text
+# The modules beside a text
 
-A text is a file `NAME.quod`, and the module of its data stands beside it as `Datum.lean`. `printed`
-gives the source of that module from the bytes of the file, or says why there is none, and
-`writeAll` reads the texts below a folder and writes the module of each.
+A text is a file `NAME.quod`, and the module of its data stands beside it as `Datum.lean`.
+`readFile` gives what the bytes of the file say, or why there is nothing, and `dataSource` the
+source of the module. `writeAll` reads the texts below a folder and writes the module of each.
+Beside the texts that it is given by name it writes also the modules of their rules
+(`Quod.Cli.Rules.modulesOf`).
 
 A test ties the module to the text: the kernel evaluates what the text gives and compares. The test
 is built again when what the module gives its importers changes, and not when the file of the text
@@ -30,29 +33,49 @@ def beside (made : Module) (space : Lean.Name) (file : String) (digest : Nat) : 
   { source with declarations :=
       ⟨`fileDigest, s!"The SHA-256 of the file `{file}`.", .digest digest⟩ :: source.declarations }
 
-/-- The source of the module of a text's data, from the bytes of the file, or why there is none. The
-text is read beside these units and these records of units. -/
-def printed (units : List UnitData) (records : List UnitRecord) (space : Lean.Name) (file : String)
-    (bytes : ByteArray) : Except String String := do
+/-- What a text gives, from the bytes of its file, or why there is nothing. The text is read beside
+these units and these records of units. -/
+def readFile (units : List UnitData) (records : List UnitRecord) (file : String)
+    (bytes : ByteArray) : Except String Module := do
   let some text := String.fromUTF8? bytes | throw s!"{file}: these bytes are no text in UTF-8"
   match elaborateWith units (text.toList.map (·.toNat)) records with
   | .error refusal => throw s!"{file}:{refusal.shown}"
-  | .ok made => return (beside made space file (Digest.ofBytes bytes.toList).number).text
+  | .ok made => return made
 
-/-- **Read each text below a folder and write the module of its data beside it.** The folder is that
-of the modules below `root`, so the place of a text says the namespace of its data. A folder with
-two texts is refused, since both have one module. -/
+/-- The source of the module of the data of a text that is read. -/
+def dataSource (made : Module) (space : Lean.Name) (file : String) (bytes : ByteArray) : String :=
+  (beside made space file (Digest.ofBytes bytes.toList).number).text
+
+/-- **Read each text below a folder and write the module of its data beside it**, and beside each
+text whose data has one of the namespaces `ruled` the modules of its rules. The folder is that of
+the modules below `root`, so the place of a text says the namespace of its data. Refused are a
+folder with two texts, since both have one module, and a namespace of `ruled` that no text has.
+Where a module of the rules leaves something out, what it says of this is said here too. -/
 def writeAll (units : List UnitData) (records : List UnitRecord) (root : Lean.Name)
-    (folder : System.FilePath) : IO Unit := do
+    (folder : System.FilePath) (ruled : List Lean.Name := []) : IO Unit := do
   let texts := (← folder.walkDir).filter (·.extension == some "quod")
+  let spaceOf (path : System.FilePath) : Lean.Name :=
+    ((path.parent.getD folder).components.drop folder.components.length).foldl .str root
+  for space in ruled do
+    unless texts.any (spaceOf · == space) do
+      throw (IO.userError s!"{space}: no text below {folder} has its data there")
   for path in texts do
-    let inside := (path.parent.getD folder).components.drop folder.components.length
     if (texts.filter (·.parent == path.parent)).size ≠ 1 then
       throw (IO.userError s!"{path}: another text stands in this folder")
-    let source ← IO.ofExcept (printed units records (inside.foldl .str root)
-      (path.fileName.getD "") (← IO.FS.readBinFile path))
-    IO.FS.writeFile (path.withFileName "Datum.lean") source
-    IO.println s!"{path.withFileName "Datum.lean"}"
+    let space := spaceOf path
+    let file := path.fileName.getD ""
+    let bytes ← IO.FS.readBinFile path
+    let made ← IO.ofExcept (readFile units records file bytes)
+    let write (name source : String) : IO Unit := do
+      let path := path.withFileName s!"{name}.lean"
+      IO.FS.writeFile path source
+      IO.println s!"{path}"
+    write "Datum" (dataSource made space file bytes)
+    if ruled.contains space then
+      for one in Rules.modulesOf made { title := shown made.name, file, space } do
+        write one.name one.source
+        for sentence in one.missing do
+          IO.println s!"  {sentence}"
 
 end
 
