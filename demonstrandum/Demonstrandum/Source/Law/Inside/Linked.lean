@@ -86,7 +86,8 @@ theorem bindAll_held (has : Nat → Bool) (names : GroupLevels) : ∀ binds : Li
     have others := bindAll_held has names rest
     cases held : bound.holders.heldBy has <;> simp [GroupLevels.bind, others, held]
 
-/-- A group holds a value just where it has a level. -/
+/-- Where the holders say that a group does not hold the value at a position, the group has no level
+for it. -/
 theorem holds_of_isSome {has : Nat → Bool} {context : List Holders} {names : GroupLevels}
     (same : names.levels.map Option.isSome = context.map (·.heldBy has)) {position : Nat}
     (without : (holdersAt context position).heldBy has = false) : names.holds position = false := by

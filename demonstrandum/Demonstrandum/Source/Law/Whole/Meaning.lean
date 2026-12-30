@@ -6,11 +6,11 @@ public import Demonstrandum.Source.Law.Whole.Rounds
 # The joint meaning of a typed layout
 
 `meaning` gives each node of a typed layout its whole over one scope, `meaningAll` nodes in turn and
-`meaningBlock` a block. No group is in it: it reads what the called protocols are (`Children`) and
-the site, and is the same for every group that runs a part of the description.
+`meaningBlock` a block. It reads the site and what the called protocols are (`Children`), and no
+levels: which values a group holds is not in it.
 
 `Fits` says that two groups stand at a scope: their levels are numbered as binding numbers them, and
-each has a level for each joint value.
+for each joint value each has a level or none.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -116,8 +116,8 @@ termination_by structural block => block
 
 end
 
-/-- The two groups stand at a scope: their levels are numbered as binding numbers them and have
-a level for each joint value. -/
+/-- The two groups stand at a scope: their levels are numbered as binding numbers them, and for each
+joint value each group has a level or none. -/
 def Fits (names reader : GroupLevels) (scope : Scope I Kept) : Prop :=
   Numbered names.levels names.depth ∧ names.levels.length = scope.1.length ∧
     Numbered reader.levels reader.depth ∧ reader.levels.length = scope.1.length

@@ -8,19 +8,21 @@ import Demonstrandum.Source.Law.Whole.Called
 # The relation before a node, computed from the relation after it
 
 For soundness a relation goes from the end of a description to its start: what holds after a node,
-with what the node checks, is what is owed before it. `before` computes it at each kind of node, and
-`beforeAll` along a list. An author gives an invariant for each loop and the relations of each
-protocol that is called (`Given`); the positions in the scope are the layout's and are written
-nowhere else.
+with what the node checks, is what is owed before it. `before` computes it at a told check, a shared
+computation, a step of a role's own, a loop and a call, and `beforeAll` along a list. At a message,
+a coin and a branch it is false, and no rule here is for such a node. An author gives an invariant
+for each loop and the relations of each protocol that is called (`Given`); the positions in the
+scope are the layout's and are written nowhere else.
 
 `NodeSound` says of one node that its meaning is sound from the relation after it to the computed
 one before it, and that it starts at no coin; `NodesSound` the same of a list. A told check, a
 shared computation and a step of a role's own have it with nothing asked. A call asks the callee's
-evidence and one implication; a loop asks it of its body and two implications.
+evidence, that an output which the callee accepts is its packet's, and one implication; a loop asks
+it of its body and two implications.
 
 A block of coins ends where a message is heard. So where a part starts at a coin, its first coins
 stand in the block of the coins before it, and the errors of the two parts add. `NodeOwed` and
-`NodesOwed` are the same statements without the premise that nothing starts at a coin, with their
+`NodesOwed` are the same statements without the part that nothing starts at a coin, with their
 rules: a loop whose rounds may each start at a coin, at the sum of the errors of its rounds, and a
 call of a protocol that may start at one.
 -/
@@ -46,7 +48,8 @@ structure Given (I : Interpretation vocabulary) (Kept : Type) where
   valid : List Nat → List Nat → Scope I Kept → Val I.carrier × Kept → Prop
   holds : List Nat → List Nat → Scope I Kept → Val I.carrier × Kept → Prop
 
-/-- **The relation before a node**, from the relation after it. -/
+/-- **The relation before a node**, from the relation after it: false at a message, a coin and a
+branch. -/
 def before (site : Site I Inner Message Kept) (author : Given I Kept) (path : List Nat) :
     LayoutNode → List Nat → (Scope I Kept → Prop) → Scope I Kept → Prop
   | .node (.shared action) _ _ _, indices, after => fun scope =>
@@ -156,9 +159,10 @@ theorem NodeSound.perform {node : LayoutNode} {role : Nat} {type : Ty} {key : Op
   subst same
   exact held
 
-/-- **A call** owes the callee's evidence at the relations given, that the callee starts at no
-coin, and one implication: the relation after the call gives the callee's relation of its
-output. -/
+/-- **A call** owes the callee's evidence at the relations given, with errors within the bound; that
+an output which the callee accepts is the one that its packet has (`Selecting`); that the callee
+starts at no coin; and one implication: the relation after the call gives the callee's relation of
+its output. -/
 theorem NodeSound.invoke {node : LayoutNode} {protocol : Nat} {naturals : List Size}
     {players : List Nat} {claimAt : Nat} {witnesses : List Nat} {output : Ty}
     {results : List Ty} {transcript : Ty} {binds : List Bound} {wire : List Ty}
@@ -428,8 +432,9 @@ theorem NodesOwed.consFree {place : Nat} {node : LayoutNode} {rest : List Layout
   rwa [zero_add] at added
 
 /-- **A call of a protocol that may start at a coin** owes the callee's evidence at the relations
-given and one implication: the relation after the call gives the callee's relation of its
-output. -/
+given, with errors within the bound; that an output which the callee accepts is the one that its
+packet has (`Selecting`); and one implication: the relation after the call gives the callee's
+relation of its output. -/
 theorem NodeOwed.invoke {node : LayoutNode} {protocol : Nat} {naturals : List Size}
     {players : List Nat} {claimAt : Nat} {witnesses : List Nat} {output : Ty}
     {results : List Ty} {transcript : Ty} {binds : List Bound} {wire : List Ty}

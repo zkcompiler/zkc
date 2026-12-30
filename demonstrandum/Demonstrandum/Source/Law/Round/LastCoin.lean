@@ -7,8 +7,8 @@ public import Demonstrandum.Source.Round.Record
 
 The conditions along the wire of a round are the same for every round in which soundness is the
 chance of its last block of challenges: the claim is valid, or no challenge is left and some values
-end the wire well (`lastPoints`). With them an author states validity, and proves one bound for a
-block (`Few`); `argumentOfLast` is the author's part of the round.
+end the wire well (`lastPoints`). With them an author states validity, and proves one bound for
+every block (`Few`); `argumentOfLast` is the author's part of the round.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -123,7 +123,7 @@ theorem after_lastPoints (valid : Prop) :
 
 /-- **What an author proves of a round whose last block decides**: at every block, whatever is
 said before it, where the claim is not valid the chance of what the block comes to is at most the
-error. -/
+error. Of a row that starts a block it asks too that the row has a challenge at some round. -/
 def Few (valid : Prop) (error : ENNReal) : (inside : Bool) → (wire : List Entry) →
     (Values I At wire → Prop) → Prop
   | _, [], _ => True
@@ -179,9 +179,9 @@ theorem sound_lastPoints {valid : Prop} {error : ENNReal} :
   | true, .row _ _ :: rest, _, few => fun drawn =>
     sound_lastPoints true rest _ (few drawn)
 
-/-- **The author's part of a round whose last block decides.** The author says when a claim is
-valid and when an output claim holds, and proves the bounds of `Few` for the event that the round
-gives an output claim that holds. -/
+/-- **The author's part of a round whose last block decides**, for a wire with a challenge. The
+author says when a claim is valid and when an output claim holds, and proves `Few` for the event
+that the round gives an output claim that holds. -/
 noncomputable def argumentOfLast (behind : Behind I At) (root : ResolvedDescription)
     (sizes : List Nat) (valid : El I.carrier (claimType root sizes) → Prop)
     (holds : El I.carrier (outputType root sizes) → Prop) (error : ENNReal)
@@ -197,7 +197,7 @@ noncomputable def argumentOfLast (behind : Behind I At) (root : ResolvedDescript
   finish claim values output gave held :=
     (last_lastPoints (valid claim) false (wire root sizes) _ values).mpr (.inr ⟨output, gave, held⟩)
 
-/-- Its error at every block is the one given. -/
+/-- Its error at every block is at most the one given. -/
 theorem argumentOfLast_within (behind : Behind I At) (root : ResolvedDescription)
     (sizes : List Nat) (valid : El I.carrier (claimType root sizes) → Prop)
     (holds : El I.carrier (outputType root sizes) → Prop) (error : ENNReal)
