@@ -29,6 +29,7 @@ import QuodLibrary.Clear.Law
 import QuodLibrary.Clear.Prover.Datum
 import QuodLibrary.Clear.Proving
 import QuodLibrary.Clear.Unit
+import QuodLibrary.Commitment.Closed
 import QuodLibrary.Commitment.Datum
 import QuodLibrary.Commitment.Interfaces
 import QuodLibrary.Commitment.Law
@@ -56,6 +57,7 @@ import QuodLibrary.Flat.Side
 import QuodLibrary.Flat.Spec
 import QuodLibrary.Flat.Unit
 import QuodLibrary.HashTree.Datum
+import QuodLibrary.HashTree.Answers
 import QuodLibrary.HashTree.Asked
 import QuodLibrary.HashTree.Check
 import QuodLibrary.HashTree.Committing

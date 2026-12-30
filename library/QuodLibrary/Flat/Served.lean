@@ -1,7 +1,10 @@
 module
 
 public import QuodLibrary.Flat.Law
-public import QuodLibrary.HashTree.Served
+public import QuodLibrary.Commitment.Served
+public import QuodLibrary.Commitment.Sides
+public import Demonstrandum.Bridge.Opening.Shares
+public import Demonstrandum.Semantics.Types.Facts
 public import Demonstrandum.Theory.Opening.HashOpenings
 
 /-!

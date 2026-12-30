@@ -1,7 +1,7 @@
 module
 
 public import QuodLibrary.HashTree.Loops
-public import QuodLibrary.Commitment.Interfaces
+public import QuodLibrary.HashTree.Answers
 
 /-!
 # The tree's present is the siblings of the theory's tree
@@ -229,7 +229,7 @@ theorem item_read {type : GroundTy} (xs : List (El I.carrier type)) (zero : El I
   subst n
   rw [List.getElem?_eq_getElem lt, Option.getD_some]
   unfold sequence
-  rw [← written xs]
+  rw [← encode_list xs]
   exact apply_sequenceItem_typed I type xs.length (fun i => xs[i]) ⟨p, lt⟩
 
 /-- A round of the present's loop, with `after` rounds after it, at a row of `2 ^ (after + 1)`

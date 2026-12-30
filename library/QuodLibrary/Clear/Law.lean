@@ -1,6 +1,6 @@
 module
 
-public import QuodLibrary.Commitment.Presentation
+public import QuodLibrary.Commitment.Interfaces
 
 /-!
 # The laws of the payload in the clear
@@ -19,6 +19,23 @@ SKELETON: real.
 -/
 
 @[expose] public section
+
+/-! ## The payload as its own commitment -/
+
+namespace QuodLibrary.Commitment
+
+open Demonstrandum OracleSpec
+
+/-- The rules of `Clear.code`: the payload is extracted from the commitment, with no log. -/
+def clearRules {ι L : Type} (prim : OracleSpec.{0, 0} ι) {Y N R : L → Type}
+    [∀ l, DecidableEq (R l)] (read : ∀ l, Y l → N l → R l) :
+    Opening.Rules prim Y Y N R (fun _ => Unit) where
+  read := read
+  holding _ := .extracts fun payload _ => payload
+  check := Opening.checkEach fun a =>
+    if read a.1 a.2.1 a.2.2.1 = a.2.2.2.1 then pure ⟨⟩ else failure
+
+end QuodLibrary.Commitment
 
 /-! ## The separate check, the prover and the referee of the payload in the clear -/
 
@@ -113,8 +130,9 @@ theorem referee (state : CommitmentPackage.Trace τ prim L Y) (items : List (Ite
 
 /-- **No player wins the game of the payload in the clear**: the game of its rules is bounded by
 zero at every tariff, count, work, world, start and classes. -/
-theorem bound : Unbeaten (τ := τ) prim read := by
-  intro tariff count work world start classes budget player _
+theorem bound (start : τ) (classes : List (Key × (ι → Bool))) :
+    ((clearRules prim read).game tariff count work world start classes).bounded fun _ => 0 := by
+  intro budget player _
   simp only [Rules.game]
   simp [referee]
 

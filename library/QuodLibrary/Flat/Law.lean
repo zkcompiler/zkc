@@ -2,7 +2,7 @@ module
 
 public import QuodLibrary.Digest.Law
 public import QuodLibrary.Flat.Prover.Datum
-public import QuodLibrary.HashTree.Check
+public import QuodLibrary.Commitment.Closed
 public import QuodLibrary.Commitment.Interfaces
 public import QuodLibrary.Commitment.Prover.Law
 public import Demonstrandum.Semantics.Function
@@ -41,7 +41,6 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
 open QuodLibrary QuodLibrary.Commitment
 open Quod.Datum.Binders
 open QuodLibrary.Digest (noStatics)
-open QuodLibrary.HashTree (emptyEnv)
 
 variable {v : Vocabulary} {I : Interpretation v} {kind : KindDecl} {ns : List Nat}
 
@@ -137,22 +136,22 @@ theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
   have counted : naturals.length = kind.statics.naturals :=
     (OracleLabel.readable (label := ⟨kind.key,naturals,[]⟩) declared index.property).count
   have ty := Flat.typesOf (ns := naturals) declared
-  have reads := Keeper.read_call (HashTree.emptyEnv I) rfl kind declared (l :=
+  have reads := Keeper.read_call (emptyEnv I) rfl kind declared (l :=
     ⟨kind.key,naturals,[]⟩)
     rfl rfl counted payload index
   have pre := Flat.write I profile kind.payload naturals ty.1 payload
   have eq := Flat.compare I kind.answer naturals ty.2 (I.read _ payload index) answer
   dsimp only [Flat.code] at holds ⊢
-  rw [HashTree.interpret holds counted _ rfl]
+  rw [interpret holds counted _ rfl]
   have related := Flat.check_related use profile width kind (Val.tuple [] : Val I.carrier)
     (packs.written root) (encode I.carrier _ index.val)
     (encode I.carrier _ answer) (encode I.carrier _ payload)
-  erw [Code.adequate_body I (HashTree.emptyEnv I) naturals related []]
+  erw [Code.adequate_body I (emptyEnv I) naturals related []]
   simp only [Expression.value, Except.bind,
-    show (HashTree.emptyEnv I).families = [] from rfl] at reads
+    show (emptyEnv I).families = [] from rfl] at reads
   simp only [Flat.checkCode,Flat.hashCode,Code.run_compute,Expression.value,List.mapM_cons,
     List.mapM_nil,except_pure_ok,sized_literal,except_bind_ok,Except.bind,List.map,
-    show (HashTree.emptyEnv I).families = [] from rfl,pre,orEnd,pure_bind,Code.run_op,
+    show (emptyEnv I).families = [] from rfl,pre,orEnd,pure_bind,Code.run_op,
     Flat.sends]
   erw [simulateQ_bind,hashes]
   simp only [Option.bind_eq_bind,Option.bind_some,packs.packed,packs.compared,equal,reads,
@@ -193,13 +192,13 @@ theorem flatCommit_law (use : Key) (profile width : Nat) (types : List TypeDecl)
   have pre := Flat.write I profile kind.payload naturals ty.1 payload
   dsimp only [Flat.code] at holds
   dsimp only [Flat.committing]
-  rw [HashTree.interpret holds counted _ rfl]
+  rw [interpret holds counted _ rfl]
   have related := Flat.commit_related use profile width kind (Val.tuple [] : Val I.carrier)
     (encode I.carrier _ payload)
-  erw [Code.adequate_body I (HashTree.emptyEnv I) naturals related []]
+  erw [Code.adequate_body I (emptyEnv I) naturals related []]
   simp only [Flat.commitCode, Flat.hashCode, Code.run_compute, Expression.value, List.mapM_cons,
     List.mapM_nil, except_pure_ok, sized_literal, except_bind_ok, Except.bind, List.map,
-    show (HashTree.emptyEnv I).families = [] from rfl, pre, orEnd, pure_bind, Code.run_op,
+    show (emptyEnv I).families = [] from rfl, pre, orEnd, pure_bind, Code.run_op,
     Flat.sends]
   erw [simulateQ_bind, hashes]
   simp only [Option.bind_eq_bind, Option.bind_some, packs.packed, noStatics, pure_bind,
@@ -217,10 +216,10 @@ theorem flatPresent (use : Key) (profile width : Nat) (types : List TypeDecl)
         [setup, payload, kept, index] = pure payload := by
   dsimp only [Flat.code] at holds
   dsimp only [Flat.committing]
-  rw [HashTree.interpret holds counted _ rfl]
+  rw [interpret holds counted _ rfl]
   have related : Code.Related [index, kept, payload, setup] (Code.ret 1) (Code.ret payload) := by
     repeat (first | exact rfl | constructor)
-  erw [Code.adequate_body I (HashTree.emptyEnv I) naturals related []]
+  erw [Code.adequate_body I (emptyEnv I) naturals related []]
   rfl
 
 end QuodLibrary.Flat
