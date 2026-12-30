@@ -112,12 +112,6 @@ def hearsValue : OperationKey → Bool
   | .ofKind _ .receive => true
   | key => key == receive.key
 
-/-- Whether an operation is one that the verifier of a public-coin interaction performs
-before it decides: it hears what a role outside says, or it says a coin. The reading of a
-program as an interaction reads these two and no other operation. -/
-def heardOrDrawn (key : OperationKey) : Bool :=
-  hearsValue key || key == coin.key
-
 /-- The item of a sequence at a position that is known statically. Its naturals are the
 position and the number of items after it, so the sequence has one more item than the two
 together, there is an item at the position, and there is no domain condition. Its family is
