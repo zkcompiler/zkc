@@ -1053,14 +1053,15 @@ the time is the interpreter's. Neither side hashes a full piece of the line twic
 How long the powers take rests on where their code stands in memory, by a quarter and more. So the
 recipe builds each function at a multiple of 64 bytes, and the tables of two commits can be
 compared. The build of `cargo build --release` is another one. Nor do the tables say how fast a
-program can be: these are written plainly, and compute each power and each product that the text
-asks for, but for the gates of a circuit.
+program can be: these are written plainly, and compute the values that the text does, each once and
+some by a shorter formula. Two steps of a circuit they leave out.
 
-A gate has a kind and two places, and all of these are elements of the field. Where they are zeros
-and ones the program by hand looks the gate up at its row of the table, and where they are not it
-goes through all rows, as the text does for every gate. So a circuit has two rows at a width: with
-gates of any elements the two sides do the same, and with gates of zeros and ones the table shows
-what such a lookup saves.
+One is at the gates. A gate has a kind and two places, and all of these are elements of the field.
+Where they are zeros and ones the program by hand looks the gate up at its row of the table, and
+where they are not it goes through all rows, as the text does for every gate. So a circuit has two
+rows at a width: with gates of any elements both sides go through all rows, and with gates of zeros
+and ones the table shows what such a lookup saves. The other is at the outputs, which are in the
+claim: the prover of the text computes them from the layer below and does not use them.
 
 `just measure-lean` times the verdict that an instance has in Lean, which `just path` compares with
 that of `erat`. Its table has sum-check of a table and the tree of products, at 10, 12 and 14
@@ -1425,7 +1426,7 @@ kind of case, with bytes in hexadecimal, and the folder of each [release](#relea
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, one of sum-check of a table with three columns, two of a circuit by its outputs, one of these with no layer, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
+| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, one of sum-check of a table with three columns, three of a circuit by its outputs, one of these with no layer and one with layers of a single gate, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
 | `timed/` | the instances of a circuit that [`just measure-native`](#programs-written-by-hand) times, with what is not in `release/` of what their digests lead to | at the least of the widths, that the two sides take the proofs of each other |
 | `examples.txt` of `release/` and of each release | the [examples](proof-bytes.md#the-examples-of-a-release) at each instance that is tried, which are those of the releases and of `release/` | the tag, and each verdict; where there is none, the refusal of the claim |
 | `instances.txt` | the examples whose proof is that of Lean's prover, true claims and false ones, each by its instance and its name, with the prover, a witness and whether the prover samples | what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |

@@ -9,6 +9,7 @@ use erat_cases::{instances, of_releases, verdicts};
 use erat_code::{Digest, InstanceRecord, ItemKind};
 use erat_run::End;
 use std::collections::BTreeSet;
+use std::fmt::{self, Display, Formatter};
 
 /// An instance on both sides.
 struct Both {
@@ -31,8 +32,23 @@ fn release() -> Release {
     Release::read(&of_releases("items.txt")).expect("a release")
 }
 
-/// The instances that are tried and whose schemes are written by hand. The name of a scheme is a
-/// part of the names of its theorems.
+/// Each instance that is tried and whose scheme is written by hand, by the name of the scheme and
+/// the static naturals.
+const INSTANCES: [&str; 11] = [
+    "Circuit [0, 2]",
+    "Circuit [1, 0]",
+    "Circuit [1, 2]",
+    "Circuit [2, 1]",
+    "EqualLogarithm []",
+    "RepeatedRound [2, 255]",
+    "RepeatedRound [24, 255]",
+    "RepeatedRound [4, 15]",
+    "Table [2, 3]",
+    "Table [3, 2]",
+    "Tree [3]",
+];
+
+/// These instances. The name of a scheme is a part of the names of its theorems.
 fn both() -> Vec<Both> {
     let release = release();
     let mut found = vec![];
@@ -52,7 +68,18 @@ fn both() -> Vec<Both> {
             });
         }
     }
+    let mut named: Vec<_> = found.iter().map(ToString::to_string).collect();
+    named.sort();
+    assert_eq!(named, INSTANCES);
     found
+}
+
+impl Display for Both {
+    fn fmt(&self, to: &mut Formatter<'_>) -> fmt::Result {
+        let naturals = &self.instance.record().naturals;
+        let naturals: Vec<_> = naturals.iter().map(ToString::to_string).collect();
+        write!(to, "{} [{}]", self.name, naturals.join(", "))
+    }
 }
 
 impl Both {
@@ -71,63 +98,66 @@ impl Both {
         match self.instance.verify(claim, proof) {
             Ok(()) => Some(true),
             Err(End::Reject) => Some(false),
-            Err(other) => panic!("{}: {other:?}", self.name),
+            Err(other) => panic!("{self}: {other:?}"),
         }
     }
 
     /// The proof of what is written by hand, with each arithmetic that it has.
-    fn made(&self, claim: &[u8], witness: &[u8]) -> Vec<u8> {
+    fn made(&self, claim: &[u8], witness: &[u8]) -> Option<Vec<u8>> {
         let digest = self.instance.digest();
         let made = |form: Scheme| form.prove(&digest.0, claim, witness, &[7; RANDOM]);
-        let proof = made(self.by_hand).expect("a proof");
+        let proof = made(self.by_hand);
         if let Some(words) = self.by_hand.in_words() {
-            assert_eq!(made(words).expect("a proof"), proof);
+            assert_eq!(made(words), proof);
         }
         proof
     }
 }
 
-/// Of each claim and proof that the cases have at the instances: a proof that is accepted, one that
-/// is rejected and a claim that is no value among them, of each scheme.
+/// Of each claim and proof that the cases have at the instances: at each of them a proof that is
+/// accepted, one that is rejected and a claim that is no value are among them.
 #[test]
 fn each_verdict_is_that_of_lean() {
-    let mut found = BTreeSet::new();
     for both in both() {
         let digest = both.instance.digest().to_string();
+        let mut found = BTreeSet::new();
         for (place, case) in verdicts().iter().enumerate() {
             if case.digest == digest {
                 let verdict = both.by_hand(&case.claim, &case.proof);
-                assert_eq!(verdict, case.accepted, "{}: verdict {place}", both.name);
-                found.insert((both.name.clone(), verdict));
+                assert_eq!(verdict, case.accepted, "{both}: verdict {place}");
+                found.insert(verdict);
             }
         }
+        assert_eq!(found.len(), 3, "{both}: {found:?}");
     }
-    assert_eq!(found.len(), 15, "{found:?}");
 }
 
 /// At each claim and witness that the cases have, each side takes the proof of the other where Lean
-/// takes its own. The proofs are the same where the prover samples nothing.
+/// takes its own: at each instance that of one claim, and not that of another one. The proofs are
+/// the same where the prover samples nothing. With a byte after the witness there is no proof.
 #[test]
 fn each_takes_the_proofs_of_the_other() {
     let release = release();
-    let mut tried = BTreeSet::new();
     for both in both() {
         let digest = both.instance.digest().to_string();
+        let mut tried = BTreeSet::new();
         let prover = both.instance.prover(&release, &both.prover);
         let prover = prover.expect("the prover of the instance");
         for case in instances().iter().filter(|case| case.digest == digest) {
             let given = [&case.claim[..], &case.witness[..]];
             let theirs = both.instance.prove(&prover, &mut System, given);
             let theirs = theirs.expect("a proof");
-            let ours = both.made(&case.claim, &case.witness);
+            let ours = both.made(&case.claim, &case.witness).expect("a proof");
             let verdict = Some(case.accepted);
-            assert_eq!(both.by_hand(&case.claim, &theirs), verdict, "{}", both.name);
-            assert_eq!(both.by_erat(&case.claim, &ours), verdict, "{}", both.name);
-            assert_eq!(ours == theirs, !case.samples, "{}", both.name);
-            tried.insert((both.name.clone(), case.accepted));
+            assert_eq!(both.by_hand(&case.claim, &theirs), verdict, "{both}");
+            assert_eq!(both.by_erat(&case.claim, &ours), verdict, "{both}");
+            assert_eq!(ours == theirs, !case.samples, "{both}");
+            let longer = [&case.witness[..], &[0]].concat();
+            assert_eq!(both.made(&case.claim, &longer), None, "{both}");
+            tried.insert(case.accepted);
         }
+        assert_eq!(tried.len(), 2, "{both}: {tried:?}");
     }
-    assert_eq!(tried.len(), 10, "{tried:?}");
 }
 
 /// At more rounds than the cases have, so that many full pieces of the line are hashed before the
@@ -146,7 +176,7 @@ fn the_verdicts_are_alike_where_the_line_is_long() {
     both.instance = Instance::open(&release, digest, LIMIT).expect("an instance");
     both.by_hand = by_hand(&both.name, &record).expect("the repeated round");
     let verdict = |value| {
-        let proof = both.made(&[0], &[value]);
+        let proof = both.made(&[0], &[value]).expect("a proof");
         let verdict = both.by_hand(&[0], &proof);
         assert_eq!(verdict, both.by_erat(&[0], &proof), "at {value}");
         verdict

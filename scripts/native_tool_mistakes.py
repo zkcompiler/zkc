@@ -18,10 +18,22 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "elements.len() < gates * gate + 2 * values"),
         ("a coordinate that is no digit is zero", "(0..2).find(|digit| F::of(*digit) == *one)",
          "(0..2).find(|digit| F::of(*digit) == *one).or(Some(0))"),
+        ("a coordinate that is two is a digit", "(0..2).find(|digit| F::of(*digit) == *one)",
+         "(0..3).find(|digit| F::of(*digit) == *one)"),
+        ("a kind that is no digit is one", "usize::from(digit?)",
+         "usize::from(digit.or((at == places.len()).then_some(1))?)"),
+        ("a first coordinate that is no digit is zero", "usize::from(digit?)",
+         "usize::from(digit.or((at == 0).then_some(0))?)"),
+        ("a last coordinate that is no digit is zero", "usize::from(digit?)",
+         "usize::from(digit.or((at + 1 == places.len()).then_some(0))?)"),
         ("the two inputs of a gate are exchanged in the table",
          "let (left, right) = (row % values.len(), row / values.len() % values.len());",
          "let (right, left) = (row % values.len(), row / values.len() % values.len());"),
+        ("of the gates at one row of the table the last alone counts",
+         "sums[row] = sums[row].plus(share);", "sums[row] = share.clone();"),
         ("the coins of the first point are drawn as if each stood alone", ".in_blocks(coins)", ""),
+        ("no block has a coin where the first point has none",
+         "self.width.max(usize::from(self.layers > 0))", "self.width"),
         ("the coin that joins two values is drawn before they are said",
          "            run.say(&[weighed(&left, values), weighed(&right, values)]);\n"
          "            shares = joined(&left, &right, &run.coin());…"
@@ -33,8 +45,20 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "if closed(gates, &shares, &point, (&left, &right), &said) != last {", "if false {"),
         ("the end of a layer has any number of values", "run.hear(2)?",
          "(2..4).find_map(|count| run.hear(count))?"),
+        ("the first sum of a later layer is not asked",
+         "let (point, last) = sum_check::verify(run, COLUMNS, 2 * self.width + 1, sum)?;",
+         "let said: Vec<F> = run.hear(COLUMNS + 1)?;\n"
+         "let ends = said.iter().fold(said[0].clone(), |ends, one| ends.plus(one));\n"
+         "if std::ptr::eq(gates, claim.layers().next_back()?) && ends != sum { return None; }\n"
+         "let at = run.coin();\n"
+         "let next = said.iter().rev().fold(F::of(0), |next, one| next.times(&at).plus(one));\n"
+         "let (rest, last) = sum_check::verify(run, COLUMNS, 2 * self.width, next)?;\n"
+         "let point = [vec![at], rest].concat();"),
         ("the value of the inputs is not asked", "Some(weighed(&shares, &claim.inputs) == sum)",
          "Some(true)"),
+        ("the value of the inputs is asked where there is no layer alone",
+         "Some(weighed(&shares, &claim.inputs) == sum)",
+         "Some(self.layers > 0 || weighed(&shares, &claim.inputs) == sum)"),
         ("the naturals are hashed in the other order", "[self.width, self.layers]",
          "[self.layers, self.width]"),
         ("the line has another purpose", "PURPOSE: &[u8] = &[9]", "PURPOSE: &[u8] = &[8]"),
@@ -117,6 +141,7 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "Some(accepted)"),
         ("a proof that is none has no verdict", "protocol.verify(said, &mut run).unwrap_or(false)",
          "protocol.verify(said, &mut run)?"),
+        ("a witness that has bytes is taken", "if !witness.is_empty() {", "if false {"),
     ),
     "by-hand/src/sum_check.rs": (
         ("a claim has any number of rows",

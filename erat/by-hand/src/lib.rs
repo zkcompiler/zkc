@@ -1,9 +1,10 @@
 //! Protocols written by hand, one module for each, from their texts and from the page of [the bytes
 //! of a proof](../../../docs/proof-bytes.md). They give the verdicts that `erat` gives and take
 //! nothing from the crates that it is made of, so the time that they take is what a run costs with
-//! no interpreter. They take the steps of the texts but for one: in `Circuit`, a gate whose kind
-//! and places are zeros and ones is looked up at its row, and the text goes through all rows for
-//! it.
+//! no interpreter. They compute the values that the texts do, each once and some by a shorter
+//! formula, but for two steps of `Circuit`: the text goes through all rows of a table for each
+//! gate, and here one whose kind and places are zeros and ones is looked up at its row; and the
+//! prover of the text computes the outputs from the layer below them, which it does not use.
 //!
 //! Three of them compute with the elements of a field in one of two ways: as `erat` does, which is
 //! with naturals of any size, or in words of the processor. The proofs and the verdicts are the

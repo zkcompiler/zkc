@@ -340,8 +340,9 @@ The gate of a release has a layer in the table and no module: tests and scripts 
 text. The frontend reads a text of [the language](language.md) at the units that the text uses and
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
-beside the text, but for the names of the types, and the kernel ties the two. The data of the six
-schemes is printed so. What is published of a scheme is about the programs that are generated from
+beside the text, but for the names of the types, and the kernel ties the two. The data of every
+scheme is printed so. What is published of a scheme is about the programs that are generated from
 this data. Of the properties, the two of zero knowledge and strong unforgeability have no template.
-Of the protocols, the library holds no sumcheck and no proximity test: the schemes are small ones
-that exercise the parts. The [list of holes](holes.md) names the parts that have no declaration.
+Of the protocols, there is no proximity test, and no scheme joins sum-check to a commitment: its
+verifier reads the whole claim. The other schemes are small ones that exercise the parts. The [list
+of holes](holes.md) names the parts that have no declaration.

@@ -61,7 +61,7 @@ def timed : List Timed :=
 -- the claim is refused.
 #guard [("Table", Table.scheme, [2, 1], [3], summed 1), ("Tree", Tree.scheme, [1], [1, 1],
     multiplied 1)].all fun (name, text, naturals, messages, claim) =>
-  (tested name text naturals messages claim).isOk
+  (tested name text naturals messages claim.dropLast (claim.drop (claim.length - 1))).isOk
 
 /-- The proof that the native tool gives of a claim whose witness has no bytes. -/
 def proofOf (tool : String) (released : Released) (claim : List UInt8) : IO (List UInt8) :=

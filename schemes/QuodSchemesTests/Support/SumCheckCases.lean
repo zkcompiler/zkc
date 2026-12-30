@@ -2,6 +2,7 @@ module
 
 public meta import QuodLibraryTests.Support.Primes
 public meta import QuodSchemes.SumCheck.Datum
+public meta import QuodSchemesTests.Support.LineExamples
 public meta import QuodSchemesTests.Support.Tested
 
 /-!
@@ -14,12 +15,22 @@ is the bytes of its elements one after the other, the result last, and a message
 some elements, as the coefficients of a polynomial. So both are given here by the residues of their
 elements.
 
-**Each check fails alone somewhere.** Where all values are zero, so are all messages of the prover,
-whatever the coins are. With one message changed such a proof is right in all but the check that
-this message goes into next, and a verifier without the check would accept it. With a zero more or
-less in one message it is right in all but the number of elements there, which is the check of the
-degree where the message is a polynomial. The first check is of the claim, and fails alone where the
-prover answers a claim with another result.
+**Each equation that a verifier checks fails alone somewhere**, so a verifier without it accepts
+what is refused here. The first one is of the result, and fails alone where the prover answers a
+claim with another result. For the others there is the claim of zeros: all messages of its prover
+are zeros too, whatever the coins are. This proof is right in all but one check
+
+* where one message is changed: in the equation that the message goes into next. The exception is
+  the message at the end of a layer of a circuit, whose two values go into two equations. Where they
+  are changed before any coin is known both fail, and where they are chosen after the coin that is
+  drawn before them, as a prover that cheats would choose them, the second alone (`chosen`);
+* at a claim whose result is zero and whose other elements are not: in the last equation, which is
+  of these elements;
+* where one message has a zero more or less: in the number of its elements, which is the check of
+  the degree where the message is a polynomial;
+* where one element is written as the modulus and not as zero, which is tried at the first one of
+  each message, the last one of the proof and the first one of the claim: in that an element is
+  below the modulus.
 -/
 
 namespace QuodSchemesTests.Support.SumCheckCases
@@ -28,6 +39,7 @@ open Demonstrandum Quod.Datum
 open QuodLibrary.Arithmetic (naturalBytes)
 open QuodLibraryTests.Primes (large)
 open QuodSchemes.SumCheck (Circuit.scheme CircuitAt.scheme Table.scheme Tree.scheme)
+open QuodSchemesTests.Support.LineExamples (Line)
 open QuodSchemesTests.Support.ReleaseCases
 
 public meta section
@@ -43,6 +55,11 @@ def saying (messages : List (List Nat)) : List UInt8 :=
 def unlike (count : Nat) : List Nat :=
   (List.range count).map fun place => (2 ^ 200 + 7) ^ place * (large - 1) % large
 
+/-- The proof of zeros where the message at a place is another one, at messages with so many
+elements each. -/
+def zerosBut (sizes : List Nat) (place : Nat) (message : List Nat) : List UInt8 :=
+  saying ((sizes.map (List.replicate · 0)).set place message)
+
 /-- The proofs of zeros where one message is another one, at messages with so many elements each, by
 what is wrong with the message:
 
@@ -56,22 +73,23 @@ def otherZeros (sizes : List Nat) : List (String × List UInt8) :=
         if size == 1 then [1] else [large - 1, 2] ++ List.replicate (size - 2) 0),
       ("longer", fun size => List.replicate (size + 1) 0),
       ("shorter", fun size => List.replicate (size - 1) 0)]
-  others.flatMap fun (wrong, message) => (List.range sizes.length).map fun place =>
-    (s!"zeros-{wrong}-at-message-{place + 1}", saying <| sizes.zipIdx.map fun (size, here) =>
-      if here == place then message size else List.replicate size 0)
+  others.flatMap fun (wrong, message) => sizes.zipIdx.map fun (size, place) =>
+    (s!"zeros-{wrong}-at-message-{place + 1}", zerosBut sizes place (message size))
 
-/-- A scheme of the text at static naturals, with claims by their elements: the one that is given,
-which is true, the one whose last element is one more, and zeros. An error where the proof of a true
-claim is refused, where that of the false one is accepted or a proof of zeros with another message,
-and where the messages have other numbers of elements than `sizes` says.
+/-- A scheme of the text at static naturals, with claims by their elements: some data with their
+result, which is a true claim, the claim whose last element is one more, zeros, and `others`, which
+are true too, each with its name. An error where the proof of a true claim is refused, where that of
+the false one is accepted or a proof of zeros with another message, and where the messages have
+other numbers of elements than `sizes` says.
 
 The pairs are each claim with each proof; the true claim with its proof changed: the lowest bit
 turned at each length and at each element, a byte more, a byte less, and no byte; the claim changed,
-with the proof: the lowest bit of every third element turned, every third element written as the
-number that is the modulus more, an element more, one less, a byte more, a byte less, and none; and
-the bytes that are refused by a name. -/
-def tested (name : String) (text : Scheme) (naturals sizes claim : List Nat) :
-    Except String Tested := do
+with the proof: each element with its lowest bit turned, each written as the number that is the
+modulus more, an element more, one less, a byte more, a byte less, and none; the claim of zeros with
+its proof where the first element of a message is the modulus; and the bytes that are refused by a
+name. -/
+def tested (name : String) (text : Scheme) (naturals sizes data result : List Nat)
+    (others : List (String × List Nat) := []) : Except String Tested := do
   let released ← Released.of name text naturals
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
       released.whole.deployment.capacity | throw "a deployment with no meaning"
@@ -80,23 +98,29 @@ def tested (name : String) (text : Scheme) (naturals sizes claim : List Nat) :
   let said := fun elements : List Nat => match readValue I.formats 0 type (written elements) with
     | some (claim, []) => proved I released (encode I.carrier type claim) (.tuple [])
     | _ => .error "no claim"
+  let claim := data ++ result
   let related ← said claim
   let other ← said (claim.dropLast ++ [(claim.getLastD 0 + 1) % large])
   let zeros ← said (List.replicate claim.length 0)
-  unless related.accepted && zeros.accepted do throw "a true claim has a proof that is refused"
+  let others ← others.mapM fun (name, claim) => return (name, ← said claim)
+  unless (related :: zeros :: others.map (·.2)).all (·.accepted) do
+    throw "a true claim has a proof that is refused"
   if other.accepted then throw "the proof of a false claim is accepted"
   unless zeros.proof == saying (sizes.map (List.replicate · 0)) do throw "a proof of another form"
-  let others := otherZeros sizes
-  if others.any (released.verdict zeros.claim ·.2 != some false) then
-    throw "a proof is accepted where one message is another one"
   let raised := fun (bytes : List UInt8) (place : Nat) => renumbered bytes place 32 (· + large)
-  let places := ((List.range claim.length).filter (· % 3 == 0)).map (32 * ·)
-  -- A message has so many bytes after its length. The places are of its length and its elements.
-  let (parts, _) := sizes.foldl (init := (([] : List Nat), 0)) fun (parts, start) size =>
-    let front := (Bytes.writeNatural (32 * size)).length
-    (parts ++ start :: (List.range size).map (start + front + 32 * ·), start + front + 32 * size)
+  let places := (List.range claim.length).map (32 * ·)
+  -- A message is its length and so many bytes: the place of the length and those of the elements.
+  let (parts, _) := sizes.foldl (init := (([] : List (Nat × List Nat)), 0))
+    fun (parts, start) size =>
+      let front := start + (Bytes.writeNatural (32 * size)).length
+      (parts ++ [(start, (List.range size).map (front + 32 * ·))], front + 32 * size)
   let last := related.proof.length - 32
-  let proofs := [("true-claim", related), ("false-claim", other), ("true-claim-of-zeros", zeros)]
+  let changed := otherZeros sizes
+  let above := (parts.filterMap (·.2.head?)).map (raised zeros.proof)
+  if (changed.map (·.2) ++ above).any (released.verdict zeros.claim · != some false) then
+    throw "a proof is accepted where one message is another one"
+  let proofs :=
+    [("true-claim", related), ("false-claim", other), ("true-claim-of-zeros", zeros)] ++ others
   -- Where the prover says nothing, the proof has no last element.
   let elements : List Example := if sizes.isEmpty then [] else
     [{ name := "residue-too-large", claim := related.claim, proof := raised related.proof last },
@@ -105,15 +129,18 @@ def tested (name : String) (text : Scheme) (naturals sizes claim : List Nat) :
     [{ name := "claim-residue-too-large", claim := raised related.claim 0, proof := related.proof,
         verdicts := [none] },
       { name := "claim-modulus-for-zero", claim := raised zeros.claim 0, proof := zeros.proof,
-        verdicts := [none] }] ++
-      others.map fun (name, proof) => { name, claim := zeros.claim, proof }
+        verdicts := [none] },
+      { name := "zero-result", claim := written (data ++ result.map fun _ => 0),
+        proof := zeros.proof }] ++
+      changed.map fun (name, proof) => { name, claim := zeros.claim, proof }
   return ⟨released, proofs, refused,
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
-      (parts.map (turned related.proof) ++ lengths related.proof).map (related.claim, ·) ++
+      ((parts.flatMap fun (length, elements) => length :: elements).map (turned related.proof) ++
+        lengths related.proof).map (related.claim, ·) ++
       (places.map (turned related.claim) ++ places.map (raised related.claim) ++
         [related.claim ++ written [0], related.claim.drop 32] ++
         lengths related.claim).map (·, related.proof) ++
-      refused.map fun one => (one.claim, one.proof)⟩
+      above.map (zeros.claim, ·) ++ refused.map fun one => (one.claim, one.proof)⟩
 
 /-- The sum of the products of the rows of a table with so many columns and `2 ^ n` rows, whose
 elements are given one row after the other. -/
@@ -121,15 +148,15 @@ def table (columns n : Nat) : Except String Tested :=
   let values := unlike (2 ^ n * columns)
   let row := fun place : Nat => (values.drop (columns * place)).take columns
   let products := (List.range (2 ^ n)).map fun place => (row place).foldl (· * ·) 1
-  tested "Table" Table.scheme [columns, n] (List.replicate n (columns + 1))
-    (values ++ [products.sum % large])
+  tested "Table" Table.scheme [columns, n] (List.replicate n (columns + 1)) values
+    [products.sum % large]
 
 /-- The product of `2 ^ n` values. In layer `i` the prover says `i` polynomials of degree three, and
 then two elements. -/
 def tree (n : Nat) : Except String Tested :=
   let values := unlike (2 ^ n)
   let sizes := (List.range n).flatMap fun i => List.replicate i 4 ++ [1, 1]
-  tested "Tree" Tree.scheme [n] sizes (values ++ [values.foldl (· * ·) 1 % large])
+  tested "Tree" Tree.scheme [n] sizes values [values.foldl (· * ·) 1 % large]
 
 /-- The value at a point of the polynomial that is linear in each variable and has these values at
 zeros and ones, the lowest digit of a place first. -/
@@ -139,42 +166,81 @@ def valueAt (values point : List Nat) : Nat :=
     (low * (large + 1 - x) + high * x) % large
   (point.foldl half values).headD 0
 
-/-- A gate: its kind, and the places of its two inputs by their coordinates. -/
-abbrev Gate := Nat × List Nat × List Nat
+/-- A gate by its elements: its kind, and the coordinates of the places of its two inputs, the left
+one first. -/
+abbrev Gate := List Nat
 
 /-- What a gate makes of the layer below: a sum where its kind is zero, and a product where it is
 one. -/
-def output (values : List Nat) : Gate → Nat
-  | (kind, left, right) =>
-    let (left, right) := (valueAt values left, valueAt values right)
-    ((large + 1 - kind) * (left + right) + kind * left * right) % large
+def output (values : List Nat) (gate : Gate) : Nat :=
+  let (kind, places) := (gate.headD 0, gate.tail)
+  let (left, right) := places.splitAt (places.length / 2)
+  let (left, right) := (valueAt values left, valueAt values right)
+  ((large + 1 - kind) * (left + right) + kind * left * right) % large
 
-/-- Layers of gates of a circuit, from the inputs up, each with `2 ^ w` gates. They add and multiply
-by turns, and the places of their inputs go by one and by three. The first gate of all has elements
-that are neither zeros nor ones. -/
-def gates (w n : Nat) : List (List Gate) :=
+/-- The gates of a circuit, a layer of `2 ^ w` after the other from the inputs up. They add and
+multiply by turns, and the places of their inputs go by one and by three. The fourth gate of a layer
+is the first one again. -/
+def gates (w n : Nat) : List Gate :=
   let digits := fun place => (List.range w).map fun digit => place / 2 ^ digit % 2
-  let layers := (List.range n).map fun layer => (List.range (2 ^ w)).map fun gate =>
-    ((layer + gate) % 2, digits (layer + gate), digits (3 * gate + 1))
-  let other := unlike (2 * w + 1)
-  layers.modify 0 (·.modify 0 fun _ => (other.getD 0 0, (other.drop 1).splitAt w))
+  (List.range n).flatMap fun layer => (List.range (2 ^ w)).map fun gate =>
+    let gate := gate % 3
+    (layer + gate) % 2 :: digits (layer + gate) ++ digits (3 * gate + 1)
 
-/-- The elements of layers of gates, and the inputs of the circuit with its outputs. -/
-def circuit (w n : Nat) : List Nat × List Nat × List Nat :=
-  let gates := gates w n
-  let inputs := unlike (2 ^ w)
-  let outputs := gates.foldl (fun values layer => layer.map (output values)) inputs
-  (gates.flatten.flatMap fun (kind, left, right) => kind :: left ++ right, inputs, outputs)
+/-- These gates with some elements that are neither zeros nor ones: two, and elements near the
+modulus. By turns it is the last element of a gate alone, the kind alone, the first coordinate
+alone, none, and all. So in a circuit of four gates one adds or multiplies and the others do
+neither. With no coordinate the kind is the only element. -/
+def mixedGates (w n : Nat) : List Gate :=
+  (gates w n).zipIdx.map fun (gate, number) =>
+    let last := 2 * w
+    let others := [[last], [0], [min 1 last], [], List.range (last + 1)].getD ((number + w) % 5) []
+    gate.zipIdx.map fun (element, place) =>
+      if !others.contains place then element
+      else if (number + place) % 2 == 0 then 2 else large - 1 - place
 
 /-- In a layer of gates the prover says a polynomial of degree three for each coordinate of a gate,
 and then two elements. -/
 def layers (w n : Nat) : List Nat :=
   (List.replicate n (List.replicate (2 * w + 1) 4 ++ [2])).flatten
 
+/-- At each layer of a circuit the claim and the proof of zeros with two other values at the end of
+the layer, which are chosen after the coin `k` that is drawn before them: `1` and `k - 1`. The check
+there is that a product is zero, whose last factor is `(1 - k) * (1 + (k - 1)) + k * (k - 1)`, so it
+holds at these. The next one fails alone, which is the first of the layer below, or the last of all.
+-/
+def chosen (w n : Nat) (tested : Tested) : Except String (List Example) := do
+  let some zeros := tested.proofs.lookup "true-claim-of-zeros" | throw "there is no proof of zeros"
+  let some drawn := (← Line.of tested.released).drawn zeros.claim zeros.proof
+    | throw "there is no run on the proof of zeros"
+  (List.range n).mapM fun layer => do
+    let before := (2 * w + 2) * layer + 2 * w + 1
+    let some [coin] := drawn.lookup before | throw "a layer ends with another number of coins"
+    return {
+      name := s!"zeros-chosen-at-message-{before + 1}", claim := zeros.claim
+      proof := zerosBut (layers w n) before [1, (coin + large - 1) % large] }
+
+/-- A scheme about a circuit with `n` layers of `2 ^ w` gates: the result is the outputs, or their
+value at a point, which the claim has too. Where there is a gate, another true claim has the mixed
+gates. No two elements of the inputs and of the point are alike, and none is the greatest one, so
+each is another element where its lowest bit is turned. -/
+def circuit (name : String) (text : Scheme) (w n : Nat) (atPoint : Bool) :
+    Except String Tested := do
+  let (inputs, point) := ((unlike (1 + 2 ^ w + w)).drop 1).splitAt (2 ^ w)
+  let claim := fun gates : List Gate =>
+    let outputs := (List.range n).foldl (init := inputs) fun values layer =>
+      ((gates.drop (2 ^ w * layer)).take (2 ^ w)).map (output values)
+    if atPoint then (gates.flatten ++ inputs ++ point, [valueAt outputs point])
+    else (gates.flatten ++ inputs, outputs)
+  let (data, result) := claim (gates w n)
+  let (mixed, itsResult) := claim (mixedGates w n)
+  let tested ← tested name text [w, n] (layers w n) data result
+    (if n == 0 then [] else [("true-claim-of-mixed-gates", mixed ++ itsResult)])
+  return { tested with refused := tested.refused ++ (← chosen w n tested) }
+
 /-- The outputs of a circuit with `n` layers of `2 ^ w` gates. -/
 def outputs (w n : Nat) : Except String Tested :=
-  let (gates, inputs, outputs) := circuit w n
-  tested "Circuit" Circuit.scheme [w, n] (layers w n) (gates ++ inputs ++ outputs)
+  circuit "Circuit" Circuit.scheme w n (atPoint := false)
 
 /-- The circuits that are timed, each with four layers of gates. Their programs are made at each
 width, since the coins of the first point are one block. -/
@@ -183,10 +249,7 @@ def timed : Except String (List Released) :=
 
 /-- The value of these outputs at a point. -/
 def outputsAt (w n : Nat) : Except String Tested :=
-  let (gates, inputs, outputs) := circuit w n
-  let point := (unlike (w + 1)).drop 1
-  tested "CircuitAt" CircuitAt.scheme [w, n] (layers w n)
-    (gates ++ inputs ++ point ++ [valueAt outputs point])
+  circuit "CircuitAt" CircuitAt.scheme w n (atPoint := true)
 
 end
 
