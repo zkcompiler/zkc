@@ -507,8 +507,13 @@ outputs of a circuit. The messages of sum-check are elements of a field.
 In `true-claim-of-zeros` all elements of the claim are zero, and so are those of the proof, at any
 coins. This proof passes all but one check in `zero-result`, and so does what is made of it in the
 examples whose names begin with `zeros-`, but for three. A verifier without that check accepts the
-example. Each equation of the verifier fails alone in one of these, but for the first one, which
-does in `false-claim`.
+example. The examples are chosen so that each equation of the verifier fails alone in one of these,
+but for the first one, which does in `false-claim`. No test asks this of each equation. It is tested
+that a [program written by hand](development.md#programs-written-by-hand) which leaves out one kind
+of equation, wherever it stands, gives another verdict at an example or at another case of the
+native side. In `modulus-for-zero` the modulus stands for the last element of the proof, and in
+`claim-modulus-for-zero` for the first one of the claim. It is no element at any other place either,
+which no example shows.
 
 The three are `zeros-changed-at-message-4` at both circuits and `zeros-changed-at-message-8` at the
 one with two layers. They have another message in the place of the two values at the end of a layer.
