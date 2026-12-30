@@ -13,8 +13,6 @@ runs at the site is the child's verifier, and no role that is no verifier of the
 a part of it. Taken back through the map, the parent's verifier roles are then the child's
 verifier roles. This is the condition `protects`, read off the same inverse image that
 projection asks the child for (`Request.below`).
-
-SKELETON: real.
 -/
 
 namespace Quod.Datum

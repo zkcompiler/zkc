@@ -60,8 +60,7 @@ and a run under a package that owes complies (`Demonstrandum.Provenance.runningO
 library has no such package: its packages of commitments hold their kinds
 (`QuodLibrary.Commitment.checkingPackage`, `QuodLibrary.Commitment.committingPackage`).
 Owed: the law of a handle's origin at code in hand that holds such a package, where what the
-package owes is asked of the state that the code starts it from; the printing of the two
-expressions, which waits on the printer.
+package owes is asked of the state that the code starts it from.
 -/
 
 namespace Quod.Datum
