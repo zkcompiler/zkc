@@ -8,7 +8,8 @@ public import Demonstrandum.Bridge.Opening.Committing
 The prover's side of a stage's decision. After the speaker has committed, the decision asks
 queries at the committed entries. The code that commits answers a query of a kind from the table
 it holds (`emitted_query`); the prover's answer program (`Opening.answer`) looks the saved entry
-up by position (`lookup`) and says the value read with the evidence it presents (`publish`).
+up by position (`decideWith_byPosition_bind`) and says the value read with the evidence it
+presents (`publish`).
 
 `committing_decision_table` relates the two for every process of queries: on the wire, the code
 that commits reaches a value, with its table unchanged, exactly where the answer program
@@ -19,7 +20,7 @@ SKELETON: real.
 
 @[expose] public section
 
-/-! ## Looking up saved openings by position -/
+/-! ## The answers at saved entries, said on a path -/
 
 namespace Demonstrandum.Opening.Saying
 
@@ -42,32 +43,6 @@ variable {P : Opening.Rules prim (ComOf I g) (SentOf I g) (QueryPosition I) (Ans
 the answer at the label. -/
 abbrev QueriesAt (A : Opening.Prover prim (ComOf I g) (SentOf I g) (QueryPosition I)
     (EvidenceOf I g)) := Queries OracleLabel A.Saved (QueryPosition I) (AnswerOf I)
-
-/-- Deciding a query by position looks the entry up in the table: where its label is the
-query's, the query is asked at the saved entry; otherwise there is no result. -/
-theorem lookup (table : Kept A) (l : OracleLabel) (n : Nat) (p : QueryPosition I l)
-    (k : AnswerOf I l → OptionT (OracleComp (Asks I)) α) :
-    (decideWith (byPosition table) (OptionT.lift
-      (liftM ((Asks I).query ⟨l,n,p⟩)) >>= k)).run =
-      match table[n]? with
-      | none => pure none
-      | some ⟨found, com⟩ =>
-        if eq : found = l then
-          liftM ((QueriesAt A).query ⟨l,eq ▸ com,p⟩) >>= fun reply =>
-            (decideWith (byPosition table) (k reply)).run
-        else pure none := by
-  erw [decideWith_query_bind]
-  simp only [byPosition]
-  cases table[n]? with
-  | none => simp
-  | some entry =>
-    obtain ⟨found, com⟩ := entry
-    by_cases eq : found = l
-    · subst found
-      simp only [↓reduceDIte, OptionT.run_bind, OptionT.run_lift, Option.elimM,
-        bind_assoc, pure_bind, Option.elim_some]
-    · simp [eq]
-
 
 /-- Answers to queries at saved entries, run on a path: each answer read and its evidence
 presented and said as a chunk. -/
@@ -252,7 +227,7 @@ theorem committing_decision_table (profile : Nat) (exact) (said : g.Said I profi
         (fun r => decidingOf I (k r)) query
       have decideStep : decidingOf I (perform op >>= k) = _ := decides
       erw [emitted_query exact said commits op k table start query asked same,decideStep,
-        Saying.lookup]
+        decideWith_byPosition_bind]
       cases lookupAt : table[n]? with
       | none => simp [publish_done]
       | some entry =>

@@ -18,7 +18,8 @@ one value of a type are one chunk (`chunkReader_injective`).
 
 A decision with a handler (`decideWith`) is a map of the monad: a value stays a value
 (`decideWith_pure`), a failure a failure (`decideWith_failure`), and a query is the handler's
-answer followed by the rest (`decideWith_query_bind`).
+answer followed by the rest (`decideWith_query_bind`). A query at a name, decided by position on a
+table, is the query at the handle that the table has there (`decideWith_byPosition_bind`).
 
 Chunks at a place are heard at names as the kind that the interaction at names hears there says
 (`namedPlace`): a plain chunk as itself, a commitment as a handle named by the handles before it.
@@ -142,6 +143,33 @@ theorem decideWith_query_bind {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
   refine bind_congr fun outcome => ?_
   cases outcome <;> simp
 
+/-- A query at a name, decided by position on a table: no result at a name past the table or at a
+handle of another label, and otherwise the query at the handle and then the rest. -/
+theorem decideWith_byPosition_bind {Label : Type} [DecidableEq Label]
+    {Handle Position Reply : Label → Type} {α : Type} (table : Handles Label Handle)
+    (label : Label) (name : Nat) (position : Position label)
+    (next : Reply label → OptionT (OracleComp (Queries Label (Name Label) Position Reply)) α) :
+    (decideWith (byPosition table) (OptionT.lift (liftM
+      ((Queries Label (Name Label) Position Reply).query ⟨label, name, position⟩)) >>= next)).run =
+      match table[name]? with
+      | none => pure none
+      | some ⟨found, handle⟩ =>
+        if same : found = label then
+          liftM ((Queries Label Handle Position Reply).query ⟨label, same ▸ handle, position⟩) >>=
+            fun reply => (decideWith (byPosition table) (next reply)).run
+        else pure none := by
+  erw [decideWith_query_bind]
+  simp only [byPosition]
+  cases table[name]? with
+  | none => simp
+  | some entry =>
+    obtain ⟨found, handle⟩ := entry
+    by_cases same : found = label
+    · subst found
+      simp only [↓reduceDIte, OptionT.run_bind, OptionT.run_lift, Option.elimM,
+        bind_assoc, pure_bind, Option.elim_some]
+    · simp [same]
+
 /-- A failure, decided with any handler, is a failure. -/
 theorem decideWith_failure {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
     {into : OracleSpec.{0, 0} κ} {α : Type}
@@ -149,7 +177,6 @@ theorem decideWith_failure {ι κ : Type} {asks : OracleSpec.{0, 0} ι}
     decideWith handler (failure : OptionT (OracleComp asks) α) = failure := by
   apply OptionT.ext
   simp [decideWith]
-
 
 /-- What is heard at names over chunks. -/
 abbrev NamedChunk := Heard (List UInt8) OracleLabel (Name OracleLabel)
