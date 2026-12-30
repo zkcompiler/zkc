@@ -4,11 +4,12 @@ public import QuodLibraryTests.HashTree.Shares
 public import QuodLibraryTests.Clear.At
 public import QuodLibrary.Commitment.Reader
 public import QuodLibrary.HashTree.Law
+public import QuodLibrary.Transport.Opening.Cell
 public import QuodLibraryTests.Transport.Opening.Stage
 public import QuodLibraryTests.Flat.Case
 public import Demonstrandum.Bridge.Opening.CommittingStage
 public import Demonstrandum.Bridge.Opening.Entry
-public import QuodLibraryTests.HashTree.Reads
+public import QuodLibraryTests.Transport.Opening.InHandReads
 
 /-! The laws of the packages, the stage's reader and the tree, applied in full at the test library's
 tree and at its payload in the clear: every hypothesis is given at the stage of the two uses.
@@ -26,12 +27,11 @@ the position is the answer (`FlatCase.check_payload`).
 
 The laws of the checking and the committing handlers at a stage, and of the verifier's and the
 sender's processes, are applied at both uses with every hypothesis given and checked for
-elaboration (`checked_decision`, `checked_hearer`, `checked_stage`, `verifierDef_process`,
-`committing_speaker`, `committing_decision`, `committing_stage`, `senderDef_process`). At the
-tree's table, the line's hash of the bytes `[1, 2, 3]` from empty caches is the line's random
-oracle at those bytes (`line_answered`), and the entry of the deployed verifier holds at the tree's
-use with every hypothesis given (`entered`) and gives a route with no added loss (`entryRoute`);
-`entry_le` is applied at both uses and checked for elaboration. -/
+elaboration (`checked_hearer`, `checked_stage`, `verifierDef_process`, `committing_speaker`,
+`senderDef_process`). At the tree's table, the line's hash of the bytes `[1, 2, 3]` from empty
+caches is the line's random oracle at those bytes (`line_answered`), and the entry of the verifier
+in hand holds at the tree's use with every hypothesis given (`entered`); at the payload in the clear
+`entry_le` is applied and checked for elaboration. -/
 
 @[expose] public section
 
@@ -190,8 +190,8 @@ theorem present_siblings :
         [.tuple [], encode J.carrier witness known,
           HashTree.writtenRows (width := 1) J (Commitment.rowsOf witnessTree), .nat 2] =
       pure (tree_packs.sequence (witnessTree.siblings 2).reverse) :=
-  HashTree.treePresent_law J vectorUse 0 1 [] Run.kind sizes [] shaped holding tree_packs counted
-    scope (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
+  HashTree.presentMeaning (I := J) tree_packs scope shaped (width := 1) (types := []) holding
+    counted 0 (encode J.carrier witness known) witnessTree 2 (by decide +kernel)
 
 end Tree
 
@@ -227,13 +227,6 @@ def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 1]
 /-- The wire of the stage's start: the commitment heard, then the coin drawn at 1. -/
 def beginStage : Wire := [.heard [135], .coin draw (show Fin 3 from 1)]
 
-/-- The wire of the stage's end: the opening heard twice. -/
-def endStage : Wire := [.heard [9,6,23], .heard [9,6,23]]
-
-#guard_msgs (drop info) in
-#check checked_decision J 0 g Premises.Tree.exact said test (withLine fixed) (valid worldAt)
-  tested [Tag] (ask transcript) (decision_only _ _) [⟨served,saved.1⟩] endStage stated
-
 #guard_msgs (drop info) in
 #check checked_hearer J 0 g test (withLine fixed) canonical said [Tag] hear (hears _)
   [] [⟨served,saved.1⟩] beginStage transcript
@@ -253,25 +246,10 @@ def endStage : Wire := [.heard [9,6,23], .heard [9,6,23]]
   [Tag] [] local_ say view_only [] []
 
 #guard_msgs (drop info) in
-#check committing_decision J provider prover keptAs 0 Premises.Tree.exact said programs
-  fixed worldAt reads commits (choose 1) [Tag] (ask transcript) (decision_only _ _)
-  [⟨served,saved⟩] [] stated endStage
-
-#guard_msgs (drop info) in
-#check committing_stage J provider prover keptAs 0 Premises.Tree.exact said programs
-  fixed worldAt reads commits (choose 1) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
-  [] local_ view_only (decision_only _) stated recorded wire runs
-
-#guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.uses Run.runs programs
   serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
-
-#guard_msgs (drop info) in
-#check entry_le drawing services serviceApart serviceInstalled (Finite.verify Finite.tree)
-  Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
-  Finite.related Finite.tree_reads
 
 /-- **The line's hash at the tree's table is the line's random oracle**: at the table of the tree,
 from empty caches, the run of the line's hash of the bytes `[1, 2, 3]` is the line's random oracle
@@ -287,39 +265,28 @@ theorem line_answered :
   QuodLibrary.Transport.ServiceTable.line_answer services serviceInstalled install.admitted
     [1, 2, 3] rfl rfl ∅ ∅
 
-/-- **The entry at the tree**: at the table of the tree, the verifier `verify` at the tree's use,
-the relation of the finite stage and the tree's provider over the tagged wire, a player of the game
-of soundness within a budget gives one of the game over wire messages within the budget counted,
-with an advantage no larger. -/
+/-- **The entry at the tree**: at the table of the tree, the verifier in hand at the tree's use, the
+relation of the finite stage and the tree's provider over the tagged wire, a player of the game of
+soundness within a budget gives one of the game over wire messages within the budget counted, with
+an advantage no larger. -/
 theorem entered :
     (∀ budget player,
-      (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes
+      (services.model.sound (verifierAt Run.uses reader) Finite.relation [] claim .bytes
         witness).within budget player →
       (provider.overWire drawing services.prim.randomOracle ∅
         (HashService.classes services.hashes) ok taggedWire written).within
           (services.counts budget) (services.toPlayer Premises.read player)) ∧
     ∀ budget player,
-      (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes
+      (services.model.sound (verifierAt Run.uses reader) Finite.relation [] claim .bytes
         witness).within budget player →
-      (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes
+      (services.model.sound (verifierAt Run.uses reader) Finite.relation [] claim .bytes
         witness).advantage player ≤
       (provider.overWire drawing services.prim.randomOracle ∅
         (HashService.classes services.hashes) ok taggedWire written).advantage
           (services.toPlayer Premises.read player) :=
-  entry_le drawing services serviceApart serviceInstalled (Finite.verify Finite.tree)
+  entry_le drawing services serviceApart serviceInstalled (verifierAt Run.uses reader)
     Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
-    Finite.related Finite.tree_reads
-
-/-- **The entry at the tree as a route**: at the table of the tree, from the game of soundness of
-the verifier `verify` at the tree's use to the game over wire messages of the tree's provider, with
-no added loss. -/
-noncomputable def entryRoute :
-    Route (services.model.sound (Finite.verify Finite.tree) Finite.relation [] claim .bytes witness)
-      [provider.overWire drawing services.prim.randomOracle ∅ (HashService.classes services.hashes)
-        ok taggedWire written] :=
-  services.entry drawing serviceApart serviceInstalled (Finite.verify Finite.tree)
-    Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
-    Finite.related Finite.tree_reads
+    Finite.related inHand_reads
 
 end Tree
 
@@ -338,13 +305,6 @@ def transcript : Val J.carrier := .tuple [.handle Tag [] [] 0, .nat 0]
 
 /-- The wire of the stage's start: the commitment heard, then the coin drawn at 0. -/
 def beginStage : Wire := [.heard [5,9,4], .coin draw (show Fin 3 from 0)]
-
-/-- The wire of the stage's end: the opening heard twice. -/
-def endStage : Wire := [.heard [5], .heard [5]]
-
-#guard_msgs (drop info) in
-#check checked_decision J 0 g Premises.Clear.exact said test (withLine fixed) valid
-  tested [Tag] (ask transcript) (decision_only _ _) [⟨served,saved.1⟩] endStage stated
 
 #guard_msgs (drop info) in
 #check checked_hearer J 0 g test (withLine fixed) canonical said [Tag] hear (hears _)
@@ -365,25 +325,15 @@ def endStage : Wire := [.heard [5], .heard [5]]
   [Tag] [] local_ say view_only [] []
 
 #guard_msgs (drop info) in
-#check committing_decision J provider prover keptAs 0 Premises.Clear.exact said clearPrograms
-  fixed answers reads commits (choose 0) [Tag] (ask transcript) (decision_only _ _)
-  [⟨served,saved⟩] [] stated endStage
-
-#guard_msgs (drop info) in
-#check committing_stage J provider prover keptAs 0 Premises.Clear.exact said clearPrograms
-  fixed answers reads commits (choose 0) (hearerAt 3) (decisionAt 3 2) [] claim () say [Tag]
-  [] local_ view_only (decision_only _) stated recorded wire runs
-
-#guard_msgs (drop info) in
 #check senderDef_process J install (jointAt 3) holds Run.clear Run.clearRuns clearPrograms
   serves setups commitShares Run.root 0 (speakerAt 3) (decisionAt 3 2) [] []
   senderFamilies claim witness typedSender five [] local_ speaks triple decision_only toProve
   reader (carried ())
 
 #guard_msgs (drop info) in
-#check entry_le drawing services serviceApart serviceInstalled (Finite.verify Finite.clear)
+#check entry_le drawing services serviceApart serviceInstalled (verifierAt Run.clear reader)
   Finite.relation [] claim .bytes witness provider taggedWire written ok Premises.read
-  Finite.related Finite.clear_reads
+  Finite.related inHand_reads
 
 end Clear
 

@@ -27,7 +27,9 @@ distinct.
 world of the primitive beside the line's table, and then carried to the model's state
 (`ServiceTable.carry`), it is the model's step at the carried state. An operation of a hash is
 the step of that hash's service at its place in the installation (`ServiceTable.hash_step`), and
-a sample draws and leaves the state as it was (`ServiceTable.run_sample`).
+a sample draws and leaves the state as it was (`ServiceTable.run_sample`). A run that begins with
+an operation of the line's service goes on at the answer of the line's random oracle
+(`ServiceTable.run_cell_bind`).
 
 SKELETON: real.
 -/
@@ -332,6 +334,25 @@ theorem step (valid : a.assembly.valid = true)
       rw [show a.handler ⟨op, asked⟩ = _ from (dite_eq_right paid).trans (dite_eq_right hashed)]
       erw [run_sample, Functor.map_map]
       rfl
+
+/-- **An operation that the line's port pays is answered by the line's random oracle**, with the
+cache of the primitive as it was: the run of the operation and then `rest` at the table's state is
+the line's random oracle at the port's projection of the operation, and then `rest` at its
+answer. -/
+theorem run_cell_bind (valid : a.assembly.valid = true) (op : Operation a.model.interpretation)
+    (paid : within (a.linePorts.map (·.operation)) op = true) {α : Type}
+    (rest : El a.model.interpretation.carrier op.reply → Process a.model.interpretation α)
+    (lineCache : (X →ₒ Seed).QueryCache) (hashCache : a.prim.QueryCache) :
+    (Execution.run a.model.services (perform op >>= rest)).run (a.state lineCache hashCache) =
+      ((X →ₒ Seed).randomOracle (a.linePort.project ⟨op, paid⟩).val).run lineCache >>=
+        fun answer => (Execution.run a.model.services
+          (rest (cast (a.linePort.project ⟨op, paid⟩).property answer.1))).run
+            (a.state answer.2 hashCache) := by
+  let ref : Ideal.Reference a.lineService.install a.model.ideals := .here _
+  refine (Assembly.run_service_bind valid ref op paid rest [] []
+    (lineCache, HashService.states a.hashes hashCache)).trans ?_
+  erw [a.linePort.answer ⟨_, paid⟩ lineCache, bind_map_left]
+  rfl
 
 end Demonstrandum.Opening.ServiceTable
 

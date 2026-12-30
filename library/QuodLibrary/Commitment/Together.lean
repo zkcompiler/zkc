@@ -3,6 +3,7 @@ module
 public import QuodLibrary.Commitment.Sides
 public import QuodLibrary.Commitment.Presentation
 public import Demonstrandum.Bridge.Opening.Services
+public import Demonstrandum.Theory.Opening.HashBound
 public import Demonstrandum.Theory.Opening.Uncommitted
 public import Demonstrandum.Theory.Opening.Independent
 
@@ -13,7 +14,8 @@ A commitment serves some labels of code. What it gives of soundness at them is a
 (`Side`): rules at the code's types whose read is the interpretation's, the condition of an
 assertion that the rules check (`Opening.Separate`), a tariff, and a bound of the rules' game over
 the commitment's primitive. A deployment has several commitments, each over its own hash, and
-its game is over the primitive of the table's list of hashes. This module puts sides together.
+its game is over the primitive of the table's list of hashes. A commitment whose theory is a hash
+has its side from its presentation (`Presentation.side`). This module puts sides together.
 
 - **Two sides beside each other** (`Side.beside`): a side at the labels that a predicate holds of
   and a side at the others, each over its own primitive, are a side at every label over the sum of
@@ -109,6 +111,27 @@ structure Side {ι : Type} (prim : OracleSpec.{0, 0} ι)
   loss : Nat → Nat → Budget → ENNReal
   bounded : ∀ [DecidableEq L] [∀ l, DecidableEq (ComOf I g (lab l))] (count work : Nat),
     (rules.game tariff count work world ∅ classes).bounded (loss count work)
+
+variable {I g lab} in
+/-- **The side of a hash that is presented at the types of the code**: the rules through the
+presentation, the condition that the hash's test passes, its tariff, and the loss of the hash at the
+class of a key. -/
+noncomputable def Presentation.side {M Query D : Type} [DecidableEq M] [DecidableEq Query]
+    [DecidableEq D] [SampleableType D] [Fintype D] {Y N R E : M → Type}
+    {hash : Opening.Hash Query D Y N R E}
+    (across : Presentation (C := fun l => ComOf I g (lab l)) (E := fun l => EvidenceOf I g (lab l))
+      hash.rules (fun l => I.read (lab l)))
+    (sound : hash.Sound) (counted : Key) :
+    Side I g lab (Query →ₒ D) (Query →ₒ D).randomOracle (Hashed.classes Query counted) where
+  rules := across.rules
+  reads := rfl
+  valid answers occurrence :=
+    (simulateQ answers (hash.test (across.item occurrence)).run).run = some ⟨⟩
+  separate answers := across.separate answers _ (hash.separate answers)
+  tariff l := hash.tariff (across.label l)
+  loss count work := Hash.loss D counted hash.weight count work
+  bounded count work :=
+    across.game hash.tariff count work _ ∅ _ _ (hash.bounded sound counted count work)
 
 section Beside
 

@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Semantics.Spec.Eval
-public import Quod.Datum.Check.Code
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size

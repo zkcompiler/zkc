@@ -7,14 +7,13 @@ public import Demonstrandum.Theory.Opening.Acceptance
 /-!
 # A presentation keeps the separate condition, the honest opening and the bound
 
-A presentation (`Presentation`, in `Commitment.Interfaces`) of rules at other types keeps the three
-propositions stated of it. **The rules at the other types are separate where the rules are**
-(`Presentation.separate`, of `Presentation.KeepsSeparate`), since their check passes exactly where
-the rules' check of the images passes (`Presentation.pass`). **Their honest opening passes where
-that of the rules passes** (`Presentation.opens`, of `Presentation.KeepsOpens`), since the honest
-assertion of the rules at the images is the image of the honest assertion (`Presentation.issue_eq`).
-**A bound of the commitment's game is a bound of it at the other types**, with no loss
-(`Presentation.game`, of `Presentation.KeepsBound`).
+A presentation (`Presentation`, in `Commitment.Interfaces`) of rules at other types keeps three
+things. **The rules at the other types are separate where the rules are**
+(`Presentation.separate`), since their check passes exactly where the rules' check of the images
+passes (`Presentation.pass`). **Their honest opening passes where that of the rules passes**
+(`Presentation.opens`), since the honest assertion of the rules at the images is the image of the
+honest assertion (`Presentation.issue_eq`). **A bound of the commitment's game is a bound of it at
+the other types**, with no loss (`Presentation.game`).
 
 A declared commitment goes to its image (`Presentation.declaration`), the commitments seen to their
 images with their logs (`Presentation.history`), and a state of the game to the state at the images
@@ -288,10 +287,15 @@ theorem referee_le (tariff : M → Nat) (count work : Nat)
       across.reported st.2.2 st.2.1 items z.1 (of_decide_eq_true h)
   · exact le_rfl
 
-/-- **A bound of the commitment's game is a bound of it at the other types**, with no loss
-(`Presentation.KeepsBound`). -/
-theorem game : Presentation.KeepsBound (τ := τ) across := by
-  intro tariff count work world start classes error bounded budget player held
+/-- **A bound of the commitment's game is a bound of it at the other types**, with no loss: every
+error that bounds the game of the rules bounds the game of the rules at the other types, at the
+tariff of each label's image. A declared commitment is asked as its image. -/
+theorem game (tariff : M → Nat) (count work : Nat) (world : QueryImpl prim (StateT τ ProbComp))
+    (start : τ) (classes : List (Key × (ι → Bool))) (error : Budget → ENNReal)
+    (bounded : (P.game tariff count work world start classes).bounded error) :
+    (across.rules.game (fun l => tariff (across.label l)) count work world start
+      classes).bounded error := by
+  intro budget player held
   refine le_trans ?_ (bounded budget _ (across.within world tariff count work start classes
     budget player held))
   refine le_of_le_of_eq ?_ (across.advantage world tariff count work start classes player).symm
@@ -320,10 +324,13 @@ theorem pass (answers : QueryImpl prim Id) (items : List (Assertion C N R E)) :
   simp only [rules, simulateQ_map, Id.run_map]
   cases (simulateQ answers (P.check (items.map across.item))).run <;> simp
 
-/-- **The rules at the other types are separate where the rules are**
-(`Presentation.KeepsSeparate`). -/
-theorem separate : Presentation.KeepsSeparate across := by
-  intro answers valid separate items
+/-- **The rules at the other types are separate where the rules are**: at every answer of the
+primitive, where the rules are separate at a test of assertions, the rules at the other types are
+separate at the test of the images. -/
+theorem separate (answers : QueryImpl prim Id) (valid : Assertion C' N' R' E' → Prop)
+    (separate : Separate P answers valid) :
+    Separate across.rules answers fun a => valid (across.item a) := by
+  intro items
   rw [pass, separate]
   exact List.forall_mem_map
 
@@ -349,10 +356,14 @@ theorem issue_eq (answers : QueryImpl prim Id) l y pos :
   rw [present]
   rfl
 
-/-- **The honest opening at the other types passes where that of the rules passes**
-(`Presentation.KeepsOpens`). -/
-theorem opens : Presentation.KeepsOpens across := by
-  intro A A' payload kept back commit present honest answers items issued
+include back commit present in
+/-- **The honest opening at the other types passes where that of the rules passes**: a prover `A` at
+the other types opens the rules at the other types where a prover `A'` opens the rules, whose
+commitment at the image of a payload (`payload`, taken back to the payload) is the image of `A`'s
+commitment and of what `A` keeps (`kept`), and whose evidence at the image of a position is the
+image of `A`'s evidence. -/
+theorem opens (honest : Opens P A') : Opens across.rules A := by
+  intro answers items issued
   rw [pass]
   apply honest
   intro a member

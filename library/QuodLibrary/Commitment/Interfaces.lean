@@ -5,39 +5,30 @@ public import Demonstrandum.Bridge.Opening.Names
 public import Demonstrandum.Theory.Opening.Games
 public import Demonstrandum.Theory.Opening.Acceptance
 public import Demonstrandum.Theory.Opening.Prover
-public import Demonstrandum.Theory.Hash.Tree
 public import Demonstrandum.Theory.Interaction.Through
 public import Demonstrandum.Statement.Ideal.RandomOracle
-public import QuodLibrary.Digest.Spec
-public import QuodLibrary.HashTree.Datum
 
 /-!
 # The interfaces of a commitment and its changes of presentation
 
-The fixed functions of the tree's two operations are one function of the theory (`TreeAnswers`):
-the hash of a leaf at bytes and of a node at two digests, asked as operations at values (`askAt`),
-give the theory's answers, written. Fixed functions that answer the operations of a port of a hash
-by what the port asks, and no other operation, are `portAnswers`; they give nothing at the
-interaction where no key of the port is of it (`portAnswers_quiet`). A tree of the theory is kept
-as its rows (`rowsOf`): every level but the root, the leaves first. Its leaves are the answers in
-their format and empty leaves past the length (`leavesOf`). The reader of a place (`stageReader`)
-reads a commitment where the hearer hears one, and the raw chunk everywhere else.
+An operation is asked at values, its reply in the universal form (`askAt`). Fixed functions that
+answer the operations of a port of a hash by what the port asks, and no other operation, are
+`portAnswers`; they give nothing at the interaction where no key of the port is of it
+(`portAnswers_quiet`). The reader of a place (`stageReader`) reads a commitment where the hearer
+hears one, and the raw chunk everywhere else.
 
 A presentation (`Presentation`) carries the labels, commitments, positions, replies and evidence at
 some types to those of rules, and gives rules at those types (`Presentation.rules`). What it keeps
-is stated as three propositions: the separate condition (`Presentation.KeepsSeparate`), the passing
-of the honest opening (`Presentation.KeepsOpens`) and the bound of the commitment's game
-(`Presentation.KeepsBound`). The rules of a payload committed as itself (`clearRules`) have a game
-that no player wins, stated as `ClearRules.Unbeaten`. At labels whose type of commitments has no
-value, the rules extract from no commitment and their check passes (`unserved`), and the prover
-exists where no payload is committed (`unservedProver`).
+is proved of it (`Commitment.Presentation`). At labels whose type of commitments has no value, the
+rules extract from no commitment and their check passes (`unserved`), and the prover exists where no
+payload is committed (`unservedProver`).
 
 SKELETON: real.
 -/
 
 @[expose] public section
 
-/-! ## Interfaces of the tree, stage reading and presentation laws -/
+/-! ## Operations at values, the reader of a stage and presentations -/
 
 namespace QuodLibrary.Commitment
 
@@ -96,45 +87,6 @@ theorem portAnswers_quiet {keys : List OperationKey} {X Y : Type} (port : Ideal.
   rw [plain _ inside] at is
   cases is
 
-/-- The fixed functions of the tree's two operations, as one function of the theory. -/
-structure TreeAnswers (use : Key) (width : Nat) (digest : GroundTy)
-    (fixed : (operation : Operation I) → Option (El I.carrier operation.reply))
-    (answers : QueryImpl (TreeHash (List UInt8) (El I.carrier digest)) Id) : Prop where
-  /-- The type is that of what the hashes reply. -/
-  type : digest = QuodLibrary.Digest.digestType width
-  /-- The hash of a leaf, asked at bytes, gives the answer at the bytes, written. -/
-  leaf : ∀ bytes : ByteArray, simulateQ (fixedAll I fixed)
-    (askAt I (QuodLibrary.HashTree.leafHash use width).key [.bytes bytes]) =
-      some (encode I.carrier digest (answers (.inl bytes.data.toList)))
-  /-- The hash of a node, asked at two digests written, gives the answer at the two, written. -/
-  node : ∀ left right, simulateQ (fixedAll I fixed)
-    (askAt I (QuodLibrary.HashTree.nodeHash use width).key
-      [encode I.carrier digest left, encode I.carrier digest right]) =
-      some (encode I.carrier digest (answers (.inr (left, right))))
-
-/-- A tree of the theory as the rows that the code keeps: every level but the root, the leaves
-first. -/
-def rowsOf {Digest : Type} : {depth : Nat} → DigestTree Digest depth → List (List Digest)
-  | 0, .leaf _ => []
-  | _ + 1, .node _ left right =>
-    (List.zipWith (· ++ ·) (rowsOf left) (rowsOf right)) ++ [[left.digest, right.digest]]
-
-open QuodLibrary.HashTree (Layout)
-
-section Tree
-
-variable (use : Key) (profile width : Nat) (types : List TypeDecl) (kind : KindDecl)
-  (layout : Layout)
-  (naturals : List Nat) (digest : GroundTy)
-
-/-- The leaves of the theory's tree: each answer in its format, and empty leaves past the
-length. -/
-def leavesOf {item : GroundTy} (items : List (El I.carrier item)) (depth : Nat) :
-    Fin (2 ^ depth) → List UInt8 :=
-  fun place => (items[place.val]?.map (writeValue I.formats profile item)).getD []
-
-end Tree
-
 /-! ## The chunks as messages of the compiled interaction -/
 
 /-- **The reader of a place**: a commitment where the hearer hears one, at its label's type, and the
@@ -162,7 +114,7 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι} {L M : Type}
   {C Y N R E : L → Type} {C' Y' N' R' E' : M → Type}
 
 /-- **A presentation of rules at other types.** `label` is total: labels that no commitment serves
-go to a label of the rules with no commitment (`absent`), and have no commitment themselves. -/
+go to a label of the rules with no commitment, and have no commitment themselves. -/
 structure Presentation (P : Opening.Rules prim C' Y' N' R' E') (read : ∀ l, Y l → N l → R l) where
   /-- The label of the rules at each label. -/
   label : L → M
@@ -206,71 +158,7 @@ noncomputable def Presentation.rules : Opening.Rules prim C Y N R E where
     | .fail verified => .fail (items.filter fun a => decide (across.item a ∈ verified))) <$>
       P.check (items.map across.item)
 
-/-- Rules with no commitment, for the labels that nothing serves. -/
-def absent (prim : OracleSpec.{0, 0} ι) :
-    Opening.Rules prim (fun _ : Unit => Empty) (fun _ => Unit) (fun _ => Unit) (fun _ => Unit)
-      (fun _ => Unit) where
-  read _ _ _ := ()
-  holding _ := .binds
-  check _ := pure .pass
-
-/-- The separate condition of the rules at the other types holds at an assertion where it holds at
-its image: at every answer of the primitive, where the rules are separate at a test of assertions,
-the rules at the other types are separate at the test of the images. -/
-def Presentation.KeepsSeparate : Prop :=
-  ∀ (answers : QueryImpl prim Id) (valid : Opening.Assertion C' N' R' E' → Prop),
-    Opening.Separate P answers valid →
-      Opening.Separate across.rules answers fun a => valid (across.item a)
-
-/-- The honest opening of the rules at the other types passes where that of the rules passes: a
-prover `A` at the other types opens the rules at the other types where a prover `A'` opens the
-rules, whose commitment at the image of a payload (`payload`, taken back to the payload) is the
-image of `A`'s commitment and of what `A` keeps (`kept`), and whose evidence at the image of a
-position is the image of `A`'s evidence. -/
-def Presentation.KeepsOpens : Prop :=
-  ∀ (A : Opening.Prover prim C Y N E) (A' : Opening.Prover prim C' Y' N' E')
-    (payload : ∀ l, Y l → Y' (across.label l)) (kept : ∀ l, A.Kept l → A'.Kept (across.label l)),
-    (∀ l y, across.back l (payload l y) = y) →
-    (∀ (answers : QueryImpl prim Id) l y,
-      let made := (simulateQ answers (A.commit l y)).run
-      (simulateQ answers (A'.commit _ (payload l y))).run = (across.com l made.1, kept l made.2)) →
-    (∀ (answers : QueryImpl prim Id) l y k place,
-      (simulateQ answers (A'.present _ (payload l y) (kept l k) (across.position l place))).run =
-        across.evidence l (simulateQ answers (A.present l y k place)).run) →
-    Opening.Opens P A' → Opening.Opens across.rules A
-
-/-- **A bound of the commitment's game is a bound of it at the other types**, with no loss: every
-error that bounds the game of the rules bounds the game of the rules at the other types, at the
-tariff of each label's image. A declared commitment is asked as its image. -/
-def Presentation.KeepsBound [DecidableEq L] [DecidableEq M] [∀ l, DecidableEq (C l)]
-    [∀ m, DecidableEq (C' m)] : Prop :=
-  ∀ (tariff : M → Nat) (count work : Nat) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
-    (classes : List (Key × (ι → Bool))) (error : Budget → ENNReal),
-    (P.game tariff count work world start classes).bounded error →
-      (across.rules.game (fun l => tariff (across.label l)) count work world start
-        classes).bounded error
-
 end Along
-
-/-! ## The payload as its own commitment -/
-
-/-- The rules of `Clear.code`: the payload is extracted from the commitment, with no log. -/
-def clearRules {ι L : Type} (prim : OracleSpec.{0, 0} ι) {Y N R : L → Type}
-    [∀ l, DecidableEq (R l)] (read : ∀ l, Y l → N l → R l) :
-    Opening.Rules prim Y Y N R (fun _ => Unit) where
-  read := read
-  holding _ := .extracts fun payload _ => payload
-  check := Opening.checkEach fun a =>
-    if read a.1 a.2.1 a.2.2.1 = a.2.2.2.1 then pure ⟨⟩ else failure
-
-/-- The game of `clearRules` is bounded by zero at every tariff, count, work, world, start and
-classes: no player wins it. -/
-def ClearRules.Unbeaten {ι τ L : Type} (prim : OracleSpec.{0,
-  0} ι) {Y N R : L → Type} [DecidableEq L]
-    [∀ l, DecidableEq (Y l)] [∀ l, DecidableEq (R l)] (read : ∀ l, Y l → N l → R l) : Prop :=
-  ∀ (tariff : L → Nat) (count work : Nat) (world : QueryImpl prim (StateT τ ProbComp)) (start : τ)
-    (classes : List (Key × (ι → Bool))),
-    ((clearRules prim read).game tariff count work world start classes).bounded fun _ => 0
 
 end QuodLibrary.Commitment
 
@@ -286,7 +174,7 @@ open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec
 
 /-- **Rules with no commitment**, at types of commitments that have no value: a read, a holding
 that extracts from no commitment, and a check that passes. Their replies are those of the read, so
-two replies of a label stay apart, as they cannot in the one reply of `absent`. -/
+two replies of a label stay apart, as they cannot in rules that have one reply. -/
 def unserved {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C Y N R E : L → Type}
     (read : ∀ l, Y l → N l → R l) (noCom : ∀ l, C l → False) : Opening.Rules prim C Y N R E where
   read := read

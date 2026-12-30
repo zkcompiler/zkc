@@ -2,9 +2,10 @@ module
 
 import QuodLibrary.Commitment.Interfaces
 
-/-! The rules at the labels that no use serves, and the rules with no commitment: every label of
-the first extracts, so they meet the premise of the interface's transfer (`Rules.transfer`),
-which asks it of every label; the second presents no label that has two answers. -/
+/-! The rules at the labels that no use serves, and rules with no commitment and one reply
+(`absent`): every label of the first extracts, so they meet the premise of the interface's transfer
+(`Rules.transfer`), which asks it of every label; the second present no label that has two
+answers. -/
 
 namespace QuodLibraryTests.Commitment.Interfaces
 
@@ -19,7 +20,15 @@ example {ι L : Type} (prim : OracleSpec.{0, 0} ι) {C Y N R E : L → Type}
   ⟨fun l root _ => (noCom l root).elim,
     fun l => congrArg _ (funext fun root => (noCom l root).elim)⟩
 
-/-- The rules with no commitment present no label that has two answers. -/
+/-- Rules with no commitment and one reply. -/
+def absent {ι : Type} (prim : OracleSpec.{0, 0} ι) :
+    Opening.Rules prim (fun _ : Unit => Empty) (fun _ => Unit) (fun _ => Unit) (fun _ => Unit)
+      (fun _ => Unit) where
+  read _ _ _ := ()
+  holding _ := .binds
+  check _ := pure .pass
+
+/-- The rules with no commitment and one reply present no label that has two answers. -/
 example {ι : Type} (prim : OracleSpec.{0, 0} ι) :
     ¬ Nonempty (Presentation (C := fun _ : Unit => Empty) (E := fun _ => Empty)
       (Y := fun _ => Unit) (N := fun _ => Unit) (R := fun _ => Bool) (absent prim)

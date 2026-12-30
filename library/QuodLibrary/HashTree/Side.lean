@@ -44,21 +44,8 @@ serves, with the loss of the tree's hash at the class of a key. -/
 noncomputable def side (counted : Key) :
     Side I (groundsOf uses) (fun label : Served uses use => label.val)
       (TreeHash (List UInt8) (Digest width)) (TreeHash (List UInt8) (Digest width)).randomOracle
-      (Hashed.classes (Asked width) counted) where
-  rules := (serves.presented uses).rules
-  reads := rfl
-  valid answers occurrence :=
-    (simulateQ answers ((serves.hash uses).test
-      ((serves.presented uses).item occurrence)).run).run = some ⟨⟩
-  separate answers :=
-    (serves.presented uses).separate answers _ ((serves.hash uses).separate answers)
-  tariff := (serves.hash uses).tariff
-  loss count work := Hash.loss (Digest width) counted 3 count work
-  bounded := fun count work =>
-    (serves.presented uses).game (serves.hash uses).tariff count work _ ∅ _ _
-      ((serves.hash uses).bounded
-        (Opening.Tree.sound (Digest width) (serves.encoding uses) (serves.shape I uses)) counted
-        count work)
+      (Hashed.classes (Asked width) counted) :=
+  (serves.presented uses).side (serves.sound uses) counted
 
 variable (uses) in
 /-- The rules of the use's side extract a payload at every label that the use serves. -/

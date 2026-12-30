@@ -7,6 +7,7 @@ public meta import QuodTests.Description.Sumcheck
 public meta import QuodTests.Description.Thread
 public meta import QuodTests.Frontend.Schemes
 public meta import QuodTests.Frontend.Units
+public meta import QuodTests.Support.GivenVocabulary
 public meta import QuodTests.Support.ModuleEquality
 import QuodTests.Support.SourceText
 public meta import QuodTests.Support.SourceTexts
@@ -33,16 +34,17 @@ open Quod.Datum Quod.Frontend
 
 public meta section
 
-/-- What a list of tokens gives, at a vocabulary, beside the units of the tests of units, with their
-records and those of the tests of schemes. -/
+/-- What a list of tokens gives beside the unit that declares a vocabulary and the units of the
+tests of units, with their records and those of the tests of schemes. -/
 def given (vocabulary : Vocabulary) (tokens : List Token) : Option Module :=
-  (treeOf tokens >>=
-    elaborateFile vocabulary Units.units (Units.records ++ Schemes.records)).toOption
+  (treeOf tokens >>= elaborateFile (declaring vocabulary :: Units.units)
+    (Units.records ++ Schemes.records)).toOption
 
-/-- The places of the tokens without which a text gives the same, as far as `read` sees. -/
+/-- The places of the tokens without which a text that has the line `use vocabulary 1` gives the
+same, as far as `read` sees. -/
 def idle {α : Type} [BEq α] (read : Module → α) (vocabulary : Vocabulary)
     (text : List Nat) : Option (List Position) := do
-  let tokens ← (tokensOf text).toOption
+  let tokens ← (tokensOf (withUse text)).toOption
   let whole ← given vocabulary tokens
   return (List.range tokens.length).filterMap fun place =>
     if (given vocabulary (tokens.eraseIdx place)).map read == some (read whole) then
@@ -67,9 +69,10 @@ def others (text : List Tok) (tok : Tok) : List Tok :=
     | _ => []
   (names ++ changed ++ (alike.filter (·.contains tok)).flatten).eraseDups.filter (· ≠ tok)
 
-/-- The replacements after which a text gives the same: the place of the token, and the other. -/
+/-- The replacements after which a text that has the line `use vocabulary 1` gives the same: the
+place of the token, and the other. -/
 def silent (vocabulary : Vocabulary) (text : List Nat) : Option (List (Position × Tok)) := do
-  let tokens ← (tokensOf text).toOption
+  let tokens ← (tokensOf (withUse text)).toOption
   let whole ← given vocabulary tokens
   return tokens.zipIdx.flatMap fun (token, place) =>
     ((others (tokens.map (·.tok)) token.tok).filter fun other =>
@@ -240,14 +243,14 @@ end
 
 -- The test sees a token that makes no difference to what is read: `pub` makes none to the code.
 #guard idle (·.definitions.map (·.code)) Description.Sumcheck.vocabulary (characters% "module m
-pub def f(x: field, y: field) -> field: field::mul(x, y)") = some [⟨2, 1⟩]
+pub def f(x: field, y: field) -> field: field::mul(x, y)") = some [⟨3, 1⟩]
 
 /-! ## Two texts -/
 
 /-- Whether both texts are accepted and give the same, or `none` where one is refused. -/
 meta def same (first second : List Nat) : Option Bool := do
   let read := fun text =>
-    (elaborate Description.Sumcheck.vocabulary text Schemes.records).toOption
+    (readBeside Description.Sumcheck.vocabulary text Schemes.records).toOption
   return (← read first) == (← read second)
 
 -- Two definitions of one signature whose bodies are elsewhere are two callees.

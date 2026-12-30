@@ -38,8 +38,7 @@ open QuodLibrary QuodLibrary.Commitment QuodLibrary.Transport
 open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt vectorUse vectorAt transcriptAt
   vectorHandle spokenAt)
 open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Commitment.Premises.Finite (LC)
-open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine hashes)
+open QuodLibraryTests.Commitment.Premises.Finite (LC fixedLine hashes)
 open scoped Classical
 
 /-! ## Speaking groups that draw a sample -/
@@ -191,18 +190,11 @@ theorem repeating_accepts (given : ElAll J.carrier [.bytes, claim, witness]) (lc
   case decides => exact testOf_of_shares setups (by decide +kernel) shares ▸ decides
   case commits =>
     exact programsOf_of_shares setups _ (by decide +kernel) commitShares ▸ commitsTable
-  case apart => decide +kernel
-  case unsampled => decide +kernel
-  case own => decide +kernel
+  case apart | unsampled | own | checked | covered | proved | provided => decide +kernel
   case hears => exact fun stated => hears stated
   case asks => exact fun stated view => decision_only stated view
   case carried => exact fun stated => carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
-  case proved => decide +kernel
-  case provided => decide +kernel
+  case paid | projected => exact fun _ => rfl
   case passes =>
     exact fun cells choose tape =>
       endsAt_of_told (repeating_names given.2.2.1 tape) cells choose

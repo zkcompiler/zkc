@@ -1,7 +1,6 @@
 module
 
 import Demonstrandum.Semantics.PackageStep
-public import Demonstrandum.Semantics.Checked.Safe
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Check.Total
 import Demonstrandum.Semantics.Checked.Iteration
@@ -55,10 +54,6 @@ variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 /-- A good value does not stop. -/
 theorem unstopped_pure {α : Type} {good : α → Prop} {value : α} (isGood : good value) :
     Unstopped good (pure value : Process I α) := isGood
-
-/-- An end that is no stop, at any condition on values. -/
-theorem unstopped_exit {α : Type} {good : α → Prop} {which : Ending} (noStop : which ≠ .stop) :
-    Unstopped good (exit which : Process I α) := noStop
 
 /-- A process that does not stop, followed at each of its values by one that does not, does
 not stop. -/

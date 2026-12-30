@@ -154,26 +154,22 @@ def shape : Opening.Tree.Layout (Served uses use) :=
 abbrev Reply (use : Use) (label : Served uses use) : Type :=
   El I.carrier (itemType use.kind label.val)
 
-open Classical in
 variable (uses) in
 /-- An item as the bytes of a leaf, written in its format at the profile; bytes that read as no
 item are read as some item. -/
-noncomputable def encoding : Opening.Encoding (Reply (I := I) (uses := uses) use) (List UInt8) where
-  put label value := writeValue I.formats profile (itemType use.kind label.val) value
-  get label bytes :=
-    ((readValue I.formats profile (itemType use.kind label.val) bytes).map Prod.fst).getD
-      (Classical.choice (nonempty_of_hasValue I _ (serves.item_valued label)))
-  roundtrip label value := by
-    have read := readValue_writeValue I.formats profile serves.readsBack
-      (itemType use.kind label.val) (serves.data _) value []
-    rw [List.append_nil] at read
-    rw [read]
-    rfl
+noncomputable def encoding : Opening.Encoding (Reply (I := I) (uses := uses) use) (List UInt8) :=
+  encodingAt serves.readsBack (fun label : Served uses use => itemType use.kind label.val)
+    serves.item_valued fun _ => serves.data _
 
 variable (uses) in
 /-- The theory's tree over the served labels. -/
 noncomputable abbrev hash :=
   Opening.Tree.hash (Digest width) (serves.encoding uses) (serves.shape I uses)
+
+variable (uses) in
+/-- The theory's tree over the served labels is sound. -/
+theorem sound : (serves.hash uses).Sound :=
+  Opening.Tree.sound (Digest width) (serves.encoding uses) (serves.shape I uses)
 
 /-- A commitment at a served label, as a digest of the carrier. -/
 def root (com : ComOf I (groundsOf uses) label.val) : D I width :=

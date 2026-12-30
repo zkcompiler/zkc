@@ -10,9 +10,6 @@ whether it is data, whether it has a value. Each is the fact at one instance of 
 decides on a written type by its form (`Quod.Datum.Ty.Facts`); that the written fact gives
 this one at every natural is a law, stated on the formal side
 (`Demonstrandum.Semantics.Types.Facts`). A fact of a sequence is a fact of every position.
-
-OWNER: the datum.
-SKELETON: real.
 -/
 
 namespace Quod.Datum

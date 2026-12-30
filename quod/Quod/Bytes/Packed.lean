@@ -179,8 +179,6 @@ theorem number_injective : ∀ {first second : List UInt8}, first.length = secon
 
 namespace Packed
 
-theorem of_nil : of [] = empty := rfl
-
 /-- The packed bytes of two sequences, one after the other. -/
 theorem of_append (first second : List UInt8) : of (first ++ second) = of first ++ of second := by
   show of (first ++ second) = join (of first) (of second)
@@ -273,8 +271,6 @@ private theorem joinedWithin_eq (depth : Nat) (pieces : List Packed)
 
 private theorem joined_inTurn (pieces : List Packed) : joined pieces = inTurn pieces := by
   rw [joined, joinedWithin_eq, List.take_of_length_le (Nat.le_of_lt Nat.lt_log2_self)]
-
-theorem joined_nil : joined [] = .of [] := rfl
 
 /-- Joining by halves is joining one after another. -/
 theorem joined_cons (piece : Packed) (rest : List Packed) :

@@ -39,8 +39,7 @@ open QuodLibraryTests.Transport.Opening.OwnHandles (program position)
 open QuodLibraryTests.Transport.Opening.Refused (served)
 open QuodLibraryTests.Commitment.Premises
 open QuodLibraryTests.Commitment.Premises.Tree
-open QuodLibraryTests.Commitment.Premises.Finite (Submitted LC)
-open QuodLibraryTests.Commitment.Premises.Finite.Exact (fixedLine hashes)
+open QuodLibraryTests.Commitment.Premises.Finite (Submitted LC fixedLine hashes)
 open scoped Classical
 
 @[expose] public section
@@ -168,10 +167,8 @@ theorem hearer_reads (given : Submitted) (lc : LC) (cache : services.prim.QueryC
     exact fun stated view => (Effects.of_checked J false (decisionAt 3 1) (by decide +kernel) []
       [stated, view]).mono (by decide +kernel)
   case carried => exact fun stated => Tree.carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
+  case checked | covered => decide +kernel
 
 /-- **The verifier in hand around the decision that stops accepts at most as often as its proof is
 accepted on the line of wire messages.** -/
@@ -194,10 +191,8 @@ theorem decision_reads (given : Submitted) (lc : LC) (cache : services.prim.Quer
     exact fun stated view => (Effects.of_checked J false decision (by decide +kernel) []
       [stated, view]).mono (by decide +kernel)
   case carried => exact fun stated => Tree.carried stated
-  case paid => exact fun _ => rfl
-  case projected => exact fun _ => rfl
-  case checked => decide +kernel
-  case covered => decide +kernel
+  case paid | projected => exact fun _ => rfl
+  case checked | covered => decide +kernel
 
 /-! ## The control at the law of the honest run -/
 

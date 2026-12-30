@@ -20,10 +20,11 @@ open Quod.Datum Quod.Frontend
 #guard silent Description.Sumcheck.vocabulary calls = some []
 #guard silent ⟨[], [], [], []⟩ related = some []
 
--- The test sees a replacement that makes no difference: a name in a body that nothing reads.
+-- The test sees a replacement that makes no difference: a name in a body that nothing reads can be
+-- any name of the lines before it but those of the definition.
 #guard silent Description.Sumcheck.vocabulary (characters% "module m
 def f(x: field) -> field:
     y = field::mul(x, x)
-    return x") = some [(⟨3, 5⟩, .name key% "m")]
+    return x") = some ([key% "m", key% "use", key% "vocabulary"].map (⟨4, 5⟩, .name ·))
 
 end QuodTests.Frontend.Whole

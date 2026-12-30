@@ -34,10 +34,6 @@ def RoleSet.of (signature : DescriptionSignature) (roles : List Nat) : RoleSet :
 def RoleSet.has (set : RoleSet) (role : Nat) : Bool :=
   set.members.contains role
 
-/-- The address of a role: a natural parameter of the program. -/
-def RoleSet.address (set : RoleSet) (role : Nat) : Size :=
-  .parameter (set.addresses + role)
-
 /-- The record of each role of a signature, with whether the set has the role. -/
 def RoleSet.records (set : RoleSet) (signature : DescriptionSignature) : List (Bool × Role) :=
   signature.roles.zipIdx.map fun (record, role) => (set.has role, record)

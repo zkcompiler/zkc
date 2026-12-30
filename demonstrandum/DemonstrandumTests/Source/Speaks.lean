@@ -13,6 +13,10 @@ ends with the empty wire before the claim. A call that keeps one result passes t
 is done where the child returns a packet of fields, an output claim and one result, by the rule
 of a call, and holds the three after it.
 
+A loop that reads a sequence has an item of it at each round: the two premises of the rule on what
+is read are met by a loop of two rounds that reads a sequence of two items, and by no items where
+the loop has three rounds, whose run ends with a fault.
+
 Controls. A run that ends with no value fails every hearing with every chance below one,
 whatever answers its own operations: an end answers nothing. So a loop does not pass where it
 carries a value that the group does not hold, or where its body yields one; and a call does not
@@ -97,9 +101,10 @@ theorem bare_speaks (count : Nat) (claim : Val I.carrier) :
           [loopWire (fun _ _ _ => []) (fun _ frame _ => frame) id id count claim transcript]))
       0 := by
   have whole := speaks_loop (answer := answer) (source := source) (placed (.tuple [])) []
-    [claim] (.literal count) [(.bool, 0)] [] [0] count idle (fun _ frame _ => frame)
-    (fun _ _ _ => []) id id claim (fun _ _ current => current = [claim]) [claim] 0
+    [claim] (.literal count) [(.bool, 0)] [] [] [0] count idle (fun _ frame _ => frame)
+    (fun _ _ _ => []) id id claim (fun _ _ current => current = [claim]) [claim] [] (fun _ => []) 0
     (by simp [sized_eq, Size.wellScoped_literal, Size.eval_literal, placed]) rfl rfl
+    (fun _ _ => rfl) rfl
     (fun _ _ _ held => by rw [held]; rfl)
     fun round frame current _ held => by
       subst held
@@ -129,6 +134,94 @@ example (claim : Val I.carrier) {error : ENNReal}
   rw [show Local.runs (placed (.tuple [])) [bare 1 0 7] [] [claim] = exit .fault from
     eq_exit_of_exitAt rfl] at bound
   exact exit_fails answer source .fault _ _ bound
+
+/-! ## A loop that reads sequences -/
+
+/-- **The rule of a loop that reads no sequence** is the rule at no positions, no sequences and no
+items. The premise of a round is the one given up to the empty list between the carried values and
+what the group holds. -/
+example {v : Vocabulary} {I : Interpretation v} {Before State Transcript Inner : Type}
+    {answer : QueryImpl (signature I) (OptionT ProbComp)}
+    {source : (type : CoinTypeOf v) → OptionT ProbComp (CoinOf I type)}
+    (place : LocalPlace I) (indices : List Nat) (held : List (Val I.carrier))
+    (bound : Size) (carried : List (Ty × Nat)) (steps : List Local) (positions : List Nat)
+    (count : Nat) (body : Nat → Part I (Val I.carrier) (Before × State) Transcript Inner)
+    (next : Nat → Before × State → Transcript → Inner)
+    (fields : Nat → Before × State → Transcript → List (Val I.carrier))
+    (keep : Inner → Before × State) (start : Before → State) (frame : Before)
+    (holds : Nat → Before × State → List (Val I.carrier) → Prop)
+    (initial : List (Val I.carrier)) (error : ENNReal)
+    (sizedHere : sized place.naturals indices bound = .ok count)
+    (found : valuesAt held (carried.map (·.2)) = some initial)
+    (starts : holds 0 (frame, start frame) initial)
+    (wide : ∀ round claim current, holds round claim current → current.length = carried.length)
+    (each : ∀ round claim current, round < count → holds round claim current →
+      FailsAtMost answer source ((body round).hearing claim)
+        (simulateQ (classify I) (Local.runs place steps
+          (round :: (count - round - 1) :: indices) (current.reverse ++ held)))
+        (fun transcript inner =>
+          (body round).accepts claim transcript (next round claim transcript) ∧
+          (∃ after, valuesAt inner.1 positions = some after ∧
+            holds (round + 1) (loopOutput next keep round claim transcript) after) ∧
+          inner.2 = fields round claim transcript) error) :
+    FailsAtMost answer source ((loopPart body next fields keep start count).hearing frame)
+      (simulateQ (classify I)
+        (Local.runs place [.loop bound carried [] (.mk steps positions)] indices held))
+      (fun transcript out =>
+        (loopPart body next fields keep start count).accepts frame transcript
+          (loopNext next fields keep start count frame transcript) ∧
+        ∃ finals, holds count (Interaction.iterateOutput (loopOutput next keep) count 0
+            (frame, start frame) transcript) finals ∧
+          out = (loopWire fields next keep start count frame transcript :: finals.reverse ++ held,
+            [loopWire fields next keep start count frame transcript]))
+      (count * error) :=
+  speaks_loop place indices held bound carried [] steps positions count body next fields
+    keep start frame holds initial [] (fun _ => []) error sizedHere found rfl (fun _ _ => rfl)
+    starts wide (by simpa only [List.reverse_nil, List.append_nil] using each)
+
+/-- What a group holds whose latest value is a sequence of two items, before another value. -/
+def heldPair (first second other : Val I.carrier) : List (Val I.carrier) :=
+  [.sequence #[first, second], other]
+
+/-- The items of the rounds of a loop that reads a sequence of two items. -/
+def pairItems (first second : Val I.carrier) : Nat → List (Val I.carrier)
+  | 0 => [first]
+  | _ => [second]
+
+/-- **The two premises of what is read are met** by a loop of two rounds that reads the latest
+value held, a sequence of two items. -/
+example (first second other : Val I.carrier) :
+    valuesAt (heldPair first second other) [0] = some [.sequence #[first, second]] ∧
+      ∀ round, round < 2 →
+        itemsAt [.sequence #[first, second]] round = some (pairItems first second round) :=
+  ⟨rfl, fun
+    | 0, _ => rfl
+    | 1, _ => rfl⟩
+
+/-- **A sequence that is too short has no item at a round below the count**: a loop of three rounds
+that reads a sequence of two items has none at the last. -/
+theorem itemsAt_short (first second : Val I.carrier) :
+    itemsAt [.sequence #[first, second]] 2 = none := rfl
+
+/-- So no items meet the premise of the rule there. -/
+example (first second : Val I.carrier) (items : Nat → List (Val I.carrier)) :
+    ¬ ∀ round, round < 3 → itemsAt [.sequence #[first, second]] round = some (items round) :=
+  fun aligned => by simpa [itemsAt_short] using aligned 2 (by omega)
+
+/-- **The run of such a loop ends with a fault**, at every place: a loop of three rounds of an empty
+body, which carries nothing and reads the sequence of two items, gives no wire and no values
+held. -/
+theorem run_short (place : LocalPlace I) (indices : List Nat) (first second other : Val I.carrier) :
+    Local.runs place [.loop (.literal 3) [] [0] (.mk [] [])] indices
+      (heldPair first second other) = exit .fault :=
+  eq_exit_of_exitAt rfl
+
+/-- The same loop of two rounds returns, so what ends the run above is the item that is missing. -/
+example (place : LocalPlace I) (indices : List Nat) (first second other : Val I.carrier) :
+    Local.runs place [.loop (.literal 2) [] [0] (.mk [] [])] indices
+        (heldPair first second other) =
+      pure (.sequence #[.tuple [], .tuple []] :: heldPair first second other,
+        [.sequence #[.tuple [], .tuple []]]) := rfl
 
 /-! ## A call -/
 

@@ -1,8 +1,6 @@
 module
 
-public import QuodLibraryTests.Transport.Opening.Typed
-public import QuodLibraryTests.Transport.Opening.Stage
-public import QuodLibraryTests.Transport.Opening.SourceStage
+public import QuodLibraryTests.Transport.Opening.Scheme
 public import QuodLibraryTests.HashTree.Shares
 public import DemonstrandumTests.Support.KernelRfl
 
@@ -13,10 +11,7 @@ commitment, draws a position below three and hears two occurrences, and gives th
 the verifier in hand that `lineInstance` gives (`same`). The uses `tree` and `clear` are those of
 `Run` (`tree_use`, `clear_use`), the programs are checked code at each (`tree_receive`,
 `tree_finish`, `tree_checked`, `clear_receive`, `clear_finish`, `clear_checked`), and `receive`
-performs only the coin and `receive` (`only`). At every submission, `ok` holds exactly where a
-witness is related to the claim by `relation` (`related`), and the relation gives false at the
-vector of zeros (`other_witness`). The schemes `usingTree` and `usingClear` are of the one stage and
-this relation, with soundness at the error at the tree (`treeError`) and at zero. -/
+performs only the coin and `receive` (`only`). -/
 
 @[expose] public section
 
@@ -141,73 +136,6 @@ theorem only {u : Use} (checked : (receive u).checked (jointAt 3) true = true)
     (s : Val J.carrier) :
     Effects.Only [Core.coin.key, Core.receive.key] (meaning J (receive u) [] [s]) :=
   Effects.of_checked J true (receive u) checked [] [s]
-
-end QuodLibraryTests.Commitment.Premises.Finite
-
-/-! ## A one-stage scheme for each specialized verifier -/
-
-namespace QuodLibraryTests.Commitment.Premises.Finite
-
-open Quod.Datum Demonstrandum Demonstrandum.Opening OracleSpec OracleComp
-open QuodLibrary QuodLibrary.Commitment
-open QuodLibraryTests.VectorStage (jointAt hearerAt decisionAt speakerAt vectorUse)
-open QuodLibraryTests.Transport.Opening
-open QuodLibraryTests.Transport.Opening.Refused (served only_served)
-open QuodLibraryTests.VectorStage (vectorAt)
-
-/-- The relation: of the empty tuple and a vector of three, whether the vector is 5, 9, 4. -/
-def relation : Resolved :=
-  .mk { vocabulary := jointAt 3
-        families := []
-        interfaces := []
-        slots := []
-        packages := []
-        signature := ⟨0, [Core.unit, vectorAt 3], .bool, ⟨[], []⟩⟩
-        body := .mk [
-          .compute .nat (.natural (.literal 5)),
-          .compute .nat (.natural (.literal 9)),
-          .compute .nat (.natural (.literal 4)),
-          .compute (vectorAt 3) (.sequence [2,1,0]),
-          .compute .bool (.function Core.dataEq.key ⟨[], [vectorAt 3]⟩ [4,0])] 0 }
-    0 [] [] [] []
-
-/-- What the verifier is given: the bytes of a tag, a claim of the stage and the bytes of a
-proof. -/
-abbrev Submitted := ElAll J.carrier [.bytes, claim, .bytes]
-
-/-- At every submission, `ok` holds of the tagged claim read from it exactly where a witness is
-related to its claim by `relation`. -/
-theorem related (submitted : Submitted) :
-    ok (read submitted).1 ↔ ∃ w : El J.carrier witness, relates J relation []
-      [encode J.carrier claim submitted.2.1, encode J.carrier witness w] := by
-  refine ⟨fun _ => ⟨known, ?_⟩, fun _ => trivial⟩
-  unfold relates
-  kernel_rfl
-
-/-- The relation gives false at the claim and the vector of zeros. -/
-theorem other_witness :
-    meaning J relation [] [stated, encode J.carrier witness (show Vector from fun _ => 0)] =
-      pure (.bool false) := by kernel_rfl
-
-/-- The constant error `n`: the ratio of `n` to one. -/
-def constant (n : Nat) : Quod.Datum.Error := .ratio (.literal n) (.literal 1)
-
-/-- The error at the tree: `paid * (3 * paid + noted) / 256`, where `paid` is the count of
-`chargeTree` plus 6 and `noted` is the count of `chargeLine` times 3, plus 2. -/
-def treeError : Quod.Datum.Error :=
-  let paid := Quod.Datum.Error.add (.count chargeTree) (constant 6)
-  let noted := Quod.Datum.Error.add (.mul (.count chargeLine) (constant 3)) (constant 2)
-  .mul (.mul paid (.add (.mul (constant 3) paid) noted)) (.ratio (.literal 1) (.literal 256))
-
-/-- The scheme of the one stage `SourceStage.linked`, the relation `relation` and no naturals, with
-the goal of soundness at an error, with no construction and no reduction. -/
-def scheme (error : Quod.Datum.Error) : CheckedScheme :=
-  ⟨[SourceStage.linked], relation, [], [⟨Property.soundness, none, [], error⟩]⟩
-
-/-- The scheme at the error at the tree. -/
-abbrev usingTree := scheme treeError
-/-- The scheme at the error at the payload in the clear, zero. -/
-abbrev usingClear := scheme (constant 0)
 
 end QuodLibraryTests.Commitment.Premises.Finite
 

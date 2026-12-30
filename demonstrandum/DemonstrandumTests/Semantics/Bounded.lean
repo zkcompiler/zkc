@@ -10,8 +10,8 @@ import DemonstrandumTests.Support.Unwritten
 
 At an interpretation of a vocabulary that declares neither, the comparison of a natural with a
 position and the conversion of a natural to a position answer by their keys. The controls: a
-second argument that is no position below the bound is a fault, a natural at the bound is no
-position, and the law of the conversion at a bound says the first case there.
+second argument that is no position below the bound is a fault, and a natural at the bound is no
+position.
 -/
 
 namespace DemonstrandumTests.Semantics.Bounded
@@ -54,8 +54,6 @@ example : model.apply Core.boundedNatural.key ⟨[3], []⟩ [.nat 3] = .error .f
 -- The laws at this interpretation are those runs.
 example : model.apply Core.boundedIs.key ⟨[2], []⟩ [.nat 0, .nat 1] = .ok (.bool false) :=
   model.apply_boundedIs 2 0 ⟨1, by decide⟩
-example : model.apply Core.boundedOf.key ⟨[3], []⟩ [.nat 3] = .ok (.inject 0 (.tuple [])) :=
-  model.apply_boundedOf 3 3
 example : model.apply Core.boundedNatural.key ⟨[3], []⟩ [.nat 2] = .ok (.nat 2) :=
   model.apply_boundedNatural 3 ⟨2, by decide⟩
 

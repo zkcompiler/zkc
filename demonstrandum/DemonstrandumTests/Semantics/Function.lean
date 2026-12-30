@@ -1,9 +1,9 @@
 module
 
 import Demonstrandum.Bridge.World.Store
-import Demonstrandum.Semantics.Checked.Congruence
 import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Signature
+import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Types.Size
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Unwritten
@@ -75,7 +75,7 @@ def program (useCall : Bool) : Resolved :=
   .mk (loop useCall) 0 [] [] [(.mk helper 0 [] [] [] [], [])] []
 
 theorem accepted (useCall : Bool) :
-    (program useCall).checked vocabulary = true ∧ (program useCall).linked vocabulary = true := by
+    (program useCall).checked vocabulary = true := by
   cases useCall <;> decide +kernel
 
 def inRound (i after : Nat) (sizes : List Nat := []) : Statics :=
@@ -224,7 +224,7 @@ example (useCall : Bool) :
       pure (.bool true) := by
   cases useCall <;> kernel_rfl
 
-/-! ## Replacing the loop under two calls to one sender
+/-! ## The loop under two calls to one sender
 
 The sender itself is shared. The leading length and the effect are per occurrence.
 The caller knows only the two families, whose values come from its own two naturals. -/
@@ -263,18 +263,6 @@ example : (Resolved.mk consumer 2 rows []
     [(sending true, [.parameter 1]), (sending true, [.parameter 0])] []).checked vocabulary =
     false := by decide +kernel
 
-theorem replacingLoop (I : Interpretation vocabulary) :
-    meaning I (sending false) = meaning I (sending true) := by
-  apply meaning_congr I (statement := false) (by decide +kernel)
-  intro ns _
-  exact .of_fillings rfl (.cons ⟨extractingHelper I, rfl⟩ .nil) .nil
-
-theorem replacingSender (I : Interpretation vocabulary) :
-    meaning I (twice false) = meaning I (twice true) := by
-  apply meaning_congr I (statement := false) (by decide +kernel)
-  intro ns _
-  exact .of_fillings rfl (.cons ⟨replacingLoop I, rfl⟩ (.cons ⟨replacingLoop I, rfl⟩ .nil)) .nil
-
 def announce (value : Bool) : Process model Unit :=
   perform ⟨Core.send, [], [.bool], rfl, (value, ())⟩
 
@@ -303,7 +291,7 @@ example : meaning model (twice true) [1, 1]
   funext _
   exact eq_exit_of_exitAt (by kernel_rfl)
 
-/-! ## Replacing the loop inside a handler
+/-! ## The loop inside a handler
 
 The package answers a polymorphic send. It runs the supplied loop on its own sequence
 and previous state, using the result as its new state. The send is handled locally. -/
@@ -341,57 +329,8 @@ def hosted (useCall : Bool) : Resolved :=
 theorem checkedHost (useCall : Bool) : (hosted useCall).checked vocabulary = true := by
   cases useCall <;> decide +kernel
 
-theorem replacingHandler (I : Interpretation vocabulary) :
-    packageMeaning I (handling false) = packageMeaning I (handling true) := by
-  apply packageMeaning_congr I (statement := false) (by decide +kernel)
-  intro ns _
-  exact .of_fillings rfl (.cons ⟨extractingHelper I, rfl⟩ .nil) .nil
-
-theorem replacingPackage (I : Interpretation vocabulary) :
-    meaning I (hosted false) = meaning I (hosted true) := by
-  apply meaning_congr I (statement := false) (by decide +kernel)
-  intro ns _
-  exact .of_fillings rfl .nil (.cons ⟨replacingHandler I, rfl⟩ .nil)
-
 example : meaning model (hosted true) [2] [.sequence #[.nat 0, .nat 1], .bool false] =
     pure (.bool true) := by kernel_rfl
-
-/-! ## The scope hypothesis matters -/
-
-def proxy (xs : List Size) : Def :=
-  { helper with
-    families := [⟨0, .data⟩]
-    signature := ⟨0, [.parameter 0 [], .bool], .bool, ⟨[], []⟩⟩
-    body := .mk [.compute .bool (.function reader.key ⟨[], [.parameter 0 xs]⟩ [1, 0])] 0 }
-
-def atLoop (I : Interpretation vocabulary) : Environment I :=
-  ⟨(inRound 0 0).families, [], []⟩
-
-def atHelper (I : Interpretation vocabulary) : Environment I :=
-  ⟨(inside 0).families, [], []⟩
-
-theorem agreeAtZero (I : Interpretation vocabulary) :
-    Environment.Agree (proxy []).families (atLoop I) (atHelper I) := by
-  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
-  intro position arity present xs count
-  cases position with
-  | succ i => simp [proxy] at present
-  | zero =>
-    have zero : arity = 0 := by simpa [proxy] using present.symm
-    obtain rfl := List.length_eq_zero_iff.mp (count.trans zero)
-    rfl
-
-example (I : Interpretation vocabulary) :
-    eval I (atLoop I) (proxy []) = eval I (atHelper I) (proxy []) :=
-  eval_congr (statement := false) (by decide +kernel) (agreeAtZero I)
-
--- In the unchecked program the *caller* reads the nullary parameter at an extra
--- argument. The callee itself receives the declared arity in both runs.
-example : (proxy [.literal 1]).check = .error (.type "static family") := by decide +kernel
-example : eval model (atLoop model) (proxy [.literal 1]) [] [.nat 0, .bool false] =
-    pure (.bool true) := by kernel_rfl
-example : eval model (atHelper model) (proxy [.literal 1]) [] [.nat 0, .bool false] =
-    pure (.bool false) := by kernel_rfl
 
 /-! ## A family with a binder
 

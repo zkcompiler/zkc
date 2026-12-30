@@ -3,17 +3,16 @@ module
 public import QuodLibrary.HashTree.Levels
 
 /-!
-# The laws of the tree's three programs at fixed functions
+# The laws of the tree's check and commit at fixed functions
 
 At fixed functions whose answers to the tree's two operations are the theory's (`TreeAnswers`), the
 tree's three programs are the theory's. **The tree's check is the theory's check at the siblings
 turned round** (`treeCheck_law`): it gives whether `checkOpening` passes at the depth, the root and
 the opening of the index, the answer in the format of the profile and the siblings from the root
-down. **The tree's present is the siblings of the theory's tree, turned round** (`treePresent_law`),
-and asks nothing. **The tree's commit is the root and the levels of the theory's tree**
-(`treeCommit_law`): the tree built from the leaves of the items (`leavesOf`), its root and its rows
-kept (`rowsOf`). The root and the siblings are said packed (`QuodLibrary.Digest.Packs.written`), and
-the rows are kept as bytes.
+down. **The tree's commit is the root and the levels of the theory's tree** (`treeCommit_law`): the
+tree built from the leaves of the items (`leavesOf`), its root and its rows kept (`rowsOf`). The
+tree's present asks nothing, so its law stands at no functions (`presentMeaning`). The root and the
+siblings are said packed (`QuodLibrary.Digest.Packs.written`), and the rows are kept as bytes.
 
 At such functions the unit's hashes of a leaf and of a node give the theory's answers
 (`response_leaf`, `response_node`), and so does the path (`response_path`). The levels asked are the
@@ -191,22 +190,6 @@ theorem treeCheck_law (shaped : HashTree.shape? kind = some layout) (fixed)
       siblings.reverse index)).run = root
   · simp [equal,eq]
   · simp [equal,eq]
-
-/-- **The tree's present is the siblings of the theory's tree, turned round**, and asks
-nothing. -/
-theorem treePresent_law (shaped : HashTree.shape? kind = some layout)
-    (holds : v.holds (HashTree.code use profile width types kind layout).vocabulary = true)
-    (packs : Packs I (names use) width)
-    (counted : naturals.length = kind.statics.naturals) (scope : HashTree.Scoped layout naturals)
-    (payload : Val I.carrier) (tree : DigestTree (D I width) (layout.depth.eval naturals []))
-    (index : Nat) (inside : index < layout.length.eval naturals []) :
-    meaning I (HashTree.committing use profile width types kind layout).present naturals
-        [.tuple [], payload, .sequence ((rowsOf tree).map fun row =>
-          .sequence (row.map (encode I.carrier (digestType width))).toArray).toArray,
-          .nat index] =
-      pure (packs.sequence (tree.siblings index).reverse) :=
-  HashTree.presentMeaning (types := types) packs scope shaped holds counted profile payload tree
-    index inside
 
 end QuodLibrary.HashTree
 

@@ -250,14 +250,15 @@ theorem loop_speaks (answer : QueryImpl (signature I) (OptionT ProbComp))
           [loopWire callWires callFrame callKeep id count (.bool true, ()) transcript])) 0 := by
   have whole := speaks_loop (answer := answer) (source := uniformly) (speakerPlace count top) []
     [encode I.carrier (.bounded (challengeSize top)) known, .bool true] (.parameter 0)
-    [(.bool, 1)] [saidCall] [1] count
+    [(.bool, 1)] [] [saidCall] [1] count
     (calledRound fun _ => roundAt (decode I.carrier) answers top) callFrame
     callWires callKeep id (.bool true, ())
-    (fun _ frame current => current = [.bool true] ∧ frame.2.1 = .bool true) [.bool true] 0
+    (fun _ frame current => current = [.bool true] ∧ frame.2.1 = .bool true) [.bool true] []
+    (fun _ => []) 0
     (by
       show sized [count, top] [] (Size.parameter 0) = .ok count
       simp [sized_eq, Size.wellScoped_parameter, Size.eval_parameter])
-    rfl ⟨rfl, rfl⟩ (fun _ _ _ held => by rw [held.1]; rfl) ?_
+    rfl rfl (fun _ _ => rfl) ⟨rfl, rfl⟩ (fun _ _ _ held => by rw [held.1]; rfl) ?_
   · rw [mul_zero] at whole
     refine whole.mono ?_ le_rfl
     rintro - transcript out - ⟨accepted, finals, ⟨rfl, last⟩, rfl⟩

@@ -169,6 +169,39 @@ Two things are asked beside that the deployment has the vocabulary of the code, 
 The law is about the process. How its operations are answered, as what a table of a hash holds or how
 a coin is drawn, is said of the world that the process runs in, and not here.
 
+## The function that code is
+
+Code names a value by its position and says the length of each sequence in its type. A proof about
+what the code computes wants the function.
+[*Typed code*](../demonstrandum/Demonstrandum/Semantics/Unsized/Code.lean) is code with the shape of
+each value beside it, where a sequence has a value at every natural and no length. Its function
+(`Function.value`) is defined by recursion on it, so at given typed code it unfolds to the function
+that an author would write. Whether typed code is a definition in hand is a closed question
+(`Function.is`), which the kernel decides.
+
+Where it is, and the definition passes its check,
+[`Function.meaning_eq`](../demonstrandum/Demonstrandum/Semantics/Unsized/Means.lean) says what the
+definition means at typed arguments, at every value of its sizes: that function, of what the code
+reads of the arguments, written at the type of the result. Of an argument the code reads the value
+without its lengths, with some value past the end of a sequence, or any value without lengths that
+the argument is written of (`Shape.Written`).
+[`Judgement.meaning_eq`](../demonstrandum/Demonstrandum/Semantics/Unsized/Decides.lean) says it of
+code that may reject: it computes a value or nothing, and rejects where there is nothing.
+
+Two things are asked, and
+[each is needed](../demonstrandum/DemonstrandumTests/Semantics/Unsized.lean).
+
+- The definition passes its check. Code that reads past the end of a sequence is typed code, whose
+  function has a value there, and the code ends with a fault.
+- The functions that the typed code calls are those of the interpretation (`Interprets`). Over the
+  arithmetic they are the sum, the difference and the product of a ring and the element that a
+  natural is, and [`Arithmetic.means`](../library/QuodLibrary/Arithmetic/Unsized.lean) is the
+  theorem at every interpretation that has them, whatever units stand beside.
+
+Typed code covers a part of code, which its module states, and for code that may reject
+[`Decision`](../demonstrandum/Demonstrandum/Semantics/Unsized/Decision.lean). Code with a search, a
+variant or a handle, and code that performs an operation, is outside.
+
 ## Keeping a value for each handle
 
 A package answers operations by code with a state. An operation of a kind of oracle message
@@ -239,19 +272,6 @@ rejections and what refused code would do. Checked code under any checked packag
 whatever the package holds, by the
 [law of a checked package](../demonstrandum/Demonstrandum/Semantics/Checked/Package.lean).
 
-## Replacing a filler
-
-Use [`Environment.Agree`](../demonstrandum/Demonstrandum/Semantics/Checked/Congruence.lean)
-to compare fillings of a checked definition or package. Families must agree at the
-arities of the header, and slots and packages must have the same meanings. When the
-families stay in place, `Environment.Agree.of_fillings` reduces this to ordered pairs of
-fillers and their leading size arguments. Apply `meaning_congr` or
-`packageMeaning_congr`. Check the interfaces of both instances independently.
-
-Equality of processes preserves the operation nodes and exits. Local work needs its own
-argument. The [cost bound](../demonstrandum/Demonstrandum/Semantics/Spends.lean)
-on operations does not reconstruct attempts to evaluate pure primitives.
-
 ## Filling what code leaves open
 
 A definition or a package names what it leaves open: naturals, families, interfaces, slots and
@@ -259,7 +279,7 @@ packages. [Code in hand](../quod/Quod/Datum/Resolved.lean) is the definition wit
 each filler code in hand too, at leading naturals written over those of the code that holds it. It
 is a tree with no name to look up, and a statement speaks of code in that form.
 
-- `Resolved.fits` asks that each family is of its class, that each parameter of an interface is
+- `Header.fits` asks that each family is of its class, that each parameter of an interface is
   bound within its bound, and that each filler has the type of its slot at its leading naturals. The
   order of the fillers is that of the slots.
 - [`Resolved.checked`](../quod/Quod/Datum/Check/Code.lean) asks it of the code and of every filler
@@ -291,23 +311,7 @@ result types after substitution must agree with the payload, index and answer. F
 example, a block at parameters `(row, n, T)` can use the core sequence reader at
 `(n + 1, T)`. The row is still part of the label checked at each query.
 
-At a given view, prove `ReadsFrom sent process` by following the actual answers of the
-store. Each requested name must have a message of its label at that position. The
-[decision theorem](../demonstrandum/Demonstrandum/Bridge/Program/Decision.lean) compares a run
-against this store to the ideal interaction with the same ordered messages. Both may
-append further messages and the ideal table may use arbitrary salts. The result covers
-adaptive queries, rejection and missing verdicts. The comparison alone assumes a view
-and a table.
-
-For a [selected public decision](../demonstrandum/Demonstrandum/Bridge/Program/PublicDecision.lean),
-`Execution.run_selected` derives the restriction to queries and shows that the run
-preserves both the table and the service state. With the matching live verifier of a
-checked description and a successful positioned hearing, `selectedDecision_issued` derives
-`ReadsFrom` for the returned view. Every handle used in a query was issued after the initial prefix,
-even when an earlier message has the same type. The [worked example](../demonstrandum/DemonstrandumTests/Bridge/Program/PublicDecision.lean)
-uses the programs of a checked description.
-
-More generally, [`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/World/Safety.lean)
+[`Model.runs_no_fault`](../demonstrandum/Demonstrandum/Bridge/World/Safety.lean)
 rules out a fault in the support of any checked entry that reads the world's table rightly
 (`Execution.readsRightly`), run with the right number of static arguments, well-typed
 inputs without handles and the interface coverage checked by `Execution.covers`. Checked
@@ -322,23 +326,13 @@ Every successful return also reads at the declared result type.
 for the entries the game runs, including a proof returned by the prover; that the
 generated code reads the table rightly is decided on the code.
 
-For an actual output value, `idealInteraction_accepts_value_iff` needs no prior
-access proof. At a fixed view and table the query-only computation returns the value
-exactly when the ideal interaction accepts it. Either result implies `ReadsFrom`.
-An arbitrary process can also write, so this comparison requires the read-only
-restriction. The [tests](../demonstrandum/DemonstrandumTests/Statement/Store.lean)
-include a successful sender that cannot serve as an ideal decision.
-
-[An absent name](../demonstrandum/DemonstrandumTests/Bridge/Program/Named.lean) illustrates why
-access matters for the other verdicts. The ideal lookup rejects every output at that
-position. The code runner faults, even if the continuation would ignore the answer.
-The fault is a missing verdict. The game of soundness counts it for no one.
+At [an absent name](../demonstrandum/DemonstrandumTests/Bridge/Program/Named.lean) the ideal
+lookup rejects every output. The code runner faults, even if the continuation would ignore the
+answer. The fault is a missing verdict. The game of soundness counts it for no one.
 
 ## Comparing role deployments
 
 A deployment fixes which roles run together and in which order the sides answer.
-[Comparing a link with the program of its union](descriptions.md#compare-separate-and-joint-runs)
-requires a schedule, a law for each allowed exchange of requests and a choice of exit labels.
 A local stop can precede a rejection when the roles run apart. The two runs then agree
 on acceptance and end differently: one has no verdict and the other rejects. Every game
 of a property reads a run at acceptance, so a comparison that preserves acceptance and the

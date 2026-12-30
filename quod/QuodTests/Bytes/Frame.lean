@@ -36,7 +36,7 @@ open Quod.Datum.Bytes QuodTests
 #guard refuses (readWhole natural [128]) .truncated
 #guard refuses (readWhole natural [255, 255]) .truncated
 
-/-! ## Bytes and text -/
+/-! ## Bytes -/
 
 #guard writeBytes [9, 8, 7] == [3, 9, 8, 7]
 #guard gives (readWhole bytes [3, 9, 8, 7]) [9, 8, 7]
@@ -48,28 +48,14 @@ open Quod.Datum.Bytes QuodTests
   readWhole (fixed 2) [4, 5]) [4, 5]
 #guard refuses (readWhole (fixed 2) [4]) .truncated
 
-#guard writeText "aé" == [3, 97, 195, 169]
-#guard ["", "quod", "aé", "∀ x, 証明"].all fun value =>
-  gives (readWhole text (writeText value)) value
--- Not UTF-8: a lone continuation byte, a byte that no encoding has, a longer form of a character
--- in two and in three bytes, a surrogate, a code point above the last one, and a character cut
--- off by the length.
-#guard refuses (readWhole text [1, 128]) .notText
-#guard refuses (readWhole text [1, 255]) .notText
-#guard refuses (readWhole text [2, 192, 128]) .notText
-#guard refuses (readWhole text [3, 224, 128, 128]) .notText
-#guard refuses (readWhole text [3, 237, 160, 128]) .notText
-#guard refuses (readWhole text [4, 244, 144, 128, 128]) .notText
-#guard refuses (readWhole text [1, 195, 169]) .notText
-
 /-! ## Lists -/
 
 #guard writeList writeNatural [1, 300, 0] == [3, 1, 172, 2, 0]
 #guard [[], [0], [1, 300, 0], List.range 200].all fun values =>
   gives (readWhole (list natural) (writeList writeNatural values)) values
-#guard gives (readWhole (list (list text))
-    (writeList (writeList writeText) [["a", "b"], [], ["c"]]))
-  [["a", "b"], [], ["c"]]
+#guard gives (readWhole (list (list bytes))
+    (writeList (writeList writeBytes) [[[97], [98, 0]], [], [[]]]))
+  [[[97], [98, 0]], [], [[]]]
 -- A count above the items there are is refused.
 #guard refuses (readWhole (list natural) [3, 1, 2]) .truncated
 -- A count above the bytes that are left is refused before any item is read: here the count is
@@ -83,7 +69,7 @@ open Quod.Datum.Bytes QuodTests
 -- An item that is stored or digested is the version and then the value.
 #guard encode writeNatural 300 == [version.toUInt8, 172, 2]
 #guard gives (decode natural (encode writeNatural 300)) 300
-#guard gives (decode text (encode writeText "quod")) "quod"
+#guard gives (decode bytes (encode writeBytes [113, 100])) [113, 100]
 -- Another version, and bytes after the value, are refused.
 #guard refuses (decode natural [1, 5]) (.version 1)
 #guard refuses (decode natural [version.toUInt8, 5, 0]) (.trailing 1)

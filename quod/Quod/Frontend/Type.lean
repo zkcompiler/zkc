@@ -1,7 +1,6 @@
 module
 
 public import Quod.Datum.Core
-public import Quod.Datum.Deployment
 public import Quod.Datum.Resolved
 public import Quod.Description.Scheme
 public import Quod.Frontend.Size

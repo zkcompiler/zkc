@@ -411,10 +411,42 @@ theorem follows_sides {a : OracleTable v ByteArray (Seed width capacity)} (table
       rw [decided]
       exact .orEnd
 
+/-- **The honest run is the sender's theory and then the verifier on its proof**, where the
+prover's program is the line's sender over a body and the verifier's program reads the proof. -/
+theorem honest_of_sides (model : Model v) (profile : Nat)
+    (admitted : admits v (hash width capacity) [] [] = true) (root input : List UInt8)
+    (verify prove : Resolved) (naturals : List Nat)
+    (leading : List (Val model.interpretation.carrier)) (known : Val model.interpretation.carrier)
+    (body : Process model.interpretation (Val model.interpretation.carrier))
+    (reading : List UInt8 → Process model.interpretation (Val model.interpretation.carrier))
+    (sender : meaning model.interpretation prove naturals (leading ++ [known]) =
+      senderProcess model.interpretation profile admitted root input body)
+    (verifier : ∀ proof : List UInt8, meaning model.interpretation verify naturals
+      (leading ++ [encode model.interpretation.carrier .bytes ⟨proof.toArray⟩]) = reading proof) :
+    model.honest verify prove naturals .bytes leading known =
+      accepts <$> Execution.run model.services
+        ((simulateQ (senderTheory model.interpretation profile admitted root input) body).run
+          ⟨[], none⟩ >>= fun ended => reading ended.2.proof) := by
+  unfold Model.honest Model.runsAt Model.runs
+  erw [sender]
+  unfold senderProcess
+  rw [map_eq_bind_pure_comp, Execution.run_bind, Execution.run_bind]
+  erw [map_bind]
+  simp only [map_bind]
+  erw [bind_assoc]
+  refine bind_congr fun result => ?_
+  rcases result with which | ended
+  · erw [pure_bind, map_pure]
+    cases which <;> rfl
+  · dsimp only
+    erw [Function.comp_apply, Execution.run_pure, pure_bind]
+    exact congrArg (fun process => accepts <$> Execution.run model.services process)
+      (verifier ended.2.proof)
+
 /-- **The honest run of the sender and the wrapper of the line** at a model is the model's run of
 the writer of a proof over the speaking group's program, and then the wrapper's theory side on the
 proof, read as an acceptance: the sender's equation (`senderInstance_process`) and the wrapper's
-(`lineInstance_world`). -/
+(`lineInstance_process`). -/
 theorem honest_eq (a : OracleTable v ByteArray (Seed width capacity)) (table : LineTable a)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
     (purpose : List UInt8) (profile : Nat) (hearing decision speaker : Resolved)
@@ -444,28 +476,15 @@ theorem honest_eq (a : OracleTable v ByteArray (Seed width capacity)) (table : L
             [encode a.model.interpretation.carrier claim given.2.1])
           (fun transcript => meaning a.model.interpretation decision naturals
             [encode a.model.interpretation.carrier claim given.2.1, transcript])
-          ended.2.proof) := by
-  have sender := senderInstance_process table.installation
-    (lineRoot purpose) profile speaker naturals roles claimType
-    witnessType speaker.signature.result keys claim witness typed given
-  unfold Model.honest Model.runsAt Model.runs
-  erw [sender]
-  unfold senderProcess
-  rw [map_eq_bind_pure_comp, Execution.run_bind, Execution.run_bind]
-  erw [map_bind]
-  simp only [map_bind]
-  erw [bind_assoc]
-  refine bind_congr fun result => ?_
-  rcases result with which | ended
-  · erw [pure_bind, map_pure]
-    cases which <;> rfl
-  · dsimp only
-    erw [Function.comp_apply, Execution.run_pure, pure_bind]
-    have world := lineInstance_world a.model table.installation
-      (lineRoot purpose) profile hearing decision naturals claimType
-      transcriptType outputType [] claim typed (given.1, given.2.1, ⟨ended.2.proof.toArray⟩, ())
-    unfold Model.runs at world
-    exact congrArg (accepts <$> ·) world
+          ended.2.proof) :=
+  honest_of_sides a.model profile table.installation.admitted _ _ _ _ naturals
+    [encode a.model.interpretation.carrier .bytes given.1,
+      encode a.model.interpretation.carrier claim given.2.1] _ _ _
+    (senderInstance_process table.installation (lineRoot purpose) profile speaker naturals roles
+      claimType witnessType speaker.signature.result keys claim witness typed given)
+    fun proof => lineInstance_process table.installation (lineRoot purpose) profile hearing decision
+      naturals claimType transcriptType outputType [] claim typed
+      (given.1, given.2.1, ⟨proof.toArray⟩, ())
 
 /-- **The law of the two sides at a model**: at the table of the line, from every state of the
 hash, every outcome of the honest run of the sender and the wrapper of the line leaves the state
@@ -474,7 +493,7 @@ speaking group's program read at the tape, at every table of answers that agrees
 The speaking group's program says values, hears coins and samples, the hearing program hears and
 draws, and the decision ends with a value or an exit at every transcript.
 
-The sender's equation (`senderInstance_process`) and the wrapper's (`lineInstance_world`) make
+The sender's equation (`senderInstance_process`) and the wrapper's (`lineInstance_process`) make
 the honest run the model's run of the writer and then the wrapper's theory side on the proof.
 Every outcome of that run is one of the run at some tape (`Demonstrandum.Model.run_resolved`),
 which is the writer over the program at the tape and then the wrapper's side

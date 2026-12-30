@@ -58,8 +58,6 @@ each single-role program while disagreeing on the verdict of the combined progra
 A comparison of projections must specify which observations it preserves,
 including the correspondence of results on acceptance. The games of the properties read a
 run at acceptance, and a missing verdict counts for no one.
-`Demonstrandum.Semantics.JointRun` compares a link and the program of its union given
-a schedule and the corresponding laws of the handler.
 -/
 
 namespace Demonstrandum

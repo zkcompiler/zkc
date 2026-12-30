@@ -655,8 +655,8 @@ def unchecked : Def := { Thread.check with body := .mk [] 9 }
 example : (Resolved.mk calling 0 [] [] [(.mk Thread.check 0 [] [] [] [], [])] []).checked
     vocabulary = true := by decide
 -- A filler that is not checked code, though it has the slot's signature.
-example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).fits
-    vocabulary = true := by decide
+example : calling.toHeader.fits vocabulary 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] [] =
+    true := by decide
 example : (Resolved.mk calling 0 [] [] [(.mk unchecked 0 [] [] [] [], [])] []).checked
     vocabulary = false := by decide
 -- No filler for the slot.
@@ -668,7 +668,7 @@ def performing (bound : InterfaceBound) (keys : List OperationKey) : Resolved :=
   .mk { over [] unit [nothing] 0 ⟨[], [.direct 0]⟩ with
     vocabulary := ⟨[], [], [], []⟩, interfaces := [bound] } 0 [] [keys] [] []
 def declared (vocabulary : Vocabulary) (code : Resolved) : Bool × Bool × Bool :=
-  (passed code.source.check, code.fits Thread.vocabulary, code.checked vocabulary)
+  (passed code.source.check, code.checked Thread.vocabulary, code.checked vocabulary)
 example : [performing .any [drawKey], performing .localOnly [Core.sample.key, drawKey]].map
       (declared (withDraw (idle [])).vocabulary) =
     List.replicate 2 (true, false, true) := by decide +kernel
