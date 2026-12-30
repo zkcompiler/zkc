@@ -41,9 +41,7 @@ def proves (width capacity : Nat) : Proves where
 /-- What a prover runs of the unit at a use: none for slots of no bytes, which it does not
 take. -/
 def provingAt (use : UnitUse) (capacity : Nat) : Option PlacedProver :=
-  match use.arguments with
-  | [width] => if width = 0 then none else some { proves := some (proves width capacity) }
-  | _ => none
+  (Arguments.width? use.arguments).map fun width => { proves := some (proves width capacity) }
 
 end
 
@@ -89,13 +87,8 @@ theorem asks_of_proves {width capacity : Nat} {whole : Vocabulary} {uses : List 
 theorem proves_of_provingAt {capacity : Nat} {use : UnitUse} {placed : PlacedProver}
     (runs : provingAt use capacity = some placed) :
     ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧
-      placed = { proves := some (proves width capacity) } := by
-  unfold provingAt at runs
-  split at runs
-  · next width given =>
-    split at runs <;> cases runs
-    exact ⟨width, given, ‹_›, rfl⟩
-  · cases runs
+      placed = { proves := some (proves width capacity) } :=
+  Arguments.of_width runs
 
 /-- What the line makes is what is asked beside the record of its unit. -/
 theorem lawful_proves {width capacity : Nat} {use : UnitUse} (given : use.arguments = [width])
@@ -108,8 +101,7 @@ theorem lawful_proves {width capacity : Nat} {use : UnitUse} (given : use.argume
     rintro _ ⟨⟩ _ uses _ _ _ _ _ _ makes key asked
     rcases (asks_of_proves makes key asked).2 with rfl | committed | spoken
     · refine .inl ⟨declarations width capacity, ?_, List.mem_cons_self⟩
-      simp only [record, given]
-      exact ite_eq_right positive
+      simp only [record, given, Arguments.width?_of_ne_zero positive, Option.map_some]
     · exact .inr (.inl (List.mem_flatMap.mp committed))
     · exact .inr (.inr spoken)
 
@@ -118,13 +110,8 @@ capacity, and nowhere else. -/
 theorem proves_iff (use : UnitUse) (capacity : Nat) :
     ((provingAt use capacity).bind (·.proves)).isSome =
       ((meaning use capacity).bind (·.wraps)).isSome := by
-  obtain ⟨_, _, arguments, _⟩ := use
-  match arguments with
-  | [] | _ :: _ :: _ => rfl
-  | [width] =>
-    by_cases empty : width = 0
-    · simp [provingAt, meaning, empty]
-    · simp [provingAt, meaning, empty, placed]
+  unfold provingAt meaning
+  cases Arguments.width? use.arguments <;> rfl
 
 end
 

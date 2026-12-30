@@ -142,28 +142,19 @@ def placed (width capacity : Nat) (key : Key) : PlacedUnit where
 /-- **The meaning of the unit** at a use and a capacity: none for slots of no bytes, of which every
 coin would be the same. -/
 def meaning (use : UnitUse) (capacity : Nat) : Option PlacedUnit :=
-  match use.arguments with
-  | [width] => if width = 0 then none else some (placed width capacity use.key)
-  | _ => none
+  (Arguments.width? use.arguments).map (placed · capacity use.key)
 
 /-- What the transport supplies at a use is of the bytes of a slot that the use gives. -/
 theorem placed_of_meaning {capacity : Nat} {use : UnitUse} {supplied : PlacedUnit}
     (means : meaning use capacity = some supplied) :
-    ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ supplied = placed width capacity use.key := by
-  unfold meaning at means
-  split at means
-  · next width given =>
-    split at means <;> cases means
-    exact ⟨width, given, ‹_›, rfl⟩
-  · cases means
+    ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ supplied = placed width capacity use.key :=
+  Arguments.of_width means
 
 /-- A use of slots of some bytes means the transport at them. -/
 theorem meaning_of_width {capacity : Nat} {use : UnitUse} {width : Nat}
     (given : use.arguments = [width]) (wide : width ≠ 0) :
     meaning use capacity = some (placed width capacity use.key) := by
-  unfold meaning
-  rw [given]
-  exact ite_eq_right wide
+  rw [meaning, given, Arguments.width?_of_ne_zero wide, Option.map_some]
 
 section Hash
 
@@ -199,8 +190,8 @@ end Hash
 theorem lawful_placed {width capacity : Nat} {use : UnitUse} (given : use.arguments = [width])
     (positive : width ≠ 0) : (placed width capacity use.key).Lawful record use capacity where
   declared := by
-    simp only [record, given]
-    exact ite_eq_right positive
+    simp only [record, given, Arguments.width?_of_ne_zero positive, Option.map_some]
+    rfl
   counted I _ served := by
     obtain ⟨_, rfl⟩ := services_of_placed I served
     rfl

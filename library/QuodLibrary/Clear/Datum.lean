@@ -3,6 +3,7 @@ module
 public import Quod.Datum.Commitment
 public import Quod.Datum.Least
 public import Quod.Datum.Unit
+public import QuodLibrary.Arguments.Datum
 
 /-!
 # The payload in the clear as a commitment
@@ -10,8 +11,8 @@ public import Quod.Datum.Unit
 The payload of any kind with no type parameter is its own commitment: it is said once, where the
 message is sent, and an occurrence carries the answer alone. The check compares the answer with
 the kind's own read of the payload at the index (`checkCode`), and asks nothing. `code` is what a
-verifier has of the payload, and `code?` the code at a kind, with no argument. What a prover runs of
-it is apart (`QuodLibrary.Clear.Prover.Datum`). The unit declares nothing (`declarations`).
+verifier has of the payload, and `code?` the code at a kind. What a prover runs of it is apart
+(`QuodLibrary.Clear.Prover.Datum`). The unit takes no number and declares nothing (`declarations`).
 
 The record of the unit (`record`) is what a text names and a deployment uses. Its meaning is a
 function of Lean elsewhere (`QuodLibrary.Clear.Unit`), and the record has the digest of its term.
@@ -49,13 +50,11 @@ def code (types : List TypeDecl) (functions : List FunctionDecl) (kind : KindDec
       [Core.unit, kind.payload, kind.index, kind.answer, Core.unit] .bool ⟨[], []⟩
       ((checkCode kind (V := Nat) 1 2 3).body 5) }
 
-/-- **What a verifier has of the payload in the clear at a kind**, with no argument; none where the
-kind has a type parameter. -/
-def code? (_ : Key) (_ : Nat) (arguments : List Nat) (types : List TypeDecl)
-    (functions : List FunctionDecl) (kind : KindDecl) : Option CommitmentCode :=
-  match arguments with
-  | [] => if kind.statics.types.isEmpty then some (code types functions kind) else none
-  | _ => none
+/-- **What a verifier has of the payload in the clear at a kind**; none where the kind has a type
+parameter. -/
+def code? (types : List TypeDecl) (functions : List FunctionDecl) (kind : KindDecl) :
+    Option CommitmentCode :=
+  if kind.statics.types.isEmpty then some (code types functions kind) else none
 
 /-- What the unit declares at the key of a use: nothing. -/
 def declarations (use : Key) : UnitData := ⟨⟨Key.within use key% "clear", 1⟩, .none, .none⟩
@@ -67,10 +66,7 @@ def record : UnitRecord where
   opens := []
   settings := []
   classes := []
-  declares := fun use arguments _ =>
-    match arguments with
-    | [] => some (declarations use)
-    | _ => none
+  declares := fun use arguments _ => (Arguments.nothing? arguments).map fun _ => declarations use
   meaning := 0xc4bfaf5f0f5cc9ad16cd54af52fea97f12801772bf6e3a65594ff9e265f40d52
 
 end

@@ -215,33 +215,24 @@ def provesElsewhere (width capacity : Nat) : Proves where
 /-- A unit under the line's name that makes the line's prover at another purpose. -/
 def otherPurpose : ProvingUnit where
   record := QuodLibrary.Transport.record
-  runs use capacity :=
-    match use.arguments with
-    | [width] =>
-      if width = 0 then none else some { proves := some (provesElsewhere width capacity) }
-    | _ => none
+  runs use capacity := (QuodLibrary.Arguments.width? use.arguments).map fun width =>
+    { proves := some (provesElsewhere width capacity) }
   lawful use capacity placed runs := by
-    split at runs
-    · next width given =>
-      split at runs
-      · cases runs
-      · next positive =>
-        cases runs
-        exact
-          { alone := by
-              rintro _ ⟨⟩ _ _ _ _ _ _ _ _ makes key asked
-              exact (QuodLibrary.Transport.asks_of_proves makes key asked).1
-            asks := by
-              rintro _ ⟨⟩ _ uses _ _ _ _ _ _ makes key asked
-              rcases (QuodLibrary.Transport.asks_of_proves makes key asked).2 with
-                rfl | committed | spoken
-              · refine .inl ⟨QuodLibrary.Transport.declarations width capacity, ?_,
-                  List.mem_cons_self⟩
-                simp only [QuodLibrary.Transport.record, given]
-                exact ite_eq_right positive
-              · exact .inr (.inl (List.mem_flatMap.mp committed))
-              · exact .inr (.inr spoken) }
-    · cases runs
+    obtain ⟨width, given, positive, rfl⟩ := QuodLibrary.Arguments.of_width runs
+    exact
+      { alone := by
+          rintro _ ⟨⟩ _ _ _ _ _ _ _ _ makes key asked
+          exact (QuodLibrary.Transport.asks_of_proves makes key asked).1
+        asks := by
+          rintro _ ⟨⟩ _ uses _ _ _ _ _ _ makes key asked
+          rcases (QuodLibrary.Transport.asks_of_proves makes key asked).2 with
+            rfl | committed | spoken
+          · refine .inl ⟨QuodLibrary.Transport.declarations width capacity, ?_,
+              List.mem_cons_self⟩
+            simp only [QuodLibrary.Transport.record, given,
+              QuodLibrary.Arguments.width?_of_ne_zero positive, Option.map_some]
+          · exact .inr (.inl (List.mem_flatMap.mp committed))
+          · exact .inr (.inr spoken) }
 
 -- Completeness asks that what makes provers holds the line's unit under its name. Nothing that is
 -- decided reads what makes provers. With another unit under that name the record makes the same

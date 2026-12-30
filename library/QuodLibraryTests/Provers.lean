@@ -157,8 +157,8 @@ def narrow : ProvingUnit where
       commits := by
         intro _ _ _ _ _ gives key asked
         refine ⟨HashTree.declarations use.key width, ?_, ?_⟩
-        · simp only [HashTree.record, given]
-          exact ite_eq_right positive
+        · simp only [HashTree.record, given, Arguments.width?_of_ne_zero positive,
+            Option.map_some]
         · rcases HashTree.asks_of_run gives key asked with rfl | rfl
           · exact List.mem_cons_self
           · exact List.mem_cons_of_mem _ List.mem_cons_self }

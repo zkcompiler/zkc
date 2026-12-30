@@ -62,7 +62,7 @@ theorem runs_of_carrier {provers : Provers}
     provers.place capacity transport = some { proves := some (proves width capacity) } := by
   have positive := (place_of_carrier carried carrier named given places).1
   rw [Provers.place, named, listed, Option.bind_some]
-  simp [proving, provingAt, given, positive]
+  simp [proving, provingAt, given, Arguments.width?_of_ne_zero positive]
 
 section Alone
 

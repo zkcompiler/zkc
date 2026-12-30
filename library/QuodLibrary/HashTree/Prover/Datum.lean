@@ -131,12 +131,12 @@ def committing (use : Key) (profile width : Nat) (types : List TypeDecl) (kind :
 
 /-- **What a prover runs of the tree at a kind**, given the bytes of a digest; none where the tree
 does not serve the kind. -/
-def committing? (use : Key) (profile : Nat) (arguments : List Nat) (types : List TypeDecl)
-    (_ : List FunctionDecl) (kind : KindDecl) : Option CommittingCode :=
-  match arguments, shape? kind with
-  | [width], some layout =>
+def committing? (use : Key) (profile width : Nat) (types : List TypeDecl) (_ : List FunctionDecl)
+    (kind : KindDecl) : Option CommittingCode :=
+  match shape? kind with
+  | some layout =>
     if layout.fits then some (committing use profile width types kind layout) else none
-  | _, _ => none
+  | none => none
 
 end
 

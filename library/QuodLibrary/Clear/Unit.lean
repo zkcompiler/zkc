@@ -23,21 +23,17 @@ def placed (key : Key) : PlacedUnit where
   declarations := declarations key
   functions _ _ := ()
   services _ := some []
-  commits format := code? key format []
+  commits _ := code?
 
 /-- **The meaning of the unit** at a use. -/
 def meaning (use : UnitUse) (_ : Nat) : Option PlacedUnit :=
-  match use.arguments with
-  | [] => some (placed use.key)
-  | _ => none
+  (Arguments.nothing? use.arguments).map fun _ => placed use.key
 
 /-- The unit supplies the same at each use that it takes, but for the key. -/
 theorem placed_of_meaning {capacity : Nat} {use : UnitUse} {supplied : PlacedUnit}
     (means : meaning use capacity = some supplied) :
-    use.arguments = [] ∧ supplied = placed use.key := by
-  unfold meaning at means
-  split at means <;> cases means
-  exact ⟨‹_›, rfl⟩
+    use.arguments = [] ∧ supplied = placed use.key :=
+  Arguments.of_nothing means
 
 /-- The check asks nothing. -/
 theorem asks_of_commits {format : Nat} {key : Key} {types : List TypeDecl}

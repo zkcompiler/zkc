@@ -32,13 +32,11 @@ def committing (types : List TypeDecl) (functions : List FunctionDecl) (kind : K
       [Core.unit, kind.payload, Core.unit, kind.index] Core.unit
       ⟨[], []⟩ ((Binders.Code.ret (V := Nat) 2).body 4) }
 
-/-- **What a prover runs of the payload in the clear at a kind**, with no argument; none where the
-kind has a type parameter. -/
-def committing? (_ : Key) (_ : Nat) (arguments : List Nat) (types : List TypeDecl)
-    (functions : List FunctionDecl) (kind : KindDecl) : Option CommittingCode :=
-  match arguments with
-  | [] => if kind.statics.types.isEmpty then some (committing types functions kind) else none
-  | _ => none
+/-- **What a prover runs of the payload in the clear at a kind**; none where the kind has a type
+parameter. -/
+def committing? (types : List TypeDecl) (functions : List FunctionDecl) (kind : KindDecl) :
+    Option CommittingCode :=
+  if kind.statics.types.isEmpty then some (committing types functions kind) else none
 
 end
 

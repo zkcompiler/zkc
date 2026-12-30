@@ -41,12 +41,10 @@ def committing (use : Key) (profile width : Nat) (types : List TypeDecl)
 
 /-- **What a prover runs of the flat hash at a kind**, given the bytes of a digest; none where the
 kind has a type parameter. -/
-def committing? (use : Key) (profile : Nat) (arguments : List Nat) (types : List TypeDecl)
+def committing? (use : Key) (profile width : Nat) (types : List TypeDecl)
     (functions : List FunctionDecl) (kind : KindDecl) : Option CommittingCode :=
-  match arguments with
-  | [width] => if kind.statics.types.isEmpty then
-      some (committing use profile width types functions kind) else none
-  | _ => none
+  if kind.statics.types.isEmpty then some (committing use profile width types functions kind)
+  else none
 
 end
 

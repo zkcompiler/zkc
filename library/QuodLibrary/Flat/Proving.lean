@@ -21,14 +21,12 @@ open Quod.Datum Demonstrandum
 
 /-- What a prover runs of the flat hash at the key of a use, for digests of a number of bytes. -/
 def run (width : Nat) (key : Key) : PlacedProver where
-  commits format := committing? key format [width]
+  commits format := committing? key format width
 
 /-- What a prover runs of the unit at a use: none for digests of no bytes, which it does not
 take. -/
 def provingAt (use : UnitUse) (_ : Nat) : Option PlacedProver :=
-  match use.arguments with
-  | [width] => if width = 0 then none else some (run width use.key)
-  | _ => none
+  (Arguments.width? use.arguments).map (run · use.key)
 
 end
 
@@ -38,7 +36,7 @@ public section
 theorem run_of_provingAt {capacity : Nat} {use : UnitUse} {made : PlacedProver}
     (runs : provingAt use capacity = some made) :
     ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ made = run width use.key :=
-  Digest.of_width runs
+  Arguments.of_width runs
 
 /-- **What a prover runs of the flat hash asks its hash**, and nothing else. -/
 theorem asks_of_run {width format : Nat} {key : Key} {types : List TypeDecl}
@@ -57,8 +55,7 @@ theorem lawful_run {width capacity : Nat} {use : UnitUse} (given : use.arguments
     (positive : width ≠ 0) : (run width use.key).Lawful record use capacity where
   commits _ _ _ _ _ gives key asked := by
     refine ⟨declarations use.key width, ?_, asks_of_run gives key asked ▸ List.mem_cons_self⟩
-    simp only [record, given]
-    exact ite_eq_right positive
+    simp only [record, given, Arguments.width?_of_ne_zero positive, Option.map_some]
 
 /-- **A prover runs the flat hash at a kind where a verifier has its code there**, at every use, and
 nowhere else. -/
@@ -66,14 +63,12 @@ theorem commits_iff (use : UnitUse) (capacity format : Nat) (types : List TypeDe
     (functions : List FunctionDecl) (kind : KindDecl) :
     ((provingAt use capacity).bind (·.commits format types functions kind)).isSome =
       ((meaning use capacity).bind (·.commits format types functions kind)).isSome := by
-  obtain ⟨_, _, arguments, _⟩ := use
-  match arguments with
-  | [] | _ :: _ :: _ => rfl
-  | [width] =>
-    by_cases empty : width = 0
-    · simp [provingAt, meaning, empty]
-    · by_cases plain : kind.statics.types.isEmpty = true <;>
-        simp [provingAt, meaning, empty, run, placed, committing?, code?, plain]
+  unfold provingAt meaning
+  cases Arguments.width? use.arguments with
+  | none => rfl
+  | some width =>
+    by_cases plain : kind.statics.types.isEmpty = true <;>
+      simp [run, placed, committing?, code?, plain]
 
 end
 

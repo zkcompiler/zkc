@@ -67,9 +67,11 @@ example (record : UnitRecord) (listed : record ∈ QuodLibrary.records) (key : K
   all_goals
     simp only [QuodLibrary.Transport.record, QuodLibrary.Arithmetic.record,
       QuodLibrary.PrimeGroup.record, QuodLibrary.HashTree.record, QuodLibrary.Flat.record,
-      QuodLibrary.Clear.record] at declared
-    repeat' split at declared
-  all_goals first | (cases declared; rfl) | cases declared
+      QuodLibrary.Clear.record, Option.map_eq_some_iff] at declared
+  all_goals first
+    | obtain ⟨_, -, rfl⟩ := declared; rfl
+    | repeat' split at declared
+      all_goals first | (cases declared; rfl) | cases declared
 
 /-- So it is with the units beside which a text is read, of which three are in no catalogue. -/
 example : (textUnits.all fun unit => unit.owned.functions.all (!·.guarded)) = true := by kernel_rfl

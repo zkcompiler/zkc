@@ -54,8 +54,7 @@ theorem makes (purpose : List UInt8) (format : Nat) {width : Nat} (positive : wi
       some (lineInstance (lineRoot purpose) format width capacity programs.hearer programs.decision
         programs.naturals [programs.claim, programs.transcript, programs.output]) := by
   have places : catalogue.place capacity (use width) =
-      some (placed width capacity (use width).key) :=
-    (ite_eq_right positive : unit.meaning (use width) capacity = _)
+      some (placed width capacity (use width).key) := meaning_of_width rfl positive
   have here : [use width].mapM (catalogue.place capacity) =
       some [placed width capacity (use width).key] := by
     simp [places]

@@ -21,14 +21,12 @@ open Quod.Datum Demonstrandum
 
 /-- What a prover runs of the tree at the key of a use, for digests of a number of bytes. -/
 def run (width : Nat) (key : Key) : PlacedProver where
-  commits format := committing? key format [width]
+  commits format := committing? key format width
 
 /-- What a prover runs of the unit at a use: none for digests of no bytes, which it does not
 take. -/
 def provingAt (use : UnitUse) (_ : Nat) : Option PlacedProver :=
-  match use.arguments with
-  | [width] => if width = 0 then none else some (run width use.key)
-  | _ => none
+  (Arguments.width? use.arguments).map (run · use.key)
 
 end
 
@@ -38,7 +36,7 @@ public section
 theorem run_of_provingAt {capacity : Nat} {use : UnitUse} {made : PlacedProver}
     (runs : provingAt use capacity = some made) :
     ∃ width, use.arguments = [width] ∧ width ≠ 0 ∧ made = run width use.key :=
-  Digest.of_width runs
+  Arguments.of_width runs
 
 /-- **What a prover runs of the tree asks its two hashes**, and nothing else. -/
 theorem asks_of_run {width format : Nat} {key : Key} {types : List TypeDecl}
@@ -61,8 +59,7 @@ theorem lawful_run {width capacity : Nat} {use : UnitUse} (given : use.arguments
     (positive : width ≠ 0) : (run width use.key).Lawful record use capacity where
   commits _ _ _ _ _ gives key asked := by
     refine ⟨declarations use.key width, ?_, ?_⟩
-    · simp only [record, given]
-      exact ite_eq_right positive
+    · simp only [record, given, Arguments.width?_of_ne_zero positive, Option.map_some]
     · rcases asks_of_run gives key asked with rfl | rfl
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ List.mem_cons_self
@@ -73,17 +70,15 @@ theorem commits_iff (use : UnitUse) (capacity format : Nat) (types : List TypeDe
     (functions : List FunctionDecl) (kind : KindDecl) :
     ((provingAt use capacity).bind (·.commits format types functions kind)).isSome =
       ((meaning use capacity).bind (·.commits format types functions kind)).isSome := by
-  obtain ⟨_, _, arguments, _⟩ := use
-  match arguments with
-  | [] | _ :: _ :: _ => rfl
-  | [width] =>
-    by_cases empty : width = 0
-    · simp [provingAt, meaning, empty]
-    · cases shaped : shape? kind with
-      | none => simp [provingAt, meaning, empty, run, placed, committing?, code?, shaped]
-      | some layout =>
-        by_cases fits : layout.fits = true <;>
-          simp [provingAt, meaning, empty, run, placed, committing?, code?, shaped, fits]
+  unfold provingAt meaning
+  cases Arguments.width? use.arguments with
+  | none => rfl
+  | some width =>
+    cases shaped : shape? kind with
+    | none => simp [run, placed, committing?, code?, shaped]
+    | some layout =>
+      by_cases fits : layout.fits = true <;>
+        simp [run, placed, committing?, code?, shaped, fits]
 
 end
 

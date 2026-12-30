@@ -4,6 +4,7 @@ public import Quod.Datum.Resolved
 public import Quod.Datum.Selection
 public import Quod.Datum.Unit
 public import Quod.Description.Code
+public import QuodLibrary.Arguments.Datum
 
 /-!
 # The transport of a non-interactive proof
@@ -110,10 +111,7 @@ def record : UnitRecord where
   opens := [.bytes]
   settings := [key% "slot"]
   classes := [hashClass]
-  declares := fun _ arguments capacity =>
-    match arguments with
-    | [width] => if width = 0 then none else some (declarations width capacity)
-    | _ => none
+  declares := fun _ arguments capacity => (Arguments.width? arguments).map (declarations · capacity)
   meaning := 0x20909cf8696c912df2ec961f9a548882258ee2cf3f880f9a18c6d1e7327cc02f
 
 /-- The port of the hash: the operation, asked at the bytes of a line. -/
