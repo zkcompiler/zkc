@@ -5,7 +5,7 @@
 //! from the first. It has no bound here, as in Lean: that something stands at it is asked by the
 //! check of code and by what runs it. The order of the fields is the order of the bytes.
 
-use crate::bytes::{Bytes, Canonical, Reader, Result};
+use crate::bytes::{Bytes, Canonical, ItemKind, Reader, Result};
 use crate::table::canonical;
 use alloc::{boxed::Box, vec::Vec};
 #[cfg(feature = "words")]
@@ -472,11 +472,47 @@ canonical! {
     }
 }
 
+/// A part of a program: a definition or a package.
+pub trait Part: Canonical {
+    /// The kind of an item that is such a part.
+    const ITEM: ItemKind;
+    /// The kind of an item that is such a part in use, as a [`Node`](crate::Node).
+    const NODE: ItemKind;
+    /// The name in Lean of the constructor of such a part in hand.
+    #[cfg(feature = "words")]
+    const IN_HAND: &'static str;
+
+    /// What a definition and a package share.
+    fn header(&self) -> &Header;
+}
+
+impl Part for Def {
+    const ITEM: ItemKind = ItemKind::Definition;
+    const NODE: ItemKind = ItemKind::DefinitionNode;
+    #[cfg(feature = "words")]
+    const IN_HAND: &'static str = "Resolved.mk";
+
+    fn header(&self) -> &Header {
+        &self.header
+    }
+}
+
+impl Part for Package {
+    const ITEM: ItemKind = ItemKind::Package;
+    const NODE: ItemKind = ItemKind::PackageNode;
+    #[cfg(feature = "words")]
+    const IN_HAND: &'static str = "ResolvedPackage.mk";
+
+    fn header(&self) -> &Header {
+        &self.header
+    }
+}
+
 canonical! {
-    /// Code in hand: a definition with everything that it leaves to linking.
-    struct Resolved mk {
-        /// The definition.
-        code: Def,
+    /// A part in hand: a definition or a package with everything that it leaves to linking.
+    struct InHand<P> mk {
+        /// The definition or the package.
+        code: P,
         /// The number of the naturals of the instance.
         naturals: BigUint,
         /// What its families are bound to.
@@ -490,20 +526,8 @@ canonical! {
     }
 }
 
-canonical! {
-    /// A package in hand.
-    struct ResolvedPackage mk {
-        /// The package.
-        code: Package,
-        /// The number of the naturals of the instance.
-        naturals: BigUint,
-        /// What its families are bound to.
-        families: Vec<Ty>,
-        /// What the parameters of its interfaces are bound to.
-        interfaces: Vec<Vec<OperationKey>>,
-        /// What fills its slots, each at its leading naturals.
-        slots: Vec<(Resolved, Vec<Size>)>,
-        /// What fills its slots for packages, each at its leading naturals.
-        packages: Vec<(ResolvedPackage, Vec<Size>)>,
-    }
-}
+/// Code in hand: a definition with everything that it leaves to linking.
+pub type Resolved = InHand<Def>;
+
+/// A package in hand.
+pub type ResolvedPackage = InHand<Package>;
