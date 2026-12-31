@@ -40,7 +40,7 @@ refuses a commitment that the scheme does not use.
 (`installed`). The services are a table of the line's hash and the tree's (`table_means`), and the
 classes that they charge are the two names that closing keeps apart (`charged`). The scheme's
 soundness is proved at a table of its own, which counts the queries of the tree under another class
-(`QuodSchemes.OpenedEntry.table`), and the assembly of the two is one (`table_assembly`).
+(`QuodSchemes.OpenedEntry.table`), and the assembly of the two is one.
 
 Compiled code prints the digests in the pins and that of the instance. This module imports nothing
 that names one, so where a program, a declaration or a meaning changes, its build says the new
@@ -262,5 +262,8 @@ theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
   have both : [lineCharge, hash.charge] = [lineCharge, hashCharge] := same.trans charged
   exact ⟨lineFound, hash, (List.cons.inj (List.cons.inj both).2).1,
     counted hash List.mem_cons_self, is⟩
+
+-- The table at which the soundness of the scheme is proved has this assembly too.
+example : table.assembly = assembly := rfl
 
 end QuodSchemesTests.OpenedEntry.Instance

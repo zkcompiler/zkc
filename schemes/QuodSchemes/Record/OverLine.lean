@@ -132,11 +132,11 @@ public section
 variable {catalogue : Catalogue} {provers : Provers} {text : Scheme} {naturals : List Nat}
   {whole : Instance}
   {prover : Resolved} {claim witness : GroundTy} {v : Vocabulary} {a : Assembly v}
+  (carried : catalogue.find? (·.record.name = record.name) = some unit)
 
 section
 
-variable (carried : catalogue.find? (·.record.name = record.name) = some unit)
-  (over : overLine catalogue text.choices = true)
+variable (over : overLine catalogue text.choices = true)
   (made : text.made naturals catalogue provers = some (whole, prover))
   (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
   (takes : parametersAt text.relation naturals = [claim, witness])
@@ -242,32 +242,47 @@ theorem deployed_of_overLine :
 
 end
 
-/-- **Soundness of the instance of a record's scheme over the line alone.** The deployment is over
-the line alone, the goal is one of soundness with no algorithm, the author argues at whatever
-assembly the catalogue means, and the bound, which is the value of the goal's error, is at least the
-chance at each block for each query of the hash and each block, over the ratio of a slot. -/
-theorem sound_of_record
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (position : Fin text.goals.length)
-    (ok : (overLine catalogue text.choices &&
-      plainGoal text.goals[position] Property.soundness) = true)
-    (made : text.made naturals catalogue provers = some (whole, prover))
-    (takes : parametersAt text.relation naturals = [claim, witness])
-    {types : Carriers} {relation : Relates types claim witness} {largest : ENNReal}
-    (argued : ∀ {v : Vocabulary} {a : Assembly v},
-      catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
-        [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
-          Argues text naturals a.model relation largest)
-    {bound : Budget → ENNReal}
-    (valued : ∀ budget, errorAt naturals budget [] text.goals[position].error =
-      some (bound budget))
-    (enough : ∀ budget, ((budget (queriesOf text.choices) + blocks text naturals : Nat) : ENNReal) *
-      (slotRatio (slotOf text.choices) ^ text.capacity naturals * largest) ≤ bound budget)
-    (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (small : bound (fun _ => 0) < 1) :
-    whole.Sound catalogue types claim witness relation bound := by
-  obtain ⟨over, goal⟩ := Bool.and_eq_true_iff.mp ok
-  simp only [plainGoal, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff,
-    Option.isNone_iff_eq_none] at goal
+/-- What is asked of a goal beside its error: its property, and that it names no other problem and
+no algorithm. -/
+private theorem of_plainGoal {goal : Goal Resolved} {property : Key}
+    (plain : plainGoal goal property = true) :
+    goal.property = property ∧ goal.reductions = [] ∧ goal.construction = none := by
+  simpa only [plainGoal, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff,
+    Option.isNone_iff_eq_none, and_assoc] using plain
+
+/-! ## Soundness
+
+The deployment is over the line alone, the goal is one of soundness with no algorithm, the author
+argues at whatever assembly the catalogue means, and the bound, which is the value of the goal's
+error, is at least the chance at each block for each query of the hash and each block, over the
+ratio of a slot. -/
+
+section
+
+-- That the position is one of the goals is proved by a term here and below: a proof that a tactic
+-- finds in a `variable` is private to the module, and what imports a theorem over it would miss it.
+variable (position : Fin text.goals.length)
+  (ok : (overLine catalogue text.choices &&
+    plainGoal (text.goals[position]'position.isLt) Property.soundness) = true)
+  (made : text.made naturals catalogue provers = some (whole, prover))
+  (takes : parametersAt text.relation naturals = [claim, witness])
+  {types : Carriers} {relation : Relates types claim witness} {largest : ENNReal}
+  (argued : ∀ {v : Vocabulary} {a : Assembly v},
+    catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
+      [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
+        Argues text naturals a.model relation largest)
+  {bound : Budget → ENNReal}
+  (valued : ∀ budget, errorAt naturals budget [] (text.goals[position]'position.isLt).error =
+    some (bound budget))
+  (enough : ∀ budget, ((budget (queriesOf text.choices) + blocks text naturals : Nat) : ENNReal) *
+    (slotRatio (slotOf text.choices) ^ text.capacity naturals * largest) ≤ bound budget)
+  (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (small : bound (fun _ => 0) < 1)
+include carried ok made takes argued valued enough unrelated small
+
+/-- **Soundness of the instance of a record's scheme over the line alone.** -/
+theorem sound_of_record : whole.Sound catalogue types claim witness relation bound := by
+  obtain ⟨over, plain⟩ := Bool.and_eq_true_iff.mp ok
+  obtain ⟨property, reductions, construction⟩ := of_plainGoal plain
   obtain ⟨-, -, -, same, v, a, means, -⟩ := Scheme.of_made made
   have readsBack := (Catalogue.formats_of_assembly means text.choices.format).1
   have typed := typed_of_overLine carried over made means takes
@@ -281,50 +296,59 @@ theorem sound_of_record
     table.assembly.sampling.uniform
   have argument := argued means
   exact .of_goal runs rfl generated same argument.computes
-    (goal_of_line table (text.checkedAt naturals) position goal.1.1 goal.1.2 goal.2 line
+    (goal_of_line table (text.checkedAt naturals) position property reductions construction line
       (writeValue_injective _ _ readsBack data) argument.valid argument.record
       (blocks text naturals) blocked largest argument.below argument.related
       (fun budget => ⟨_, valued budget, by rw [charge]; exact enough budget⟩))
-    goal.1.1 goal.2 valued unrelated small
+    property construction valued unrelated small
 
-/-- **A program that speaks and asks no sample is itself at every tape**, where the record makes an
-instance: an author of such a record argues about the program, with no tape. -/
-theorem resolved_of_made (made : text.made naturals catalogue provers = some (whole, prover))
-    (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
-    (quiet : Core.sample.key ∉ text.speaker.signature.interface.keys) (I : Interpretation v)
-    (given : List Nat) (arguments : List (Val I.carrier)) (tape : Tape I) :
-    resolved I tape (Demonstrandum.meaning I text.speaker given arguments) =
-      Demonstrandum.meaning I text.speaker given arguments := by
-  obtain ⟨stage, one⟩ := Scheme.stage_of_made made
-  exact resolved_of_only quiet (ResolvedDescription.roleProgram_only I
-    (Scheme.protocol_of_made made means one).2.2.1 given arguments) tape
+/-- **The goal of soundness of a record is published of its instance**, whatever the prover is: the
+goal at the position, of the record's own relation, at the instance and the naturals that the
+record is made at. -/
+theorem published_sound (other : Resolved) :
+    GoalPublished catalogue whole other text.relation text.goals[position] := by
+  obtain ⟨property, -, construction⟩ := of_plainGoal (Bool.and_eq_true_iff.mp ok).2
+  obtain ⟨-, chosen, wide, same, v, a, means, -⟩ := Scheme.of_made made
+  let samplers : ∀ type, SampleableType (CoinOf a.model.interpretation type) :=
+    a.sampling.uniform
+  exact (GoalPublished.sound_iff property construction (by rw [chosen, wide]; exact means)
+    (by rw [same]; exact takes) (by rw [same]; exact (argued means).computes)
+    (by rw [same]; exact valued)).mpr
+    (sound_of_record carried position ok made takes argued valued enough unrelated small)
 
-/-- **Completeness of the instance of a record's scheme over the line alone, with its prover.** The
-deployment is over the line alone, the program that speaks takes a witness of the relation and asks
-nothing beside its messages and samples, the goal is one of completeness with no algorithm, and the
-author argues at whatever assembly the catalogue means. -/
-theorem complete_of_record
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (listed : provers.find? (·.record.name = record.name) = some proving)
-    (position : Fin text.goals.length)
-    (ok : (overLine catalogue text.choices && lineProves text &&
-      plainGoal text.goals[position] Property.completeness) = true)
-    (made : text.made naturals catalogue provers = some (whole, prover))
-    (takes : parametersAt text.relation naturals = [claim, witness])
-    {types : Carriers} {relation : Relates types claim witness}
-    (honest : ∀ {v : Vocabulary} {a : Assembly v},
-      catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
-        [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
-          Honest text naturals a.model relation)
-    {bound : Budget → ENNReal}
-    (valued : ∀ budget, errorAt naturals budget [] text.goals[position].error =
-      some (bound budget))
-    (related : ∃ stated known, relation stated known) (small : bound (fun _ => 0) < 1) :
+end
+
+/-! ## Completeness
+
+The deployment is over the line alone, the program that speaks takes a witness of the relation and
+asks nothing beside its messages and samples, the goal is one of completeness with no algorithm, and
+the author argues at whatever assembly the catalogue means. -/
+
+section
+
+variable (listed : provers.find? (·.record.name = record.name) = some proving)
+  (position : Fin text.goals.length)
+  (ok : (overLine catalogue text.choices && lineProves text &&
+    plainGoal (text.goals[position]'position.isLt) Property.completeness) = true)
+  (made : text.made naturals catalogue provers = some (whole, prover))
+  (takes : parametersAt text.relation naturals = [claim, witness])
+  {types : Carriers} {relation : Relates types claim witness}
+  (honest : ∀ {v : Vocabulary} {a : Assembly v},
+    catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
+      [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
+        Honest text naturals a.model relation)
+  {bound : Budget → ENNReal}
+  (valued : ∀ budget, errorAt naturals budget [] (text.goals[position]'position.isLt).error =
+    some (bound budget))
+  (related : ∃ stated known, relation stated known) (small : bound (fun _ => 0) < 1)
+include carried listed ok made takes honest valued related small
+
+/-- **Completeness of the instance of a record's scheme over the line alone, with its prover.** -/
+theorem complete_of_record :
     whole.Complete catalogue prover types claim witness relation bound := by
-  obtain ⟨both, goal⟩ := Bool.and_eq_true_iff.mp ok
+  obtain ⟨both, plain⟩ := Bool.and_eq_true_iff.mp ok
   obtain ⟨over, proving⟩ := Bool.and_eq_true_iff.mp both
-  simp only [plainGoal, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff,
-    Option.isNone_iff_eq_none] at goal
+  obtain ⟨property, reductions, construction⟩ := of_plainGoal plain
   obtain ⟨-, -, -, same, v, a, means, -, proves, admitted, -⟩ := Scheme.of_made made
   have readsBack := (Catalogue.formats_of_assembly means text.choices.format).1
   have typed := typed_of_overLine carried over made means takes
@@ -377,77 +401,27 @@ theorem complete_of_record
   rw [counts] at passes
   exact .of_goal runs rfl programs same (CheckedScheme.deployed_alone made) running
     argument.computes
-    (complete_of_line table (text.checkedAt naturals) position goal.1.1 goal.1.2 goal.2 proved
-      passes
+    (complete_of_line table (text.checkedAt naturals) position property reductions construction
+      proved passes
       (fun _ _ _ _ message _ => readsBack_of_formats readsBack message) permitted
       (fun budget => ⟨_, valued budget⟩))
-    goal.1.1 goal.2 valued related small
-
-/-- **The goal of soundness of a record is published of its instance**, whatever the prover is: the
-goal at the position, of the record's own relation, at the instance and the naturals that the
-record is made at. -/
-theorem published_sound
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (position : Fin text.goals.length)
-    (ok : (overLine catalogue text.choices &&
-      plainGoal text.goals[position] Property.soundness) = true)
-    (made : text.made naturals catalogue provers = some (whole, prover))
-    (takes : parametersAt text.relation naturals = [claim, witness])
-    {types : Carriers} {relation : Relates types claim witness} {largest : ENNReal}
-    (argued : ∀ {v : Vocabulary} {a : Assembly v},
-      catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
-        [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
-          Argues text naturals a.model relation largest)
-    {bound : Budget → ENNReal}
-    (valued : ∀ budget, errorAt naturals budget [] text.goals[position].error =
-      some (bound budget))
-    (enough : ∀ budget, ((budget (queriesOf text.choices) + blocks text naturals : Nat) : ENNReal) *
-      (slotRatio (slotOf text.choices) ^ text.capacity naturals * largest) ≤ bound budget)
-    (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (small : bound (fun _ => 0) < 1)
-    (other : Resolved) :
-    GoalPublished catalogue whole other text.relation text.goals[position] := by
-  have goal := (Bool.and_eq_true_iff.mp ok).2
-  simp only [plainGoal, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff,
-    Option.isNone_iff_eq_none] at goal
-  obtain ⟨-, chosen, wide, same, v, a, means, -⟩ := Scheme.of_made made
-  let samplers : ∀ type, SampleableType (CoinOf a.model.interpretation type) :=
-    a.sampling.uniform
-  exact (GoalPublished.sound_iff goal.1.1 goal.2 (by rw [chosen, wide]; exact means)
-    (by rw [same]; exact takes) (by rw [same]; exact (argued means).computes)
-    (by rw [same]; exact valued)).mpr
-    (sound_of_record carried position ok made takes argued valued enough unrelated small)
+    property construction valued related small
 
 /-- **The goal of completeness of a record is published of its instance and its prover**: the goal
 at the position, of the record's own relation, at the instance, the prover and the naturals that
 the record is made at. -/
-theorem published_complete
-    (carried : catalogue.find? (·.record.name = record.name) = some unit)
-    (listed : provers.find? (·.record.name = record.name) = some proving)
-    (position : Fin text.goals.length)
-    (ok : (overLine catalogue text.choices && lineProves text &&
-      plainGoal text.goals[position] Property.completeness) = true)
-    (made : text.made naturals catalogue provers = some (whole, prover))
-    (takes : parametersAt text.relation naturals = [claim, witness])
-    {types : Carriers} {relation : Relates types claim witness}
-    (honest : ∀ {v : Vocabulary} {a : Assembly v},
-      catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩ →
-        [∀ type, SampleableType (CoinOf a.model.interpretation type)] →
-          Honest text naturals a.model relation)
-    {bound : Budget → ENNReal}
-    (valued : ∀ budget, errorAt naturals budget [] text.goals[position].error =
-      some (bound budget))
-    (related : ∃ stated known, relation stated known) (small : bound (fun _ => 0) < 1) :
+theorem published_complete :
     GoalPublished catalogue whole prover text.relation text.goals[position] := by
-  have goal := (Bool.and_eq_true_iff.mp ok).2
-  simp only [plainGoal, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff,
-    Option.isNone_iff_eq_none] at goal
+  obtain ⟨property, -, construction⟩ := of_plainGoal (Bool.and_eq_true_iff.mp ok).2
   obtain ⟨-, chosen, wide, same, v, a, means, -⟩ := Scheme.of_made made
   let samplers : ∀ type, SampleableType (CoinOf a.model.interpretation type) :=
     a.sampling.uniform
-  exact (GoalPublished.complete_iff goal.1.1 goal.2 (by rw [chosen, wide]; exact means)
+  exact (GoalPublished.complete_iff property construction (by rw [chosen, wide]; exact means)
     (by rw [same]; exact takes) (by rw [same]; exact (honest means).computes)
     (by rw [same]; exact valued)).mpr
     (complete_of_record carried listed position ok made takes honest valued related small)
+
+end
 
 end
 

@@ -232,13 +232,15 @@ noncomputable def argues {whole : Instance} {prover : Resolved}
     intro together samplers
     exact stageSound (given.computes together) (given.proof together))
 
+variable (made : (text.made sizes catalogue provers).isSome = true)
+  (position : Fin text.goals.length)
+  (goal : plainGoal (text.goals[position]'position.isLt) Property.soundness = true)
+  (covered : covers text sizes most (text.goals[position]'position.isLt).error = true)
+include goal covered
+
 /-- **Soundness of the instance of the record**, in a reader's words: the relation is an author's,
 and the bound is what the error of the goal says. -/
-theorem sound (made : (text.made sizes catalogue provers).isSome = true)
-    (position : Fin text.goals.length)
-    (goal : plainGoal text.goals[position] Property.soundness = true)
-    (covered : covers text sizes most text.goals[position].error = true)
-    {bound : Budget → ENNReal}
+theorem sound {bound : Budget → ENNReal}
     (shown : ∀ budget, valueOf sizes budget text.goals[position].error = bound budget) :
     ((text.made sizes catalogue provers).get made).1.Sound catalogue
       (Arithmetic.carrier (ZMod modulus)) claim witness relation bound :=
@@ -252,10 +254,7 @@ theorem sound (made : (text.made sizes catalogue provers).isSome = true)
     ((shown _).symm.trans_lt small)
 
 /-- **The goal of soundness of the record is published** of its instance. -/
-theorem published (made : (text.made sizes catalogue provers).isSome = true)
-    (position : Fin text.goals.length)
-    (goal : plainGoal text.goals[position] Property.soundness = true)
-    (covered : covers text sizes most text.goals[position].error = true) (other : Resolved) :
+theorem published (other : Resolved) :
     GoalPublished catalogue ((text.made sizes catalogue provers).get made).1 other text.relation
       text.goals[position] :=
   have ⟨valued, enough, small⟩ := of_covers covered

@@ -266,34 +266,13 @@ opening costs three hashes, where the goal's error counts six more than are aske
 [hole](holes.md). At a budget of at most `2 ^ 64` lines and at most `2 ^ 64` queries of the tree's
 hash the stated error is at most `2 ^ -60` (`error_real`). The bytes of a digest and the size of
 the natural drawn give this: the same formula (`errorWith`) is above one at a digest of one byte and
-three queries of the tree's hash, and at a natural drawn below 256 and `2 ^ 64` lines
-(`errorWith_small`). The goal counts three queries of the tree's hash more than the route, so its
+three queries of the tree's hash, and at a natural drawn below 256 and `2 ^ 64` lines.
+The goal counts three queries of the tree's hash more than the route, so its
 error is above the route's, and at one budget the tests show the error of the route below one and
 the goal's above it. A player that commits the vector of zeros and makes the false claim is accepted
 at the ideal interaction with exactly one in the size, at every two positions; at the
 positions one and two, the false claim is accepted exactly at the
 entry at three ([tests](../schemes/QuodSchemesTests/OpenedEntry/Soundness.lean)).
-
-Straight-line knowledge of the scheme is stated at the ideal game of its commitment
-([knowledge](../schemes/QuodSchemes/OpenedEntry/Knowledge.lean), `knows_at_table`), where the
-player says each payload beside its commitment and no hash is asked, so the bound is the same at
-commitments of any type (`knows_bounded`). The extractor reads the vector of the commitment heard
-first, and the state-restoration game of knowledge, won where the decision accepts and the vector
-read is not in the relation, is bounded by the cells asked and one at the error of a block, three
-in four and one in `2 ^ 130`, times the ratio of the bias of the block's slots at
-the scheme's table. The check reads one entry, so a vector zero at all
-positions but one passes with a true claim wherever the sum of the positions is a zero; the
-record's error is that chance over the block's three coins, which a player attains exactly, not a
-union over the coins. It rests on no hole. The stated bound is below one only at a budget of no
-cell asked (`knows_range`): from one cell on it is above one, so at the scheme's length of four
-and size of `2 ^ 128` it says something of a player that asks nothing only. The bound of soundness
-that knowledge gives is weaker than the direct one: at the scheme's table the error of the
-evidence of soundness, one in the size a block at the same ratio, is below the bound of knowledge
-([tests](../schemes/QuodSchemesTests/OpenedEntry/Knowledge.lean)); the theory carries a bound of
-knowledge to soundness at the model's games (`Model.sound_bounded_of_knows`) and not at the ideal
-game. Not stated: knowledge at the game over wire messages, and the goal of knowledge of the model
-at the scheme's assembly, whose extractor is code that performs no operation called on the proof,
-which holds the root and one opening and not the leaves.
 
 The ideal interaction accepts a related claim with no error
 ([tests](../schemes/QuodSchemesTests/OpenedEntry/Completeness.lean), `ideal_accepts_related`):

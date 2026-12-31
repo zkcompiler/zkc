@@ -11,11 +11,11 @@ import Demonstrandum.Semantics.Value
 # An entry opened: the meaning of the relation
 
 The relation's code reads the entries of the witness one by one at positions known statically
-(`Core.sequenceGet`, `apply_get`) and tests each for zero by the core's equality of data
+(`Core.sequenceGet`) and tests each for zero by the core's equality of data
 (`Protocol.zero_law`). Its meaning is the claim and whether every entry is zero
 (`relation_meaning`). So a true claim is in the relation with a witness exactly where every entry
 of the witness is zero (`relates_iff`): with the vector of zeros and no other (`relates_zeros`,
-`valid_true`); a false claim with none (`not_relates_false`).
+`valid_true`); a false claim with none.
 -/
 
 namespace QuodSchemes.OpenedEntry.Relation
@@ -31,18 +31,6 @@ abbrev witnessType : GroundTy := vector.eval [] [] []
 
 /-- The entry of a witness at a position. -/
 def entryOf (witness : El I.carrier witnessType) (place : Fin length) : Nat := witness place
-
-/-- **The core's item at a position known statically**, applied through an interpretation to a
-witness: the entry there. -/
-theorem apply_get (witness : El I.carrier witnessType) (place : Fin length) :
-    I.apply Core.sequenceGet.key ⟨[place.val, length - 1 - place.val], [fun _ => .nat]⟩
-      [encode I.carrier witnessType witness] = .ok (.nat (entryOf witness place)) := by
-  rcases place with ⟨_ | _ | _ | _ | _, below⟩
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · exact absurd below (by simp [length])
 
 /-- Whether every entry of a witness is zero. -/
 def allZero (witness : El I.carrier witnessType) : Bool :=
@@ -137,28 +125,11 @@ theorem relates_zeros :
     inRelation I Zero.linked [] .bool witnessType true (zeroVector (I := I)) :=
   (relates_iff true _).mpr ⟨rfl, fun _ => rfl⟩
 
-/-- A claim is in the relation with no witness that has an entry other than zero. -/
-theorem not_relates_of_entry (claim : Bool) (witness : El I.carrier witnessType)
-    (place : Fin length) (other : entryOf witness place ≠ 0) :
-    ¬ inRelation I Zero.linked [] .bool witnessType claim witness :=
-  fun related => other (((relates_iff claim witness).mp related).2 place)
-
-/-- A false claim is in the relation with no witness. -/
-theorem not_relates_false (witness : El I.carrier witnessType) :
-    ¬ inRelation I Zero.linked [] .bool witnessType false witness :=
-  fun related => absurd ((relates_iff false witness).mp related).1 (by decide)
-
 /-- A true claim is valid, at any tag: the vector of zeros is a witness. -/
 theorem valid_true (tag : List UInt8) :
     QuodLibrary.Commitment.taggedValid I Zero.linked [] .bool witnessType
       ((tag, true) : List UInt8 × El I.carrier .bool) :=
   ⟨zeroVector, relates_zeros⟩
-
-/-- A false claim is not valid, at any tag. -/
-theorem not_valid_false (tag : List UInt8) :
-    ¬ QuodLibrary.Commitment.taggedValid I Zero.linked [] .bool witnessType
-      ((tag, false) : List UInt8 × El I.carrier .bool) :=
-  fun ⟨witness, related⟩ => not_relates_false witness related
 
 end
 
