@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.PackageStep
+import Quod.Datum.Induction
 public import Demonstrandum.Semantics.Checked.Effects
 public import Demonstrandum.Semantics.Checked.Operation
 public import Demonstrandum.Semantics.Checked.Package
@@ -299,63 +300,26 @@ theorem supports (fitted : h.fits v n fs bs rs qs = true)
     exact packageList (fs := fs) (n := n) handlers size
       (fun _ m => (Bool.and_eq_true_iff.mp (List.all_eq_true.mp pack _ m)).2)
 
-mutual
-theorem of_checked (I : Interpretation v) (statement : Bool) (r : Resolved)
-    (valid : r.checked v statement = true) : BoundMeaning I r := by
-  cases r with
-  | mk code count fs bs rs qs =>
-    simp only [Resolved.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨_, checked⟩, fit⟩, d⟩, p⟩ := valid
-    intro ns vs
-    simp only [meaning_mk]
+private theorem inHand_of_checked (I : Interpretation v) (statement : Bool) :
+    (∀ r : Resolved, r.checked v statement = true → BoundMeaning I r) ∧
+      ∀ r : ResolvedPackage, r.checked v statement = true → BoundHandler I r := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals intro _ count _ bs _ _ _ checked fit _ _ bound handled ns vs
+  · simp only [meaning_mk]
     split
     · refine evaluates (bs := bs) ?_ (ok_of_passed checked) _ _
-      exact supports (ns := ns.take count) fit
-        (allBound I statement rs d) (allHandled I statement qs p) rfl rfl rfl rfl
+      exact supports (ns := ns.take count) fit bound handled rfl rfl rfl rfl
     · exact .exit
-termination_by structural r
-
-theorem handled (I : Interpretation v) (statement : Bool) (r : ResolvedPackage)
-    (valid : r.checked v statement = true) : BoundHandler I r := by
-  cases r with
-  | mk code count fs bs rs qs =>
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨_, checked⟩, fit⟩, d⟩, p⟩ := valid
-    intro ns vs h install
+  · intro h install
     simp only [packageMeaning_mk] at install
     split at install
     · refine installed (bs := bs) ?_ (ok_of_passed checked) _ _ _ install
-      exact supports (ns := ns.take count) fit
-        (allBound I statement rs d) (allHandled I statement qs p) rfl rfl rfl rfl
+      exact supports (ns := ns.take count) fit bound handled rfl rfl rfl rfl
     · cases install
-termination_by structural r
 
-theorem allBound (I : Interpretation v) (statement : Bool) (rs : List (Resolved × List Size))
-    (valid : checkedAll v statement rs = true) : ∀ r ∈ rs, BoundMeaning I r.1 := by
-  cases rs with
-  | nil => simp
-  | cons r rs =>
-    obtain ⟨r, arg⟩ := r
-    rw [checkedAll, Bool.and_eq_true] at valid
-    intro x m
-    rcases List.mem_cons.mp m with rfl | m
-    · exact of_checked I statement r valid.1
-    · exact allBound I statement rs valid.2 x m
-termination_by structural rs
-
-theorem allHandled (I : Interpretation v) (statement : Bool) (qs : List (ResolvedPackage × List Size))
-    (valid : checkedPackages v statement qs = true) : ∀ r ∈ qs, BoundHandler I r.1 := by
-  cases qs with
-  | nil => simp
-  | cons r qs =>
-    obtain ⟨r, arg⟩ := r
-    rw [checkedPackages, Bool.and_eq_true] at valid
-    intro x m
-    rcases List.mem_cons.mp m with rfl | m
-    · exact handled I statement r valid.1
-    · exact allHandled I statement qs valid.2 x m
-termination_by structural qs
-end
+theorem of_checked (I : Interpretation v) (statement : Bool) (r : Resolved)
+    (valid : r.checked v statement = true) : BoundMeaning I r :=
+  (inHand_of_checked I statement).1 r valid
 
 end
 

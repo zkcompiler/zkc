@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Resolved
 public import Quod.Codec.Def
+import Quod.Datum.Induction
 
 /-!
 # The canonical bytes of code in hand
@@ -149,79 +150,48 @@ theorem length_filler_le {α : Type} (item : α → Pieces) (slot : α × List S
   simp only [fillerPieces, Pieces.writes, List.length_append]
   omega
 
-mutual
+private theorem inHand_readWithin_write :
+    (∀ (code : Resolved) (depth : Nat), code.pieces.write.length ≤ depth → ∀ rest,
+      (Resolved.readWithin depth).run (code.pieces.write ++ rest) = .ok (code, rest)) ∧
+    ∀ (code : ResolvedPackage) (depth : Nat), code.pieces.write.length ≤ depth → ∀ rest,
+      (ResolvedPackage.readWithin depth).run (code.pieces.write ++ rest) = .ok (code, rest) := by
+  refine inHand_induct ?definition ?package
+  case' definition => have nonempty := Def.write_ne_nil
+  case' package => have nonempty := Package.write_ne_nil
+  all_goals
+    intro code naturals families interfaces slots packages slotted packaged depth within rest
+    have : 0 < code.pieces.write.length := List.length_pos_iff.mpr (nonempty code)
+    simp only [Resolved.pieces, ResolvedPackage.pieces, Resolved.piecesAll_eq,
+      ResolvedPackage.piecesAll_eq, Pieces.writes, List.length_append,
+      List.append_assoc] at within ⊢
+    obtain _ | depth := depth
+    · omega
+    simp only [Resolved.readWithin, ResolvedPackage.readWithin, StateT.run_bind, Def.read_write,
+      Package.read_write, ok_bind, natural_write, list_readsBack Ty.read_write Ty.write_ne_nil,
+      list_readsBack (list_readsBack OperationKey.read_write OperationKey.write_ne_nil)
+        (writeList_ne_nil _)]
+    rw [Pieces.list_write slots
+        (fun slot member shorter => readFiller_write slot (slotted slot member depth
+          (by have := length_filler_le Resolved.pieces slot; omega)))
+        (fun slot _ => filler_ne_nil Resolved.write_ne_nil slot) _]
+    simp only [ok_bind]
+    rw [Pieces.list_write packages
+        (fun slot member shorter => readFiller_write slot (packaged slot member depth
+          (by have := length_filler_le ResolvedPackage.pieces slot; omega)))
+        (fun slot _ => filler_ne_nil ResolvedPackage.write_ne_nil slot) _]
+    rfl
 
 /-- Code in hand is read back from its bytes at any depth that its bytes are within. -/
-theorem Resolved.readWithin_write : (code : Resolved) → (depth : Nat) →
+theorem Resolved.readWithin_write (code : Resolved) (depth : Nat) :
     code.pieces.write.length ≤ depth → ∀ rest,
-      (Resolved.readWithin depth).run (code.pieces.write ++ rest) = .ok (code, rest)
-  | code, 0, within, _ =>
-    absurd (List.length_pos_iff.mpr (Resolved.write_ne_nil code)) (Nat.not_lt.mpr within)
-  | .mk code naturals families interfaces slots packages, depth + 1, within, rest => by
-    have := List.length_pos_iff.mpr (Def.write_ne_nil code)
-    simp only [Resolved.pieces, Resolved.piecesAll_eq, ResolvedPackage.piecesAll_eq, Pieces.writes,
-      List.length_append, List.append_assoc] at within ⊢
-    simp only [Resolved.readWithin, StateT.run_bind, Def.read_write, ok_bind, natural_write,
-      list_readsBack Ty.read_write Ty.write_ne_nil,
-      list_readsBack (list_readsBack OperationKey.read_write OperationKey.write_ne_nil)
-        (writeList_ne_nil _)]
-    rw [Pieces.list_write slots
-        (fun slot member shorter rest => readFiller_write slot
-          (Resolved.readWithin_write slot.1 depth
-            (by have := length_filler_le Resolved.pieces slot; omega)) rest)
-        (fun slot _ => filler_ne_nil Resolved.write_ne_nil slot) _]
-    simp only [ok_bind]
-    rw [Pieces.list_write packages
-        (fun slot member shorter rest => readFiller_write slot
-          (ResolvedPackage.readWithin_write slot.1 depth
-            (by have := length_filler_le ResolvedPackage.pieces slot; omega)) rest)
-        (fun slot _ => filler_ne_nil ResolvedPackage.write_ne_nil slot) _]
-    rfl
-termination_by code => sizeOf code
-decreasing_by
-  all_goals
-    have := List.sizeOf_lt_of_mem member
-    obtain ⟨filler, leading⟩ := slot
-    simp_wf
-    simp only [Prod.mk.sizeOf_spec] at this
-    omega
+      (Resolved.readWithin depth).run (code.pieces.write ++ rest) = .ok (code, rest) :=
+  inHand_readWithin_write.1 code depth
 
 /-- A package in hand is read back from its bytes at any depth that its bytes are within. -/
-theorem ResolvedPackage.readWithin_write : (code : ResolvedPackage) → (depth : Nat) →
+theorem ResolvedPackage.readWithin_write (code : ResolvedPackage) (depth : Nat) :
     code.pieces.write.length ≤ depth → ∀ rest,
-      (ResolvedPackage.readWithin depth).run (code.pieces.write ++ rest) = .ok (code, rest)
-  | code, 0, within, _ =>
-    absurd (List.length_pos_iff.mpr (ResolvedPackage.write_ne_nil code)) (Nat.not_lt.mpr within)
-  | .mk code naturals families interfaces slots packages, depth + 1, within, rest => by
-    have := List.length_pos_iff.mpr (Package.write_ne_nil code)
-    simp only [ResolvedPackage.pieces, Resolved.piecesAll_eq, ResolvedPackage.piecesAll_eq,
-      Pieces.writes, List.length_append, List.append_assoc] at within ⊢
-    simp only [ResolvedPackage.readWithin, StateT.run_bind, Package.read_write, ok_bind,
-      natural_write, list_readsBack Ty.read_write Ty.write_ne_nil,
-      list_readsBack (list_readsBack OperationKey.read_write OperationKey.write_ne_nil)
-        (writeList_ne_nil _)]
-    rw [Pieces.list_write slots
-        (fun slot member shorter rest => readFiller_write slot
-          (Resolved.readWithin_write slot.1 depth
-            (by have := length_filler_le Resolved.pieces slot; omega)) rest)
-        (fun slot _ => filler_ne_nil Resolved.write_ne_nil slot) _]
-    simp only [ok_bind]
-    rw [Pieces.list_write packages
-        (fun slot member shorter rest => readFiller_write slot
-          (ResolvedPackage.readWithin_write slot.1 depth
-            (by have := length_filler_le ResolvedPackage.pieces slot; omega)) rest)
-        (fun slot _ => filler_ne_nil ResolvedPackage.write_ne_nil slot) _]
-    rfl
-termination_by code => sizeOf code
-decreasing_by
-  all_goals
-    have := List.sizeOf_lt_of_mem member
-    obtain ⟨filler, leading⟩ := slot
-    simp_wf
-    simp only [Prod.mk.sizeOf_spec] at this
-    omega
-
-end
+      (ResolvedPackage.readWithin depth).run (code.pieces.write ++ rest) = .ok (code, rest) :=
+  inHand_readWithin_write.2 code depth
 
 /-- Code in hand is read back from its bytes, followed by any bytes. -/
 theorem Resolved.read_write : ReadsBack Resolved.read Resolved.write := by

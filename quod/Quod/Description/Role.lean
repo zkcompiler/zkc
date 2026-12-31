@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Least
 public import Quod.Description.Linked
+import Quod.Datum.Induction
 
 /-!
 # The program of a role, restricted to what it reaches
@@ -303,64 +304,43 @@ theorem mem_of_mem_pickPositions {α : Type} {kept : List Nat} {items : List α}
   obtain ⟨_, _, found⟩ := member
   exact List.mem_of_getElem? found
 
-mutual
+/-- What holds of every item changed holds of those at the kept positions. -/
+private theorem forall_mem_pickPositions_map {α β : Type} {change : α → β} {holds : β → Prop}
+    {kept : List Nat} {items : List α} (each : ∀ item ∈ items, holds (change item)) :
+    ∀ item ∈ pickPositions kept (items.map change), holds item :=
+  fun _ member => List.forall_mem_map.mpr each _ (mem_of_mem_pickPositions member)
+
+theorem restrictAll_eq_map (slots : List (Resolved × List Size)) :
+    restrictAll slots = slots.map fun entry => (entry.1.restrict, entry.2) := by
+  induction slots <;> simp_all [restrictAll]
+
+theorem restrictPackages_eq_map (packages : List (ResolvedPackage × List Size)) :
+    restrictPackages packages = packages.map fun entry => (entry.1.restrict, entry.2) := by
+  induction packages <;> simp_all [restrictPackages]
+
+private theorem inHand_makesNoHandle_restrict :
+    (∀ code : Resolved, code.makesNoHandle = true → code.restrict.makesNoHandle = true) ∧
+    ∀ code : ResolvedPackage, code.makesNoHandle = true → code.restrict.makesNoHandle = true := by
+  refine inHand_induct ?_ ?_
+  all_goals
+    intro code _ _ _ _ _ slotwise packagewise plain
+    simp only [Resolved.makesNoHandle, ResolvedPackage.makesNoHandle, Bool.and_eq_true,
+      Resolved.restrict, ResolvedPackage.restrict, fillersMakeNoHandle_iff,
+      packagesMakeNoHandle_iff, restrictAll_eq_map, restrictPackages_eq_map] at plain ⊢
+    refine ⟨⟨?_, forall_mem_pickPositions_map fun slot inside => ?_⟩,
+      forall_mem_pickPositions_map fun slot inside => ?_⟩
+  · exact (Body.makesNoHandle_renameCallees _ _ _).trans plain.1.1
+  · exact slotwise slot inside (plain.1.2 slot inside)
+  · exact packagewise slot inside (plain.2 slot inside)
+  · exact (Package.makesNoHandle_restrict code).trans plain.1.1
+  · exact slotwise slot inside (plain.1.2 slot inside)
+  · exact packagewise slot inside (plain.2 slot inside)
 
 /-- **Code in hand restricted makes no handle where the code makes none**: the restriction
 renames positions, keeps fillers and restricts them, and writes no expression. -/
-theorem Resolved.makesNoHandle_restrict :
-    (code : Resolved) → code.makesNoHandle = true → code.restrict.makesNoHandle = true
-  | .mk code _ _ _ slots packages, plain => by
-    simp only [Resolved.makesNoHandle, Bool.and_eq_true] at plain
-    obtain ⟨⟨body, slotsPlain⟩, packagesPlain⟩ := plain
-    simp only [Resolved.restrict, Resolved.makesNoHandle, Bool.and_eq_true]
-    refine ⟨⟨?_, ?_⟩, ?_⟩
-    · rw [Def.restrict]
-      exact (Body.makesNoHandle_renameCallees _ _ _).trans body
-    · exact fillersMakeNoHandle_iff.mpr fun _ member =>
-        fillersMakeNoHandle_iff.mp (fillersMakeNoHandle_restrictAll slots slotsPlain) _
-          (mem_of_mem_pickPositions member)
-    · exact packagesMakeNoHandle_iff.mpr fun _ member =>
-        packagesMakeNoHandle_iff.mp (packagesMakeNoHandle_restrictPackages packages packagesPlain)
-          _ (mem_of_mem_pickPositions member)
-termination_by structural code => code
-
-/-- A package in hand restricted makes no handle where the package makes none. -/
-theorem ResolvedPackage.makesNoHandle_restrict :
-    (code : ResolvedPackage) → code.makesNoHandle = true → code.restrict.makesNoHandle = true
-  | .mk code _ _ _ slots packages, plain => by
-    simp only [ResolvedPackage.makesNoHandle, Bool.and_eq_true] at plain
-    obtain ⟨⟨operations, slotsPlain⟩, packagesPlain⟩ := plain
-    simp only [ResolvedPackage.restrict, ResolvedPackage.makesNoHandle, Bool.and_eq_true]
-    refine ⟨⟨(Package.makesNoHandle_restrict code).trans operations, ?_⟩, ?_⟩
-    · exact fillersMakeNoHandle_iff.mpr fun _ member =>
-        fillersMakeNoHandle_iff.mp (fillersMakeNoHandle_restrictAll slots slotsPlain) _
-          (mem_of_mem_pickPositions member)
-    · exact packagesMakeNoHandle_iff.mpr fun _ member =>
-        packagesMakeNoHandle_iff.mp (packagesMakeNoHandle_restrictPackages packages packagesPlain)
-          _ (mem_of_mem_pickPositions member)
-termination_by structural code => code
-
-theorem fillersMakeNoHandle_restrictAll : (fillers : List (Resolved × List Size)) →
-    fillersMakeNoHandle fillers = true → fillersMakeNoHandle (restrictAll fillers) = true
-  | [], _ => rfl
-  | (filler, _) :: rest, plain => by
-    simp only [fillersMakeNoHandle, Bool.and_eq_true] at plain
-    simp only [restrictAll, fillersMakeNoHandle, Bool.and_eq_true]
-    exact ⟨filler.makesNoHandle_restrict plain.1, fillersMakeNoHandle_restrictAll rest plain.2⟩
-termination_by structural fillers => fillers
-
-theorem packagesMakeNoHandle_restrictPackages : (fillers : List (ResolvedPackage × List Size)) →
-    packagesMakeNoHandle fillers = true →
-      packagesMakeNoHandle (restrictPackages fillers) = true
-  | [], _ => rfl
-  | (filler, _) :: rest, plain => by
-    simp only [packagesMakeNoHandle, Bool.and_eq_true] at plain
-    simp only [restrictPackages, packagesMakeNoHandle, Bool.and_eq_true]
-    exact ⟨filler.makesNoHandle_restrict plain.1,
-      packagesMakeNoHandle_restrictPackages rest plain.2⟩
-termination_by structural fillers => fillers
-
-end
+theorem Resolved.makesNoHandle_restrict (code : Resolved) :
+    code.makesNoHandle = true → code.restrict.makesNoHandle = true :=
+  inHand_makesNoHandle_restrict.1 code
 
 end
 

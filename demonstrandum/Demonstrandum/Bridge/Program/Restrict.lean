@@ -7,6 +7,7 @@ public import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Checked.Effects
 import Demonstrandum.Semantics.PackageStep
 import Demonstrandum.Semantics.Checked.EffectBound
+import Quod.Datum.Induction
 
 /-!
 # The meaning of a program restricted to what it reaches
@@ -369,30 +370,6 @@ theorem evalPackage_restrict {code : Package} {left right : Environment I}
 
 /-! ## Code in hand restricted -/
 
-/-- The meanings of what fills the slots, one function of each filler. -/
-theorem meanings_eq_map (own : List Nat) :
-    (slots : List (Resolved × List Size)) → meanings I own slots = slots.map fun filler =>
-      fun given values =>
-        match filler.2.mapM (sized own []) with
-        | .ok sizes => meaning I filler.1 (sizes ++ given) values
-        | .error which => exit which
-  | [] => meanings_nil I own
-  | (filler, leading) :: rest => by
-    rw [meanings_cons, meanings_eq_map own rest]
-    rfl
-
-/-- The meanings of what fills the packages, one function of each filler. -/
-theorem packageMeanings_eq_map (own : List Nat) :
-    (packages : List (ResolvedPackage × List Size)) →
-      packageMeanings I own packages = packages.map fun filler =>
-        fun given values =>
-          (filler.2.mapM (sized own [])).bind fun sizes =>
-            packageMeaning I filler.1 (sizes ++ given) values
-  | [] => packageMeanings_nil I own
-  | (filler, leading) :: rest => by
-    rw [packageMeanings_cons, packageMeanings_eq_map own rest]
-    rfl
-
 /-- The meanings of the fillers picked are the meanings picked. -/
 theorem meanings_pickPositions (own kept : List Nat) (slots : List (Resolved × List Size)) :
     meanings I own (pickPositions kept slots) = pickPositions kept (meanings I own slots) := by
@@ -434,76 +411,53 @@ section
 
 variable (I) {statement : Bool}
 
-mutual
+private theorem inHand_restrict :
+    (∀ code : Resolved, code.checked vocabulary statement = true →
+      meaning I code.restrict = meaning I code) ∧
+    ∀ code : ResolvedPackage, code.checked vocabulary statement = true →
+      packageMeaning I code.restrict = packageMeaning I code := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals
+    intro code own families interfaces slots packages held _ fits _ _ slotwise packagewise
+    obtain ⟨slotCount, packageCount⟩ := counts_of_fits fits
+    funext given values
+    simp only [Resolved.restrict, ResolvedPackage.restrict, meaning_mk, packageMeaning_mk,
+      restrictAll_eq_map, restrictPackages_eq_map, meanings_pickPositions,
+      packageMeanings_pickPositions, meanings_map I slotwise, packageMeanings_map I packagewise]
+    split
+    on_goal 2 => rfl
+  · refine congrFun (congrFun (eval_restrict held ?_) _) _
+    exact renamed_of_counts (by rw [meanings_eq_map, List.length_map]; exact slotCount)
+      (by rw [packageMeanings_eq_map, List.length_map]; exact packageCount)
+  · refine congrFun (congrFun (evalPackage_restrict held ?_) _) _
+    exact renamed_of_counts (by rw [meanings_eq_map, List.length_map]; exact slotCount)
+      (by rw [packageMeanings_eq_map, List.length_map]; exact packageCount)
 
 /-- **The law of the restriction**: code in hand that is checked in the vocabulary of an
 interpretation has the meaning of the code when it is restricted to what it reaches. -/
-theorem meaning_restrict : {code : Resolved} → code.checked vocabulary statement = true →
-    meaning I code.restrict = meaning I code
-  | .mk code own families interfaces slots packages, checked => by
-    simp only [Resolved.checked, Bool.and_eq_true] at checked
-    obtain ⟨⟨⟨⟨held, _⟩, fits⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    obtain ⟨slotCount, packageCount⟩ := counts_of_fits fits
-    funext given values
-    simp only [Resolved.restrict]
-    rw [meaning_mk, meaning_mk]
-    split
-    · rw [meanings_pickPositions, meanings_restrictAll slots slotsChecked,
-        packageMeanings_pickPositions,
-        packageMeanings_restrictPackages packages packagesChecked]
-      refine congrFun (congrFun (eval_restrict held ?_) _) _
-      exact renamed_of_counts (by rw [meanings_eq_map, List.length_map]; exact slotCount)
-        (by rw [packageMeanings_eq_map, List.length_map]; exact packageCount)
-    · rfl
-termination_by structural code => code
+theorem meaning_restrict {code : Resolved} (checked : code.checked vocabulary statement = true) :
+    meaning I code.restrict = meaning I code :=
+  (inHand_restrict I).1 code checked
 
 /-- The same of a package in hand. -/
-theorem packageMeaning_restrict : {code : ResolvedPackage} →
-    code.checked vocabulary statement = true →
-      packageMeaning I code.restrict = packageMeaning I code
-  | .mk code own families interfaces slots packages, checked => by
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
-    obtain ⟨⟨⟨⟨held, _⟩, fits⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    obtain ⟨slotCount, packageCount⟩ := counts_of_fits fits
-    funext given values
-    simp only [ResolvedPackage.restrict]
-    rw [packageMeaning_mk, packageMeaning_mk]
-    split
-    · rw [meanings_pickPositions, meanings_restrictAll slots slotsChecked,
-        packageMeanings_pickPositions,
-        packageMeanings_restrictPackages packages packagesChecked]
-      refine congrFun (congrFun (evalPackage_restrict held ?_) _) _
-      exact renamed_of_counts (by rw [meanings_eq_map, List.length_map]; exact slotCount)
-        (by rw [packageMeanings_eq_map, List.length_map]; exact packageCount)
-    · rfl
-termination_by structural code => code
+theorem packageMeaning_restrict {code : ResolvedPackage}
+    (checked : code.checked vocabulary statement = true) :
+    packageMeaning I code.restrict = packageMeaning I code :=
+  (inHand_restrict I).2 code checked
 
 /-- The meanings of checked fillers restricted are their meanings. -/
-theorem meanings_restrictAll :
-    (slots : List (Resolved × List Size)) → checkedAll vocabulary statement slots = true →
-      ∀ own, meanings I own (restrictAll slots) = meanings I own slots
-  | [], _, own => rfl
-  | (filler, leading) :: rest, checked, own => by
-    simp only [checkedAll, Bool.and_eq_true] at checked
-    simp only [restrictAll]
-    rw [meanings_cons, meanings_cons, meaning_restrict checked.1,
-      meanings_restrictAll rest checked.2 own]
-termination_by structural slots => slots
+theorem meanings_restrictAll (slots : List (Resolved × List Size))
+    (checked : checkedAll vocabulary statement slots = true) (own : List Nat) :
+    meanings I own (restrictAll slots) = meanings I own slots := by
+  rw [restrictAll_eq_map, meanings_map I fun entry member =>
+    meaning_restrict I (checkedAll_iff.mp checked entry member)]
 
 /-- The meanings of checked packages restricted are their meanings. -/
-theorem packageMeanings_restrictPackages :
-    (packages : List (ResolvedPackage × List Size)) →
-      checkedPackages vocabulary statement packages = true →
-        ∀ own, packageMeanings I own (restrictPackages packages) = packageMeanings I own packages
-  | [], _, own => rfl
-  | (filler, leading) :: rest, checked, own => by
-    simp only [checkedPackages, Bool.and_eq_true] at checked
-    simp only [restrictPackages]
-    rw [packageMeanings_cons, packageMeanings_cons, packageMeaning_restrict checked.1,
-      packageMeanings_restrictPackages rest checked.2 own]
-termination_by structural packages => packages
-
-end
+theorem packageMeanings_restrictPackages (packages : List (ResolvedPackage × List Size))
+    (checked : checkedPackages vocabulary statement packages = true) (own : List Nat) :
+    packageMeanings I own (restrictPackages packages) = packageMeanings I own packages := by
+  rw [restrictPackages_eq_map, packageMeanings_map I fun entry member =>
+    packageMeaning_restrict I (checkedPackages_iff.mp checked entry member)]
 
 end
 
