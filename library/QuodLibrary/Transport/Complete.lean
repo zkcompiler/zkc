@@ -82,11 +82,6 @@ def sidesAt (profile : Nat) (root input : List UInt8)
 
 variable {I}
 
-/-- An answer of the hash agrees with a cache where it gives every seed that the cache holds. -/
-def Agrees (answer : ByteArray → Seed width capacity)
-    (cache : (ByteArray →ₒ Seed width capacity).QueryCache) : Prop :=
-  ∀ line seed, cache line = some seed → answer line = seed
-
 /-- A process run at the world of a table follows a process at each table of answers of the
 hash: every outcome of its run from the state of a cache leaves the state of a later cache, and
 at every table of answers that agrees with the later cache, which then agrees with the first,
@@ -95,8 +90,8 @@ def Follows (a : OracleTable v ByteArray (Seed width capacity)) {α : Type}
     (process : Process a.model.interpretation α)
     (atTable : (ByteArray → Seed width capacity) → Process a.model.interpretation α) : Prop :=
   ∀ cache, ∀ ended ∈ support ((Execution.run a.model.services process).run (a.state cache)),
-    ∃ last, ended.2 = a.state last ∧ ∀ answer, Agrees answer last →
-      Agrees answer cache ∧ atTable answer = orEnd ended.1
+    ∃ last, ended.2 = a.state last ∧ ∀ answer, last.AgreesWithFn (.ofFn answer) →
+      cache.AgreesWithFn (.ofFn answer) ∧ atTable answer = orEnd ended.1
 
 /-- A process that asks nothing follows itself at every table. -/
 theorem follows_quiet (a : OracleTable v ByteArray (Seed width capacity)) {α : Type}
@@ -157,21 +152,18 @@ theorem follows_cell {a : OracleTable v ByteArray (Seed width capacity)} (table 
     subst member
     refine ⟨cache, rfl, fun answer agrees => ⟨agrees, ?_⟩⟩
     show (pure (answer _) : Process a.model.interpretation _) = pure seed
-    rw [agrees _ _ found]
+    rw [show answer _ = seed from agrees found]
   | none =>
     simp only [found, map_bind, map_pure] at member
     erw [mem_support_bind_iff] at member
     obtain ⟨seed, -, member⟩ := member
     erw [mem_support_pure_iff] at member
     subst member
-    refine ⟨_, rfl, fun answer agrees => ⟨fun line held holds => ?_, ?_⟩⟩
-    · have apart : line ≠ ⟨(addressCell root input before).toArray⟩ := by
-        rintro rfl
-        rw [found] at holds
-        cases holds
-      exact agrees line held (by rw [QueryCache.cacheQuery_of_ne _ _ apart]; exact holds)
-    · show (pure (answer _) : Process a.model.interpretation _) = pure seed
-      rw [agrees _ seed (QueryCache.cacheQuery_self _ _ _)]
+    refine ⟨_, rfl, fun answer agrees => ?_⟩
+    obtain ⟨earlier, answered⟩ := (cache.agreesWithFn_cacheQuery_iff _ seed _ found).1 agrees
+    refine ⟨earlier, ?_⟩
+    show (pure (answer _) : Process a.model.interpretation _) = pure seed
+    rw [show answer _ = seed from answered]
 
 /-- Following is kept by a map. -/
 theorem Follows.map {a : OracleTable v ByteArray (Seed width capacity)} {α β : Type}
@@ -527,7 +519,7 @@ theorem lineSides (a : OracleTable v ByteArray (Seed width capacity)) (table : L
         naturals .bytes [encode a.model.interpretation.carrier .bytes given.1,
           encode a.model.interpretation.carrier claim given.2.1]
         (encode a.model.interpretation.carrier witness given.2.2.1)).run (a.state cache)),
-      ∃ last, ended.2 = a.state last ∧ ∃ tape, ∀ answer, Agrees answer last →
+      ∃ last, ended.2 = a.state last ∧ ∃ tape, ∀ answer, last.AgreesWithFn (.ofFn answer) →
       ∃ outcome : Except Ending (Val a.model.interpretation.carrier),
         sidesAt a.model.interpretation profile
             (lineRoot purpose).data.toList

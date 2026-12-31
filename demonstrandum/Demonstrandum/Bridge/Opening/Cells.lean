@@ -231,10 +231,10 @@ theorem settled_overCells (apart : ∀ key ∈ a.served, Core.isInteraction key 
     (p : Process a.model.interpretation α) (only : Effects.Only a.served p)
     (table : (index : X ⊕ HashService.Asked a.hashes) → a.Cells.Range index) :
     simulateQ (settling a.model.interpretation (a.fixedAt table)) p =
-      orEnd (Tables.atTable table (a.overCells p)) := by
+      orEnd (evalWithAnswerFn ⟨table⟩ (a.overCells p)) := by
   induction p using OracleComp.inductionOn with
   | pure value =>
-    simp only [overCells, Tables.atTable, simulateQ_pure]
+    simp only [overCells, evalWithAnswerFn, simulateQ_pure]
     rfl
   | query_bind q rest ih =>
     cases q with
@@ -251,7 +251,7 @@ theorem settled_overCells (apart : ∀ key ∈ a.served, Core.isInteraction key 
       have calm : Core.isInteraction op.declaration.key = false := apart _ only.1
       rw [simulateQ_bind, simulateQ_spec_query]
       by_cases paid : within (a.ports.map (·.operation)) op = true
-      · rw [a.overCells_line op paid rest, Tables.atTable_ask]
+      · rw [a.overCells_line op paid rest, evalWithAnswerFn_bind, evalWithAnswerFn_liftM_query]
         have step : settling a.model.interpretation (a.fixedAt table) (.inl op) =
             pure (cast (a.port.project ⟨op, paid⟩).property
               (table (.inl (a.port.project ⟨op, paid⟩).val))) := by
@@ -260,7 +260,8 @@ theorem settled_overCells (apart : ∀ key ∈ a.served, Core.isInteraction key 
         rw [step]
         exact (pure_bind _ _).trans (ih _ (only.2 _))
       · have hashed := a.hashed_of_served op only.1 paid
-        rw [a.overCells_hash op paid hashed rest, Tables.atTable_ask]
+        rw [a.overCells_hash op paid hashed rest, evalWithAnswerFn_bind,
+          evalWithAnswerFn_liftM_query]
         have step : settling a.model.interpretation (a.fixedAt table) (.inl op) =
             pure (cast (HashService.project a.hashes ⟨op, hashed⟩).property
               (table (.inr (HashService.project a.hashes ⟨op, hashed⟩).val))) := by
@@ -282,7 +283,7 @@ theorem accepts_le_of_tables (valid : a.assembly.valid = true)
     (program : OracleComp a.Cells Bool)
     (pointwise : ∀ table outcome,
       simulateQ (settling a.model.interpretation (a.fixedAt table)) p = orEnd outcome →
-        accepts outcome = true → Tables.atTable table program = true)
+        accepts outcome = true → evalWithAnswerFn ⟨table⟩ program = true)
     (lineCache : (X →ₒ Seed).QueryCache) (hashCache : a.prim.QueryCache) :
     Pr{let accepted ← ((accepts <$> Execution.run a.model.services p).run'
         (a.state lineCache hashCache))}[accepted = true] ≤
@@ -302,7 +303,8 @@ theorem accepts_le_of_tables (valid : a.assembly.valid = true)
   have compared := Tables.prEvent_le_of_tables (a.overCells p) program
     (fun outcome => accepts outcome = true) (· = true)
     (QueryCache.addEquiv (X →ₒ Seed) a.prim (lineCache, hashCache))
-    (fun table _ accepted => pointwise table _ (a.settled_overCells apart p only table) accepted)
+    (fun table _ accepted =>
+      pointwise table.toFun _ (a.settled_overCells apart p only table.toFun) accepted)
   simpa using compared
 
 end Demonstrandum.Opening.ServiceTable
@@ -428,7 +430,7 @@ theorem reads_of_tables (drawing : Drawing CoinType Coin) (a : ServiceTable v X 
     (pointwise : ∀ table outcome,
       simulateQ (settling a.model.interpretation (a.fixedAt table)) p = orEnd outcome →
         accepts outcome = true →
-          Tables.atTable table (wireProgram P wire line drawing input) = true)
+          evalWithAnswerFn ⟨table⟩ (wireProgram P wire line drawing input) = true)
     (lineCache : (X →ₒ drawing.Seed).QueryCache) (hashCache : a.prim.QueryCache) :
     Pr{let accepted ← ((accepts <$> Execution.run a.model.services p).run'
         (a.state lineCache hashCache))}[accepted = true] ≤
@@ -490,8 +492,8 @@ theorem wireProgram_atTable {X Wire : Type} [DecidableEq X]
         some (path, transcript))
     (passes : (simulateQ (⟨fun asked => table (.inr asked)⟩ : QueryImpl prim Id)
       (P.check transcript.2.2)).run = .pass) :
-    Tables.atTable table (wireProgram P wire line drawing (claim, some said)) = true := by
-  unfold Tables.atTable wireProgram
+    evalWithAnswerFn ⟨table⟩ (wireProgram P wire line drawing (claim, some said)) = true := by
+  unfold evalWithAnswerFn wireProgram
   simp only [simulateQ_bind, Tables.simulateQ_liftComp_left, simulateQ_replay]
   have cell : (fun before => simulateQ
       (⟨fun index => table (.inl index)⟩ : QueryImpl (X →ₒ drawing.Seed) Id)

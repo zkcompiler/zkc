@@ -64,11 +64,6 @@ noncomputable def Interaction.wins {Output Witness OutputWitness : Type}
   decide (interaction.accepts claim transcript answer.1 ∧ relationOut answer.1 answer.2 ∧
     ¬ ∃ witness, extract claim path answer.1 answer.2 = some witness ∧ relationIn claim witness)
 
-/-- A cache of a table agrees with a table given at once where it holds a value. -/
-def CacheAgrees {D : Type} {R : D → Type} (table : ∀ key, R key)
-    (cache : (ofFn R).QueryCache) : Prop :=
-  ∀ key value, cache key = some value → value = table key
-
 end
 
 public section
@@ -151,11 +146,11 @@ theorem freshKeysOfLog_append {D : Type} {R : D → Type} [DecidableEq D]
 /-- One cell asked against a table given at once, from a cache that agrees with it: the
 table's seed, and a cache that agrees with it. -/
 theorem fixedTable_step {D : Type} {R : D → Type} [DecidableEq D] (table : ∀ key, R key)
-    {cache : (ofFn R).QueryCache} (agrees : CacheAgrees table cache) (key : D) {answer : R key}
-    {after : (ofFn R).QueryCache}
+    {cache : (ofFn R).QueryCache} (agrees : cache.AgreesWithFn (.ofFn table)) (key : D)
+    {answer : R key} {after : (ofFn R).QueryCache}
     (step : (answer, after) ∈
       support ((((QueryImpl.ofFn table).liftTarget ProbComp).withCaching key).run cache)) :
-    answer = table key ∧ CacheAgrees table after := by
+    answer = table key ∧ after.AgreesWithFn (.ofFn table) := by
   cases cached : cache key with
   | none =>
     rw [QueryImpl.withCaching_run_none _ cached] at step
@@ -165,26 +160,20 @@ theorem fixedTable_step {D : Type} {R : D → Type} [DecidableEq D] (table : ∀
       exact liftM_pure _
     rw [lifted, map_pure, support_pure, Set.mem_singleton_iff, Prod.mk.injEq] at step
     obtain ⟨rfl, rfl⟩ := step
-    refine ⟨rfl, fun other value found => ?_⟩
-    by_cases same : other = key
-    · subst same
-      simp only [QueryCache.cacheQuery_self, Option.some.injEq] at found
-      exact found.symm
-    · rw [QueryCache.cacheQuery_of_ne _ _ same] at found
-      exact agrees _ _ found
+    exact ⟨rfl, (cache.agreesWithFn_cacheQuery_iff _ _ _ cached).2 ⟨agrees, rfl⟩⟩
   | some value =>
     rw [QueryImpl.withCaching_run_some _ cached] at step
     simp only [support_pure, Set.mem_singleton_iff, Prod.mk.injEq] at step
     obtain ⟨rfl, rfl⟩ := step
-    exact ⟨agrees _ _ cached, agrees⟩
+    exact ⟨(agrees cached).symm, agrees⟩
 
 /-- A run against a table given at once keeps a cache that agrees with it. -/
-theorem CacheAgrees.of_mem_support_fixedTableLoggedRun {D α : Type} {R : D → Type}
+theorem agreesWithFn_of_mem_support_fixedTableLoggedRun {D α : Type} {R : D → Type}
     [DecidableEq D] (program : OracleComp (unifSpec + ofFn R) α) (table : ∀ key, R key)
-    {cache : (ofFn R).QueryCache} (agrees : CacheAgrees table cache)
+    {cache : (ofFn R).QueryCache} (agrees : cache.AgreesWithFn (.ofFn table))
     {run : (α × QueryLog (ofFn R)) × (ofFn R).QueryCache}
     (found : run ∈ support (fixedTableLoggedRun program table cache)) :
-    CacheAgrees table run.2 := by
+    run.2.AgreesWithFn (.ofFn table) := by
   induction program using OracleComp.inductionOn generalizing cache run with
   | pure value =>
     rw [fixedTableLoggedRun_pure, support_pure, Set.mem_singleton_iff] at found
@@ -212,11 +201,12 @@ theorem mem_support_fixedTableLoggedRun_settle_bind [DecidableEq Claim] [Decidab
     (hearing : Hearing Message CoinType Coin Transcript) (before : List Message)
     (next : Option (Path Message CoinType Coin × Hearing Message CoinType Coin Transcript) →
       OracleComp (unifSpec + Cells Claim Message Seed) β)
-    {cache : (Cells Claim Message Seed).QueryCache} (agrees : CacheAgrees table cache)
+    {cache : (Cells Claim Message Seed).QueryCache}
+    (agrees : cache.AgreesWithFn (.ofFn table))
     {run : (β × QueryLog (Cells Claim Message Seed)) × (Cells Claim Message Seed).QueryCache}
     (found : run ∈ support (fixedTableLoggedRun
       (settle draw (cellQuery claim) hearing before >>= next) table cache)) :
-    ∃ after, CacheAgrees table after ∧ ∃ inner ∈ support (fixedTableLoggedRun
+    ∃ after, after.AgreesWithFn (.ofFn table) ∧ ∃ inner ∈ support (fixedTableLoggedRun
         (next (settle (m := Id) draw (fun heard => table (claim, heard)) hearing before).run)
         table after),
       run = ((inner.1.1, (if hearing.atCoin then [⟨(claim, before), table (claim, before)⟩]
@@ -246,7 +236,7 @@ theorem mem_support_fixedTableLoggedRun_replay [DecidableEq Claim] [DecidableEq 
     (draw : Nat → (type : CoinType) → Seed → Option (Coin type))
     (table : Claim × List Message → Seed) (claim : Claim) :
     (hearing : Hearing Message CoinType Coin Transcript) → (before rest : List Message) →
-    {cache : (Cells Claim Message Seed).QueryCache} → CacheAgrees table cache →
+    {cache : (Cells Claim Message Seed).QueryCache} → cache.AgreesWithFn (.ofFn table) →
     {run : (Option (Path Message CoinType Coin × Transcript) ×
       QueryLog (Cells Claim Message Seed)) × (Cells Claim Message Seed).QueryCache} →
     run ∈ support (fixedTableLoggedRun (replay draw (cellQuery claim) hearing before rest)

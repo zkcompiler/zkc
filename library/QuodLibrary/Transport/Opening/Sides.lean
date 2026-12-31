@@ -276,7 +276,7 @@ theorem settles_of_run (a : ServiceTable v ByteArray (QuodLibrary.Transport.Seed
   intro outcome member
   rw [a.run_overCells valid p only] at member
   obtain ⟨table, -, same⟩ := Tables.outcome_table _ _ outcome member
-  exact ⟨table, by rw [a.settled_overCells apart p only table, same]⟩
+  exact ⟨table.toFun, by rw [a.settled_overCells apart p only table.toFun]; exact congrArg _ same⟩
 
 end Model
 
