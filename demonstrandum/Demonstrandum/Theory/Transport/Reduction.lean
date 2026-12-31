@@ -78,8 +78,8 @@ theorem count_le_ratio {count bound numerator denominator size : Nat} (nonzero :
     (nonzero' : denominator ≠ 0) (positive : size ≠ 0)
     (le : count * (denominator * size) ≤ numerator * bound) :
     (count : ENNReal) / bound ≤ (numerator : ENNReal) / denominator * (size : ENNReal)⁻¹ := by
-  rw [← ENNReal.toReal_le_toReal (by simp [ENNReal.div_eq_top, nonzero])
-    (by simp [ENNReal.mul_eq_top, ENNReal.div_eq_top, nonzero', positive])]
+  rw [← ENNReal.toReal_le_toReal (by simp [nonzero])
+    (by simp [ENNReal.mul_eq_top, nonzero', positive])]
   simp only [ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast]
   rw [← div_eq_mul_inv, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
   exact_mod_cast le

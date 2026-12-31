@@ -285,7 +285,7 @@ theorem matrix_wire : Round.wire matrixLinked [count, height, last, positions] =
         (Round.rowTypes (scale count height last positions) (mixes.mul rows) [.given weight]),
       .said ((scale count height last positions).type [] mixed),
       .row ((scale count height last positions).size samples)
-        (Round.rowTypes (scale count height last positions) samples [.given position])] := rfl
+        (Round.rowTypes (scale count height last positions) samples [.given position])] := by rfl
 
 /-- The first row has a weight for each row in each mix, -/
 example : (scale count height last positions).size (mixes.mul rows) = count * height :=
@@ -451,7 +451,7 @@ def proverView : View := ⟨[witness, unit], .mk [
   .check 0 static [4, 3, 1, 0],
   .shared (.compute unit (.tuple []))] [0, 0]⟩
 
-theorem matrix_view : Round.speakingView matrixLinked = proverView := rfl
+theorem matrix_view : Round.speakingView matrixLinked = proverView := by rfl
 
 /-- It is of the class of the prover of a round, -/
 theorem matrix_isSpoken : Round.isSpoken matrixLinked = true := by decide +kernel

@@ -61,9 +61,9 @@ def loopedReader : View := ⟨[.bool], .mk
   [.loop (.parameter 0) [(.bool, 0)] [] (.mk [loopedShown] [0]),
     .shared (.compute unit (.tuple []))] [2]⟩
 
-theorem looped_view : looped.view [1] = .ok loopedView := rfl
+theorem looped_view : looped.view [1] = .ok loopedView := by rfl
 
-theorem looped_reader : looped.view [] = .ok loopedReader := rfl
+theorem looped_reader : looped.view [] = .ok loopedReader := by rfl
 
 variable {Inner Message Kept : Type} (read : Reader I Inner)
   (keeping : Keeping I Inner Message Kept) (instanced own : Nat)

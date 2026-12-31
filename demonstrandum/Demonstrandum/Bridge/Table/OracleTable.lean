@@ -187,7 +187,8 @@ theorem within_budget
     exact (isQueryBoundP_query_iff _ _ _).2 fun _ => Nat.one_pos
   · rename_i free
     rw [show a.handler place ⟨op, asked⟩ = _ from dite_eq_right free]
-    exact isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_isRight _) fun _ => trivial
+    exact isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_isRight _) fun _ =>
+      isQueryBoundP_pure _ _ 0
 
 end OracleTable
 

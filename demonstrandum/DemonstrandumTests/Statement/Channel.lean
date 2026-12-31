@@ -243,7 +243,7 @@ def speaking : Process I (Val I.carrier) := do
   pure (.tuple [.bool coin, .bool coin])
 
 theorem meaning_prove (tag : ByteArray) :
-    meaning I prove [] [.bytes tag, .tuple [], .tuple []] = speaking := rfl
+    meaning I prove [] [.bytes tag, .tuple [], .tuple []] = speaking := by rfl
 
 theorem meaning_verify (tag : ByteArray) :
     meaning I verify [] [.bytes tag, .tuple []] = verifier := by

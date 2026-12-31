@@ -42,7 +42,7 @@ variable {I : Interpretation vocabulary}
 /-- **The wire of the opening**: the kind's oracle message and three challenges. -/
 theorem opening_wire : Round.wire Opening.linked [] =
     [.committed entriesLabel, .drawn (.bounded length), .drawn (.bounded length),
-      .drawn (.bounded size)] := rfl
+      .drawn (.bounded size)] := by rfl
 
 /-- **What the check of the opening means behind its handle**: whether the payload's answer at the
 sum of the positions passes. The check asks the handle at that position, and the payload answers. -/

@@ -87,9 +87,9 @@ def twiceReader : View := ⟨[.bool], .mk
     .invoke 1 [.parameter 0] [0, 1] 0 [] [false, false] .bool (.tuple [.bool, .bool]) [],
     .shared (.compute unit (.tuple []))] [1]⟩
 
-theorem twice_view : twice.view [1] = .ok twiceView := rfl
+theorem twice_view : twice.view [1] = .ok twiceView := by rfl
 
-theorem twice_reader : twice.view [] = .ok twiceReader := rfl
+theorem twice_reader : twice.view [] = .ok twiceReader := by rfl
 
 /-- The part of the parent, of any two children: the first at the claim, the second at the
 output claim that the first run returned, and nothing more. -/

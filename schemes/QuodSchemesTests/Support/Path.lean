@@ -108,11 +108,20 @@ public meta def restsBeside? (names : Array Lean.Name) (axioms : List Lean.Name 
       unless axioms.contains used do return some m!"{name} rests on the axiom {used}"
   return none
 
+/-- Whether compiled code can call a constant: it is not marked `noncomputable`, or code that
+names it calls another in its place (`@[csimp]`) that is not. Lean marks a function `noncomputable`
+where a faster one stands in for it in every program, as it does for the length of a list. -/
+meta def callable (environment : Lean.Environment) (name : Lean.Name) : Bool :=
+  !isNoncomputable environment name ||
+    match (Compiler.CSimp.ext.getState environment).map.find? name with
+    | some entry => !isNoncomputable environment entry.toDeclName
+    | none => false
+
 /-- What a proposition is decided by, where that is a program: none where it is a choice. -/
 meta def decided? (proposition : Expr) : MetaM (Option Expr) := do
   let some decided ← synthInstance? (mkApp (mkConst ``Decidable) proposition) | return none
   let environment ← getEnv
-  return if decided.getUsedConstants.any (isNoncomputable environment) then none else some decided
+  return if decided.getUsedConstants.all (callable environment) then some decided else none
 
 /-- **What a theorem says, as an entry of the list** (`Publishing`), or why it has none. The theorem
 says `GoalPublished` at the library's catalogue, and what it is over is of three kinds: naturals, in

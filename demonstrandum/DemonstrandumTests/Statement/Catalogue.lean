@@ -4,7 +4,6 @@ import DemonstrandumTests.Support.RestsOn
 import DemonstrandumTests.Support.Catalogue
 import DemonstrandumTests.Support.Hidden
 meta import DemonstrandumTests.Support.TermDigest
-meta import Mathlib.Tactic.IrreducibleDef
 
 /-!
 # The digest of a unit's meaning, compared with its record
@@ -334,10 +333,15 @@ module of the command has these theorems with no proof, and reads what each stat
 #guard_msgs (substring := true) in
 #stated_apart Support.Hidden.ofTheorems near
 
-/-! A definition whose value Lean keeps from every module has no body here either, in the module
-that declares it. -/
+/-! A constant whose value Lean keeps from every module has no body here either, in the module that
+declares it. No source writes one, since `just check` refuses the word. Code that runs when a module
+is compiled can add one, as this command does. -/
 
-irreducible_def sealed : Nat := 5
+run_cmd Lean.Elab.Command.liftCoreM <| Lean.addDecl <| .opaqueDecl {
+  name := `DemonstrandumTests.Statement.Catalogue.sealed, levelParams := [],
+  type := Lean.mkConst ``Nat, value := Lean.mkRawNatLit 5, isUnsafe := false,
+  all := [`DemonstrandumTests.Statement.Catalogue.sealed] }
+
 theorem ofSealed : sealed = sealed := rfl
 
 /-- error: DemonstrandumTests.Statement.Catalogue.ofSealed: no body is seen here of -/

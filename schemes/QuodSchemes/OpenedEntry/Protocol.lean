@@ -186,7 +186,7 @@ the told check is the decision's, and the output is the empty tuple. -/
 theorem opening_view : Opening.description.view [1] = .ok ⟨[unit, .bool], .mk
     [.hearHandle entries.key ⟨[], []⟩, .draw position, .draw position, .draw target,
       .check 0 [] [3, 2, 1, 0, 5], .shared (.compute unit (.tuple []))] [0, 0]⟩ :=
-  rfl
+  by rfl
 
 /-- **The hearing of the opening** is the closed form, at any reader and any claim: its public
 verifier computes nothing of the claim as it hears. -/

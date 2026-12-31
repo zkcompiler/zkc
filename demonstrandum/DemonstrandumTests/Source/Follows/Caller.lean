@@ -49,8 +49,8 @@ def probeView : View := ⟨[unit, handle], .mk
 def probeDecision : View := ⟨[handle], .mk
   [.given position, .check 0 [] [1, 0], .shared (.compute unit (.tuple []))] [0]⟩
 
-theorem probe_view : probe.view [1] = .ok probeView := rfl
-theorem probe_decided : probe.view [] = .ok probeDecision := rfl
+theorem probe_view : probe.view [1] = .ok probeView := by rfl
+theorem probe_decided : probe.view [] = .ok probeDecision := by rfl
 
 /-- The check of the callee in hand. -/
 def zeroAtR : Resolved := .mk zeroAt 0 [] [] [] []
@@ -195,8 +195,8 @@ def callerDecision : View := ⟨[unit], .mk
   [.hearHandle layer.key ⟨[], []⟩,
     .invoke 0 [] [0, 1] 0 [] [false, false] unit (.tuple [position]) []] [0]⟩
 
-theorem caller_view : caller.view [1] = .ok callerView := rfl
-theorem caller_decided : caller.view [] = .ok callerDecision := rfl
+theorem caller_view : caller.view [1] = .ok callerView := by rfl
+theorem caller_decided : caller.view [] = .ok callerDecision := by rfl
 
 /-- **The part of the caller**: the layer, and then the callee at its handle and at what is kept
 after it. -/

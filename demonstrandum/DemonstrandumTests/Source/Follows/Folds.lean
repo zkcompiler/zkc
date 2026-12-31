@@ -144,8 +144,8 @@ def foldDecision : View := ⟨[handle], .mk
   [.hearHandle layer.key ⟨[], []⟩, .given position, .check 0 [] [2, 1, 0],
     .shared (.compute unit (.tuple []))] [2]⟩
 
-theorem fold_view : fold.view [1] = .ok foldView := rfl
-theorem fold_decided : fold.view [] = .ok foldDecision := rfl
+theorem fold_view : fold.view [1] = .ok foldView := by rfl
+theorem fold_decided : fold.view [] = .ok foldDecision := by rfl
 
 /-- What a fold hears: the next message, the position, and the empty tuple. -/
 abbrev FoldHeard (I : Interpretation vocabulary) (Salt Payload : OracleLabel → Type) :=
@@ -288,8 +288,8 @@ def foldsDecision : View := ⟨[unit], .mk
     .loop (.parameter 0) [(handle, 0)] [] (.mk [foldedDecision] [0]),
     .invoke 1 [] [0, 1] 1 [] [false, false] unit (.tuple [position]) []] [0]⟩
 
-theorem folds_view : folds.view [1] = .ok foldsView := rfl
-theorem folds_decided : folds.view [] = .ok foldsDecision := rfl
+theorem folds_view : folds.view [1] = .ok foldsView := by rfl
+theorem folds_decided : folds.view [] = .ok foldsDecision := by rfl
 
 /-- The fold linked, at the payloads heard. -/
 abbrev foldAt : Part I (Heard Plain OracleLabel (Salted Salt Payload)) (Entry I Salt Payload)

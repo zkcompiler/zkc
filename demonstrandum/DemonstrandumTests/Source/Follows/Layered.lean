@@ -496,8 +496,8 @@ def layeredDecision : View := ⟨[unit], .mk [
   .loop (.parameter 0) [] [] (.mk [.hearHandle layer.key ⟨[], []⟩, .given position] []),
   .given position, .check 0 [.parameter 0] [1, 0], .shared (.compute unit (.tuple []))] [0]⟩
 
-theorem layered_view : layered.view [1] = .ok layeredView := rfl
-theorem layered_decided : layered.view [] = .ok layeredDecision := rfl
+theorem layered_view : layered.view [1] = .ok layeredView := by rfl
+theorem layered_decided : layered.view [] = .ok layeredDecision := by rfl
 
 /-- **At every end of the loop** the table has a message a round after the ones before, and the
 sequence is the rounds' handles and positions. -/

@@ -127,8 +127,8 @@ def valuedDecision : View := ⟨[unit], .mk
   [.hearHandle layer.key ⟨[], []⟩, .hear .nat, .given position, .check 0 [] [2, 1, 0],
     .shared (.compute unit (.tuple []))] [0]⟩
 
-theorem valued_view : valued.view [1] = .ok valuedView := rfl
-theorem valued_decided : valued.view [] = .ok valuedDecision := rfl
+theorem valued_view : valued.view [1] = .ok valuedView := by rfl
+theorem valued_decided : valued.view [] = .ok valuedDecision := by rfl
 
 /-- What the description hears: the message, the natural, the position, and the empty tuple. -/
 abbrev ValuedHeard (I : Interpretation vocabulary) (Salt Payload : OracleLabel → Type) :=

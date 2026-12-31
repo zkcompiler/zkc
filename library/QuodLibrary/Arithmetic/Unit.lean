@@ -94,7 +94,7 @@ theorem operator_law : OperatorLaw F inverses presented record.operators := fun 
 at zero, and at each next natural one more. -/
 theorem of_law (natural : Nat) :
     (interpretation F inverses presented).apply key% "field.of" ⟨[], []⟩ [.nat natural] =
-      .ok (element F inverses presented natural) := rfl
+      .ok (element F inverses presented natural) := by rfl
 
 /-- Whether the ranks of the integers modulo a number are their remainders: the element that a
 natural is has the remainder of the natural as its rank. -/

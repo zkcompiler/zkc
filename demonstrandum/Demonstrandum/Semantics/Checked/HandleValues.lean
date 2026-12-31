@@ -174,7 +174,6 @@ theorem arrayKnown {a : Array (Val c)} : Known P (.sequence a) ↔
     ∀ (j : Nat) (h : j < a.size), Known P a[j] := by
   cases a
   simp [Known, allKnown, List.mem_iff_getElem]
-  exact ⟨fun h j e => h _ j e rfl, fun h _ j e he => he ▸ h j e⟩
 
 theorem Knows.atPositions {args : List Nat} (ok : Knows P xs)
     (found : valuesAt xs args = some ys) : Knows P ys := by
