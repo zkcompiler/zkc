@@ -114,8 +114,8 @@ def is_interpolated(text: str, code: deque[Piece]) -> bool:
 
 
 def pieces(text: str) -> Iterator[Piece]:
-    """What a source of Lean 4.37 is made of beside blanks, in its order. A comment or a literal
-    with no end ends with the text."""
+    """What a source of Lean is made of beside blanks, in its order. A comment or a literal with no
+    end ends with the text."""
     size, end = len(text), 0
     code: deque[Piece] = deque(maxlen=LOOKED_AT)
     # The braces that are open in the term around this place, and in each one around that.
@@ -243,8 +243,8 @@ class Import(NamedTuple):
 
 def header(text: str) -> tuple[list[str], list[Import]]:
     """The words before the imports of a source, which are `module` and `prelude`, and its imports.
-    The source is read up to its first command. Lean 4.37 has no import that is written `private`;
-    one is read all the same, and so is what follows it."""
+    The source is read up to its first command. Lean has no import that is written `private`; one is
+    read all the same, and so is what follows it."""
     rest = tokens(text)
     nothing = Token("", "", 0, 0)
     token = next(rest, nothing)
