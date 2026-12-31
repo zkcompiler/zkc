@@ -17,7 +17,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from check_lean_hygiene import ROOT
+from sources import ROOT
 
 
 def run_main(module: str, *arguments: str) -> int:

@@ -60,12 +60,13 @@ import os
 import re
 import sys
 
-from check_lean_hygiene import (
+from sources import (
     DATA_MODULE as MODULE, ROOT, Token, lean_sources, texts as language_texts, tokenize)
 
 # The command of a test that compares the module beside a text with what the text gives.
 COMMAND = "file_gives_data"
-STRING = re.compile(r'"([^"\\]*)"')
+# A string on one line, with no escape in it.
+STRING = re.compile(r'"([^"\\\n]*)"')
 
 # The statement of a test that the code of a text means what the text says, what stands in it for
 # the characters of a file, and its proof.
@@ -121,19 +122,18 @@ def read_tree() -> Tree:
     return Tree(texts, modules, frozenset(compared), speaking)
 
 
-def named(path: Path, lines: list[str], argument: Token) -> Iterator[Path]:
+def named(path: Path, argument: Token) -> Iterator[Path]:
     """The file that a string in a module names, from the folder of the module."""
-    if argument.kind == "LIT" and (file := STRING.match(lines[argument.line - 1], argument.col)):
+    if file := STRING.fullmatch(argument.text):
         yield Path(os.path.normpath(path.parent / file[1]))
 
 
 def compared_in(path: Path, source: str) -> Iterator[Path]:
     """The texts that the tests of a module compare. A comment and a string are no command."""
     tokens = tokenize(source)
-    lines = source.split("\n")
     for command, argument in zip(tokens, tokens[1:]):
-        if (command.kind, command.text) == ("IDENT", COMMAND):
-            yield from named(path, lines, argument)
+        if command.text == COMMAND:
+            yield from named(path, argument)
 
 
 class OtherForm(Exception):
@@ -167,6 +167,14 @@ class Place:
             self.skip(".")
         raise OtherForm
 
+    def string(self) -> Token:
+        """Reads a string."""
+        for token in self.tokens[self.at:self.at + 1]:
+            if STRING.fullmatch(token.text):
+                self.at += 1
+                return token
+        raise OtherForm
+
     def term(self) -> None:
         """Reads a name, or what stands in brackets."""
         if not any(self.sees(bracket) for bracket in CLOSING):
@@ -196,8 +204,9 @@ def said_by(tokens: list[Token], start: int) -> tuple[str, Token, bool]:
     place.skip(":", STATEMENT)
     vocabulary = place.name()
     place.term()
-    place.skip("(", CHARACTERS, "%", '""', ")")
-    file = tokens[place.at - 2]
+    place.skip("(", CHARACTERS, "%")
+    file = place.string()
+    place.skip(")")
     place.term()
     place.skip(":", "=", "by", PROOF)
     if place.sees(TAKING):
@@ -229,7 +238,6 @@ def said_in(path: Path, source: str) -> frozenset[tuple[Path, str, bool]]:
     """The texts of which a module has a theorem of the first form above, each with its vocabulary
     and with whether the second follows it."""
     tokens = tokenize(source)
-    lines = source.split("\n")
     words = [token.text for token in tokens]
     starts = [at for at, word in enumerate(words) if word in ("theorem", "example", "def")]
     starts = [start for before, start in zip([0, *starts], starts)
@@ -238,7 +246,7 @@ def said_in(path: Path, source: str) -> frozenset[tuple[Path, str, bool]]:
     for start in starts:
         with suppress(OtherForm):
             vocabulary, file, is_applied = said_by(tokens, start)
-            found.update((text, vocabulary, is_applied) for text in named(path, lines, file))
+            found.update((text, vocabulary, is_applied) for text in named(path, file))
     return frozenset(found)
 
 

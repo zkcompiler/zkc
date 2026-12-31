@@ -53,10 +53,11 @@ and the work tree is as it was.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -67,8 +68,8 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 
-from check_lean_hygiene import ROOT
 from run_path import COMMAND, RESULTS, SIGNALS, native_tool
+from sources import ROOT
 
 # Its deployment has a tree of hashes as a commitment beside the line.
 TEXT = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
@@ -378,24 +379,80 @@ class Ended:
     errors: str = ""
 
 
-def run(command: tuple[str, ...], temporary: Path, output: int = subprocess.PIPE,
-        ended_by: signal.Signals | None = None, **given: str) -> Ended:
-    """Run a command with a folder for temporary files, up to the end of all that writes for it.
-    Where a signal is to end it, it is sent when the witness has been written. A command that does
-    not end by itself is ended, which is another end than any that is asked for."""
-    with subprocess.Popen(
-            command, cwd=ROOT, env={**os.environ, "TMPDIR": str(temporary), **given}, text=True,
-            stdout=output, stderr=subprocess.PIPE) as running:
-        if ended_by is not None:
-            while running.poll() is None and not list(temporary.glob("*/witness")):
-                time.sleep(0.01)
-            running.send_signal(ended_by)
-        try:
-            said, errors = running.communicate(timeout=LONGEST)
-        except subprocess.TimeoutExpired:
-            running.terminate()
-            said, errors = running.communicate()
-    return Ended(running.returncode, said or "", errors)
+@dataclass(frozen=True)
+class Run:
+    """A run: its name, what makes it, the code that it is to end with, and what it is to say."""
+    name: str
+    make: Callable[[], Ended]
+    code: int
+    said: tuple[str, ...] = ()
+
+
+class Trial:
+    """What the runs share: the folder of the texts, the files and the programs that are made for
+    them, the folder for their temporary files, and the native tool. It keeps the names of the runs
+    that are compared, and what is wrong."""
+
+    def __init__(self, folder: Path, erat: str) -> None:
+        self.own, self.runs, self.erat = folder / "own", folder / "runs", erat
+        self.ran: list[str] = []
+        self.wrong: list[str] = []
+        self.own.mkdir()
+        self.runs.mkdir()
+
+    def file(self, name: str, held: str | bytes) -> Path:
+        """A file that holds this."""
+        file = self.own / name
+        file.write_bytes(held.encode() if isinstance(held, str) else held)
+        return file
+
+    def script(self, folder: str, name: str, text: str) -> Path:
+        """A program of the shell, in a folder of its own."""
+        file = self.own / folder / name
+        file.parent.mkdir()
+        file.write_text(f"#!/bin/sh\n{text}")
+        file.chmod(0o755)
+        return file
+
+    def run(self, command: tuple[str, ...], output: int = subprocess.PIPE,
+            ended_by: signal.Signals | None = None, **given: str) -> Ended:
+        """Run a command, up to the end of all that writes for it. Where a signal is to end it, it
+        is sent when the witness has been written. A command that does not end by itself is ended,
+        which is another end than any that is asked for."""
+        with subprocess.Popen(
+                command, cwd=ROOT, env={**os.environ, "TMPDIR": str(self.runs), **given},
+                text=True, stdout=output, stderr=subprocess.PIPE) as running:
+            if ended_by is not None:
+                while running.poll() is None and not list(self.runs.glob("*/witness")):
+                    time.sleep(0.01)
+                running.send_signal(ended_by)
+            try:
+                said, errors = running.communicate(timeout=LONGEST)
+            except subprocess.TimeoutExpired:
+                running.terminate()
+                said, errors = running.communicate()
+        return Ended(running.returncode, said or "", errors)
+
+    def path(self, name: str, file: Path, scheme: str, words: tuple[str, ...], code: int,
+             *said: str) -> Run:
+        """A run of `just path`."""
+        return Run(name, partial(self.run, path(file, scheme, words)), code, said)
+
+    def compare(self, name: str, ended: Ended, code: int, *said: str) -> list[str]:
+        """Compare how a run ends with how it is to end, and give the digests that it shows."""
+        self.ran.append(name)
+        lacking = [words for words in said if words not in ended.output + ended.errors]
+        if ended.code != code or lacking:
+            self.wrong.append(f"{name}: the code {ended.code} and not {code}, and not said: "
+                              f"{lacking}\n{ended.output}{ended.errors}")
+        return digests(ended)
+
+    def side_by_side(self, runs: list[Run]) -> dict[str, list[str]]:
+        """Make and compare some runs, four at a time, and give the digests that each shows."""
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            ended = list(pool.map(lambda one: one.make(), runs))
+        return {one.name: self.compare(one.name, result, one.code, *one.said)
+                for one, result in zip(runs, ended, strict=True)}
 
 
 def path(file: Path, scheme: str, words: tuple[str, ...]) -> tuple[str, ...]:
@@ -420,6 +477,308 @@ def status() -> str:
         text=True).stdout
 
 
+# The run of the released scheme as it is.
+FIRST = path(TEXT, "Entry", RELEASED)
+# The same with no `just` before it.
+DIRECT = (sys.executable, "scripts/run_path.py", *FIRST[1:])
+
+
+def changed_texts(trial: Trial) -> Iterator[Run]:
+    """The runs of `CASES`."""
+    text = TEXT.read_text(encoding="latin-1")
+    for number, case in enumerate(CASES):
+        file = TEXT
+        if case.changed is not None:
+            passage, other = case.changed
+            parts = (passage if isinstance(passage, re.Pattern) else re.compile(
+                re.escape(passage))).split(text)
+            if len(parts) != 2:
+                trial.wrong.append(f"{case.name}: `{passage}` stands {len(parts) - 1} times")
+            file = trial.file(f"{number}.quod", other.join(parts).encode("latin-1"))
+        yield trial.path(case.name, file, "Entry", case.words, case.code, *case.said)
+
+
+def other_tools(trial: Trial) -> Iterator[Run]:
+    """The command on the released scheme with each other native tool, as `just path` ends."""
+    def with_tool(tool: Path) -> Ended:
+        ended = trial.run((sys.executable, "scripts/run_main.py", COMMAND, "path", str(tool),
+                           *FIRST[2:]), ERAT=trial.erat)
+        return Ended(RESULTS.get(ended.code, ended.code), ended.output, ended.errors)
+
+    for number, (name, text, code, said) in enumerate(TOOLS):
+        yield Run(name, partial(with_tool, trial.script(f"tool-{number}", "erat", text)), code,
+                  (said,))
+
+
+def claim_and_witness(trial: Trial) -> tuple[Path, Path]:
+    """The files of the claim and of the witness of the released scheme."""
+    return trial.file("claim", b"\x01"), trial.file("witness", bytes(4))
+
+
+def words_and_files(trial: Trial) -> Iterator[Run]:
+    """Claims in files at the opened entry, files that are not read, and words that are none."""
+    claim, witness = claim_and_witness(trial)
+    longer, pipe = trial.file("longer", bytes(5)), trial.own / "pipe"
+    os.mkfifo(pipe)
+    # These files take no room on the disk.
+    largest, large = trial.own / "largest", trial.own / "large"
+    for zeros, size in ((largest, LARGEST), (large, LARGEST + 1)):
+        with zeros.open("wb") as file:
+            file.truncate(size)
+    none, true, zero = RELEASED
+    for name, file, scheme, words, code, said in (
+            ("a claim and a witness in files", TEXT, "Entry", (none, f"@{claim}", f"@{witness}"),
+             0, (accepted(1, 4), "proved:")),
+            ("a file with a byte more", TEXT, "Entry", (none, f"@{claim}", f"@{longer}"), 2,
+             ("refused: the witness: these bytes are the canonical bytes of no value",)),
+            ("a file that is not there", TEXT, "Entry",
+             (none, f"@{claim}", f"@{trial.own / 'none'}"), 3, ("failed:",)),
+            ("a pipe that nothing writes to", TEXT, "Entry", (none, f"@{pipe}", zero), 3,
+             (f"failed: {pipe} is no regular file",)),
+            ("a text with no end", Path("/dev/zero"), "Entry", RELEASED, 3,
+             ("failed: /dev/zero is no regular file",)),
+            ("a file with a byte more than is read", TEXT, "Entry", (none, f"@{large}", zero), 3,
+             (f"failed: {large} has more than {LARGEST} bytes",)),
+            # The claim is read before the scheme is looked for.
+            ("a file of as many bytes as are read", TEXT, "Entries", (none, f"@{largest}", zero),
+             2, ("refused: the text has no scheme Entries;",)),
+            ("a scheme of a long name that the text does not have", TEXT, LONG, RELEASED, 2,
+             (f"{LONG}; its schemes are Entry\n",)),
+            ("a claim that Lean does not read in time", TEXT, "Entry", (none, true, zero, "0"), 3,
+             ("failed: Lean does not read the claim and the witness, and ask the relation of "
+              f"them, within 0 seconds {LATE}",)),
+            ("a time that is no number", TEXT, "Entry", (none, true, zero, "soon"), 2,
+             ("refused: the words are not those",))):
+        yield trial.path(name, file, scheme, words, code, *said)
+
+
+def claims_of_any_size(trial: Trial) -> Iterator[Run]:
+    """The runs of the three schemes that stand here, `TABLES` among them."""
+    claims = trial.file("claims.quod", CLAIMS)
+    for number, (size, last, code, said) in enumerate(TABLES):
+        table = trial.file(f"table-{number}", b"\x01" * (size - 1) + bytes([last]))
+        yield trial.path(f"a table of {size} entries, the last one {last}", claims, "Table",
+                         (str(size), f"@{table}", "()"), code, said)
+    string, number, digit = (trial.file(name, held) for name, held in (
+        ("string", STRING), ("number", b"\xff" * (DIGITS - 1) + b"\x01"),
+        ("digit", b"\xff" * DIGITS + b"\x01")))
+    yield trial.path("a string that is longer than the native tool takes by itself", claims,
+                     "String", ("0", f"@{string}", "()"), 1, accepted(len(STRING), 0))
+    yield trial.path("a natural of as many digits as are taken", claims, "Number",
+                     ("-", f"@{number}", "()"), 1, accepted(DIGITS, 0))
+    yield trial.path("a natural of a digit more", claims, "Number", ("-", f"@{digit}", "()"), 2,
+                     f"refused: the claim: a natural in it has more than {DIGITS} digits to the "
+                     "base 128, and this command takes none so long\n")
+
+
+def two_logarithms(trial: Trial) -> Iterator[Run]:
+    """The equality of two logarithms, and the same with a bound that reads the size of a field."""
+    text = LOGARITHM.read_text(encoding="utf-8")
+    start, end = (text.index(f"    goal {name}") for name in ("soundness", "complete"))
+    counted = trial.file("counted.quod", text[:start] + COUNTED + text[end:])
+    yield trial.path(
+        "a bound that reads the size of a field", counted, "Line", logarithms(), 1,
+        f"soundness: {NONE} this goal; {LOGARITHM_THEOREMS}sound_goal is about this instance with "
+        f"another bound\ncompleteness: {LOGARITHM_THEOREMS}complete_goal",
+        f"incomplete: {NONE} soundness")
+    yield trial.path(
+        "the equality of two logarithms", LOGARITHM, "Line", logarithms(), 0,
+        f"{accepted(2048, 32)}soundness: {LOGARITHM_THEOREMS}sound_goal\n{LOGARITHM_BOUND}"
+        f"completeness: {LOGARITHM_THEOREMS}complete_goal\n{NOTHING}proved:")
+    yield trial.path("two logarithms that differ", LOGARITHM, "Line", logarithms(1), 2,
+                     "refused: the relation SameLogarithm does not hold")
+
+
+def with_any_claim(trial: Trial) -> Path:
+    """The text of sum-check with relations that hold of every claim."""
+    text = SUMS.read_text(encoding="utf-8")
+    for stated, other in RELATIONS:
+        text = text.replace(stated, other)
+    return trial.file("any-claim.quod", text)
+
+
+def sums(trial: Trial) -> Iterator[Run]:
+    """The four schemes of the text of sum-check, and other texts of it."""
+    text = SUMS.read_text(encoding="utf-8")
+    for passage in (TREE, EQUATION, *(stated for stated, _ in RELATIONS)):
+        if (count := text.count(passage)) != 1:
+            trial.wrong.append(f"`{passage}` stands {count} times in the text of sum-check")
+    no_tree = trial.file("no-tree.quod", text.split(TREE)[0])
+    otherwise = trial.file("otherwise.quod", text.replace(EQUATION, OTHERWISE))
+    any_claim = with_any_claim(trial)
+    rejected = "failed: `erat prove` gives no proof that its verifier accepts"
+    for name, file, scheme, words, code, said in (
+            ("sum-check of a table", SUMS, "Table", added(185), 0,
+             accepted(9 * 32, 0) + SUMS_PROVED),
+            ("sum-check in a text with no tree", no_tree, "Table", added(185), 0,
+             accepted(9 * 32, 0) + SUMS_PROVED),
+            ("sum-check with a difference and an inverse", otherwise, "Table", added(185), 1,
+             f"{accepted(9 * 32, 0)}{NO_GOAL}incomplete: {NONE} soundness, completeness"),
+            ("a word that is no number among the naturals", SUMS, "Table",
+             ("2,x", *added(185)[1:]), 2, "refused: the static naturals: these are no numbers"),
+            ("more columns than any run has", SUMS, "Table", (f"{10 ** 29},2", *added(185)[1:]),
+             2, "refused: the claim, the witness and the transcript of Table have more than"),
+            ("another sum", SUMS, "Table", added(186), 2,
+             "refused: the relation Adds does not hold"),
+            ("another sum that the relation holds of", any_claim, "Table", added(186), 3,
+             rejected),
+            ("a tree of products", SUMS, "Tree", multiplied(360), 0,
+             accepted(5 * 32, 0) + PRODUCTS_PROVED),
+            ("another product", SUMS, "Tree", multiplied(361), 2,
+             "refused: the relation Multiplies does not hold"),
+            ("another product that the relation holds of", any_claim, "Tree", multiplied(361), 3,
+             rejected),
+            ("a circuit at a point", SUMS, "CircuitAt", computed_at(22), 0,
+             accepted(10 * 32, 0) + VALUE_PROVED),
+            ("another value at the point", SUMS, "CircuitAt", computed_at(23), 2,
+             "refused: the relation ComputesAt does not hold"),
+            ("another value at the point that the relation holds of", any_claim, "CircuitAt",
+             computed_at(23), 3, rejected),
+            ("a circuit", SUMS, "Circuit", computed(15), 0,
+             accepted(10 * 32, 0) + OUTPUTS_PROVED),
+            ("another output", SUMS, "Circuit", computed(16), 2,
+             "refused: the relation Computes does not hold"),
+            ("another output that the relation holds of", any_claim, "Circuit", computed(16), 3,
+             rejected)):
+        yield trial.path(name, file, scheme, words, code, said)
+
+
+def instances_differ(released: list[str], shown: dict[str, list[str]]) -> Iterator[str]:
+    """What is wrong between the digests of two runs that are at one instance or at two."""
+    table = shown["sum-check of a table"]
+    for name, other, is_same in (
+            *((case.name, released, True) for case in CASES if case.released),
+            ("a claim and a witness in files", released, True),
+            ("a bound that reads the size of a field", shown["the equality of two logarithms"],
+             True),
+            ("sum-check in a text with no tree", table, True),
+            ("sum-check with a difference and an inverse", table, False)):
+        if not other or not shown[name] or (shown[name] == other) != is_same:
+            yield f"{name}: {'another' if is_same else 'the same'} instance"
+
+
+def folders_of_instances(trial: Trial, released: list[str], table: list[str]) -> None:
+    """The folder of an instance is that of the instance which is run at the same naturals, and
+    `erat` runs with it. These are the digests that two runs show."""
+    claim, witness = claim_and_witness(trial)
+    entries = trial.file("sums", b"".join(
+        number.to_bytes(32, "little") for number in (3, 5, 4, 6, 7, 8, 9, 10, 185)))
+    for name, file, words, given, said, ran_as in (
+            ("sums", SUMS, ("Table", "2,2"), (entries, trial.file("nothing", "")), SUMS_PROVED,
+             table),
+            ("entry", TEXT, ("Entry", "-"), (claim, witness),
+             f"soundness: {THEOREMS}sound_opening_goal\n{OPENED_BOUND}", released)):
+        folder, proof = trial.own / f"instance-of-{name}", trial.own / f"proof-of-{name}"
+        shown = trial.compare(
+            f"an instance that is written, {name}", trial.run(instance(file, *words, folder)), 0,
+            f"written: {folder}, which `erat` takes as `--release {folder}`\n{said}", "proved:")
+        if not shown or shown != ran_as:
+            trial.wrong.append(f"an instance that is written, {name}: another one than that which "
+                               "is run")
+            continue
+        whole, prover = (line.split(" ")[1] for line in shown)
+        asked = ("--release", str(folder), "--instance", whole, "--claim", str(given[0]),
+                 "--proof", str(proof))
+        trial.compare(f"`erat prove` on the folder of an instance, {name}", trial.run(
+            (trial.erat, "prove", *asked, "--prover", prover, "--witness", str(given[1]))), 0)
+        trial.compare(f"`erat verify` on the folder of an instance, {name}", trial.run(
+            (trial.erat, "verify", *asked)), 0)
+
+    def files_in(folder: Path) -> dict[str, bytes]:
+        return {file.name: file.read_bytes() for file in folder.iterdir()}
+
+    there = trial.own / "instance-of-entry"
+    files = files_in(there)
+    if sorted(files) != ["items.txt", "theorems.txt"] or files["theorems.txt"]:
+        trial.wrong.append(f"an instance that is written: the files {sorted(files)}, or a theorem")
+    trial.compare("a folder that is there", trial.run(instance(TEXT, "Entry", "-", there)), 2,
+                  f"refused: {there} is there")
+    if files != files_in(there):
+        trial.wrong.append("a folder that is there: it is not as it was")
+    # With a relation that holds of every claim the goals have no theorem, and the folder is that
+    # of the same instance.
+    unproved = trial.own / "instance-of-any-claim"
+    shown = trial.compare(
+        "an instance whose goals have no theorem",
+        trial.run(instance(with_any_claim(trial), "Table", "2,2", unproved)), 1, NO_GOAL,
+        "incomplete:")
+    if shown != table or files_in(unproved) != files_in(trial.own / "instance-of-sums"):
+        trial.wrong.append("an instance whose goals have no theorem: another folder")
+
+
+def no_folders(trial: Trial) -> None:
+    """Runs of `just instance` that write no folder."""
+    # A slot of a byte, which gives no natural below 2 ^ 128.
+    narrow = trial.file("narrow.quod", TEXT.read_text(encoding="utf-8").replace(
+        "slot = 32", "slot = 1"))
+    for name, file, words, seconds, said in (
+            ("an instance with too many columns", SUMS, ("Table", f"{10 ** 29},2"), (),
+             "refused: the transcript of Table has more than"),
+            ("an instance that is none", narrow, ("Entry", "-"), (),
+             "refused: Entry has no instance:"),
+            ("an instance that Lean does not make in time", TEXT, ("Entry", "-"), ("0",),
+             "failed: Lean does not make the instance within 0 seconds\n"),
+            ("an instance with a time that is no number", TEXT, ("Entry", "-"), ("soon",),
+             "refused: the words are not those")):
+        folder = trial.own / name.replace(" ", "-")
+        trial.compare(name, trial.run(instance(file, *words, folder, *seconds)),
+                      3 if said.startswith("failed") else 2, said)
+        if folder.exists():
+            trial.wrong.append(f"{name}: its folder is there")
+    nowhere = trial.own / "none" / "instance"
+    trial.compare("a folder in one that is not there",
+                  trial.run(instance(TEXT, "Entry", "-", nowhere)), 3,
+                  f"failed: no such file or directory (error code: 2)\n  file: {nowhere}\n")
+
+
+def before_others(file: Path) -> str:
+    """The folders of programs, with that of this one before the others."""
+    return f"{file.parent}{os.pathsep}{os.environ['PATH']}"
+
+
+def failing_programs(trial: Trial) -> None:
+    """Runs in which a program fails or is another one. Each ends with 3. The build that fails gives
+    the code 1 itself, as an error of a program of Python does."""
+    def naming(folder: str, tool: Path) -> str:
+        """The folders of programs, with a `cargo` that builds nothing and names a tool."""
+        named = {"reason": "compiler-artifact", "target": {"name": "erat"},
+                 "executable": str(tool)}
+        return before_others(trial.script(folder, "cargo", f"echo '{json.dumps(named)}'\n"))
+
+    trial.compare("a build that fails", trial.run(
+        FIRST, PATH=before_others(trial.script("fails", "lake", "exit 1\n"))), 3,
+        "failed: the command in Lean ended with the code 1, which no result has\n")
+    alone = trial.own / "alone"
+    alone.mkdir()
+    trial.compare("a program that is not found", trial.run(DIRECT, PATH=str(alone)), 3)
+    with open("/dev/full", "w", encoding="utf-8") as full:
+        trial.compare("an output that is not written", trial.run(FIRST, full.fileno()), 3)
+    # The first of these tools rejects every proof. The second one runs no verifier, and that of the
+    # scheme takes Lean longer than a day.
+    _, rejecting, _, said = TOOLS[1]
+    trial.compare("the tool that Cargo names", trial.run(
+        DIRECT, PATH=naming("names", trial.script("rejects", "erat", rejecting)),
+        ERAT=trial.erat), 3, said)
+    blind = trial.script("blind", "erat", '[ "$1" = verify ] || : > "$9"\n')
+    endless = path(trial.file("claims.quod", CLAIMS), "String", ("100000", '"ab"', "()", "1"))
+    trial.compare("a verifier that Lean is not done with in time", trial.run(
+        (*DIRECT[:2], *endless[1:]), PATH=naming("late", blind)), 3,
+        "failed: `erat verify` gives accepted, and the instance in Lean gives no verdict "
+        f"within 1 seconds {LATE}")
+
+
+def signals(trial: Trial) -> None:
+    """Runs that a signal ends. This `lake` builds nothing. In the place of the command it runs a
+    program that writes the witness for some seconds, also where the folder is gone."""
+    writes = trial.script("writes", "lake", """[ "$1" = build ] && exit 0
+(for _ in $(seq 30); do mkdir -p "$TMPDIR"; echo > "$TMPDIR/witness"; sleep 0.1; done) &
+wait
+""")
+    for number in SIGNALS:
+        trial.compare(f"a run that is ended by {number.name}", trial.run(
+            DIRECT, ended_by=number, PATH=before_others(writes)), -number)
+
+
 def main() -> int:
     # A program that runs in the background can have a signal ignored, and then so has what it runs.
     for number in SIGNALS:
@@ -429,320 +788,30 @@ def main() -> int:
     if erat is None:
         return 1
     before = status()
-    wrong: list[str] = []
-    ran: list[str] = []
-
-    def compare(name: str, ended: Ended, code: int, said: tuple[str, ...] = ()) -> None:
-        ran.append(name)
-        lacking = [words for words in said if words not in ended.output + ended.errors]
-        if ended.code != code or lacking:
-            wrong.append(f"{name}: the code {ended.code} and not {code}, and not said: {lacking}\n"
-                         f"{ended.output}{ended.errors}")
-
     with TemporaryDirectory() as folder:
-        own, runs = Path(folder, "texts"), Path(folder, "runs")
-        own.mkdir()
-        runs.mkdir()
+        trial = Trial(Path(folder), erat)
         # The first run builds what the others run.
-        released = path(TEXT, "Entry", RELEASED)
-        whole = run(released, runs)
-        compare("the released scheme", whole, 0, (
+        released = trial.compare(
+            "the released scheme", trial.run(FIRST), 0,
             f"soundness: {THEOREMS}sound_opening_goal\n{OPENED_BOUND}"
-            f"completeness: {THEOREMS}complete_opening_goal\n{NOTHING}proved:",))
-        if not digests(whole):
-            wrong.append(f"the output does not begin with the two digests:\n{whole.output}")
-
-        def ended(numbered: tuple[int, Case]) -> Ended:
-            number, case = numbered
-            file = TEXT
-            if case.changed is not None:
-                passage, other = case.changed
-                parts = (passage if isinstance(passage, re.Pattern) else re.compile(
-                    re.escape(passage))).split(TEXT.read_text(encoding="latin-1"))
-                if len(parts) != 2:
-                    return Ended(-1, f"`{passage}` stands {len(parts) - 1} times")
-                file = own / f"{number}.quod"
-                file.write_text(other.join(parts), encoding="latin-1")
-            return run(path(file, "Entry", case.words), runs)
-
-        def script(folder: str, name: str, text: str) -> Path:
-            file = own / folder / name
-            file.parent.mkdir()
-            file.write_text(f"#!/bin/sh\n{text}")
-            file.chmod(0o755)
-            return file
-
-        def with_tool(numbered: tuple[int, tuple[str, str, int, str]]) -> Ended:
-            """The command on the released scheme with another native tool, as `just path` ends."""
-            number, (_, text, _, _) = numbered
-            ended = run((sys.executable, "scripts/run_main.py", COMMAND, "path",
-                         str(script(f"tool-{number}", "erat", text)), *released[2:]),
-                        runs, ERAT=erat)
-            return Ended(RESULTS.get(ended.code, ended.code), ended.output, ended.errors)
-
-        whole_text = LOGARITHM.read_text(encoding="utf-8")
-        start, end = (whole_text.index(f"    goal {name}") for name in ("soundness", "complete"))
-        counted = own / "counted.quod"
-        counted.write_text(whole_text[:start] + COUNTED + whole_text[end:], encoding="utf-8")
-        claims = own / "claims.quod"
-        claims.write_text(CLAIMS, encoding="utf-8")
-        claim, witness, longer, string = (own / name for name in (
-            "claim", "witness", "longer", "string"))
-        number, digit = own / "number", own / "digit"
-        for file, held in ((claim, b"\x01"), (witness, bytes(4)), (longer, bytes(5)),
-                           (string, STRING), (number, b"\xff" * (DIGITS - 1) + b"\x01"),
-                           (digit, b"\xff" * DIGITS + b"\x01")):
-            file.write_bytes(held)
-        pipe, largest, large = own / "pipe", own / "largest", own / "large"
-        os.mkfifo(pipe)
-        # These files take no room on the disk.
-        for zeros, size in ((largest, LARGEST), (large, LARGEST + 1)):
-            with zeros.open("wb") as file:
-                file.truncate(size)
-
-        def with_table(numbered: tuple[int, tuple[int, int, int, str]]) -> Ended:
-            number, (size, last, _, _) = numbered
-            file = own / f"table-{number}"
-            file.write_bytes(b"\x01" * (size - 1) + bytes([last]))
-            return run(path(claims, "Table", (str(size), f"@{file}", "()")), runs)
-
-        both = SUMS.read_text(encoding="utf-8")
-        any_claim, no_tree, otherwise = (own / f"{name}.quod" for name in (
-            "any-claim", "no-tree", "otherwise"))
-        for words, count in ((TREE, both.count(TREE)), (EQUATION, both.count(EQUATION)),
-                             *((stated, both.count(stated)) for stated, _ in RELATIONS)):
-            if count != 1:
-                wrong.append(f"`{words}` stands {count} times in the text of sum-check")
-        no_tree.write_text(both.split(TREE)[0], encoding="utf-8")
-        otherwise.write_text(both.replace(EQUATION, OTHERWISE), encoding="utf-8")
-        for stated, other in RELATIONS:
-            both = both.replace(stated, other)
-        any_claim.write_text(both, encoding="utf-8")
-        rejected = "failed: `erat prove` gives no proof that its verifier accepts"
-
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            numbers = pool.submit(run, path(counted, "Line", logarithms()), runs)
-            logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
-            differ = pool.submit(run, path(LOGARITHM, "Line", logarithms(1)), runs)
-            others = [(name, pool.submit(run, path(file, scheme, words), runs), code, said)
-                      for name, file, scheme, words, code, said in (
-                ("a claim and a witness in files", TEXT, "Entry",
-                 (RELEASED[0], f"@{claim}", f"@{witness}"), 0, (accepted(1, 4), "proved:")),
-                ("a file with a byte more", TEXT, "Entry",
-                 (RELEASED[0], f"@{claim}", f"@{longer}"), 2,
-                 ("refused: the witness: these bytes are the canonical bytes of no value",)),
-                ("a file that is not there", TEXT, "Entry",
-                 (RELEASED[0], f"@{claim}", f"@{own / 'none'}"), 3, ("failed:",)),
-                ("a pipe that nothing writes to", TEXT, "Entry",
-                 (RELEASED[0], f"@{pipe}", RELEASED[2]), 3,
-                 (f"failed: {pipe} is no regular file",)),
-                ("a text with no end", Path("/dev/zero"), "Entry", RELEASED, 3,
-                 ("failed: /dev/zero is no regular file",)),
-                ("a file with a byte more than is read", TEXT, "Entry",
-                 (RELEASED[0], f"@{large}", RELEASED[2]), 3,
-                 (f"failed: {large} has more than {LARGEST} bytes",)),
-                # The claim is read before the scheme is looked for.
-                ("a file of as many bytes as are read", TEXT, "Entries",
-                 (RELEASED[0], f"@{largest}", RELEASED[2]), 2,
-                 ("refused: the text has no scheme Entries;",)),
-                ("a scheme of a long name that the text does not have", TEXT, LONG, RELEASED, 2,
-                 (f"{LONG}; its schemes are Entry\n",)),
-                ("a string that is longer than the native tool takes by itself", claims, "String",
-                 ("0", f"@{string}", "()"), 1, (accepted(len(STRING), 0),)),
-                ("sum-check of a table", SUMS, "Table", added(185), 0,
-                 (accepted(9 * 32, 0) + SUMS_PROVED,)),
-                ("sum-check in a text with no tree", no_tree, "Table", added(185), 0,
-                 (accepted(9 * 32, 0) + SUMS_PROVED,)),
-                ("sum-check with a difference and an inverse", otherwise, "Table", added(185), 1,
-                 (accepted(9 * 32, 0) + NO_GOAL, f"incomplete: {NONE} soundness, completeness")),
-                ("a word that is no number among the naturals", SUMS, "Table",
-                 ("2,x", *added(185)[1:]), 2,
-                 ("refused: the static naturals: these are no numbers",)),
-                ("more columns than any run has", SUMS, "Table",
-                 (f"{10 ** 29},2", *added(185)[1:]), 2,
-                 ("refused: the claim, the witness and the transcript of Table have more than",)),
-                ("another sum", SUMS, "Table", added(186), 2,
-                 ("refused: the relation Adds does not hold",)),
-                ("another sum that the relation holds of", any_claim, "Table", added(186), 3,
-                 (rejected,)),
-                ("a tree of products", SUMS, "Tree", multiplied(360), 0,
-                 (accepted(5 * 32, 0) + PRODUCTS_PROVED,)),
-                ("another product", SUMS, "Tree", multiplied(361), 2,
-                 ("refused: the relation Multiplies does not hold",)),
-                ("another product that the relation holds of", any_claim, "Tree", multiplied(361),
-                 3, (rejected,)),
-                ("a circuit at a point", SUMS, "CircuitAt", computed_at(22), 0,
-                 (accepted(10 * 32, 0) + VALUE_PROVED,)),
-                ("another value at the point", SUMS, "CircuitAt", computed_at(23), 2,
-                 ("refused: the relation ComputesAt does not hold",)),
-                ("another value at the point that the relation holds of", any_claim, "CircuitAt",
-                 computed_at(23), 3, (rejected,)),
-                ("a circuit", SUMS, "Circuit", computed(15), 0,
-                 (accepted(10 * 32, 0) + OUTPUTS_PROVED,)),
-                ("another output", SUMS, "Circuit", computed(16), 2,
-                 ("refused: the relation Computes does not hold",)),
-                ("another output that the relation holds of", any_claim, "Circuit", computed(16),
-                 3, (rejected,)),
-                ("a natural of as many digits as are taken", claims, "Number",
-                 ("-", f"@{number}", "()"), 1, (accepted(DIGITS, 0),)),
-                ("a natural of a digit more", claims, "Number", ("-", f"@{digit}", "()"), 2,
-                 (f"refused: the claim: a natural in it has more than {DIGITS} digits to the base "
-                  "128, and this command takes none so long\n",)),
-                ("a claim that Lean does not read in time", TEXT, "Entry", (*RELEASED, "0"), 3,
-                 ("failed: Lean does not read the claim and the witness, and ask the relation of "
-                  f"them, within 0 seconds {LATE}",)),
-                ("a time that is no number", TEXT, "Entry", (*RELEASED, "soon"), 2,
-                 ("refused: the words are not those",)))]
-            tables = pool.map(with_table, enumerate(TABLES))
-            tools = pool.map(with_tool, enumerate(TOOLS))
-            results = dict(zip(CASES, pool.map(ended, enumerate(CASES)), strict=True))
-            for case, result in results.items():
-                compare(case.name, result, case.code, case.said)
-                if case.released and digests(result) != digests(whole):
-                    wrong.append(f"{case.name}: other digests than those of the released scheme")
-            for (name, _, code, said), result in zip(TOOLS, tools, strict=True):
-                compare(name, result, code, (said,))
-            for name, result, code, said in others:
-                compare(name, result.result(), code, said)
-            made = {name: digests(result.result()) for name, result, _, _ in others}
-            if made["a claim and a witness in files"] != digests(whole):
-                wrong.append("a claim and a witness in files: another instance")
-            if not made["sum-check of a table"] or (
-                    made["sum-check of a table"] != made["sum-check in a text with no tree"]):
-                wrong.append("sum-check in a text with no tree: another instance")
-            if made["sum-check of a table"] == made["sum-check with a difference and an inverse"]:
-                wrong.append("sum-check with a difference and an inverse: the same instance")
-            for (size, last, code, said), result in zip(TABLES, tables, strict=True):
-                compare(f"a table of {size} entries, the last one {last}", result, code, (said,))
-            compare("a bound that reads the size of a field", numbers.result(), 1, (
-                f"soundness: {NONE} this goal; {LOGARITHM_THEOREMS}sound_goal is about this "
-                f"instance with another bound\ncompleteness: {LOGARITHM_THEOREMS}complete_goal",
-                f"incomplete: {NONE} soundness"))
-            if digests(numbers.result()) != digests(logarithm.result()):
-                wrong.append("a bound that reads the size of a field: another instance")
-            compare("the equality of two logarithms", logarithm.result(), 0, (
-                f"{accepted(2048, 32)}soundness: {LOGARITHM_THEOREMS}sound_goal\n{LOGARITHM_BOUND}"
-                f"completeness: {LOGARITHM_THEOREMS}complete_goal\n{NOTHING}proved:",))
-            compare("two logarithms that differ", differ.result(), 2,
-                    ("refused: the relation SameLogarithm does not hold",))
-
-        # The folder of an instance is that of the instance which is run at the same naturals.
-        sums, row = own / "sums", (3, 5, 4, 6, 7, 8, 9, 10, 185)
-        sums.write_bytes(b"".join(number.to_bytes(32, "little") for number in row))
-        nothing = own / "nothing"
-        nothing.touch()
-        for name, file, words, given, said, ran_as in (
-                ("sums", SUMS, ("Table", "2,2"), (sums, nothing), SUMS_PROVED,
-                 made["sum-check of a table"]),
-                ("entry", TEXT, ("Entry", "-"), (claim, witness),
-                 f"soundness: {THEOREMS}sound_opening_goal\n{OPENED_BOUND}", digests(whole))):
-            folder_of, proof = own / f"instance-of-{name}", own / f"proof-of-{name}"
-            written = run(instance(file, *words, folder_of), runs)
-            compare(f"an instance that is written, {name}", written, 0, (
-                f"written: {folder_of}, which `erat` takes as `--release {folder_of}`\n{said}",
-                "proved:"))
-            shown = digests(written)
-            if not shown or shown != ran_as:
-                wrong.append(f"an instance that is written, {name}: another one than that which is "
-                             "run")
-                continue
-            whole_of, prover = (line.split(" ")[1] for line in shown)
-            asked = ("--release", str(folder_of), "--instance", whole_of, "--claim", str(given[0]),
-                     "--proof", str(proof))
-            compare(f"`erat prove` on the folder of an instance, {name}", run(
-                (erat, "prove", *asked, "--prover", prover, "--witness", str(given[1])), runs), 0)
-            compare(f"`erat verify` on the folder of an instance, {name}", run(
-                (erat, "verify", *asked), runs), 0)
-        files = {file.name: file.read_bytes() for file in folder_of.iterdir()}
-        if sorted(files) != ["items.txt", "theorems.txt"] or files["theorems.txt"]:
-            wrong.append(f"an instance that is written: the files {sorted(files)}, or a theorem")
-        compare("a folder that is there", run(instance(TEXT, "Entry", "-", folder_of), runs), 2,
-                (f"refused: {folder_of} is there",))
-        if files != {file.name: file.read_bytes() for file in folder_of.iterdir()}:
-            wrong.append("a folder that is there: it is not as it was")
-        # With a relation that holds of every claim the goals have no theorem, and the folder is
-        # that of the same instance.
-        unproved = own / "instance-of-any-claim"
-        written = run(instance(any_claim, "Table", "2,2", unproved), runs)
-        compare("an instance whose goals have no theorem", written, 1, (NO_GOAL, "incomplete:"))
-        if digests(written) != made["sum-check of a table"] or {
-                file.name: file.read_bytes() for file in unproved.iterdir()} != {
-                file.name: file.read_bytes() for file in (own / "instance-of-sums").iterdir()}:
-            wrong.append("an instance whose goals have no theorem: another folder")
-        # A slot of a byte, which gives no natural below 2 ^ 128.
-        narrow = own / "narrow.quod"
-        narrow.write_text(TEXT.read_text(encoding="utf-8").replace("slot = 32", "slot = 1"),
-                          encoding="utf-8")
-        for name, file, words, seconds, said in (
-                ("an instance with too many columns", SUMS, ("Table", f"{10 ** 29},2"), (),
-                 "refused: the transcript of Table has more than"),
-                ("an instance that is none", narrow, ("Entry", "-"), (),
-                 "refused: Entry has no instance:"),
-                ("an instance that Lean does not make in time", TEXT, ("Entry", "-"), ("0",),
-                 "failed: Lean does not make the instance within 0 seconds\n"),
-                ("an instance with a time that is no number", TEXT, ("Entry", "-"), ("soon",),
-                 "refused: the words are not those")):
-            other = own / name.replace(" ", "-")
-            compare(name, run(instance(file, *words, other, *seconds), runs),
-                    3 if said.startswith("failed") else 2, (said,))
-            if other.exists():
-                wrong.append(f"{name}: its folder is there")
-        nowhere = own / "none" / "instance"
-        compare("a folder in one that is not there",
-                run(instance(TEXT, "Entry", "-", nowhere), runs), 3,
-                (f"failed: no such file or directory (error code: 2)\n  file: {nowhere}\n",))
-
-        # Each of these ends with 3. The build that fails gives the code 1 itself, as an error of a
-        # program of Python does.
-        def before_others(file: Path) -> str:
-            return f"{file.parent}{os.pathsep}{os.environ['PATH']}"
-
-        compare("a build that fails",
-                run(released, runs, PATH=before_others(script("fails", "lake", "exit 1\n"))), 3,
-                ("failed: the command in Lean ended with the code 1, which no result has\n",))
-        alone = own / "alone"
-        alone.mkdir()
-        direct = (sys.executable, "scripts/run_path.py", *released[1:])
-        compare("a program that is not found", run(direct, runs, PATH=str(alone)), 3)
-        with open("/dev/full", "w", encoding="utf-8") as full:
-            compare("an output that is not written", run(released, runs, full.fileno()), 3)
-
-        def naming(folder: str, tool: Path) -> str:
-            """The folders of programs, with a `cargo` that builds nothing and names a tool."""
-            named = {"reason": "compiler-artifact", "target": {"name": "erat"},
-                     "executable": str(tool)}
-            return before_others(script(folder, "cargo", f"echo '{json.dumps(named)}'\n"))
-
-        # The first of these tools rejects every proof. The second one runs no verifier, and that of
-        # the scheme takes Lean longer than a day.
-        compare("the tool that Cargo names",
-                run(direct, runs, PATH=naming("names", own / "tool-1" / "erat"), ERAT=erat), 3,
-                (TOOLS[1][3],))
-        blind = script("blind", "erat", '[ "$1" = verify ] || : > "$9"\n')
-        endless = path(claims, "String", ("100000", '"ab"', "()", "1"))
-        compare("a verifier that Lean is not done with in time",
-                run((*direct[:2], *endless[1:]), runs, PATH=naming("late", blind)), 3,
-                ("failed: `erat verify` gives accepted, and the instance in Lean gives no verdict "
-                 f"within 1 seconds {LATE}",))
-        # This `lake` builds nothing. In the place of the command it runs a program that writes the
-        # witness for some seconds, also where the folder is gone.
-        writes = script("writes", "lake", """[ "$1" = build ] && exit 0
-(for _ in $(seq 30); do mkdir -p "$TMPDIR"; echo > "$TMPDIR/witness"; sleep 0.1; done) &
-wait
-""")
-        for number in SIGNALS:
-            compare(f"a run that is ended by {number.name}",
-                    run(direct, runs, ended_by=number, PATH=before_others(writes)), -number)
-
-        if left := sorted(path.name for path in runs.iterdir()):
-            wrong.append(f"files are left in the folder for temporary files: {left}")
+            f"completeness: {THEOREMS}complete_opening_goal\n{NOTHING}proved:")
+        shown = trial.side_by_side([
+            *changed_texts(trial), *other_tools(trial), *words_and_files(trial),
+            *claims_of_any_size(trial), *two_logarithms(trial), *sums(trial)])
+        trial.wrong += instances_differ(released, shown)
+        folders_of_instances(trial, released, shown["sum-check of a table"])
+        no_folders(trial)
+        failing_programs(trial)
+        signals(trial)
+        if left := sorted(path.name for path in trial.runs.iterdir()):
+            trial.wrong.append(f"files are left in the folder for temporary files: {left}")
     if status() != before:
-        wrong.append("the work tree is not as it was")
-    for line in wrong:
+        trial.wrong.append("the work tree is not as it was")
+    for line in trial.wrong:
         print(f"error: {line}")
-    if not wrong:
-        print(f"path: {len(ran)} runs end as they are to end")
-    return 1 if wrong else 0
+    if not trial.wrong:
+        print(f"path: {len(trial.ran)} runs end as they are to end")
+    return 1 if trial.wrong else 0
 
 
 if __name__ == "__main__":

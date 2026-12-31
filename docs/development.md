@@ -80,7 +80,7 @@ The folders of `Demonstrandum`:
 | `Source/Unsized` | the same laws for values without their lengths, on which [the rules of a text](language.md#the-rules-of-a-text) rest: what a step gives where a description runs (`Site`, `Computed`), a round as typed code (`Round`), evidence of a protocol at relations of typed values (`Relations`), and what the roles that speak pass (`Speaking`) |
 | `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, from the games of a goal to that it is published as it is written (`Goal`; what that says is `Statement/Published/Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
 
-Which layer imports which, and why, is said at the head of `scripts/check_layers.py`, which
+Which layer imports which, and why, is said at the head of `scripts/layers.py`, whose rules
 `just check-layers` runs: a module that is added takes the layer of its folder, and an import that
 the table does not have is refused. What the laws in these folders give an author is on [a page of
 its own](proving.md).
@@ -160,7 +160,8 @@ module of them.
 | `just build-schemes` | builds `QuodSchemes` |
 | `just test-schemes` | builds `QuodSchemes` and its tests |
 | `just test-native` | compares the index of the native cases with the Lean definitions, checks the form of the sources in `erat/`, lints them, runs their tests on the committed cases, and checks that the tests fail on copies with a seeded mistake. It builds no Lean and is run by hand |
-| `just cases` | builds the module that writes the cases of the native side, puts what it writes in `erat/cases/` in the place of the files there, with the examples of [the releases](releases.md) in their folders, and writes the index of all of them. It builds the schemes and no module that pins the digest of a program or of an instance |
+| `just cases` | builds the module that writes the cases of the native side, puts what it writes in `erat/cases/` in the place of the files there, with the examples of [the releases](releases.md) in their folders, and writes the index of all of them. Then it does what `just test-proof-bytes` does. It builds the schemes and no module that pins the digest of a program or of an instance |
+| `just test-proof-bytes` | tries `check_proof_bytes.py`, one of [the checks of `just check`](#the-checks-of-just-check): it makes the Python of the page on [the bytes of a proof](proof-bytes.md), its drawings and its names, and the examples of the releases and of the cases wrong in one place at a time, and asks that the check refuses each. It builds nothing |
 | `just data` | builds what reads a text and writes [the module of data](language.md#the-data-of-a-text) beside each text again, and beside the texts of a list the modules of [their rules](language.md#the-rules-of-a-text). It builds none of these modules, so it runs where one is damaged. A module that it changes was not the one of its text |
 | `just releases` | builds the module that writes the theorems of [the releases](releases.md) and what their digests lead to, writes both to `releases/` and checks the releases, their examples too. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
@@ -172,7 +173,7 @@ module of them.
 | `just count-lines` | counts [the lines that each published theorem rests on](#the-lines-under-a-published-theorem) in the folders of the schemes, and prints them beside the lines of the texts. It builds the schemes and changes no file |
 | `just count-lines-to-read` | counts [the lines that the statement of each published theorem leads to](#the-lines-to-read-for-a-published-theorem), an upper bound on the declarations to read to know what it says. It builds the schemes and changes no file |
 | `just check` | runs the nine checks of [a table](#the-checks-of-just-check) below. They read sources and build nothing |
-| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved statements of the schemes, what the published statements import in public, independence of the two proofs of the opened entry, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
+| `just check-layers` | checks the import layers, that an import uses each pair in their table, private openings, transitive dependencies of the generic goal and the approved statements of the schemes, what the published statements import in public, independence of the two proofs of the opened entry, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests that the theorems of [the releases](releases.md) name again with Python's `hashlib`: through the sequences of bytes in the `items.txt` of a release, each record, each part and each node that a node names. An item missing, changed or left over is refused, and so are releases whose theorems are not those that the audit reports |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
 | `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
@@ -180,19 +181,27 @@ module of them.
 
 ### The checks of `just check`
 
-These are source checks, and none builds anything. The kernel checks the proofs.
+These are source checks, and none builds anything. The kernel checks the proofs. They run in this
+order, and the last two, which read every Lean source whole, take longer than the others together.
 
 | Script | What it does | In CI |
 |---|---|---|
 | `.github/scripts/public-tree-guard.sh` | refuses a tracked path that is reserved for what is not public | yes |
 | `check_docs.py` | checks document links, fragments and reachability | yes |
-| `check_lean_hygiene.py` | checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare | yes |
-| `check_holes.py` | compares holes with [the list](holes.md), and checks for unlisted compile-time code in libraries | yes |
 | `check_layers.py` | runs what `just check-layers` runs | yes |
+| `check_native_cases.py` | compares the Lean definitions that the native cases rest on, and the cases, with [their index](native-side.md#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes | no |
 | `check_digests.py` | runs what `just check-digests` runs | no |
 | `check_proof_bytes.py` | runs the rules for [the bytes of a proof](proof-bytes.md) on the examples of [the releases](releases.md) and of the cases | no |
-| `check_native_cases.py` | compares the Lean definitions that the native cases rest on, and the cases, with [their index](native-side.md#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes | no |
 | `check_texts.py` | compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, and asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says | no |
+| `check_lean_hygiene.py` | checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare | yes |
+| `check_holes.py` | compares holes with [the list](holes.md), and checks for unlisted compile-time code in libraries | yes |
+
+The scripts that read Lean or the releases also try their own rules in each run, on cases of their
+own or on damaged copies of what they read. `check_proof_bytes.py` does not: after a change of it,
+or of the Python and the drawings on its page, `just check` shows that the page and the examples
+agree, and not that a page or an example that is wrong would be refused. `just test-proof-bytes`
+shows that, in more time than all nine take, and `just cases` does so on the examples that it
+writes.
 
 ### The lines under a published theorem
 

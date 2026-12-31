@@ -186,7 +186,7 @@ fn whole() -> Made {
 
 /// The records that are served here and that Lean does not close, each with what is not asked. The
 /// guide has a table of all that a theorem asks of an instance beside what is asked here
-/// (`docs/development.md`).
+/// (`docs/releases.md`).
 const SERVED_AND_NOT_CLOSED: [&str; 17] = [
     // The pins are those of another number of coins.
     "capacity",
