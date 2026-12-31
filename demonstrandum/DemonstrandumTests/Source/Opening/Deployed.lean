@@ -124,7 +124,6 @@ open DemonstrandumTests.Source.Follows.Runs (values_hears)
 
 variable {Digest : Type} [DecidableEq Digest] (n : Nat) (claim : Value)
 
-set_option maxHeartbeats 650000 in
 /-- The first phase has filled every message position with a commitment.
 Every word of the phase can be read at its intended offset. -/
 theorem commitments {path : Path (Message Digest) (CoinTypeOf vocabulary) Coins}

@@ -32,7 +32,6 @@ open Demonstrandum Demonstrandum.Source Quod.Datum OracleSpec OracleComp
 open QuodLibrary.PrimeGroup (Element Takes power power_eq)
 open QuodSchemes.OverLine
 
-set_option maxRecDepth 100000
 set_option exponentiation.threshold 4096
 
 @[expose] public section

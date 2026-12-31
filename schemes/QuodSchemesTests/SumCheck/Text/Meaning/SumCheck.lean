@@ -19,9 +19,6 @@ namespace QuodSchemesTests.SumCheck.Text
 
 open Demonstrandum Demonstrandum.Text QuodSchemes.SumCheck QuodTests.Frontend
 
-set_option maxRecDepth 100000
-set_option maxHeartbeats 400000
-
 /-- The four programs of `SumCheck` and of `Sum` mean what the text says of them. -/
 public theorem sumCheck_as_said (I : Interpretation sum_check.vocabulary) : ∀ line ∈ [
       ⟨.live key% "SumCheck" [key% "P"],
