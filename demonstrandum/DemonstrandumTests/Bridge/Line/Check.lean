@@ -2,7 +2,7 @@ module
 
 import Demonstrandum.Bridge.Goal.Line
 import Demonstrandum.Bridge.Line.Chunks
-import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Statement.Assembly.Goal
 import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Services
 import Demonstrandum.Bridge.World.RandomOracle
@@ -426,12 +426,9 @@ theorem goalHolds : GoalStatement deployment table.model scheme ⟨0, Nat.zero_l
         show ((budget queries + 1 : Nat) : ENNReal) * _ ≤ _
         simp [Drawing.oneCoin]⟩)
 
-/-- Soundness of the scheme at the assembly of the table: the statement over the registry of
-its one model, which covers the goal. -/
-theorem goalStated :
-    table.assembly.statement deployment table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
-  (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
-    ⟨rfl, installed, by decide +kernel, by decide +kernel, goalHolds⟩
+/-- Soundness of the scheme at the assembly of the table, whose model covers the goal. -/
+theorem goalStated : table.assembly.Statement deployment scheme ⟨0, Nat.zero_lt_one⟩ :=
+  ⟨installed, by decide +kernel, by decide +kernel, goalHolds⟩
 
 /-! ## The same code with a stop in place of its first rejection -/
 

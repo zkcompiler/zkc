@@ -5,7 +5,7 @@ public import QuodLibrary.Transport.Opening.Wrapper
 public import QuodLibrary.Transport.Spec
 public import QuodLibrary.HashTree.Prover.Datum
 public import QuodLibrary.HashTree.Spec
-public import Demonstrandum.Statement.Registry
+public import Demonstrandum.Statement.Assembly.Goal
 public import Demonstrandum.Statement.Scheme
 public import Demonstrandum.Statement.Supplied
 public import Quod.Datum.Deployment
@@ -209,19 +209,6 @@ def lineService : Key := key% "line"
 /-- The name of the service of the tree's hash: the key of the kind that the tree serves. -/
 def hashService : Key := key% "entries"
 
-/-- The names that the scheme is stated at: the two units, the line's hash on its one port,
-charged to `lineCharge`, and the tree's hash on its two ports, charged to `hashCharge`. -/
-def request : ModelRequest where
-  units := [(QuodLibrary.Transport.declarations slot 3).name,
-    (QuodLibrary.HashTree.declarations entries.key digest).name]
-  services := [⟨lineService, Ideal.oracleKey, lineCharge, [QuodLibrary.Transport.port slot 3]⟩,
-    ⟨hashService, Ideal.oracleKey, hashCharge,
-      [QuodLibrary.HashTree.leafPort (QuodLibrary.HashTree.declarations entries.key digest).name
-          entries.key digest,
-        QuodLibrary.HashTree.nodePort (QuodLibrary.HashTree.declarations entries.key digest).name
-          entries.key digest]⟩]
-  problems := []
-
 /-- The line's hash, a random function, its queries charged to `lineCharge`. -/
 def lineRecipe : Ideal.Recipe library.interpretation :=
   QuodLibrary.Transport.oracle library.interpretation lineFound lineService lineCharge
@@ -237,10 +224,10 @@ def assembly : Assembly vocabulary where
 
 def model := assembly.model
 
-/-- The statement of a goal of the scheme at a request of names and a position: the statement at the
-deployment over the line with the tree, over the registry of the assembly's one model. -/
-def statement (names : ModelRequest) (position : Fin scheme.goals.length) : Prop :=
-  assembly.statement overLine names scheme position
+/-- The statement of a goal of the scheme, by its position: at the assembly and at the deployment
+over the line with the tree. -/
+abbrev statement (position : Fin scheme.goals.length) : Prop :=
+  assembly.Statement overLine scheme position
 
 end
 

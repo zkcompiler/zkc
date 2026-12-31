@@ -15,8 +15,6 @@ namespace QuodLibraryTests.Hash.Replies
 open Demonstrandum Quod.Datum OracleSpec OracleComp Shared
 
 example : shared.valid = true ∧ separate.valid = true := by decide +kernel
-example : shared.resolve shared.names = some shared.model :=
-  Assembly.resolve_iff.mpr ⟨rfl, by decide +kernel, rfl⟩
 
 example (msg : ByteArray) : (paired.project ⟨one msg, rfl⟩).val = msg := by kernel_rfl
 example (msg : ByteArray) : (paired.project ⟨two msg, rfl⟩).val = msg := by kernel_rfl
@@ -30,19 +28,21 @@ meta def allPairs : List (Nat × Nat) := [(0, 0), (0, 1), (1, 0), (1, 1)]
 #guard replies separate.model rfl false left left == allPairs
 #guard replies (together dropped).model rfl false left right == diagonal
 
--- The deliberately wrong projection has exactly the same names. A
--- request for those names still resolves to the approved implementation.
-example : (together dropped).names = shared.names := rfl
+-- The deliberately wrong projection is of the same units and the same service by name, and it is
+-- another model: a statement at the one assembly says nothing of the other.
+example : (together dropped).library = shared.library ∧
+    (together dropped).model.ideals.map (·.service) = shared.model.ideals.map (·.service) :=
+  ⟨rfl, rfl⟩
 
 private def observe (m : Model whole) : List (Nat × Nat) :=
   if h : m.asked.contains raw.key = true then replies m h false left right else []
 
-example : shared.resolve (together dropped).names ≠ some (together dropped).model := by
-  intro h
-  have same := congrArg observe (Assembly.resolve_iff.mp h).2.2
+example : (together dropped).model ≠ shared.model := by
+  intro same
+  have seen := congrArg observe same
   have bad : observe (together dropped).model = [(0, 0), (1, 1)] := by kernel_rfl
   have good : observe shared.model = [(0, 0), (0, 1), (1, 0), (1, 1)] := by kernel_rfl
-  rw [bad, good] at same
+  rw [bad, good] at seen
   contradiction
 
 -- Ask twice on the player side. The second operation hits the first
@@ -96,9 +96,7 @@ private def collision : Ideal.Port I [Core.send.key] Unit Unit where
 private def invalid : Assembly whole :=
   ⟨library, sampling, [.oracle cache charge [{ direct with operation := Core.send.key }] collision]⟩
 
-example : invalid.resolve invalid.names = none := by
-  have bad : invalid.valid = false := by decide +kernel
-  simp [Assembly.resolve, bad]
+example : invalid.valid = false := by decide +kernel
 
 private def say (bit : Bool) : Operation I := ⟨Core.send, [], [.bool], rfl, (bit, ())⟩
 

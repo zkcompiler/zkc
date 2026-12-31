@@ -6,9 +6,10 @@ import QuodLibrary.Arithmetic.Spec
 import Demonstrandum.Bridge.World.Ownership
 
 /-!
-Resolving a request checks the approved request and the assembly independently.
-A new service can be well typed, owned and disjoint, yet still widen
-the approved public interface.
+An assembly is valid where its units own its vocabulary and its services are routed: each operation
+that is asked goes to one port of one service, no two services have one state or one counter, and a
+port is of the unit that owns its operation. Two valid assemblies of one library can still ask a
+player different operations.
 -/
 
 namespace QuodLibraryTests.Hash.Selection
@@ -21,7 +22,8 @@ private def single : ServiceName := { service with ports := [direct] }
 private def other : ServiceName :=
   ⟨key% "other", Ideal.oracleKey, key% "other.queries", [group]⟩
 
-example : shared.names = ⟨units.map (·.name), [service], []⟩ := rfl
+example : shared.library.declarations = units ∧ shared.model.ideals.map (·.service) = [service] ∧
+    shared.model.problems = [] := ⟨rfl, rfl, rfl⟩
 example : Ownership.valid whole units = true := by decide +kernel
 example : Ownership.valid whole [firstUnit] = false := by decide +kernel
 example : Ownership.valid whole (units ++ [{ firstUnit with name := ⟨key% "copy", 1⟩ }]) =
@@ -67,29 +69,20 @@ example : [Core.sample.key, Core.coin.key, Core.send.key, Core.getCoin.key,
     .ofKind (key% "x") .send, .ofKind (key% "x") .receive, .ofKind (key% "x") .query].any
       Ownership.available = false := by decide +kernel
 
--- A duplicated route fails even at its own exact names.
+-- An assembly that routes one operation twice is not valid.
 private def duplicate : Assembly whole :=
   { shared with services := shared.services ++ [.oracle other.instanceName other.charge
     [group] groupedPort] }
 
-example : duplicate.resolve duplicate.names = none := by
-  have bad : duplicate.valid = false := by decide +kernel
-  simp [Assembly.resolve, bad]
+example : duplicate.valid = false := by decide +kernel
 
 private def limited : Assembly whole :=
   ⟨library, sampling, [.oracle cache charge [direct] rawPort]⟩
 
-example : limited.valid = true := by decide +kernel
+-- Two valid assemblies of the library: the second service widens what a player asks.
+example : limited.valid = true ∧ separate.valid = true := by decide +kernel
 example : limited.model.asked = [Core.sample.key, raw.key] := rfl
 example : separate.model.asked = [Core.sample.key, raw.key, grouped.key] := rfl
-example : limited.resolve separate.names = none := Assembly.refused (by decide +kernel)
-example : shared.resolve { shared.names with units := [firstUnit.name] } = none :=
-  Assembly.refused (by decide +kernel)
-example : shared.resolve { shared.names with units := [secondUnit.name, firstUnit.name] } = none :=
-  Assembly.refused (by decide +kernel)
-example : shared.resolve { shared.names with services :=
-    [{ service with ports := [{ direct with projection := key% "constant" }, group] }] } = none :=
-  Assembly.refused (by decide +kernel)
 
 -- The field unit owns the field and a separate counter of each function. The hash
 -- owner uses its field declaration but supplies only the typed operation.

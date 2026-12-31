@@ -3,22 +3,20 @@ module
 import QuodSchemes.Schnorr.Spec
 import QuodSchemesTests.Schnorr.Programs
 import Demonstrandum.Bridge.Goal.Route
-import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Semantics.Branch
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Replay
 
 /-!
-The Schnorr scheme as the statement reads it. Its assembly is valid and has the names that the
-statement asks for. The scheme is admitted, its key generation has one signer whose secret is the
-prover's witness, and the template of unforgeability gives the game of forgery of the generated
-keys, verifier and prover: the goal is ready. Its reduction names a generic part that the registry
-does not have, so no model covers it and the goal as worded is false: no solver is built for its
-reduction, whatever the player. With a registered part in its place the model covers the goal, at
-every order but zero, so that part is the only one missing. The scheme's statement is made at a
-generator whose multiples are the group, each once: at the zero generator the check accepts the pair
-of zeros.
+The Schnorr scheme as the statement reads it. Its assembly is valid, the scheme is admitted, its key
+generation has one signer whose secret is the prover's witness, and the template of unforgeability
+gives the game of forgery of the generated keys, verifier and prover: the goal is ready. Its
+reduction names a generic part that the registry does not have, so no model covers it and the goal
+as worded is false: no solver is built for its reduction, whatever the player. With a registered
+part in its place the model covers the goal, at every order but zero, so that part is the only one
+missing. The scheme's statement is made at a generator whose multiples are the group, each once: at
+the zero generator the check accepts the pair of zeros.
 
 As the goal is not covered, no theorem about a game holds it to a value. The value of its error, and
 which code its reduction calls and how often, are stated here.
@@ -75,10 +73,7 @@ theorem proved (order : Nat) : (scheme order).prover vocabulary .transcript = so
 variable (F : Type) [Field F] [DecidableEq F] (G : Type) [AddCommGroup G] [Module F G]
   [DecidableEq G] [SampleableType F] (generator : G)
 
-/-- The assembly has the units, the service and the problem that the request names, and is valid:
-each unit that the text uses has one place in it. A statement over an assembly that is not valid
-holds at no goal. -/
-example : (assembly F G generator).names = request := rfl
+/-- The assembly is valid: each unit that the text uses has one place in it. -/
 example : (assembly F G generator).valid = true := rfl
 
 /-! The code computes what the scheme is: the check, the relation and the extraction of the
@@ -239,11 +234,10 @@ theorem goals_eq (order : Nat) : (scheme order).goals = [goal order] := rfl
 /-- **The statement of the scheme** is that of its goal at the number of scalars, and is made at a
 generator whose multiples are the elements of the group, each once. There the number of scalars is
 the order of the group. -/
-example [Fintype F] (names : ModelRequest)
-    (position : Fin (scheme (Fintype.card F)).goals.length) :
-    (statement F G generator names position ↔
+example [Fintype F] (position : Fin (scheme (Fintype.card F)).goals.length) :
+    (statement F G generator position ↔
       (Function.Bijective (fun scalar : F => scalar • generator) →
-        (assembly F G generator).statement .transcript names (scheme (Fintype.card F)) position)) ∧
+        (assembly F G generator).Statement .transcript (scheme (Fintype.card F)) position)) ∧
     (Function.Bijective (fun scalar : F => scalar • generator) → Nat.card G = Fintype.card F) :=
   ⟨Iff.rfl, fun once => (Nat.card_congr (Equiv.ofBijective _ once)).symm.trans
     Nat.card_eq_fintype_card⟩
@@ -397,13 +391,11 @@ theorem goal_false (order : Nat) :
   simp [scheme, goal, first, unsolved] at built
 
 /-- **So the statement of the scheme is false**, at every generator whose multiples are the elements
-of the group, each once, and whatever names are asked for: no model covers the goal. -/
-theorem statement_false [Fintype F] (asked : ModelRequest)
+of the group, each once: no model covers the goal. -/
+theorem statement_false [Fintype F]
     (once : Function.Bijective (fun scalar : F => scalar • generator)) :
-    ¬ statement F G generator asked (first (Fintype.card F)) := fun stated => by
-  have covered := ((Assembly.statement_iff (a := assembly F G generator)
-    (show request.units.Nodup by decide)).mp (stated once)).2.2.2.1
-  exact Bool.false_ne_true ((uncovered _ _).symm.trans covered)
+    ¬ statement F G generator (first (Fintype.card F)) :=
+  fun stated => Bool.false_ne_true ((uncovered _ _).symm.trans (stated once).covered)
 
 /-- **The replay of a signature wins nothing** in the game of forgery of the scheme. -/
 example (tag other message : ByteArray)

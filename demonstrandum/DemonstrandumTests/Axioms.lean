@@ -200,7 +200,8 @@ import Demonstrandum.Source.Unsized.Speaking.Protocol
 import Demonstrandum.Source.Unsized.Speaking.Typed
 import Demonstrandum.Source.Unsized.Speaking.Wire
 import Demonstrandum.Semantics.Checked.Stops
-import Demonstrandum.Statement.Registry
+import Demonstrandum.Statement.Coverage
+import Demonstrandum.Statement.Assembly.Goal
 import Demonstrandum.Statement.Ideal.RandomOracle
 import Demonstrandum.Bridge.World.Answers
 import Demonstrandum.Bridge.World.Declared

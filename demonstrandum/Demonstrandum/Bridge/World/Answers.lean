@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Bridge.World.Held
 public import Demonstrandum.Bridge.World.Services
 public import Demonstrandum.Semantics.Logged
+public import Demonstrandum.Statement.Coverage
 import Demonstrandum.Semantics.Checked.EffectBound
 
 /-!

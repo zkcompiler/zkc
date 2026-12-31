@@ -315,13 +315,13 @@ READ = frozenset({
 STATEMENT = "Demonstrandum.Statement.GoalStatement"
 APPROVED = {
     "QuodSchemes.Schnorr.Spec": frozenset({
-        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.Schnorr.Datum",
+        STATEMENT, "Demonstrandum.Statement.Assembly.Goal", "QuodSchemes.Schnorr.Datum",
         "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
         "QuodLibrary.Group.Datum", "QuodLibrary.Group.Spec",
         "QuodLibrary.MessageHash.Datum", "QuodLibrary.MessageHash.Spec",
     }),
     "QuodSchemes.OpenedEntry.Spec": frozenset({
-        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
+        STATEMENT, "Demonstrandum.Statement.Assembly.Goal", "QuodSchemes.OpenedEntry.Datum",
         "QuodLibrary.Arguments.Datum",
         "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
         "QuodLibrary.Transport.Spec", "QuodLibrary.Transport.Opening.Datum",

@@ -58,7 +58,7 @@ is no verifier where the code of a commitment does not serve its kind
 model (that every type of coin that the hearer draws can be drawn, which is of how many values the
 primitive types have, that the model's services answer the operations of the verifier, the prover
 and the relation, and that the goal's error has a value) is the model's coverage of a goal
-(`Demonstrandum.Statement.Registry`).
+(`Demonstrandum.Statement.Coverage`).
 -/
 
 namespace Demonstrandum

@@ -45,7 +45,7 @@ open QuodSchemes.OpenedEntry (L)
 attribute [local instance] Stage.coins
 
 -- The statement at the scheme's assembly, and the kernel's decision of admission and coverage.
-example : statement request ⟨0, by decide⟩ := Soundness.sound_holds
+example : statement ⟨0, by decide⟩ := Soundness.sound_holds
 example : scheme.admitted vocabulary overLine = true ∧
     model.covers overLine scheme ⟨0, by decide⟩ = true := by
   decide +kernel

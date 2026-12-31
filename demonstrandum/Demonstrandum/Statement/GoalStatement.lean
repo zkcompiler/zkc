@@ -30,11 +30,10 @@ solver to the counts that its reduction states at the budget, of the problem's c
 runs of the player and of the calls of the code part: an advantage against a problem says
 nothing of a solver that may ask the problem's oracles without a bound.
 
-This function gives the property at one model. A published statement binds the model by a
-registry with admission (`Demonstrandum.Statement.Registry`): the scheme is admitted, and the
-goal is stated at every model of the set that the registry gives a request, each of which
-covers the goal. What is published of a scheme speaks of an instance by its digest
-(`Demonstrandum.Statement.Published`).
+This function gives the property at one model, and asks nothing of the model or the scheme. The
+statement of a goal at an assembly does (`Demonstrandum.Assembly.Statement`): the assembly is valid,
+the scheme is admitted, and the assembly's model covers the goal. What is published of a scheme
+speaks of an instance by its digest (`Demonstrandum.Statement.Published`).
 -/
 
 namespace Demonstrandum

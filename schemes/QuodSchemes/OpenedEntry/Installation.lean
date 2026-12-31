@@ -2,12 +2,11 @@ module
 
 public import QuodSchemes.OpenedEntry.Spec
 public import Demonstrandum.Bridge.Opening.Services
-public import Demonstrandum.Bridge.World.Assembly
 public import Demonstrandum.Bridge.World.Coverage
 public import Demonstrandum.Bridge.Goal.Route
 
 /-!
-# An entry opened: the registry
+# An entry opened: the assembly
 
 The installation of the assembly, the admission of the scheme and the coverage of its goals,
 checked independently of the proof of the goal. The scheme has no naturals, so each is decided
@@ -28,14 +27,7 @@ public section
 
 /-! ## The assembly -/
 
-theorem names : assembly.names = request := rfl
-
 theorem assembly_valid : assembly.valid = true := by decide +kernel
-
-/-- The assembly's names name no unit twice. -/
-theorem distinct : assembly.names.units.Nodup := by
-  rw [names]
-  decide
 
 /-- The class under which the game of the commitment counts the queries of the tree's hash. -/
 @[expose] def treeCounted : Key := key% "nodes"
@@ -85,17 +77,6 @@ theorem covered : model.covers overLine scheme ⟨0, by decide⟩ = true := by
 /-- The model covers the goal of completeness. -/
 theorem coveredComplete : model.covers overLine scheme ⟨1, by decide⟩ = true := by
   decide +kernel
-
-/-! ## The statement -/
-
-theorem statement_iff (candidate : ModelRequest) (position : Fin scheme.goals.length) :
-    statement candidate position ↔
-      candidate = request ∧ model.covers overLine scheme position = true ∧
-        GoalStatement overLine model scheme position := by
-  unfold statement
-  rw [Assembly.statement_iff distinct, names, assembly_valid,
-    show assembly.model = model from rfl, admitted]
-  simp
 
 end
 

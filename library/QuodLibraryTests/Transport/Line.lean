@@ -8,7 +8,7 @@ import QuodLibraryTests.Transport.Guess
 import Demonstrandum.Bridge.Line.Speaker
 import QuodLibraryTests.Transport.Programs
 import Demonstrandum.Bridge.World.Coins
-import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Statement.Assembly.Goal
 import DemonstrandumTests.Support.Fixed
 import Quod.Datum.Equality
 import Demonstrandum.Semantics.Steps
@@ -356,12 +356,10 @@ theorem goalHolds : GoalStatement deployment table.model scheme ⟨0, Nat.zero_l
     purpose 0 hearingR decisionR [] .bool heardType Core.unit .bool rfl only decides
     given cache
 
-/-- The goal of soundness at the assembly of the table: the statement over the registry of its one
-model, which covers the goal, of a scheme with one relation. -/
-theorem goalStated :
-    table.assembly.statement deployment table.assembly.names scheme ⟨0, Nat.zero_lt_one⟩ :=
-  (Assembly.statement_iff (show table.assembly.names.units.Nodup from
-    List.nodup_singleton _)).mpr ⟨rfl, installed, admitted, by decide +kernel, goalHolds⟩
+/-- The goal of soundness at the assembly of the table, whose model covers it, of a scheme with one
+relation. -/
+theorem goalStated : table.assembly.Statement deployment scheme ⟨0, Nat.zero_lt_one⟩ :=
+  ⟨installed, admitted, by decide +kernel, goalHolds⟩
 
 /-! ## Controls
 

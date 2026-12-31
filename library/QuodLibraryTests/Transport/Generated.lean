@@ -9,7 +9,7 @@ import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Fixed
 import DemonstrandumTests.Support.Sources
 import Demonstrandum.Bridge.World.Coins
-import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Statement.Assembly.Goal
 import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Checked.EffectBound
 import Quod.Datum.Check.Code
@@ -471,12 +471,9 @@ theorem guessed_holds : GoalStatement overLine table.model guessed ⟨0, Nat.zer
     (fun stated => stated = true) guessRecord 1
     guess_atMost (1 / 2) (fun _ _ => le_rfl) guess_related guess_stated
 
-/-- The goal stated at the assembly of the table: the statement with admission, at the registry
-of its one model. -/
-theorem guessed_stated :
-    table.assembly.statement overLine table.assembly.names guessed ⟨0, Nat.zero_lt_two⟩ :=
-  (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
-    ⟨rfl, installed, guessed_admitted, by decide +kernel, guessed_holds⟩
+/-- The goal stated at the assembly of the table. -/
+theorem guessed_stated : table.assembly.Statement overLine guessed ⟨0, Nat.zero_lt_two⟩ :=
+  ⟨installed, guessed_admitted, by decide +kernel, guessed_holds⟩
 
 -- The controls of the statement: at the deployment whose proof is the transcript, which has no coin
 -- to give, the guess has no verifier and is not admitted.
@@ -718,9 +715,8 @@ theorem guessed_complete : GoalStatement overLine table.model guessed ⟨1, Nat.
 
 /-- The goal of completeness stated at the assembly of the table. -/
 theorem guessed_complete_stated :
-    table.assembly.statement overLine table.assembly.names guessed ⟨1, Nat.one_lt_two⟩ :=
-  (Assembly.statement_iff (show table.assembly.names.units.Nodup from List.nodup_singleton _)).mpr
-    ⟨rfl, installed, guessed_admitted, by decide +kernel, guessed_complete⟩
+    table.assembly.Statement overLine guessed ⟨1, Nat.one_lt_two⟩ :=
+  ⟨installed, guessed_admitted, by decide +kernel, guessed_complete⟩
 
 /-! ## The fields that give the calling conventions
 
