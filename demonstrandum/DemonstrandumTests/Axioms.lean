@@ -225,7 +225,7 @@ import Demonstrandum.Theory.Oracle
 import Demonstrandum.Theory.Route
 import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Bridge.Program.Reading
-import Demonstrandum.Bridge.Program.Positions
+import Demonstrandum.Bridge.Program.Queries
 import Demonstrandum.Bridge.World.Safety
 import Demonstrandum.Statement.Execution
 import Demonstrandum.Statement.Messages

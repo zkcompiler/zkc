@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Source.Program.View
 public import Demonstrandum.Source.Program.Typed
 public import Demonstrandum.Source.Meaning
-public import Demonstrandum.Bridge.Program.Positions
+public import Demonstrandum.Bridge.Program.Queries
 public import Demonstrandum.Bridge.Program.Restrict
 
 /-!

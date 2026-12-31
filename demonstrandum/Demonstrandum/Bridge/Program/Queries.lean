@@ -6,7 +6,7 @@ public import Demonstrandum.Bridge.Program.Reading
 public import Demonstrandum.Bridge.World.Store
 
 /-!
-# Positions in a table of messages
+# A query of a kind of oracle message
 
 A label and a position are located in a table where its entry there has the label (`Located`). A
 query of a kind asks at the label and the position of the handle that it is given, so where the
