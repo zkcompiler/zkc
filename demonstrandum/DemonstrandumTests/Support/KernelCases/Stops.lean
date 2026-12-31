@@ -1,11 +1,13 @@
 module
 
+public import Demonstrandum.Semantics.Loops
+public import Demonstrandum.Text.Meaning
+public import DemonstrandumTests.Support.KernelCases.Numbers
 public import Quod.Datum.Def
 public import Quod.Datum.Ground
-public import QuodTests.Support.KernelCases.Numbers
+public meta import DemonstrandumTests.Support.KernelCases.Numbers
 public meta import Lean.Meta.Match.MatcherApp.Basic
 public meta import Lean.Util.ForEachExpr
-public meta import QuodTests.Support.KernelCases.Numbers
 
 /-!
 How far the kernel computes a term in which variables stand, and what it waits for there
@@ -24,7 +26,7 @@ A law is one of what stands in its place, and laws follow one another there (`Ch
 around that place has the proof only once, where the computation stops for good.
 -/
 
-namespace QuodTests.KernelCases
+namespace DemonstrandumTests.KernelCases
 
 open Lean Meta
 
@@ -177,8 +179,8 @@ def Layer.fill (layer : Layer) (value : Expr) : Expr :=
   | .process head _ arguments _ => mkAppN head arguments
 
 /-- The layer with other terms in the place of variables. -/
-def Layer.replace (layer : Layer) (variables terms : Array Expr) : Layer :=
-  let replaced (term : Expr) : Expr := term.replaceFVars variables terms
+def Layer.replace (layer : Layer) (unknowns terms : Array Expr) : Layer :=
+  let replaced (term : Expr) : Expr := term.replaceFVars unknowns terms
   match layer with
   | .recursor head info arguments => .recursor head info (arguments.map replaced)
   | .projection type index value arguments =>
@@ -242,8 +244,8 @@ def Layer.isByNatural : Layer → Bool
 /-- The functions that go on after a process, each with the number of its arguments and the place of
 the process among them, and with its laws where the process gives a value and where it asks. -/
 def afterProcess : List (Name × Nat × Nat × Name × Name) :=
-  [(`PFunctor.FreeM.bind, 5, 3, `Demonstrandum.bind_of_value, `Demonstrandum.bind_of_question),
-    (`PFunctor.FreeM.map, 5, 4, `Demonstrandum.map_of_value, `Demonstrandum.map_of_question)]
+  [(``PFunctor.FreeM.bind, 5, 3, ``Demonstrandum.bind_of_value, ``Demonstrandum.bind_of_question),
+    (``PFunctor.FreeM.map, 5, 4, ``Demonstrandum.map_of_value, ``Demonstrandum.map_of_question)]
 
 /-- The layer that a term is, where it goes on after a process. -/
 def processLayer? (term : Expr) (change? : Option Change) : Option Layer := do
@@ -337,12 +339,12 @@ operation is made. -/
 /-- Variables for what has sizes in written code and in the tree of a text, each with what it stands
 for. -/
 structure Statics where
-  variables : Array Expr := #[]
+  unknowns : Array Expr := #[]
   values : Array Expr := #[]
 
 /-- A term with the static arguments in it again. -/
 def Statics.back (statics : Statics) (term : Expr) : Expr :=
-  term.replaceFVars statics.variables statics.values
+  term.replaceFVars statics.unknowns statics.values
 
 /-- What has sizes in a constructor of written code, or of the tree of a text, that is applied up to
 it, and its type: the static arguments of a call or of an operation, and the number of rounds of a
@@ -352,8 +354,8 @@ def staticsOf? (part : Expr) : Option (Expr × Name) := do
   let (type, sized) ← match constructor.getAppFnArgs with
     | (``Quod.Datum.Expression.function, #[_]) | (``Quod.Datum.Statement.op, #[_, _]) =>
       some (``Quod.Datum.StaticArgs, ``Quod.Datum.Size.mk)
-    | (`Quod.Frontend.Stmt.loop, #[_, _]) | (`Quod.Frontend.Stmt.send, #[_]) =>
-      some (`Quod.Frontend.Exp, `Quod.Frontend.Exp.use)
+    | (``Quod.Frontend.Stmt.loop, #[_, _]) | (``Quod.Frontend.Stmt.send, #[_]) =>
+      some (``Quod.Frontend.Exp, ``Quod.Frontend.Exp.use)
     | _ => none
   guard (statics.find? (·.isAppOf sized)).isSome
   return (statics, type)
@@ -368,13 +370,13 @@ def withStatics {α : Type} (term : Expr) (next : Expr → Statics → KernelM �
   let found ← found.get
   let values := found.map (·.1)
   let rec named : List (Expr × Name) → Array Expr → KernelM α
-    | [], variables => do
+    | [], unknowns => do
       let term := term.replace fun part => do
         let (statics, _) ← staticsOf? part
-        return .app part.appFn! variables[← values.idxOf? statics]!
-      next term { variables, values }
-    | (_, type) :: rest, variables => withVariable `statics (.const type []) fun one =>
-      named rest (variables.push one)
+        return .app part.appFn! unknowns[← values.idxOf? statics]!
+      next term { unknowns, values }
+    | (_, type) :: rest, unknowns => withVariable `statics (.const type []) fun one =>
+      named rest (unknowns.push one)
   named found.toList #[]
 
 /-! ## Laws of what is met -/
@@ -399,25 +401,25 @@ inductive Saying where
 
 /-- The statement, for a value that is `found` at a type. -/
 def Saying.of (saying : Saying) (carrier type value found : Expr) : Expr :=
-  let typed := mkApp2 (.const `Demonstrandum.El []) carrier type
+  let typed := mkApp2 (.const ``Demonstrandum.El []) carrier type
   match saying with
   | .read =>
     mkApp3 (.const ``Eq [1]) (.app (.const ``Option [.zero]) typed)
-      (mkApp3 (.const `Demonstrandum.decode []) carrier type value)
+      (mkApp3 (.const ``Demonstrandum.decode []) carrier type value)
       (mkApp2 (.const ``some [.zero]) typed found)
   | .written =>
-    mkApp3 (.const ``Eq [1]) (.app (.const `Demonstrandum.Val []) carrier) value
-      (mkApp3 (.const `Demonstrandum.encode []) carrier type found)
+    mkApp3 (.const ``Eq [1]) (.app (.const ``Demonstrandum.Val []) carrier) value
+      (mkApp3 (.const ``Demonstrandum.encode []) carrier type found)
 
 /-- The law of values one after the other. -/
 def Saying.lawOfList : Saying → Name
-  | .read => `Demonstrandum.decodeAll_cons
-  | .written => `Demonstrandum.cons_eq_encodeAll
+  | .read => ``Demonstrandum.decodeAll_cons
+  | .written => ``Demonstrandum.cons_eq_encodeAll
 
 /-- The law of a sequence that is given by its items. -/
 def Saying.lawOfItems : Saying → Name
-  | .read => `Demonstrandum.decode_ofFn
-  | .written => `Demonstrandum.ofFn_eq_encode
+  | .read => ``Demonstrandum.decode_ofFn
+  | .written => ``Demonstrandum.ofFn_eq_encode
 
 /-- The constructor by which a recursor goes on at a computed value, with its fields. The kernel
 goes on too at a number that is written as one, at a value of a structure, which it takes by its
@@ -478,13 +480,13 @@ where
 /-- The function or the operation of an interpretation that a term of the interpreter is, applied to
 its static arguments. -/
 def called? (statics : Statics) (term : Expr) : KernelM (Option Expr) := do
-  if term.isAppOfArity `Demonstrandum.evalExpression 7 then
+  if term.isAppOfArity ``Demonstrandum.evalExpression 7 then
     let expression ← computed term.appArg!
     unless expression.isAppOf ``Quod.Datum.Expression.function do return none
-    return ← unfoldedTo [`Demonstrandum.Interpretation.apply]
+    return ← unfoldedTo [``Demonstrandum.Interpretation.apply]
       (.app term.appFn! (statics.back expression))
-  if term.isAppOfArity ``Bind.bind 6 && (term.getArg! 3).isAppOf `Demonstrandum.Operation then
-    return ← unfoldedTo [`Demonstrandum.Operation.ofValues] (statics.back term)
+  if term.isAppOfArity ``Bind.bind 6 && (term.getArg! 3).isAppOf ``Demonstrandum.Operation then
+    return ← unfoldedTo [``Demonstrandum.Operation.ofValues] (statics.back term)
   return none
 
 /-- The law of a call whose static arguments have a number that is not known, or a type at which the
@@ -494,8 +496,8 @@ The round is read as a whole, with every loop in it, so what has sizes is put in
 What the law gives is a step after the call. So it has no such law again. -/
 def callLaw? (prover : Prover) (statics : Statics) (term : Expr) : KernelM (Option Law) := do
   let places :=
-    if term.isAppOfArity `Demonstrandum.Interpretation.apply 5 then [3]
-    else if term.isAppOfArity `Demonstrandum.Operation.ofValues 6 then [3, 4]
+    if term.isAppOfArity ``Demonstrandum.Interpretation.apply 5 then [3]
+    else if term.isAppOfArity ``Demonstrandum.Operation.ofValues 6 then [3, 4]
     else []
   for place in places do
     let given := statics.back (term.getArg! place)
@@ -526,18 +528,18 @@ def itemsOf? : (fuel : Nat) → (array : Expr) → KernelM (Option (Expr × Expr
 /-- The law of what a loop reads at a round of sequences, of which the first is given by its items
 and their number is not known. -/
 def itemsLaw? (term : Expr) : KernelM (Option Law) := do
-  unless term.isAppOfArity `Demonstrandum.itemsAt 3 do return none
+  unless term.isAppOfArity ``Demonstrandum.itemsAt 3 do return none
   let #[carrier, sequences, position] := term.getAppArgs | return none
   let sequences ← computed sequences
   unless sequences.isAppOfArity ``List.cons 3 do return none
   let first ← computed sequences.appFn!.appArg!
-  unless first.isAppOfArity `Demonstrandum.Val.sequence 2 do return none
+  unless first.isAppOfArity ``Demonstrandum.Val.sequence 2 do return none
   let some (count, _, items) ← itemsOf? 40 first.appArg! | return none
   unless ← isOpen count do return none
   let isRound := (← roundOf? (← computed position)).isSome
   let (place, same) ← if isRound then pure (position, natural.refl position) else plain position
   let some below ← below? place count | return none
-  let proof := mkAppN (.const `Demonstrandum.itemsAt_ofFn [])
+  let proof := mkAppN (.const ``Demonstrandum.itemsAt_ofFn [])
     #[carrier, count, items, sequences.appArg!, position, place, same, below]
   let some (_, _, is) := (← inferType proof).eq? | return none
   return some (is, proof)
@@ -636,8 +638,8 @@ def givesOpen : (fuel : Nat) → (value : Expr) → KernelM Bool
     unless value.hasFVar do return false
     match (← computed value).getAppFnArgs with
     | (``List.cons, #[_, first, rest]) => givesOpen fuel first <||> givesOpen fuel rest
-    | (`Demonstrandum.Val.tuple, #[_, values]) => givesOpen fuel values
-    | (`Demonstrandum.Val.sequence, #[_, array]) =>
+    | (``Demonstrandum.Val.tuple, #[_, values]) => givesOpen fuel values
+    | (``Demonstrandum.Val.sequence, #[_, array]) =>
       let some (count, _, items) ← itemsOf? 40 array |
         let (``Array.mk, #[_, values]) := (← computed array).getAppFnArgs | return false
         givesOpen fuel values
@@ -648,7 +650,7 @@ def givesOpen : (fuel : Nat) → (value : Expr) → KernelM Bool
 /-- Whether a term reads values at types, and the kernel does not compute the length of a sequence
 among them. It would go through the first items of a length `n + 1`. -/
 def readsOpen (term : Expr) : KernelM Bool := do
-  unless term.isAppOfArity `Demonstrandum.decodeAll 3 do return false
+  unless term.isAppOfArity ``Demonstrandum.decodeAll 3 do return false
   hasOpen deepest (term.getArg! 1) <||> givesOpen deepest (term.getArg! 2)
 
 /-- The law of values that are read at types, where the values say what is read. -/
@@ -778,8 +780,8 @@ inductive Reached where
 
 /-- The types whose values are written out where they are passed on (`passed`). -/
 def writtenTypes : List Name :=
-  [``List, ``Prod, ``Option, ``Except, ``Quod.Datum.Key, `Demonstrandum.Val,
-    `Demonstrandum.Text.State]
+  [``List, ``Prod, ``Option, ``Except, ``Quod.Datum.Key, ``Demonstrandum.Val,
+    ``Demonstrandum.Text.State]
 
 /-- A value of a type as it is passed on: its constructors are written out, as far as the kernel
 finds them. Else each place that reads the value computes it again, with all that it was made of. A
@@ -808,9 +810,9 @@ def Stand.past? (stand : Stand) (process : Expr) : KernelM (Option Stand) := do
   let some (_, _, _, ofValue, ofQuestion) := afterProcess.find? (·.1 = name) | return none
   let is := (stand.change?.map (·.proof)).getD ((← layer.typeOfProcess).refl layer.value)
   let (law, given) ← match process.getAppFnArgs with
-    | (`PFunctor.FreeM.pure, given) =>
+    | (``PFunctor.FreeM.pure, given) =>
       pure (ofValue, #[← passed deepest arguments[1]! given.back!])
-    | (`PFunctor.FreeM.liftBind, given) => pure (ofQuestion, given.drop (given.size - 2))
+    | (``PFunctor.FreeM.liftBind, given) => pure (ofQuestion, given.drop (given.size - 2))
     | _ => return none
   -- The function that follows is the other one of the last two arguments.
   let next := arguments[7 - place]!
@@ -831,7 +833,7 @@ def reached (prover : Prover) (statics : Statics) :
     let byLaw (stand : Stand) (hole : Hole) (law : Law) : KernelM (Reached × Stand) := do
       let some stand ← stand.by? hole law | return (.stop hole (some law), stand)
       reached prover statics fuel stand
-    if term.isAppOfArity `Demonstrandum.rounds 7 then
+    if term.isAppOfArity ``Demonstrandum.rounds 7 then
       if ← isOpen (term.getArg! 3) then return (.loop, stand)
     if let some call ← called? statics term then return ← onward call
     if let some law ← law? prover statics term then return ← byLaw stand (← holeOf term) law
@@ -872,7 +874,7 @@ def reached (prover : Prover) (statics : Statics) :
       let layer := .projection type index inner term.getAppArgs
       reached prover statics fuel { stand with layers := layer :: layers, term := inner }
     | .fvar id =>
-      if statics.variables.contains term.getAppFn then
+      if statics.unknowns.contains term.getAppFn then
         let term := statics.back term
         let some (count?, layers) := optional? layers term | onward term
         if (← inferType term).isConstOf ``Quod.Datum.StaticArgs then return ← onward term
@@ -886,7 +888,7 @@ where
   the whole is one. -/
   isProcess : List Layer → Expr → KernelM Bool
     | .process .. :: _, _ => return true
-    | [], term => return (← computed (← inferType term)).isAppOf `PFunctor.FreeM
+    | [], term => return (← computed (← inferType term)).isAppOf ``PFunctor.FreeM
     | _, _ => return false
   /-- The position in a sequence of a known length that stands in an equation. A value that is
   carried over the equation is there as soon as the two sides of it compute to one. -/
@@ -906,4 +908,4 @@ where
 
 end
 
-end QuodTests.KernelCases
+end DemonstrandumTests.KernelCases

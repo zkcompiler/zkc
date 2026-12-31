@@ -1,9 +1,9 @@
 module
 
+import DemonstrandumTests.Support.TextLines
 import DemonstrandumTests.Text.Layers
 import DemonstrandumTests.Text.Passages
 import QuodTests.Support.KernelRfl
-import QuodTests.Support.TextLines
 
 /-!
 # What the lines of the text whose rounds call a protocol find

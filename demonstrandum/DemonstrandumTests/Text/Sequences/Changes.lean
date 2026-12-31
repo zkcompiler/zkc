@@ -1,9 +1,9 @@
 module
 
+import DemonstrandumTests.Support.TextLines
 import DemonstrandumTests.Text.Passages
 import DemonstrandumTests.Text.Sequences
 import QuodTests.Support.KernelRfl
-import QuodTests.Support.TextLines
 
 /-!
 # What the lines of the text with sequences find

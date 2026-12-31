@@ -1,12 +1,12 @@
 module
 
-import QuodTests.Support.KernelCases
+import DemonstrandumTests.Support.KernelCases
 
 /-!
 What `kernel_cases` and `kernel_decides` prove, at small computations, and what they refuse.
 -/
 
-namespace QuodTests.KernelCases
+namespace DemonstrandumTests.KernelCases
 
 /-! ## Where one value decides how both sides go on -/
 
@@ -55,4 +55,4 @@ example : True := by
     have (value : Nat) : value ≤ value + value := by kernel_decides
   trivial
 
-end QuodTests.KernelCases
+end DemonstrandumTests.KernelCases

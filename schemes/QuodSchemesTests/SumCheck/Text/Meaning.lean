@@ -1,8 +1,7 @@
 module
 
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Text.Meaning
+import DemonstrandumTests.Support.TextLines
 public import Quod.Description.Hearer
 public import QuodSchemes.SumCheck.Datum
 import QuodSchemesTests.SumCheck.Text.Meaning.Functions
@@ -18,7 +17,6 @@ import QuodSchemesTests.SumCheck.Text.Meaning.Rounds
 import QuodSchemesTests.SumCheck.Text.Meaning.SumCheck
 public import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
-import QuodTests.Support.TextLines
 
 /-!
 # What the text of sum-check, of a tree of products and of a circuit says

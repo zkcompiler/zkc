@@ -1,10 +1,9 @@
 module
 
 import Demonstrandum.Semantics.Kind
-import Demonstrandum.Semantics.Loops
 import Demonstrandum.Semantics.Unsized.Decides
+import DemonstrandumTests.Support.KernelCases
 import DemonstrandumTests.Support.Unwritten
-import QuodTests.Support.KernelCases
 
 /-!
 # Typed code without lengths

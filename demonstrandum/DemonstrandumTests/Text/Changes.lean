@@ -1,11 +1,11 @@
 module
 
+import DemonstrandumTests.Support.TextLines
 import DemonstrandumTests.Text.Meaning
 import DemonstrandumTests.Text.Passages
 import QuodTests.Frontend.Schemes
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
-import QuodTests.Support.TextLines
 
 /-!
 # What the line of a definition finds

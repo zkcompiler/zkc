@@ -1,12 +1,10 @@
 module
 
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Text.Meaning
+import DemonstrandumTests.Support.TextLines
 import QuodSchemes.Schnorr.Datum
 import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
-import QuodTests.Support.TextLines
 
 /-!
 # What the text of Schnorr signatures says

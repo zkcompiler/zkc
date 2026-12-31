@@ -1,12 +1,12 @@
 module
 
+public import DemonstrandumTests.Support.KernelCases
 public import Quod.Description.Hearer
 public import Quod.Frontend.Parse
-public import QuodTests.Support.KernelCases
 public import QuodTests.Support.KernelRfl
+public meta import DemonstrandumTests.Support.KernelCases
 public meta import Quod.Description.Project
 public meta import Quod.Frontend.Parse
-public meta import QuodTests.Support.KernelCases
 public meta import Lean.Elab.Task
 public meta import Lean.Elab.Tactic.ElabTerm
 public meta import Lean.Meta.Tactic.AuxLemma
@@ -34,10 +34,10 @@ A line is of all static naturals. So a proof is at variables for them, and `kern
 what the text says with what the code means there.
 -/
 
-namespace QuodTests.Frontend
+namespace DemonstrandumTests.Text
 
 open Lean Meta Elab Tactic
-open Quod.Frontend hiding Name Part Position
+open Quod.Frontend hiding Name Part Position code
 open KernelCases (KernelM)
 
 public section
@@ -110,12 +110,12 @@ deriving BEq
 /-- The subject that the kernel computes. -/
 def subjectOf (subject : Expr) : KernelM LineSubject := do
   match (← KernelCases.computed subject).getAppFnArgs with
-  | (`Demonstrandum.Text.Subject.definition, #[name]) => return .definition (← nameOf name)
-  | (`Demonstrandum.Text.Subject.live, #[protocol, group]) =>
+  | (``Demonstrandum.Text.Subject.definition, #[name]) => return .definition (← nameOf name)
+  | (``Demonstrandum.Text.Subject.live, #[protocol, group]) =>
     let group ← (← membersOf group).mapM fun (role, _) => nameOf role
     return .live (← nameOf protocol) group.toList
-  | (`Demonstrandum.Text.Subject.heard, #[protocol]) => return .heard (← nameOf protocol)
-  | (`Demonstrandum.Text.Subject.decision, #[protocol]) => return .decision (← nameOf protocol)
+  | (``Demonstrandum.Text.Subject.heard, #[protocol]) => return .heard (← nameOf protocol)
+  | (``Demonstrandum.Text.Subject.decision, #[protocol]) => return .decision (← nameOf protocol)
   | _ => throwError "this is no subject of a text: {subject}"
 
 /-- A subject, for a message. -/
@@ -128,7 +128,7 @@ def LineSubject.shown : LineSubject → String
 /-- A member of a list, for a message: the subject of a line, or the first of a list of subjects. -/
 def shown (member : Expr) : KernelM MessageData := do
   let subject := match (← KernelCases.computed member).getAppFnArgs with
-    | (`Demonstrandum.Text.Line.mk, #[subject, _]) => subject
+    | (``Demonstrandum.Text.Line.mk, #[subject, _]) => subject
     | (``List.cons, #[_, subject, _]) => subject
     | _ => member
   try return (← subjectOf subject).shown catch _ => return m!"{member}"
@@ -173,7 +173,7 @@ elab "of_the_data" : tactic => do
       unless given.isImplementationDetail do
         throwError "`{given.userName}` is given, and the statement is to assume nothing"
     let statement := (← instantiateMVars (← goal.getType)).cleanupAnnotations
-    unless statement.isAppOfArity `Demonstrandum.Text.Says 4 do
+    unless statement.isAppOfArity ``Demonstrandum.Text.Says 4 do
       throwError "the goal is not that the code of a text means what the text says"
     let #[vocabulary, _, characters, lines] := statement.getAppArgs | unreachable!
     let .const (.str (.str data _) "vocabulary") _ := vocabulary
@@ -181,7 +181,7 @@ elab "of_the_data" : tactic => do
     KernelM.make do
       let file ← treeOf characters
       let lines ← (← membersOf lines).mapM fun (line, _) => do
-        let (`Demonstrandum.Text.Line.mk, #[subject, code]) :=
+        let (``Demonstrandum.Text.Line.mk, #[subject, code]) :=
           (← KernelCases.computed line).getAppFnArgs | throwError "this is no line: {line}"
         return (← subjectOf subject, code)
       for (subject, code) in lines do
@@ -231,11 +231,11 @@ elab "at_all_naturals" : tactic => do
     let property := Expr.lam name type (statement.lowerLooseBVars 1 1) .default
     let natural := Expr.const ``Nat []
     let names := (Array.range count).map fun place => (Name.mkSimple s!"n{place}", natural)
-    let next ← withLocalDeclsDND names fun variables => do
-      let naturals ← mkListLit natural variables.toList
+    let next ← withLocalDeclsDND names fun unknowns => do
+      let naturals ← mkListLit natural unknowns.toList
       let next ← mkFreshExprSyntheticOpaqueMVar (property.beta #[naturals])
       goal.assign <| mkApp4 (.const ``of_each []) natural (toExpr count) property
-        (← mkLambdaFVars variables next)
+        (← mkLambdaFVars unknowns next)
       return next.mvarId!
     replaceMainGoal [next]
 
@@ -275,6 +275,19 @@ def provedOf (goal : Expr) (proof : Term) : TacticM (Array (Expr × Expr)) := do
         mkAppN (.const ``List.Mem.tail [level]) #[type, first, before, rest, isThere]
     return (first, mkApp2 (← instantiateMVars found) first isThere)
 
+/-- That proofs are found at the same time. -/
+syntax atOnce := &"at_once "
+
+/-- Proofs that are there already. -/
+syntax usingProofs := " using " term,+
+
+/-- The proofs after `using`. -/
+def proofsOf : Option (TSyntax ``usingProofs) → Array Term
+  | some given => match given with
+    | `(usingProofs| using $proofs,*) => proofs
+    | _ => #[]
+  | none => #[]
+
 /-- Proves a statement of all members of a list, which the kernel computes, by this tactic at each
 of them. The proof at each member is a theorem of its own: the kernel checks it before the next one,
 so what it computes for one it does not hold at the others, and each has the heartbeats of one.
@@ -284,9 +297,9 @@ the tactic then may add no theorem of its own on the way.
 
 After `using` stand proofs of the statement of all members of other lists. A member that is in one
 of them is proved by that, and each member of them is to be one here. -/
-syntax "each_member " (&"at_once ")? tactic (" using " term,+)? : tactic
+syntax "each_member " (atOnce)? tactic (usingProofs)? : tactic
 
-elab_rules : tactic | `(tactic| each_member $[at_once%$atOnce]? $proof $[using $others,*]?) => do
+elab_rules : tactic | `(tactic| each_member $(atOnce)? $proof $(others)?) => do
   let goal ← getMainGoal
   goal.withContext do
     let whole := (← instantiateMVars (← goal.getType)).cleanupAnnotations
@@ -294,7 +307,7 @@ elab_rules : tactic | `(tactic| each_member $[at_once%$atOnce]? $proof $[using $
       | throwError "each_member: the goal is not of the members of a list"
     let property := Expr.lam name type (statement.lowerLooseBVars 1 1) .default
     let members ← (membersOf member.getAppArgs[3]!).make
-    let proved ← ((others.map (·.getElems)).getD #[]).flatMapM (provedOf whole)
+    let proved ← (proofsOf others).flatMapM (provedOf whole)
     for (first, _) in proved do
       unless members.any (·.1 == first) do
         throwError "{← (shown first).make} is proved, and it is no member of this list"
@@ -343,11 +356,11 @@ of the text and a line for everything that the text gives code to, and checks th
 each line is proved (`line_holds`), or it is taken from one of the theorems after `using`: each of
 these is at any interpretation of some of the lines, over the tree of the text (`tree_of%`). Where
 there is no line or a line fails, the message begins with the subject. -/
-syntax "lines_hold" (" using " ident,+)? : tactic
+syntax "lines_hold" (usingProofs)? : tactic
 
 macro_rules
-  | `(tactic| lines_hold $[using $theorems,*]?) => do
-    let proofs ← ((theorems.map (·.getElems)).getD #[]).mapM fun one => `($one _)
+  | `(tactic| lines_hold $(theorems)?) => do
+    let proofs ← (proofsOf theorems).mapM fun one => `($one _)
     let lines ← if proofs.isEmpty then `(tactic| each_member at_once line_holds)
       else `(tactic| each_member at_once line_holds using $proofs,*)
     `(tactic| (
@@ -359,10 +372,9 @@ macro_rules
 /-- Proves that the code of a text means what the text says (`lines_hold`), where the statement
 assumes nothing and the code is that of the data (`of_the_data`). After `using` stand theorems that
 have some of the lines. -/
-syntax "text_says" (" using " ident,+)? : tactic
+syntax "text_says" (usingProofs)? : tactic
 
 macro_rules
-  | `(tactic| text_says $[using $theorems,*]?) =>
-    `(tactic| (of_the_data; lines_hold $[using $theorems,*]?))
+  | `(tactic| text_says $(theorems)?) => `(tactic| (of_the_data; lines_hold $(theorems)?))
 
-end QuodTests.Frontend
+end DemonstrandumTests.Text

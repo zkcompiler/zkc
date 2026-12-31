@@ -1,10 +1,11 @@
 module
 
+public import Demonstrandum.Semantics.Types.Size
+public import DemonstrandumTests.Support.KernelCases.Computed
 public import Quod.Frontend.Size
-public import QuodTests.Support.KernelCases.Computed
+public meta import DemonstrandumTests.Support.KernelCases.Computed
 public meta import Lean.ToExpr
 public meta import Quod.Frontend.Size
-public meta import QuodTests.Support.KernelCases.Computed
 
 /-!
 Numbers in which a variable stands.
@@ -21,11 +22,11 @@ round that is left in `minus` is written with the rounds after it, which with th
 more are all rounds. Where no position is left there, all rounds in `plus` are written so. Where
 nothing is left in `minus`, `plus` is the number.
 
-The laws of the values of sizes are named here and stand in a library that this module does not
-import: `Quod.Datum.Size.eval_add` and those beside it.
+The laws of the values of sizes are in `Demonstrandum.Semantics.Types.Size`:
+`Quod.Datum.Size.eval_add` and those beside it.
 -/
 
-namespace QuodTests.KernelCases
+namespace DemonstrandumTests.KernelCases
 
 open Lean Meta
 open Quod.Datum (Size Term Atom)
@@ -161,7 +162,7 @@ def Sized.literal (value : Nat) : Reader Sized := do
   let list := (← read).list
   let number := mkRawNatLit value
   return ⟨number, .literal value, natural.symm (valueOf list (.literal value)) number
-    (sizeLaw `Quod.Datum.Size.eval_literal list #[number])⟩
+    (sizeLaw ``Quod.Datum.Size.eval_literal list #[number])⟩
 
 /-- A number that is not known. -/
 def Sized.unknown (number : Expr) : Reader Sized := do
@@ -170,7 +171,7 @@ def Sized.unknown (number : Expr) : Reader Sized := do
     | some position => pure position
     | none => modifyGet fun numbers => (numbers.size, numbers.push number)
   return ⟨number, .parameter position, natural.symm (valueOf list (.parameter position)) number
-    (sizeLaw `Quod.Datum.Size.eval_parameter list #[mkRawNatLit position])⟩
+    (sizeLaw ``Quod.Datum.Size.eval_parameter list #[mkRawNatLit position])⟩
 
 /-- A number made of two. -/
 def Sized.both (law proof : Name) (number : Expr → Expr → Expr) (size : Size → Size → Size)
@@ -183,11 +184,11 @@ def Sized.both (law proof : Name) (number : Expr → Expr → Expr) (size : Size
 
 /-- The sum of two numbers. -/
 def Sized.add : (one other : Sized) → Reader Sized :=
-  Sized.both `Quod.Datum.Size.eval_add ``sum_sized mkNatAdd Size.add
+  Sized.both ``Quod.Datum.Size.eval_add ``sum_sized mkNatAdd Size.add
 
 /-- The product of two numbers. -/
 def Sized.mul : (one other : Sized) → Reader Sized :=
-  Sized.both `Quod.Datum.Size.eval_mul ``product_sized mkNatMul Size.mul
+  Sized.both ``Quod.Datum.Size.eval_mul ``product_sized mkNatMul Size.mul
 
 /-- Two to a number. -/
 def Sized.two (exponent : Sized) : Reader Sized := do
@@ -195,7 +196,7 @@ def Sized.two (exponent : Sized) : Reader Sized := do
   let size := Size.two exponent.size
   return ⟨mkNatPow (mkNatLit 2) exponent.number, size, mkAppN (.const ``power_sized [])
     #[exponent.number, valueOf list exponent.size, valueOf list size, exponent.proof,
-      sizeLaw `Quod.Datum.Size.eval_two list #[toExpr exponent.size]]⟩
+      sizeLaw ``Quod.Datum.Size.eval_two list #[toExpr exponent.size]]⟩
 
 /-! ## Numbers with differences -/
 
@@ -451,10 +452,9 @@ def unknownsOf (numbers : Array Expr) : KernelM (Array Expr) := do
     if (← computed (← id.getType)).isConstOf ``Nat then return #[.fvar id] else return #[]
 
 /-- Reads numbers, with what gives a number and a proof about it. The list of what is not known is
-put into the proof. Where the laws of sizes are not imported, nothing is read. -/
+put into the proof. -/
 def reading (numbers : Array Expr) (read : Reader (Option (Expr × Expr)))
     (byRounds : Bool := false) : KernelM (Option (Expr × Expr)) := do
-  unless (← getEnv).contains `Quod.Datum.Size.eval_literal do return none
   let start ← unknownsOf numbers
   withVariable `list (.app (.const ``List [.zero]) natural.type) fun list => do
     let (made, unknowns) ← (read.run { list, byRounds }).run start
@@ -608,4 +608,4 @@ def below? (position count : Expr) : KernelM (Option Expr) := do
 
 end
 
-end QuodTests.KernelCases
+end DemonstrandumTests.KernelCases

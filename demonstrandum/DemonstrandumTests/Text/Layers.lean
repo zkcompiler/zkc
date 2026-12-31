@@ -3,8 +3,8 @@ module
 public import Demonstrandum.Text.Meaning
 public import DemonstrandumTests.Text.Forms
 public import QuodTests.Support.PrintedText
+meta import DemonstrandumTests.Support.TextLines
 meta import DemonstrandumTests.Text.Forms
-meta import QuodTests.Support.TextLines
 
 /-!
 # Rounds that call a protocol with rounds of its own

@@ -1,13 +1,11 @@
 module
 
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Text.Meaning
+import DemonstrandumTests.Support.TextLines
 public import Quod.Description.Hearer
 public import QuodSchemes.SumCheck.Datum
 public import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
-import QuodTests.Support.TextLines
 
 /-!
 # What the text says of the outputs of a circuit at a point: the roles

@@ -1,8 +1,7 @@
 module
 
 import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
-import QuodTests.Support.KernelCases
+import DemonstrandumTests.Support.KernelCases
 
 /-!
 # Two loops of any number of rounds

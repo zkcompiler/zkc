@@ -15,7 +15,7 @@ All that is asked of a term is asked of the kernel: the comparison of the elabor
 the terms of a program.
 -/
 
-namespace QuodTests.KernelCases
+namespace DemonstrandumTests.KernelCases
 
 open Lean Meta
 
@@ -177,4 +177,4 @@ def decided? (statement decidable : Expr) : KernelM (Option Expr) := do
 
 end
 
-end QuodTests.KernelCases
+end DemonstrandumTests.KernelCases

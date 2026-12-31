@@ -1,10 +1,10 @@
 module
 
-public import QuodTests.Support.KernelCases.Forms
-public import QuodTests.Support.KernelCases.Stops
+public import DemonstrandumTests.Support.KernelCases.Forms
+public import DemonstrandumTests.Support.KernelCases.Stops
+public meta import DemonstrandumTests.Support.KernelCases.Forms
+public meta import DemonstrandumTests.Support.KernelCases.Stops
 public meta import Lean.Util.FindExpr
-public meta import QuodTests.Support.KernelCases.Forms
-public meta import QuodTests.Support.KernelCases.Stops
 
 /-!
 Tactics for statements with variables that the kernel computes. `kernel_decides` proves one that it
@@ -34,9 +34,7 @@ the proof goes on by what is met there.
   position is below a number that is not known.
 - It is a position in a sequence of a known length. Then there is a proof for each position.
 
-A number in which a variable stands is compared as a sum of products (`Numbers`). The tactics name
-the laws and import none of them. So a test that needs one imports `Demonstrandum.Semantics.Loops`
-and `Demonstrandum.Semantics.Types.Size`.
+A number in which a variable stands is compared as a sum of products (`Numbers`).
 
 The tactics make a term, and the kernel checks it like any other. So a mistake here makes no false
 theorem: it makes a proof that is refused, or none. And `kernel_cases` can fail at a true equation.
@@ -61,7 +59,7 @@ functions are compared at a variable. While the proof is made a variable stands 
 in code and in the tree of a text (`Statics`), so that the kernel stops there.
 -/
 
-namespace QuodTests.KernelCases
+namespace DemonstrandumTests.KernelCases
 
 open Lean Meta Elab Tactic
 
@@ -327,7 +325,7 @@ def loopOf (loop : Expr) : KernelM Loop := do
 def processOf (loop : Expr) : KernelM (Array Expr) := do
   let monad := loop.getArg! 0
   let some process := monad.find? fun term =>
-      [`Demonstrandum.Process, `Demonstrandum.signature].any (term.isAppOfArity · 2)
+      [``Demonstrandum.Process, ``Demonstrandum.signature].any (term.isAppOfArity · 2)
     | throwError "the loop is no process: {monad}"
   return process.getAppArgs
 
@@ -349,23 +347,23 @@ the rounds that are done. -/
 def typedNames? (prover : Prover) (loop : Loop) (done : Expr) :
     KernelM (Option (Array (Expr × Expr))) := do
   let some there := loop.round.find? fun part =>
-      part.isAppOfArity `Demonstrandum.Text.Names.round 6 && !part.appFn!.hasLooseBVars
+      part.isAppOfArity ``Demonstrandum.Text.Names.round 6 && !part.appFn!.hasLooseBVars
     | return none
   let (``some, #[_, names]) := (← computed (.app there.appFn! done)).getAppFnArgs | return none
-  let known := mkAppN (.const `Demonstrandum.Text.Names.known [])
+  let known := mkAppN (.const ``Demonstrandum.Text.Names.known [])
     ((there.getAppArgs.extract 0 2).push names)
   let some known ← pairsOf? deepest known | return none
   let some state ← pairsOf? deepest loop.start | return none
   let typed ← state.mapM fun (name, value) => do
     let some (_, known) := known.find? (·.1 = name) | return none
-    let type := .app (.const `Demonstrandum.Text.Known.type []) known
+    let type := .app (.const ``Demonstrandum.Text.Known.type []) known
     return some (value, (← (plainly prover.value deepest type).run false).1)
   return typed.mapM id
 
 /-- How many parts a value of the datum has, or a type of the datum, where it is a tuple. -/
 def partsOf? (term : Expr) : KernelM (Option Nat) := do
   let parts? := match (← computed term).getAppFnArgs with
-    | (`Demonstrandum.Val.tuple, #[_, parts]) => some parts
+    | (``Demonstrandum.Val.tuple, #[_, parts]) => some parts
     | (``Quod.Datum.GroundTy.tuple, #[parts]) => some parts
     | _ => none
   let some parts := parts? | return none
@@ -490,12 +488,12 @@ def far : (fuel : Nat) → (stand : Stand) → (context : Context') → KernelM 
       let there := mkApp2 loop.round round loop.start
       let some (value, is) ← whole? fuel (← sorted (← inferType there)) (.of there.headBeta) context
         | return none
-      unless value.isAppOf `PFunctor.FreeM.pure do return none
+      unless value.isAppOf ``PFunctor.FreeM.pure do return none
       let .app (.app _ state) item ← computed value.appArg! | return none
       unless ← same state loop.start do return none
       return some (← mkLambdaFVars #[round] item, ← mkLambdaFVars #[round] is)
     let some (item, only) := law? | return (come, stand)
-    let proof := mkAppN (.const `Demonstrandum.rounds_values []) ((← processOf stand.term) ++
+    let proof := mkAppN (.const ``Demonstrandum.rounds_values []) ((← processOf stand.term) ++
       #[loop.state, loop.count, stand.term.getArg! 4, loop.round, loop.start, item, only])
     let some (_, _, is) := (← inferType proof).eq? | return (come, stand)
     let hole ← holeOf stand.term
@@ -525,15 +523,15 @@ def areAt : (fuel : Nat) → (saying : Saying) → (carrier types values : Expr)
     match types.getAppFnArgs, values.getAppFnArgs with
     | (``List.nil, _), (``List.nil, _) =>
       let one := match saying with
-        | .read => mkApp3 (.const `Demonstrandum.decodeAll []) carrier types values
+        | .read => mkApp3 (.const ``Demonstrandum.decodeAll []) carrier types values
         | .written => values
       return some (.const ``Unit.unit [], ← mkEqRefl one)
     | (``List.cons, #[_, type, types]), (``List.cons, #[_, value, values]) =>
       let some (first, one) ← isAt fuel saying carrier type value context | return none
       let some (others, rest) ← areAt fuel saying carrier types values context | return none
       return some (mkApp4 (.const ``Prod.mk [.zero, .zero])
-          (mkApp2 (.const `Demonstrandum.El []) carrier type)
-          (mkApp2 (.const `Demonstrandum.ElAll []) carrier types) first others,
+          (mkApp2 (.const ``Demonstrandum.El []) carrier type)
+          (mkApp2 (.const ``Demonstrandum.ElAll []) carrier types) first others,
         mkAppN (.const saying.lawOfList [])
           #[carrier, type, types, value, values, first, others, one, rest])
     | _, _ => return none
@@ -549,14 +547,14 @@ def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) �
     if ← hasOpen fuel type <||> givesOpen fuel value then
       let made ← computed value
       match type.getAppFnArgs, made.getAppFnArgs with
-      | (``Quod.Datum.GroundTy.tuple, #[types]), (`Demonstrandum.Val.tuple, #[_, values]) =>
+      | (``Quod.Datum.GroundTy.tuple, #[types]), (``Demonstrandum.Val.tuple, #[_, values]) =>
         let some (found, proof) ← areAt fuel saying carrier types values context | return none
         if let .read := saying then return some (found, proof)
-        let other := mkApp3 (.const `Demonstrandum.encodeAll []) carrier types found
+        let other := mkApp3 (.const ``Demonstrandum.encodeAll []) carrier types found
         let sort ← sorted (← inferType value)
         return some (found, ← sort.congr (← inferType values) values other made.appFn! proof)
       | (``Quod.Datum.GroundTy.sequence, #[length, item]),
-          (`Demonstrandum.Val.sequence, #[_, array]) =>
+          (``Demonstrandum.Val.sequence, #[_, array]) =>
         if let some (count, _, items) ← itemsOf? 40 array <||> listed? array then
           let some same ← numbers? length count | return none
           let there := mkApp4 (.const ``Fin.cast []) length count same
@@ -567,7 +565,7 @@ def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) �
             if counts then (.app item (back position), .app items position)
             else (.app item position, .app items (there position))
           let some (found, each) ← atPositions? (if counts then count else length)
-              (fun position => mkApp2 (.const `Demonstrandum.El []) carrier (at' position).1)
+              (fun position => mkApp2 (.const ``Demonstrandum.El []) carrier (at' position).1)
               (fun position => saying.of carrier (at' position).1 (at' position).2)
               fun position => isAt fuel saying carrier (at' position).1 (at' position).2 context
             | return none
@@ -578,12 +576,12 @@ def isAt : (fuel : Nat) → (saying : Saying) → (carrier type value : Expr) �
           return some (along found, mkAppN (.const saying.lawOfItems [])
             #[carrier, count, length, same, item, items, along found, along each])
       | _, _ => pure ()
-    let read := mkApp3 (.const `Demonstrandum.decode []) carrier type value
+    let read := mkApp3 (.const ``Demonstrandum.decode []) carrier type value
     let some (found, proof) ← whole? fuel (← sorted (← inferType read)) (.of read) context
       | return none
     let (``some, #[_, found]) := found.getAppFnArgs | return none
     if let .read := saying then return some (found, proof)
-    let other := mkApp3 (.const `Demonstrandum.encode []) carrier type found
+    let other := mkApp3 (.const ``Demonstrandum.encode []) carrier type found
     let sort ← sorted (← inferType value)
     if ← same value other then return some (found, sort.refl value)
     -- A handle could have its naturals written in another way.
@@ -730,7 +728,7 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
     withVariable `W (.forallE `round rounds (.sort (.succ .zero)) .default) fun given => do
     withVariable `item (form given one.item) fun item => do
     withVariable `item' (form given other.item) fun item' => do
-      let law := mkAppN (.const `Demonstrandum.loops_alike []) ((← processOf left.term) ++
+      let law := mkAppN (.const ``Demonstrandum.loops_alike []) ((← processOf left.term) ++
         #[one.state, other.state, one.item, other.item, sort.type.appArg!,
           ← mkLambdaFVars #[done] (packedType state.given), one.count, other.count, given, count,
           ← mkLambdaFVars #[done] state.function, ← mkLambdaFVars #[done] state'.function, item,
@@ -747,14 +745,14 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
           | throwError "the law of two loops: {statement}"
         return .lam `node node (.lam `next next (sort.refl equation.appFn!.appArg!) .default)
           .default
-      let step ← withVariables 6 step fun variables => do
-        let #[round, _, _, next, next', agree] := variables
+      let step ← withVariables 6 step fun unknowns => do
+        let #[round, _, _, next, next', agree] := unknowns
           | throwError "the law of two loops: {step}"
         let ending : Ending :=
           { stays, round, next, next', agree, done, state, state', type?, type'?, items }
-        let some (type, one, other) := (step.getForallBody.instantiateRev variables).eq?
+        let some (type, one, other) := (step.getForallBody.instantiateRev unknowns).eq?
           | throwError "the law of two loops: {step}"
-        mkLambdaFVars variables (← equal fuel type (.of one.headBeta) (.of other.headBeta)
+        mkLambdaFVars unknowns (← equal fuel type (.of one.headBeta) (.of other.headBeta)
           { context with ends := ending :: context.ends })
       let some (types, form, form') ← items.get
         | throwError "no round of a loop comes to its end"
@@ -764,10 +762,10 @@ def loopsWith : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (st
         ← begins other state' values' alike.flatten]
       let (after, _) ← premise
         (begun.foldl (fun rest given => rest.bindingBody!.instantiate1 given) (put rest))
-      let after ← withVariables 2 after fun variables => do
-        let some (type, one, other) := (after.getForallBody.instantiateRev variables).eq?
+      let after ← withVariables 2 after fun unknowns => do
+        let some (type, one, other) := (after.getForallBody.instantiateRev unknowns).eq?
           | throwError "the law of two loops: {after}"
-        mkLambdaFVars variables (← equal fuel type (.of one.headBeta) (.of other.headBeta) context)
+        mkLambdaFVars unknowns (← equal fuel type (.of one.headBeta) (.of other.headBeta) context)
       return mkAppN (put law)
         (#[put (← inFront leaves), put (← inFront leaves'), put step] ++ begun.push after)
 
@@ -904,4 +902,4 @@ def give (value : (computation : Expr) → KernelM (Expr × Expr)) : TacticM Uni
 
 end
 
-end QuodTests.KernelCases
+end DemonstrandumTests.KernelCases

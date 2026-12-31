@@ -1,9 +1,7 @@
 module
 
+import DemonstrandumTests.Support.TextLines
 public import DemonstrandumTests.Text.Layers
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
-import QuodTests.Support.TextLines
 
 /-!
 # The code of the text whose rounds call a protocol
