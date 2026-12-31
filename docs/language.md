@@ -558,7 +558,7 @@ are to be published writes these numbers out.
 
 The reader does not ask whether a bound holds, nor whether a divisor is zero. At static naturals at which one is, as
 in `1 / 0`, the bound has no value, and no model covers the goal
-([`Model.covers`](../demonstrandum/Demonstrandum/Statement/Registry.lean)).
+([`Model.covers`](../demonstrandum/Demonstrandum/Statement/Coverage.lean)).
 
 ## What a description holds
 

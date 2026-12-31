@@ -7,17 +7,11 @@ public import Demonstrandum.Statement.Ownership
 # An approved assembly
 
 The author of a statement fixes an assembly in the trusted definition of the goal: a library of
-units, the draws and the installed services. A request lists names and cannot supply a
-resolver, function, problem, sampler or handler. Resolution checks the complete list,
-including unused branches of the interface. It installs only the approved entries.
+units, the draws and the installed services. It gives one model (`Assembly.model`).
 
-An approved assembly is a registry of one model (`Assembly.registry`, in
-`Demonstrandum.Statement.Registry`): the statement of a goal at an assembly is the statement
-over that registry, which asks admission of the scheme, the request's check and the model's
-coverage of the goal. An invalid request therefore cannot give a vacuous proof.
-
-An assembly says nothing of a deployment. The statement of a goal at an assembly takes one beside
-it.
+Whether an assembly is valid is decided (`Assembly.valid`), and the statement of a goal at an
+assembly asks for it (`Assembly.Statement`, in `Demonstrandum.Statement.Assembly.Goal`). An assembly
+says nothing of a deployment, so that statement takes one beside it.
 -/
 
 namespace Demonstrandum
@@ -44,19 +38,19 @@ def model : Model v where
   ideals := a.services.map Ideal.Recipe.install
   problems := a.library.units.flatMap (·.problems)
 
+/-- The names of its units, its services and its problems, in the order that it has them. -/
 def names : ModelRequest where
   units := a.library.declarations.map (·.name)
   services := a.model.ideals.map (·.service)
   problems := a.model.problems.map (·.1)
 
-/-- Validate the assembly even when its names match the request exactly. -/
+/-- Whether an assembly is valid: its units own its vocabulary (`Ownership.valid`), no two of its
+services answer one operation, have one state or charge one class (`Ownership.routes`), and no two
+of its problems have one name. -/
 def valid : Bool :=
   Ownership.valid v a.library.declarations &&
     Ownership.routes a.library.declarations a.names.services &&
     decide a.names.problems.Nodup
-
-def resolve (request : ModelRequest) : Option (Model v) :=
-  if request = a.names ∧ a.valid = true then some a.model else none
 
 end Assembly
 

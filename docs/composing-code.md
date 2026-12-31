@@ -283,7 +283,7 @@ was issued, or where the operations of its interface hold no query of a kind, so
 table at no name, whatever handles it makes. The programs of a checked description make no
 handle. This leaves rejection and stopping possible.
 Every successful return also reads at the declared result type.
-[Selected goals](selected-goals.md) supply the other hypotheses of the theorem
+[The coverage of a goal](goals.md) supplies the other hypotheses of the theorem
 for the entries the game runs, including a proof returned by the prover; that the
 generated code reads the table rightly is decided on the code.
 

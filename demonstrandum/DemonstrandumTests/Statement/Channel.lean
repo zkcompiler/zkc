@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Statement.Coverage
 import Demonstrandum.Bridge.Goal.Route
 import DemonstrandumTests.Support.Sources
 import Quod.Datum.Equality

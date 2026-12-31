@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Bridge.World.Assembly
+public import Demonstrandum.Statement.Games
 
 /-!
 # Looking up a declaration or an installed service

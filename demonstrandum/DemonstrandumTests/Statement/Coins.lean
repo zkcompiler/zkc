@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Statement.Registry
+import Demonstrandum.Statement.Assembly.Goal
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
@@ -16,10 +16,10 @@ another 257. The deployment is written by hand and draws a coin of each type tha
 to, so it draws one of three values and none of 257.
 
 The scheme is admitted at the deployment, with no model in sight. The model of three values covers
-the goal, and the model of 257 does not. So a registry whose set holds the two does not state the
-goal, though it holds at both (`holds`) and is registered: each model is asked at its own numbers,
-and no list of numbers is given beside them. What is asked is that the coin is drawn, and not that
-the models rank the type alike: a model of three values and one of sixteen are admitted together.
+the goal, and the model of 257 does not. So the goal is stated at the assembly of three values and
+not at that of 257, though it holds at both models (`holds`): each model is asked at its own
+numbers, and no list of numbers is given beside them. What is asked is that the coin is drawn, and
+not that the type has some one number of values: the goal is stated at the assembly of sixteen too.
 -/
 
 namespace DemonstrandumTests.Statement.Coins
@@ -75,21 +75,24 @@ example : scheme.admitted vocabulary deployment = true := by decide +kernel
 
 /-! ## Two models of the vocabulary -/
 
-/-- A library where the type has as many values as given, each ranked at itself. -/
+/-- A library where the type, which its one unit declares, has as many values as given, each ranked
+at itself. -/
 def library (values : Nat) [NeZero values] : Library vocabulary where
   checked := rfl
   carrier := fun _ => Fin values
   inhabited := fun _ => ⟨0⟩
-  units := []
+  units := [⟨⟨⟨key% "trits", 1⟩, vocabulary, vocabulary⟩, (), []⟩]
   readers := ReadersAligned.empty rfl
   formats := DemonstrandumTests.unwritten _
   ranks := fun _ => some (.bounded values)
   supplied := rfl
 
-/-- The model of that library, with no service. -/
-def model (values : Nat) [NeZero values] : Model vocabulary :=
-  Assembly.model
-    ⟨library values, ⟨fun _ _ => (inferInstance : SampleableType (Fin values))⟩, []⟩
+/-- The assembly of that library, with no service. -/
+def assembly (values : Nat) [NeZero values] : Assembly vocabulary :=
+  ⟨library values, ⟨fun _ _ => (inferInstance : SampleableType (Fin values))⟩, []⟩
+
+/-- Its model. -/
+abbrev model (values : Nat) [NeZero values] : Model vocabulary := (assembly values).model
 
 example : [(model 3).interpretation.ranks.sizes, (model 257).interpretation.ranks.sizes].map
     (scheme.coinsDrawn deployment) = [true, false] := by decide +kernel
@@ -112,26 +115,19 @@ theorem holds (values : Nat) [NeZero values] :
   · simp [scheme, position, errorAt, ratioTerms, NatExpr.eval?]
   · exact (Game.search_advantage _ _ _ _ _ player).trans_le (prEvent_le_one _)
 
-/-! ## A set of two models -/
+/-! ## The statement at each assembly -/
 
-/-- The request of no name. -/
-def request : ArgumentRequest := ⟨[], [], []⟩
+example : (assembly 3).Statement deployment scheme position :=
+  ⟨by decide +kernel, by decide +kernel, covered, holds 3⟩
+example : (assembly 16).Statement deployment scheme position :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, holds 16⟩
 
-/-- The registry that denotes a set of models at that request. -/
-def registry (models : Set (Model vocabulary)) : Registry vocabulary :=
-  ⟨fun _ => none, fun _ => some models⟩
-
-example : Stated (registry {model 3, model 16}) deployment request scheme position :=
-  ⟨by decide +kernel, _, rfl, ⟨_, Or.inl rfl⟩, fun _ member => by
-    rcases member with same | same <;> rw [same]
-    exacts [⟨covered, holds 3⟩, ⟨by decide +kernel, holds 16⟩]⟩
-
-example : ¬ Stated (registry {model 3, model 257}) deployment request scheme position :=
-  not_stated_of_uncovered rfl (Or.inr rfl) uncovered
--- It is the coverage alone that refuses: the scheme is admitted, and the goal holds at both models.
-example : Registered (registry {model 3, model 257}) deployment request scheme position :=
-  ⟨_, rfl, ⟨_, Or.inl rfl⟩, fun _ member => by
-    rcases member with same | same <;> rw [same]
-    exacts [holds 3, holds 257]⟩
+example : ¬ (assembly 257).Statement deployment scheme position :=
+  fun stated => Bool.false_ne_true (uncovered.symm.trans stated.covered)
+-- It is the coverage alone that refuses: the assembly is valid, the scheme is admitted, and the
+-- goal holds at the model.
+example : (assembly 257).valid = true ∧ scheme.admitted vocabulary deployment = true ∧
+    GoalStatement deployment (model 257) scheme position :=
+  ⟨by decide +kernel, by decide +kernel, holds 257⟩
 
 end DemonstrandumTests.Statement.Coins

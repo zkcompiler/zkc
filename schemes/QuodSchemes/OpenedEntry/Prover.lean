@@ -164,8 +164,8 @@ theorem completeHolds : GoalStatement overLine model scheme ⟨1, by decide⟩ :
 
 /-- **The statement of the goal of completeness of the opened entry** at the scheme's
 assembly. -/
-theorem complete_holds : statement request ⟨1, by decide⟩ :=
-  (statement_iff request _).mpr ⟨rfl, coveredComplete, completeHolds⟩
+theorem complete_holds : statement ⟨1, by decide⟩ :=
+  ⟨assembly_valid, admitted, coveredComplete, completeHolds⟩
 
 end
 

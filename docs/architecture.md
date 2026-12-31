@@ -151,7 +151,7 @@ The goals of a scheme are stated at a
 the verifier and the prover of the programs of a scheme. A catalogue and the list beside it make one
 of the choices of an author (`Catalogue.deployment`). The statement of a goal names one and reads
 neither of the two. So it says in one way [which verifier it is
-about](selected-goals.md#from-names-to-a-game), whether the scheme is over the line, has a
+about](goals.md#from-an-assembly-to-a-game), whether the scheme is over the line, has a
 commitment or gives its transcript as the proof. The unit of the line gives deployments: its
 wrappers at a purpose, which is the root of the line, a format and a slot, with commitments or
 without.
@@ -161,10 +161,18 @@ and its deployment holds each kind whole, beside the unit that commits to it. So
 [the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
 two deployments that say another thing of a kind have two digests.
 
-What is published [of each scheme](schemes.md#what-is-published-of-each) is the statement of a goal
-of the scheme, carried to an instance by one of two theorems, [`Publishes.sound` and
-`Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a scheme with no setup.
-`Publishes` is what the instance and the scheme have in common:
+What is published [of each scheme](schemes.md#what-is-published-of-each) is a goal of the scheme that
+holds, carried to an instance by one of two theorems, [`Instance.Sound.of_goal` and
+`Instance.Complete.of_goal`](../demonstrandum/Demonstrandum/Publication.lean), for a scheme with no
+setup. The goal holds at the scheme's deployment and at the model that the catalogue means by the
+instance's choices, and the instance runs there. This is had in two ways.
+
+Where a scheme is deployed over the line with no commitment, it is had from the record of its text and
+the argument of its author ([`sound_of_record` and
+`complete_of_record`](../schemes/QuodSchemes/Record/OverLine.lean)), and no assembly is written.
+
+Where a scheme states its goals at an assembly, as the opened entry does, `Publishes.sound` and
+`Publishes.complete` carry them. `Publishes` is what the instance and the scheme have in common:
 
 - the language is this one, the deployment is closed, the functions that it names answer what its
   units declare, and it carries the verifier: it makes this one of the programs in it, at the purpose
@@ -178,10 +186,14 @@ verifier is checked code that cannot stop. The model covers the goal, so the ver
 naturals as the scheme has. The deployment carries it, so it asks services alone. That it is a
 program of the model and that every run of it ends with a verdict follow (`Publishes.runsAt`).
 
-Beside `Publishes` a theorem takes the stated goal and the value of its error at every budget, which
-is the bound: a value that names no advantage of a solver, and that is below one for a player that
-asks nothing. Soundness takes a claim that has no witness, and completeness one that has, with the
-generated prover, which runs alone.
+Beside `Publishes` the two take three parts of [the statement of a goal at the
+assembly](goals.md#from-an-assembly-to-a-game): that the scheme is admitted, that the model covers the
+goal, and that the goal holds.
+
+Each theorem of either way takes the value of the goal's error at every budget, which is the bound: a
+value that names no advantage of a solver, and that is below one for a player that asks nothing.
+Soundness takes a claim that has no witness, and completeness one that has, with the generated
+prover, which runs alone.
 
 That what is published is a goal as it is written is a statement of its own,
 [`GoalPublished`](../demonstrandum/Demonstrandum/Statement/Published/Goal.lean), about data: an

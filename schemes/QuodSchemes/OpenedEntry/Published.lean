@@ -87,14 +87,16 @@ theorem sound : deployed.Sound QuodLibrary.catalogue plainCarriers .bool
         (budget key% "entries.queries" + 6) *
           (3 * (budget key% "entries.queries" + 6) + (budget key% "line.queries" * 2 + 2)) *
             (1 / (2 ^ 256 : Nat)) :=
-  publishes.sound Soundness.sound_holds rfl errorAt_sound
+  publishes.sound Soundness.sound_holds.admitted Soundness.sound_holds.covered
+    Soundness.sound_holds.holds rfl errorAt_sound
     ⟨false, fun _ related => Bool.false_ne_true related.1⟩ nothing_below
 
 /-- **Completeness of the instance and its generated prover**, with no error. -/
 theorem complete : deployed.Complete QuodLibrary.catalogue proverCode plainCarriers .bool
     (.sequence 4 fun _ => .nat)
     (fun claim (entries : Fin 4 → Nat) => claim = true ∧ ∀ place, entries place = 0) fun _ => 0 :=
-  publishes.complete Prover.complete_holds rfl programs (CheckedScheme.deployed_alone made)
+  publishes.complete Prover.complete_holds.admitted Prover.complete_holds.covered
+    Prover.complete_holds.holds rfl programs (CheckedScheme.deployed_alone made)
     Prover.errorAt_complete ⟨true, fun _ => (0 : Nat), rfl, fun _ => rfl⟩ zero_lt_one
 
 /-! ## At the digests -/

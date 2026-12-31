@@ -118,14 +118,14 @@ In `Schnorr`, the text `schnorr.quod` says the generation of a key, the signing 
 message, the relation and the extraction of the secret, and `Datum` is the module of its data.
 `Spec` states the goal of unforgeability with its reduction to the discrete logarithm, and fixes the
 checked scheme and the assembly. The template of unforgeability prepares the goal's game, but the
-reduction names a generic part that the registry does not have, so no model covers the goal and its
-statement is false; the tests show each of the three.
+reduction names a generic part that the theory's registry does not have, so no model covers the goal
+and its statement is false; the tests show each of the three.
 
 In `OpenedEntry`, the text `opened_entry.quod` says the scheme, and `Datum` is the module of its
 data. `Spec` fixes the checked scheme, the deployment that its goals are stated at, whose purpose
 and numbers are those that the text chooses (`chosen`), the library of the transport unit and the
 unit of the tree at the key of the kind, the assembly of two services, the line's hash and the
-tree's hash, and the statement over the assembly's registry.
+tree's hash, and the statement of a goal at that assembly.
 
 ### The native side
 
