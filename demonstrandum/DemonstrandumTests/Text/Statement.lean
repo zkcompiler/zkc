@@ -17,7 +17,7 @@ meta import DemonstrandumTests.Text.Forms
 
 `Says` is of a vocabulary, records of units, the characters of a text and lines. Here is what it
 asks beside the runs that a line compares, with statements that do not hold for want of it; what the
-tactic `text_says` refuses, and how it takes lines from another theorem; and limits of what it says,
+tactic `text_says` refuses, and over which other lines it proves a line; and limits of what it says,
 each with a text that says something else than the one that the code was made of, and of which the
 statement holds all the same.
 -/
@@ -346,8 +346,7 @@ def never(at: index<0>) -> nat: 2
   text_tree
   refine ⟨by kernel_decides, by kernel_rfl, fun _ => ?_⟩
   each_member (
-    code_of_the_line
-    refine ⟨by kernel_decides, ?_⟩
+    refine ⟨_, rfl, by kernel_decides, ?_⟩
     at_all_naturals
     said_of_the_subject
     exact ⟨by kernel_cases, by kernel_cases, fun arguments => Fin.elim0 arguments.1⟩)
@@ -474,46 +473,231 @@ example : Says Printed.forms.vocabulary records bare [
       Printed.Bare.linked.roleProgram? Printed.forms.vocabulary (.live [1])⟩] := by
   text_says
 
-/-! ## Lines of another theorem
+end Forms
 
-After `using` stand theorems of some of the lines, each at any interpretation and over the tree of
-the text. The tactic takes these lines from there. -/
+/-! ## The lines that a proof is over
 
-/-- One line of the text. -/
-theorem second_as_said (I : Interpretation Printed.forms.vocabulary) :
-    ∀ line ∈ [⟨.definition key% "second", Printed.second.linked⟩],
-      (Names.ofFile (I := I) records (tree_of% shared)).Says line := by
-  each_member line_holds
+The proof of a line does not go into what is called in it: it is over the lines of that. -/
 
-example : Says Printed.forms.vocabulary records shared
-    [⟨.definition key% "asked", Printed.asked.linked⟩,
-      ⟨.definition key% "second", Printed.second.linked⟩] := by
-  text_says using second_as_said
+namespace Calls
 
-/-- Such a line is not proved again: here it is one that is not so. -/
-example (I : Interpretation Printed.forms.vocabulary)
-    (known : ∀ line ∈ [⟨.definition key% "second", Printed.asked.linked⟩],
-      (Names.ofFile (I := I) records (tree_of% shared)).Says line) :
-    ∀ line ∈ [⟨.definition key% "asked", Printed.asked.linked⟩,
-        ⟨.definition key% "second", Printed.asked.linked⟩],
-      (Names.ofFile (I := I) records (tree_of% shared)).Says line := by
-  each_member line_holds using known
+open Forms (units records)
 
-/-- error: `second` is proved, and it is no member of this list -/
+def shared : List Nat := characters% "module calls
+
+use arithmetic 1
+
+def twice(x: field) -> field: x + x
+
+def four(x: field) -> field: twice(twice(x))
+
+def agree(h: field, y: field) -> bool: y == h
+
+def doubled(h: field, y: field) -> bool: twice(y) == h + h
+"
+
+/-- A protocol that calls a definition. -/
+def sent : List Nat := characters% "
+protocol Sent roles(P, public V)(x: field @P) -> y: field @all:
+    y <- send twice(x) to V
+    return y
+"
+
+/-- Protocols that call it. `Both` has the roles of `Sent`. `Renamed` gives them to roles of other
+names, and `Beside` has one more. The ports of `Checked`, which `Above` calls too, do not stand by
+their holders, that of everyone first. And `Checked` makes one check twice: it writes it in place,
+and it calls the definition of it. -/
+def callers : List Nat := characters% "
+protocol Both roles(P, public V)(x: field @P) -> z: field @all:
+    y <- Sent(x)
+    z <- Sent(twice(x))
+    return y * z
+
+protocol Renamed roles(Q, public W)(x: field @Q) -> y: field @all:
+    y <- Sent(x) roles (P = Q, V = W)
+    return y
+
+protocol Beside roles(P, Q, public V)(x: field @P, w: field @Q) -> z: field @all:
+    y <- Sent(x)
+    z <- send w * y from Q to all
+    return z
+
+protocol Checked roles(P, public V)(x: field @P, h: field @all) -> y: field @all:
+    y <- send four(x) + twice(x) to V
+    guard @V y == h
+    guard @V agree(h, y)
+    return y
+
+protocol Above roles(P, public V)(x: field @P) -> z: field @all:
+    y <- Sent(x)
+    z <- Checked(twice(x), y)
+    return z
+"
+
+/-- A protocol with a rule that is written in place, and one that denies something. In the text of
+the test the first of these says what `doubled` says, so the code of the two is the same, and the
+second calls `doubled`. -/
+def ruled (written denied : List Nat) : List Nat := (characters% "
+protocol Ruled roles(P, public V)(x: field @P, h: field @all) -> y: field @all:
+    y <- send x to V
+    guard @V twice(y) == h
+    guard @V ") ++ written ++ (characters% "
+    guard @V not ") ++ denied ++ characters% "
+    return y
+"
+
+def characters : List Nat :=
+  shared ++ sent ++ callers ++
+    ruled (characters% "twice(y) == h + h") (characters% "doubled(h, y + y)")
+
+printed_text (elaborateWith units characters records)
+
+/-- What the prover does in a protocol, whose place is the first. -/
+abbrev prover (protocol role : Key) (code : ResolvedDescription) : Line :=
+  ⟨.live protocol [role], code.roleProgram? Printed.calls.vocabulary (.live [0])⟩
+
+abbrev decision (protocol : Key) (code : ResolvedDescription) : Line :=
+  ⟨.decision protocol, code.roleProgram? Printed.calls.vocabulary .decide⟩
+
+/-- That the code in some lines means what a text says, whichever lines these are. -/
+abbrev Hold (text : List Nat) (lines : List Line) : Prop :=
+  ∀ I : Interpretation Printed.calls.vocabulary, ∃ file, parse text = .ok file ∧
+    ∀ line ∈ lines, (Names.ofFile (I := I) records file).Says line
+
+/-! What the prover does is over the line of a protocol that is called where the two have the same
+roles, none is given to another one, and the ports stand by their holders. A decision is of no role,
+so it is over the line of each decision. In `Checked` the code of `agree` stands twice, and one of
+the two is of the check that is written in place. The code does not tell which, so the proof is not
+over the line of `agree`. In `Ruled` the code of `doubled` stands once beside the code of the rule
+that calls it. There the proof is over its line, and goes into it at the rule that is written in
+place. The line of `twice` is met there again. -/
+
+/--
+info: `twice` over []
+`four` over [`twice`]
+`agree` over []
+`doubled` over [`twice`]
+what `P` does in `Sent` over [`twice`]
+what `P` does in `Both` over [`twice`, what `P` does in `Sent`]
+what `Q` does in `Renamed` over []
+what `P` does in `Beside` over []
+what `P` does in `Checked` over [`four`, `twice`]
+what `P` does in `Above` over [`twice`, what `P` does in `Sent`]
+the decision of `Sent` over []
+the decision of `Renamed` over [the decision of `Sent`]
+the decision of `Beside` over [the decision of `Sent`]
+the decision of `Checked` over []
+the decision of `Above` over [the decision of `Sent`, the decision of `Checked`]
+the decision of `Ruled` over [`twice`, `doubled`]
+-/
 #guard_msgs in
-example : Says Printed.forms.vocabulary records shared
-    [⟨.definition key% "asked", Printed.asked.linked⟩,
-      ⟨.definition key% "second", (some Printed.second.linked).map id⟩] := by
-  text_says using second_as_said
+example : Hold characters [
+    ⟨.definition key% "twice", Printed.twice.linked⟩,
+    ⟨.definition key% "four", Printed.four.linked⟩,
+    ⟨.definition key% "agree", Printed.agree.linked⟩,
+    ⟨.definition key% "doubled", Printed.doubled.linked⟩,
+    prover key% "Sent" key% "P" Printed.Sent.linked,
+    prover key% "Both" key% "P" Printed.Both.linked,
+    prover key% "Renamed" key% "Q" Printed.Renamed.linked,
+    prover key% "Beside" key% "P" Printed.Beside.linked,
+    prover key% "Checked" key% "P" Printed.Checked.linked,
+    prover key% "Above" key% "P" Printed.Above.linked,
+    decision key% "Sent" Printed.Sent.linked,
+    decision key% "Renamed" Printed.Renamed.linked,
+    decision key% "Beside" Printed.Beside.linked,
+    decision key% "Checked" Printed.Checked.linked,
+    decision key% "Above" Printed.Above.linked,
+    decision key% "Ruled" Printed.Ruled.linked] := by
+  intro
+  text_tree
+  each_line_holds?
 
-/-- error: second_as_said _ says something else of its members than is to be proved here -/
+/-! What has no line is gone into. Where that is a definition, so is every other one that is called
+beside it, since the code does not tell which of the two calls another one. -/
+
+/--
+info: what `P` does in `Sent` over []
+what `P` does in `Both` over [what `P` does in `Sent`]
+-/
 #guard_msgs in
-example : Says Printed.forms.vocabulary records (characters% "module forms
+example : Hold characters [
+    prover key% "Sent" key% "P" Printed.Sent.linked,
+    prover key% "Both" key% "P" Printed.Both.linked] := by
+  intro
+  text_tree
+  each_line_holds?
 
-def second(x: field, y: field) -> field: y
-") [⟨.definition key% "second", Printed.second.linked⟩] := by
-  text_says using second_as_said
+/--
+info: `twice` over []
+what `P` does in `Checked` over []
+-/
+#guard_msgs in
+example : Hold characters [
+    ⟨.definition key% "twice", Printed.twice.linked⟩,
+    prover key% "Checked" key% "P" Printed.Checked.linked] := by
+  intro
+  text_tree
+  each_line_holds?
 
+/-! ### What is refused
+
+The line of what is called is the one that fails where the text has another body for it, and the
+line of the caller where the text calls it with something else. -/
+
+/-- error: at what `P` does in `Sent`: the two sides are -/
+#guard_msgs (substring := true) in
+example : Hold (shared ++ (characters% "
+protocol Sent roles(P, public V)(x: field @P) -> y: field @all:
+    y <- send x to V
+    return y
+") ++ callers) [
+    prover key% "Both" key% "P" Printed.Both.linked,
+    prover key% "Sent" key% "P" Printed.Sent.linked,
+    ⟨.definition key% "twice", Printed.twice.linked⟩] := by
+  intro
+  text_tree
+  each_line_holds
+
+/-- error: at what `P` does in `Both`: -/
+#guard_msgs (substring := true) in
+example : Hold (shared ++ sent ++ (characters% "
+protocol Both roles(P, public V)(x: field @P) -> z: field @all:
+    y <- Sent(x)
+    z <- Sent(x)
+    return y * z
+")) [
+    ⟨.definition key% "twice", Printed.twice.linked⟩,
+    prover key% "Sent" key% "P" Printed.Sent.linked,
+    prover key% "Both" key% "P" Printed.Both.linked] := by
+  intro
+  text_tree
+  each_line_holds
+
+/-- error: at the decision of `Ruled`: -/
+#guard_msgs (substring := true) in
+example : Hold (shared ++
+    ruled (characters% "twice(y) == h + y") (characters% "doubled(h, y + y)")) [
+    ⟨.definition key% "twice", Printed.twice.linked⟩,
+    ⟨.definition key% "doubled", Printed.doubled.linked⟩,
+    decision key% "Ruled" Printed.Ruled.linked] := by
+  intro
+  text_tree
+  each_line_holds
+
+/-- error: at the decision of `Ruled`: -/
+#guard_msgs (substring := true) in
+example : Hold (shared ++
+    ruled (characters% "twice(y) == h + h") (characters% "doubled(y + y, h)")) [
+    ⟨.definition key% "twice", Printed.twice.linked⟩,
+    ⟨.definition key% "doubled", Printed.doubled.linked⟩,
+    decision key% "Ruled" Printed.Ruled.linked] := by
+  intro
+  text_tree
+  each_line_holds
+
+end Calls
+
+namespace Forms
 end Forms
 
 namespace Protocols

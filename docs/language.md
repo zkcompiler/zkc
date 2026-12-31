@@ -780,10 +780,12 @@ statement, one with a premise, and a line with other code than the data has for 
 only hear and draw coins it asks for the line of what is heard, whose code the goals of a scheme name. Verifiers that do
 more, as one does that holds a value, have no such code, and the line is of what they do.
 
-What a protocol does has in it what the protocols do that it calls, so the lines of a protocol above others take the
-kernel the longest. A module can prove some of the lines, and then the kernel checks it beside the others. The theorem
-of the text has all lines, and takes these from there (`text_says using`), as it does at
-[sum-check](../schemes/QuodSchemesTests/SumCheck/Text/Meaning.lean).
+What a protocol does has in it what the protocols do that it calls. The proof of a line does not go through that again:
+it is over the lines of what is called, which say that the text and the code do the same there
+([`TextCalls`](../demonstrandum/DemonstrandumTests/Support/TextCalls.lean)). Where there is no such line the proof goes
+into what is called, which takes the kernel longer. It does so too where roles that do something together call a
+protocol with other roles than the caller has, or say which role plays which (`roles (P = Q)`), or where the ports of
+the protocol do not stand by their holders, those of everyone first.
 
 The tactic can fail where a line holds. It compares two loops round by round, at values of the types that the text gives
 the `mut` names before each round, and two numbers as sums of products. And where a size is the sum of a large number
@@ -792,8 +794,7 @@ and of a static natural, the kernel counts up to that number: at `index<4000 + n
 
 `just check` asks for a theorem of each text in this one form: its name, and then `Says` of the vocabulary in the data,
 of records, of the characters of the file and of lines, with nothing before the statement and nothing after it. And the
-proof is this tactic alone, or with names of theorems after `using`. Right after the theorem of a scheme's text it asks
-for the second one, at the number one.
+proof is this tactic alone. Right after the theorem of a scheme's text it asks for the second one, at the number one.
 
 **What is published of a scheme is tied to its text.** The record of the text makes the instance and its prover at a
 catalogue, and these run at what the catalogue means by the choices, which has more units than the text names. One law

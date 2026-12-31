@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Semantics.Loops
 public import Demonstrandum.Text.Meaning
+public import DemonstrandumTests.Support.KernelCases.Calls
 public import DemonstrandumTests.Support.KernelCases.Numbers
 public import Quod.Datum.Def
 public import Quod.Datum.Ground
@@ -360,24 +361,26 @@ def staticsOf? (part : Expr) : Option (Expr × Name) := do
   guard (statics.find? (·.isAppOf sized)).isSome
   return (statics, type)
 
-/-- Goes on with a term in which a variable stands for each part that has sizes. What is made has
-these variables, and `Statics.back` puts the parts in their place again. -/
-def withStatics {α : Type} (term : Expr) (next : Expr → Statics → KernelM α) : KernelM α := do
+/-- Goes on with a term in which a variable stands for each part that has sizes, beside those for
+which one stands already. What is made has these variables, and `Statics.back` puts the parts in
+their place again. -/
+def withStatics {α : Type} (statics : Statics) (term : Expr) (next : Expr → Statics → KernelM α) :
+    KernelM α := do
   let found ← IO.mkRef (#[] : Array (Expr × Name))
   term.forEach fun part => do
-    if let some statics := staticsOf? part then
-      unless (← found.get).contains statics do found.modify (·.push statics)
-  let found ← found.get
-  let values := found.map (·.1)
-  let rec named : List (Expr × Name) → Array Expr → KernelM α
-    | [], unknowns => do
+    if let some (value, type) := staticsOf? part then
+      unless statics.values.contains value || (← found.get).contains (value, type) do
+        found.modify (·.push (value, type))
+  let rec named : List (Expr × Name) → Statics → KernelM α
+    | [], statics => do
       let term := term.replace fun part => do
-        let (statics, _) ← staticsOf? part
-        return .app part.appFn! unknowns[← values.idxOf? statics]!
-      next term { unknowns, values }
-    | (_, type) :: rest, unknowns => withVariable `statics (.const type []) fun one =>
-      named rest (unknowns.push one)
-  named found.toList #[]
+        let (value, _) ← staticsOf? part
+        return .app part.appFn! statics.unknowns[← statics.values.idxOf? value]!
+      next term statics
+    | (value, type) :: rest, { unknowns, values } =>
+      withVariable `statics (.const type []) fun one =>
+        named rest { unknowns := unknowns.push one, values := values.push value }
+  named (← found.get).toList statics
 
 /-! ## Laws of what is met -/
 
@@ -391,6 +394,8 @@ structure Prover where
   value : (term : Expr) → KernelM (Option Expr)
   /-- What is known of the value in a hole. -/
   known : (hole : Hole) → KernelM (Option Law)
+  /-- Whether a variable is a function that does the same as another one (`Alike`). -/
+  isCalled : FVarId → Bool
 
 /-- What is said of a value of the datum and of the value that it is at a type. -/
 inductive Saying where
@@ -685,6 +690,20 @@ def roundsLaw? (count? : Expr) : KernelM (Option Law) := do
 
 /-! ## Positions in a sequence of a known length -/
 
+/-- A position reads as itself at the type of the numbers below its bound. -/
+theorem decode_position (carrier : Demonstrandum.Carriers) {count : Nat} (position : Fin count) :
+    Demonstrandum.decode carrier (.bounded count) (.nat position) = some position :=
+  dite_eq_left position.isLt
+
+/-- The position that a value is, at the type of the numbers below a bound. There may be none, as
+below zero, and then the kernel finds that no number is one. -/
+def positionAt? (type value : Expr) : KernelM (Option Expr) := do
+  let (``Quod.Datum.GroundTy.bounded, #[count]) := type.getAppFnArgs | return none
+  let (``Demonstrandum.Val.nat, #[_, number]) := (← computed value).getAppFnArgs | return none
+  let .proj ``Fin 0 position ← computed number | return none
+  unless ← same (← inferType position) (.app (.const ``Fin []) count) do return none
+  return some position
+
 /-- How many positions there are, where a type is that of the positions below a known number. -/
 def positions? (type : Expr) : KernelM (Option Nat) := do
   let .app (.const ``Fin _) count ← computed type | return none
@@ -772,6 +791,8 @@ inductive Reached where
   | stop (hole : Hole) (law? : Option Law)
   /-- To a loop whose number of rounds is not known. -/
   | loop
+  /-- To a call of a function that does the same as another one. -/
+  | call
   /-- To a variable for a position in a sequence of a known length. -/
   | position (place : FVarId)
   /-- To a whole that is not known, as it was computed: nothing in it waits for a constructor but by
@@ -841,6 +862,7 @@ def reached (prover : Prover) (statics : Statics) :
       let hole ← holeOf term
       let some law ← readLaw? prover term <||> prover.known hole | return (.stop hole none, stand)
       return ← byLaw stand hole law
+    if term.isAppOfArity ``calledAt 6 then return (.call, stand)
     if ← isProcess layers term then
       if let some layer := processLayer? term change? then
         return ← reached prover statics fuel { layers := layer :: layers, term := layer.value }
@@ -880,6 +902,7 @@ def reached (prover : Prover) (statics : Statics) :
         if (← inferType term).isConstOf ``Quod.Datum.StaticArgs then return ← onward term
         let some law ← roundsLaw? count? | onward term
         byLaw { stand with layers, term := count? } (← holeOf count?) law
+      else if prover.isCalled id then return (.call, stand)
       else if (← positions? (← id.getType)).isSome then return (.position id, stand)
       else stopped term
     | _ => done
