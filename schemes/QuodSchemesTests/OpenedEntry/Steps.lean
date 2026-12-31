@@ -1,23 +1,19 @@
 module
 
 public import Demonstrandum.Source.Follows.Ideal
-public import DemonstrandumTests.Support.Claims
 public import Demonstrandum.Source.Follows.Messages
+public import Demonstrandum.Source.Round.Ideal
 public import QuodSchemes.OpenedEntry.Evidence
-import Demonstrandum.Bridge.Line.HeardValues
-import Demonstrandum.Bridge.Line.LineReader
-import Demonstrandum.Bridge.Program.Reading
-import Demonstrandum.Semantics.Value
 
 /-!
 # The scheme of one oracle message, through the rules
 
-The opening of an entry (`QuodSchemes.OpenedEntry`) hears one oracle message outside any loop.
-Its ideal hearing and acceptance are derived here from its two views by the rules of steps, at
-the payloads heard: the message that the check asks is the one kept at its frame
-(`opening_ideal`, at every reader that hears handles). At the reader of chunks, that interaction
-is in step with the one that the scheme states of its own programs, and the two accept alike
-(`opening_names`).
+The opening of an entry (`QuodSchemes.OpenedEntry`) hears one oracle message outside any loop. The
+rules of steps read its two views as a part, at the payloads heard and at every reader that hears
+handles: the message that the check asks is the one kept at its frame (`opening_follows`). At the
+reader of chunks, the ideal interaction that the part gives is in step with the one that the scheme
+states of its own programs: the wire and the table of the one are the transcript of the other, and
+the two accept alike (`opening_names`).
 -/
 
 namespace QuodSchemesTests.OpenedEntry.Steps
@@ -224,116 +220,12 @@ theorem opening_follows (handles : HearsHandles read) (stated : Bool)
   · exact FollowsAt.shared (site (Salt := Salt) read payloads) (start _).with.with.with.with
       (.compute unit (.tuple [])) (.compute unit (.tuple [])) (fun _ => some (.tuple [])) _ rfl rfl
 
-/-- What the opening hears from a table that is empty: the message at name zero, two positions
-and a natural, and the table of that message throughout. -/
-theorem openedPart_ends (handles : HearsHandles read) (claim : Val I.carrier) :
-    Hearing.InStep (fun heard other => heard = other ∧
-        ∃ salt payload, ∃ left right : Fin length, ∃ drawn : Fin size,
-          heard = ((.handle entries.key [] [] 0, [⟨entriesLabel, salt, payload⟩]),
-            (.nat left.val, [⟨entriesLabel, salt, payload⟩]),
-            (.nat right.val, [⟨entriesLabel, salt, payload⟩]),
-            (.nat drawn.val, [⟨entriesLabel, salt, payload⟩]), (),
-            (.tuple [], [⟨entriesLabel, salt, payload⟩])))
-      ((openedPart (Salt := Salt) read payloads).hearing (claim, []))
-      ((openedPart (Salt := Salt) read payloads).hearing (claim, [])) := by
-  refine (handle_heard handles payloads entriesLabel handleNode rfl rfl []).bind ?_
-  rintro _ _ ⟨rfl, salt, payload, rfl⟩
-  refine Hearing.InStep.map (related := fun heard other => heard = other ∧
-    ∃ left right : Fin length, ∃ drawn : Fin size, heard =
-      ((.nat left.val, [⟨entriesLabel, salt, payload⟩]),
-        (.nat right.val, [⟨entriesLabel, salt, payload⟩]),
-        (.nat drawn.val, [⟨entriesLabel, salt, payload⟩]), (),
-        (.tuple [], [⟨entriesLabel, salt, payload⟩]))) ?_ ?_
-  · refine (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl _).bind ?_
-    rintro _ _ ⟨rfl, left, rfl⟩
-    refine Hearing.InStep.map (related := fun heard other => heard = other ∧
-      ∃ right : Fin length, ∃ drawn : Fin size, heard =
-        ((.nat right.val, [⟨entriesLabel, salt, payload⟩]),
-          (.nat drawn.val, [⟨entriesLabel, salt, payload⟩]), (),
-          (.tuple [], [⟨entriesLabel, salt, payload⟩]))) ?_ ?_
-    · refine (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl _).bind ?_
-      rintro _ _ ⟨rfl, right, rfl⟩
-      refine Hearing.InStep.map (related := fun heard other => heard = other ∧
-        ∃ drawn : Fin size, heard = ((.nat drawn.val, [⟨entriesLabel, salt, payload⟩]), (),
-          (.tuple [], [⟨entriesLabel, salt, payload⟩]))) ?_ ?_
-      · refine (coin_drawn read (payloadsHeard Plain Salt payloads) targetNode rfl _).bind ?_
-        rintro _ _ ⟨rfl, drawn, rfl⟩
-        exact .done ⟨rfl, drawn, rfl⟩
-      · rintro _ _ ⟨rfl, drawn, rfl⟩
-        exact ⟨rfl, right, drawn, rfl⟩
-    · rintro _ _ ⟨rfl, right, drawn, rfl⟩
-      exact ⟨rfl, left, right, drawn, rfl⟩
-  · rintro _ _ ⟨rfl, left, right, drawn, rfl⟩
-    exact ⟨rfl, salt, payload, left, right, drawn, rfl⟩
-
 /-- The part accepts, at the frame that it leaves, where the check holds. -/
 theorem openedPart_accepts (claim : Val I.carrier × Handles OracleLabel (Salted Salt Payload))
     (heard : Heards I (Handles OracleLabel (Salted Salt Payload))) :
     (openedPart read payloads).accepts claim heard (openedNext claim heard) ↔
       opensAt payloads (openedNext claim heard).1 := by
   simp [openedPart, Interaction.seq, valuePart, checkPart]
-
-/-- **The ideal interaction of the opening, through the rules**: at every end that a path
-reaches, the packet holds the message at name zero, the two positions and the natural, and the
-ideal decision accepts exactly where the message heard passes at the sum of the positions, and
-then with the empty tuple. -/
-theorem opening_ideal (handles : HearsHandles read) (stated : Bool)
-    {path : Path (Heard Plain OracleLabel (Salted Salt Payload)) (CoinTypeOf vocabulary)
-      (CoinOf I)}
-    {packet : Val I.carrier × Handles OracleLabel (Salted Salt Payload)}
-    (reached : (((openingExport.names I read []).ideal Salt payloads).hearing
-      (.bool stated)).advance path = some (.done packet)) :
-    ∃ salt payload, ∃ left right : Fin length, ∃ drawn : Fin size,
-      packet = (.tuple [.tuple [.handle entries.key [] [] 0, .nat left.val, .nat right.val,
-          .nat drawn.val], .tuple [], .tuple [.tuple []]], [⟨entriesLabel, salt, payload⟩]) ∧
-      ∀ output, ((openingExport.names I read []).ideal Salt payloads).accepts (.bool stated)
-          packet output ↔
-        passes (answerNat (payloads entriesLabel payload (positionAt (left + right)))) drawn
-          stated = true ∧ output = .tuple [] := by
-  rw [Exported.ideal_hearing] at reached
-  have root := FollowsAt.exported (exported := openingExport) (sizes := []) opening_view
-    opening_decided rfl (opening_follows (Salt := Salt) read payloads handles stated []) rfl rfl
-    rfl rfl (output := fun after => after.2.1) (kept := fun after => [after.2.1]) (fun _ => rfl)
-    (fun _ => rfl) rfl (gives := fun after => after.2.1) (fun _ => rfl)
-  obtain ⟨heard, along, rfl, judged⟩ := root.swap.endAt path reached
-  obtain ⟨salt, payload, left, right, drawn, rfl⟩ :=
-    (openedPart_ends read payloads handles (.bool stated)).ended along
-  refine ⟨salt, payload, left, right, drawn, rfl, fun output => ?_⟩
-  rw [Exported.ideal_accepts, Exported.detailedAt_accepts judged]
-  refine (and_congr (openedPart_accepts read payloads _ _) (Prod.mk_inj.trans
-    (and_iff_left rfl))).trans (and_congr_left' ?_)
-  exact opens_iff payloads stated left right drawn ⟨salt, rfl⟩
-
-/-- The reader of chunks of a line hears handles: a plain chunk reads as none, and a commitment
-as one only at its label. -/
-theorem heardChunk_hears {v : Vocabulary} {I : Interpretation v} (profile : Nat) :
-    HearsHandles (heardChunk I profile) := by
-  intro label heard value found
-  cases heard with
-  | plain chunk =>
-    rw [heardChunk_handle I profile label _ (by simp [Heard.kind])] at found
-    cases found
-  | oracle other name =>
-    by_cases same : other = label
-    · subst same
-      have named : heardChunk I profile (handleOf other) (.oracle other name) =
-          some (show Handle _ _ _ from ⟨name⟩) :=
-        decode_encode I.carrier (handleOf other) (show Handle _ _ _ from ⟨name⟩)
-      cases named.symm.trans found
-      rfl
-    · rw [heardChunk_handle I profile label _
-        (by simpa [Heard.kind] using same)] at found
-      cases found
-
-/-- That reader hears plain values: at a type that is no handle's a commitment reads as nothing. -/
-theorem heardChunk_plain {v : Vocabulary} {I : Interpretation v} (profile : Nat) :
-    HearsPlain (heardChunk I profile) := by
-  intro type heard value other found
-  cases heard with
-  | plain chunk => exact ⟨chunk, rfl⟩
-  | oracle label name =>
-    exact absurd (decode_handle type (by
-      rw [show decode I.carrier type _ = some value from found]; rfl)) (other label)
 
 /-! ## The scheme's own interaction at names -/
 
@@ -416,7 +308,7 @@ theorem opening_names (payloads : (label : OracleLabel) → Payload label → Qu
   rw [Exported.ideal_hearing, idealAcceptance_hearing]
   have root := FollowsAt.exported (exported := openingExport) (sizes := []) opening_view
     opening_decided rfl (opening_follows (Salt := fun _ => Unit) (heardChunk I profile) payloads
-      (heardChunk_hears profile) stated []) rfl rfl
+      (Round.hearsHandles_heardChunk I profile) stated []) rfl rfl
     rfl rfl (output := fun after => after.2.1) (kept := fun after => [after.2.1]) (fun _ => rfl)
     (fun _ => rfl) rfl (gives := fun after => after.2.1) (fun _ => rfl)
   refine root.trans (openedPart_names payloads profile (.bool stated)) ?_

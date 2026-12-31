@@ -128,12 +128,16 @@ theorem free (position : Fin text.goals.length)
   rw [zero]
   simp [errorAt, ratioTerms, NatExpr.eval?]
 
+variable (made : (text.made sizes catalogue provers).isSome = true)
+  (position : Fin text.goals.length)
+  (goal : (lineProves text &&
+    plainGoal (text.goals[position]'position.isLt) Property.completeness) = true)
+  (zero : (text.goals[position]'position.isLt).error = .ratio (.literal 0) (.literal 1))
+include goal zero
+
 /-- **Completeness of the instance of the record**, in a reader's words: the verifier accepts what
 the record's prover gives of a claim and a witness that the author's relation relates. -/
-theorem complete (made : (text.made sizes catalogue provers).isSome = true)
-    (position : Fin text.goals.length)
-    (goal : (lineProves text && plainGoal text.goals[position] Property.completeness) = true)
-    (zero : text.goals[position].error = .ratio (.literal 0) (.literal 1)) :
+theorem complete :
     ((text.made sizes catalogue provers).get made).1.Complete catalogue
       ((text.made sizes catalogue provers).get made).2 (Arithmetic.carrier (ZMod modulus)) claim
       witness relation fun _ => 0 :=
@@ -144,10 +148,7 @@ theorem complete (made : (text.made sizes catalogue provers).isSome = true)
     zero_lt_one
 
 /-- **The goal of completeness of the record is published** of its instance and its prover. -/
-theorem published (made : (text.made sizes catalogue provers).isSome = true)
-    (position : Fin text.goals.length)
-    (goal : (lineProves text && plainGoal text.goals[position] Property.completeness) = true)
-    (zero : text.goals[position].error = .ratio (.literal 0) (.literal 1)) :
+theorem published :
     GoalPublished catalogue ((text.made sizes catalogue provers).get made).1
       ((text.made sizes catalogue provers).get made).2 text.relation text.goals[position] :=
   published_complete catalogue_line rfl position

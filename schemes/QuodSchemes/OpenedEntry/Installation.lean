@@ -72,9 +72,6 @@ theorem apart : (cells :: table.hashes.map (·.counted)).Nodup := by
   rw [show table.hashes.map (·.counted) = [treeCounted] from rfl]
   decide +kernel
 
-/-- The table's assembly is the scheme's. -/
-theorem table_assembly : table.assembly = assembly := rfl
-
 /-! ## Admission and coverage -/
 
 /-- The scheme is admitted at the deployment. -/
