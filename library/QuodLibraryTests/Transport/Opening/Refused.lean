@@ -286,7 +286,7 @@ variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
 -- With no hash the primitive asks nothing, has no class, and the assembly is that of the line
 -- alone.
 example (a : ServiceTable v X Seed) (none : a.hashes = []) :
-    a.assembly = ⟨a.library, a.sampling, [a.lineService]⟩ ∧ HashService.classes a.hashes = [] ∧
+    a.assembly = ⟨a.library, a.sampling, [a.service]⟩ ∧ HashService.classes a.hashes = [] ∧
       IsEmpty (HashService.Asked a.hashes) := by
   refine ⟨by rw [ServiceTable.assembly, none]; rfl, by rw [none]; rfl, ?_⟩
   rw [none]
@@ -308,7 +308,7 @@ example (I : Interpretation v) : (HashService.classes (two I key% "a" key% "b"))
 example (a : ServiceTable v X Seed) (budget : Budget) :
     let table := { a with hashes := two _ key% "a" key% "b" }
     [cells, key% "a", key% "b", key% "c"].map (table.counts budget) =
-      [budget a.lineCharge, budget key% "a", budget key% "b", 0] := rfl
+      [budget a.charge, budget key% "a", budget key% "b", 0] := rfl
 
 end Services
 

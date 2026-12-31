@@ -48,8 +48,9 @@ def Port.world (port : Port I keys X Y) : World I keys :=
 def randomOracle (service : ServiceName) (port : Port I service.operations X Y) : Ideal I :=
   ⟨service, port.world⟩
 
-/-- The library of service implementations available to an approved assembly.
-A new kind of ideal service requires an explicit case here. -/
+/-- What an assembly installs as a service: a random oracle, with the name of its state, the class
+that its requests are charged to, its ports, and what each operation asks it at. A service of
+another kind is another case. -/
 inductive Recipe (I : Interpretation v) where
   | oracle (instanceName charge : Key) (ports : List PortName)
       {X Y : Type} [DecidableEq X] [SampleableType Y]
@@ -60,13 +61,11 @@ def Recipe.Apart : Recipe I → Prop
   | @Recipe.oracle _ _ _ _ _ _ _ _ _ projection => ∀ first second,
       (projection.project first).val = (projection.project second).val → first = second
 
-def oracleKey : Key := key% "random.oracle.v1"
-
 def Recipe.install : Recipe I → Ideal I
   | @Recipe.oracle _ _ instanceName charge ports X Y eq draw projection =>
     letI : DecidableEq X := eq
     letI : SampleableType Y := draw
-    randomOracle ⟨instanceName, oracleKey, charge, ports⟩ projection
+    randomOracle ⟨instanceName, charge, ports⟩ projection
 
 end
 

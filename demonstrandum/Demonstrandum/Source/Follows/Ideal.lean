@@ -14,8 +14,7 @@ the table of the whole run (`Exported.ideal_hearing`, `Exported.ideal_accepts`).
 
 So evidence is owed of the part that the steps of an export follow. Where the part is in step with
 the interaction from an empty table, the ideal interaction is inside it (`Exported.ideal_inside`),
-and an export of the part is one of the ideal interaction (`Exported.idealExport`), with the part's
-error (`Exported.idealExport_error`).
+and an export of the part is one of the ideal interaction (`Exported.idealExport`).
 -/
 
 namespace Demonstrandum.Source
@@ -162,19 +161,6 @@ noncomputable def Exported.idealExport [∀ type, SampleableType (CoinOf I type)
     (fun _ after => after) (fun _ _ _ _ _ _ => rfl) (fun _ (_ : Unit) => True) relationOut
     (fun given => ((), given)) (fun _ _ _ _ _ _ _ holds => ⟨trivial, holds⟩)).changeInput
       (fun _ witness => witness.2) fun _ _ holds => holds.2).ofInside inside
-
-/-- The error there is the part's, at the claim with an empty table. -/
-theorem Exported.idealExport_error [∀ type, SampleableType (CoinOf I type)]
-    {Witness Given : Type} {relationIn : Val I.carrier → Witness → Prop}
-    {relationOut : Val I.carrier → Given → Prop}
-    (evidence : Export part (fun claim => relationIn claim.1)
-      (fun after => relationOut (gives after)))
-    (inside : ((exported.names I hears sizes).ideal Salt read).Inside
-      ((part.observed next gives).inFrame (fun claim => (claim, [])) fun _ _ output => output))
-    (claim : Val I.carrier)
-    (path : Path (Heard Plain OracleLabel (Salted Salt Payload)) (CoinTypeOf v) (CoinOf I)) :
-    (Exported.idealExport Salt hears read evidence inside).error claim path =
-      evidence.error (claim, []) path := rfl
 
 end Export
 

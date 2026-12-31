@@ -2,16 +2,14 @@ module
 
 public import QuodTests.Support.PrintedText
 import Demonstrandum.Semantics.Checked.Law
-import Demonstrandum.Semantics.Loops
 import Demonstrandum.Semantics.Signature
-import Demonstrandum.Semantics.Types.Size
+import DemonstrandumTests.Support.TextLines
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Text.Meaning
 import DemonstrandumTests.Text.Protocols.Meaning
 import QuodTests.Frontend.Schemes
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
-import QuodTests.Support.TextLines
 meta import DemonstrandumTests.Text.Forms
 
 /-!

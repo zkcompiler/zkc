@@ -6,6 +6,7 @@ public import Quod.Codec.Deployment
 public import Quod.Codec.Vocabulary
 public import Quod.Datum.Ground.Facts
 import Demonstrandum.Semantics.Format
+import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
 
 /-!
@@ -404,14 +405,6 @@ theorem writePieces_append : ∀ (count : Nat) (bytes tail : List UInt8),
       List.drop_append_of_le_length (by omega), ih _ _ (by simp only [List.length_drop]; omega)]
     simp
 
-/-- As many ground types as written types. -/
-theorem length_evalAll (naturals : List Nat) (families : List (List Nat → GroundTy))
-    (indices : List Nat) : (types : List Ty) →
-    (Ty.evalAll naturals families indices types).length = types.length
-  | [] => by simp only [Ty.evalAll, List.length_nil]
-  | _ :: rest => by
-    simp only [Ty.evalAll, List.length_cons, length_evalAll naturals families indices rest]
-
 /-- As many strings as arguments. -/
 theorem argumentStrings_length : (types : List GroundTy) → (values : ElAll I.carrier types) →
     (argumentStrings I types values).length = types.length
@@ -490,7 +483,7 @@ theorem eq_of_prefix {use use' : UnitUse} {left right : Operation I} {first seco
     exact (Option.some.inj both).symm
   subst declared
   obtain ⟨strings, same⟩ := taken_allPieces _ _
-    (by simp only [argumentStrings_length, parameterTypes, length_evalAll]) same
+    (by simp only [argumentStrings_length, parameterTypes, Ty.evalAll_eq_map, List.length_map]) same
   obtain ⟨sameNaturals, same⟩ := taken_naturals same
   obtain ⟨lengths, same⟩ := taken natural_readsBack same
   obtain ⟨sameTypes, -⟩ := taken_types _ _ lengths same

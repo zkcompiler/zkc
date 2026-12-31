@@ -29,8 +29,6 @@ an empty table (`Simulates.ofPackage`).
 
 A run under a package starts from a state and an empty table, so the law speaks of it at a state of
 the theory that projects to these.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

@@ -234,8 +234,8 @@ ALLOWED: dict[str, set[str]] = {
         "tests of the units, openings", "scheme, data", "scheme, read", "scheme of a record",
         "scheme", "tests of the schemes, data", "tests of the schemes"},
     "texts of the schemes": {
-        "description", "frontend", "command line", "tests of the compiler", "meaning, laws",
-        "meaning of a text", "unit, data", "scheme, data", "scheme, read",
+        "description", "frontend", "command line", "tests of the compiler", "meaning of a text",
+        "tests of the formal library", "unit, data", "scheme, data", "scheme, read",
         "tests of the schemes, data", "texts of the schemes"},
     "texts and instances": {
         "tests of the compiler", "meaning, laws", "meaning of a text", "scheme of a record",
@@ -251,13 +251,16 @@ ALLOWED: dict[str, set[str]] = {
 # the wrapper of a unit know one writer of bytes; the laws of the meaning and the bridges know it
 # with its laws; the meaning of a text knows the parser and nothing that comes after it; the text of
 # a scheme knows of the laws of the meaning those by which code and a text are compared at every
-# static natural, of two loops and of sums and products of sizes; the tests of a unit know nothing
-# of what is published; the tests of a scheme that are of no text know nothing of what reads and
-# prints one; what is said of the instance of a record knows nothing of what prints the data of a
-# text.
+# static natural, of two loops and of sums and products of sizes, and of the tests of the formal
+# library the tactics that compare the two by them; the tests of a unit know nothing of what is
+# published; the tests of a scheme that are of no text know nothing of what reads and prints one;
+# what is said of the instance of a record knows nothing of what prints the data of a text.
 NATURAL = "Quod.Bytes.Natural"
 PARSER = frozenset(f"Quod.Frontend.{name}" for name in (
     "Token", "Tree", "Tokens", "Refusal", "Text", "Parse"))
+TACTICS = frozenset(f"DemonstrandumTests.Support.{name}" for name in (
+    "TextLines", "KernelCases", "KernelCases.Computed", "KernelCases.Forms",
+    "KernelCases.Numbers", "KernelCases.Stops"))
 ONLY: dict[tuple[str, str], frozenset[str]] = {
     (WRAPPER, "bytes"): frozenset({NATURAL}),
     ("games", "datum"): frozenset({"Quod.Datum.Key"}),
@@ -272,6 +275,7 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("meaning of a text", "frontend"): PARSER,
     ("texts of the schemes", "meaning, laws"): frozenset({
         "Demonstrandum.Semantics.Loops", "Demonstrandum.Semantics.Types.Size"}),
+    ("texts of the schemes", "tests of the formal library"): TACTICS,
     (COMMAND, "meaning of a text"): frozenset(),
     ("texts and instances", "printer"): frozenset(),
     ("texts and instances", "command line"): frozenset(),

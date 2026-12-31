@@ -106,7 +106,7 @@ import QuodLibrary.Transport.Unit
 import QuodLibrary.Transport.Wrapper
 import DemonstrandumTests.Support.RestsOn
 
-/-! Check the definitions of the approved units, including their input projections.
+/-! Check the definitions of the units, with what each operation asks its service at.
 
 The command below reports every declaration of the units that rests on an open one, so what it
 does not report rests on none. It reports none: no declaration of the units is open. Among what

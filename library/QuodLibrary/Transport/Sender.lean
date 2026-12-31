@@ -3,11 +3,7 @@ module
 public import QuodLibrary.Transport.Law
 import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Plain
-import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.Signature
-import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Instantiate
-import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Format
 
 /-!
@@ -35,8 +31,6 @@ chunk and coin by coin, what the writer at that cell said (`Demonstrandum.writer
 `Demonstrandum.reader_of_path`), it gives the law of the two sides: the wrapper's run on the
 sender's proof is the decision at the transcript of the honest run whose coins are drawn from
 the hash of the line (`QuodLibrary.Transport.lineSides`, `QuodLibrary.Transport.sidesAt_returns`).
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Transport

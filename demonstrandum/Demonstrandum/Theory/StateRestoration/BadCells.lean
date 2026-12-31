@@ -21,8 +21,6 @@ not move with that seed and the record bounds the block over uniform coins. A ru
 against a table given at once that the player wins asks a bad cell
 (`RoundByRound.badCell_of_wins`): the replay of the referee asks every cell that it reaches at a
 block.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

@@ -38,9 +38,8 @@ def model : Model v where
   ideals := a.services.map Ideal.Recipe.install
   problems := a.library.units.flatMap (·.problems)
 
-/-- Whether an assembly is valid: its units own its vocabulary (`Ownership.valid`), no two of its
-services answer one operation, have one state or charge one class (`Ownership.routes`), and no two
-of its problems have one name. -/
+/-- Whether an assembly is valid: its units own its vocabulary (`Ownership.valid`), its services
+are routed (`Ownership.routes`), and no two of its problems have one name. -/
 def valid : Bool :=
   Ownership.valid v a.library.declarations &&
     Ownership.routes a.library.declarations (a.model.ideals.map (·.service)) &&

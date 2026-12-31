@@ -1,7 +1,6 @@
 module
 
 public import Quod.Datum.Ground
-import Demonstrandum.Semantics.Types.Size
 
 /-!
 # Sizes with no unit and no zero

@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.HeldTypes
 public import Demonstrandum.Semantics.Checked.Package
-import Demonstrandum.Semantics.Checked.Operation
 
 /-!
 # A handle of a held kind, through a process
@@ -25,8 +24,8 @@ are for safety: at values that hold permitted names only, for every such predica
 and gives permitted names only. A package that holds kinds owes it with its own handles permitted
 under it and nowhere else.
 
-The parameters of an interface are bound to keys. `Honors` says that each key is within the bound that
-the header gives its parameter, and the check of an instance gives it (`honors_of_zip`).
+The parameters of an interface are bound to keys. `Honors` says that each key is within the bound
+that the header gives its parameter, and the check of an instance gives it (`honors_of_zip`).
 -/
 
 namespace Demonstrandum.Provenance
@@ -96,10 +95,6 @@ theorem Knows.of_beside {c : Carriers} {values : List (Val c)}
     (held : Knows (beside kinds P) values) (apart : Knows (outside kinds) values) :
     Knows P values :=
   Knows.combine (fun _ _ either not => either.resolve_left not) values held apart
-
-theorem Known.of_beside_nil {c : Carriers} {value : Val c} (held : Known (beside [] P) value) :
-    Known P value :=
-  held.wider fun _ _ either => either.resolve_left (List.not_mem_nil)
 
 theorem Knows.of_beside_nil {c : Carriers} {values : List (Val c)}
     (held : Knows (beside [] P) values) : Knows P values :=

@@ -1,9 +1,9 @@
 module
 
+import DemonstrandumTests.Support.TextLines
 import DemonstrandumTests.Text.Passages
 import DemonstrandumTests.Text.Protocols
 import QuodTests.Support.KernelRfl
-import QuodTests.Support.TextLines
 
 /-!
 # What the lines of a protocol find

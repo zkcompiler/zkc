@@ -17,12 +17,12 @@ verifier and the prover of each are those that the deployment of the tests makes
 message that the stages declare: one that commits to a kind that no stage declares is refused, as is
 one that leaves out a declared kind or has it twice.
 
-The verifier returns the empty tuple, and its verdict is how its run ends. A verifier that
-returns a Boolean, false or true, is checked and its operations are answered, and the calling
-convention of the games refuses it, so no template gives its game and no model covers it. A
-scheme has one relation, which every template reads; its keys are the program of its setup
-stage, which the games run before the claim is chosen. The four ways a statement fails stay
-apart: an assembly that is not valid, a malformed scheme, a model that does not cover the goal, a
+The verifier returns the empty tuple, and its verdict is how its run ends. A verifier that returns a
+Boolean, false or true, is checked and its operations are answered, and the calling convention of
+the games refuses it, so no template gives its game and no model covers it. A scheme has one
+relation, which every template reads; its keys are the program of its setup stage, which the games
+run before the claim is chosen. The four ways a statement fails stay apart: an assembly that is not
+valid, a scheme that is not admitted at the deployment, a model that does not cover the goal, a
 false goal. A goal with a reduction to a problem of the model holds where the identity part builds
 its solver; the stand-in that built no solver made every such goal false.
 
@@ -141,10 +141,12 @@ example : (code [.bytes, .bool, .bool] Core.unit stops).checked vocabulary = tru
     (code [.bytes, .bool, .bool] Core.unit stops).stopFree = false := by decide +kernel
 example : proper.admitted vocabulary (verifying (code [.bytes, .bool, .bool] Core.unit stops)) =
     false := by decide +kernel
+/-- The deployment of the proper scheme's verifier and of a prover that stops. -/
+def stopping : Deployment :=
+  fixedDeployment deciding (code [.bytes, .bool, .bool] .bool stopsGiving)
 example : (code [.bytes, .bool, .bool] .bool stopsGiving).checked vocabulary = true := by
   decide +kernel
-example : proper.admitted vocabulary (fixedDeployment deciding
-    (code [.bytes, .bool, .bool] .bool stopsGiving)) = false := by decide +kernel
+theorem stopping_not_admitted : proper.admitted vocabulary stopping = false := by decide +kernel
 example : proper.admitted vocabulary (fixedDeployment deciding unchecked) = false := by
   decide +kernel
 -- The claim's stage is at the scheme's naturals.
@@ -384,11 +386,16 @@ example (budget : Budget) :
 /-! ## The statement of the proper scheme -/
 
 open Classical in
-/-- Every claim is related to a witness, so no player of the game of soundness wins. -/
-theorem proper_sound : GoalStatement properAt install.model proper first :=
+/-- Every claim is related to a witness, so no player of the game of soundness wins. The game asks
+the verifier alone, so the goal holds at every deployment that makes this one, whatever its prover
+is. -/
+theorem sound_of_verifier {deployment : Deployment}
+    (generated : proper.verifier vocabulary deployment = some deciding)
+    (convention : proper.inputs vocabulary deployment = some ⟨.bool, .bool, .bool⟩) :
+    GoalStatement deployment install.model proper first :=
   goalStatement_of_route install.model proper first (template := soundness) rfl
     (fun budget => soundness_of_generated install.model proper (verify := deciding)
-      (by decide +kernel) rfl (inputs := ⟨.bool, .bool, .bool⟩) (by decide +kernel) budget)
+      generated rfl (inputs := ⟨.bool, .bool, .bool⟩) convention budget)
     (fun _ _ absent => nomatch absent)
     (Route.ofBounded (error := fun _ => 0) fun _ player _ => le_of_eq (by
       refine (Game.search_advantage _ _ _ _ _ player).trans ?_
@@ -403,6 +410,9 @@ theorem proper_sound : GoalStatement properAt install.model proper first :=
     (fun _ _ => rfl) (fun _ => .nil)
     fun _ _ _ => ⟨0, by simp [proper, fixedScheme, soundGoal, first, errorAt,
       ratioTerms, NatExpr.eval?], le_rfl⟩
+
+theorem proper_sound : GoalStatement properAt install.model proper first :=
+  sound_of_verifier (by decide +kernel) (by decide +kernel)
 
 -- A verifier that returns the empty tuple and rejects by the exit is admitted: the statement
 -- holds.
@@ -425,10 +435,21 @@ example : proper.admitted vocabulary properAt = true ∧
   ⟨by decide +kernel, by decide +kernel, proper_sound⟩
 example : (holdingAll [holding []]).Statement properAt proper first :=
   ⟨by decide +kernel, by decide +kernel, by decide +kernel, proper_sound⟩
--- A malformed scheme: no stage.
-example : ¬ install.Statement properAt { proper with stages := [] } first := fun stated =>
-  Bool.false_ne_true ((show ({ proper with stages := [] } : CheckedScheme).admitted vocabulary
-    properAt = false by decide +kernel).symm.trans stated.admitted)
+-- Nor is an assembly valid where a unit has two problems of one name. With one of them it is.
+example (game : Game) :
+    (holdingAll [holding [(key% "problem", game), (key% "problem", game)]]).valid = false := by
+  simp [Assembly.valid, Assembly.model, holdingAll, holding]
+example (game : Game) : (holdingAll [holding [(key% "problem", game)]]).valid = true := rfl
+
+-- A scheme that is not admitted at the deployment, whose prover stops. This alone refuses the
+-- statement: the assembly is valid, the model covers the goal of soundness, which asks the verifier
+-- alone, and the goal holds there.
+example : ¬ install.Statement stopping proper first :=
+  fun stated => Bool.false_ne_true (stopping_not_admitted.symm.trans stated.admitted)
+example : install.valid = true ∧ install.model.covers stopping proper first = true ∧
+    GoalStatement stopping install.model proper first :=
+  ⟨rfl, by decide +kernel, sound_of_verifier (by decide +kernel) (by decide +kernel)⟩
+
 -- A model that does not cover the goal: the verifier with no tag.
 example : ¬ install.Statement noTag proper first := fun stated =>
   Bool.false_ne_true ((show install.model.covers noTag proper first = false by

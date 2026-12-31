@@ -14,8 +14,6 @@ presents (`publish`).
 `committing_decision_table` relates the two for every process of queries: on the wire, the code
 that commits reaches a value, with its table unchanged, exactly where the answer program
 reaches it on a path at names written as that wire.
-
-SKELETON: real.
 -/
 
 @[expose] public section

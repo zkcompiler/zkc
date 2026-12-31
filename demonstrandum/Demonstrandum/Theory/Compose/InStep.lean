@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Compose.Seq
 public import Demonstrandum.Theory.Transport.Slots
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # Two hearings in step
@@ -129,19 +128,6 @@ theorem shape_eq (inStep : Hearing.InStep related hearing other) :
     simp only [Hearing.shape, Hearing.map] at inner ⊢
     congr 1
     exact funext inner
-
-/-- Two hearings in step at two relations are in step at both. -/
-theorem and {both : Transcript → Later → Prop} (left : Hearing.InStep related hearing other)
-    (right : Hearing.InStep both hearing other) :
-    Hearing.InStep (fun transcript later => related transcript later ∧ both transcript later)
-      hearing other := by
-  induction left with
-  | done holds => cases right with | done holdsBoth => exact .done ⟨holds, holdsBoth⟩
-  | reject => exact .reject
-  | hear _ inner =>
-    cases right with | hear each => exact .hear fun message => inner message (each message)
-  | coin type _ inner =>
-    cases right with | coin _ each => exact .coin type fun value => inner value (each value)
 
 /-- Two hearings in step at equality are equal. -/
 theorem eq {hearing other : Hearing Message CoinType Coin Transcript}

@@ -4,7 +4,6 @@ public import Demonstrandum.Bridge.World.Answers
 public import Demonstrandum.Publication.Services
 public import Demonstrandum.Statement.Published.Verdict
 import Demonstrandum.Bridge.Opening.Names
-import Demonstrandum.Bridge.World.Ownership
 
 /-!
 # The verdict of an instance and the run of its game
@@ -226,16 +225,6 @@ theorem _root_.Quod.Datum.Instance.RunsAt.verdict_isSome_iff
   · rintro ⟨_, _, meant, _, read⟩
     cases runs.meant.symm.trans meant
     exact runs.exists_verdict read proof
-
-/-- **What has a verdict at an instance of which soundness is published**: the bytes of a claim,
-with whatever bytes in the place of a proof, and nothing else. -/
-theorem _root_.Quod.Datum.Instance.Sound.verdict_isSome_iff {types : Carriers} {witness : GroundTy}
-    {relation : Relates types claim witness} {bound : Budget → ENNReal}
-    (sound : deployed.Sound catalogue types claim witness relation bound)
-    (bytes proof : List UInt8) :
-    (deployed.verdict catalogue bytes proof).isSome ↔ deployed.IsClaim catalogue claim bytes := by
-  obtain ⟨_, _, runs, -⟩ := sound.bounded
-  exact runs.verdict_isSome_iff bytes proof
 
 /-- **An instance that has a verdict on some bytes has what a statement asks of it, but for the end
 of every run**: it is well formed, its deployment has a model, and its verifier is a program of that

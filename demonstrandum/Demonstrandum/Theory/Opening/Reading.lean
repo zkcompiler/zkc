@@ -22,8 +22,6 @@ read against it.
 
 A property of every transcript of a hearing process is `Hearing.EndsWith`; it passes a sequence of
 two processes and a change of the transcripts.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

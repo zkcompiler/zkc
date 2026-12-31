@@ -30,12 +30,12 @@ Rounds are repeated in one of two ways. A loop runs to its bound and gives the s
 its rounds' items. A round has two public naturals in scope, the rounds done before it and
 the rounds after it, and the items at the round of the sequences that the loop reads: a
 sequence of as many items as the loop has rounds is read round by round, each item at the
-type that the sequence gives it there, with no function and no condition. A search runs up to its bound and ends at the first round that gives a
-result: a retry of a signer whose response may be to give up, a search for a nonce, a draw
-that is repeated until it falls in a range. It is a statement of its own and not a loop over
-a state that may have ended, though the two give one value: the code that is printed from a
-definition does the rounds that the definition says, and a search that succeeds at its third
-round does three.
+type that the sequence gives it there, with no function and no condition. A search runs up to its
+bound and ends at the first round that gives a result: a retry of a signer whose response may be to
+give up, a search for a nonce, a draw that is repeated until it falls in a range. It is a statement
+of its own and not a loop over a state that may have ended, though the two give one value: the code
+that is printed from a definition does the rounds that the definition says, and a search that
+succeeds at its third round does three.
 
 A handle is opaque to code, except to the code that provides its kind. Two expressions are
 the provider's own: the name of a handle in scope, a natural (`Expression.handleName`), and
@@ -49,18 +49,18 @@ A package may instead hold a kind (`Package.holds`): it says the type of a value
 of each handle, the interpreter makes the handles and keeps the values, and the bodies of the
 kind neither read a name nor make a handle.
 
-SKELETON: the data is real, and so are its canonical bytes and their reader
-(`Quod.Codec.Def`). Code in hand that holds a package that makes handles is checked code.
-Whether no body in the reach of code in hand makes a handle is a condition of its own
-(`Resolved.makesNoHandle`), which the law of a handle's origin asks beside the check and which a
-checked description supplies for its programs
-(`Demonstrandum.Provenance.program_makesNoHandle`). What a package that makes handles owes for
-the code under it to hold only permitted handles is stated (`Demonstrandum.Provenance.Owes`),
-and a run under a package that owes complies (`Demonstrandum.Provenance.runningOwed`). The
-library has no such package: its packages of commitments hold their kinds
-(`QuodLibrary.Commitment.checkingPackage`, `QuodLibrary.Commitment.committingPackage`).
-Owed: the law of a handle's origin at code in hand that holds such a package, where what the
-package owes is asked of the state that the code starts it from.
+The canonical bytes of a definition and of a package, and their readers, are in `Quod.Codec.Def`.
+Code in hand that holds a package that makes handles is checked code. Whether no body in the reach
+of code in hand makes a handle is a condition of its own (`Resolved.makesNoHandle`), which the law
+of a handle's origin asks beside the check and which a checked description supplies for its programs
+(`Demonstrandum.Provenance.program_makesNoHandle`). What a package that makes handles owes for the
+code under it to hold only permitted handles is stated (`Demonstrandum.Provenance.Owes`), and a run
+under a package that owes complies (`Demonstrandum.Provenance.runningOwed`). The library has no such
+package: its packages of commitments hold their kinds (`QuodLibrary.Commitment.checkingPackage`,
+`QuodLibrary.Commitment.committingPackage`).
+
+Owed: the law of a handle's origin at code in hand that holds such a package, where what the package
+owes is asked of the state that the code starts it from.
 -/
 
 namespace Quod.Datum

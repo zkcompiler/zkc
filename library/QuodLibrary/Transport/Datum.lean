@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Resolved
-public import Quod.Datum.Selection
+public import Quod.Datum.Service
 public import Quod.Datum.Unit
 public import Quod.Description.Code
 public import QuodLibrary.Arguments.Datum
@@ -53,8 +53,6 @@ The record of the unit (`record`) is what a text names and a deployment uses: a 
 of a slot, and the function that computes the hash of the line; the slots of a seed are the capacity
 of the deployment. Its meaning is a function of Lean elsewhere (`QuodLibrary.Transport.Unit`), and
 the record has the digest of its term.
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Transport

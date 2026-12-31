@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Line.Verifier
 public import Demonstrandum.Theory.Oracle
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # A record at acceptance

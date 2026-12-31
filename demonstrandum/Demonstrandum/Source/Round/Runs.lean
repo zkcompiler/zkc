@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Source.Round.Row
 public import Demonstrandum.Source.Round.Renamed
 public import Demonstrandum.Source.Round.Quiet
+import Demonstrandum.Bridge.Line.HeardValues
 
 /-!
 # The run of the verifiers is the hearing of the round

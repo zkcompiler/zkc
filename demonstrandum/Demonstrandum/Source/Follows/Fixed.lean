@@ -11,13 +11,9 @@ beforehand (`fixedAnswers`), where nothing is kept. Its claims are values
 (`Exported.detailed`), and the claims of the rules are values with nothing kept. This module
 carries what is known of an export at values to the rules and back, once for every export:
 
-- a check that passes exactly where a condition holds judges it (`judges_fixed`), and a decision is
-  settled at every claim (`Exported.settledAt_fixed`);
 - an output claim selected at values is selected (`Exported.selects_fixed`);
 - the interaction at values agrees with the one at what is kept (`Exported.agree_fixed`);
-- an export at values is one at values with nothing kept (`Exported.exportFixed`), with the same
-  error (`Exported.exportFixed_error`), and an export of a part comes back to values
-  (`Export.unkept`).
+- an export at values is one at values with nothing kept (`Exported.exportFixed`).
 -/
 
 namespace Demonstrandum.Source
@@ -55,31 +51,6 @@ theorem Exported.detailed_agree_fixed {Message : Type} (read : Reader I Message)
 variable {Message : Type} (read : Reader I Message)
   (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat)
 
-variable {exported sizes} in
-/-- A check that passes at answers fixed beforehand exactly where a condition holds judges it: a
-reading there is always settled. -/
-theorem judges_fixed {process : Process I Unit} {accepts : Prop} (kept : Unit)
-    (same : answeredBy I answers process = some () ↔ accepts) :
-    Judges (judgedBy I ((fixedAnswers Message answers).answers kept) process) accepts () := by
-  rw [judgedBy_fixedAnswers]
-  refine ⟨fun holds => OptionT.ext (congrArg some (same.mpr holds)), fun fails => ?_⟩
-  cases found : answeredBy I answers process with
-  | none => rfl
-  | some value => exact absurd (same.mp found) fails
-
-/-- A decision at answers fixed beforehand is settled. -/
-theorem Exported.settledAt_fixed (claim : Val I.carrier × Unit) :
-    exported.SettledAt I read (fixedAnswers Message answers) sizes claim := by
-  intro path packet _
-  rw [judgedBy_fixedAnswers]
-  exact Option.some_ne_none _
-
-/-- The interaction at what is kept hears what the one at values does, with nothing kept. -/
-theorem Exported.hearing_fixed (claim : Val I.carrier × Unit) :
-    (exported.detailedAt I read (fixedAnswers Message answers) sizes).hearing claim =
-      ((exported.detailed I read answers sizes).hearing claim.1).map fun packet => (packet, ()) :=
-  keeping_fixedAnswers answers _ _
-
 /-- At an end that a path reaches at answers fixed beforehand, the detailed interaction reaches
 the packet, and accepts there what the interaction at what is kept accepts. -/
 theorem Exported.reached_fixed {claim : Val I.carrier × Unit}
@@ -110,13 +81,6 @@ abbrev _root_.Demonstrandum.Interaction.unkept {Transcript : Type}
     (part : Part I Message (Val I.carrier × Unit) Transcript (Val I.carrier × Unit)) :
     Part I Message (Val I.carrier) Transcript (Val I.carrier) :=
   part.inFrame (fun claim => (claim, ())) fun _ _ output => output.1
-
-/-- What a part closed by an observation hears at values. -/
-theorem _root_.Demonstrandum.Interaction.unkept_hearing {Transcript After : Type}
-    (part : Part I Message (Val I.carrier × Unit) Transcript After)
-    (next : Val I.carrier × Unit → Transcript → After) (gives : After → Val I.carrier × Unit)
-    (claim : Val I.carrier) :
-    (part.observed next gives).unkept.hearing claim = part.hearing (claim, ()) := rfl
 
 /-- Interactions that agree at a claim with nothing kept agree there at values. -/
 theorem _root_.Demonstrandum.Interaction.AgreeAt.unkept {First Second : Type}
@@ -160,24 +124,6 @@ noncomputable def Exported.exportFixed
         rintro _ packet ⟨rfl, accepts⟩ output accepted
         exact ⟨output.1, (accepts output.1).mpr accepted, rfl⟩).changeInput
     (fun _ witness => witness.2) fun _ _ holds => holds.2)
-
-/-- An export of a part at values with nothing kept is one of the part at values. -/
-noncomputable def _root_.Demonstrandum.Export.unkept {Transcript : Type}
-    {part : Part I Message (Val I.carrier × Unit) Transcript (Val I.carrier × Unit)}
-    (evidence : Export part (fun claim => relationIn claim.1)
-      (fun output => relationOut output.1)) :
-    Export part.unkept relationIn relationOut :=
-  (Export.inFrame evidence (fun claim : Val I.carrier => (claim, ())) (fun _ _ output => output.1)
-    (fun _ after => (after, ())) (fun _ _ _ _ _ _ => rfl) (fun _ (_ : Unit) => True) relationOut
-    (fun witness => ((), witness)) (fun _ _ _ _ _ _ _ holds => ⟨trivial, holds⟩)).changeInput
-      (fun _ witness => witness.2) fun _ _ holds => holds.2
-
-/-- The error of an export with nothing kept is the export's. -/
-theorem Exported.exportFixed_error
-    (evidence : Export (exported.detailed I read answers sizes) relationIn relationOut)
-    (claim : Val I.carrier × Unit) (path : Path Message (CoinTypeOf v) (CoinOf I)) :
-    (exported.exportFixed read answers sizes evidence).error claim path =
-      evidence.error claim.1 path := rfl
 
 end
 

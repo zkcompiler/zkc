@@ -145,7 +145,9 @@ theorem fits_fixed {child : Exported vocabulary} {sizes : List Nat} {claim : AtK
         kept.length = 1) :
     Fits values (fixedAnswers Message answers) child sizes claim where
   selected := Exported.selects_fixed values answers child sizes selected claim
-  settled := Exported.settledAt_fixed values answers child sizes claim
+  settled path packet _ := by
+    rw [judgedBy_fixedAnswers]
+    exact Option.some_ne_none _
   shaped path packet reached :=
     shaped path packet.1 (Exported.reached_fixed values answers child sizes reached).1
 

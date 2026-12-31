@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Statement.Execution
 public import Demonstrandum.Statement.Sampling
 public import Demonstrandum.Game
-public import Quod.Datum.Selection
+public import Quod.Datum.Service
 
 /-!
 # The model

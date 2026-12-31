@@ -9,9 +9,6 @@ public import Demonstrandum.Bridge.World.Units
 public import Demonstrandum.Statement.Games
 import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Plain
-import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.Signature
-import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Format
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Types.Size
@@ -44,9 +41,8 @@ in order, are on both sides, so under any world the two runs are equal with the 
 state. Its projections are the verdict, the verdict with the path parsed (`lineProcess_stream`,
 with every end read as a rejection), and the state.
 
-SKELETON: real. The law of the sender, with the writer of `Demonstrandum.Bridge.Line.LineReader` as
-its theory, is proved in `QuodLibrary.Transport.Sender`; the body of `coin` (`coinBody_eval`)
-serves both packages.
+The law of the sender, with the writer of `Demonstrandum.Bridge.Line.LineReader` as its theory, is
+proved in `QuodLibrary.Transport.Sender`; the body of `coin` (`coinBody_eval`) serves both packages.
 -/
 
 namespace QuodLibrary.Transport

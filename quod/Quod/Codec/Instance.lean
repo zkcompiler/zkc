@@ -20,11 +20,12 @@ its digest, and with it what is hashed of the declarations of its units, whose d
 pins of its deployment. What the units mean is not there: a meaning is a definition in Lean.
 
 **The tag of a run** (`runTag`) is what a verifier is run with beside a claim and a proof: the
-digest of the instance's digest and of what the setup of the scheme gave. A line holds the tag after
-its root, so each coin depends on it. No published statement names a tag, since a game lets the
-player choose it. The verdict of an instance (`Quod.Datum.Instance.verdict`, in `Demonstrandum`) is
-at the tag of a run whose setup gave nothing, and whoever runs a verifier gives it the tag. A scheme
-with no setup and a setup that gave no bytes have one tag.
+digest of the instance's digest and of what the setup of the scheme gave, and two runs with one tag
+are of one digest and one output, or what was hashed for the two collides (`runTag_eq_or_collide`).
+A line holds the tag after its root, so each coin depends on it. No published statement names a tag,
+since a game lets the player choose it. The verdict of an instance (`Quod.Datum.Instance.verdict`,
+in `Demonstrandum`) is at the tag of a run whose setup gave nothing, and whoever runs a verifier
+gives it the tag. A scheme with no setup and a setup that gave no bytes have one tag.
 -/
 
 namespace Quod.Datum

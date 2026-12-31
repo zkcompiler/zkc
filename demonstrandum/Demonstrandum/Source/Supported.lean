@@ -23,9 +23,9 @@ The hearing is strict: every end with no transcript is a rejection, so no statem
 class reads an end outside it. What projection gives on the class is a statement about the
 class and not part of it.
 
-SKELETON: real. Owed and not stated, since no goal reads it yet: that a description of the class
-projects for every group of roles and for the decision, with each program checked, and has a
-hearer. The tests run projection at descriptions of the class.
+Owed: that a description of the class projects for every group of roles and for the decision, with
+each program checked, and has a hearer. No goal reads it, so it is not stated. The tests run
+projection at descriptions of the class.
 -/
 
 namespace Demonstrandum.Source

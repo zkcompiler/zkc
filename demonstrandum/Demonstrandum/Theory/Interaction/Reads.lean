@@ -26,8 +26,9 @@ values accepts no more than the interaction of values.
 A hearing process heard through one reader at every node (`Hearing.reading`) is one instance
 (`Hearing.Reads.ofReading`).
 
-SKELETON: real for soundness. Owed: the same with an extractor, for a statement of knowledge,
-where the backward maps of the second are those of the first along the translated path.
+Owed: the same as `RoundByRound.ofReads`, which is for soundness, with an extractor, for a statement
+of knowledge, where the backward maps of the second are those of the first along the translated
+path.
 -/
 
 namespace Demonstrandum

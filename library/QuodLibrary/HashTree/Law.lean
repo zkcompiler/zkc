@@ -21,8 +21,6 @@ leaves are the root and the rows of the tree built (`collapsed`). Under the hand
 operations of the unit, the check of a path gives whether the theory's path recomputes the root
 (`checkPath_settled`), whatever the fixed functions give at an operation of the interaction
 (`quieted_same`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

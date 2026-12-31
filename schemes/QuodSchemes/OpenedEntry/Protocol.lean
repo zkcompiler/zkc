@@ -4,13 +4,10 @@ public import Demonstrandum.Source.Compose
 public import Demonstrandum.Bridge.Line.Transport
 public import QuodSchemes.OpenedEntry.Spec
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
-import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Bounded
 import Demonstrandum.Semantics.Plain
 import Demonstrandum.Semantics.Positions
 import Demonstrandum.Semantics.Branch
-import Demonstrandum.Semantics.Value
-import Demonstrandum.Semantics.Types.Size
 import Quod.Bytes.Frame
 
 /-!

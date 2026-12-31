@@ -87,8 +87,8 @@ def probeEvidence [∀ type, SampleableType (CoinOf I type)] :
       rintro _ _ ⟨rfl, place, rfl⟩
       exact .done ⟨rfl, rfl⟩
     have zero := (probePart_accepts read payloads claim heard).mp accepted.1
-    rw [table.ended reached] at zero
-    exact ⟨heard.1.1, zero⟩
+    obtain ⟨_, _, rfl, same⟩ := table.endAt _ reached
+    exact ⟨_, same ▸ zero⟩
 
 /-- The caller's evidence at that instance: an accepted run has heard a message that is zero
 somewhere. -/
@@ -166,10 +166,10 @@ theorem foldsEvidence_error_le (handles : HearsHandles read) (count : Nat)
     foldPacket (fun frame : First I Salt Payload => frame.2) count relation
     (fun _ => foldClosed_selects read payloads) evidence largest below
     fun _ claim => fold_hears read payloads claim
-  refine (Export.seq_error_le (formerLargest := 0) _ _ (fun _ _ => le_rfl)
-    (Export.seq_error_le _ _ rounds fun after path => belowLast after.1.2 path) (claim, [])
-    path).trans ?_
-  rw [zero_add]
+  change Interaction.seqError _ _ _ _ _ (claim, []) path ≤ _
+  rw [← zero_add (largest + largestLast)]
+  apply Interaction.seqError_le (fun _ _ => le_rfl)
+  exact Interaction.seqError_le rounds fun _ _ => belowLast _ _
 
 /-! ### A relation of the round, in hand
 
@@ -196,8 +196,8 @@ noncomputable def chainedFold (handles : HearsHandles read) (count round : Nat) 
     Export (foldClosed (Salt := Salt) read payloads) (Chained payloads count round)
       (Chained payloads count (round + 1)) :=
   Export.ofAccepts (fun _ _ _ => ()) fun claim path heard output _ reached accepted holds => by
-    obtain ⟨salt, payload, message, asked, kept⟩ :=
-      (fold_ends (Salt := Salt) read payloads handles claim).ended reached
+    obtain ⟨heard, _, rfl, salt, payload, message, asked, kept⟩ :=
+      (fold_ends (Salt := Salt) read payloads handles claim).endAt _ reached
     obtain ⟨accepted, rfl⟩ := accepted
     obtain ⟨left, chain⟩ := holds
     refine ⟨by omega, fun name first names held => ?_⟩
@@ -231,8 +231,8 @@ noncomputable def chainedEvidence (handles : HearsHandles read) (count : Nat) :
         rw [Nat.sub_self]
         exact ⟨position, zero⟩⟩)
     _ _ (fun claim path heard _ reached holds => by
-      obtain ⟨salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl rfl
-        claim.2).ended reached
+      obtain ⟨_, _, rfl, salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode
+        rfl rfl claim.2).endAt _ reached
       exact ⟨payload, holds.2 _ payload rfl (Handles.holds_last claim.2 layerLabel salt payload)⟩)
     fun _ _ _ => trivial
 

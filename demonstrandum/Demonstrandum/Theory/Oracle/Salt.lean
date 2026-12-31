@@ -14,8 +14,6 @@ Neither the hearing process nor the decision reads a salt. The hearing process a
 payloads, after a path, stands where the one with no salt stands after the path with the
 salts left out, and the two keep the same handles but for their salts; so a block draws the
 same coins at both, and an end is accepted at both or at neither.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

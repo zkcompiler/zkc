@@ -2,10 +2,10 @@ module
 
 import Demonstrandum.Semantics.Checked.Function
 import Demonstrandum.Semantics.Checked.Reads
+import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Checked.Strict
 public import Demonstrandum.Semantics.Checked.Safe
-import Demonstrandum.Semantics.Signature
 import Demonstrandum.Semantics.Types.Size
 
 /-!

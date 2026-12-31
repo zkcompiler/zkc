@@ -10,8 +10,6 @@ Code hears a value of a ground type at the node that receives at the type (`hear
 through a reader, it is a node that hears a message and goes on at what the reader reads of it at
 the type, or rejects (`hearingOfBy_hearAt`). It is stated where the node is admitted at the type:
 where it is not, the code faults.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

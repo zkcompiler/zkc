@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Service
 public import QuodLibrary.Group.Datum
 
 /-!

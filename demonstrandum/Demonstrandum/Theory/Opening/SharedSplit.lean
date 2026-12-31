@@ -25,8 +25,6 @@ into the games of the two rules over the same primitive, each from an empty cach
 a side is the projected player (`Projection.play`, in `Opening.Projection`) that keeps that
 side's assertions (`takeLeft`, `takeRight`); it keeps the budget by `Projection.within`, and the
 advantage of the whole is at most the sum by `Projection.advantage` and `Rules.sum_referee_le`.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

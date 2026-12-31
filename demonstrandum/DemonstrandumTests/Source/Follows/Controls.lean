@@ -16,7 +16,7 @@ one at every position.
 
 - **Answers that are not of what was heard** are refused at the check: at answers fixed to zero
   beforehand, the steps of a check of a message that is one follow no part whose check says that
-  the message is zero (`fixed_answers_refused`).
+  the message is zero (`fixed_refused`).
 - **A frame that keeps what was not heard** is refused at the node that hears
   (`other_message_refused`), at the start of a loop (`start_refused`) and at the end of a round
   (`round_refused`), and at a root (`root_start_refused`).

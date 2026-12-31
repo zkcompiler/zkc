@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Source.Round.Code
 public import Demonstrandum.Source.Round.Winning
 import Demonstrandum.Bridge.Program.Decoded
+import Demonstrandum.Source.Tally.Counts
 
 /-!
 # The soundness of a round, from its author's part
@@ -532,16 +533,6 @@ theorem Errors.at_le {largest : ENNReal} : {inside : Bool} → {wire : List Entr
     Errors.at_le (inside := true) (wire := rest) errors within messages
 
 omit [∀ type, SampleableType (CoinOf I type)] in
-/-- A process inside a block is one of a block more, where it is none's. -/
-theorem _root_.Demonstrandum.Hearing.blocksAtMost_of_inside {Transcript : Type} {count : Nat} :
-    (hearing : Hearing Message (CoinTypeOf v) (CoinOf I) Transcript) →
-    hearing.blocksInside count → hearing.blocksAtMost (count + 1)
-  | .done _, _ | .reject, _ => trivial
-  | .hear next, within => fun message =>
-    (next message).blocksAtMost_mono (within message) (Nat.le_succ _)
-  | .coin _ _, within => within
-
-omit [∀ type, SampleableType (CoinOf I type)] in
 /-- A message that does not read ends the run. -/
 theorem read_blocks {Value Later : Type} {count : Nat}
     {next : Value → Hearing Message (CoinTypeOf v) (CoinOf I) Later}
@@ -564,10 +555,10 @@ theorem hears_blocks {reading : Reading I Message At} {name : Naming At} {bench 
     Hearing.blocksAtMost_map _ _ (hears_blocks rest before _)
   | .hearHandle _ _ :: rest, _, _ => fun _ => read_blocks fun _ =>
     Hearing.blocksAtMost_map _ _ (hears_blocks rest _ _)
-  | .given type :: rest, before, held => Hearing.blocksAtMost_of_inside _
+  | .given type :: rest, before, held => blocksInside_succ _
     (hears_blocksInside (.given type :: rest) before held)
   | .loop count carried over (.mk body results) :: rest, before, held =>
-    Hearing.blocksAtMost_of_inside _
+    blocksInside_succ _
       (hears_blocksInside (.loop count carried over (.mk body results) :: rest) before held)
   | .shared action :: rest, before, held => by
     rw [hears_shared]

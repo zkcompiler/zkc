@@ -19,8 +19,6 @@ it is stated once for any replacement (`Size.eval_subst`) and once under the bin
 type (`Size.eval_replace`). A well-scoped size reads its naturals and its public naturals
 within its scope only: at lists that agree there, it has one value. A size that is positive by
 its form is at least one at every value of its naturals.
-
-SKELETON: real. Every law here is proved.
 -/
 
 namespace Quod.Datum

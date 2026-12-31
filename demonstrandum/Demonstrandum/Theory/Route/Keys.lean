@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.StateRestoration.TableWorld
-import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
 
 /-!
 # A table read through a partial map of keys
@@ -13,8 +12,6 @@ that the handler's run keeps, with as many cells of the other asked as the run a
 
 A line is such a map, the reading of a string (`Demonstrandum.Theory.Line.Route`), and so is a
 positional reading of wire messages (`Demonstrandum.Theory.Interaction.Positional`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

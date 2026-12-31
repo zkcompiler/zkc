@@ -1,7 +1,6 @@
 module
 
 import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.PackageStep
 import Quod.Datum.Induction
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.Package
@@ -21,8 +20,9 @@ none (`checkBody_makesNoHandle`). Code in hand that holds a package that makes h
 checked code, so the law below takes, beside the check, that no body in the reach of the code
 makes a handle (`Quod.Datum.Resolved.makesNoHandle`). That holds of every program that
 projection gives from a checked description, which asks it of what fills its slots and packages
-(`program_makesNoHandle`, `roleProgram_makesNoHandle`). What a package that makes handles owes,
-for the code under it to comply, is `Provenance.Owes`.
+(`program_makesNoHandle`, `roleProgram_makesNoHandle`), and of its hearer
+(`hearer_makesNoHandle`). What a package that makes handles owes, for the code under it to comply,
+is `Provenance.Owes`.
 -/
 
 namespace Demonstrandum.Provenance

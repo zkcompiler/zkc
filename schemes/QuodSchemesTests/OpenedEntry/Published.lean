@@ -60,10 +60,13 @@ noncomputable abbrev bound (budget : Budget) : ENNReal :=
       (3 * (budget key% "entries.queries" + 6) + (budget key% "line.queries" * 2 + 2)) *
         (1 / (2 ^ 256 : Nat))
 
+/-- The instance is well formed, and its verifier runs at the scheme's assembly. -/
+theorem runs : deployed.RunsAt catalogue .bool assembly :=
+  Scheme.runsAt_of_made rfl made meant rfl ⟨rfl, rfl, rfl, rfl⟩
+
 /-- What the deployment in the instance means is what the choices of the text mean. -/
 theorem means : catalogue.assembly deployed.deployment.choices deployed.deployment.capacity =
-    some ⟨vocabulary, assembly⟩ :=
-  (Scheme.runsAt_of_made rfl made meant rfl ⟨rfl, rfl, rfl, rfl⟩).meant
+    some ⟨vocabulary, assembly⟩ := runs.meant
 
 /-! ## What is said of the two goals -/
 
@@ -167,6 +170,16 @@ theorem refused {commitments : List CommitmentUse} (other : commitments ∈ trie
   have all : ∀ commitments ∈ tried.tail, ((committing commitments).map
       (·.wellFormed catalogue)) = some false := by decide +kernel
   simpa [made] using all commitments other
+
+/-! ## The pins -/
+
+-- The pins of the instance are of the units of its model: what the transport declares at slots of
+-- 32 bytes and blocks of three coins, and what the tree declares at digests of 32 bytes under the
+-- key of the kind.
+example : deployed.deployment.pins.map (·.declarations) =
+    [(QuodLibrary.Transport.declarations slot 3).digest,
+      (QuodLibrary.HashTree.declarations entries.key digest).digest] :=
+  Quod.Datum.Instance.pinned runs.formed runs.meant
 
 /-! ## The two units alone -/
 

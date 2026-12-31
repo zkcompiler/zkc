@@ -12,8 +12,6 @@ the commitment at the name (`decideWith_byPosition_bind`) and is accepted immedi
 occurrence heard is valid (`Checking.immediate_next`). So the hearing of chunks reaches a value
 exactly where the theory accepts the decision immediately, and the table is unchanged
 (`checked_decision_table`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

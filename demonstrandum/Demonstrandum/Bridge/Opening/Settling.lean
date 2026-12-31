@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Bridge.Opening.CheckedDecision
 public import Demonstrandum.Bridge.Line.Speaker
-import Demonstrandum.Bridge.Program.Rejecting
 
 /-!
 # Fixed functions through the line reader, and the stream at fixed seeds
@@ -13,8 +12,6 @@ functions give for the cells (`LineProof.commute`, `LineProof.ended`). The strea
 hearing at fixed seeds is the stream mapped (`LineProof.project`), and the end of a stream with
 every end a rejection returns a value exactly where the stream reached one
 (`LineProof.returned`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

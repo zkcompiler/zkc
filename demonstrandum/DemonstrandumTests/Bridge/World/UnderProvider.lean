@@ -1,8 +1,8 @@
 module
 
 public import Demonstrandum.Bridge.World.Safety
-import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.World.Total
+import Demonstrandum.Bridge.World.Coverage
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Kinds
 import QuodTests.Datum.Check.Provider
@@ -16,7 +16,8 @@ second through the provider, and accepts where the answer is true. It makes hand
 law of a handle's origin does not reach it; its operations hold no query of a kind, so it asks
 the world's table at no name, and it reads the table rightly (`Execution.readsRightly`). A model
 whose world answers no operation of its own runs it, and no run of it at any state of the
-world ends with a fault; it cannot stop, so it is total at the model.
+world ends with a fault, so its typed run is its run; it cannot stop, so it is total at the
+model.
 
 The control is code under the same provider that asks the world's table, through a query of
 the kind among its operations, at a handle that the provider made. It is code that the model
@@ -108,8 +109,22 @@ proof, from any state of the world. -/
 theorem checking_safe (tag : ByteArray) (claim proof : Bool) (initial final : model.world.State) :
     (.error .fault, final) ∉ support ((model.runs checkingInHand [] (given tag claim proof)).run
       initial) :=
-  model.no_fault_of_runsCode (statement := false) (by decide +kernel) (by decide +kernel) _
-    (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) initial final
+  model.runs_no_fault initial false checkingInHand (by decide +kernel) (by decide +kernel) [] _ rfl
+    (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _) (by decide +kernel) final
+
+-- Every game reads what code gives at its type. At the verifier's type its typed run is its run,
+-- from any state of the world. At another type its value does not read, and the run ends with a
+-- fault.
+example (tag : ByteArray) (claim proof : Bool) :
+    Except.map (encode carrier (.tuple [])) <$>
+        model.runsAt checkingInHand [] (given tag claim proof) (.tuple []) =
+      model.runs checkingInHand [] (given tag claim proof) :=
+  model.runsAt_of_runsCode (statement := false) (by decide +kernel) (by decide +kernel) _
+    (readsAll_encodeAll _ _ _) (anyHoldsHandle_encodeAll _ _ rfl _)
+example (tag : ByteArray) (claim proof : Bool) :
+    (model.runsAt checkingInHand [] (given tag claim proof) .bool).run' model.world.initial =
+      pure (.error .fault) := by
+  kernel_rfl
 
 /-- **The verifier under the provider is total** at the model. -/
 theorem checking_total : model.total checkingInHand [] .bool .bool :=

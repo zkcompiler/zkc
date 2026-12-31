@@ -1,13 +1,11 @@
 module
 
 public import QuodTests.Support.PrintedText
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Text.Meaning
+import DemonstrandumTests.Support.TextLines
 import DemonstrandumTests.Text.Forms
 import DemonstrandumTests.Text.Passages
 import QuodTests.Support.KernelRfl
-import QuodTests.Support.TextLines
 meta import DemonstrandumTests.Text.Forms
 
 /-!

@@ -22,8 +22,6 @@ own, which its families are written over and which each filler of a slot is give
 the speaking group's program then the addresses of the roles), with the line's package or the
 line's sender first and the package that checks or commits second, in hand over the code of the
 uses (`checkingInHand`) or over what a prover runs of them (`committingInHand`).
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Transport

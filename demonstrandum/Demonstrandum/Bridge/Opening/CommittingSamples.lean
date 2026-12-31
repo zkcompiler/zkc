@@ -16,8 +16,6 @@ it is, takes no sample at any other operation, and passes each end on. `committi
 the law at the handler that commits, where the programs of the commitments ask no sample: at a
 `send` or a query of a kind the handler runs those programs and the line's `send`
 (`sendAt_only`), and every other operation it performs.
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -21,8 +21,6 @@ the digest packed, and the check packs the digest that it asked before it compar
 The record of the unit (`record`) is what a text names and a deployment uses: a use gives the bytes
 of a digest, and the function that computes the hash. Its meaning is a function of Lean elsewhere
 (`QuodLibrary.Flat.Unit`), and the record has the digest of its term.
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Flat

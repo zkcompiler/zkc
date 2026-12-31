@@ -10,8 +10,6 @@ import Quod.Bytes.Natural.Laws
 The frames of chunks of bytes: a chunk is written as its length, in the datum's writing of
 a natural, and then its bytes. A frame says where a chunk ends and nothing of what it is a
 value of; a chunk is read as a value where the hearing hears it.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

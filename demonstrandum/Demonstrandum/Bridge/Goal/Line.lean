@@ -7,7 +7,7 @@ public import Demonstrandum.Theory.Line.Verifier
 public import Demonstrandum.Theory.Route
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.Table.Restoration
-import Demonstrandum.Theory.Line.Route
+import Demonstrandum.Theory.StateRestoration.TableWorld
 
 /-!
 # From the run of a verifier on hashed lines to the statement of its goal
@@ -27,8 +27,8 @@ player asks is a cell of that game, and no player is built.
 run of its generated verifier, that it accepts as the line's verifier does (`lineAccepts`), a
 record of soundness of the interaction, and the value of the goal's error.
 
-SKELETON: real for soundness. Where a scheme has kinds of oracle messages, its goal follows by the
-rules of their commitments (`Demonstrandum.Opening.goal_of_deployed`).
+Where a scheme has kinds of oracle messages, its goal follows by the rules of their commitments
+(`Demonstrandum.Opening.goal_of_deployed`).
 -/
 
 namespace Demonstrandum

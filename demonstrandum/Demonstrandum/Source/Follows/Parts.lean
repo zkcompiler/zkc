@@ -201,14 +201,6 @@ noncomputable def callOverExport (evidence : Export called relationIn relationOu
       ⟨trivial, (selects (claimOf frame) path later output reached accepted) ▸ holds⟩)).changeInput
     (fun _ witness => witness.2) fun _ _ holds => holds.2
 
-/-- The error of a part that is called is the part's, at the claim of the call. -/
-theorem callOverExport_error (evidence : Export called relationIn relationOut)
-    (claimOf : Frame → AtKept I Kept)
-    (selects : called.Selects fun _ later => claimAfter (packetOf later)) (frame : Frame)
-    (path : Path Message (CoinTypeOf v) (CoinOf I)) :
-    (callOverExport packetOf evidence claimOf selects).error frame path =
-      evidence.error (claimOf frame) path := rfl
-
 end Call
 
 end

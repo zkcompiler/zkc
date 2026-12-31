@@ -36,8 +36,6 @@ to that block reads only cells of shorter values, so drawing the cell's own seed
 it in place, and the record bounds the block over uniform coins. A cell costs the ratio times
 the error of its values, so the player costs at most its number of cells times the largest
 error, and the referee's replay at most the errors of one path.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

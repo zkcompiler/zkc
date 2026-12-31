@@ -40,8 +40,6 @@ route of it to a list of problems, none where the game is bounded. A transfer of
 to an ideal game and a provider game, evidence at the ideal game and a certificate of the
 provider game give a route of the source to the targets of the evidence and the problems of the
 certificate (`deploy`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

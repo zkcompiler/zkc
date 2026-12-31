@@ -1,15 +1,13 @@
 module
 
 public import Demonstrandum.Text.Meaning
+import DemonstrandumTests.Support.TextLines
 public import DemonstrandumTests.Text.Forms
 public import QuodTests.Cli.Linear.Datum
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
 import QuodTests.Cli.Row.Datum
 import QuodTests.Cli.Shapes.Datum
 import QuodTests.Frontend.Schemes
 import QuodTests.Support.SourceText
-import QuodTests.Support.TextLines
 
 /-!
 # What the texts of the tests say

@@ -25,8 +25,6 @@ a commitment, which goes to the end of the table (`record`, from `receipt_body`)
 slot and answers where the test passes (`checked_lookup`, from `question_body`). A lookup fails
 in both tables at the same names (`table_read`). A program that performs only such operations
 gives the same results under both handlers (`Keeper.project`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

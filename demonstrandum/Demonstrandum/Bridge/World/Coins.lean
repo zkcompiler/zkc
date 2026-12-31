@@ -19,8 +19,6 @@ function of the positions after it (`finPiSampleable`).
 A sampler of the class draws uniformly whatever it is built from, so what it gives each value
 is fixed by the type. Whether the draw of a model's sampling (`Sampling.draw`) is this
 sampler is not stated here.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

@@ -32,12 +32,14 @@ an oracle handler as a parameter.
    depend on other declarations while supplying only its own meanings.
 2. The assembly has to be valid (`Assembly.valid`), which is decided.
    [Ownership](../demonstrandum/Demonstrandum/Statement/Ownership.lean)
-   checks the units against the common vocabulary and requires one owner per
-   declaration, and no two units have one name. A port must name the owner at
-   the version that the library has. Instance names, charge keys, routed
-   operations and the names of problems are unique in their respective lists.
-   A port that no code uses is checked too, since a player may ask it. Core and
-   kind operations have fixed routes.
+   checks the units against the common vocabulary and requires one owner of
+   each declaration but a kind, which has no meaning and which no unit owns, and
+   no two units have one name. A service has a port, and a port must name the
+   owner of its operation at the version that the library has. Instance names,
+   charge keys, routed operations and the names of problems are unique in their
+   respective lists. A port that no code uses is checked too, since a player may
+   ask it. Core and kind operations have fixed routes: none has a port, and no
+   charge key is the key of a core operation.
 3. A [deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean)
    makes the verifier and the prover of a scheme out of the programs that
    projection gives. The statement of a goal takes the deployment that it is
@@ -126,17 +128,19 @@ an oracle handler as a parameter.
    public output and the roles' results at theirs, and the signer's secret at
    the witness type; a value that does not read ends the run as a fault does,
    and where the model runs the code, which reads the world's table rightly,
-   at values of its parameters, the typed run is the run. The extractor of a goal of knowledge gives a witness of the
+   at values of its parameters, the typed run is the run
+   ([`Model.runsAt_of_runsCode`](../demonstrandum/Demonstrandum/Bridge/World/Coverage.lean)).
+   The extractor of a goal of knowledge gives a witness of the
    witness type or none, and a value that its code gives outside that type is
    no witness. So the statement of a goal of
    knowledge gives the statement of a goal of soundness with no constructed
    algorithm and the same reductions and error
    ([`goalStatement_soundness_of_knowledge`](../demonstrandum/Demonstrandum/Bridge/Goal/Knowledge.lean)).
-   Four failures stay apart: an assembly that is not valid, a malformed
-   scheme, a model that does not cover, a goal that is false. The first three
-   are decided and claim no security. A well-defined bound can still be
-   uninformative. Coverage makes no claim of tightness or of the existence of
-   related inputs.
+   Four failures stay apart: an assembly that is not valid, a scheme that is
+   not admitted at the deployment, a model that does not cover, a goal that is
+   false. The first three are decided and claim no security. A well-defined
+   bound can still be uninformative. Coverage makes no claim of tightness or of
+   the existence of related inputs.
 
 A goal with a reduction names the generic part of the theory's
 [registry](../demonstrandum/Demonstrandum/Statement/Generic.lean) that builds
@@ -174,7 +178,8 @@ Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
 [tests](../demonstrandum/DemonstrandumTests/Statement/Assembly.lean)
 have two valid assemblies whose units declare the same: one goal is stated at the
-first (`stated_one`) and is false at the second (`not_stated_two`).
+first (`stated_one`) and not at the second (`not_stated_two`), where it is false
+(`fails`).
 
 ## What a player asks and when it wins
 

@@ -16,8 +16,6 @@ index a position below the length, the answer the item (`payload_type`, `index_t
 (`read_item`), each value moved along the equation of its type. The layout of a kind's shape is
 the layout of its length (`layout_of_shape`), and the sizes of a layout are in scope where its
 length is (`Scoped.of_length`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

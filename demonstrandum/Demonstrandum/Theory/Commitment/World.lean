@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Commitment.Notes
-import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
 
 /-!
 # The world of a game of commitments, step by step
@@ -13,8 +12,6 @@ declaration, so a player within a budget leaves no more of either than the budge
 (`CommitmentPackage.length_log_le`, `CommitmentPackage.length_seen_le`). The hash drawn as it is
 asked answers an input asked before from its cache, and a new one by a uniform draw, and either is
 logged.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

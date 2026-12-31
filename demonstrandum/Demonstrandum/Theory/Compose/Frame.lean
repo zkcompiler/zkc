@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Compose.Inside
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # A record in a frame

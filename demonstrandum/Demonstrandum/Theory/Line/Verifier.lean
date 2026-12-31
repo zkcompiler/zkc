@@ -26,8 +26,9 @@ their own beside the real ones, with a hearing that rejects at once, so that eve
 has the cell of one claim and one list of messages, and a record of soundness carries over
 with no error at the claims that were added.
 
-SKELETON: real for soundness, where the witness and the output are the unit. Owed: the
-same with an extractor, for a statement of knowledge.
+What is here is for soundness, where the witness and the output are the unit.
+
+Owed: the same with an extractor, for a statement of knowledge.
 -/
 
 namespace Demonstrandum

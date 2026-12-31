@@ -774,10 +774,10 @@ rounds of its own, at another size in each. Other tests change a passage
 [of the fourth](../demonstrandum/DemonstrandumTests/Text/Layers/Changes.lean), and at each change a line is proved not
 to hold.
 
-The proof is the tactic [`text_says`](../quod/QuodTests/Support/TextLines.lean). It refuses another statement, one with
-a premise, and a line with other code than the data has for its subject. Of public verifiers that only hear and draw
-coins it asks for the line of what is heard, whose code the goals of a scheme name. Verifiers that do more, as one does
-that holds a value, have no such code, and the line is of what they do.
+The proof is the tactic [`text_says`](../demonstrandum/DemonstrandumTests/Support/TextLines.lean). It refuses another
+statement, one with a premise, and a line with other code than the data has for its subject. Of public verifiers that
+only hear and draw coins it asks for the line of what is heard, whose code the goals of a scheme name. Verifiers that do
+more, as one does that holds a value, have no such code, and the line is of what they do.
 
 What a protocol does has in it what the protocols do that it calls, so the lines of a protocol above others take the
 kernel the longest. A module can prove some of the lines, and then the kernel checks it beside the others. The theorem

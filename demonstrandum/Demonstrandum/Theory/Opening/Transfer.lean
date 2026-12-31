@@ -42,8 +42,6 @@ messages (`Rules.overWire`): given a reading of the wire as the compiled hearing
 game to the committed game, and the route of extraction is put in its place. `deploy` (in
 `Opening.Games`) joins the transfer with evidence at the ideal game and a certificate of the
 provider's game.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

@@ -19,8 +19,6 @@ The side asks nothing of the other uses, and the test's law asks of them that th
 kinds of all the uses are apart. A deployment puts the side before the sides of the labels that
 the use leaves (`QuodLibrary.Commitment.Side.cons`), or among them along the map of its labels
 (`QuodLibrary.Commitment.Side.along`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -17,8 +17,6 @@ The code of a level at a row of `2 ^ (d + 1)` digests is the nodes of its pairs,
 (`levelRun`), and the rounds of the loop over the levels are the levels of the row (`loopLevels`).
 The levels of a row under a function of pairs (`collapse`) at two halves joined are the node of the
 two roots and the rows of the two side by side (`halves`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -70,7 +70,7 @@ def first : Fin signing.goals.length := ⟨0, Nat.zero_lt_one⟩
 /-- The model with one more service, of no port, charged at a name. -/
 def idle (charge : Key) : Model vocabulary :=
   { install.model with
-    ideals := [⟨⟨key% "idle", key% "idle", charge, []⟩, World.none _⟩] }
+    ideals := [⟨⟨key% "idle", charge, []⟩, World.none _⟩] }
 
 example : signing.admitted vocabulary (signedBy acceptsAll) = true := by decide +kernel
 example : signing.proverInputs vocabulary (signedBy acceptsAll) = some ⟨.bytes, .bool, .bool⟩ := by

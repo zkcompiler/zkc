@@ -11,8 +11,6 @@ A use declares its declarations under its own key (`Key.within`): the bytes of t
 slash and the bytes of the declaration's key. No operation of the interaction has a slash in its
 key, so **a declaration of a use is no operation of the interaction**
 (`Core.isInteraction_within`), at every use and every declaration.
-
-SKELETON: real.
 -/
 
 namespace Quod.Datum

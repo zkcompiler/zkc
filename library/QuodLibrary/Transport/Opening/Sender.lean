@@ -3,7 +3,6 @@ module
 public import QuodLibrary.Transport.Opening.Law
 public import QuodLibrary.Commitment.Prover.Law
 public import QuodLibrary.Transport.Sender
-import Demonstrandum.Semantics.Plain
 
 /-!
 # The sender's wrapper is the speaking group under the handler that commits
@@ -19,8 +18,6 @@ The wrapper writes the line's prefix as the verifier's does (`beginLine`). The s
 result is a triple whose first item is the view (`first_view`, `givenView`). The group and the
 decision run under the committing package, which, with its table forgotten, is the handler that
 commits (`commit_both`, from `QuodLibrary.Commitment.committingPackage_simulates`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

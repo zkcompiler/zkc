@@ -3,8 +3,6 @@ module
 public import Demonstrandum.Bridge.World.Safety
 public import Demonstrandum.Semantics.Checked.Stops
 public import Quod.Datum.Check.Total
-import Demonstrandum.Semantics.Checked.Reads
-import Demonstrandum.Semantics.Signature
 
 /-!
 # A verifier that cannot stop is total

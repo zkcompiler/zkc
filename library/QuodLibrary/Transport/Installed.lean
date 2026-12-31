@@ -37,9 +37,9 @@ theorem table_of_means
     ∃ (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
       (hashes : List (HashService a.library.interpretation)),
       (∀ hash ∈ hashes, hash.counted = hash.charge) ∧
-      (ServiceTable.mk (X := ByteArray) (Seed := Seed width capacity) a.library a.sampling key
-        (key.counted hashClass) [port width capacity]
-        (linePort a.library.interpretation found) hashes).assembly = a ∧
+      (ServiceTable.mk (X := ByteArray) (Seed := Seed width capacity)
+        ⟨a.library, a.sampling, key, key.counted hashClass, [port width capacity],
+          linePort a.library.interpretation found⟩ hashes).assembly = a ∧
       LineInstallation a.library.interpretation width capacity := by
   have valid := (Bool.and_eq_true_iff.mp
     (Bool.and_eq_true_iff.mp (Catalogue.valid_of_assembly means)).1).1

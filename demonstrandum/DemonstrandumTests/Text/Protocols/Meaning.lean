@@ -1,9 +1,7 @@
 module
 
+import DemonstrandumTests.Support.TextLines
 public import DemonstrandumTests.Text.Protocols
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
-import QuodTests.Support.TextLines
 
 /-!
 # The programs of the text with each form of a protocol

@@ -1,6 +1,5 @@
 module
 
-public import Quod.Datum.Selection
 public import Quod.Datum.Unit
 
 /-!

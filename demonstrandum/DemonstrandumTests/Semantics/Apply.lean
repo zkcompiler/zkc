@@ -70,8 +70,7 @@ def interpretation (F : Type) [Inhabited F] [DecidableEq F]
 /-- On the list of the two written arguments, at a symbolic length, the call is the typed
 fold, written. The list is a written tuple by definition, so the theorem applies as a term.
 It does not apply by rewriting or by simplification: the list is not written as `encodeAll`,
-and the typed arguments have their types only after `El` unfolds. How a step of an equation
-uses this fact is for `Derive` to settle, with its measurement. -/
+and the typed arguments have their types only after `El` unfolds. -/
 example (F : Type) [Inhabited F] [DecidableEq F]
     (folded : (m : Nat) → (Fin (2 ^ (m + 1)) → F) → F → (Fin (2 ^ m) → F)) (m : Nat)
     (entries : El (carrier F) ((table larger).eval [m] [] [])) (challenge : F) :

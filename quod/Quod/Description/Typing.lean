@@ -9,8 +9,8 @@ public import Quod.Description.Mention
 
 Check the written description in a single environment before choosing any roles, and return
 the derivation (`Layout`): each step with the values it binds and its entries on the public
-transcript. A `Bound` records both the type and the holders of a value. In particular, holding private
-copies at all named roles does not make a value available to the decision or to an
+transcript. A `Bound` records both the type and the holders of a value. In particular, holding
+private copies at all named roles does not make a value available to the decision or to an
 observer with no roles. Positions count from the newest binding, as in ordinary code.
 
 Use ordinary code checking at the place of the source. The generated addresses and

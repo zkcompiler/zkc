@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Compose.InStep
 public import Demonstrandum.Theory.Compose.Export
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # One interaction inside another
@@ -90,10 +89,6 @@ theorem Interaction.Inside.trans (inner : first.Inside second) (outer : second.I
     first.Inside third :=
   fun claim => (inner claim).trans (outer claim)
 
-theorem Interaction.AgreeAt.refl (interaction : Interaction Message CoinType Coin Claim First Output)
-    (claim : Claim) : interaction.AgreeAt claim interaction :=
-  ⟨.refl interaction claim, .refl interaction claim⟩
-
 theorem Interaction.Agree.refl (interaction : Interaction Message CoinType Coin Claim First Output) :
     interaction.Agree interaction :=
   ⟨.refl interaction, .refl interaction⟩
@@ -103,10 +98,6 @@ theorem Interaction.Agree.symm (agree : first.Agree second) : second.Agree first
 
 theorem Interaction.Agree.trans (left : first.Agree second) (right : second.Agree third) :
     first.Agree third :=
-  ⟨left.1.trans right.1, right.2.trans left.2⟩
-
-theorem Interaction.AgreeAt.trans (left : first.AgreeAt claim second)
-    (right : second.AgreeAt claim third) : first.AgreeAt claim third :=
   ⟨left.1.trans right.1, right.2.trans left.2⟩
 
 theorem Interaction.Agree.at (agree : first.Agree second) (claim : Claim) :

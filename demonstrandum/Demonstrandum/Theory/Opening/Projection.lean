@@ -26,8 +26,6 @@ is within a budget at the game of the first rules (`Rules.game`, in `Opening.Gam
 projected player is within it at the game of the second (`Projection.within`). Its advantage
 there is the probability that the second referee wins at the projected state and the selected
 assertions, after the player's own run (`Projection.advantage`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

@@ -167,17 +167,6 @@ theorem coin_drawn {Inner Message Kept : Type} (read : Reader I Inner)
   rw [drawn]
   exact .coin _ fun value => .done ⟨rfl, value, rfl⟩
 
-/-- What every end satisfies, a reached end does. -/
-theorem _root_.Demonstrandum.Hearing.InStep.ended {Message CoinType Transcript : Type}
-    {Coin : CoinType → Type}
-    [DecidableEq CoinType] {holds : Transcript → Prop}
-    {hearing : Hearing Message CoinType Coin Transcript}
-    (ends : Hearing.InStep (fun heard other => heard = other ∧ holds heard) hearing hearing)
-    {path : Path Message CoinType Coin} {transcript : Transcript}
-    (reached : hearing.advance path = some (.done transcript)) : holds transcript := by
-  obtain ⟨_, _, rfl, found⟩ := ends.endAt path reached
-  exact found
-
 /-- What the ends of a hearing satisfy in step with another, a reached end satisfies. -/
 theorem _root_.Demonstrandum.Hearing.InStep.endsWith {Message CoinType Transcript Later : Type}
     {Coin : CoinType → Type} [DecidableEq CoinType] {holds : Transcript → Prop}

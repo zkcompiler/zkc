@@ -291,7 +291,7 @@ example (P : OracleLabel → Nat → Prop) : Provenance.Keeps P (meaning countin
 /-! ## The programs of a checked description -/
 
 -- The description whose slot the code under the relay fills is checked, so every program that
--- projection gives from it makes no handle, and so does the program of every role.
+-- projection gives from it makes no handle, and neither does the program of a role or the hearer.
 example (request : Request) (code : Resolved)
     (selected : (describedWith askerInHand).program? vocabulary request = some code) :
     code.makesNoHandle = true :=
@@ -300,5 +300,8 @@ example (request : Request) (code : Resolved)
     (selected : (describedWith askerInHand).roleProgram? vocabulary request = some code) :
     code.makesNoHandle = true :=
   Provenance.roleProgram_makesNoHandle (by decide +kernel) selected
+example (code : Resolved) (found : (describedWith askerInHand).hearer? vocabulary = some code) :
+    code.makesNoHandle = true :=
+  Provenance.hearer_makesNoHandle (by decide +kernel) found
 
 end DemonstrandumTests.Semantics.Checked.Provider

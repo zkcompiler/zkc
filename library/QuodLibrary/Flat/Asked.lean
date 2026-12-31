@@ -19,8 +19,6 @@ bytes (`port_hash`). So fixed functions that answer the hash by the port are the
 (`Answers.ofPort`), whatever they give at other operations. Those of the port alone
 (`QuodLibrary.Commitment.portAnswers`) are such (`portAnswers_same`), and they give nothing at an
 operation of the interaction, since the hash is none (`hash_plain`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

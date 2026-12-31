@@ -217,7 +217,6 @@ import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.World.Coverage
-import Demonstrandum.Bridge.World.Direct
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Ownership
@@ -226,7 +225,7 @@ import Demonstrandum.Theory.Oracle
 import Demonstrandum.Theory.Route
 import Demonstrandum.Theory.StateRestoration
 import Demonstrandum.Bridge.Program.Reading
-import Demonstrandum.Bridge.Program.Positions
+import Demonstrandum.Bridge.Program.Queries
 import Demonstrandum.Bridge.World.Safety
 import Demonstrandum.Statement.Execution
 import Demonstrandum.Statement.Messages
@@ -248,7 +247,6 @@ import Demonstrandum.Bridge.Line.LineReader
 import Demonstrandum.Bridge.Line.Sampled
 import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Bridge.Line.Speaker
-import Demonstrandum.Bridge.Table.Completeness
 import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Publication
 import Demonstrandum.Publication.Carried
@@ -465,7 +463,7 @@ import Quod.Cli.Rules.Text
 import Quod.Cli.Rules.Type
 import Quod.Cli.Write
 import Quod.Datum.Resolved
-import Quod.Datum.Selection
+import Quod.Datum.Service
 import Quod.Datum.Binders
 import Quod.Datum.Commitment
 import Quod.Datum.Goal

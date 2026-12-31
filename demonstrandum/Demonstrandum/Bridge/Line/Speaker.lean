@@ -3,9 +3,7 @@ module
 public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.Program.Speaking
 public import Demonstrandum.Theory.Interaction.Paths
-import Demonstrandum.Semantics.Checked.HandleValues
 import Demonstrandum.Semantics.Format
-import Demonstrandum.Semantics.Value
 import Demonstrandum.Theory.StateRestoration.Replay
 import Quod.Bytes.Natural.Laws
 
@@ -14,8 +12,8 @@ import Quod.Bytes.Natural.Laws
 
 The prover of a scheme over a line is a program that says values and hears coins (`send` and
 `getCoin`). Run against a chooser of coins (`chooserSpeaker` in
-`Demonstrandum.Bridge.Program.Speaking`), which gives the coin of each `getCoin` from the path so far,
-it says a path: each value it says as heard, each coin it hears as drawn. The goals of
+`Demonstrandum.Bridge.Program.Speaking`), which gives the coin of each `getCoin` from the path so
+far, it says a path: each value it says as heard, each coin it hears as drawn. The goals of
 completeness read a bound of the program at the wire (`chooser_returns` in
 `Demonstrandum.Bridge.Program.Speaking`).
 
@@ -37,11 +35,7 @@ value with no primitive part, such as a natural (`readsBack_bounded`).
 
 Where a profile permits the coins of a hearing (`Hearing.permitsWithin`), every coin of a path
 that the hearing follows is of a type that is ok, at an index in its block below the width
-(`Hearing.permitsWithin_path`): the index at which the line draws it. A process followed by one
-that hears before it draws and a process with its transcript through a function keep what is
-permitted (`Hearing.permitsWithin_bind`, `Hearing.permitsWithin_map`).
-
-SKELETON: real.
+(`Hearing.permitsWithin_path`): the index at which the line draws it.
 -/
 
 namespace Demonstrandum
@@ -607,35 +601,6 @@ section Permitted
 
 variable {Message CoinType : Type} {Coin : CoinType → Type} {Transcript Later : Type}
   {ok : CoinType → Prop} {width : Nat}
-
-/-- A hearing process permits the coins of another that follows it where the other draws no coin
-before it hears: the open block of the first is not extended. -/
-theorem Hearing.permitsWithin_bind {after : Transcript → Hearing Message CoinType Coin Later}
-    (later : ∀ transcript, (after transcript).permitsWithin ok width 0) :
-    (hearing : Hearing Message CoinType Coin Transcript) → {remaining : Nat} →
-      hearing.permitsWithin ok width remaining →
-        (hearing.bind after).permitsWithin ok width remaining
-  | .done transcript, _, _ =>
-    Hearing.permitsWithin_mono (fun _ held => held) _ (later transcript) le_rfl (Nat.zero_le _)
-  | .reject, _, _ => trivial
-  | .hear next, _, held => fun message =>
-    Hearing.permitsWithin_bind later (next message) (held message)
-  | .coin _ _, 0, held => held.elim
-  | .coin _ next, _ + 1, held =>
-    ⟨held.1, fun value => Hearing.permitsWithin_bind later (next value) (held.2 value)⟩
-
-/-- A hearing process with its transcript through a function permits what it permits. -/
-theorem Hearing.permitsWithin_map (change : Transcript → Later) :
-    (hearing : Hearing Message CoinType Coin Transcript) → {remaining : Nat} →
-      hearing.permitsWithin ok width remaining →
-        (hearing.map change).permitsWithin ok width remaining
-  | .done _, _, _ => trivial
-  | .reject, _, _ => trivial
-  | .hear next, _, held => fun message =>
-    Hearing.permitsWithin_map change (next message) (held message)
-  | .coin _ _, 0, held => held.elim
-  | .coin _ next, _ + 1, held =>
-    ⟨held.1, fun value => Hearing.permitsWithin_map change (next value) (held.2 value)⟩
 
 /-- In a hearing process that a profile permits, a coin at which a path stands is of a type that
 is ok, at an index within the width: fewer coins than the width come after the last value heard,

@@ -4,8 +4,6 @@ public import QuodSchemes.OpenedEntry.Evidence
 public import QuodSchemes.OpenedEntry.Tree
 public import Demonstrandum.Source.Round.Sent
 public import Demonstrandum.Source.Round.Spoken
-import Demonstrandum.Source.Round.Ideal
-import Demonstrandum.Source.Round.Means
 
 /-!
 # An entry opened: the speaking group

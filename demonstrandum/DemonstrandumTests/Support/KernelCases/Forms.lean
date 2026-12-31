@@ -1,7 +1,7 @@
 module
 
-public import QuodTests.Support.KernelCases.Stops
-public meta import QuodTests.Support.KernelCases.Stops
+public import DemonstrandumTests.Support.KernelCases.Stops
+public meta import DemonstrandumTests.Support.KernelCases.Stops
 
 /-!
 A term as a function of the values in it that can be others: the state of a loop, or an item that a
@@ -12,7 +12,7 @@ that type, and the term has this one written. So a round is compared at values o
 At another value the code that reads it can end with a fault where the text goes on.
 -/
 
-namespace QuodTests.KernelCases
+namespace DemonstrandumTests.KernelCases
 
 open Lean Meta
 
@@ -40,19 +40,19 @@ def typeOf? : (fuel : Nat) → (value : Expr) → KernelM (Option Expr)
   | 0, _ => return none
   | fuel + 1, value => do
     match (← computed value).getAppFnArgs with
-    | (`Demonstrandum.Val.bool, _) => return some (.const ``Quod.Datum.GroundTy.bool [])
-    | (`Demonstrandum.Val.bytes, _) => return some (.const ``Quod.Datum.GroundTy.bytes [])
-    | (`Demonstrandum.Val.nat, #[_, number]) =>
+    | (``Demonstrandum.Val.bool, _) => return some (.const ``Quod.Datum.GroundTy.bool [])
+    | (``Demonstrandum.Val.bytes, _) => return some (.const ``Quod.Datum.GroundTy.bytes [])
+    | (``Demonstrandum.Val.nat, #[_, number]) =>
       let some count ← amongPositions? number | return some (.const ``Quod.Datum.GroundTy.nat [])
       return some (.app (.const ``Quod.Datum.GroundTy.bounded []) count)
-    | (`Demonstrandum.Val.primitive, #[_, key, _]) =>
+    | (``Demonstrandum.Val.primitive, #[_, key, _]) =>
       return some (.app (.const ``Quod.Datum.GroundTy.primitive []) key)
-    | (`Demonstrandum.Val.handle, #[_, kind, naturals, types, _]) =>
+    | (``Demonstrandum.Val.handle, #[_, kind, naturals, types, _]) =>
       return some (mkApp3 (.const ``Quod.Datum.GroundTy.handle []) kind naturals types)
-    | (`Demonstrandum.Val.tuple, #[_, values]) =>
+    | (``Demonstrandum.Val.tuple, #[_, values]) =>
       let some types ← typesOf? fuel values | return none
       return some (.app (.const ``Quod.Datum.GroundTy.tuple []) (typeList types))
-    | (`Demonstrandum.Val.sequence, #[_, array]) =>
+    | (``Demonstrandum.Val.sequence, #[_, array]) =>
       let sequence := mkApp2 (.const ``Quod.Datum.GroundTy.sequence [])
       if let some (count, _, items) ← itemsOf? 40 array then
         let found? ← withVariable `position (.app (.const ``Fin []) count) fun position => do
@@ -98,14 +98,14 @@ known. -/
 def Place.given (place : Place) : Expr :=
   if place.known?.isSome then .const ``Unit [] else
     match place.ground? with
-    | some type => mkApp2 (.const `Demonstrandum.El []) place.type.appArg! type
+    | some type => mkApp2 (.const ``Demonstrandum.El []) place.type.appArg! type
     | none => place.type
 
 /-- The value for which this is given in a place. -/
 def Place.written (place : Place) (inner : Expr) : Expr :=
   let inner := place.known?.getD inner
   match place.ground? with
-  | some type => mkApp3 (.const `Demonstrandum.encode []) place.type.appArg! type inner
+  | some type => mkApp3 (.const ``Demonstrandum.encode []) place.type.appArg! type inner
   | none => inner
 
 /-- The place with another term for a variable in its type. -/
@@ -127,8 +127,8 @@ structure Leaf where
 /-- The constructors with which a term stands in its form. The parts are opened, or are the values:
 the constructor of a truth value, of a number and of a value of a primitive type says the type. -/
 def standing : List Name :=
-  [``List.nil, ``List.cons, ``Prod.mk, ``PUnit.unit, ``Quod.Datum.Key.mk, `Demonstrandum.Val.tuple,
-    `Demonstrandum.Val.bool, `Demonstrandum.Val.nat, `Demonstrandum.Val.primitive]
+  [``List.nil, ``List.cons, ``Prod.mk, ``PUnit.unit, ``Quod.Datum.Key.mk, ``Demonstrandum.Val.tuple,
+    ``Demonstrandum.Val.bool, ``Demonstrandum.Val.nat, ``Demonstrandum.Val.primitive]
 
 /-- A term with a variable in the place of each value in it that can be another one. The variables
 are collected, each with its place and the value. `type?` is the type of the datum of which the term
@@ -152,7 +152,7 @@ def opened (infers : Bool) :
     -- A value of any other type stands at it, and so does a number of a type that has a bound.
     if let some type := type? then
       if !standing.any head.isConstOf || type.isAppOf ``Quod.Datum.GroundTy.bounded &&
-          head.isConstOf `Demonstrandum.Val.nat then
+          head.isConstOf ``Demonstrandum.Val.nat then
         return ← leaf (← computed (← inferType term)) whole type
     match head with
     | .const ``List.nil _ | .const ``PUnit.unit _ => return whole
@@ -164,15 +164,15 @@ def opened (infers : Bool) :
       let first ← opened infers fuel one? arguments[place]!
       let second ← opened infers fuel other? arguments[place + 1]!
       return mkAppN head ((arguments.set! place first).set! (place + 1) second)
-    | .const `Demonstrandum.Val.tuple _ =>
+    | .const ``Demonstrandum.Val.tuple _ =>
       let types? := type?.bind fun type =>
         if type.isAppOfArity ``Quod.Datum.GroundTy.tuple 1 then some type.appArg! else none
       return mkAppN head #[arguments[0]!, ← opened infers fuel types? arguments[1]!]
-    | .const `Demonstrandum.Val.bool _ =>
+    | .const ``Demonstrandum.Val.bool _ =>
       return mkAppN head #[arguments[0]!, ← leaf (.const ``Bool []) arguments[1]!]
-    | .const `Demonstrandum.Val.nat _ =>
+    | .const ``Demonstrandum.Val.nat _ =>
       return mkAppN head #[arguments[0]!, ← leaf (.const ``Nat []) arguments[1]!]
-    | .const `Demonstrandum.Val.primitive _ =>
+    | .const ``Demonstrandum.Val.primitive _ =>
       let #[carrier, key, value] := arguments | return whole
       return mkAppN head #[carrier, key, ← leaf (mkApp carrier key).headBeta value]
     | .const ``Quod.Datum.Key.mk _ => return whole
@@ -180,8 +180,8 @@ def opened (infers : Bool) :
 where
   /-- The type of such a value, read off it and written in one way. -/
   inferred? (value : Expr) : KernelM (Option Expr) := do
-    unless [`Demonstrandum.Val.sequence, `Demonstrandum.Val.nat, `Demonstrandum.Val.bytes,
-      `Demonstrandum.Val.handle].any value.isAppOf do return none
+    unless [``Demonstrandum.Val.sequence, ``Demonstrandum.Val.nat, ``Demonstrandum.Val.bytes,
+      ``Demonstrandum.Val.handle].any value.isAppOf do return none
     let some type ← typeOf? deepest value | return none
     return some (← (plainly (fun _ => return none) deepest type).run false).1
 
@@ -265,4 +265,4 @@ def Form.function (form : Form) : Expr :=
 
 end
 
-end QuodTests.KernelCases
+end DemonstrandumTests.KernelCases

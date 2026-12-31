@@ -32,8 +32,6 @@ one more query, and the weight is three. Extraction reads the leaf at the slot o
 (`extractLeaves`, in `Hash.Tree`). `Tree.sound` follows from the path that a passed check
 logs (`checkOpening_logged` and `extractLeaves_of_logged`, in `Hash.Paths`), and
 `Tree.opens` from `checkOpening_passes` (in `Hash.Tree`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

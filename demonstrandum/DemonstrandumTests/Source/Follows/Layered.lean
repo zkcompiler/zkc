@@ -383,7 +383,7 @@ theorem round_keeps (handles : HearsHandles read)
     refine (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl _).map ?_
     rintro _ _ ⟨rfl, place, rfl⟩
     exact ⟨rfl, salt, payload, place, rfl⟩
-  obtain ⟨salt, payload, place, rfl⟩ := ends.ended reached
+  obtain ⟨_, _, rfl, salt, payload, place, rfl⟩ := ends.endAt _ reached
   obtain ⟨heard, counted, rfl, rfl⟩ := holds
   refine ⟨_, rfl, heard ++ [(salt, payload, place)], by simp [counted], ?_, ?_⟩
   · simp [tableOf]
@@ -540,8 +540,8 @@ theorem layered_follows (handles : HearsHandles read) (count : Nat)
     (more := fun _ rest => [rest.1.1] ++ ([] ++ []))
     (layers_follow payloads read count claim)
     fun path transcript reached => ?_
-  obtain ⟨last, items, ended, heard, counted, rfl, rfl⟩ :=
-    (layers_end payloads read handles count claim).ended reached
+  obtain ⟨_, _, rfl, last, items, ended, heard, counted, rfl, rfl⟩ :=
+    (layers_end payloads read handles count claim).endAt _ reached
   rw [ended]
   refine FollowsAt.seq (others := layeredView.body.steps.drop 2)
     (readers := layeredDecision.body.steps.drop 2)
@@ -550,8 +550,8 @@ theorem layered_follows (handles : HearsHandles read) (count : Nat)
     (more := fun _ _ => [] ++ [])
     (FollowsAt.draw (siteAt (Salt := Salt) read payloads layeredLinked [count])
       (start.looped heardState) position positionNode (position_at _ _ _) _) fun _ drawn at_ => ?_
-  obtain ⟨shift, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl
-    _).ended at_
+  obtain ⟨_, _, rfl, shift, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads)
+    positionNode rfl _).endAt _ at_
   refine FollowsAt.seq
     (after := fun (frame : AfterLoop I Salt Payload × Entry I Salt Payload)
       (rest : Entry I Salt Payload) => (frame, rest)) (more := fun _ _ => [])
@@ -663,7 +663,7 @@ theorem layered_ideal (handles : HearsHandles read) (count : Nat) (claim : Val I
     rintro _ _ ⟨rfl, shift, rfl⟩
     exact ⟨rfl, heard, shift, counted, ended, rfl⟩
   obtain ⟨⟨rounds, later⟩, along, rfl, judged⟩ := root.swap.endAt path reached
-  obtain ⟨heard, shift, counted, ended, rfl⟩ := ends.ended along
+  obtain ⟨_, _, rfl, heard, shift, counted, ended, rfl⟩ := ends.endAt _ along
   have ended' : loopNext (I := I) (fun _ => roundNext (Salt := Salt) (Payload := Payload))
     (fun _ => roundFields) roundKeep Prod.snd count (claim, []) rounds = _ := ended
   refine ⟨heard, shift, counted, ?_, fun output => ?_⟩

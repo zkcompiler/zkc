@@ -16,8 +16,6 @@ against a chooser of coins is a run against the draws of a line where the path's
 line's draws.
 
 A function over the result of a speaker goes through its run (`Speaking.said_map`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Speaking

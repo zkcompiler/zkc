@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Semantics.Spec.Eval
 public import Demonstrandum.Semantics.Kind
-import Demonstrandum.Semantics.Signature
 
 /-!
 # One operation under a package

@@ -3,9 +3,9 @@ module
 public import QuodTests.Description.Thread
 public import QuodTests.Frontend.Units
 public import QuodTests.Support.PrintedText
+meta import DemonstrandumTests.Support.TextLines
 meta import QuodTests.Description.Thread
 meta import QuodTests.Frontend.Units
-meta import QuodTests.Support.TextLines
 
 /-!
 # A text with each form of the language

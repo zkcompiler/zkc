@@ -25,8 +25,6 @@ the rules at the restricted state (`referee_trimmed`).
 at the game of the extended rules is the advantage at the game of the rules over the primitive
 of the player translated by the handler (`translated`, in `Route.Carried`). The player's whole
 run is kept, the logs of its declarations included, up to the private state.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

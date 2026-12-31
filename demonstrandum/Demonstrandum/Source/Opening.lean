@@ -25,8 +25,6 @@ A path of a hearing is carried through a reader of wire messages to a path of as
 messages, with the same end (`throughPath`). A positioned run that reaches an end hears at most
 the bound of its hearing at names (`positionedLength`), and a list of heard values with no more
 values than handles is of oracle messages alone (`filled`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

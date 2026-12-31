@@ -54,8 +54,6 @@ the tape (`sender_resolved`), since the programs of the kinds ask no sample (`pr
 no service answers one (`sample_unserved`). At the table, under the author's premise, the sender
 writes the frames of a path and the verifier returns a value on them (`sides_return`), so the run
 does not end in an error, and an outcome that is a value is an acceptance.
-
-SKELETON: real.
 -/
 
 @[expose] public section
@@ -132,9 +130,9 @@ theorem accepts_of_inHand {v : Vocabulary} {width capacity : Nat}
       meaning a.model.interpretation reader naturals
         [encode a.model.interpretation.carrier claim stated] =
       pure (setupsValue a.model.interpretation setups))
-    (paid : ∀ line, within (a.linePorts.map (·.operation))
+    (paid : ∀ line, within (a.ports.map (·.operation))
       (hashAt a.model.interpretation install.admitted line) = true)
-    (projected : ∀ line, (a.linePort.project
+    (projected : ∀ line, (a.port.project
       ⟨hashAt a.model.interpretation install.admitted line, paid line⟩).val = ⟨line.toArray⟩)
     (decides : ∀ table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index,
       ∃ (valid : Occurrence a.model.interpretation (groundsOf uses) → Prop)

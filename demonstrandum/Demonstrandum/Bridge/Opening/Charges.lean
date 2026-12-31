@@ -30,8 +30,6 @@ the step of that hash's service at its place in the installation (`ServiceTable.
 a sample draws and leaves the state as it was (`ServiceTable.run_sample`). A run that begins with
 an operation of the line's service goes on at the answer of the line's random oracle
 (`ServiceTable.run_cell_bind`).
-
-SKELETON: real.
 -/
 
 @[expose] public section
@@ -83,9 +81,9 @@ variable {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
 the seed cast to the type of the reply. -/
 theorem handler_paid (op : Operation a.model.interpretation)
     (asked : within a.model.asked op = true)
-    (paid : within (a.linePorts.map (·.operation)) op = true) :
-    a.handler ⟨op, asked⟩ = liftM (cast (a.linePort.project ⟨op, paid⟩).property <$>
-      (liftM (a.Oracles.query (.inr (a.linePort.project ⟨op, paid⟩).val)) :
+    (paid : within (a.ports.map (·.operation)) op = true) :
+    a.handler ⟨op, asked⟩ = liftM (cast (a.port.project ⟨op, paid⟩).property <$>
+      (liftM (a.Oracles.query (.inr (a.port.project ⟨op, paid⟩).val)) :
         OracleComp a.Oracles Seed)) :=
   dite_eq_left paid
 
@@ -94,7 +92,7 @@ primitive at the query that `HashService.project` gives, and answers by the dige
 type of the reply. -/
 theorem handler_hashed (op : Operation a.model.interpretation)
     (asked : within a.model.asked op = true)
-    (unpaid : ¬ within (a.linePorts.map (·.operation)) op = true)
+    (unpaid : ¬ within (a.ports.map (·.operation)) op = true)
     (hashed : within (HashService.operations a.hashes) op = true) :
     a.handler ⟨op, asked⟩ = liftM (cast (HashService.project a.hashes ⟨op, hashed⟩).property <$>
       (liftM (a.Oracles.query (.inl (.inr (HashService.project a.hashes ⟨op, hashed⟩).val))) :
@@ -136,9 +134,9 @@ theorem handler_isQueryBoundP (counted : (ℕ ⊕ HashService.Asked a.hashes) �
       counted (.inl (.inr (HashService.project a.hashes ⟨op, h⟩).val)) → within keys op = true)
     (op : Operation a.model.interpretation) (asked : within a.model.asked op = true) :
     ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP counted
-      (if (lineCounted && within (a.linePorts.map (·.operation)) op) ||
+      (if (lineCounted && within (a.ports.map (·.operation)) op) ||
         within keys op then 1 else 0) := by
-  by_cases paid : within (a.linePorts.map (·.operation)) op = true
+  by_cases paid : within (a.ports.map (·.operation)) op = true
   · rw [a.handler_paid op asked paid]
     erw [StateT.run_monadLift, monadLift_self, bind_pure_comp, isQueryBoundP_map_iff,
       isQueryBoundP_map_iff]
@@ -195,7 +193,7 @@ theorem player_within (drawing : Drawing CoinType Coin) (a : ServiceTable v X dr
   · refine ⟨_, List.mem_cons_self, by simp [counts]; exact le_rfl, ?_⟩
     rintro ⟨op, asked⟩ ⟨⟩
     change ((a.handler ⟨op, asked⟩).run ()).IsQueryBoundP (fun index => index.isRight = true)
-      (if within (a.linePorts.map (·.operation)) op then 1 else 0)
+      (if within (a.ports.map (·.operation)) op then 1 else 0)
     have bounded := a.handler_isQueryBoundP (fun index => index.isRight = true) (by simp) true
       [] (fun _ _ => rfl) (fun _ _ counts => by simp at counts) op asked
     simpa [within] using bounded
@@ -257,7 +255,7 @@ its place in the installation (`HashService.served`), past the line's service. -
 theorem hash_step (valid : a.assembly.valid = true)
     (noted : X → a.prim.QueryCache → a.prim.QueryCache)
     (op : Operation a.model.interpretation) (asked : within a.model.asked op = true)
-    (unpaid : ¬ within (a.linePorts.map (·.operation)) op = true)
+    (unpaid : ¬ within (a.ports.map (·.operation)) op = true)
     (hashed : within (HashService.operations a.hashes) op = true)
     (hashCache : a.prim.QueryCache) (lineCache : (Table X Seed).QueryCache) :
     (fun result => (result.1.1, a.carry (result.1.2, result.2))) <$>
@@ -309,13 +307,13 @@ theorem step (valid : a.assembly.valid = true)
           ((a.handler ⟨op, asked⟩).run ())).run (hashCache, lineCache) =
       ((a.model.world.narrow a.model.asked_provided).handler ⟨op, asked⟩).run
         (a.carry ((), (hashCache, lineCache))) := by
-  by_cases paid : within (a.linePorts.map (·.operation)) op = true
+  by_cases paid : within (a.ports.map (·.operation)) op = true
   · erw [World.narrow_handler]
-    let ref : Ideal.Reference a.lineService.install a.model.ideals := .here _
-    let x := (a.linePort.project ⟨op, paid⟩).val
+    let ref : Ideal.Reference a.service.install a.model.ideals := .here _
+    let x := (a.port.project ⟨op, paid⟩).val
     refine Eq.trans ?_ (Assembly.service_step valid ref op _ paid [] []
       (OracleTable.project id lineCache, HashService.states a.hashes hashCache)).symm
-    erw [a.linePort.answer ⟨op, paid⟩ (OracleTable.project id lineCache)]
+    erw [a.port.answer ⟨op, paid⟩ (OracleTable.project id lineCache)]
     erw [← randomOracle_run_map (OracleTable.project id) x x (fun _ => rfl)
       (fun table seed => OracleTable.project_store id Function.injective_id table x seed)
       lineCache]
@@ -340,18 +338,18 @@ cache of the primitive as it was: the run of the operation and then `rest` at th
 the line's random oracle at the port's projection of the operation, and then `rest` at its
 answer. -/
 theorem run_cell_bind (valid : a.assembly.valid = true) (op : Operation a.model.interpretation)
-    (paid : within (a.linePorts.map (·.operation)) op = true) {α : Type}
+    (paid : within (a.ports.map (·.operation)) op = true) {α : Type}
     (rest : El a.model.interpretation.carrier op.reply → Process a.model.interpretation α)
     (lineCache : (X →ₒ Seed).QueryCache) (hashCache : a.prim.QueryCache) :
     (Execution.run a.model.services (perform op >>= rest)).run (a.state lineCache hashCache) =
-      ((X →ₒ Seed).randomOracle (a.linePort.project ⟨op, paid⟩).val).run lineCache >>=
+      ((X →ₒ Seed).randomOracle (a.port.project ⟨op, paid⟩).val).run lineCache >>=
         fun answer => (Execution.run a.model.services
-          (rest (cast (a.linePort.project ⟨op, paid⟩).property answer.1))).run
+          (rest (cast (a.port.project ⟨op, paid⟩).property answer.1))).run
             (a.state answer.2 hashCache) := by
-  let ref : Ideal.Reference a.lineService.install a.model.ideals := .here _
+  let ref : Ideal.Reference a.service.install a.model.ideals := .here _
   refine (Assembly.run_service_bind valid ref op paid rest [] []
     (lineCache, HashService.states a.hashes hashCache)).trans ?_
-  erw [a.linePort.answer ⟨_, paid⟩ lineCache, bind_map_left]
+  erw [a.port.answer ⟨_, paid⟩ lineCache, bind_map_left]
   rfl
 
 end Demonstrandum.Opening.ServiceTable

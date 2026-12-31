@@ -4,7 +4,6 @@ public import Demonstrandum.Text.Meaning
 public import DemonstrandumTests.Text.Forms
 public import QuodTests.Support.PrintedText
 meta import DemonstrandumTests.Text.Forms
-meta import QuodTests.Support.TextLines
 
 /-!
 # Sequences that the rounds of a loop make

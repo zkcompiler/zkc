@@ -3,7 +3,7 @@ module
 public import Demonstrandum.Source.Follows.Root
 public import Demonstrandum.Source.Program.Typed
 public import Demonstrandum.Bridge.Program.Instance
-public import Demonstrandum.Bridge.Program.Positions
+public import Demonstrandum.Bridge.Program.Queries
 
 /-!
 # The steps of a checked description stand

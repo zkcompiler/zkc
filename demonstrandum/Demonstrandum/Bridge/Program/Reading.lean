@@ -52,14 +52,14 @@ interaction that starts among messages already sent, which is not stated here. A
 no claim of the description is no claim of its interaction, so no statement holds or fails at
 one.
 
-SKELETON: real. Owed: that the draw of a model's sampling is the uniform sampler of every coin
-type (`Demonstrandum.Sampling.uniform`), the handles of a claim with the messages behind them as
-part of what a game is played at, the interaction of a description of the store, whose start,
-hearer, decision and naturals are here given apart, with nothing that says they are of one
-description; and the check of a description that its claim is of data. What is said in plain is
-data by the node's admission, so no plain receive of a program is at a type that holds a handle.
-The refusal here of a plain value that holds a handle is what keeps the receive of a kind from
-reading, as its oracle message, a handle that was said in plain.
+Owed: that the draw of a model's sampling is the uniform sampler of every coin type
+(`Demonstrandum.Sampling.uniform`), the handles of a claim with the messages behind them as part of
+what a game is played at, the interaction of a description of the store, whose start, hearer,
+decision and naturals are here given apart, with nothing that says they are of one description; and
+the check of a description that its claim is of data. What is said in plain is data by the node's
+admission, so no plain receive of a program is at a type that holds a handle. The refusal here of a
+plain value that holds a handle is what keeps the receive of a kind from reading, as its oracle
+message, a handle that was said in plain.
 -/
 
 namespace Demonstrandum

@@ -1,9 +1,8 @@
 module
 
-public import Demonstrandum.Bridge.Program.Positions
+public import Demonstrandum.Bridge.Program.Queries
 public import Demonstrandum.Statement.Games
 import Demonstrandum.Semantics.Checked.Law
-import Demonstrandum.Semantics.Checked.SafeLaws
 
 /-!
 # Checked execution cannot fault in a covering world

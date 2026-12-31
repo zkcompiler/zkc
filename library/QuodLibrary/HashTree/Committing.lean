@@ -11,8 +11,6 @@ One use of the tree among the uses of a deployment. **The theory's prover of the
 of the code** (`prover`) commits a payload by the root of its tree, keeps the tree, and presents
 the siblings of a position, the leaf's first. **It is the honest prover of the use's side**
 (`honest`): at every answers of the hash, its occurrence meets the side's condition.
-
-SKELETON: real.
 -/
 
 @[expose] public section

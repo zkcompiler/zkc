@@ -36,8 +36,6 @@ The walk to the end of a hearing in a world that keeps another state beside the 
 the walk over the table alone (`splitAtEnd_tableWorld`). An event after a computation over a state
 is compared with an event after the computation and a continuation by one comparison at each value
 and state that the computation may give (`prEvent_run'_bind_le`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

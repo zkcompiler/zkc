@@ -17,8 +17,6 @@ none, and heard values more than a process can hear give nothing
 (`replay_eq_none_of_heardAtMost`). Where the seeds are given at once, a replay reads only the
 cells of values heard before each block: the place it reaches after some heard values, before the
 block that starts there, reads no cell of those values or of longer ones.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum
@@ -157,11 +155,6 @@ theorem Hearing.errorsInside_blockFrom (draw : Nat → (type : CoinType) → See
         exact holds value (inside value) (by assumption)
 
 /-! ## The backward maps along a segment -/
-
-@[simp] theorem Backward.along_nil {Claim Output Witness OutputWitness Candidate : Type}
-    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
-    (claim : Claim) (before : Path Message CoinType Coin) (candidate : Candidate) :
-    back.along claim before [] candidate = some candidate := rfl
 
 /-- A candidate after one step taken back across it. -/
 @[simp] theorem Backward.along_singleton {Claim Output Witness OutputWitness Candidate : Type}

@@ -15,8 +15,6 @@ every label that a use serves (`programs_only`), where the package that commits 
 
 So where the commits and the presents declare no sample, the programs of the kinds are the same at
 every tape of samples (`Demonstrandum.resolved_of_only`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

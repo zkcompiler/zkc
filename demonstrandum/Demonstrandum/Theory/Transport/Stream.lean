@@ -24,9 +24,8 @@ every input (`Frames.guarded_eq`).
 The equations are of computations and not of events, so they serve a statement about what
 an honest proof does and one about distributions as well as one about what a player wins.
 
-SKELETON: real for a format of frames. Owed: a format without frames, where each message is
-read at the type that the hearing expects, which is the replay only on a player's winning
-runs and is stated as such where it is built.
+Owed: a format without frames, where each message is read at the type that the hearing expects,
+which is the replay only on a player's winning runs and is stated as such where it is built.
 -/
 
 namespace Demonstrandum

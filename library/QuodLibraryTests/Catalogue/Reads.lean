@@ -33,6 +33,9 @@ def units : List Given :=
 
 #guard units.map (·.1) = catalogue.records.map (·.name)
 
+-- A name is that of one unit.
+#guard (catalogue.records.map (·.name)).Nodup
+
 /-- What stands after the values. -/
 def after : List UInt8 := List.replicate (2 ^ 20) 0
 

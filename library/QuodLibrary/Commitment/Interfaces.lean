@@ -22,8 +22,6 @@ some types to those of rules, and gives rules at those types (`Presentation.rule
 is proved of it (`Commitment.Presentation`). At labels whose type of commitments has no value, the
 rules extract from no commitment and their check passes (`unserved`), and the prover exists where no
 payload is committed (`unservedProver`).
-
-SKELETON: real.
 -/
 
 @[expose] public section
@@ -103,7 +101,7 @@ def stageReader (profile : Nat) (g : Grounds)
 
 /-! ## Changes of presentation
 
-The theory's hashes `HashTree.hash` and `Flat.hash` have labels, positions, payloads and evidence
+The theory's hashes `Tree.hash` and `Flat.hash` have labels, positions, payloads and evidence
 of their own (`Fin (length l)`, `List Digest`, a sum of labels). Code has one type of labels, and at
 each the values of ground types. A presentation gives rules at the code's types from rules at their
 own, stated once for every `Rules`. -/

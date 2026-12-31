@@ -1,13 +1,11 @@
 module
 
-import Demonstrandum.Semantics.Loops
-import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Text.Meaning
+import DemonstrandumTests.Support.TextLines
 import QuodSchemesTests.Support.LateOpenings.Datum
 import QuodSchemesTests.Support.Units
 import QuodTests.Support.PrintedText
 import QuodTests.Support.SourceText
-import QuodTests.Support.TextLines
 meta import QuodSchemesTests.Support.LateOpenings.Datum
 meta import QuodSchemesTests.Support.Units
 
