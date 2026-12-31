@@ -9,17 +9,17 @@ import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Fixed
 
 /-!
-# One goal at assemblies of the same names
+# One goal at assemblies of the same declarations
 
 One unit declares a primitive type, a bit with one value, and a function that says whether a bit is
 good. Two libraries of the unit write the bit as the byte 1 and as the byte 2: each is a format that
 reads back what it writes and accepts nothing else. A third writes it as 1, and says that no bit is
-good. Their assemblies are valid and have the same names.
+good. Their assemblies are valid, and their units declare the same.
 
 The prover writes the claim, a bit, in its format; the verifier reads the proof as a Boolean and
 accepts where it reads one and the bit is good. The byte 1 reads as a Boolean and the byte 2 does
 not. So the goal of completeness holds at the first assembly and fails at the other two, and what is
-said of the names alone has no one truth value. A statement of a goal names the assembly.
+said of the declarations alone has no one truth value. A statement of a goal names the assembly.
 -/
 
 namespace DemonstrandumTests.Statement.Assembly
@@ -131,13 +131,13 @@ def deployment : Deployment := fixedDeployment verify prove
 
 def position : Fin scheme.goals.length := ⟨0, Nat.zero_lt_one⟩
 
-/-! ## Three valid assemblies with the same names -/
+/-! ## Three valid assemblies with the same declarations -/
 
 example : (deploy 1).valid = true := by decide +kernel
 example : (deploy 2).valid = true := by decide +kernel
 example : (deploy 1 false).valid = true := by decide +kernel
-example : (deploy 1).names = (deploy 2).names ∧ (deploy 1).names = (deploy 1 false).names :=
-  ⟨rfl, rfl⟩
+example : (deploy 1).library.declarations = (deploy 2).library.declarations ∧
+    (deploy 1).library.declarations = (deploy 1 false).library.declarations := ⟨rfl, rfl⟩
 example : scheme.admitted bits deployment = true := by decide +kernel
 example : (model 1).covers deployment scheme position = true := by decide +kernel
 example : (model 2).covers deployment scheme position = true := by decide +kernel
@@ -258,13 +258,15 @@ theorem not_stated_two : ¬ (deploy 2).Statement deployment scheme position :=
 theorem not_stated_collapsed : ¬ (deploy 1 false).Statement deployment scheme position :=
   fun stated => fails honest_collapsed stated.holds
 
--- So that the goal is stated at every valid assembly of these names is false, and that it is stated
--- at one of them is true: the names do not fix the truth value.
-example : ¬ ∀ assembly : Assembly bits, assembly.names = (deploy 1).names →
-    assembly.valid = true → assembly.Statement deployment scheme position :=
+-- So that the goal is stated at every valid assembly of these declarations is false, and that it is
+-- stated at one of them is true: the declarations do not fix the truth value.
+example : ¬ ∀ assembly : Assembly bits,
+    assembly.library.declarations = (deploy 1).library.declarations →
+      assembly.valid = true → assembly.Statement deployment scheme position :=
   fun all => not_stated_two (all (deploy 2) rfl (by decide +kernel))
-example : ∃ assembly : Assembly bits, assembly.names = (deploy 1).names ∧
-    assembly.Statement deployment scheme position :=
+example : ∃ assembly : Assembly bits,
+    assembly.library.declarations = (deploy 1).library.declarations ∧
+      assembly.Statement deployment scheme position :=
   ⟨deploy 1, rfl, stated_one⟩
 
 end DemonstrandumTests.Statement.Assembly

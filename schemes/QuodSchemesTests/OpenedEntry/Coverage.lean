@@ -1,5 +1,6 @@
 module
 
+import QuodSchemes.OpenedEntry.Generated
 import QuodSchemes.OpenedEntry.Installation
 
 /-!

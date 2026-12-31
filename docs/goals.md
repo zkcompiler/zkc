@@ -173,8 +173,8 @@ table rightly total: no path of the meaning of admitted code ends with a stop
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
 [tests](../demonstrandum/DemonstrandumTests/Statement/Assembly.lean)
-have two valid assemblies with the same names: one goal is stated at the first
-(`stated_one`) and is false at the second (`not_stated_two`).
+have two valid assemblies whose units declare the same: one goal is stated at the
+first (`stated_one`) and is false at the second (`not_stated_two`).
 
 ## What a player asks and when it wins
 

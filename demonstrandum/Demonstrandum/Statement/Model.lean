@@ -10,8 +10,8 @@ public import Quod.Datum.Selection
 
 A model is what a statement reads beside the code, as one record for the units that the code
 reaches: the interpretation of their vocabulary, the draws from its coin types, the ideal
-implementations by name, and the games of the problems by key. The generic games use this model. A closed goal
-fixes its approved assembly and accepts only an exact request of names.
+implementations by name, and the games of the problems by key. The generic games use this model. The
+statement of a goal at an assembly is about the one model that the assembly gives.
 
 The service world is total and has a public restriction. Code runs with the same state
 and an additional interface to the ordered message table. A query with an incorrect

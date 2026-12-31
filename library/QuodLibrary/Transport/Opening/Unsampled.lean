@@ -30,7 +30,8 @@ open QuodLibrary.Commitment
 theorem sample_unserved {v : Vocabulary} {X Seed : Type} [DecidableEq X] [SampleableType Seed]
     (a : ServiceTable v X Seed) (valid : a.assembly.valid = true) :
     Core.sample.key ∉ a.served := by
-  have none_ : ∀ service ∈ a.assembly.names.services, Core.sample.key ∉ service.operations := by
+  have none_ : ∀ service ∈ a.assembly.model.ideals.map (·.service),
+      Core.sample.key ∉ service.operations := by
     intro service installed owns
     have available := Ownership.noncore (Assembly.routes valid) installed owns
     exact absurd available (by decide +kernel)

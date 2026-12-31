@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Bridge.Goal.Generated
 public import Demonstrandum.Bridge.Table.OracleTable
+public import Demonstrandum.Statement.GoalStatement
 public import Demonstrandum.Theory.Line.Verifier
 public import Demonstrandum.Theory.Route
 import Demonstrandum.Bridge.Goal.Route

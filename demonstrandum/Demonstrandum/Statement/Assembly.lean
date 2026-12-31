@@ -4,7 +4,7 @@ public import Demonstrandum.Statement.Ideal.RandomOracle
 public import Demonstrandum.Statement.Ownership
 
 /-!
-# An approved assembly
+# An assembly
 
 The author of a statement fixes an assembly in the trusted definition of the goal: a library of
 units, the draws and the installed services. It gives one model (`Assembly.model`).
@@ -38,19 +38,13 @@ def model : Model v where
   ideals := a.services.map Ideal.Recipe.install
   problems := a.library.units.flatMap (·.problems)
 
-/-- The names of its units, its services and its problems, in the order that it has them. -/
-def names : ModelRequest where
-  units := a.library.declarations.map (·.name)
-  services := a.model.ideals.map (·.service)
-  problems := a.model.problems.map (·.1)
-
 /-- Whether an assembly is valid: its units own its vocabulary (`Ownership.valid`), no two of its
 services answer one operation, have one state or charge one class (`Ownership.routes`), and no two
 of its problems have one name. -/
 def valid : Bool :=
   Ownership.valid v a.library.declarations &&
-    Ownership.routes a.library.declarations a.names.services &&
-    decide a.names.problems.Nodup
+    Ownership.routes a.library.declarations (a.model.ideals.map (·.service)) &&
+    decide (a.model.problems.map (·.1)).Nodup
 
 end Assembly
 
