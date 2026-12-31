@@ -322,7 +322,7 @@ theorem callAt_known (indices : List Nat) (slot : Nat) (static : List Size)
     (counted : static.mapM (sized naturals indices) = .ok sizes) :
     callAt I environment naturals indices slot static arguments = callee sizes arguments := by
   unfold callAt
-  simp only [found, counted, inScope, bind, Except.bind, pure, Except.pure]
+  simp only [found, counted, inScope, except_bind_ok, except_pure_ok]
 
 theorem Code.run_under (type : Ty) (body : Code (Val I.carrier)) (package : Nat)
     (static : List Size) (arguments : List (Val I.carrier)) (state : Val I.carrier)
@@ -348,7 +348,7 @@ theorem underAt_known (indices : List Nat) (package : Nat) (static : List Size)
       (fun result => Val.tuple [result.1, result.2.1]) <$>
         (simulateQ (underPackage I handler) body).run (state, []) := by
   unfold underAt
-  simp only [found, counted, inScope, bind, Except.bind, installed, pure, Except.pure]
+  simp only [found, counted, installed, inScope, except_bind_ok, except_pure_ok]
 
 theorem Code.run_branch (type : Ty) (subject : Bool) (no yes : Code (Val I.carrier))
     (rest : Val I.carrier → Code (Val I.carrier)) (indices : List Nat) :
@@ -513,8 +513,8 @@ theorem Code.run_loop {σ α β : Type} (write : σ → Val I.carrier) (emit : �
         (rest (.tuple [write result.1, .sequence (result.2.map emit).toArray])).run I
           environment naturals indices := by
   simp only [Code.run, loopMeaning, loopRounds, List.getElem?_cons_zero, inScope, counted,
-    valuesAt_tail, except_pure_ok]
-  refine (bind_map_left _ _ _).trans ?_
+    valuesAt_tail, except_bind_ok, except_pure_ok]
+  rw [bind_map_left]
   simp only [← List.toArray_ofFn]
   refine (rounds_over write emit list step
     (fun index carried =>

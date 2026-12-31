@@ -159,10 +159,13 @@ public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : L
           let finals ← partsOf carried.length out.1
           pure (.sequence out.2.toArray :: finals.reverse ++ held,
             [.sequence out.2.toArray])) := by
+  have start : (pure (Val.tuple initial, count, read) :
+      Except Ending (Val I.carrier × Nat × List (Val I.carrier))) =
+        .ok (Val.tuple initial, count, read) := rfl
   rw [← rounds_eq_roundsFrom]
   simp only [Local.run, found, inScope, orEnd, pure_bind, loopMeaning, loopRounds, valuesAt_succ,
-    reads, List.getElem?_cons_zero, sizedHere, bind_map_left]
-  refine (bind_map_left _ _ _).trans (congrArg₂ (· >>= ·) ?_ (funext fun result => ?_))
+    reads, List.getElem?_cons_zero, sizedHere, except_bind_ok, start, bind_map_left]
+  refine congrArg₂ (· >>= ·) ?_ (funext fun result => ?_)
   · refine congrArg (fun body => rounds count (ι := fun _ => Val I.carrier) body
       (Val.tuple initial)) (funext fun index => funext fun state => ?_)
     simp only [aligned index.val index.isLt, groupRound, inScope, orEnd]
@@ -497,7 +500,7 @@ theorem FollowsAt.loop (site : Site I Heard Message Kept) (first : Frame I Kept 
   have unpack := partsOf_all (I := I) (state.live (Interaction.iterateOutput
     (loopOutput next keep) count 0 (frame, start frame) transcript).2)
   rw [wideLast] at unpack
-  simp only [unpack, orEnd, hearingOfBy_pure, map_pure]
+  simp only [unpack, except_bind_ok, orEnd, hearingOfBy_pure, map_pure]
   refine .done ⟨?_, ?_⟩
   · simp only [Frame.looped, Frame.carried, loopNext, loopWire, inFrame, List.append_nil]
     rfl

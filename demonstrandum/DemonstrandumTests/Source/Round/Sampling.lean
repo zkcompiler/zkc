@@ -4,7 +4,6 @@ import Demonstrandum.Semantics.Binders.Rules
 import Demonstrandum.Semantics.Bounded
 import Demonstrandum.Source.Round.Spoken
 import DemonstrandumTests.Support.KernelRfl
-import Quod.Bytes.Frame
 import Quod.Datum.Binders
 import Quod.Description.Linked
 import Quod.Description.Check
@@ -246,7 +245,7 @@ theorem accepts_meaning (positions top : Nat) (claim : Bool) (row : Row I positi
     have read : projectAt (encode I.carrier (.tuple [positionType positions top])
         (itemAt places index)) 0 = .ok (.nat (itemAt places index).1.val) := rfl
     simp only [Round.run_item, Round.run_code, Code.run_compute, Code.run_ret, Expression.value,
-      orEnd, List.mapM_cons, List.mapM_nil, List.map_nil, limited, Bytes.ok_bind, exceptBind_ok,
+      orEnd, List.mapM_cons, List.mapM_nil, List.map_nil, limited, except_bind_ok, exceptBind_ok,
       except_pure_ok, Except.map_ok, strict_literal, pure_bind, read, natural]
     rfl
   · obtain ⟨nothing, kept⟩ := rounds_keep items 0 true

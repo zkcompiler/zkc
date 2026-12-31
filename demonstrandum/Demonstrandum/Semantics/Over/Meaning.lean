@@ -345,7 +345,7 @@ theorem runMeaning_over (same : wide.Widened held narrow) (naturals indices : Li
         | error which => exact (Process.widen_exit held which).symm
         | ok start =>
           have here := alike sizes read
-          simp only [inScope, bind, Except.bind]
+          simp only [inScope, except_bind_ok]
           cases outerIs : install sizes read with
           | error which =>
             cases innerIs : inner sizes read with
@@ -359,6 +359,7 @@ theorem runMeaning_over (same : wide.Widened held narrow) (naturals indices : Li
             | error other => rw [outerIs, innerIs] at here; exact here.elim
             | ok under =>
               rw [outerIs, innerIs] at here
+              simp only [except_bind_ok]
               show (_ <$> _ : Process I _) = Process.widen held (_ <$> _)
               rw [Process.widen_map, underPackage_over held here]
 

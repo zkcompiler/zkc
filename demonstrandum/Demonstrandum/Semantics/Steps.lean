@@ -31,7 +31,10 @@ variable {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment 
 
 /-! ## Steps of `Except` -/
 
-/-- A sequence that starts with a value, at the function that the monad's bind is. -/
+theorem except_bind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
+    (Except.ok value >>= next) = next value := rfl
+
+/-- The same at the function that the monad's bind is. -/
 theorem exceptBind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
     (Except.ok value).bind next = next value := rfl
 
