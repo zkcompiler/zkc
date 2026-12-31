@@ -20,11 +20,11 @@ the rules at the restricted state (`referee_trimmed`).
 
 `partition` pairs a private state read off the larger cache with the restricted state. In
 `advantage_trimmed`, each step of the world of the player over the larger primitive, mapped by
-`partition`, is the step of a handler run in the world over the primitive (`underWorld`, in
-`Route.Carried`), and the projection of the empty cache is empty. Then the advantage of a player
-at the game of the extended rules is the advantage at the game of the rules over the primitive
-of the player translated by the handler (`translated`, in `Route.Carried`). The player's whole
-run is kept, the logs of its declarations included, up to the private state.
+`partition`, is the step of a handler linked to the world over the primitive (the probability
+library's `QueryImpl.Stateful.link`), and the projection of the empty cache is empty. Then the
+advantage of a player at the game of the extended rules is the advantage at the game of the rules
+over the primitive of the player translated by the handler (`translated`, in `Route.Carried`).
+The player's whole run is kept, the logs of its declarations included, up to the private state.
 -/
 
 namespace Demonstrandum.Opening
@@ -141,7 +141,8 @@ theorem advantage_trimmed {σ : Type}
     (steps : ∀ q (st : OracleTrace larger Com),
       Prod.map id (partition trim project own) <$>
           (CommitmentPackage.extractionWorld larger.randomOracle q).run st =
-        (underWorld handler (CommitmentPackage.extractionWorld prim.randomOracle) q).run
+        ((QueryImpl.Stateful.link handler
+          (CommitmentPackage.extractionWorld prim.randomOracle)) q).run
           (partition trim project own st))
     (checks : ∀ {α : Type} (prog : OracleComp prim α) (cache : larger.QueryCache),
       Tables.lazily (liftComp prog larger) cache = Tables.lazily prog (project cache))
@@ -156,7 +157,7 @@ theorem advantage_trimmed {σ : Type}
     simp [partition, st, restrictTrace, empty, initial, trimmed]
   have runs := map_run_simulateQ_eq_of_query_map_eq
     (CommitmentPackage.extractionWorld larger.randomOracle)
-    (underWorld handler (CommitmentPackage.extractionWorld prim.randomOracle))
+    (QueryImpl.Stateful.link handler (CommitmentPackage.extractionWorld prim.randomOracle))
     (partition trim project own) steps (player ()) st
   rw [init] at runs
   simp only [Rules.game, translated, run_simulateQ_simulateQ_run', ← runs, bind_map_left]

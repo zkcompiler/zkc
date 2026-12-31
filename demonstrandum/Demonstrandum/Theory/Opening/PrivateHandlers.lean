@@ -13,7 +13,8 @@ through, and a query of the second primitive is answered by the random oracle of
 primitive at a cache that the handler keeps as its own state.
 
 `LeftPrimitive.steps` states that each step of the world of the player over the sum is the step of
-the handler run in the world over the first primitive (`underWorld`, in `Route.Carried`), where the
+the handler linked to the world over the first primitive (the probability library's
+`QueryImpl.Stateful.link`), where the
 state over the sum is split by `partition` (in `Opening.Trim`) into the second cache, kept
 privately, and the state at the first primitive, with its log trimmed to the first side (`leftLog`,
 in `Composition`). A query of either primitive is a step of its own random oracle at its own
@@ -63,20 +64,22 @@ theorem steps (q : ℕ ⊕ ((ι ⊕ κ) ⊕ (l : Label) × Com l))
     (st : OracleTrace (prim + other) Com) :
     Prod.map id (partition leftLog QueryCache.fst QueryCache.snd) <$>
         (CommitmentPackage.extractionWorld (prim + other).randomOracle q).run st =
-      (underWorld (handler Com) (CommitmentPackage.extractionWorld prim.randomOracle) q).run
+      ((QueryImpl.Stateful.link (handler Com)
+        (CommitmentPackage.extractionWorld prim.randomOracle)) q).run
         (partition leftLog QueryCache.fst QueryCache.snd st) := by
   obtain ⟨cache, log, seen⟩ := st
   obtain ⟨⟨c, d⟩, rfl⟩ := (QueryCache.addEquiv prim other).surjective cache
   rcases q with n | (t | t) | root
-  · simp only [underWorld, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
+  · simp only [link_apply_run, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
       simulateQ_spec_query, Functor.map_map, CommitmentPackage.extractionWorld]
     rfl
   · simp only [CommitmentPackage.extractionWorld, CommitmentPackage.logged, StateT.run_mk,
-      paired, bind_map_left, map_bind, map_pure, underWorld, handler, simulateQ_map, StateT.run_map,
+      paired, bind_map_left, map_bind, map_pure, link_apply_run, handler, simulateQ_map,
+      StateT.run_map,
       simulateQ_spec_query, partition, restrictTrace, Prod.map,
       append, leftLog]
     rfl
-  · rw [underWorld_run]
+  · rw [link_apply_run]
     change _ = _ <$> (simulateQ (CommitmentPackage.extractionWorld prim.randomOracle)
       (liftComp ((other.randomOracle t).run d) (Services prim Com))).run _
     rw [run_simulateQ_liftComp _ (fun _ _ => rfl)]
@@ -85,7 +88,7 @@ theorem steps (q : ℕ ⊕ ((ι ⊕ κ) ⊕ (l : Label) × Com l))
       partition, restrictTrace, Prod.map, append, leftLog]
     simp only [map_eq_bind_pure_comp, List.append_nil]
     rfl
-  · simp only [underWorld, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
+  · simp only [link_apply_run, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
       simulateQ_spec_query, CommitmentPackage.extractionWorld]
     simp [modify, Prod.map, partition, restrictTrace, note_trimmed]
 
@@ -117,15 +120,16 @@ theorem steps (q : ℕ ⊕ ((ι ⊕ κ) ⊕ (l : Label) × Com l))
     (st : OracleTrace (prim + other) Com) :
     Prod.map id (partition rightLog QueryCache.snd QueryCache.fst) <$>
         (CommitmentPackage.extractionWorld (prim + other).randomOracle q).run st =
-      (underWorld (handler Com) (CommitmentPackage.extractionWorld other.randomOracle) q).run
+      ((QueryImpl.Stateful.link (handler Com)
+        (CommitmentPackage.extractionWorld other.randomOracle)) q).run
         (partition rightLog QueryCache.snd QueryCache.fst st) := by
   obtain ⟨cache, log, seen⟩ := st
   obtain ⟨⟨c, d⟩, rfl⟩ := (QueryCache.addEquiv prim other).surjective cache
   rcases q with n | (t | t) | root
-  · simp only [underWorld, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
+  · simp only [link_apply_run, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
       simulateQ_spec_query, Functor.map_map, CommitmentPackage.extractionWorld]
     rfl
-  · rw [underWorld_run]
+  · rw [link_apply_run]
     change _ = _ <$> (simulateQ (CommitmentPackage.extractionWorld other.randomOracle)
       (liftComp ((prim.randomOracle t).run c) (Services other Com))).run _
     rw [run_simulateQ_liftComp _ (fun _ _ => rfl)]
@@ -135,11 +139,12 @@ theorem steps (q : ℕ ⊕ ((ι ⊕ κ) ⊕ (l : Label) × Com l))
     simp only [map_eq_bind_pure_comp, List.append_nil]
     rfl
   · simp only [CommitmentPackage.extractionWorld, CommitmentPackage.logged, StateT.run_mk,
-      paired, bind_map_left, map_bind, map_pure, underWorld, handler, simulateQ_map, StateT.run_map,
+      paired, bind_map_left, map_bind, map_pure, link_apply_run, handler, simulateQ_map,
+      StateT.run_map,
       simulateQ_spec_query, partition, restrictTrace, Prod.map,
       append, rightLog]
     rfl
-  · simp only [underWorld, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
+  · simp only [link_apply_run, handler, StateT.run_mk, simulateQ_map, StateT.run_map,
       simulateQ_spec_query, CommitmentPackage.extractionWorld]
     simp [modify, Prod.map, partition, restrictTrace, note_trimmed]
 
