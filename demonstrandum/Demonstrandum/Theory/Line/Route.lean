@@ -29,8 +29,6 @@ it reads as; at a string that is no line, the built player's own entry. A query 
 player, translated and run in state restoration, is the query in the non-interactive game at
 the merged table, and so is a cell that the referee asks. The two winning probabilities are
 then equal.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

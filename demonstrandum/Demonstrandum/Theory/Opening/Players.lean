@@ -35,8 +35,6 @@ as a package's built player does, each commitment resolved by `resolvingPackage`
 values up to the end of the interaction; its walk asks the ideal cells along them, so it asks at
 most one cell for each value and one more beyond the given player's (`extractingIdealCounts`,
 `isQueryBoundP_splitAtEnd_cells`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

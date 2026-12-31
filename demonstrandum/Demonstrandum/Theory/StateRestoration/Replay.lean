@@ -17,8 +17,6 @@ none, and heard values more than a process can hear give nothing
 (`replay_eq_none_of_heardAtMost`). Where the seeds are given at once, a replay reads only the
 cells of values heard before each block: the place it reaches after some heard values, before the
 block that starts there, reads no cell of those values or of longer ones.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

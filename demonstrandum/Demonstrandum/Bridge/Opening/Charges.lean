@@ -30,8 +30,6 @@ the step of that hash's service at its place in the installation (`ServiceTable.
 a sample draws and leaves the state as it was (`ServiceTable.run_sample`). A run that begins with
 an operation of the line's service goes on at the answer of the line's random oracle
 (`ServiceTable.run_cell_bind`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

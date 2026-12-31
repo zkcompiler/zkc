@@ -17,8 +17,8 @@ to the cell (`addressCell_append`). Every part of an input is bytes under a fram
 the input of one tag, one list of naturals and one claim's bytes (`taggedInput_injective`), with
 no assumption on any of them.
 
-SKELETON: real. The root of a deployment is bytes here. The line's unit gives the bytes of the
-deployment's purpose (`QuodLibrary.Transport.lineRoot`).
+The root of a deployment is bytes here. The line's unit gives the bytes of the deployment's purpose
+(`QuodLibrary.Transport.lineRoot`).
 -/
 
 namespace Demonstrandum

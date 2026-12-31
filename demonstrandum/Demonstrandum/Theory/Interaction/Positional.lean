@@ -38,8 +38,6 @@ The carrying of a play whose referee wins at most as often under the carried sta
 (`advantage_translated_map_le`, of `Demonstrandum.Theory.Route.Carried`) and a handler of a
 partial map of keys of a table with the merge of its tables (`keyHandler`, `keyMerge`, of
 `Demonstrandum.Theory.Route.Keys`) are general.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

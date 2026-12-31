@@ -13,8 +13,6 @@ A use among the uses of a deployment serves the labels at which it is the first 
 its labels in a type of its own, and a label of the use there is a label that the use serves
 (`Served.of`), two of them apart where the deployment's labels are (`Served.of_injective`). A hash
 of bytes takes the values of a type at each label as they are written (`encodingAt`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

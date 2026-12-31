@@ -25,8 +25,8 @@ are for safety: at values that hold permitted names only, for every such predica
 and gives permitted names only. A package that holds kinds owes it with its own handles permitted
 under it and nowhere else.
 
-The parameters of an interface are bound to keys. `Honors` says that each key is within the bound that
-the header gives its parameter, and the check of an instance gives it (`honors_of_zip`).
+The parameters of an interface are bound to keys. `Honors` says that each key is within the bound
+that the header gives its parameter, and the check of an instance gives it (`honors_of_zip`).
 -/
 
 namespace Demonstrandum.Provenance

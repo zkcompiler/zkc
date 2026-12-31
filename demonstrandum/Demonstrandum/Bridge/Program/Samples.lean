@@ -15,8 +15,6 @@ of one type are two places of the tape, so they may differ.
 
 A program that asks no sample is itself at every tape (`resolved_of_only`). A sample is of a
 coin type (`sample_isCoin`): its node is admitted.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

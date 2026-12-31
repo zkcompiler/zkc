@@ -20,7 +20,7 @@ is reduced from, which is asked to reduce to the number of elements (`Demonstran
 The unit's carriers hold the field at one key and the type of one value at every other. Another
 key is not ranked, and its value is written as no bytes (`ranks`, `formats`).
 
-SKELETON: real. That the formats read back what they write and accept nothing else is in
+That the formats read back what they write and accept nothing else is in
 `QuodLibrary.Arithmetic.Format`. The integers modulo a number are presented in
 `QuodLibrary.Arithmetic.Spec.Residues`.
 -/

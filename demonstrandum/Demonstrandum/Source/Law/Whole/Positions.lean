@@ -14,7 +14,7 @@ values are the joint ones along the positions (`Along`).
 `evalExpression_rename`: an expression with its positions sent through a renaming has, at values
 that agree with the joint values along the renaming, the value of the expression at the joint
 values. `actionMeaning_local`, `placeAction_local`: the same of the action that projection gives a
-group (`Quod.Description.Action.local`), for a reader and for a running group. `action_same`: so the
+group (`Quod.Datum.Action.local`), for a reader and for a running group. `action_same`: so the
 actions that projection gives two groups of one joint action have one meaning, which the tie of
 steps to a part asks at every computation of everyone.
 

@@ -23,8 +23,6 @@ Where a key is not noted, a cell is the table's beside a state that it keeps (`b
 (`replay_tableWorld`), and the advantage in a game of state restoration is read after the player's
 play: the heard values are replayed over the table that it left
 (`stateRestoration_advantage`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

@@ -16,8 +16,6 @@ an appended log to the appended sides (`LeftPrimitive.append`). `RightPrimitive.
 side of the log (`rightLog`). `LeftPrimitive.checks` and `RightPrimitive.checks` are the hypothesis
 on lazy runs that `advantage_trimmed` (in `Opening.Trim`) asks of the projection of caches to one
 side.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

@@ -20,8 +20,6 @@ primitive by its own draws, which no class counts. The advantage is `advantage_t
 `Opening.Trim`) at `LeftPrimitive.steps` (in `Opening.PrivateHandlers`) and `LeftPrimitive.checks`
 (in `Opening.SumOracle`). `RightPrimitive.within` and `RightPrimitive.advantage` are the same for
 rules over the second primitive, extended by `rightLog`.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

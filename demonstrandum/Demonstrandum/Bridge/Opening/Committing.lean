@@ -17,8 +17,6 @@ with the prover's table held (`heldOf`) and the path written (`wireOf`). The pro
 operation at a time (`Paired`, `step`): the operations apart from the interaction take their
 fixed answers, a `send` says its chunk, a coin is drawn at the wire, and a `send` of a kind
 commits (`next`); the count of the speaker at names is the length of the table throughout.
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -19,8 +19,6 @@ run against a table given at once of a replay is the replay from that table, and
 cell of every block that the replay reaches; a player within a number of cells costs at most
 that number of the largest cost; and a replay costs at most the errors that the hearing process
 sums along each branch, each block at the error of the values heard before it.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

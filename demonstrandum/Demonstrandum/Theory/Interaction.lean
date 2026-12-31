@@ -37,7 +37,7 @@ The backward maps may give nothing, so that the candidates of two reductions in 
 a sum with no default. The extractor is the maps folded along a path, a named term.
 Soundness is the instance whose witness is a unit.
 
-SKELETON: real. Owed:
+Owed:
 
 - Zero knowledge. An interaction here is what the verifier hears and whether it accepts; the
   prover is a program at the wire beside it (`Demonstrandum.Theory.Speaking`), over which

@@ -14,8 +14,6 @@ assertions are correct (`ClearRules.checked`). A list of correct assertions does
 
 The prover of the payload in the clear (`ClearRules.prover`) commits the payload as itself, keeps
 nothing and presents no evidence; the check passes on what it issues (`ClearRules.opens`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -292,7 +292,7 @@ example (claim commitment : S.G) (coin response : S.F)
 A program that stops has no transcript: the strict reading makes the stop a rejection, so no
 statement reads it as anything else, and a verifier that stops is sound at that end by a
 rejection that the code did not make. Where a statement needs that the hearer does not stop,
-it says so of the program (`EndsByVerdict`). -/
+it says so of the program (`NeverStops`). -/
 
 section Stops
 

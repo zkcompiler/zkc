@@ -17,8 +17,6 @@ The equation is lifted to every program once, by induction over the free monad
 under the package. So the law of a package is proved for each of its operations, at any state,
 and never for a program; and a property of a program run under the package reads the theory's
 run of it.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

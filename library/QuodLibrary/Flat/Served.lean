@@ -23,8 +23,6 @@ and the formats read back. So at a served label the commitment is a digest as it
 evidence is the payload (`com_type`, `evidence_type`), and there is a payload (`payload_nonempty`).
 The theory's hash is sound (`sound`): the format reads back what it writes, so two payloads with the
 same bytes are one. The setup of the use is the empty tuple (`setup_unit`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

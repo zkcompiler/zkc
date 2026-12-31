@@ -15,8 +15,6 @@ Where a prover runs the flat hash's two programs of the use (`QuodLibrary.Flat.c
 fixed functions whose answers at the hash are the theory's, the two programs that the code gives are
 that prover (`runs_honest`): the commit by the law of the code's commit, the present by the law of
 the code's present.
-
-SKELETON: real.
 -/
 
 @[expose] public section

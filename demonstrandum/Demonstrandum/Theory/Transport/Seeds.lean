@@ -24,8 +24,6 @@ In the other direction, a path gives its stream (`stream_of_path`): where a hear
 path, and every coin of the path is the draw at the seed of the values heard before it, at its
 index in its block, the stream over the frames of the path's values returns the path and the
 end. The block open after a path is `blockOf`.
-
-SKELETON: real.
 -/
 
 @[expose] public section

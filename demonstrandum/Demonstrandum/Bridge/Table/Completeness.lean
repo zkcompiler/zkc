@@ -10,8 +10,6 @@ table with a single random function, where the referee says no player has won fr
 of the random function, no player wins: the game is the game of the table's search, in which every
 state that the player leaves is the state of some cache (`OracleTable.advantage`), and there the
 referee never says the player won (`OracleTable.search_never`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

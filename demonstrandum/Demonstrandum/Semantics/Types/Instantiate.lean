@@ -39,8 +39,6 @@ naturals beyond the instance's own and at the instance's families.
 The strict evaluation of a static expression, where it has a value, gives the value of the
 total one: so the natural of an expression, evaluated strictly, is the natural that the
 expression denotes, and has none where the total evaluation would have taken a default.
-
-SKELETON: real. Every law here is proved.
 -/
 
 namespace Quod.Datum

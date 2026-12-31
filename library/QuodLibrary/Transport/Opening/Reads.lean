@@ -33,10 +33,11 @@ The premise `decides` is where a kind of commitment enters: at every table there
 occurrences that the test code decides at the table's fixed functions and that the rules check at
 the table's primitive.
 
-SKELETON: real. The test of a use of the tree or of the flat hash decides its condition at every
-table by a law (`QuodLibrary.HashTree.Serves.tests`, `QuodLibrary.Flat.Serves.tests`). At a payload
-in the clear the premise `decides` is had by computation where the sizes are fixed; a law that gives
-it is owed.
+The test of a use of the tree or of the flat hash decides its condition at every table by a law
+(`QuodLibrary.HashTree.Serves.tests`, `QuodLibrary.Flat.Serves.tests`). At a payload in the clear
+the premise `decides` is had by computation where the sizes are fixed.
+
+Owed: a law that gives the premise `decides` at a payload in the clear.
 -/
 
 @[expose] public section

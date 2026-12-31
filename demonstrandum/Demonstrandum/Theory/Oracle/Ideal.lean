@@ -18,8 +18,6 @@ it accepts, gives one with no target (`RoundByRound.idealRoute`): the record hol
 and the bound of state restoration of the theory bounds the ideal game.
 It is the standard constructor of the evidence, not the only one: a protocol with no coin has no
 record (see `RoundByRound.coinless_perfect`), and its evidence is a route to a problem.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

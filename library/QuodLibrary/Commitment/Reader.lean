@@ -25,8 +25,6 @@ named values of the place (`Stage.advance`). A hearing at names whose kinds are 
 positioned at the handles heard and followed by a rest that is replayed after the hearing at names
 ends, is replayed (`Stage.follow`), and so is the driven decision after the hearing at names ends
 (`Stage.drive`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

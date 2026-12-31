@@ -54,8 +54,6 @@ over a table of two hashes.
 
 **What is not here.** Two sides over one primitive do not join: `Side.beside` gives the sum of two
 primitives, so a commitment with no hash does not stand beside `Side.none`.
-
-SKELETON: real.
 -/
 
 @[expose] public section

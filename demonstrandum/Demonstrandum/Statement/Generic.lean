@@ -14,7 +14,7 @@ are in its type: the runs of the adversary bound every path of the part (`Generi
 and the calls of the code part bound every path of the whole run that the part builds
 (`Generic.composed`): the part's own calls and those of its handler at every query of the
 adversary's runs, before the code part is interpreted, for every adversary within the budget
-(`Generic.CallsWithin`). A handler that answers the adversary's queries by calling the code part
+(`CallsWithin`). A handler that answers the adversary's queries by calling the code part
 calls it as often as the adversary asks, and its count says so.
 
 The budget names the classes of the queries of a game. A face carries the classes of its game

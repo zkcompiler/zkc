@@ -30,8 +30,6 @@ declarations, so the ceiling at the end of its run is at most the loss at the bu
 of the player's world (`Hashed.world`) is a step of the potential
 (`Hashed.world_potentialStep`), the empty state keeps the invariant, and the referee's bound
 pays for the rest.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

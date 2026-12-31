@@ -9,8 +9,6 @@ At a valid assembly, the run of the line's hash of the bytes `line` is the line'
 those bytes, with every cache of the primitives as it was (`ServiceTable.line_answer`). A table of
 the line's hash alone is a table of services with no other hash (`ServiceTable.ofOracle`), so the
 law is of it too.
-
-SKELETON: real.
 -/
 
 @[expose] public section

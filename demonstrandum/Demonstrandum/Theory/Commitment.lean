@@ -27,9 +27,9 @@ passes the hash on, declares the commitments of each key and answers the cells f
 own. The games themselves, and the bound of a compiled interaction by the two, are of the rules of
 openings (`Demonstrandum.Theory.Opening.Games`, `Demonstrandum.Theory.Opening.Transfer`).
 
-SKELETON: real. Owed: commitments with no extraction, which only bind: a construction for them runs
-a player ahead to find a payload; a relation that itself asks an idealized operation (a claim about
-a hash), where the relations here are over values alone.
+Owed: commitments with no extraction, which only bind: a construction for them runs a player ahead
+to find a payload; a relation that itself asks an idealized operation (a claim about a hash), where
+the relations here are over values alone.
 -/
 
 namespace Demonstrandum

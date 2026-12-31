@@ -55,8 +55,6 @@ the honest run of a related claim accepts from every state of the hash
 (`Demonstrandum.OracleTable.search_never`), and the goal's error is any value. A bound with a
 positive error does not carry over the line: a player that asks the hash learns the coins of a
 claim before it chooses the witness, so no such form is stated.
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Transport

@@ -14,8 +14,8 @@ import Quod.Bytes.Natural.Laws
 
 The prover of a scheme over a line is a program that says values and hears coins (`send` and
 `getCoin`). Run against a chooser of coins (`chooserSpeaker` in
-`Demonstrandum.Bridge.Program.Speaking`), which gives the coin of each `getCoin` from the path so far,
-it says a path: each value it says as heard, each coin it hears as drawn. The goals of
+`Demonstrandum.Bridge.Program.Speaking`), which gives the coin of each `getCoin` from the path so
+far, it says a path: each value it says as heard, each coin it hears as drawn. The goals of
 completeness read a bound of the program at the wire (`chooser_returns` in
 `Demonstrandum.Bridge.Program.Speaking`).
 
@@ -40,8 +40,6 @@ that the hearing follows is of a type that is ok, at an index in its block below
 (`Hearing.permitsWithin_path`): the index at which the line draws it. A process followed by one
 that hears before it draws and a process with its transcript through a function keep what is
 permitted (`Hearing.permitsWithin_bind`, `Hearing.permitsWithin_map`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

@@ -27,8 +27,8 @@ player asks is a cell of that game, and no player is built.
 run of its generated verifier, that it accepts as the line's verifier does (`lineAccepts`), a
 record of soundness of the interaction, and the value of the goal's error.
 
-SKELETON: real for soundness. Where a scheme has kinds of oracle messages, its goal follows by the
-rules of their commitments (`Demonstrandum.Opening.goal_of_deployed`).
+Where a scheme has kinds of oracle messages, its goal follows by the rules of their commitments
+(`Demonstrandum.Opening.goal_of_deployed`).
 -/
 
 namespace Demonstrandum

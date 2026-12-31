@@ -35,8 +35,6 @@ to at most the work; a tariff of zero counts queries only. An interaction at nam
 (`Bounded`) where its decision fits at every claim and view, and the cost of a list of
 occurrences (`cost`) is the sum of their tariffs, so that what is said and the work of the check
 are counted apart.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

@@ -32,8 +32,6 @@ types is a break of the rules at the images (`Presentation.broken`), also at the
 report accepts, taken back to the other types (`Presentation.returned`, `Presentation.reported`). So
 the referee at the other types wins no more often than the rules' referee at the images
 (`Presentation.referee_le`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

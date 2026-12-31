@@ -35,13 +35,12 @@ operation. What fills a slot is used at its call, and ends the run there.
 The interpreter is by structural recursion on the code, so it unfolds by evaluation: the
 meaning of a closed program at an interpretation is a process that the kernel computes.
 
-SKELETON: real. Owed: the decision of a node's fact on the written types of a statement, for
-a node whose reply is a long sequence: a node is built here by deciding the fact on its ground
-types, which goes through a sequence, while every use of an operation in checked code is a
-node at every run (`Demonstrandum.admits_of_check`). The law that the meaning of checked code
-in hand (`Resolved.checked`) never ends with a fault is `Demonstrandum.meaning_safe`
-(`Demonstrandum.Semantics.Checked.Law`), in the terms of
-`Demonstrandum.Semantics.Checked.Safe`.
+Owed: the decision of a node's fact on the written types of a statement, for a node whose reply is a
+long sequence: a node is built here by deciding the fact on its ground types, which goes through a
+sequence, while every use of an operation in checked code is a node at every run
+(`Demonstrandum.admits_of_check`). The law that the meaning of checked code in hand
+(`Resolved.checked`) never ends with a fault is `Demonstrandum.meaning_safe`
+(`Demonstrandum.Semantics.Checked.Law`), in the terms of `Demonstrandum.Semantics.Checked.Safe`.
 -/
 
 namespace Demonstrandum

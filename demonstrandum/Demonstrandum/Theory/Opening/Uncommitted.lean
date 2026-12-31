@@ -8,13 +8,11 @@ public import Demonstrandum.Theory.Opening.Games
 Rules whose commitments have an empty type at every label are broken at no log and no list of
 occurrences (`Rules.not_broken_of_isEmpty`): both ways of breaking the rules name a commitment.
 Their referee returns false alone at every state and list (`Rules.referee_of_isEmpty`),
-whatever their check does, and their game is bounded by zero at every tariff, count, work, world, start and list
-of classes (`Rules.game_bounded_of_isEmpty`).
+whatever their check does, and their game is bounded by zero at every tariff, count, work, world,
+start and list of classes (`Rules.game_bounded_of_isEmpty`).
 
 A table of services has such rules at the labels that no service serves; in a sum of rules they
 are the side that adds nothing to the bound.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

@@ -20,8 +20,6 @@ its queries (`Hashed.logged`), and the world of the player (`Hashed.world`), whi
 and declares, make steps of the potential `Hashed.potential`: a step breaks the invariant with
 at most the increase of the potential (`Hashed.logged_potentialStep`,
 `Hashed.world_potentialStep`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

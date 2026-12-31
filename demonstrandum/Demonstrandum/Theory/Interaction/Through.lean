@@ -7,8 +7,6 @@ public import Demonstrandum.Theory.Interaction
 
 A function of what a hearing and then another give is a function of what the other gives
 (`Hearing.map_bind`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

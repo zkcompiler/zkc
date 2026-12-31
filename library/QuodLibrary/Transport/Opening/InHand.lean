@@ -25,8 +25,6 @@ since each wrapper calls each slot with as many naturals and values as the slot 
 
 **Under the laws** (`verifierInHand_process`, `senderInHand_process`): rewritten by its equation,
 the meaning of each wrapper in hand is the theory's side of the wrapper, by its law.
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Transport

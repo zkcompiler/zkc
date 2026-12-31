@@ -9,8 +9,6 @@ The sum and the product of two sizes in scope, and two to a size in scope, are i
 (`Size.wellScoped_add`, `Size.wellScoped_mul`, `Size.wellScoped_two`): the operations name no
 natural and no index that their arguments do not name. So a size computed from the sizes of a
 declaration is in scope wherever those are, with no computation at the declaration.
-
-SKELETON: real.
 -/
 
 namespace Quod.Datum

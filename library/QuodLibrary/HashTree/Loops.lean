@@ -19,8 +19,6 @@ consecutive pairs (`pairs`, `asPairs`). **The run of the leaves' code is the has
 of one empty leaf** (`leavesRun`): the leaf of each item asked at its bytes in the format of the
 profile (`askItem`), one empty leaf asked (`askLeaf`), and the rest at the items' hashes followed by
 the empty leaf's past the length.
-
-SKELETON: real.
 -/
 
 @[expose] public section

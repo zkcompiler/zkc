@@ -15,8 +15,8 @@ its result type has a value. Whether a primitive
 type is a coin type is read from the vocabulary.
 
 The vocabulary of a statement holds declarations of several units of a library. Each unit
-gives the meanings of its own functions over one assignment of carriers, and the
-meanings of the vocabulary's functions are found among them (`FunctionMeanings.ofUnits`). No function
+gives the meanings of its own functions over one assignment of carriers, and the meanings of the
+vocabulary's functions are found among them (`FunctionMeanings.ofUnits`). No function
 here joins two vocabularies: a vocabulary is data, and that it holds a unit's declarations is
 a fact computed on it (`Vocabulary.holds`). The core functions (the formats, a coin from
 bytes, the item of a sequence) mean the same in every model: no interpretation gives them and

@@ -27,8 +27,6 @@ test with the query, and the path ends where the decision returns the output; a 
 where a plain value is due rejects. It holds exactly where the decision driven along the path
 (`driveDecision`, in `Opening.Core`) ends with the output and assertions that each pass the test
 (`immediate_iff`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

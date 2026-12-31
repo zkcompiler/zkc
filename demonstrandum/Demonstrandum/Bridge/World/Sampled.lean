@@ -13,8 +13,6 @@ run drew. The tape is chosen per outcome, so a sample may depend on what the pro
 it. Nothing is asked of what the model draws.
 
 A goal of completeness that holds of the program at every tape therefore holds of the program.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

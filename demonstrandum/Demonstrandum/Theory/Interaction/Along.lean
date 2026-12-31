@@ -21,8 +21,6 @@ The handles that a hearing at names, positioned at handles, ends with are those 
 and then those heard along the path (`Hearing.positioned_handles`). The completeness of an
 interaction compiled at rules (`Demonstrandum.Theory.Opening.Completeness`) stands on this and on
 `Hearing.Along.advance_done`.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

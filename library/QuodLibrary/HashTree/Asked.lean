@@ -16,8 +16,6 @@ port asks a leaf at its bytes and a node at its two digests (`treePort_leaf`, `t
 fixed functions that answer an operation of the two hashes by the port, as
 `QuodLibrary.Commitment.portAnswers` does, are the theory's answers moved along the equation of the
 digests' types (`ofPort`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

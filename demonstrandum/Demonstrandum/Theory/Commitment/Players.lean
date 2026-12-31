@@ -21,8 +21,6 @@ swapped.
 The built player of the ideal game asks a cell for each cell that the given player asks and
 nothing else that is counted; the built player of the game of commitments asks the hash as
 the given player does and declares at most `messages` commitments for each cell.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

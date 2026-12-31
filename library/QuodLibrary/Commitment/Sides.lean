@@ -14,8 +14,6 @@ that of its side, and each value goes to its image at that side.
 
 The parts of a presentation at one label are a record (`Presentation.Point`), so that the side is
 chosen once for the label and its five maps, with no value moved along an equation of types.
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -15,8 +15,6 @@ operation once, so the keys of the kinds of the uses are apart (`apart_of_checki
 `holds_of_committing`), and the code that fills its slots is checked. So the test and the two
 programs that the code gives are the check, the commit and the present of each use
 (`checkShares_inHand`, `commitShares_inHand`), on the premises of the laws of the wrappers alone.
-
-SKELETON: real.
 -/
 
 @[expose] public section

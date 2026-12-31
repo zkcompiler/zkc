@@ -30,8 +30,6 @@ budget is at least the first's (`within_translated_map`).
 
 The advantage of a search game with nothing set up and no baseline is the chance that the
 referee says yes after the player's play under the world (`Game.search_advantage`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

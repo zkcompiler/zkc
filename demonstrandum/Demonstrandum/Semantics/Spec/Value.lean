@@ -29,8 +29,6 @@ Up to its bound, it ends at the first round that gives a result, and it gives no
 length that the naturals fix. A search does the rounds that it needs and no more.
 
 This module needs the datum only: it imports nothing of the probability library.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

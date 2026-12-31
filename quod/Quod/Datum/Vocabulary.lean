@@ -11,8 +11,7 @@ mentions, so that it is read, checked and given a meaning with nothing beside it
 
 What a library declares is named by key; what a definition binds is named by position.
 
-SKELETON: the data is real, and so are its canonical bytes and their reader
-(`Quod.Codec.Vocabulary`).
+The canonical bytes of these declarations and their reader are in `Quod.Codec.Vocabulary`.
 -/
 
 namespace Quod.Datum

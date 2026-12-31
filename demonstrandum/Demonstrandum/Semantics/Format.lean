@@ -24,8 +24,6 @@ sequence, which goes through its positions in order, takes every item where each
 read from the bytes that the one before it leaves (`collect_reads`); and where each item's
 read takes only the bytes of its item, a read of the whole has read the bytes of its items
 (`collect_canonical`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

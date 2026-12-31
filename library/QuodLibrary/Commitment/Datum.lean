@@ -17,8 +17,6 @@ check of the use's commitment on it and on the commitment held, and answers only
 `2 i` and `2 i + 1` of the prover's are the commit and the present of use `i`. The one parameter of
 each is the setups of the uses (`setupsType`). No body has a statement for a handle or an opening,
 and no number of handles or openings is written anywhere.
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Commitment

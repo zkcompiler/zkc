@@ -25,8 +25,6 @@ table forgotten, is the handler that checks (`check_both`, from the simulation o
 package, `QuodLibrary.Commitment.checkingPackage_simulates`). Where the cells are fixed seeds, the
 theory's side returns a value exactly where the deterministic stream of the checked hearing reaches
 it (`verifierProcess_stream`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

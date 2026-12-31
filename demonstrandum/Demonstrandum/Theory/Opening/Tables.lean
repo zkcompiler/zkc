@@ -22,8 +22,6 @@ run one after the other over one family (`pair_le`), an event of the two whose e
 event of the first or of the second is at most as likely as the sum of the chances of the two:
 the first check may read cells that the second reads later, and neither event alone pays for
 them. The cache at entry may hold cells already. All of it is in the namespace `Tables`.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening.Tables

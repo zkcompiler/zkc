@@ -19,8 +19,6 @@ the code.
 
 `compiled_permits`: a profile of slots that permits the coins of the hearing at names permits
 the coins of the compiled hearing, since the hearing of the openings draws no coin.
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -11,8 +11,6 @@ of soundness to the provider's game over wire messages, the provider's transfer 
 the ideal game at the names and to the provider's own game, the author's evidence for the ideal
 game, and the bound of the provider's game. The condition is that their composition by
 `deployedFrom` has at every budget an error at most the goal's.
-
-SKELETON: real.
 -/
 
 @[expose] public section

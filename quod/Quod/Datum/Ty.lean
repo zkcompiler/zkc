@@ -30,9 +30,6 @@ type at values of the parameters is in `Quod.Datum.Ground`.
 Records and variants are structural here. The names of fields and of cases are names, so they
 are outside the bytes; that two declared records with equal fields are different types is a
 rule of the source language.
-
-SKELETON: real. Owed: a bound that is known to be positive where it is written, so that a
-coin type with no value is refused by a check and not at a node of a run.
 -/
 
 namespace Quod.Datum

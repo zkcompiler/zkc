@@ -13,8 +13,6 @@ the two counted things may be the same. **Code within a budget at such a price f
 the decision it asks** (`fits_of_within`): the decision of the process asks at most as many
 queries as the budget gives of the first counted thing, and costs at most at the tariff what the
 budget gives of the second.
-
-SKELETON: real.
 -/
 
 @[expose] public section

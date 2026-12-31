@@ -24,8 +24,6 @@ and no call passes a coin to a child whose kinds depend on its claim.
 bound. That a named hearing hears at most so many commitments, with as many plain values as it
 likes (`Hearing.HandlesAtMost`), is what makes the code's rejection a rejection of the compiled
 hearing.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum
