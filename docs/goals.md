@@ -1,8 +1,9 @@
-# Reading a selected goal
+# Reading the statement of a goal
 
 Which program runs, what does a challenge query mean, and which requests
 count toward the error? The answer is part of the statement a reader checks.
-For the opened entry the two final theorems refer to the same scheme and request.
+The two goals of the opened entry are the example here. Both are stated of one scheme, at one
+assembly and one deployment.
 
 | Position | Theorem in `QuodSchemes.OpenedEntry` | Bound |
 |---|---|---|
@@ -22,37 +23,30 @@ description by projection. It fixes the assembly of
 units, sampling and services. Neither theorem takes an interpretation or
 an oracle handler as a parameter.
 
-## From names to a game
+## From an assembly to a game
 
-1. A [request](../quod/Quod/Datum/Selection.lean) lists versioned units, services
-   with their ports and charge keys, and problem names, in order. Each unit can
+1. An [assembly](../demonstrandum/Demonstrandum/Statement/Assembly.lean) is a
+   library of versioned units over one vocabulary, how coins are drawn, and the
+   services that answer the operations of the units, each with its ports and the
+   key that its requests are charged to. It gives one model. Each unit can
    depend on other declarations while supplying only its own meanings.
+2. The assembly has to be valid (`Assembly.valid`), which is decided.
    [Ownership](../demonstrandum/Demonstrandum/Statement/Ownership.lean)
-   checks the fragments against the common vocabulary and requires one owner per
-   declaration. A port must name the owner at the installed version. Instance
-   names, charge keys and routed operations are unique in their respective lists.
-2. [`Assembly.resolve`](../demonstrandum/Demonstrandum/Statement/Assembly.lean)
-   compares the entire request to the approved assembly and checks the assembly
-   itself. An extra public port would change the player's interface. The check
-   therefore includes ports unused by the code. Core and kind operations have
-   fixed routes.
-3. The [registry](../demonstrandum/Demonstrandum/Statement/Registry.lean)
-   checks a request before it interprets it: the arity, the range and the
-   canonical form of each argument of a unit, and no unit named twice. Two
-   arguments that a reader would read alike are two requests, and one of them
-   is refused. Only then does the registry denote a set of models. The
-   registry of an assembly knows only the request of the assembly's names,
-   with no argument, and only when the assembly is valid. A request of names
-   fixes the units within one assembly.
-4. A [deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean)
+   checks the units against the common vocabulary and requires one owner per
+   declaration, and no two units have one name. A port must name the owner at
+   the version that the library has. Instance names, charge keys, routed
+   operations and the names of problems are unique in their respective lists.
+   A port that no code uses is checked too, since a player may ask it. Core and
+   kind operations have fixed routes.
+3. A [deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean)
    makes the verifier and the prover of a scheme out of the programs that
    projection gives. The statement of a goal takes the deployment that it is
    made at as a value: the two functions on programs, and what is asked beside
    them, which are the most coins of a block, the types whose coins can be
    drawn, given how many values each primitive type has, the kinds of oracle
    message that are committed to and whether the verifier hears the prover as
-   it speaks. It holds nothing of a model, so a statement asks each model for
-   its own numbers of values. Two deployments are the statement layer's, that
+   it speaks. It holds nothing of a model, so a statement asks the model for
+   the numbers of values. Two deployments are the statement layer's, that
    of the transcript and that of a channel. A unit gives others: the one over
    the line is written out at a purpose, a format and a slot, with a commitment
    for each kind of oracle message. So two statements at one assembly may speak
@@ -62,7 +56,7 @@ an oracle handler as a parameter.
    has the units gives what the choices make. Beside a scheme over the line
    it is proved that the library makes of the choices of its text the
    deployment that its goals are stated at.
-5. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
+4. The [checked scheme](../demonstrandum/Demonstrandum/Statement/Scheme.lean)
    is admitted at a deployment by a Boolean check: every stage
    typed with public verifiers that only hear, and taking no natural, family or
    key of an interface from its instance (a statement reads a stage by the
@@ -118,12 +112,12 @@ an oracle handler as a parameter.
    Boolean has no game, whatever it returns. A missing parameter, arithmetic
    underflow, division by zero or an unknown counter fails coverage even
    inside a product by zero.
-6. `Assembly.statement` is the statement with admission (`Stated`) at the
-   registry of the assembly's one model and at a deployment. The goals of
-   the opened entry are stated at the one over the line with its commitment.
-   The one model must cover the goal, as in step 5, and the
-   [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) must
-   hold in it. A scheme has one relation, which every template reads, so two
+5. [`Assembly.Statement`](../demonstrandum/Demonstrandum/Statement/Assembly/Goal.lean)
+   is the statement of a goal at an assembly and a deployment. It says four
+   things: the assembly is valid (`valid`), the scheme is admitted (`admitted`),
+   the assembly's model covers the goal (`covered`), and the
+   [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) holds in
+   that model (`holds`). A scheme has one relation, which every template reads, so two
    goals cannot claim two relations. A game with no setup tests the relation
    only at a claim and a witness that are values of their types (after a
    setup, the claim is the pair of the setup's public output and a statement
@@ -138,16 +132,9 @@ an oracle handler as a parameter.
    knowledge gives the statement of a goal of soundness with no constructed
    algorithm and the same reductions and error
    ([`goalStatement_soundness_of_knowledge`](../demonstrandum/Demonstrandum/Bridge/Goal/Knowledge.lean)).
-   Four failures stay apart: a malformed
-   scheme, a refused request, a model that does not cover, a goal that is
-   false. Admission alone is `Admits` and claims no security.
-   `Stated.registered` gives the statement over the registry without admission,
-   `stated_iff_admits` makes the statement those two together, and
-   [`Assembly.statement_iff`](../demonstrandum/Demonstrandum/Bridge/World/Assembly.lean)
-   reads all the conditions out.
-   The [`statement_iff`](../schemes/QuodSchemes/OpenedEntry/Installation.lean) of the opened entry
-   identifies the unique request and model at either position. A refused
-   request gives a false statement. A well-defined bound can still be
+   Four failures stay apart: an assembly that is not valid, a malformed
+   scheme, a model that does not cover, a goal that is false. The first three
+   are decided and claim no security. A well-defined bound can still be
    uninformative. Coverage makes no claim of tightness or of the existence of
    related inputs.
 
@@ -185,10 +172,9 @@ table rightly total: no path of the meaning of admitted code ends with a stop
 
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
-[tests of the registry](../demonstrandum/DemonstrandumTests/Statement/Registry.lean)
-have two valid assemblies with the same names: one goal holds in the model of
-the first (`holds_one`) and fails in that of the second (`fails_two`). The
-registry of the first denotes its one model at the request of these names.
+[tests](../demonstrandum/DemonstrandumTests/Statement/Assembly.lean)
+have two valid assemblies whose units declare the same: one goal is stated at the
+first (`stated_one`) and is false at the second (`not_stated_two`).
 
 ## What a player asks and when it wins
 
@@ -218,7 +204,7 @@ A new deployment must justify the transcript, challenge distribution and
 any extra error. The [Schnorr scheme](../schemes/QuodSchemes/Schnorr/Spec.lean)
 has a setup and states unforgeability with a reduction to the discrete
 logarithm, at a generator whose multiples by the scalars are the group, each
-once; it is no selected goal: its game is prepared, but the registry has no part that
+once. Its game is prepared, but the theory's registry has no part that
 forks the adversary, so no model covers the goal and the
 [goal as worded is false](../schemes/QuodSchemesTests/Schnorr/Statement.lean). These proofs do not establish post-quantum security or
 cover a native implementation. The [laws of reading a message in a

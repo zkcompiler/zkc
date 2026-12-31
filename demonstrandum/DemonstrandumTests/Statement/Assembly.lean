@@ -1,34 +1,28 @@
 module
 
-import Demonstrandum.Statement.Registry
+import Demonstrandum.Statement.Assembly.Goal
 import Quod.Description.Code
 import Quod.Datum.Equality
 import Demonstrandum.Bridge.Goal.Route
-import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Theory.Route.Carried
 import DemonstrandumTests.Support.KernelRfl
 import DemonstrandumTests.Support.Fixed
 
 /-!
-# A goal over a registry
+# One goal at assemblies of the same declarations
 
-One unit declares a primitive type, a bit with one value, and a function that says whether a
-bit is good. Two libraries of the unit write the bit as the byte 1 and as the byte 2: each is
-a format that reads back what it writes and accepts nothing else, and their assemblies are
-valid and have the same names. The prover writes the claim, a bit, in its format; the
-verifier reads the proof as a Boolean and accepts where it reads one and the bit is good. The
-byte 1 reads as a Boolean and the byte 2 does not, so the goal of completeness holds where the
-bit is written as 1 and fails where it is written as 2: a statement over the valid assembly of
-some names has no one truth value. A registry that reads
-the format from the argument of the unit's name, below 256, registers the goal at the argument
-1, refutes it at 2, and refuses the name without its argument and the argument 257, which
-writes the bit as 1 does: two arguments that the registry reads alike are two requests, and
-the one out of range is refused before the registry interprets it. A registry whose set holds,
-beside the model where the goal holds, a model where the function says that no bit is good
-refutes the goal.
+One unit declares a primitive type, a bit with one value, and a function that says whether a bit is
+good. Two libraries of the unit write the bit as the byte 1 and as the byte 2: each is a format that
+reads back what it writes and accepts nothing else. A third writes it as 1, and says that no bit is
+good. Their assemblies are valid, and their units declare the same.
+
+The prover writes the claim, a bit, in its format; the verifier reads the proof as a Boolean and
+accepts where it reads one and the bit is good. The byte 1 reads as a Boolean and the byte 2 does
+not. So the goal of completeness holds at the first assembly and fails at the other two, and what is
+said of the declarations alone has no one truth value. A statement of a goal names the assembly.
 -/
 
-namespace DemonstrandumTests.Statement.Registry
+namespace DemonstrandumTests.Statement.Assembly
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp
 
@@ -137,18 +131,17 @@ def deployment : Deployment := fixedDeployment verify prove
 
 def position : Fin scheme.goals.length := ⟨0, Nat.zero_lt_one⟩
 
-/-! ## Two valid assemblies with the same names -/
+/-! ## Three valid assemblies with the same declarations -/
 
 example : (deploy 1).valid = true := by decide +kernel
 example : (deploy 2).valid = true := by decide +kernel
-example : (deploy 1).names = (deploy 2).names := rfl
+example : (deploy 1 false).valid = true := by decide +kernel
+example : (deploy 1).library.declarations = (deploy 2).library.declarations ∧
+    (deploy 1).library.declarations = (deploy 1 false).library.declarations := ⟨rfl, rfl⟩
 example : scheme.admitted bits deployment = true := by decide +kernel
 example : (model 1).covers deployment scheme position = true := by decide +kernel
 example : (model 2).covers deployment scheme position = true := by decide +kernel
-
-/-- The names of the assembly name the unit once. -/
-theorem distinct (code : UInt8) (goodness : Bool) : (deploy code goodness).names.units.Nodup :=
-  List.nodup_singleton owner
+example : (model 1 false).covers deployment scheme position = true := by decide +kernel
 
 /-! ## The honest run at each model -/
 
@@ -249,145 +242,31 @@ theorem fails {code : UInt8} {goodness : Bool}
   rw [giver_wins rejects] at below
   exact absurd below (by simp)
 
-/-! ## The statement over the valid assembly of some names -/
+/-! ## The statement at each assembly -/
 
-theorem holds_zero : GoalStatement deployment (model 0) scheme position := holds honest_zero
-theorem holds_one : GoalStatement deployment (model 1) scheme position := holds honest_one
-theorem fails_two : ¬ GoalStatement deployment (model 2) scheme position := fails honest_two
-/-- Where the function says that no bit is good, the goal fails at the numbering where it holds
-otherwise. -/
-theorem fails_collapsed : ¬ GoalStatement deployment (model 1 false) scheme position :=
-  fails honest_collapsed
+/-- At the assembly that writes the bit as 1 the goal is stated. -/
+theorem stated_one : (deploy 1).Statement deployment scheme position :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, holds honest_one⟩
+-- So it is at the one that writes it as 0, which reads as a Boolean too.
+example : (deploy 0).Statement deployment scheme position :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, holds honest_zero⟩
 
--- The approved assembly's statement at one request of names: proved at the one assembly and
--- refuted at the other.
-example : (deploy 1).statement deployment (deploy 1).names scheme position :=
-  (Assembly.statement_iff (distinct 1 true)).mpr
-    ⟨rfl, by decide +kernel, by decide +kernel, by decide +kernel, holds_one⟩
-example : ¬ (deploy 2).statement deployment (deploy 1).names scheme position :=
-  fun claim => fails_two ((Assembly.statement_iff (distinct 2 true)).mp claim).2.2.2.2
+-- At the one that writes it as 2, and at the one where no bit is good, it is not. The goal alone is
+-- at fault: each assembly is valid, the scheme is admitted, and each model covers the goal.
+theorem not_stated_two : ¬ (deploy 2).Statement deployment scheme position :=
+  fun stated => fails honest_two stated.holds
+theorem not_stated_collapsed : ¬ (deploy 1 false).Statement deployment scheme position :=
+  fun stated => fails honest_collapsed stated.holds
 
--- So that the goal holds at the valid assemblies of these names is false, and that it holds at
--- one of them is true: the names do not fix the truth value.
-example : ¬ ∀ assembly : Assembly bits, assembly.names = (deploy 1).names →
-    assembly.valid = true → assembly.statement deployment (deploy 1).names scheme position :=
-  fun all => fails_two ((Assembly.statement_iff (distinct 2 true)).mp
-    (all (deploy 2) rfl (by decide +kernel))).2.2.2.2
-example : ∃ assembly : Assembly bits, assembly.names = (deploy 1).names ∧
-    assembly.valid = true ∧ assembly.statement deployment (deploy 1).names scheme position :=
-  ⟨deploy 1, rfl, by decide +kernel, (Assembly.statement_iff (distinct 1 true)).mpr
-    ⟨rfl, by decide +kernel, by decide +kernel, by decide +kernel, holds_one⟩⟩
+-- So that the goal is stated at every valid assembly of these declarations is false, and that it is
+-- stated at one of them is true: the declarations do not fix the truth value.
+example : ¬ ∀ assembly : Assembly bits,
+    assembly.library.declarations = (deploy 1).library.declarations →
+      assembly.valid = true → assembly.Statement deployment scheme position :=
+  fun all => not_stated_two (all (deploy 2) rfl (by decide +kernel))
+example : ∃ assembly : Assembly bits,
+    assembly.library.declarations = (deploy 1).library.declarations ∧
+      assembly.Statement deployment scheme position :=
+  ⟨deploy 1, rfl, stated_one⟩
 
-/-! ## A registry that reads the numbering from the name -/
-
-/-- The unit's name at arguments, and no service and no problem. -/
-def request (arguments : List Nat) : ArgumentRequest := ⟨[⟨owner, arguments⟩], [], []⟩
-
--- The requests at two numberings have the same names.
-example : (request [1]).names = (request [2]).names := rfl
-example : (request [1]).names = (deploy 1).names := rfl
-
-/-- The model of the numbering that the argument of the unit's name gives: the byte that
-writes the bit. The registry reads one argument of the unit's name, below 256; a name with no
-argument, an argument out of range, or another name, is no request of this registry. -/
-def byNumbering : Registry bits where
-  arguments := fun name => if name = owner then some [256] else none
-  models := fun asked =>
-    match asked with
-    | ⟨[⟨_, [code]⟩], [], []⟩ => some {model (UInt8.ofNat code)}
-    | _ => none
-
-theorem registered_one : Registered byNumbering deployment (request [1]) scheme position :=
-  (registered_singleton_iff rfl).mpr holds_one
-
-/-- With admission: the scheme is admitted, and the one model covers the goal and states it. -/
-theorem stated_one : Stated byNumbering deployment (request [1]) scheme position :=
-  (stated_singleton_iff rfl).mpr ⟨by decide +kernel, by decide +kernel, holds_one⟩
-
-example : Registered byNumbering deployment (request [1]) scheme position := stated_one.registered
-example : Admits byNumbering deployment (request [1]) scheme position := stated_one.admits
-
--- Admission claims no security: the goal is admitted at the request at which it fails.
-example : Admits byNumbering deployment (request [2]) scheme position :=
-  ⟨by decide +kernel, _, rfl, ⟨_, rfl⟩, fun _ member => by rw [member]; decide +kernel⟩
-
-theorem refused_two : ¬ Stated byNumbering deployment (request [2]) scheme position :=
-  fun stated => fails_two (((stated_singleton_iff rfl).mp stated).2.2)
-
-theorem refuted_two : ¬ Registered byNumbering deployment (request [2]) scheme position :=
-  fun registered => fails_two ((registered_singleton_iff rfl).mp registered)
-
-/-! ## The request is checked before it is interpreted -/
-
--- The arguments 1 and 257 write the bit alike: the registry's interpretation alone would give
--- the one model at both.
-example : UInt8.ofNat 257 = UInt8.ofNat 1 := rfl
-example : byNumbering.models (request [257]) = byNumbering.models (request [1]) := rfl
-
-/-- The argument 257 is out of range: the check refuses the request, which denotes nothing. -/
-theorem refused_range : byNumbering.denotes (request [257]) = none := by decide +kernel
-
-example : ¬ Registered byNumbering deployment (request [257]) scheme position :=
-  not_registered_of_refused refused_range
-example : ¬ Stated byNumbering deployment (request [257]) scheme position :=
-  not_stated_of_refused refused_range
-
-/-- The name without its argument is refused: its arity is not the registry's. -/
-theorem refused_bare : ¬ Registered byNumbering deployment (request []) scheme position :=
-  not_registered_of_refused (by decide +kernel)
-
-example : ¬ Stated byNumbering deployment (request []) scheme position :=
-  not_stated_of_refused (by decide +kernel)
-
-/-- The name at two arguments is refused. -/
-example : ¬ Registered byNumbering deployment (request [1, 1]) scheme position :=
-  not_registered_of_refused (by decide +kernel)
-
-/-- The name twice is refused, though each is canonical. -/
-example : byNumbering.denotes ⟨[⟨owner, [1]⟩, ⟨owner, [1]⟩], [], []⟩ = none := by decide +kernel
-
--- The registry of an approved assembly knows the request of its names with no argument, and
--- no request whose name carries an argument.
-example : (deploy 1).registry.denotes (.ofNames (deploy 1).names) =
-    some {model 1} :=
-  ((deploy 1).registry_ofNames _ (by decide +kernel)).trans
-    (ite_eq_left ⟨rfl, by decide +kernel⟩)
-example : (deploy 1).registry.denotes (request [1]) = none := by decide +kernel
-
--- Another name is refused.
-example : ¬ Registered byNumbering deployment ⟨[⟨⟨key% "other", 1⟩, [1]⟩], [], []⟩ scheme
-    position :=
-  not_registered_of_refused (by decide +kernel)
-
-/-! ## Sets of more than one model -/
-
-/-- The two numberings at which the goal holds, under one request. -/
-def bothHolding : Registry bits :=
-  ⟨fun _ => some [256], fun _ => some {model 0, model 1}⟩
-
-example : Registered bothHolding deployment (request [0]) scheme position :=
-  (registered_iff (show bothHolding.denotes (request [0]) = some {model 0, model 1} from rfl)).mpr
-    ⟨⟨model 0, Or.inl rfl⟩, fun _ member => by
-      rcases member with same | same <;> rw [same]
-      · exact holds_zero
-      · exact holds_one⟩
-
-/-- Beside the model where the goal holds, a model where no bit is good. -/
-def withCollapsed : Registry bits :=
-  ⟨fun _ => some [256], fun _ => some {model 1, model 1 false}⟩
-
-example : ¬ Registered withCollapsed deployment (request [1]) scheme position :=
-  not_registered_of_false
-    (show withCollapsed.denotes (request [1]) = some {model 1, model 1 false} from rfl)
-    (Or.inr rfl) fails_collapsed
-
-/-- An empty set registers nothing, though every model in it satisfies the goal. -/
-def empty : Registry bits := ⟨fun _ => some [256], fun _ => some ∅⟩
-
-example : ¬ Registered empty deployment (request [1]) scheme position :=
-  fun registered => by
-    obtain ⟨nonempty, _⟩ :=
-      (registered_iff (show empty.denotes (request [1]) = some ∅ from rfl)).mp registered
-    exact Set.not_nonempty_empty nonempty
-
-end DemonstrandumTests.Statement.Registry
+end DemonstrandumTests.Statement.Assembly

@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Bridge.World.Assembly
+public import Demonstrandum.Statement.Assembly
 public import DemonstrandumTests.Support.Unwritten
 
 /-!

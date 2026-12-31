@@ -320,8 +320,8 @@ theorem goalHolds : GoalStatement overLine model scheme ⟨0, by decide⟩ :=
     idealEvidence (Route.ofBounded commitment_bounded) stated
 
 /-- **The statement of the goal of soundness of the opened entry** at the scheme's assembly. -/
-theorem sound_holds : statement request ⟨0, by decide⟩ :=
-  (statement_iff request _).mpr ⟨rfl, covered, goalHolds⟩
+theorem sound_holds : statement ⟨0, by decide⟩ :=
+  ⟨assembly_valid, admitted, covered, goalHolds⟩
 
 end
 

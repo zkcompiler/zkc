@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Statement.Assembly.Goal
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.World.Coverage
 import Demonstrandum.Bridge.Goal.Knowledge
@@ -22,8 +22,8 @@ returns a Boolean, false or true, is checked and its operations are answered, an
 convention of the games refuses it, so no template gives its game and no model covers it. A
 scheme has one relation, which every template reads; its keys are the program of its setup
 stage, which the games run before the claim is chosen. The four ways a statement fails stay
-apart: a malformed scheme, a refused request, a model that does not cover the goal, a false
-goal. A goal with a reduction to a problem of the model holds where the identity part builds
+apart: an assembly that is not valid, a malformed scheme, a model that does not cover the goal, a
+false goal. A goal with a reduction to a problem of the model holds where the identity part builds
 its solver; the stand-in that built no solver made every such goal false.
 
 An extractor is checked code at the port of an extractor: at the scheme's naturals, with no
@@ -37,10 +37,18 @@ namespace DemonstrandumTests.Statement.Admission
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp DemonstrandumTests.Bare
 
-/-- The names of the assembly. -/
-def request : ModelRequest := ⟨[], [], []⟩
+/-- A unit that declares nothing, with problems. -/
+def holding (problems : List (Key × Game)) : UnitSpec library.carrier :=
+  ⟨⟨⟨key% "unit", 1⟩, vocabulary, vocabulary⟩, (), problems⟩
 
-example : install.names = request := rfl
+/-- An assembly of such units, with no service. It has the model of the assembly of no unit, with
+the problems of its units. -/
+def holdingAll (units : List (UnitSpec library.carrier)) : Assembly vocabulary :=
+  ⟨{ library with units, supplied := rfl }, install.sampling, []⟩
+
+example (units : List (UnitSpec library.carrier)) :
+    (holdingAll units).model =
+      { install.model with problems := units.flatMap (·.problems) } := rfl
 
 /-- Code that gives the Boolean `value`. -/
 def returning (value : Bool) (args : List Ty) : Resolved :=
@@ -282,14 +290,9 @@ example (value : Bool) (position : Fin proper.goals.length) :
   change Fin 2 at position
   cases value <;> fin_cases position <;> decide +kernel
 
-/-- The names of the assembly name no unit twice. -/
-theorem distinct : install.names.units.Nodup := List.nodup_nil
-
-example (value : Bool) :
-    ¬ install.statement (boolean value) request proper ⟨0, Nat.zero_lt_two⟩ := by
-  rw [Assembly.statement_iff distinct]
-  rintro ⟨_, _, _, impossible, _⟩
-  cases value <;> exact Bool.false_ne_true impossible
+example (value : Bool) : ¬ install.Statement (boolean value) proper ⟨0, Nat.zero_lt_two⟩ := by
+  intro stated
+  cases value <;> exact Bool.false_ne_true stated.covered
 
 -- The verifier of the proper scheme returns the empty tuple and rejects by the exit: the
 -- calling convention gives the games' types.
@@ -402,28 +405,34 @@ theorem proper_sound : GoalStatement properAt install.model proper first :=
       ratioTerms, NatExpr.eval?], le_rfl⟩
 
 -- A verifier that returns the empty tuple and rejects by the exit is admitted: the statement
--- holds at the assembly's names.
-example : install.statement properAt request proper first :=
-  (Assembly.statement_iff distinct).mpr
-    ⟨rfl, rfl, by decide +kernel, by decide +kernel, proper_sound⟩
+-- holds.
+example : install.Statement properAt proper first :=
+  ⟨rfl, by decide +kernel, by decide +kernel, proper_sound⟩
 
 /-! ## Four failures apart -/
 
-/-- The registry of the assembly at the request of its names. -/
-theorem found : install.registry.denotes (.ofNames request) = some {install.model} :=
-  (Assembly.denotes_ofNames distinct _).trans (ite_eq_left ⟨rfl, rfl⟩)
+/-- An assembly that has one unit twice. -/
+def twice : Assembly vocabulary := holdingAll [holding [], holding []]
 
--- A malformed scheme: no stage. Its goal is not stated whatever the registry and the model.
-example : ¬ Stated install.registry properAt (.ofNames request) { proper with stages := [] }
-    first :=
-  not_stated_of_malformed (by decide +kernel)
--- A refused request: the unit named twice. The registry's interpretation is not reached.
-example : ¬ Stated install.registry properAt
-    ⟨[⟨⟨key% "unit", 1⟩, []⟩, ⟨⟨key% "unit", 1⟩, []⟩], [], []⟩ proper first :=
-  not_stated_of_refused (by decide +kernel)
+-- An assembly that is not valid. This alone refuses the statement: the scheme is admitted, the
+-- model covers the goal, and the goal holds there. At the unit once the statement holds.
+theorem twice_invalid : twice.valid = false := by decide +kernel
+example : ¬ twice.Statement properAt proper first :=
+  fun stated => Bool.false_ne_true (twice_invalid.symm.trans stated.valid)
+example : proper.admitted vocabulary properAt = true ∧
+    twice.model.covers properAt proper first = true ∧
+      GoalStatement properAt twice.model proper first :=
+  ⟨by decide +kernel, by decide +kernel, proper_sound⟩
+example : (holdingAll [holding []]).Statement properAt proper first :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, proper_sound⟩
+-- A malformed scheme: no stage.
+example : ¬ install.Statement properAt { proper with stages := [] } first := fun stated =>
+  Bool.false_ne_true ((show ({ proper with stages := [] } : CheckedScheme).admitted vocabulary
+    properAt = false by decide +kernel).symm.trans stated.admitted)
 -- A model that does not cover the goal: the verifier with no tag.
-example : ¬ Stated install.registry noTag (.ofNames request) proper ⟨0, Nat.zero_lt_two⟩ :=
-  not_stated_of_uncovered found rfl (by decide +kernel)
+example : ¬ install.Statement noTag proper first := fun stated =>
+  Bool.false_ne_true ((show install.model.covers noTag proper first = false by
+    decide +kernel).symm.trans stated.covered)
 
 /-- A relation that relates nothing: every claim is false, and the player that gives any
 proof wins against the verifier that accepts every proof. -/
@@ -482,9 +491,8 @@ theorem nothing_false :
 
 example : install.model.covers acceptingAll nothingRelated ⟨0, Nat.zero_lt_one⟩ = true := by
   decide +kernel
-example : ¬ Stated install.registry acceptingAll (.ofNames request) nothingRelated
-    ⟨0, Nat.zero_lt_one⟩ :=
-  not_stated_of_false found rfl nothing_false
+example : ¬ install.Statement acceptingAll nothingRelated ⟨0, Nat.zero_lt_one⟩ :=
+  fun stated => nothing_false stated.holds
 
 /-! ## The relation and the prover -/
 
@@ -674,9 +682,11 @@ noncomputable def played : Game :=
 /-- A problem of the face of that game that every player wins. -/
 noncomputable def problem : Game := { played with advantage := fun _ => 1, classes := [] }
 
-/-- The model of the assembly with that problem. -/
-noncomputable def withProblem : Model vocabulary :=
-  { install.model with problems := [(key% "problem", problem)] }
+/-- An assembly with a unit of that problem. -/
+noncomputable def reducing : Assembly vocabulary := holdingAll [holding [(key% "problem", problem)]]
+
+/-- Its model, which has the problem. -/
+noncomputable abbrev withProblem : Model vocabulary := reducing.model
 
 /-- The goal of soundness reduced to the problem by the identity part: its error is the
 advantage of the solver. -/
@@ -690,7 +700,7 @@ def reduced : CheckedScheme := withGoal reducedGoal
 
 -- The goal is covered: the identity is in the registry and the problem is the model's.
 example : withProblem.covers properAt reduced ⟨0, Nat.zero_lt_one⟩ = true := by decide +kernel
--- At the assembly's model, which has no problem, it is not.
+-- At the model of the assembly of no unit, which has no problem, it is not.
 example : install.model.covers properAt reduced ⟨0, Nat.zero_lt_one⟩ = false := by
   decide +kernel
 
@@ -741,9 +751,8 @@ theorem reduced_holds : GoalStatement properAt withProblem reduced ⟨0, Nat.zer
       refine (Game.search_advantage _ _ _ _ _ player).trans_le ?_
       exact prEvent_le_one _
 
-example : Stated (⟨fun _ => some [], fun _ => some {withProblem}⟩ : Registry vocabulary) properAt
-    ⟨[], [], []⟩ reduced ⟨0, Nat.zero_lt_one⟩ :=
-  (stated_singleton_iff rfl).mpr ⟨by decide +kernel, by decide +kernel, reduced_holds⟩
+example : reducing.Statement properAt reduced ⟨0, Nat.zero_lt_one⟩ :=
+  ⟨by decide +kernel, by decide +kernel, by decide +kernel, reduced_holds⟩
 
 /-! ## What a reduction states of counts -/
 

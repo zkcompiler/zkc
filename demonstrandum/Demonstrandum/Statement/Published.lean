@@ -2,7 +2,7 @@ module
 
 public import Quod.Codec.Instance
 public import Demonstrandum.Statement.Catalogue.Verifier
-public import Demonstrandum.Statement.Registry
+public import Demonstrandum.Statement.Coverage
 public import Demonstrandum.Statement.Rule.Answer
 
 /-!

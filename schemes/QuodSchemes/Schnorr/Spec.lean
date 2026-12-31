@@ -3,7 +3,7 @@ module
 public import QuodSchemes.Schnorr.Datum
 public import QuodLibrary.Group.Spec
 public import QuodLibrary.MessageHash.Spec
-public import Demonstrandum.Statement.Registry
+public import Demonstrandum.Statement.Assembly.Goal
 public import Demonstrandum.Statement.Scheme
 public import Mathlib.Data.Fintype.Card
 
@@ -31,8 +31,7 @@ until the registry has it.
 
 The field, the group as a module over it and the generator are parameters. The code, the
 group's functions, the uniform draws and the oracle on typed inputs are fixed here; the
-problem of the discrete logarithm is the group unit's. The statement requires this exact
-selection to succeed.
+problem of the discrete logarithm is the group unit's.
 
 This scheme observes no serialization: its challenge has no byte tag or encoding of the
 commitment, and the goal makes no claim about a deployed hash function.
@@ -111,13 +110,6 @@ noncomputable def interpretation := (library F G generator).interpretation
 
 def cache : Key := key% "challenge.cache"
 
-/-- Names accompanying the scheme and its goal position. -/
-def request : ModelRequest where
-  units := [QuodLibrary.Arithmetic.declarations.name, QuodLibrary.Group.declarations.name,
-    QuodLibrary.MessageHash.declarations.name]
-  services := [⟨cache, Ideal.oracleKey, oracle, [QuodLibrary.MessageHash.typed]⟩]
-  problems := [QuodLibrary.Group.discreteLogarithm]
-
 noncomputable def sampling : Sampling (interpretation F G generator) where
   primitive key coin := by
     show SampleableType (carrier F G key)
@@ -146,12 +138,10 @@ noncomputable def model := (assembly F G generator).model
 /-- The scheme is instantiated at the order of the group, the number of scalars, and stated at
 a generator whose multiples by the scalars are the elements of the group, each once: at the zero
 generator every public key is zero and the pair of zeros is a signature of every message. The
-statement is at the deployment whose proof is the transcript, over the registry of the assembly's
-one model, with admission: the scheme is admitted and the model covers the goal. -/
-def statement [Fintype F] (names : ModelRequest)
-    (position : Fin (scheme (Fintype.card F)).goals.length) : Prop :=
+statement is at the assembly and at the deployment whose proof is the transcript. -/
+def statement [Fintype F] (position : Fin (scheme (Fintype.card F)).goals.length) : Prop :=
   Function.Bijective (fun scalar : F => scalar • generator) →
-    (assembly F G generator).statement .transcript names (scheme (Fintype.card F)) position
+    (assembly F G generator).Statement .transcript (scheme (Fintype.card F)) position
 
 end
 

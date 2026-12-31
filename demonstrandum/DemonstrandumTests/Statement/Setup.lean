@@ -1,6 +1,5 @@
 module
 
-import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Publication
 import DemonstrandumTests.Support.Bare

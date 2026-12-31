@@ -27,10 +27,10 @@ naturals as the scheme has. The deployment carries it, so it runs alone, the mod
 asks, and it reads no message by a name that was not issued (`Demonstrandum.Publication.Carried`).
 The calling convention gives the types of its parameters.
 
-That a goal is stated is a premise of `Publishes.sound` and `Publishes.complete`, and no part of
-`Publishes`. The two are for a scheme with no setup, and for a goal whose error has a value that
-names no advantage of a solver (`GoalStatement.bounds`), since a published bound is a function of
-the budget alone.
+That the scheme is admitted, that the model covers the goal and that the goal holds are premises of
+`Publishes.sound` and `Publishes.complete`, and no part of `Publishes`. The two are for a scheme
+with no setup, and for a goal whose error has a value that names no advantage of a solver
+(`GoalStatement.bounds`), since a published bound is a function of the budget alone.
 -/
 
 namespace Demonstrandum
@@ -42,24 +42,6 @@ public section
 variable {v : Vocabulary} {a : Assembly v} {scheme : CheckedScheme} {deployment : Deployment}
 
 /-! ## What the statement of a goal gives -/
-
-/-- A goal that is stated at an assembly has an admitted scheme, and the assembly's model covers the
-goal, which holds there. -/
-theorem Assembly.of_statement {request : ModelRequest} {position : Fin scheme.goals.length}
-    (stated : a.statement deployment request scheme position) :
-    scheme.admitted v deployment = true ∧ a.model.covers deployment scheme position = true ∧
-      GoalStatement deployment a.model scheme position := by
-  obtain ⟨admitted, models, denoted, -, all⟩ := stated
-  have member : a.model ∈ models := by
-    unfold Registry.denotes at denoted
-    split at denoted
-    · simp only [Assembly.registry] at denoted
-      split at denoted
-      · cases denoted
-        rfl
-      · cases denoted
-    · cases denoted
-  exact ⟨admitted, all _ member⟩
 
 /-- An error that has a value where no advantage is given has that value at any advantages. -/
 theorem errorAt_of_nil {naturals : List Nat} {budget : Budget} {error : Error} {bound : ENNReal}
@@ -284,17 +266,17 @@ structure Publishes (a : Assembly v) (deployment : Deployment) (scheme : Checked
 namespace Publishes
 
 variable {catalogue : Catalogue} {deployed : Instance} {types : Carriers}
-  {claim witness : GroundTy} {relation : Relates types claim witness} {request : ModelRequest}
+  {claim witness : GroundTy} {relation : Relates types claim witness}
   {position : Fin scheme.goals.length} {bound : Budget → ENNReal}
 
 /-- What is asked of an instance holds at the assembly that the catalogue gives its deployment,
-where a goal of the scheme is stated: a goal is stated of an admitted scheme, and its coverage says
-that the verifier takes as many naturals as the scheme has. -/
+where the scheme is admitted and the model covers a goal of it: the coverage says that the verifier
+takes as many naturals as the scheme has. -/
 theorem runsAt (tied : Publishes a deployment scheme catalogue deployed relation)
-    (stated : a.statement deployment request scheme position) :
+    (admitted : scheme.admitted v deployment = true)
+    (covered : a.model.covers deployment scheme position = true) :
     ∃ b : Assembly v, b.model = a.model ∧ deployed.RunsAt catalogue claim b := by
   obtain ⟨b, meant, same⟩ := tied.meant
-  obtain ⟨admitted, covered, -⟩ := Assembly.of_statement stated
   obtain ⟨template, pieces, found, prepared, running, -⟩ := a.model.covers_iff.mp covered
   obtain ⟨verify, generated, member⟩ := Template.verifier_of_prepared found prepared
   obtain rfl := Option.some.inj (tied.verifier.generated.symm.trans generated)
@@ -302,18 +284,20 @@ theorem runsAt (tied : Publishes a deployment scheme catalogue deployed relation
   simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at counted
   exact ⟨b, same, .of_admitted tied.formed meant tied.verifier admitted tied.naturals counted.1.2⟩
 
-/-- **Soundness is published of the instance** where the scheme's goal of soundness is stated at the
-assembly, the bound is the value of its error at every budget, with no advantage of a solver, and is
-below one for a player that asks nothing, and some claim has no witness. -/
+/-- **Soundness is published of the instance** where the scheme is admitted, the assembly's model
+covers its goal of soundness and the goal holds there, the bound is the value of the goal's error at
+every budget, with no advantage of a solver, and is below one for a player that asks nothing, and
+some claim has no witness. -/
 theorem sound (tied : Publishes a deployment scheme catalogue deployed relation)
-    (stated : a.statement deployment request scheme position)
+    (admitted : scheme.admitted v deployment = true)
+    (covered : a.model.covers deployment scheme position = true)
+    (holds : GoalStatement deployment a.model scheme position)
     (named : scheme.goals[position].property = Property.soundness)
     (valued : ∀ budget, errorAt scheme.naturals budget [] scheme.goals[position].error =
       some (bound budget))
     (unrelated : ∃ stated, ∀ known, ¬ relation stated known) (below : bound (fun _ => 0) < 1) :
     deployed.Sound catalogue types claim witness relation bound := by
-  obtain ⟨b, same, runsAt⟩ := tied.runsAt stated
-  obtain ⟨-, covered, holds⟩ := Assembly.of_statement stated
+  obtain ⟨b, same, runsAt⟩ := tied.runsAt admitted covered
   have template : property (vocabulary := v) scheme.goals[position].property =
       some soundness := by
     rw [named]
@@ -328,12 +312,15 @@ theorem sound (tied : Publishes a deployment scheme catalogue deployed relation)
   exact .of_goal runsAt same tied.verifier tied.naturals tied.computes holds named none valued
     unrelated below
 
-/-- **Completeness is published of the instance and the generated prover** where the scheme's goal
-of completeness is stated at the assembly, the prover asks nothing of an interaction, the bound is
-the value of the goal's error at every budget, with no advantage of a solver, and is below one for a
-player that asks nothing, and some claim has a witness. -/
+/-- **Completeness is published of the instance and the generated prover** where the scheme is
+admitted, the assembly's model covers its goal of completeness and the goal holds there, the prover
+asks nothing of an interaction, the bound is the value of the goal's error at every budget, with no
+advantage of a solver, and is below one for a player that asks nothing, and some claim has a
+witness. -/
 theorem complete (tied : Publishes a deployment scheme catalogue deployed relation)
-    (stated : a.statement deployment request scheme position)
+    (admitted : scheme.admitted v deployment = true)
+    (covered : a.model.covers deployment scheme position = true)
+    (holds : GoalStatement deployment a.model scheme position)
     (named : scheme.goals[position].property = Property.completeness) {prover : Resolved}
     (programs : scheme.GeneratedProver v deployment deployed.verifier prover
       ⟨claim, .bytes, witness⟩) (alone : prover.alone = true)
@@ -341,8 +328,7 @@ theorem complete (tied : Publishes a deployment scheme catalogue deployed relati
       some (bound budget))
     (related : ∃ stated known, relation stated known) (below : bound (fun _ => 0) < 1) :
     deployed.Complete catalogue prover types claim witness relation bound := by
-  obtain ⟨b, same, runsAt⟩ := tied.runsAt stated
-  obtain ⟨-, covered, holds⟩ := Assembly.of_statement stated
+  obtain ⟨b, same, runsAt⟩ := tied.runsAt admitted covered
   have template : property (vocabulary := v) scheme.goals[position].property =
       some completeness := by
     rw [named]

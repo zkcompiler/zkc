@@ -1,6 +1,6 @@
 module
 
-public import Demonstrandum.Statement.Registry
+public import Demonstrandum.Statement.Coverage
 public import Demonstrandum.Bridge.World.Safety
 import Demonstrandum.Semantics.Checked.Reads
 

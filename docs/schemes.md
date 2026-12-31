@@ -68,7 +68,8 @@ the decision and the program of the roles that speak as what projection gives of
 three (`verifierCode`, `proverCode`). `Code` says what the hearer and the decision mean, and
 `Speaker` what the prover's program does.
 
-[Selected goals](selected-goals.md) reads the two goals of `OpenedEntry`.
+[Reading the statement of a goal](goals.md) has the two goals of `OpenedEntry` as its example, with
+their proofs.
 
 ## Sum-check, a tree of products and a circuit
 

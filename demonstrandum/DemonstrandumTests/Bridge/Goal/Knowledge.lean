@@ -1,6 +1,6 @@
 module
 
-import Demonstrandum.Bridge.World.Assembly
+import Demonstrandum.Statement.Assembly.Goal
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Theory.Route.Carried
 import Quod.Datum.Equality
@@ -29,13 +29,6 @@ of soundness follows from it.
 namespace DemonstrandumTests.Bridge.Goal.Knowledge
 
 open Demonstrandum Quod.Datum OracleSpec OracleComp DemonstrandumTests.Bare
-
-/-- The names of the assembly. -/
-def request : ModelRequest := ⟨[], [], []⟩
-
-example : install.names = request := rfl
-
-theorem distinct : install.names.units.Nodup := List.nodup_nil
 
 /-- The parameters of a verifier and of a straight-line extractor: a tag, a Boolean claim and
 the empty tuple as the proof. -/
@@ -252,9 +245,8 @@ theorem control_knows_one :
 /-- **The statement of knowledge at error zero is refuted at the control**, a goal that the
 model covers. -/
 theorem control_unstated :
-    ¬ install.statement controlAt request control knowing := by
-  rw [Assembly.statement_iff distinct]
-  rintro ⟨-, -, -, -, maker, known, claimed⟩
+    ¬ install.Statement controlAt control knowing := by
+  rintro ⟨-, -, -, maker, known, claimed⟩
   obtain rfl : maker = knowledge := Option.some.inj (known.symm.trans property_knowledge)
   obtain ⟨game, plays, -, bounded⟩ := claimed (fun _ => 0)
   obtain rfl := Option.some.inj ((control_game _).symm.trans plays)
@@ -456,22 +448,19 @@ theorem proper_bounded :
 
 open Classical in
 /-- **The statement of knowledge at error zero holds** at the scheme's assembly. -/
-theorem proper_knows : install.statement properAt request proper properKnowing :=
-  (Assembly.statement_iff distinct).mpr
-    ⟨rfl, rfl, proper_admitted, proper_covers_knowing,
-      goalStatement_of_route model proper properKnowing property_knowledge proper_game
-        (straight_within witnessing) (Route.ofBounded proper_bounded) (fun _ _ => rfl)
-        (fun _ => .nil) fun _ _ _ =>
-          ⟨0, by simp [proper, fixedScheme, knowledgeGoal, properKnowing, zero, errorAt,
-            ratioTerms, NatExpr.eval?], le_rfl⟩⟩
+theorem proper_knows : install.Statement properAt proper properKnowing :=
+  ⟨rfl, proper_admitted, proper_covers_knowing,
+    goalStatement_of_route model proper properKnowing property_knowledge proper_game
+      (straight_within witnessing) (Route.ofBounded proper_bounded) (fun _ _ => rfl)
+      (fun _ => .nil) fun _ _ _ =>
+        ⟨0, by simp [proper, fixedScheme, knowledgeGoal, properKnowing, zero, errorAt,
+          ratioTerms, NatExpr.eval?], le_rfl⟩⟩
 
 /-- **The statement of soundness** at the scheme's assembly, from the statement of knowledge. -/
-theorem proper_sound : install.statement properAt request proper properSounding :=
-  (Assembly.statement_iff distinct).mpr
-    ⟨rfl, rfl, proper_admitted, proper_covers_sounding,
-      goalStatement_soundness_of_knowledge model proper properKnowing properSounding rfl rfl rfl
-        rfl rfl
-        ((Assembly.statement_iff distinct).mp proper_knows).2.2.2.2⟩
+theorem proper_sound : install.Statement properAt proper properSounding :=
+  ⟨rfl, proper_admitted, proper_covers_sounding,
+    goalStatement_soundness_of_knowledge model proper properKnowing properSounding rfl rfl rfl
+      rfl rfl proper_knows.holds⟩
 
 -- The same bound through the route from the game of soundness to the game of knowledge,
 -- discharged by the bound of knowledge.

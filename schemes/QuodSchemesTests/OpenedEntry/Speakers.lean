@@ -91,7 +91,7 @@ def fullHash : table.prim.QueryCache := ⟨fun
 /-! ## The scheme's prover -/
 
 -- The statement of the goal at the scheme's assembly.
-example : statement request ⟨1, by decide⟩ := Prover.complete_holds
+example : statement ⟨1, by decide⟩ := Prover.complete_holds
 -- The scheme's prover is the sender in hand around the scheme's speaking group.
 example : around speaker = proverCode := rfl
 
