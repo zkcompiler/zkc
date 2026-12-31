@@ -204,135 +204,12 @@ the line reaches the line's wrapper, and nothing of the codec, the laws, the the
 | `Flat` | a hash of the whole payload as a commitment: its code, its unit at a use with the hash as a random function, what its three programs give under fixed functions, and, at the labels that a use serves, the side of the theory's flat hash with its test, its bound and its honest prover |
 | `Clear` | the payload in the clear as a commitment |
 
-The record of a unit is in the folder's `Datum`: what a text names and a deployment uses. The `Unit`
-of the folder is that record with its meaning, and with a proof of what is asked of what the unit
-supplies (`Demonstrandum.PlacedUnit.Lawful`), which is in no digest. `Catalogue/Datum` lists the
-records of the library and `Catalogue` (a module) the units with their meanings, and the records of
-the second list are the first list by definition. `Catalogue/Placed` says what the catalogue places
-at a use of the line, of the arithmetic and of the group. `Provers` (a module) lists what a prover
-runs of the units: what makes the provers of a transport, and the programs that commit and present
-of a commitment. This is in no digest of a unit or of an instance: a prover that is made in another
-way has another digest itself, and a statement of completeness names it.
+[The page on the units](units.md) says what the record of a unit is, what closing a deployment asks
+of its units, and what a unit supplies for its types.
 
-What an author chooses of a deployment is data over the records: the profile of the formats, how the
-proof is carried, and the uses of units. A line holds the use of its transport. The commitments are
-a list of their own. Each holds the kind of messages that it serves and is used under the key of
-that kind, so the choices say what each kind is and which commitment serves it, and the class of the
-queries of its hash has that key. The units of the protocol are the other list, and a key names one
-use of the deployment. The text of a scheme makes these choices, as that of the opened entry does
-(`Entry.choices`), and the instance of the scheme is made from that value. Closing the choices at a
-list of records and a capacity writes a pin for each use: the digest of what its unit declares there
-and the digest of its unit's meaning. What closing refuses is in the text of its module
-([`Quod.Codec.Deployment`](../quod/Quod/Codec/Deployment.lean)), and a choice that it takes may be
-refused later:
-
-| what closing takes | who refuses it |
-| --- | --- |
-| the name of a function that nobody knows, the empty name too, and a hash whose reply has more bytes than the function that is named gives | what is published of an instance, which asks that the functions that a deployment names answer every operation that its units declare (`Demonstrandum.HashRule.answerAll`), and who runs the verifier: the native side asks the same of a deployment (`erat/tool/tests/closing.rs`) |
-| a capacity below the largest block of coins that the verifier draws | the admission of a scheme; the verifier itself rejects at such a block |
-| a slot of fewer bytes than a coin needs, such as 8 for the integers modulo `2 ^ 255 - 19` | the coverage of a goal, and the making of an instance (`Demonstrandum.CheckedScheme.deployed`), each at the numbers of values of a model; there the verifier itself rejects every proof, and the prover gives none |
-| units that make no model together, such as two that answer one operation | the meaning of a deployment, which is none, so no statement is published of it |
-| a commitment to a kind that its unit does not serve, such as a tree to vectors of `3 * m` entries | the deployment makes no verifier, so a scheme has no instance there and nothing is published of one |
-| units that are not those of the scheme | the admission of a scheme; an instance has the verifier too, and its deployment has to make this one |
-| commitments to other kinds than the stages of the scheme ask: to one that no stage asks, none to one that a stage asks, or to another kind under its key | the admission of a scheme |
-
-Of its units together closing asks what a valid assembly asks of the units of its library
-(`Demonstrandum.Ownership.valid_vocabulary`): what they declare beside the kinds of the commitments
-is one vocabulary, none of them declares a kind, no two are declared under one name, and each fits
-the others. What a unit is written over is a vocabulary, and it has what the unit declares, in its
-order. A unit of the deployment declares each type, function and operation of it in the same words,
-and a commitment holds each kind of it. No deployment that has a meaning is refused for this
-(`Demonstrandum.Catalogue.together_of_assembly`).
-A unit refuses the arguments that it does not take: the transport takes no slots of no bytes, since
-every coin would be the same. What the arguments give a unit that takes none, or a number of bytes,
-is read in one place (`QuodLibrary.Arguments`): what such a unit declares, what it supplies and what
-a prover runs of it are functions of that.
-
-A unit that declares a primitive type supplies it (`Demonstrandum.SuppliedType`): the type of Lean
-that stands at its key, the equality of its values, their format with its two laws, and their ranks
-where coins are drawn from it. A read is to look at no more bytes than its value has, which no law
-says: a test reads a long sequence of the values of each type of the catalogue, and fails where that
-is slow (`QuodLibraryTests.Catalogue.Reads`). The types of the units of a deployment are together
-the carriers of its model, so a unit is given at any carriers that hold its own types at their keys.
-Two units that supply one type do not stand together, and the deployment then has no meaning. The
-arithmetic of a field takes the modulus and the bytes of an element from its use, and asks only that
-there is a residue and that the bytes hold every residue. That the modulus is a prime is a fact
-about a number which the deployment names, so a published statement over a field proves it of that
-number, or takes it as a premise. The primes that schemes are deployed at are proved to be ones in
-`QuodLibrary.Arithmetic.Primes`, and `QuodLibrary.Arithmetic.Primality` decides whether a number is
-one at the size of a field. A deployment holds one field at most: the arithmetic declares the same
-keys at every use, so closing refuses a second one. A scheme over two fields, such as the scalars of
-a curve and its base field, has no deployment with this version of the unit.
-
-The tree of hashes and the flat hash supply the type of a digest that they say, under the key of
-their use (`QuodLibrary.Digest`). Its values and its format are the bytes of a digest, so a root and
-each sibling of an opening take a byte of a proof for each byte of the digest. The hash answers with
-a sequence of bytes, and is asked at such: the code packs a digest where it says one, and unpacks it
-where it hears one, by two functions that the unit declares. So a node of the tree is hashed at the
-format of two sequences, in which a byte from 128 up takes two (`QuodLibrary.HashTree.nodeHash`). No
-coin is drawn of the type, so it has no ranks.
-
-A group stands in a deployment with its scalars, as one unit that supplies both types
-(`QuodLibrary.PrimeGroup`): the functions of a unit are given at the types that it supplies itself,
-so a group over the scalars of another unit is in no catalogue, as that of `Group`. The unit takes
-the modulus, the order and the bytes of an element and of a scalar. It asks that the modulus is
-above one, that there is a scalar and that the bytes hold every residue and every scalar. It asks
-neither that the modulus or the order is a prime nor that the order divides the modulus less one:
-these are facts about the numbers of a deployment, as the prime of a field is. What reads as an
-element is of the group, since a read asks that the power by the order is one. The scalars stand
-under the key of the field, so a deployment has the arithmetic of a field or this group. A scheme
-that computes with one value in both has no deployment with these versions of the two units.
-
-The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
-command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
-changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration that
-the meaning is stated over of `QuodLibrary` and `QuodSchemes`, of their tests and of the tests of
-`Demonstrandum`, each numeral, string and name in full, and each declaration with what it is and its
-universe parameters in order. What a meaning names of `Quod`, of `Demonstrandum` and of the
-libraries that the digest of a [hole's statement](holes.md#what-a-hole-means-for-a-theorem) covers
-by name is in it by name alone. A declaration of any other library is refused, and so is a
-definition whose body the audit does not see, since its module keeps the body to itself and the
-audit does not open the module (`import all`). A version counts from the first release that names
-the unit and is [given out](releases.md): from then on a change that gives the unit another meaning
-takes another version of the unit. A change before that, and one that says the same in other words,
-takes the new digest in the record under the same version, and moves the digests of the instances
-that use the unit. No release is given out, and each unit is at version 1.
-
-The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
-declarations of `Quod` and of `Demonstrandum` that give code its meaning, a published statement its
-content and an instance its verdict (`Quod.Datum.Instance.verdict`). Those that the meaning of a
-unit in the library's catalogue goes through are among them, such as the name under which a class of
-its queries is counted. So are those that a verdict goes through and no statement does, since the
-game of a statement asks a random function and lets the player choose the tag: the tag of a run, the
-bytes at which an operation asks a hash, and the value that the bytes of a reply are. What the
-number does not hold is that a program outside Lean does the same: the cases of the
-[native side](native-side.md) compare the two. The command `#language_recorded` in
-`QuodSchemesTests.Axioms` reports the number with a digest of them.
-
-Where a change of one gives a program or a statement another meaning, or an instance another
-verdict, the number takes the next value, and the digests of all instances move. Where it says the
-same in other words, only the digest in the audit moves. The number counts from the first release
-that is given out, as the version of a unit does: until then a change does not move it where every
-published statement says of its instance at least what it said. No command tells the cases apart:
-whoever moves the digest says in the pull request which it is. The index of the
-[cases of the native side](#tests-of-the-native-side) holds the digest too, so `just cases` writes
-them again.
-
-Each unit has a `Datum` for declarations and versioned references, and a `Spec`
-for the interpretation that a statement may use. Auxiliary proofs live outside
-these modules. Arithmetic supplies a coin type and the operations of a field.
-Its folder `Spec` holds what a deployment needs of the field besides: one object (`Presented`)
-gives the ranks, from which a coin of the field is reduced from bytes, and the formats, and another
-one (`Inverses`) computes the inverses.
-Hash supplies a random oracle port on a typed claim and commitment. Its
-fragment refers to the field without taking ownership of it. Group supplies a
-group over the field, written additively, with a generator, and the problem of the discrete
-logarithm. MessageHash
-supplies a random oracle port on a group element and a message. HashTree supplies the hash of a
-leaf and of a node as one random function at two ports, beside the line's hash in one model,
-each with a class of its own. Separate ports
-can share an instance, and each request, including a hit, uses the class of
-that instance.
+HashTree supplies the hash of a leaf and of a node as one random function at two ports, beside the
+line's hash in one model, each with a class of its own. Separate ports can share an instance, and
+each request, including a hit, uses the class of that instance.
 
 ### The library `QuodSchemes`
 
@@ -667,6 +544,43 @@ first. Then, in this order:
 The digest of an instance moves also with the pins of its deployment: with what a unit declares, and
 with the digest of a unit's meaning. Then the steps from the third on are needed, and `just cases`
 before them. A published theorem at the digest that was is a theorem about the instance that was.
+
+## When a meaning changes
+
+The digest of a meaning is a literal in the record, and no theorem ties it to the meaning: the
+command `#meanings_recorded` in `QuodLibraryTests.Axioms` compares the two, and where a meaning
+changes it says the new digest. It is SHA-256 of the term of the meaning with every declaration that
+the meaning is stated over of `QuodLibrary` and `QuodSchemes`, of their tests and of the tests of
+`Demonstrandum`, each numeral, string and name in full, and each declaration with what it is and its
+universe parameters in order. What a meaning names of `Quod`, of `Demonstrandum` and of the
+libraries that the digest of a [hole's statement](holes.md#what-a-hole-means-for-a-theorem) covers
+by name is in it by name alone. A declaration of any other library is refused, and so is a
+definition whose body the audit does not see, since its module keeps the body to itself and the
+audit does not open the module (`import all`). A version counts from the first release that names
+the unit and is [given out](releases.md#when-a-release-is-given-out): from then on a change that
+gives the unit another meaning takes another version of the unit. A change before that, and one that
+says the same in other words, takes the new digest in the record under the same version, and moves
+the digests of the instances that use the unit. Each unit is at version 1.
+
+The number of the language (`Quod.Datum.languageVersion`), which every instance has, stands for the
+declarations of `Quod` and of `Demonstrandum` that give code its meaning, a published statement its
+content and an instance its verdict (`Quod.Datum.Instance.verdict`). Those that the meaning of a
+unit in the library's catalogue goes through are among them, such as the name under which a class of
+its queries is counted. So are those that a verdict goes through and no statement does, since the
+game of a statement asks a random function and lets the player choose the tag: the tag of a run, the
+bytes at which an operation asks a hash, and the value that the bytes of a reply are. What the
+number does not hold is that a program outside Lean does the same: the cases of the
+[native side](native-side.md) compare the two. The command `#language_recorded` in
+`QuodSchemesTests.Axioms` reports the number with a digest of them.
+
+Where a change of one gives a program or a statement another meaning, or an instance another
+verdict, the number takes the next value, and the digests of all instances move. Where it says the
+same in other words, only the digest in the audit moves. The number counts from the first release
+that is given out, as the version of a unit does: until then a change does not move it where every
+published statement says of its instance at least what it said. No command tells the cases apart:
+whoever moves the digest says in the pull request which it is. The index of the [cases of the native
+side](native-side.md#tests-of-the-native-side) holds the digest too, so `just cases` writes them
+again.
 
 ## Tests
 
