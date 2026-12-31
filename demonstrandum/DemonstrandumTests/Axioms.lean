@@ -392,6 +392,7 @@ import Quod.Bytes.Digest.Pieces
 import Quod.Bytes.Packed
 import Quod.Datum.Ground
 import Quod.Datum.Ground.Facts
+import Quod.Datum.Induction
 import Quod.Datum.Instance
 import Quod.Datum.Joined
 import Quod.Datum.Key
