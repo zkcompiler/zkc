@@ -229,22 +229,6 @@ block, so the induction is over the hearing process, at every event of the coins
 
 public section
 
-/-- The chance of two events of the two parts of a uniform pair is the product of the chances
-of the two. -/
-theorem prEvent_uniform_pair {First Second : Type} [SampleableType First]
-    [SampleableType Second] (first : First → Prop) (second : Second → Prop) :
-    Pr{let pair ← $ᵗ (First × Second)}[first pair.1 ∧ second pair.2] =
-      Pr{let one ← $ᵗ First}[first one] * Pr{let other ← $ᵗ Second}[second other] := by
-  classical
-  let := Fintype.ofFinite First
-  let := Fintype.ofFinite Second
-  rw [SampleableType.prEvent_uniformSample, ← Finset.univ_product_univ,
-    Finset.filter_product first second, Finset.card_product, Fintype.card_prod, Nat.cast_mul,
-    Nat.cast_mul,
-    ENNReal.mul_div_mul_comm (Or.inr (ENNReal.natCast_ne_top _))
-      (Or.inl (ENNReal.natCast_ne_top _)), SampleableType.prEvent_uniformSample,
-    SampleableType.prEvent_uniformSample]
-
 variable {Chunk Message Transcript : Type}
   (decode : (type : CoinType) → Chunk → Option (Coin type)) {capacity : Nat} {type : CoinType}
   (next : Coin type → Hearing Message CoinType Coin Transcript)
@@ -289,8 +273,8 @@ theorem slotDraw_coin_le [SampleableType Chunk] [Fintype (Coin type)] (capacity 
         obtain ⟨rfl, rfl⟩ := found
         exact ⟨value, Finset.mem_univ _, decoded, _, _, later, holds⟩
   · exact Finset.sum_congr rfl fun value _ =>
-      prEvent_uniform_pair (fun chunk => decode type chunk = some value)
-        (fun rest => ∃ coins after,
+      (SampleableType.prEvent_uniformSample_prod _).trans (prEvent_bind_bind_and _ _
+        (fun chunk => decode type chunk = some value) fun rest => ∃ coins after,
           Hearing.blockFrom (slotDraw Chunk capacity decode) 0 (next value) rest =
             some (coins, after) ∧ event (.coin type value :: coins))
 

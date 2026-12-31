@@ -3,8 +3,6 @@ module
 public import VCVio.OracleComp.ProbComp.Basic
 public import VCVio.OracleComp.QueryTracking.RandomOracle.Basic
 public import VCVio.EvalDist.ProbabilityNotation
-public import VCVio.ProgramLogic.Relational.SimulateQ.UntilBad
-public import VCVio.OracleComp.SimSemantics.StateT.UntilBad
 public import VCVio.OracleComp.EvalDist.Measure
 public import VCVio.OracleComp.Constructions.SampleableType.Basic
 

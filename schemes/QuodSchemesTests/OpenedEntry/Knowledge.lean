@@ -2,6 +2,7 @@ module
 
 import QuodSchemes.OpenedEntry.Knowledge
 import VCVio.OracleComp.Constructions.SampleableType.Measure
+import VCVio.OracleComp.EvalDist.Sum
 
 /-! The controls of knowledge of the opened entry at the ideal game of its commitment. The bound
 at the scheme's table is `QuodSchemes.OpenedEntry.Knowledge.knows_at_table`.

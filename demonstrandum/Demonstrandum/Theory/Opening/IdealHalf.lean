@@ -77,14 +77,8 @@ theorem prEvent_run'_bind_le {σ α : Type} (computation : StateT σ ProbComp α
         Pr{let outcome ← (second result.1).run' result.2}[outcome = true]) :
     Pr{let outcome ← computation.run' state >>= first}[outcome = true] ≤
       Pr{let outcome ← (computation >>= second).run' state}[outcome = true] := by
-  have left : computation.run' state >>= first =
-      computation.run state >>= fun result => first result.1 := by
-    simp [StateT.run'_eq]
-  have right : (computation >>= second).run' state =
-      computation.run state >>= fun result => (second result.1).run' result.2 := by
-    simp [StateT.run'_eq]
-  rw [left, right]
-  exact prEvent_bind_mono_of_forall_le_of_support _ _ _ _ _ compared
+  simpa [StateT.run'_eq] using
+    prEvent_bind_mono_of_forall_le_of_support _ _ _ (· = true) (· = true) compared
 
 end
 

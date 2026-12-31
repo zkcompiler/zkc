@@ -198,7 +198,7 @@ ALLOWED: dict[str, set[str]] = {
     "bridges": FORMAL | {
         "description", "substrate", "game laws", "meaning, read", "theory, definitions"},
     "publication": {"published", "bridges", "publication"},
-    "sources": {"description", "theory, definitions", "theory, proofs", "bridges", "sources"},
+    "sources": {"description", "theory, proofs", "bridges", "sources"},
     "sources, laws": {
         "description", "meaning, laws", "theory, proofs", "bridges", "sources", "sources, laws"},
     "tests of the formal library": COMPILER | FORMAL | {

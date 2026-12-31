@@ -108,14 +108,6 @@ theorem Speaking.said_bind (answer : QueryImpl own m)
         Speaking.said answer draw (next out.1) out.2 := by
   simp only [Speaking.said, simulateQ_bind, StateT.run_bind]
 
-theorem run_query_bind {κ σ : Type} {spec : OracleSpec.{0, 0} κ}
-    (impl : QueryImpl spec (StateT σ m)) (asked : spec.Domain)
-    (next : spec.Range asked → OracleComp spec β) (state : σ) :
-    (simulateQ impl (liftM (spec.query asked) >>= next)).run state =
-      (impl asked).run state >>= fun answer => (simulateQ impl (next answer.1)).run answer.2 := by
-  rw [simulateQ_query_bind, StateT.run_bind]
-  rfl
-
 /-- A value said, and then the rest. -/
 theorem Speaking.said_say (answer : QueryImpl own m)
     (draw : Path Message CoinType Coin → (type : CoinType) → m (Coin type)) (message : Message)
@@ -125,7 +117,7 @@ theorem Speaking.said_say (answer : QueryImpl own m)
         (liftM ((wireSpec Message Coin + own).query (.inl (.say message))) >>= next) start =
       Speaking.said answer draw (next ()) (start ++ [.heard message]) := by
   unfold Speaking.said
-  rw [run_query_bind]
+  rw [run_simulateQ_query_bind]
   exact pure_bind _ _
 
 /-- A coin awaited, and then the rest. -/
@@ -138,7 +130,7 @@ theorem Speaking.said_coin (answer : QueryImpl own m)
       draw start type >>= fun value =>
         Speaking.said answer draw (next value) (start ++ [.coin type value]) := by
   unfold Speaking.said
-  rw [run_query_bind]
+  rw [run_simulateQ_query_bind]
   refine (bind_assoc (draw start type) _ _).trans ?_
   congr 1
   funext value
@@ -153,7 +145,7 @@ theorem Speaking.said_own (answer : QueryImpl own m)
         (liftM ((wireSpec Message Coin + own).query (.inr asked)) >>= next) start =
       answer asked >>= fun value => Speaking.said answer draw (next value) start := by
   unfold Speaking.said
-  rw [run_query_bind]
+  rw [run_simulateQ_query_bind]
   exact bind_map_left _ _ _
 
 /-- **A path in front.** What a speaker says after a path in front is what it says without it,

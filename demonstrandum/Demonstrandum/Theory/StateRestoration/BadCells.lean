@@ -1,6 +1,7 @@
 module
 
 public import Demonstrandum.Theory.StateRestoration.TableRuns
+import VCVio.OracleComp.QueryTracking.RandomOracle.TableProjection
 
 /-!
 # The cells at which a round-by-round predicate does not go back
@@ -220,8 +221,8 @@ theorem RoundByRound.badCell_of_wins [DecidableEq Claim] [DecidableEq Message]
     CacheAgrees.of_mem_support_fixedTableLoggedRun _ table (fun _ _ empty => by simp at empty)
       playerFound
   obtain ⟨⟨⟨claim, heard, output, outputWitness⟩, playerLog⟩, playerCache⟩ := playerRun
-  obtain ⟨replayRun, replayFound, rfl⟩ :=
-    mem_support_fixedTableLoggedRun_bind_pure _ _ table _ refereeFound
+  rw [bind_pure_comp, fixedTableLoggedRun_map, support_map] at refereeFound
+  obtain ⟨replayRun, replayFound, rfl⟩ := refereeFound
   obtain ⟨replayed, asked⟩ := mem_support_fixedTableLoggedRun_replay drawing.draw table claim
     (interaction.hearing claim) [] heard agrees replayFound
   simp only at won

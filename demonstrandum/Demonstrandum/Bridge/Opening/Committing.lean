@@ -251,7 +251,7 @@ theorem returned (x : α) :
 theorem left (e : Ending) :
     announced profile A fixed answers draw (leave I e : Named I g α) t s = none := by
   unfold announced leave
-  erw [run_query_bind]
+  erw [run_simulateQ_query_bind]
   change Speaking.said (fixedAll I fixed + answering answers) (logOf (g := g) profile draw)
     ((liftM ((wireSpec (Heard (List UInt8) OracleLabel (ComOf I g))
     (CoinOf I) + (signature I + prim)).query (.inr (.inl (.inr e)))) >>= fun x =>
@@ -613,13 +613,14 @@ theorem say (said : g.Said I profile) (commits : Commits I g programs A keptAs f
   | query_bind q k ih =>
     cases q with
     | inr e =>
-      rw [run_query_bind (speakingNames I g profile),announced_bind,Checking.abort,ends,abort]
+      rw [run_simulateQ_query_bind (speakingNames I g profile),announced_bind,Checking.abort,ends,
+        abort]
       change none = _ <$> (announced _ _ _ _ _ (leave I e) _ _ >>= _)
       erw [left]
       rfl
     | inl op =>
       obtain ⟨eq,count⟩ := step (draw := draw) (keys := keys) said commits local_ op only.1 t s
-      rw [run_query_bind,record_bind,run_query_bind,announced_bind]
+      rw [run_simulateQ_query_bind,record_bind,run_simulateQ_query_bind,announced_bind]
       erw [eq]
       cases h : announced profile A fixed answers draw
           ((speakingNames I g profile (.inl op)).run t.length) t s with

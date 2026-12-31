@@ -211,12 +211,6 @@ variable {v : Vocabulary} {I : Interpretation v} {At : OracleLabel → Type} {Me
 
 /-! ## What an author uses of a block -/
 
-/-- What is likely with at most an error whatever is drawn first is so after the draw. -/
-theorem prEvent_after_le {α : Type} (first : ProbComp α) {after : α → ProbComp Prop}
-    {error : ENNReal} (each : ∀ value, prEvent (after value) ≤ error) :
-    prEvent (first >>= after) ≤ error := by
-  simpa using prEvent_bind_le_of_forall_le first after (fun held => held) (by simpa using each)
-
 /-- **A block that goes on after a challenge**: where the condition after the rest holds with at
 most an error whatever the challenge is, it does after the block. -/
 theorem Points.after_le {type : GroundTy} {rest : List Entry}
@@ -224,7 +218,7 @@ theorem Points.after_le {type : GroundTy} {rest : List Entry}
     (coins : Drawable v (.drawn type :: rest))
     (each : ∀ value, prEvent (Points.after coins.2 (points value)) ≤ error) :
     prEvent (points.after coins) ≤ error :=
-  prEvent_after_le _ each
+  prEvent_bind_le each
 
 /-- **The last challenge of a block**: the condition after it, at a uniform challenge. -/
 theorem prEvent_after_last {α : Type} (first : ProbComp α) (holds : α → Prop) :
@@ -325,8 +319,7 @@ theorem leaves_reject : prEvent (Hearing.leaves wins errors
 theorem prEvent_bind_zero {α : Type} (first : ProbComp α) {after : α → ProbComp Prop}
     (each : ∀ value, Pr{let held ← after value}[held] = 0) :
     Pr{let held ← first >>= after}[held] = 0 :=
-  le_antisymm ((prEvent_bind_mono first (other := fun _ => pure False) fun value => by
-    rw [each value]; exact zero_le).trans (by simp)) zero_le
+  nonpos_iff_eq_zero.mp (prEvent_bind_le fun value => (each value).le)
 
 end Draws
 
@@ -365,16 +358,6 @@ theorem leaves_undrawable {reading : Reading I Message At} {name : Naming At} {b
 section Holds
 
 variable {reading : Reading I Message At} {name : Naming At} {bench : Bench I} {scale : Scale}
-
-omit [∀ type, SampleableType (CoinOf I type)] in
-theorem prEvent_pure_mono {first second : Prop} (implies : first → second) :
-    prEvent (pure first : ProbComp Prop) ≤ prEvent (pure second : ProbComp Prop) := by
-  classical
-  rw [prEvent_pure_prop, prEvent_pure_prop]
-  by_cases holds : first
-  · rw [ite_eq_left holds, ite_eq_left (implies holds)]
-  · rw [ite_eq_right holds]
-    exact zero_le
 
 /-- Where a message leaves a hearing winning, it is read and the hearing after its value is. -/
 theorem winning_read {Value Later : Type} {read : Message → Option Value} {errors : Nat → ENNReal}
@@ -475,14 +458,15 @@ theorem leaves_le_after : (steps : List Local) → (before : Handles OracleLabel
         (fun values wins => finish (value, values) wins)
           ((Hearing.winning_map _ _).mp (Hearing.winning_congr (funext same) won))))
   | .given type :: rest, before, held, points, errors, sound, wins, finish, charged, same, coins =>
-    (congrArg prEvent (leaves_challenge coins.1 _)).trans_le (prEvent_bind_mono _ fun value =>
+    (congrArg prEvent (leaves_challenge coins.1 _)).trans_le
+      (prEvent_bind_mono_of_support _ _ _ fun value _ =>
       (congrArg prEvent (Hearing.leaves_map _ _ charged)).trans_le
         (leaves_le_after rest before _ (points value) errors (sound value)
           (fun values wins => finish (value, values) wins) same coins.2))
   | .loop count _ _ (.mk body _) :: rest, before, held, points, errors, sound, wins, finish,
       charged, same, coins =>
     (congrArg prEvent (leaves_challengeRow _ _ coins.1 _)).trans_le
-      (prEvent_bind_mono _ fun value =>
+      (prEvent_bind_mono_of_support _ _ _ fun value _ =>
         (congrArg prEvent (Hearing.leaves_map _ _ charged)).trans_le
           (leaves_le_after rest before _ (points value) errors (sound value)
             (fun values wins => finish (value, values) wins) same coins.2))

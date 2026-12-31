@@ -109,7 +109,7 @@ theorem emitted_step (op : Operation I) (k : El I.carrier op.reply → Process I
       (record profile fixed draw ((committing I g programs (.inl op)).run table) w >>= fun r =>
         emitted profile programs fixed draw (k r.1.1) r.1.2 r.2) := by
   unfold emitted perform
-  erw [run_query_bind, record_bind]
+  erw [run_simulateQ_query_bind, record_bind]
 
 /-- Emitting a query of a kind looks its entry up: where its label is the query's, the
 answer is the value read with its evidence, said as a chunk; otherwise none. -/

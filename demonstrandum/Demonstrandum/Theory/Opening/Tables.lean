@@ -12,8 +12,8 @@ answers (`atTable`) reads each cell from the table (`atTable_ask`), and a table 
 cache (`Agree`) where it holds every cached value. A lazy run of a value is that value
 (`lazily_pure`); it reads a cached cell from the cache (`lazily_hit`) and draws a cell not yet
 asked (`lazily_miss`), and drawing such a cell before the run changes no probability
-(`presample`). Every range has a value (`answerable`), and every outcome of a lazy run is the
-outcome at a table that agrees with the cache (`outcome_table`).
+(`presample`). Every outcome of a lazy run is the outcome at a table that agrees with the cache
+(`outcome_table`).
 
 **A comparison at every table is a comparison of probabilities** (`prEvent_le_of_tables`): where
 at every table that agrees with the cache an event of the first program implies an event of the
@@ -109,12 +109,6 @@ theorem presample (program : OracleComp spec α) (event : α → Prop)
         refine prEvent_bind_congr_of_support _ _ _ fun value _ => ?_
         rw [QueryCache.cacheQuery_comm cache same]
 
-omit [DecidableEq ι] in
-/-- Every range of the family has a value. -/
-theorem answerable (index : ι) : Nonempty (spec.Range index) := by
-  obtain ⟨value, -⟩ := (support_nonempty (α := spec.Range index) ($ᵗ (spec.Range index)))
-  exact ⟨value⟩
-
 /-- Every outcome of a lazy run is the outcome at a table that extends the cache. -/
 theorem outcome_table (program : OracleComp spec α) (cache : spec.QueryCache) :
     ∀ outcome ∈ support (lazily program cache), ∃ table, Agree table cache ∧
@@ -124,7 +118,7 @@ theorem outcome_table (program : OracleComp spec α) (cache : spec.QueryCache) :
     intro outcome member
     rw [lazily_pure, mem_support_pure_iff] at member
     subst member
-    exact ⟨fun index => (cache index).getD (answerable index).some,
+    exact ⟨fun index => (cache index).getD (Classical.arbitrary _),
       fun index value found => by simp [found], by simp [atTable]⟩
   | query_bind asked next ih =>
     intro outcome member

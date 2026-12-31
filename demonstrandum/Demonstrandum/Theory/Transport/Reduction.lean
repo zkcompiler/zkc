@@ -106,9 +106,8 @@ variable [∀ type, SampleableType (Coin type)]
 theorem ranked_chance (size : CoinType → Nat) (rank : ∀ type, Fin (size type) ≃ Coin type)
     (type : CoinType) (value : Coin type) :
     Pr{let drawn ← $ᵗ (Coin type)}[drawn = value] = (size type : ENNReal)⁻¹ := by
-  let : Fintype (Coin type) := Fintype.ofEquiv _ (rank type)
-  rw [SampleableType.prEvent_uniformSample_eq_singleton, Fintype.card_congr (rank type).symm,
-    Fintype.card_fin]
+  rw [SampleableType.prEvent_uniformSample_eq_singleton_natCard, ← Nat.card_congr (rank type),
+    Nat.card_fin]
 
 /-- The decoder by reduction never misses: every coin type that can be sampled has a coin, so
 its size is not zero. -/

@@ -205,7 +205,7 @@ theorem Writing.run_say {operation : Operation I}
     writing.run tape (liftM ((signature I).query (.inl operation)) >>= next) count =
       (Speaking.say message >>= fun _ => writing.run tape (next reply) later) := by
   unfold Writing.run
-  rw [resolved_other operation other, run_query_bind]
+  rw [resolved_other operation other, run_simulateQ_query_bind]
   exact (congrArg (· >>= _) written).trans
     ((bind_assoc _ _ _).trans (bind_congr fun _ => pure_bind _ _))
 
@@ -221,7 +221,7 @@ theorem Writing.run_coin {operation : Operation I}
     rw [hears]
     decide
   unfold Writing.run
-  rw [resolved_other operation other, run_query_bind]
+  rw [resolved_other operation other, run_simulateQ_query_bind]
   exact (congrArg (· >>= _) (writing.awaits operation coin count hears)).trans
     (bind_map_left _ _ _)
 

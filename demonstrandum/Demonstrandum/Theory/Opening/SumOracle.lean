@@ -48,12 +48,8 @@ theorem paired (c : prim.QueryCache) (d : other.QueryCache) (t : ι) :
     ((prim + other).randomOracle (.inl t)).run (QueryCache.addEquiv prim other (c, d)) =
       (fun z => (z.1, QueryCache.addEquiv prim other (z.2, d))) <$>
         (prim.randomOracle t).run c := by
-  rw [randomOracle.run_eq, randomOracle.run_eq, QueryCache.addEquiv_apply_inl]
-  cases c t with
-  | some value => simp
-  | none =>
-    simp only [map_bind, map_pure, ← QueryCache.addEquiv_cacheQuery_inl]
-    rfl
+  rw [← QueryImpl.run_parallelStateT_randomOracle_map_eq (.inl t) (c, d)]
+  exact Functor.map_map _ _ _
 
 /-- A program over the first primitive, lifted to the sum and run lazily at a cache, runs as the
 program at the first cache. -/
@@ -93,12 +89,8 @@ theorem paired (c : prim.QueryCache) (d : other.QueryCache) (t : κ) :
     ((prim + other).randomOracle (.inr t)).run (QueryCache.addEquiv prim other (c, d)) =
       (fun z => (z.1, QueryCache.addEquiv prim other (c, z.2))) <$>
         (other.randomOracle t).run d := by
-  rw [randomOracle.run_eq, randomOracle.run_eq, QueryCache.addEquiv_apply_inr]
-  cases d t with
-  | some value => simp
-  | none =>
-    simp only [map_bind, map_pure, ← QueryCache.addEquiv_cacheQuery_inr]
-    rfl
+  rw [← QueryImpl.run_parallelStateT_randomOracle_map_eq (.inr t) (c, d)]
+  exact Functor.map_map _ _ _
 
 /-- A program over the second primitive, lifted to the sum and run lazily at a cache, runs as
 the program at the second cache. -/
