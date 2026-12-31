@@ -459,7 +459,7 @@ def reported(audit: str) -> list[Theorem]:
 
 def folder_of(theorem: Theorem) -> str:
     """The folder that a theorem is released in, by the scheme that its name begins with:
-    `equal-ratio-line` of `QuodSchemes.EqualRatioLine.Published.sound_p25519`."""
+    `equal-logarithm` of `QuodSchemes.EqualLogarithm.Published.sound`."""
     library, scheme, *rest = [*theorem[1].split("."), "", ""]
     if library != SCHEMES.name or not scheme or not any(rest):
         raise Refused(f"{theorem[1]} is no theorem of a scheme")
@@ -546,20 +546,20 @@ def self_test_releases() -> list[str]:
                         ("a list with no report", command)):
         if taken(reported, audit):
             findings.append(f"an audit with {what} is taken")
-    first = ("sound", "QuodSchemes.EqualRatio.Published.a", one[2])
-    second = ("sound", "QuodSchemes.EqualRatio.Published.b", one[2])
+    first = ("sound", "QuodSchemes.OpenedEntry.Published.a", one[2])
+    second = ("sound", "QuodSchemes.OpenedEntry.Published.b", one[2])
     lines = [" ".join(theorem) + "\n" for theorem in (first, second)]
     whole = "".join(lines)
-    if not taken(listed_in, "equal-ratio", whole):
+    if not taken(listed_in, "opened-entry", whole):
         findings.append("the theorems of a release are refused")
-    for what, folder, text in (("of another scheme", "equal-ratio-line", whole),
-                               ("with no theorem", "equal-ratio", ""),
-                               ("out of order", "equal-ratio", lines[1] + lines[0]),
-                               ("with a theorem twice", "equal-ratio", lines[0] + lines[0]),
-                               ("with two on a line", "equal-ratio", whole.replace("\n", " ")),
-                               ("with other ends of lines", "equal-ratio",
+    for what, folder, text in (("of another scheme", "equal-logarithm", whole),
+                               ("with no theorem", "opened-entry", ""),
+                               ("out of order", "opened-entry", lines[1] + lines[0]),
+                               ("with a theorem twice", "opened-entry", lines[0] + lines[0]),
+                               ("with two on a line", "opened-entry", whole.replace("\n", " ")),
+                               ("with other ends of lines", "opened-entry",
                                 whole.replace("\n", "\r\n")),
-                               ("of no scheme", "equal-ratio", " ".join(one) + "\n")):
+                               ("of no scheme", "opened-entry", " ".join(one) + "\n")):
         if taken(listed_in, folder, text):
             findings.append(f"a release {what} is taken")
     return findings

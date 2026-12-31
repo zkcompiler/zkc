@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Publication.Verdict
 import DemonstrandumTests.Support.Published
 import DemonstrandumTests.Support.RestsOn
 import QuodLibrary.Provers
@@ -15,40 +16,8 @@ import QuodSchemes.Record.OverLine.Error
 import QuodSchemes.Record.OverLine.Soundness
 import QuodSchemes.Record.Placed
 import QuodSchemes.Record.Round
-import QuodSchemes.EqualRatio.Datum
-import QuodSchemes.EqualRatio.Spec
-import QuodSchemes.EqualRatio.Generated
-import QuodSchemes.EqualRatio.Installation
-import QuodSchemes.EqualRatio.Protocol
-import QuodSchemes.EqualRatio.Code
-import QuodSchemes.EqualRatio.Services
-import QuodSchemes.EqualRatio.Soundness
-import QuodSchemes.EqualRatio.Completeness
-import QuodSchemes.EqualRatioLine.Datum
-import QuodSchemes.EqualRatioLine.Spec
-import QuodSchemes.EqualRatioLine.Generated
-import QuodSchemes.EqualRatioLine.Installation
-import QuodSchemes.EqualRatioLine.Code
-import QuodSchemes.EqualRatioLine.Hearing
-import QuodSchemes.EqualRatioLine.Completeness
-import QuodSchemes.EqualRatioLine.Soundness
-import QuodSchemes.EqualRatioLine.Instance
-import QuodSchemes.EqualRatioLine.Published
 import QuodSchemes.Schnorr.Datum
 import QuodSchemes.Schnorr.Spec
-import QuodSchemes.RepeatedRound.Datum
-import QuodSchemes.RepeatedRound.Spec
-import QuodSchemes.RepeatedRound.Protocol
-import QuodSchemes.RepeatedRound.Round
-import QuodSchemes.RepeatedRound.Loop
-import QuodSchemes.RepeatedRound.Speaks
-import QuodSchemes.RepeatedRound.Generated
-import QuodSchemes.RepeatedRound.Code
-import QuodSchemes.RepeatedRound.Installation
-import QuodSchemes.RepeatedRound.Soundness
-import QuodSchemes.RepeatedRound.Completeness
-import QuodSchemes.RepeatedRound.Instance
-import QuodSchemes.RepeatedRound.Published
 import QuodSchemes.EqualLogarithm.Datum
 import QuodSchemes.EqualLogarithm.Instance
 import QuodSchemes.EqualLogarithm.Relation
@@ -97,40 +66,26 @@ import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Instance
 import QuodSchemes.OpenedEntry.Published
-import QuodSchemesTests.EqualRatioLine.Published
-import QuodSchemesTests.EqualRatioLine.Verdict
 import QuodSchemesTests.OpenedEntry.Completeness
+import QuodSchemesTests.OpenedEntry.Goal
 import QuodSchemesTests.OpenedEntry.Instance
 import QuodSchemesTests.OpenedEntry.Published
+import QuodSchemesTests.OpenedEntry.Refused
 import QuodSchemesTests.OpenedEntry.Steps
 import QuodSchemesTests.OpenedEntry.Verdict
-import QuodSchemesTests.RepeatedRound.Goal
-import QuodSchemesTests.RepeatedRound.Published
-import QuodSchemesTests.RepeatedRound.Verdict
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
 scheme module, regardless of its namespace.
 
 The command below reports every declaration of the schemes that rests on an open one, so what
-it does not report rests on none. It reports none: the two goals of equal ratio, the two goals of
-equal ratio over the line (`sound_holds`, `complete_holds`), the goals of soundness and
-completeness of the repeated round at their statements at the scheme's assembly (`sound_holds`,
-`complete_holds`), the goals of soundness and completeness of the opened entry
-(`sound_holds`, `complete_holds`), and what is published of sum-check, of the tree of products and
-of a circuit at every size rest on no hole. -/
+it does not report rests on none. It reports none: the goals of soundness and completeness of the
+opened entry (`sound_holds`, `complete_holds`), what is published of the equality of two logarithms,
+and what is published of sum-check, of the tree of products and of a circuit at every size rest on
+no hole. -/
 
 /-- info: [] -/
 #guard_msgs in
 #rests_on_holes QuodSchemes
-
-/-! No declaration of the repeated round rests on a hole: its two goals, and that its prover
-passes the protocol's detailed interaction with no error at a true claim, at every count of
-rounds and top value, are proved from the description, with no fact about the prover's run
-assumed. -/
-
-/-- info: [] -/
-#guard_msgs in
-#rests_on_holes QuodSchemes.RepeatedRound
 
 /-! What is published of the schemes: every theorem of `QuodSchemes` in one of the two published
 forms, with the digests that its statement names. Each is at the library's catalogue and rests on
@@ -144,21 +99,11 @@ info: complete QuodSchemes.EqualLogarithm.Published.complete
   0x88fcb5fb097e9819fb8315e61d039a4c2d2a234897f1c535a1cdef954b3eb273
 sound QuodSchemes.EqualLogarithm.Published.sound
   0x3f2c3560ce68149eb871ed462806dc2c8602937d8722b6d3269e3401dd53b983
-complete QuodSchemes.EqualRatioLine.Published.complete_p25519
-  0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
-  0x52854f33ab6a1a0a51483b810c84edff0e943ba03e725e0077f142cd6936bd9a
-sound QuodSchemes.EqualRatioLine.Published.sound_p25519
-  0x5f3475c85cdf3352e0f1488591dfa02d8daf7171b46561e1a62bdb126511cedc
 complete QuodSchemes.OpenedEntry.Published.complete_opening
   0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
   0x65ec6581b7e3122624d26f602e9f9c7486fed610e7d47c8c0f5a2e3d0e1cd6c5
 sound QuodSchemes.OpenedEntry.Published.sound_opening
   0xf78b0a59c257694e10184a4fe9c5fb4cee12cc94b9778d0e18a67af0b137a27e
-complete QuodSchemes.RepeatedRound.Published.complete_bytes
-  0x313914b314dd0a2b7bb6aaf1fc3f61124ffa96ae946436a14da311e6b7151606
-  0xa160ba9e1fbfd871baf40aa43e800f479b318bc8727657faec27d912b18eb434
-sound QuodSchemes.RepeatedRound.Published.sound_bytes
-  0x313914b314dd0a2b7bb6aaf1fc3f61124ffa96ae946436a14da311e6b7151606
 complete QuodSchemes.SumCheck.Released.Circuit.complete_1_2
   0x2fc971d8fba169d089c523893e2012889d380fffe5f4b9494621faac17f8b15a
   0x6beb263d6b710f3651f6cfe4b6660f412f103a1ac51fefcd3416894320caf6d9
@@ -319,22 +264,6 @@ info: 'QuodSchemes.SumCheck.Published.Circuit.complete_goal' depends on axioms: 
 model, rests on the three axioms too. -/
 
 /--
-info: 'QuodSchemes.RepeatedRound.Published.publishes' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.RepeatedRound.Published.publishes
-
-/--
-info: 'QuodSchemes.EqualRatioLine.Published.publishes' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.publishes
-
-/--
 info: 'QuodSchemes.OpenedEntry.Published.publishes' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -343,40 +272,8 @@ info: 'QuodSchemes.OpenedEntry.Published.publishes' depends on axioms: [propext,
 #print axioms QuodSchemes.OpenedEntry.Published.publishes
 
 /-! That the published theorems are the goals of the schemes as they are written rests on the three
-axioms, and so do the goals of the repeated round that are not published, each one of the two with
+axioms, and so do the goals of the opened entry that are not published, each one of the two with
 one thing changed. -/
-
-/--
-info: 'QuodSchemes.RepeatedRound.Published.sound_bytes_goal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.RepeatedRound.Published.sound_bytes_goal
-
-/--
-info: 'QuodSchemes.RepeatedRound.Published.complete_bytes_goal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.RepeatedRound.Published.complete_bytes_goal
-
-/--
-info: 'QuodSchemes.EqualRatioLine.Published.sound_p25519_goal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.sound_p25519_goal
-
-/--
-info: 'QuodSchemes.EqualRatioLine.Published.complete_p25519_goal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemes.EqualRatioLine.Published.complete_p25519_goal
 
 /--
 info: 'QuodSchemes.OpenedEntry.Published.sound_opening_goal' depends on axioms: [propext,
@@ -396,19 +293,17 @@ info: 'QuodSchemes.OpenedEntry.Published.complete_opening_goal' depends on axiom
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes QuodSchemesTests.RepeatedRound.Goal
+#rests_on_holes QuodSchemesTests.OpenedEntry.Goal
 
 /-! Nor do the statements of the tests in the same forms rest on a hole, or on another axiom: of the
-repeated round at other counts of rounds and top values, of equal ratio modulo `2 ^ 31 - 1`, and of
-the opened entry at other types of its digests. The same holds of what the tests refute there: a
+opened entry at other types of its digests. The same holds of what the tests refute there: a
 verifier that accepts everything does not satisfy the one form, a prover that says nothing does not
 satisfy the other, and the opened entry's verifier satisfies neither in a deployment that commits
 otherwise. -/
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes QuodSchemesTests.RepeatedRound.Published QuodSchemesTests.EqualRatioLine.Published
-  QuodSchemesTests.OpenedEntry.Published
+#rests_on_holes QuodSchemesTests.OpenedEntry.Published QuodSchemesTests.OpenedEntry.Refused
 
 /-! How the verdict of an instance (`Quod.Datum.Instance.verdict`) stands to the runs of its game.
 A run ends with the verdict where each answer that the verifier was given is that of the functions
@@ -416,8 +311,8 @@ that the deployment names. There is such a run from each state in which the hash
 answer to what the verifier asks when it runs at these functions, and from no other state. The first
 state of a game is among them, and every claim and every proof has a verdict. An instance with a
 verdict has what a statement asks of it, but for the end of every run. These hold at every
-catalogue. The kernel decides a verdict of the repeated round, one of the published equal ratio over
-the line and one of the published opened entry, on the bytes of a claim and of a proof. -/
+catalogue. The kernel decides a verdict of the published opened entry, on the bytes of a claim and
+of a proof. -/
 
 /--
 info: 'Quod.Datum.Instance.verdict_of_run' depends on axioms: [propext,
@@ -460,22 +355,6 @@ info: 'Quod.Datum.Instance.of_verdict' depends on axioms: [propext,
 #print axioms Quod.Datum.Instance.of_verdict
 
 /--
-info: 'QuodSchemesTests.RepeatedRound.Verdict.accepted' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemesTests.RepeatedRound.Verdict.accepted
-
-/--
-info: 'QuodSchemesTests.EqualRatioLine.Verdict.accepted' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms QuodSchemesTests.EqualRatioLine.Verdict.accepted
-
-/--
 info: 'QuodSchemesTests.OpenedEntry.Verdict.accepted' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -485,8 +364,7 @@ info: 'QuodSchemesTests.OpenedEntry.Verdict.accepted' depends on axioms: [propex
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes QuodSchemesTests.RepeatedRound.Verdict QuodSchemesTests.EqualRatioLine.Verdict
-  QuodSchemesTests.OpenedEntry.Verdict
+#rests_on_holes QuodSchemesTests.OpenedEntry.Verdict
 
 /-! The number of the language with a digest of what gives code its meaning, a published statement
 its content and an instance its verdict: every declaration of the language and of the semantics that
@@ -518,17 +396,17 @@ package: the goal of a scheme is stated over all four. -/
 
 /-- info: [Demonstrandum, Quod, QuodLibrary, QuodSchemes] -/
 #guard_msgs in
-#stated_over QuodSchemes.RepeatedRound.Soundness.sound_holds
+#stated_over QuodSchemes.OpenedEntry.Soundness.sound_holds
 
 /-! What is published of a scheme is stated over nothing of the scheme. -/
 
 /-- info: [Demonstrandum, Quod, QuodLibrary] -/
 #guard_msgs in
-#stated_over QuodSchemes.RepeatedRound.Published.sound_bytes
+#stated_over QuodSchemes.OpenedEntry.Published.sound_opening
 
 /-- info: [Demonstrandum, Quod, QuodLibrary] -/
 #guard_msgs in
-#stated_over QuodSchemes.RepeatedRound.Published.complete_bytes
+#stated_over QuodSchemes.OpenedEntry.Published.complete_opening
 
 /-! **No published theorem is stated over anything that only a prover runs.** Two audits say so of
 all of them.

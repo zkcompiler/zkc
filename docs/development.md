@@ -219,14 +219,10 @@ proof is carried, and the uses of units. A line holds the use of its transport. 
 a list of their own. Each holds the kind of messages that it serves and is used under the key of
 that kind, so the choices say what each kind is and which commitment serves it, and the class of the
 queries of its hash has that key. The units of the protocol are the other list, and a key names one
-use of the deployment. The texts of the repeated round, of the equal ratio over the line and of the
-opened entry make these choices (`Rounds.choices`, `Line.choices`, `Entry.choices`), and the
-instance of a scheme is made from that value. The equal ratio over the line has instances at other
-numbers than those of its text, so its `Spec` has the choices as a function of the numbers
-(`choices`), and the instance that is published is proved to be deployed as the text chooses
-(`closed_p25519`). Closing the choices at a list of records and a capacity writes a pin for each
-use: the digest of what its unit declares there and the digest of its unit's meaning. What closing
-refuses is in the text of its module
+use of the deployment. The text of a scheme makes these choices, as that of the opened entry does
+(`Entry.choices`), and the instance of the scheme is made from that value. Closing the choices at a
+list of records and a capacity writes a pin for each use: the digest of what its unit declares there
+and the digest of its unit's meaning. What closing refuses is in the text of its module
 ([`Quod.Codec.Deployment`](../quod/Quod/Codec/Deployment.lean)), and a choice that it takes may be
 refused later:
 
@@ -264,9 +260,9 @@ there is a residue and that the bytes hold every residue. That the modulus is a 
 about a number which the deployment names, so a published statement over a field proves it of that
 number, or takes it as a premise. The primes that schemes are deployed at are proved to be ones in
 `QuodLibrary.Arithmetic.Primes`, and `QuodLibrary.Arithmetic.Primality` decides whether a number is
-one where a command decides a premise. A deployment holds one field at most: the arithmetic declares
-the same keys at every use, so closing refuses a second one. A scheme over two fields, such as the
-scalars of a curve and its base field, has no deployment with this version of the unit.
+one at the size of a field. A deployment holds one field at most: the arithmetic declares the same
+keys at every use, so closing refuses a second one. A scheme over two fields, such as the scalars of
+a curve and its base field, has no deployment with this version of the unit.
 
 The tree of hashes and the flat hash supply the type of a digest that they say, under the key of
 their use (`QuodLibrary.Digest`). Its values and its format are the bytes of a digest, so a root and
@@ -342,10 +338,7 @@ that instance.
 
 | Folder | Content |
 |---|---|
-| `EqualRatio` | equal ratio over a field, with the transcript as the proof |
-| `EqualRatioLine` | equal ratio over a presented field, deployed over the line: its data, programs and admission, its two goals, and what is published of it at a prime modulus |
 | `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
-| `RepeatedRound` | a round called in a loop, deployed over the line |
 | `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
 | `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
 | `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size and at the digest of one instance (`Released`) |
@@ -383,159 +376,37 @@ at typed values. Whether the error of a goal covers the protocol is decided at g
 (`Record.OverLine.Covers`).
 These modules import no scheme.
 
-Start with [selected goals](selected-goals.md). In `EqualRatio`, the text `equal_ratio.quod` says
-the protocol, its two checks and the relation, and `Datum` is [the module of its
-data](language.md#the-data-of-a-text), which `just data` writes. `Spec` states the goals and fixes
-the checked scheme and the assembly, `Generated` takes from projection the programs of the roles
-and gives the scheme's verifier and prover over them, and `Installation` proves that the request
-denotes this model at both positions.
-`Code` and `Services` connect the interpreter to the experiment. `Protocol` gives the mathematical interaction.
-`Soundness` and `Completeness` prove the two statements separately.
+Start with [selected goals](selected-goals.md), which reads the two goals of `OpenedEntry`.
 The layer check requires each proof to reach the approved statement and
 refuses a dependency on the other proof through any number of imports.
 It checks each scheme specification, including files below `Spec`, against
 the list of approved statements and the modules they are allowed to read.
 Both proofs still depend on the shared scheme datum and the generated programs, which include the
-prover. In `Schnorr`, the text `schnorr.quod` says the generation of a key, the signing of a
+prover.
+
+In `Schnorr`, the text `schnorr.quod` says the generation of a key, the signing of a
 message, the relation and the extraction of the secret, and `Datum` is the module of its data.
 `Spec` states the goal of unforgeability with its reduction to the discrete logarithm, and fixes the
 checked scheme and the assembly. The template of unforgeability prepares the goal's game, but the
 reduction names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-Three of the schemes over the line, `EqualRatioLine`, `RepeatedRound` and `OpenedEntry`, have their
-programs in Lean, in one form. `Generated` defines the hearer, the decision and the program of the roles that
-speak as what projection gives of the text's protocol (`stagePrograms`), and over them the verifier
-and the prover, the wrappers of the line around the three (`verifierCode`, `proverCode`). `Code`
-says what the programs mean; in `OpenedEntry` what the prover's program does is in `Speaker`.
-`Spec` writes the deployment over the line that the goals are stated at (`overLine`). That it makes
-this verifier and this prover, at the types that the games write by, is `programs`. For the two
-schemes without a commitment `Installation` proves it, and holds the data that the library's
-theorems about the line start from (`lineDeployed`, `lineProved`). In `OpenedEntry` it follows in
-`Instance` from the record of the text (`Quod.Datum.Scheme.prover_of_made`).
+Of the schemes over the line `OpenedEntry` has its programs in Lean. `Generated` defines the hearer,
+the decision and the program of the roles that speak as what projection gives of the text's protocol
+(`stagePrograms`), and over them the verifier and the prover, the wrappers of the line around the
+three (`verifierCode`, `proverCode`). `Code` says what the hearer and the decision mean, and
+`Speaker` what the prover's program does. `Spec` writes the deployment over the line that the goals
+are stated at (`overLine`). That it makes this verifier and this prover, at the types that the games
+write by, is `programs`, which follows in `Instance` from the record of the text
+(`Quod.Datum.Scheme.prover_of_made`).
 
-None of the three writes a program out. What a program means is proved in one of two ways. A law of
+It writes no program out. What a program means is proved in one of two ways. A law of
 descriptions says it of every description, at every number of rounds: the program of a group of
 roles is the run of the group (`ResolvedDescription.roleProgram_run`), the hearer is the hearing of
 the description (`hearing_code`) and the decision, read as deciding, is its decision fold
 (`roleDecision_code`). Or `cbv` computes the program that projection gives, and its meaning at a
 claim is computed from there. That needs a fixed number of steps, and it gives the values that a
 proof goes on with.
-
-In `EqualRatioLine`, the text `equal_ratio_line.quod` says the scheme, and `Datum` is the module of
-its data. The text holds a protocol whose
-verifier draws the coin, a field element, with the check and the relation of `EqualRatio`. It chooses
-the line at a slot of 64 bytes and the integers modulo `2 ^ 255 - 19`, and it states the two goals.
-`Spec` takes these from the data. It fixes the vocabulary at every width, the number of bytes of the
-line's one slot, and the checked scheme with its two goals at every width and number of elements.
-It writes the deployment that the goals are stated at, and says that its purpose, its format and its
-slot are those of the choices (`chosen`), and that at the numbers of the text the choices and the
-goals are those of the text (`said`). It holds the
-library of the arithmetic unit, at a field as it is presented, and of the transport unit, the
-assembly, and the statement over the assembly's registry. The programs of the roles are the same at
-every width. `Installation` proves, at every width and every presented field, the installation of
-the assembly, the admission of the scheme, that the model covers both goals exactly where the bytes
-of a slot reduce to the number of elements, and what the statement says. The checks that compare
-sizes do not compute at an open width: they are premises (`Decided`), which the kernel decides at
-each width. `Code` computes the meaning of each program on a claim. `Hearing` reads the
-programs at the wire: what the verifier hears and accepts, the prover's program as a speaker whose
-one own operation is the draw of the nonce, and what the line asks of a scheme beside its games: one
-block of coins, a slot that gives them, and bytes that read back. `Completeness` proves the goal
-of completeness: the line's theorem reads the prover's program with its nonce taken from a tape,
-and at every tape the response passes both checks. `Soundness` proves the goal of soundness: the
-verifier's two programs, read at the wire, are round by round sound, since at a claim with no
-witness and a commitment at most one coin has a response that is accepted.
-`Instance` closes the scheme's choices of a deployment at the library's catalogue, at every slot of
-some bytes, and at every modulus and number of bytes of an element that the unit takes, and shows
-that the model of the deployment is the scheme's over the integers modulo a prime, and that the
-catalogue makes of the choices the deployment of the goals (`overLine_chosen`). `Published`
-states the soundness and the completeness of the instance there, each from the goal
-(`Demonstrandum.Publication`), and both at the digest of the instance over the integers modulo
-`2 ^ 255 - 19` at a slot of 64 bytes, with no premise (`sound_p25519`, `complete_p25519`), and says
-that these are the goals of the text as they are written (`Demonstrandum.Publication.Goal`).
-The tests decide the premises at slots of 8 and of 64 bytes, run both programs at bytes over the
-integers modulo `2 ^ 31 - 1` and `2 ^ 255 - 19`, with the proofs that are refused, and state both
-goals over the integers modulo `2 ^ 31 - 1` at a slot of 8 bytes, and there both published
-statements at the digest of the instance. They show that the statement tells its field: the instance
-is sound and complete over the integers modulo no other number. In
-`QuodSchemesTests.EqualRatioLine.Verdict` the kernel decides verdicts of the published instance over
-the integers modulo `2 ^ 255 - 19`, on the bytes of claims and of a proof.
-
-In `RepeatedRound`, the text `repeated_round.quod` says the scheme, and `Datum` is [the module of its
-data](language.md#the-data-of-a-text), which `just data` writes. The text holds a round, a protocol
-of its own at a top value that hears a value below the size, one more than the top value, and draws
-one, and compares the two by the bytes that the core writes of each with the core's equality of data
-at bytes; and a protocol that calls the round in a loop over its first natural, each round at the
-claim that the round before outputs and at the top value, its second natural, with a told check of
-the last claim. It chooses the line, and it states the two goals.
-`Spec` takes these from the data, and fixes the checked scheme at every count of rounds and top
-value, the deployment that its goals are stated at, the library of the transport unit alone and the
-assembly, and the statement over the assembly's registry. `Protocol` names what the scheme exports,
-the round and the loop of rounds,
-proves what the check of a round means, and gives the relations of the two goals. `Round` is the
-author's part of the round. Its wire, its hearing and its decision are read off its description
-(`Source/Round` of `Demonstrandum`), so the module says what the decision gives, from what the
-check means, and gives two conditions with one error. That the code is this round, and what the
-loop asks of it, are the library's theorems for a plain round. `Loop` composes the protocol from
-its round by the
-rules of what a run follows, at answers fixed beforehand since the decision asks no message: the
-loop of calls follows the rounds of the round by the rule of a
-loop at the rule of a linked call, the protocol follows its part, the rounds, the told check of
-the last claim and the shared output, and its interaction agrees with that part by the rule of
-the root. It carries the round's export, the author's part as an export of the code, across the
-loop and the root, with the error of a round,
-and gives the protocol's tallies from its round's, at every count: as many blocks as rounds, one
-coin a block, and naturals below the size alone heard. It shows that a value is heard first.
-`Speaks` proves that the protocol's prover passes the protocol's detailed interaction with no
-error at a true claim, at every count and top value, from the description alone: a round's
-prover is a value said and a coin awaited at the wire, which pass the round by the rules of a
-speaker against a round (`Source/Round/Speaks`), and the loop of calls passes the rounds
-by the rules of a loop and of a call of a speaking group.
-`Code` has what the programs mean from the laws of descriptions, since the count of rounds is open.
-`Installation` proves the installation of the assembly, the admission of the scheme at every count
-and every top value, and the coverage of its two goals at every count and every top value whose size
-the line's slot of one byte reduces to.
-`Soundness` and `Completeness` prove the two goals separately, at every table of the line, at
-every count and every top value whose size the slot reduces to, through the line's theorems, and their
-statements at the scheme's assembly; neither imports the other. `Soundness` reads the record of
-soundness, which the library's theorem for the two generated programs of a description carries
-from the protocol's export (`Exported.programsSound`); `Completeness` reads the bound of
-`Speaks`: the program of the speaking group means
-the run of the protocol's prover, so read at the wire it fails the hearer and the decision with
-no chance at a related claim, and the hearer hears only naturals below the size on the way to
-an end, which read back from their chunks. The deployment makes the scheme a sender, whose
-speaking group takes a value below the size as its witness, which is the relation's, so the
-calling convention of the prover holds. The two goals rest on no hole: the program of the
-speaking group and the hearer are read through the tie of a program to the run of its group, and
-the decision through the tie of its code to the decision fold. The tests compute
-the program at one round and at two, and show that it does not pass at the false claim.
-The error of soundness is the queries and the
-rounds each at one in the size times the ratio of the bias of a slot, seventeen sixteenths, at
-most one half where seventeen times their number is at most eight times the size; the error of
-completeness is zero.
-`Instance` holds the scheme's choices of a deployment closed at the library's catalogue, which makes
-of them the deployment of the goals (`overLine_chosen`), and the instance at every count and every
-top value, with what the scheme's relation computes. `Published`
-states the soundness and the completeness of the instance at two rounds and challenges of a whole
-byte at its digest, each from the goal at the scheme's assembly (`Demonstrandum.Publication`), and
-says that the two are the scheme's goals as they are written (`Demonstrandum.Publication.Goal`).
-The tests show the same
-at other naturals, the instances of which nothing is published, and that a verifier that accepts
-everything satisfies no such statement of soundness, nor the scheme's verifier with a prover that
-says nothing one of completeness. They show which goals are not published: that of soundness with an
-error that leaves out the rounds, which a player that guesses a challenge beats, or with a relation
-that holds of every claim. One test is of a slot with no room for a challenge
-(`QuodSchemesTests.RepeatedRound.NoRoom`): the record makes no instance there beside the library's
-provers, and one beside a unit that says falsely that every coin is drawn. Soundness holds of that
-instance, and its verifier accepts no proof.
-In another test (`QuodSchemesTests.RepeatedRound.Verdict`) the kernel
-decides verdicts of the instance on the bytes of a claim and of a proof. A run of its game ends with
-the verdict where each answer that the verifier was given is that of the function that the
-deployment names, and one answer of another function may give another verdict. From the state that a
-run with another answer leaves, the verifier has no run on the same claim and proof in which each
-answer is that of the named function. On another claim it may have one: a player of the game can run
-the verifier by itself on the false claim and leave a state with other answers from which the
-verifier has a run on the true claim that ends with the verdict.
 
 In `EqualLogarithm`, the text `equal_logarithm.quod` says the scheme, and `Datum` is the module of
 its data. No program and no deployment is written in Lean. `Instance` names the instance and the
@@ -726,7 +597,7 @@ on cases that Lean writes.
 | `erat-run` | `run/` | the interpreter of code in hand, the formats of values at bytes, and the functions of the core and of the units |
 | `erat` | `tool/` | deployments: the units that a program takes its functions and its hashes from, and the rule by which an operation becomes the input of a hash; the samples of a prover; programs and instances of schemes from a release, each by its digest; and the command `erat` |
 | `erat-cases` | `cases/` | what the tests of the others share: the cases that Lean writes and what reads them, and makers of programs, uses of units, releases and runs of a command |
-| `erat-by-hand` | `by-hand/` | [five protocols as a person writes them](#programs-written-by-hand), to be timed beside a run |
+| `erat-by-hand` | `by-hand/` | [four protocols as a person writes them](#programs-written-by-hand), to be timed beside a run |
 
 No crate has `unsafe` code, and the first two use no standard library. The workspace depends on
 `num-bigint` and `num-traits`, since a natural of code has no bound, on `sha2`, an
@@ -981,8 +852,8 @@ beside the coins.
 A claim and a witness are the format of a value of their types, at the naturals of the instance. A
 proof is its bytes alone. A program of the instance runs with the tag of a run
 (`Quod.Datum.runTag`), which stands in what is hashed for each coin. So the tag binds a proof to the
-instance where the verdict rests on a coin. Where it rests on none, as at a true claim of the
-repeated round, the verifier of another instance may accept the same proof.
+instance where the verdict rests on a coin. Where it rests on none, as with sum-check of a table of
+one row, the verifier of another instance may accept the same proof.
 
 Within its limit, `verify` gives the verdict that the instance has in Lean
 (`Quod.Datum.Instance.verdict`). That is compared on cases and not proved. Lean has none where it
@@ -1018,28 +889,25 @@ with it (`just cases`).
 
 ### Programs written by hand
 
-`erat/by-hand` has the prover and the verifier of five schemes as a person writes them, from the
+`erat/by-hand` has the prover and the verifier of four schemes as a person writes them, from the
 texts and from [the page on the bytes of a proof](proof-bytes.md): the equality of two logarithms,
-the repeated round, sum-check of a table, and two that call it, the tree of products and the outputs
-of a circuit. It takes no code from the other crates of the workspace, so it shows what it costs
-that `erat` runs a program from its bytes.
+sum-check of a table, and two that call it, the tree of products and the outputs of a circuit. It
+takes no code from the other crates of the workspace, so it shows what it costs that `erat` runs a
+program from its bytes.
 
 `just measure-native` times the two sides in one process (`tool/benches/times.rs`). It prints two
-tables with a row for each instance. The first one is in microseconds: the equality of two
-logarithms and the repeated round as they are released, and the latter at 64, 1,024 and 4,096
-rounds, whose records it makes, so no theorem names them. The second one is in milliseconds, since a
-claim there grows as two to a number: sum-check of a table with two columns and the tree of
-products, at 10 to 20 variables, and four layers of a circuit, at widths 3 to 7. The recipe makes
-these claims, and the records but those of the circuits: a circuit has other programs at each width,
-so Lean writes these instances (`erat/cases/timed/`). It takes a quarter of an hour.
+tables with a row for each instance. The first one is in microseconds, and has the equality of two
+logarithms as it is released. The second one is in milliseconds, since a claim there grows as two to
+a number: sum-check of a table with two columns and the tree of products, at 10 to 20 variables, and
+four layers of a circuit, at widths 3 to 7. The recipe makes these claims, and the records but those
+of the circuits: a circuit has other programs at each width, so Lean writes these instances
+(`erat/cases/timed/`). It takes a quarter of an hour.
 
 - *Opened* is what `erat` takes to read the items of the release and to open the instance, once for
   any number of proofs.
 - *Proved* is from a claim and a witness to a proof, which neither side verifies. The command
   `erat prove` verifies its proof too.
 - *Verified* is from a claim and a proof to the verdict.
-- *More a round* is what `erat` takes more than the program by hand for a verdict, over the number
-  of rounds.
 - *In words* is the program by hand with another arithmetic. It has five words of the processor for
   an element of the field, and its products and sums are those of the crate `fiat-crypto`, which are
   for this one modulus. *By hand* has naturals of any size there, as `erat` has, so beside it the
@@ -1047,8 +915,7 @@ so Lean writes these instances (`erat/cases/timed/`). It takes a quarter of an h
 
 Both sides take their numbers from `num-bigint` and their hash from `sha2`, and in one process they
 run one copy of that code. A verdict on two logarithms has ten powers in a group of 4,096 bits and
-little beside them. A round of the repeated round is a message, a coin and a comparison, so there
-the time is the interpreter's. Neither side hashes a full piece of the line twice.
+little beside them. Neither side hashes a full piece of the line twice.
 
 How long the powers take rests on where their code stands in memory, by a quarter and more. So the
 recipe builds each function at a multiple of 64 bytes, and the tables of two commits can be
@@ -1120,11 +987,11 @@ proof, is read in its statement, with the digest that `verify` is given. The nam
 release](#releases) begins with the module to import, which ends at `Published` or at `Released`:
 
 ```lean
-import QuodSchemes.EqualRatioLine.Published
+import QuodSchemes.EqualLogarithm.Published
 
-#check (QuodSchemes.EqualRatioLine.Published.sound_p25519 :
+#check (QuodSchemes.EqualLogarithm.Published.sound :
   Demonstrandum.Sound QuodLibrary.catalogue 0x… _ _ _ _ _)
-#print axioms QuodSchemes.EqualRatioLine.Published.sound_p25519
+#print axioms QuodSchemes.EqualLogarithm.Published.sound
 ```
 
 The first is an error where the theorem is at another digest, and the second is to name `propext`,
@@ -1175,14 +1042,14 @@ module of them.
 | `just releases` | builds the module that writes the theorems of [the releases](#releases) and what their digests lead to, writes both to `releases/` and checks the releases, their examples too. It builds the schemes |
 | `just path FILE SCHEME NATURALS CLAIM WITNESS [SECONDS]` | takes a scheme of a text [to a verdict of the native verifier and its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems). It builds the schemes and the command of `erat/` |
 | `just instance FILE SCHEME NATURALS FOLDER [SECONDS]` | writes what the command of `erat/` reads of a scheme of a text at static naturals to a new folder, and says [its theorems](language.md#from-a-text-to-a-verdict-and-its-theorems) as `just path` does. It runs nothing, and builds the schemes |
-| `just test-path` | runs `just path` on the five texts of the library whose schemes are deployed over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
+| `just test-path` | runs `just path` on the three texts of the library whose schemes are deployed over a line and on others, with claims in files, with a verifier that Lean is not done with, with native tools that are not `erat`, with programs that fail and with the signals that end a program, and compares the code of each exit and what is said, and that no file is left. It runs `just instance` too, and `erat` on a folder that this writes. It builds the same |
 | `just test-faults [PART ...]` | makes each [known fault](#known-faults) in a copy of the file that has it, and asks that the check that is to refuse it does. With parts of names it tries those faults alone. Build the libraries first, since a check of a text or of a module of Lean builds what it needs of them |
 | `just measure-native [TURNS]` | times what `erat/` runs beside [the programs written by hand](#programs-written-by-hand), in 15 turns where none are given, and prints two tables. It sets no bound on a time and changes no file |
 | `just measure-lean` | times [verdicts in Lean](#programs-written-by-hand) at claims of three sizes, and prints a table. It builds the schemes and the command of `erat/`, sets no bound on a time and changes no file |
 | `just count-lines` | counts [the lines that each published theorem rests on](#the-lines-under-a-published-theorem) in the folders of the schemes, and prints them beside the lines of the texts. It builds the schemes and changes no file |
 | `just count-lines-to-read` | counts [the lines that the statement of each published theorem leads to](#the-lines-to-read-for-a-published-theorem), an upper bound on the declarations to read to know what it says. It builds the schemes and changes no file |
 | `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, and runs the rules for [the bytes of a proof](proof-bytes.md) on the examples of [the releases](#releases) and of the cases. These are source checks. The kernel checks the proofs |
-| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved equal-ratio statement, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
+| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved statement of the opened entry, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests that the theorems of [the releases](#releases) name again with Python's `hashlib`: through the sequences of bytes in the `items.txt` of a release, each record, each part and each node that a node names. An item missing, changed or left over is refused, and so are releases whose theorems are not those that the audit reports |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
 | `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
@@ -1204,7 +1071,7 @@ first. Then, in this order:
    cases.
 3. Where the scheme has a test of its instance, build `QuodSchemesTests.<scheme>.Instance`. It
    imports nothing that names a digest, and its refusal says the new digests of the scheme's
-   instances. Put them there. Where the scheme is published, as `RepeatedRound` is, put them with
+   instances. Put them there. Where the scheme is published, as `OpenedEntry` is, put them with
    those of the programs in `QuodSchemes.<scheme>.Published` and
    `QuodSchemesTests.<scheme>.Published`, where the kernel computes them again. `SumCheck` has them
    in `QuodSchemes.SumCheck.Released` alone, and `just cases` writes the new ones to the examples of
@@ -1419,15 +1286,15 @@ kind of case, with bytes in hexadecimal, and the folder of each [release](#relea
 | `names.txt` | the names of the functions of a hash that are known, each with the greatest number of bytes that it gives | the names and the numbers in `HASHES` |
 | `outputs.txt` | what each of these functions gives of an input of 65,537 bytes, and outputs of 257 and of 65,537 hashes of an input of three, each by the front of its SHA-256 | what the function of that name in `HASHES` gives |
 | `answers.txt` | declarations of operations, with each form of a type as an argument and as the reply, and whether each shows that the function that is known answers the operation wherever it is asked | whether it shows that of the hash in `HASHES` |
-| `fields.txt` | modulo six primes, the largest of 521 bits, and modulo nine other numbers, from 1 to one of 4,096 bits, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of equal ratio over the line at two of the primes, as in `schemes.txt`, but for the proof at the larger one, of which one byte in nine is changed | the same |
+| `fields.txt` | modulo six primes, the largest of 521 bits, and modulo nine other numbers, from 1 to one of 4,096 bits, the functions of the unit `arithmetic`, and the equality, the formats, the coins and the samples of what holds an element; and the prover and the verifier of sum-check of a table at two of the primes, at the smaller one with four sizes of a table, one of them a row alone, as in `schemes.txt`, but for the longest proofs, of which one byte in nine is changed | the same |
 | `groups.txt` | over the residues modulo 23 with the order 11, over the group of an election system, of 4,096 bits, and at six edges of the numbers, among them an order above the modulus, an even modulus of more than one word and an order longer than the modulus: the functions of the unit `prime_group`, the equality of elements, and the formats of elements and scalars at values, at bytes of no value and at bytes too few or too many; and the prover and the verifier of the equality of two logarithms over the line at the first two of the groups, as in `schemes.txt`, but for the proof at the longer one, of which one byte in 210 is changed | the same |
 | `digests.txt` | at digests of 1, 2, 32 and 33 bytes: the two functions of the units `tree` and `flat` between a digest and its bytes, each alone and after the other, the equality of digests, and their format at digests, at bytes with more after them, at bytes too few and at none; and that no coin gives a digest | the same |
-| `schemes.txt` | the provers and the verifiers of the repeated round and of the opened entry: honest runs, each proof with bytes changed (each byte, and of the opened entry each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
+| `schemes.txt` | the prover and the verifier of the opened entry: honest runs, each proof with bytes changed (each byte of the first proof and one in nine of the others), cut and made longer, and at another claim and another input of the run | the same |
 | `units.txt` | the units of the library, each with its version, its part and the digest of its meaning | the rows of `erat_run::LIBRARY`: one for each unit that declares a function or a primitive type where a run uses it, and no other |
 | `deployments.txt` | records of deployments, closed ones and others, among them one with each commitment of the library to the kind of the opened entry and one with commitments to two kinds, with the words of each, and whether the functions that it names answer all that its units declare | the bytes written back, the words, and whether the deployment is served |
 | `declarations.txt` | what the units of these deployments declare, as a release holds it, for each pin that is the digest of something | that a deployment is served where Lean closes it and the functions that it names answer, and beside [those that are served and not closed](#what-a-theorem-asks-of-an-instance-and-what-erat-asks) alone |
 | `interfaces.txt` | programs by what each may ask, at a deployment of the cases that has no kind of messages and at one that has a kind: each operation of the model and of an interaction, named in the interface of the program or filling one of its parameters; with each whether the check takes it, whether the model answers all that it may ask, whether it may ask nothing of an interaction, and whether the deployment carries it as its verifier | of those that the check takes, that an instance with the program is opened where the model answers and nothing is of an interaction, but for a query of a kind, and nowhere else; and that a verifier which accepts everything is run, of which all is so but that it is carried |
-| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: two of the repeated round, one of sum-check of a table with three columns, three of a circuit by its outputs, one of these with no layer and one with layers of a single gate, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
+| `release/` | a release of instances that are tried and that the [releases](#releases) do not have: one of sum-check of a table with three columns, three of a circuit by its outputs, one of these with no layer and one with layers of a single gate, and one of each of two schemes of the tests, one whose coins are drawn in blocks of one, three and one, and one whose proof ends with three openings of commitments of two units | what its digests lead to, whole |
 | `timed/` | the instances of a circuit that [`just measure-native`](#programs-written-by-hand) times, with what is not in `release/` of what their digests lead to | at the least of the widths, that the two sides take the proofs of each other |
 | `examples.txt` of `release/` and of each release | the [examples](proof-bytes.md#the-examples-of-a-release) at each instance that is tried, which are those of the releases and of `release/` | the tag, and each verdict; where there is none, the refusal of the claim |
 | `instances.txt` | the examples whose proof is that of Lean's prover, true claims and false ones, each by its instance and its name, with the prover, a witness and whether the prover samples | what the command `erat` says of the proof, and the proof that it makes, which is another where the prover samples |
@@ -1460,8 +1327,8 @@ that a hash goes through as a line goes on.
 
 What a prover samples is told in a case, since no hash gives it. Other tests of `erat` draw samples
 from a source that gives each string of a length once, and ask that each value comes as often as
-each other one; ask that no limit refuses one value of a type and gives another; and prove equal
-ratio with the random bytes of the operating system.
+each other one; ask that no limit refuses one value of a type and gives another; and prove the
+equality of two logarithms with the random bytes of the operating system.
 
 A case of the command (`QuodSchemesTests.Support.ReleaseCases`) stands in files, and the tests run
 `erat` on them as a program of its own. They ask that a proof is made and verified with the verdict

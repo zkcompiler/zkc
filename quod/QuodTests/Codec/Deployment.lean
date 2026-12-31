@@ -20,8 +20,8 @@ stand together are refused: two that declare one function, two under one name, o
 another's declaration what that one does not, one that is not written over what it declares, and one
 that declares a kind. The items of a deployment are what its
 units declare, in the order of its pins, and those of an instance have them between its record and
-its verifier. The laws hold at every list of records; the two schemes over a line try them at the
-units of the library.
+its verifier. The laws hold at every list of records; the test of sum-check's deployment tries them
+at the units of the library (`QuodSchemesTests.SumCheck.Closed`).
 
 Two things close as they are given, a capacity and the name of a function. The cases say so beside
 the refusals.

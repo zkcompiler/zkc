@@ -241,6 +241,10 @@ example : refused .type .argument
 example : refused .type .argument (characters% "def g<n: nat>(x: index<n>) -> bool = given
 def f(x: index<3>) -> bool: g<2>(¶x)") := by kernel_rfl
 
+-- Two arguments, each in the place of the other.
+example : refused .type .argument (characters% "def g(x: field, b: bool) -> bool = given
+def f(x: field, b: bool) -> bool: g(¶b, x)") := by kernel_rfl
+
 example : refused .type .value
     (characters% "def f(x: field, b: bool, p: (field, bool)) -> field: ¶x<3>") := by kernel_rfl
 

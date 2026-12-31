@@ -2,10 +2,8 @@ module
 
 public meta import QuodLibrary.Provers
 public meta import QuodSchemes.EqualLogarithm.Datum
-public meta import QuodSchemes.EqualRatioLine.Datum
 public meta import QuodSchemes.OpenedEntry.Datum
 public meta import QuodSchemes.Record
-public meta import QuodSchemes.RepeatedRound.Spec
 public meta import QuodSchemes.SumCheck.Datum
 
 /-!
@@ -48,9 +46,7 @@ structure Release where
 /-- The releases, in the order of their names. -/
 def releases : List Release :=
   [⟨"equal-logarithm", [(EqualLogarithm.Line.scheme, [[]])]⟩,
-    ⟨"equal-ratio-line", [(EqualRatioLine.Line.scheme, [[]])]⟩,
     ⟨"opened-entry", [(OpenedEntry.Entry.scheme, [[]])]⟩,
-    ⟨"repeated-round", [(RepeatedRound.Rounds.scheme, [[2, 255]])]⟩,
     ⟨"sum-check", [(SumCheck.Table.scheme, [[2, 3]]), (SumCheck.Tree.scheme, [[3]]),
       (SumCheck.CircuitAt.scheme, [[1, 1]]), (SumCheck.Circuit.scheme, [[1, 2]])]⟩]
 

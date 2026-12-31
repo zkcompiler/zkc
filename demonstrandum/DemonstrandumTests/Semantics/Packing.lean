@@ -180,7 +180,7 @@ def repeated : ResolvedDescription :=
         .invoke 0 [] [0, 2] 7 [6, 4] unit [unit, unit] wire] [])] [4, 4, 4, 4] }
   .mk parent 0 [] [] [] [] [(small child equal, [])]
 
-def repeatedRound (pair : Pair) (rounds : Nat) : Bool := Id.run do
+def repeatedRuns (pair : Pair) (rounds : Nat) : Bool := Id.run do
   let count := 2 * rounds
   let draws := List.replicate count (data true)
   let runProver := meaning model pair.prover [rounds, 0]
@@ -197,7 +197,7 @@ def repeatedRound (pair : Pair) (rounds : Nat) : Bool := Id.run do
   return true
 
 #guard match deploy byteVocabulary repeated with
-  | some pair => [0, 1, 3].all (repeatedRound pair)
+  | some pair => [0, 1, 3].all (repeatedRuns pair)
   | none => false
 
 /-! ## A nonempty public input

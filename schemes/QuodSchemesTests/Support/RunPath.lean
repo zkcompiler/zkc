@@ -91,9 +91,8 @@ no collision."
 def goalsSaid : String :=
 "A scheme is proved where the goals that its text states are, and a goal is proved where a theorem
 of the library publishes it, which is that it states `GoalPublished` of it at these static naturals.
-The premises of a theorem at every size are decided at the naturals that it is taken at, which are
-these or count them from another start, and are said with its name. A theorem that says the goal in
-other words is not looked for.
+A theorem at every size is taken at these, which are said with its name, and its premises are
+decided there. A theorem that says the goal in other words is not looked for.
 
 Under a theorem stands how large its bound is where a player asks at most 2^64, and where it asks at
 most 2^80, queries of each class that the bound reads."
@@ -267,17 +266,14 @@ def boundSaid (names : List String) (large : Nat → Option Magnitude) : String 
     "not computed, since a product or a power in it is estimated at more than 1048576 bits"
 
 /-- What is said of a goal: the theorem that publishes it, and its bound in numbers. Where no
-theorem does, each that is near is named, with what keeps it from that. -/
+theorem does, each that is near is named, with what is another in it. -/
 def goalLine (placed : Placed) (goal : Goal Resolved) : Option Proved → String
   | some entry =>
     s!"{shown goal.property}: {entry.name}{argumentsSaid entry.arguments}\n  bound: " ++
       boundSaid ((classes goal.error).map written) (boundOf placed.whole goal)
   | none => s!"{shown goal.property}: no theorem of the library publishes this goal" ++
-    String.join ((placed.near goal).map fun
-      | (name, .premise said arguments) =>
-        s!"; {name} asks that {said}, which does not hold{argumentsSaid arguments}"
-      | (name, .others what) =>
-        s!"; {name} is about this instance with another " ++ " and another ".intercalate what)
+    String.join ((placed.near goal).map fun (name, others) =>
+      s!"; {name} is about this instance with another " ++ " and another ".intercalate others)
 
 /-- What is said of the goals of a scheme, a line for each, and what the scheme is by that. -/
 def goalLines (placed : Placed) : List String × Result :=

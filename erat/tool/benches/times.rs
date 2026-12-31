@@ -18,12 +18,8 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time;
 
-/// The releases whose schemes are written by hand, with the names of the schemes. The records of
-/// the instances at the other numbers of rounds are made here, and no theorem names them.
-const TIMED: [(&str, &str, &[usize]); 2] = [
-    ("equal-logarithm", "EqualLogarithm", &[]),
-    ("repeated-round", "RepeatedRound", &[64, 1024, 4096]),
-];
+/// The scheme that is written by hand and whose claim has one size, with its release.
+const FIXED: (&str, &str) = ("EqualLogarithm", "../../releases/equal-logarithm");
 
 /// What makes a true claim at some static naturals.
 type Claim = fn(&[usize]) -> Vec<u8>;
@@ -325,37 +321,21 @@ impl Released {
     }
 }
 
-/// The rows of a scheme of a release: one for each instance.
-fn rows(turns: usize, (release, name, rounds): (&str, &'static str, &[usize])) -> Vec<String> {
-    let scheme = Released::all(name, &[place("../../releases").join(release)]);
+/// The row of a scheme of a release that has no static naturals.
+fn fixed(turns: usize, (name, release): (&'static str, &str)) -> String {
+    let scheme = Released::all(name, &[place(release)]);
     let scheme = scheme.first().expect("a theorem of completeness");
     let (claim, witness) = scheme.case();
-    let naturals = scheme.record.naturals.iter();
-    let naturals = naturals.map(|value| value.try_into().expect("a small natural"));
-    let naturals: Vec<usize> = naturals.collect();
-    let mut sizes = vec![naturals.clone()];
-    sizes.extend(rounds.iter().map(|count| {
-        let mut naturals = naturals.clone();
-        naturals[0] = *count;
-        naturals
-    }));
-    let row = |naturals: &Vec<usize>| {
-        let timed = scheme.timed(turns, naturals, &claim, &witness);
-        let more = naturals.first().map_or(String::new(), |count| {
-            let more = timed.verified[0].least - timed.verified[1].least;
-            format!("{:.1}", more / *count as f64)
-        });
-        format!(
-            "| {} | {} | {} | {} | {} | {} | {more} |",
-            timed.name,
-            timed.claim,
-            timed.proof,
-            timed.opened.microseconds(),
-            cells(&timed.proved, Times::microseconds),
-            cells(&timed.verified, Times::microseconds),
-        )
-    };
-    sizes.iter().map(row).collect()
+    let timed = scheme.timed(turns, &[], &claim, &witness);
+    format!(
+        "| {} | {} | {} | {} | {} | {} |",
+        timed.name,
+        timed.claim,
+        timed.proof,
+        timed.opened.microseconds(),
+        cells(&timed.proved, Times::microseconds),
+        cells(&timed.verified, Times::microseconds),
+    )
 }
 
 /// The rows of a scheme whose claim grows, one for each of its first numbers, each made when it is
@@ -408,10 +388,7 @@ fn main() {
     } else {
         1
     };
-    let rows: Vec<_> = TIMED
-        .into_iter()
-        .flat_map(|timed| rows(turns, timed))
-        .collect();
+    let fixed = fixed(turns, FIXED);
     let growing = |count| {
         let schemes = GROWING.into_iter();
         schemes.flat_map(move |scheme| growing(turns, scheme, count))
@@ -426,10 +403,10 @@ fn main() {
     println!("Microseconds, of {turns} turns: the least (the middle)\n");
     println!(
         "| Instance | Bytes of the claim | Of the proof | Opened | Proved | By hand | Verified | \
-         By hand | More a round |"
+         By hand |"
     );
-    println!("|---|---|---|---|---|---|---|---|---|");
-    rows.iter().for_each(|row| println!("{row}"));
+    println!("|---|---|---|---|---|---|---|---|");
+    println!("{fixed}");
     println!(
         "\nMilliseconds, of {turns} turns, and of three where a run takes a second: the least (the \
          middle)\n"

@@ -25,8 +25,9 @@ that keeps it out is the one named.
 - **A decision that asks for a kind that is not on its wire** (`asksOutside`): its steps are those
   of a round, and its decision may ask a kind that no step commits to.
 
-The same controls at descriptions that the schemes and the units have, a loop that calls a round and
-a loop whose rounds commit to a message, are in `QuodSchemesTests.RepeatedRound.RoundClass`.
+Two such controls are at descriptions that a scheme and a unit have: a loop that calls a round is in
+`QuodSchemesTests.SumCheck.Functions`, and a loop whose rounds commit to a message in
+`QuodSchemesTests.Record.RoundClass`.
 
 One description is in the class and marks what the class does not decide (`asksClaim`). It
 commits to a message of a kind, its claim is a handle of that kind, and its check asks the
@@ -38,9 +39,7 @@ it the theorem fails: at such a claim this description has not what a caller ask
 (`asksClaim_not_callable`). At a claim that is the handle of the message that the run commits to,
 with the rest the same, it has (`asksClaim_callable`).
 
-Last are the controls of the count of blocks along a path (`Demonstrandum.Hearing.blocks_along`),
-whose instances are the controls of the repeated round's bound of blocks
-(`QuodSchemesTests.RepeatedRound.Loop`).
+Last are the controls of the count of blocks along a path (`Demonstrandum.Hearing.blocks_along`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Controls

@@ -3,6 +3,7 @@ module
 import Demonstrandum.Semantics.Binders.Rules
 import Demonstrandum.Semantics.Bounded
 import Demonstrandum.Source.Round.Spoken
+import DemonstrandumTests.Support.KernelRfl
 import Quod.Datum.Binders
 import Quod.Description.Linked
 import Quod.Description.Check
@@ -43,6 +44,10 @@ here, at every bound and every positive number of positions.
 - **Over the line**, of the programs that the compiler gives: the prover's is accepted at a true
   claim (`sampling_accepts`), and the verifier's two have the record of soundness with the error of
   the row (`sampling_programsSound`).
+- **That these are the compiler's is asked.** With code that accepts everything in the place of the
+  decision, or code that draws nothing in that of the hearer, the two programs are not inside the
+  interaction of the export (`accepting_outside`, `silent_outside`), and the second is not in step
+  with the round (`silent_apart`).
 -/
 
 namespace DemonstrandumTests.Source.Round.Sampling
@@ -480,5 +485,116 @@ noncomputable def sampling_programsSound (positions top : Nat) :
   Round.Argument.programsSound (exported := samplingExport) answers (Option.some_get _).symm
     (Option.some_get _).symm rfl (samplingArgument (.fixed answers) positions top)
     (.of_plain samplingExport rfl sampling_isPlain)
+
+/-! ## Other code in the place of the programs
+
+`Exported.programs_inside` and `Round.Code.hearer_inStep` speak of the programs that the compiler
+gives. With other code in the place of one of them neither holds, at one position below one. -/
+
+section Others
+
+omit [∀ type, SampleableType (CoinOf I type)]
+
+/-- The interaction of the export at a claim, where any output accepts. -/
+abbrev outer (answers : QueryImpl (Asks I) Id) (positions top : Nat) :=
+  (samplingExport.interaction I (decode I.carrier) answers [positions, top]).acceptance.comap
+    (encode I.carrier .bool)
+
+/-- What the round of the description hears at a claim. -/
+abbrev round (I : Interpretation vocabulary) (positions top : Nat) (claim : Bool) :=
+  Round.hears (Round.Reading.names (decode I.carrier)) Round.byName
+    (benchOf I samplingLinked [positions, top]) (Round.scaleOf samplingLinked [positions, top])
+    (Round.publicView samplingLinked).body.steps [] [encode I.carrier .bool claim]
+
+-- The two theorems, at every number of positions and every bound.
+example (positions top : Nat) :
+    (valueInteraction I hearing decision [positions, top] .bool).Inside
+      (outer answers positions top) :=
+  Exported.programs_inside (exported := samplingExport) answers (Option.some_get _).symm
+    (Option.some_get _).symm .bool
+
+example (positions top : Nat) (claim : Bool) :
+    Hearing.InStep (fun transcript values =>
+        transcript = Val.tuple (Round.fields Round.byName _ [] values))
+      (hearingOfBy I (decode I.carrier)
+        (meaning I hearing [positions, top] [encode I.carrier .bool claim]))
+      (round I positions top claim) :=
+  (Round.Code.of_plain samplingExport rfl sampling_isPlain).hearer_inStep
+    (Option.some_get _).symm (decode I.carrier) _
+
+/-- Code of the claim and the transcript that accepts whatever they are. -/
+def acceptsAll : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨2, [.bool, .tuple [sampled]], unit, ⟨[], []⟩⟩
+  body := .mk [.compute unit (.tuple [])] 0
+
+/-- Code of the claim that draws nothing. -/
+def drawsNothing : Def where
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨2, [.bool], unit, ⟨[], []⟩⟩
+  body := .mk [.compute unit (.tuple [])] 0
+
+/-- The two in hand. -/
+def accepting : Resolved := .mk acceptsAll 0 [] [] [] []
+def silent : Resolved := .mk drawsNothing 0 [] [] [] []
+
+/-- The path of one position, which is zero, -/
+def drawn : Path (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) :=
+  [.coin ⟨.bounded 1, by decide +kernel⟩ (⟨0, Nat.one_pos⟩ : Fin 1)]
+
+/-- and the transcript at its end. -/
+def zeros : Val I.carrier := .tuple [.sequence #[.tuple [.nat 0]]]
+
+/-- The export hears that path to its end. -/
+theorem outer_hears (claim : Bool) :
+    ((outer (I := I) answers 1 0).hearing claim).advance drawn = some (.done zeros) := by
+  kernel_rfl
+
+/-- **Control of the premise on the decision** (`Exported.programs_inside`). The code in its place
+accepts the false claim where the one position is zero, and the export accepts nothing there. -/
+theorem accepting_outside : ¬ (valueInteraction I hearing accepting [1, 0] .bool).Inside
+    (outer answers 1 0) := by
+  intro inside
+  have ends : ((valueInteraction I hearing accepting [1, 0] .bool).hearing false).advance drawn =
+      some (.done zeros) := by kernel_rfl
+  have refuses : answeredBy I answers
+      (linkedDecision I samplingLinked [1, 0] (.bool false) zeros) = none := by kernel_rfl
+  obtain ⟨later, found, carries⟩ := (inside false).swap.endAt drawn ends
+  obtain rfl := Hearing.done.inj (Option.some.inj (found.symm.trans (outer_hears answers false)))
+  obtain ⟨output, taken⟩ := carries () ⟨.tuple [], by kernel_rfl⟩
+  exact Option.some_ne_none _ (taken.symm.trans refuses)
+
+/-- **Control of the premise on the hearer** (`Exported.programs_inside`). The code in its place is
+done at once, and the export draws a position first. -/
+theorem silent_outside : ¬ (valueInteraction I silent decision [1, 0] .bool).Inside
+    (outer answers 1 0) := by
+  intro inside
+  obtain ⟨_, reached, -⟩ := (inside true).endAt drawn (outer_hears answers true)
+  rw [show (valueInteraction I silent decision [1, 0] .bool).hearing true = .done (.tuple []) from
+    rfl] at reached
+  cases reached
+
+/-- **Control of the premise on the hearer** (`Round.Code.hearer_inStep`). That code is not in step
+with the round either, at any claim. -/
+theorem silent_apart (claim : Bool) : ¬ Hearing.InStep (fun transcript values =>
+      transcript = Val.tuple (Round.fields Round.byName _ [] values))
+    (hearingOfBy I (decode I.carrier) (meaning I silent [1, 0] [encode I.carrier .bool claim]))
+    (round I 1 0 claim) := by
+  intro stepped
+  obtain ⟨next, draws⟩ : ∃ next, round I 1 0 claim =
+    .coin ⟨.bounded 1, by decide +kernel⟩ next := ⟨_, rfl⟩
+  rw [draws, show hearingOfBy I (decode I.carrier) (meaning I silent [1, 0]
+    [encode I.carrier .bool claim]) = .done (.tuple []) from rfl] at stepped
+  cases stepped
+
+end Others
 
 end DemonstrandumTests.Source.Round.Sampling

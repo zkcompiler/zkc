@@ -280,43 +280,41 @@ fn each_bit_of_the_system_is_a_zero_and_a_one() {
     assert_eq!((zeros, ones), ([255; 40], [255; 40]));
 }
 
-/// The scheme over a field proves with samples of the operating system, and its verifier accepts:
-/// another proof each time.
+/// The equality of two logarithms is proved with samples of the operating system, in a group of so
+/// many elements that no two samples are the same, and its verifier accepts: another proof each
+/// time.
 #[test]
 fn a_proof_with_fresh_samples_is_accepted() {
-    let mut schemes = 0;
-    for case in deployments("fields.txt") {
-        let [prover, verifier] = case.programs.as_slice() else {
-            continue;
+    let mut cases = deployments("groups.txt").into_iter();
+    let case = cases.find(|case| case.name == "equal-logarithm-election");
+    let case = case.expect("the scheme over the group of an election system");
+    let [prover, verifier] = case.programs.as_slice() else {
+        panic!("{}: a scheme has a prover and a verifier", case.name);
+    };
+    let uses = case.uses.iter().map(use_of);
+    let deployment = Deployment::new(vec![], uses.collect()).expect("the deployment of a scheme");
+    let read = |bytes: &[u8]| decode::<Resolved>(bytes).expect("a program of the cases");
+    let codes = [read(&prover.bytes), read(&verifier.bytes)];
+    let [proves, verifies] = codes.each_ref().map(|code| {
+        let program = deployment.program(code);
+        program.expect("a program of the deployment")
+    });
+    let run = &prover.runs[0];
+    let fresh = || {
+        let random = &mut System;
+        let mut world = ProverWorld::new(&deployment, random);
+        let arguments = run.argument_slices();
+        let proof = proves.run(&mut world, &run.naturals, &arguments, LIMIT);
+        proof.expect("a proof")
+    };
+    let proofs = [fresh(), fresh()];
+    assert_ne!(proofs[0], proofs[1]);
+    for proof in &proofs {
+        let [tag, claim, _] = run.argument_slices()[..] else {
+            panic!("a prover takes a tag, a claim and a witness");
         };
-        schemes += 1;
-        let uses = case.uses.iter().map(use_of);
-        let deployment =
-            Deployment::new(vec![], uses.collect()).expect("the deployment of a scheme");
-        let read = |bytes: &[u8]| decode::<Resolved>(bytes).expect("a program of the cases");
-        let codes = [read(&prover.bytes), read(&verifier.bytes)];
-        let [proves, verifies] = codes.each_ref().map(|code| {
-            let program = deployment.program(code);
-            program.expect("a program of the deployment")
-        });
-        let run = &prover.runs[0];
-        let fresh = || {
-            let random = &mut System;
-            let mut world = ProverWorld::new(&deployment, random);
-            let arguments = run.argument_slices();
-            let proof = proves.run(&mut world, &run.naturals, &arguments, LIMIT);
-            proof.expect("a proof")
-        };
-        let proofs = [fresh(), fresh()];
-        assert_ne!(proofs[0], proofs[1], "{}", case.name);
-        for proof in &proofs {
-            let [tag, claim, _] = run.argument_slices()[..] else {
-                panic!("{}: a prover takes a tag, a claim and a witness", case.name);
-            };
-            let mut world = World::new(&deployment);
-            let result = verifies.run(&mut world, &run.naturals, &[tag, claim, proof], LIMIT);
-            assert_eq!(result, Ok(vec![]), "{}", case.name);
-        }
+        let mut world = World::new(&deployment);
+        let result = verifies.run(&mut world, &run.naturals, &[tag, claim, proof], LIMIT);
+        assert_eq!(result, Ok(vec![]));
     }
-    assert_eq!(schemes, 2, "the schemes over a field in the cases");
 }

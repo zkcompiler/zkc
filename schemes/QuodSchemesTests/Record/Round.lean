@@ -2,10 +2,9 @@ module
 
 import Demonstrandum.Statement.Published.Laws
 import QuodSchemes.EqualLogarithm.Argument
-import QuodSchemes.EqualRatioLine.Datum
 import QuodSchemes.OpenedEntry.Datum
 import QuodSchemes.Record.Round
-import QuodSchemes.RepeatedRound.Datum
+import QuodSchemes.SumCheck.Datum
 
 /-!
 # What is asked of a record whose protocol is one round
@@ -13,16 +12,14 @@ import QuodSchemes.RepeatedRound.Datum
 The author of such a record proves one statement of the round for each of the two arguments, at the
 units that the uses of its text place, and has the arguments from it at whatever assembly the
 catalogue means (`QuodSchemes.OverLine.Argues.of_placed`, `Honest.of_placed`). The two published
-statements of the equality of two logarithms are made so, and the argument for soundness of the
-equal ratio is made so in `QuodSchemesTests.EqualRatioLine.Round`.
+statements of the equality of two logarithms are made so.
 
 **Of the record** the two theorems ask that its one protocol is a round that commits to nothing
-(`oneRound`). The records of the equal ratio and of the equality of two logarithms have such a
-protocol. That of the opened entry commits, that of the repeated round calls its round in a loop,
-and a record may have two protocols: at each of the three the premises of both theorems are false
-(`apart`). Completeness asks beside it that the roles that speak only say, compute and sample; a
-round that commits to nothing and whose prover asks an operation is no such round
-(`DemonstrandumTests.Source.Round.Spoken`).
+(`oneRound`). The record of the equality of two logarithms has such a protocol. That of the opened
+entry commits, that of sum-check calls its round in a loop, and a record may have two protocols: at
+each of the three the premises of both theorems are false (`apart`). Completeness asks beside it
+that the roles that speak only say, compute and sample; a round that commits to nothing and whose
+prover asks an operation is no such round (`DemonstrandumTests.Source.Round.Spoken`).
 
 **Of the author** the two statements ask that the code of the relation computes the published one.
 So neither is had at another relation (`sound_apart`, `complete_apart`).
@@ -34,8 +31,6 @@ open Demonstrandum Demonstrandum.Source Quod.Datum QuodSchemes QuodSchemes.OverL
 open QuodSchemes.EqualLogarithm (units interpretation claimType scalarType Multiple Exchange.linked
   SameLogarithm.linked)
 open QuodLibrary.PrimeGroup (Element)
-
-set_option maxRecDepth 100000
 
 /-! ## The record -/
 
@@ -54,8 +49,7 @@ theorem oneRound_iff {text : Scheme} : oneRound text = true ↔
   next several =>
     exact ⟨fun no => absurd no Bool.false_ne_true, fun ⟨_, one, _⟩ => absurd one (several _)⟩
 
-example : [EqualRatioLine.Line.scheme, EqualLogarithm.Line.scheme].map oneRound = [true, true] := by
-  decide +kernel
+example : oneRound EqualLogarithm.Line.scheme = true := by decide +kernel
 
 /-- A record with the protocol of the equality of two logarithms twice. -/
 def twice : Scheme :=
@@ -64,9 +58,9 @@ def twice : Scheme :=
 
 /-- **At a record that commits, at one whose protocol calls a round in a loop and at one with two
 protocols, no protocol has the two premises.** -/
-theorem apart : ∀ text ∈ [OpenedEntry.Entry.scheme, RepeatedRound.Rounds.scheme, twice],
+theorem apart : ∀ text ∈ [OpenedEntry.Entry.scheme, SumCheck.Table.scheme, twice],
     ¬ ∃ stage, text.stages = [stage] ∧ Round.isPlain stage = true := by
-  have refused : ∀ text ∈ [OpenedEntry.Entry.scheme, RepeatedRound.Rounds.scheme, twice],
+  have refused : ∀ text ∈ [OpenedEntry.Entry.scheme, SumCheck.Table.scheme, twice],
       oneRound text = false := by decide +kernel
   exact fun text among asked => Bool.false_ne_true
     ((refused text among).symm.trans (oneRound_iff.mpr asked))

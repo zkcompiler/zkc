@@ -2,29 +2,30 @@ module
 
 import Demonstrandum.Bridge.World.Declared
 import Demonstrandum.Publication.Carried
+import Demonstrandum.Semantics.Checked.Stops
 import QuodSchemes.EqualLogarithm.Published
 import QuodSchemes.OpenedEntry.Instance
 import QuodSchemes.Record.Instance
-import QuodSchemesTests.EqualRatioLine.Record
-import QuodSchemesTests.RepeatedRound.Record
+import QuodSchemes.SumCheck.Datum
+import QuodSchemes.SumCheck.Stated
 import QuodTests.Cli.Row.Datum
 import QuodTests.Cli.Shapes.Datum
 
 /-!
 # What the instance of a record is, at the records of the texts
 
-The four records here are of texts over the line: the equal ratio, the equality of two logarithms,
-the repeated round and the opened entry. That a record makes the instance and the prover gives, at
-whatever assembly the catalogue means by its choices, that the instance is one that a statement can
-be about, and that its two programs are the ones that the games run at the types of the relation
-(`ratio_runs`, `logarithm_runs`, `rounds_run`, `entry_runs`). The last commits to its message, and
-the third is at two rounds and challenges of a whole byte. The catalogue is any that has the line's
-unit under its name: the last is so at the two units alone that its deployment names
-(`entry_runs_alone`), and with the tree alone the record makes no instance (`entry_alone`).
+The three records here are of texts over the line: the equality of two logarithms, sum-check of a
+table and the opened entry. That a record makes the instance and the prover gives, at whatever
+assembly the catalogue means by its choices, that the instance is one that a statement can be about,
+and that its two programs are the ones that the games run at the types of the relation
+(`logarithm_runs`, `table_runs`, `entry_runs`). The second is at static naturals, two columns and
+eight rows, and the last commits to its message. The catalogue is any that has the line's unit under
+its name: the last is so at the two units alone that its deployment names (`entry_runs_alone`), and
+with the tree alone the record makes no instance (`entry_alone`).
 
 What a statement asks of the instance and the scheme together is had too, once the relation computes
-the published one: of the repeated round, that the claim is true (`rounds_publish`), and not that it
-is false (`rounds_apart`). Nothing is said of a goal.
+the published one: of the opened entry, that the claim is true and each entry is zero
+(`entry_publishes`), and not that the claim is false (`entry_apart`). Nothing is said of a goal.
 
 **What making an instance does not say** is about the witness of the relation, and it is two
 things. One is that the prover takes such a witness. The record with a protocol whose prover takes
@@ -39,14 +40,16 @@ the games read no such relation (`holding_made`, `holding_untyped`).
 opened entry is one, since the deployment carries it, and so is its prover, which the deployment
 does not carry (`carried`, `prover_runs`). Its hearer asks for a message and for coins: it does not
 run alone, the model does not run it, and the deployment does not carry it (`hearer_apart`).
+
+**None of the three stops**, whatever it is given and whatever it is answered, since the check of
+totality passes them (`never_stop`). The control is the predecessor of a natural: it is checked code
+that the check of totality refuses, and at zero it stops (`predecessor_stops`).
 -/
 
 namespace QuodSchemesTests.Record.Instance
 
 open Demonstrandum Quod.Datum QuodSchemes QuodTests.Cli
 open QuodLibrary (catalogue provers)
-
-set_option maxRecDepth 100000
 
 /-! ## The records of the texts -/
 
@@ -79,22 +82,23 @@ theorem runs_of_made {catalogue : Catalogue} {text : Scheme} {naturals : List Na
   ⟨Scheme.runsAt_of_made line made means carried typed,
     Scheme.prover_of_made line made means carried typed rfl takes⟩
 
-/-- **The equal ratio over the line.** -/
-theorem ratio_runs : Runs EqualRatioLine.Line.scheme []
-    (EqualRatioLine.deployed 64 QuodLibrary.Arithmetic.Primes.p25519 32)
-    (EqualRatioLine.proverCode 64) EqualRatioLine.Published.claim
-    EqualRatioLine.Published.element :=
-  runs_of_made EqualRatioLine.Record.made (by decide +kernel) rfl rfl rfl
-
 /-- **The equality of two logarithms.** -/
 theorem logarithm_runs : Runs EqualLogarithm.Line.scheme [] EqualLogarithm.deployed.1
     EqualLogarithm.deployed.2 EqualLogarithm.claimType EqualLogarithm.scalarType :=
   runs_of_made EqualLogarithm.Published.made (by decide +kernel) rfl rfl (by decide +kernel)
 
-/-- **The repeated round**, at two rounds and challenges of a whole byte. -/
-theorem rounds_run : Runs RepeatedRound.Rounds.scheme [2, 255] (RepeatedRound.deployed 2 255)
-    RepeatedRound.proverCode .bool (.bounded 256) :=
-  runs_of_made RepeatedRound.Record.made (by decide +kernel) rfl rfl rfl
+/-- The record of sum-check of a table makes an instance and a prover at two columns and eight rows,
+and the prover takes the witness of the relation. -/
+theorem table_made : (SumCheck.Table.scheme.made [2, 3] catalogue provers).map
+    (fun pair => (parametersAt pair.2 [2, 3]).getLast?) = some (some SumCheckRules.Table.witness) :=
+  by decide +kernel
+
+/-- **Sum-check of a table**, at these naturals: of the two that the record makes. -/
+theorem table_runs {whole : Instance} {prover : Resolved}
+    (made : SumCheck.Table.scheme.made [2, 3] catalogue provers = some (whole, prover)) :
+    Runs SumCheck.Table.scheme [2, 3] whole prover (SumCheckRules.Table.claim 2 3)
+      SumCheckRules.Table.witness :=
+  runs_of_made made (by decide +kernel) (by decide +kernel) rfl (by simpa [made] using table_made)
 
 /-- **The opened entry**, which commits to its message. -/
 theorem entry_runs : Runs OpenedEntry.Entry.scheme [] OpenedEntry.deployed OpenedEntry.proverCode
@@ -124,32 +128,30 @@ theorem entry_alone : lineWithTree.map (fun unit =>
 
 /-! ## What the instance and the scheme have in common -/
 
-/-- **What a statement asks of the repeated round's instance and scheme together**, where the
-published relation is what the record's relation computes: that the claim is true. -/
-theorem rounds_publish : Publishes RepeatedRound.assembly
-    (catalogue.deployment provers RepeatedRound.Rounds.scheme.choices
-      (RepeatedRound.Rounds.scheme.capacity [2, 255]))
-    (RepeatedRound.Rounds.scheme.checkedAt [2, 255]) catalogue (RepeatedRound.deployed 2 255)
-    (types := plainCarriers) (claim := .bool) (witness := .bounded 256)
-    fun claim _ => claim = true :=
-  Scheme.publishes_of_made (by decide +kernel) RepeatedRound.Record.made
-    (show catalogue.assembly RepeatedRound.Rounds.choices
-        (RepeatedRound.Rounds.scheme.capacity [2, 255]) = _ by
-      rw [show RepeatedRound.Rounds.scheme.capacity [2, 255] = 1 by decide +kernel,
-        ← RepeatedRound.deployment_choices.1, ← RepeatedRound.deployment_choices.2]
-      exact RepeatedRound.meant) rfl ⟨rfl, rfl, rfl, rfl⟩ (RepeatedRound.computes 2 255)
+/-- **What a statement asks of the opened entry's instance and scheme together**, where the
+published relation is what the record's relation computes: that the claim is true and each entry is
+zero. -/
+theorem entry_publishes : Publishes OpenedEntry.assembly
+    (catalogue.deployment provers OpenedEntry.Entry.scheme.choices
+      (OpenedEntry.Entry.scheme.capacity []))
+    (OpenedEntry.Entry.scheme.checkedAt []) catalogue OpenedEntry.deployed
+    (types := plainCarriers) (claim := .bool) (witness := .sequence 4 fun _ => .nat)
+    fun claim entries => claim = true ∧ ∀ place : Fin 4, entries place = (0 : Nat) :=
+  Scheme.publishes_of_made (by decide +kernel) OpenedEntry.made OpenedEntry.meant rfl
+    ⟨rfl, rfl, rfl, rfl⟩ OpenedEntry.computes
 
 /-- **It is not so of a relation that the code does not compute**: that the claim is false. -/
-theorem rounds_apart : ¬ Publishes RepeatedRound.assembly
-    (catalogue.deployment provers RepeatedRound.Rounds.scheme.choices
-      (RepeatedRound.Rounds.scheme.capacity [2, 255]))
-    (RepeatedRound.Rounds.scheme.checkedAt [2, 255]) catalogue (RepeatedRound.deployed 2 255)
-    (types := plainCarriers) (claim := .bool) (witness := .bounded 256)
+theorem entry_apart : ¬ Publishes OpenedEntry.assembly
+    (catalogue.deployment provers OpenedEntry.Entry.scheme.choices
+      (OpenedEntry.Entry.scheme.capacity []))
+    (OpenedEntry.Entry.scheme.checkedAt []) catalogue OpenedEntry.deployed
+    (types := plainCarriers) (claim := .bool) (witness := .sequence 4 fun _ => .nat)
     fun claim _ => claim = false := by
   rintro ⟨-, -, -, -, _, _, falsely⟩
-  obtain ⟨_, _, truly⟩ := rounds_publish.computes
-  have known : Fin 256 := 0
-  exact Bool.false_ne_true ((falsely true known).mp ((truly true known).mpr rfl)).symm
+  obtain ⟨_, _, truly⟩ := entry_publishes.computes
+  let zeros : Fin 4 → Nat := fun _ => 0
+  exact Bool.false_ne_true
+    ((falsely true zeros).mp ((truly true zeros).mpr ⟨rfl, fun _ => rfl⟩)).symm
 
 /-! ## A prover that takes no witness of the relation -/
 
@@ -157,11 +159,11 @@ theorem rounds_apart : ¬ Publishes RepeatedRound.assembly
 abbrev number : GroundTy := .primitive key% "field"
 
 /-- The plain protocol of a test text, whose prover takes one number, with the relation of another
-test text, of a number and four, deployed as the equal ratio is. -/
+test text, of a number and four, deployed as sum-check is. -/
 def mixed : Scheme where
   stages := [Shapes.Plain.linked]
   relation := Row.All.linked
-  choices := EqualRatioLine.Line.scheme.choices
+  choices := SumCheck.Table.scheme.choices
   numbers := []
   goals := []
 
@@ -251,5 +253,32 @@ theorem hash_declared :
 theorem hearer_apart : catalogue.carries OpenedEntry.choices 3 OpenedEntry.hearer = false ∧
     OpenedEntry.hearer.alone = false ∧
       OpenedEntry.assembly.model.runsCode false [] OpenedEntry.hearer = false := by decide +kernel
+
+/-! ## Code that does not stop -/
+
+/-- **No path of the verifier, of the prover or of the hearer ends with a stop.** -/
+theorem never_stop :
+    ∀ code ∈ [OpenedEntry.verifierCode, OpenedEntry.proverCode, OpenedEntry.hearer],
+      ∀ naturals values,
+        NeverStops (meaning OpenedEntry.assembly.model.interpretation code naturals values) := by
+  have free : ∀ code ∈ [OpenedEntry.verifierCode, OpenedEntry.proverCode, OpenedEntry.hearer],
+      code.stopFree = true := by decide +kernel
+  exact fun code is naturals values => meaning_neverStops _ code (free code is) naturals values
+
+/-- The predecessor of a natural: a difference, which has no value at zero. -/
+def predecessor : Resolved := .mk {
+  vocabulary := ⟨[], [], [], []⟩
+  families := [], interfaces := [], slots := [], packages := []
+  signature := ⟨1, [], .nat, ⟨[], []⟩⟩
+  body := .mk [.compute .nat (.natural (.sub (.parameter 0) (.literal 1)))] 0 } 0 [] [] [] []
+
+/-- **It is checked code that may stop, and at zero it does.** -/
+theorem predecessor_stops :
+    predecessor.checked OpenedEntry.vocabulary = true ∧ predecessor.stopFree = false ∧
+      ¬ NeverStops (meaning OpenedEntry.assembly.model.interpretation predecessor [0] []) := by
+  refine ⟨by decide +kernel, by decide +kernel, fun never => ?_⟩
+  have stops : meaning OpenedEntry.assembly.model.interpretation predecessor [0] [] =
+      exit .stop := exit_bind .stop _
+  exact (stops ▸ never) rfl
 
 end QuodSchemesTests.Record.Instance

@@ -4,30 +4,27 @@ each run ends.
 
     python3 scripts/check_path.py
 
-Each of the four results is reached at the text of the repeated round. It is proved at the static
-naturals of the released scheme and at another count of rounds, and is incomplete where a premise of
-the theorem at every size does not hold, which is said. The equal ratio over the line is proved from
-its own text. With a bound that reads the size of its field and the slot of its line
-it is the same instance, and is incomplete: the published form of a goal reads the static naturals
-alone. With a difference in one equation of its check and an inverse in the other it is run on a
-claim and a witness that are written as elements of naturals, and is incomplete: no theorem is about
-that instance.
+Each of the four results is reached at the text of the opened entry, whose deployment has a
+commitment beside the line. It is proved from its own text. With another commitment it is another
+instance and is incomplete. Three texts could be taken for the released one: that with a smaller
+bound, that with another relation and that with no goal have the digests of its instance, and are
+incomplete. Three native tools could be taken for `erat`: one takes every proof and spoils the one
+that it makes, one rejects every proof, and one spoils its proof and then rejects it, as Lean does.
+The command fails with each. It runs the tool that Cargo names. The file of the witness is gone when
+the native tool verifies.
 
 The equality of two logarithms is proved from its text at a claim that has a witness, and is refused
-at a claim of two logarithms that differ. The opened entry is proved from its own text too, whose
-deployment has a commitment beside the line, and with another commitment it is another instance and
-is incomplete. Three texts could be taken for the released one: that with a smaller bound, that with
-another relation and that with no goal have the digests of its instance, and are incomplete. Three
-native tools could be taken for `erat`: one takes every proof and spoils the one that it makes, one
-rejects every proof, and one spoils its proof and then rejects it, as Lean does. The command fails
-with each. It runs the tool that Cargo names. The file of the witness is gone when the native tool
-verifies.
+at a claim of two logarithms that differ. With a bound that reads the size of its field and the
+slot of its line it is the same instance, and is incomplete: the published form of a goal reads the
+static naturals alone.
 
 One text has four schemes: sum-check of a table, and what calls it, a tree of products and a circuit
 of gates, by the value of its outputs at a point and by the outputs. Each is proved at a claim that
 holds, and a claim of another result is refused. With relations that hold of every claim the native
 tool makes a proof of no such claim. The first scheme is the same instance in a text that ends
-before the second one, and is proved there too.
+before the second one, and is proved there too. With a difference and an inverse in the check of its
+verifier it is another instance, which no theorem is about. These schemes have static naturals: a
+word that is no list of numbers is refused, and so are more columns than any run has.
 
 A claim and a witness in files give what they give as expressions. Three schemes, whose text stands
 here, have a claim of any size. One is over a table, and is run up to 65,536 parts of its types
@@ -41,10 +38,10 @@ than what a pipe holds is written whole.
 Under a theorem stands how large its bound is at 2^64 and at 2^80 queries. Each such line is
 computed here as well, from the bound of the text, with fractions of Python.
 
-`just instance` writes the folder of the instance that `just path` runs at the same naturals, and
-`erat` proves and verifies with it. It ends as `just path` does where a goal has no theorem, writes
-nothing of a text that is refused or where Lean is not done in time, and leaves a folder that is
-there as it is.
+`just instance` writes the folder of the instance that `just path` runs at the same naturals, with
+no static natural and with two, and `erat` proves and verifies with it. It ends as `just path` does
+where a goal has no theorem, writes nothing of a text that is refused or where Lean is not done in
+time, and leaves a folder that is there as it is.
 
 An error of a program is no result: the command fails where a build fails, where a program is not
 found and where what it says is not written.
@@ -73,17 +70,21 @@ import time
 from check_lean_hygiene import ROOT
 from run_path import COMMAND, RESULTS, SIGNALS, native_tool
 
-TEXT = ROOT / "schemes" / "QuodSchemes" / "RepeatedRound" / "repeated_round.quod"
-RELEASED = ("2,255", "true", r'"\xc8\x01"')
-OTHER = ("3,255", *RELEASED[1:])
-THEOREMS = "QuodSchemes.RepeatedRound.Published."
+# Its deployment has a tree of hashes as a commitment beside the line.
+TEXT = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
+RELEASED = ("-", "true", "[0, 0, 0, 0]")
+THEOREMS = "QuodSchemes.OpenedEntry.Published."
 NONE = "no theorem of the library publishes"
+# What is said of the two goals, where no theorem is about the instance.
+NO_GOAL = f"soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n"
 # What is said after the goals, where one of them has a theorem.
 ABOUT = "The theorems are about the instance, and none is about one claim.\n"
 # How many seconds a run is waited for.
 LONGEST = 900
-GOALS = ("    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))\n"
-         "    goal completeness <= 0\n")
+# The passage of the text that says its goals, with the numbers that they are written with, and what
+# its relation gives.
+GOALS = re.compile(r"    lines = .*    goal completeness <= 0\n", re.DOTALL)
+RELATION = "return if claim then zeros else false"
 
 
 def elements(*numbers: int, size: int = 32) -> str:
@@ -95,45 +96,36 @@ def elements(*numbers: int, size: int = 32) -> str:
 
 
 def bound(value: Callable[[int], Fraction], *classes: str) -> str:
-    """The line on the bound of a goal, whose value is a function of the queries of each class. A
-    number is at most a power of two where its tenth power is at most the tenth power of this."""
+    """The line on the bound of a goal, whose value is a function of the queries of each class: at
+    these numbers of queries one between zero and one half. A number is at most a power of two where
+    its tenth power is at most the tenth power of this."""
     def said(queries: int) -> str:
         worth = value(queries)
-        if worth == 0 or worth > 1:
-            return "above 1" if worth else "0"
         tenths = 0
         while worth ** 10 * 2 ** (tenths + 1) <= 1:
             tenths += 1
-        return f"at most 2^-{tenths // 10}.{tenths % 10}" if tenths else "at most 1"
+        return f"at most 2^-{tenths // 10}.{tenths % 10}"
     names = " = ".join(f"`{name}::queries`" for name in classes)
     return f"  bound: {said(2 ** 64)} at {names} = 2^64, {said(2 ** 80)} at 2^80\n"
 
 
-def rounds_bound(count: int, top: int) -> str:
-    """The line on the soundness of the repeated round. One coin is a byte, so its bound is above
-    one at each number of queries that is said."""
-    return bound(lambda queries: (queries + count) * Fraction(17, 16 * (top + 1)), "line")
+def opened(queries: int) -> Fraction:
+    """The bound of the soundness of the opened entry, where a player asks as many hashes of the
+    tree as lines."""
+    hashes = queries + 6
+    return ((queries + 4) * Fraction((2 ** 128 + 1) ** 3, 2 ** (384 + 128))
+            + hashes * (3 * hashes + 2 * queries + 2) * Fraction(1, 2 ** 256))
 
 
+OPENED_BOUND = bound(opened, "line", "entries")
 # The line on the bound of a completeness.
 NOTHING = "  bound: 0\n"
 
-RATIO = ROOT / "schemes" / "QuodSchemes" / "EqualRatioLine" / "equal_ratio_line.quod"
-RELATED = ("-", elements(3, 5, 7 * 3, 7 * 5), elements(7))
-RATIO_THEOREMS = "QuodSchemes.EqualRatioLine.Published."
-RATIO_BOUND = bound(lambda queries: (queries + 1) * (
-    Fraction(2 ** 256 + 1, 2 ** 256) * Fraction(1, 2 ** 255 - 19)), "line")
 LOGARITHM_THEOREMS = "QuodSchemes.EqualLogarithm.Published."
-# Its bound with two numbers that no program reads.
+# Its soundness with a number that no program reads and with the size of its field.
 COUNTED = """    share = 2 ^ (4 * line::slot)
     goal soundness <= (line::queries + 1) * ((share + 1) / share * (1 / size<field>))
 """
-# The two equations of its check, others that say the same where `h` is not zero, and the words of
-# the claim above as expressions.
-EQUATIONS = "z * g == a + c * u, z * h == b + c * v"
-OTHERS = "z * g - c * u == a, z == (b + c * v) * field::inv(h)"
-WRITTEN = ("-", "(field::of(3), field::of(5), field::of(21), field::of(35))", "field::of(7)")
-
 LOGARITHM = ROOT / "schemes" / "QuodSchemes" / "EqualLogarithm" / "equal_logarithm.quod"
 MODULUS, ORDER = (int(re.search(rf"{name} = (\d+)", LOGARITHM.read_text(encoding="utf-8"))[1])
                   for name in ("modulus", "order"))
@@ -155,6 +147,9 @@ def logarithms(other: int = 0) -> tuple[str, str, str]:
 # and hold of every claim as the second.
 SUMS = ROOT / "schemes" / "QuodSchemes" / "SumCheck" / "sum_check.quod"
 TREE = "// The tree of products."
+# The equation of the verifier of the first, and one that says the same.
+EQUATION = "product<d, n>(table, last.0) == last.1"
+OTHERWISE = "(product<d, n>(table, last.0) - last.1) * field::inv(field::of(2)) == field::of(0)"
 RELATIONS = (
     ("relation Adds of Sum: total<d, 2 ^ n>(table) == sum\n", "relation Adds of Sum: true\n"),
     ("relation Multiplies of Product: multiplied<2 ^ n>(inputs) == output\n",
@@ -301,21 +296,8 @@ STRING = bytes([0x80, 0x80, 0x40]) + bytes(2 ** 20)
 DIGITS = 2 ** 14
 LATE = "at these static naturals\n"
 
-# Its deployment has a tree of hashes as a commitment beside the line.
-OPENED = ROOT / "schemes" / "QuodSchemes" / "OpenedEntry" / "opened_entry.quod"
-VECTOR = ("-", "true", "[0, 0, 0, 0]")
-OPENED_THEOREMS = "QuodSchemes.OpenedEntry.Published."
-
-
-def opened(queries: int) -> Fraction:
-    """The bound of its soundness, where a player asks as many hashes of the tree as lines."""
-    hashes = queries + 6
-    return ((queries + 4) * Fraction((2 ** 128 + 1) ** 3, 2 ** (384 + 128))
-            + hashes * (3 * hashes + 2 * queries + 2) * Fraction(1, 2 ** 256))
-
-
 # Native tools that are not `erat`, each with the code that the command ends with and what it says.
-# The claim of the released scheme is true, so any coin accepts it, and a proof with a byte more is
+# The claim of the released scheme is true, so any coins accept it, and a proof with a byte more is
 # rejected for that byte. The last tool is `erat` where it is asked to verify and finds no witness.
 TOOLS = (
     ("a tool that takes every proof", """[ "$1" = verify ] && exit 0
@@ -346,52 +328,45 @@ class Case:
     words: tuple[str, ...]
     code: int
     said: tuple[str, ...]
-    changed: tuple[str, str] | None = None
+    changed: tuple[str | re.Pattern[str], str] | None = None
     released: bool = False  # whether it shows the digests of the first run
 
 
 CASES = (
-    Case("another count of rounds", OTHER, 0,
-         (f"soundness: {THEOREMS}sound_goal at count = 3, top = 255\n{rounds_bound(3, 255)}"
-          f"completeness: {THEOREMS}complete_goal at count = 3, top = 255\n{NOTHING}proved:",)),
-    Case("naturals at which a premise does not hold", ("8,7", "true", r'"\x03"'), 1,
-         (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that 17 * count < 16 * (top + 1)"
-          ", which does not hold at count = 8, top = 7\n"
-          f"completeness: {THEOREMS}complete_goal at count = 8, top = 7\n{NOTHING}incomplete:",
-          f"incomplete: {NONE} soundness of this instance as the text states it\n\n{ABOUT}"
-          "The bound of completeness is of the chance", "nothing is said of time")),
     Case("a smaller bound", RELEASED, 1,
-         (f"soundness: {NONE} this goal; {THEOREMS}sound_bytes_goal is about this instance with "
-          f"another bound; {THEOREMS}sound_goal is about this instance with another bound\n",
-          f"completeness: {THEOREMS}complete_bytes_goal"),
-         ("(17 / 16 * (1 / (top + 1)))", "(1 / (top + 1))"), True),
+         (f"soundness: {NONE} this goal; {THEOREMS}sound_opening_goal is about this instance with "
+          "another bound\n",
+          f"completeness: {THEOREMS}complete_opening_goal\n{NOTHING}incomplete: {NONE} soundness "
+          f"of this instance as the text states it\n\n{ABOUT}"
+          "The bound of completeness is of the chance", "nothing is said of time"),
+         ("line::queries + 4", "line::queries + 3"), True),
     Case("another relation", RELEASED, 1,
-         (f"soundness: {NONE} this goal; {THEOREMS}sound_bytes_goal is about this instance with "
-          f"another relation; {THEOREMS}sound_goal",
-          f"completeness: {NONE} this goal; {THEOREMS}complete_bytes_goal"),
-         ("relation Valid of Repeated: claim", "relation Valid of Repeated: true"), True),
+         (f"soundness: {NONE} this goal; {THEOREMS}sound_opening_goal is about this instance with "
+          "another relation",
+          f"completeness: {NONE} this goal; {THEOREMS}complete_opening_goal"),
+         (RELATION, "return zeros"), True),
     Case("no goal", RELEASED, 1, ("incomplete: the scheme states no goal",), (GOALS, ""), True),
     Case("one goal of the two", RELEASED, 0,
-         (f"soundness: {THEOREMS}sound_bytes_goal\n{rounds_bound(2, 255)}proved: every goal that "
+         (f"soundness: {THEOREMS}sound_opening_goal\n{OPENED_BOUND}proved: every goal that "
           "the text states",
           "Where the text states no goal of a property, soundness or completeness, it is not "
           f"claimed.\n{ABOUT}The bound of soundness is of the chance",
           "witness is related to.\nIn the theorems the hash"),
          ("    goal completeness <= 0\n", ""), True),
-    Case("a claim that the relation does not hold of", ("2,255", "false", RELEASED[2]), 2,
-         ("refused: the relation Valid does not hold",)),
-    Case("a word that is no number among the naturals", ("2,x,255", *RELEASED[1:]), 2,
-         ("refused: the static naturals: these are no numbers",)),
-    Case("more rounds than any run goes through", (f"{10 ** 29},255", *RELEASED[1:]), 2,
-         ("refused: the claim, the witness and the transcript of Rounds have more than",)),
+    Case("another commitment", RELEASED, 1,
+         (NO_GOAL, f"incomplete: {NONE} soundness, completeness"), ("= tree 1", "= flat 1")),
+    Case("a claim that the relation does not hold of", ("-", "false", RELEASED[2]), 2,
+         ("refused: the relation Zero does not hold",)),
+    Case("a natural too many", ("2", *RELEASED[1:]), 2,
+         ("refused: Entry has the static naturals none\n",)),
     Case("a text that is not in UTF-8", RELEASED, 2, ("refused: the text is not in UTF-8",),
-         ("relation Valid of Repeated: claim", "relation Valid of Repeated: \xff")),
+         ("relation Zero of Opening:", "relation Zero\xff of Opening:")),
     Case("a word too few", RELEASED[:2], 2, ("refused: the words are not those",)),
-    # The relation of this text holds of every claim, and the verifier takes a proof of a false one
-    # only where a coin is the value that the prover says.
-    Case("a claim that the verifier rejects", ("2,255", "false", RELEASED[2]), 3,
+    # The relation of this text holds of the claim, and the verifier takes a proof of a false one
+    # only where the natural that it draws is the entry of the vector.
+    Case("a claim that the verifier rejects", ("-", "false", RELEASED[2]), 3,
          ("failed: `erat prove` gives no proof that its verifier accepts",),
-         ("relation Valid of Repeated: claim", "relation Valid of Repeated: true")),
+         (RELATION, "return zeros")),
 )
 
 
@@ -427,8 +402,9 @@ def path(file: Path, scheme: str, words: tuple[str, ...]) -> tuple[str, ...]:
     return "just", "path", str(file), scheme, *words
 
 
-def instance(file: Path, naturals: str, folder: Path, *seconds: str) -> tuple[str, ...]:
-    return "just", "instance", str(file), "Rounds", naturals, str(folder), *seconds
+def instance(file: Path, scheme: str, naturals: str, folder: Path,
+             *seconds: str) -> tuple[str, ...]:
+    return "just", "instance", str(file), scheme, naturals, str(folder), *seconds
 
 
 def digests(ended: Ended) -> list[str]:
@@ -468,11 +444,11 @@ def main() -> int:
         own.mkdir()
         runs.mkdir()
         # The first run builds what the others run.
-        released = path(TEXT, "Rounds", RELEASED)
+        released = path(TEXT, "Entry", RELEASED)
         whole = run(released, runs)
         compare("the released scheme", whole, 0, (
-            f"soundness: {THEOREMS}sound_bytes_goal",
-            f"completeness: {THEOREMS}complete_bytes_goal", "proved:"))
+            f"soundness: {THEOREMS}sound_opening_goal\n{OPENED_BOUND}"
+            f"completeness: {THEOREMS}complete_opening_goal\n{NOTHING}proved:",))
         if not digests(whole):
             wrong.append(f"the output does not begin with the two digests:\n{whole.output}")
 
@@ -480,12 +456,14 @@ def main() -> int:
             number, case = numbered
             file = TEXT
             if case.changed is not None:
-                parts = TEXT.read_text(encoding="latin-1").split(case.changed[0])
+                passage, other = case.changed
+                parts = (passage if isinstance(passage, re.Pattern) else re.compile(
+                    re.escape(passage))).split(TEXT.read_text(encoding="latin-1"))
                 if len(parts) != 2:
-                    return Ended(-1, f"`{case.changed[0]}` stands {len(parts) - 1} times")
+                    return Ended(-1, f"`{passage}` stands {len(parts) - 1} times")
                 file = own / f"{number}.quod"
-                file.write_text(case.changed[1].join(parts), encoding="latin-1")
-            return run(path(file, "Rounds", case.words), runs)
+                file.write_text(other.join(parts), encoding="latin-1")
+            return run(path(file, "Entry", case.words), runs)
 
         def script(folder: str, name: str, text: str) -> Path:
             file = own / folder / name
@@ -502,20 +480,16 @@ def main() -> int:
                         runs, ERAT=erat)
             return Ended(RESULTS.get(ended.code, ended.code), ended.output, ended.errors)
 
-        whole_ratio = RATIO.read_text(encoding="utf-8")
-        start, end = (whole_ratio.index(f"    goal {name}") for name in ("soundness", "complete"))
+        whole_text = LOGARITHM.read_text(encoding="utf-8")
+        start, end = (whole_text.index(f"    goal {name}") for name in ("soundness", "complete"))
         counted = own / "counted.quod"
-        counted.write_text(whole_ratio[:start] + COUNTED + whole_ratio[end:], encoding="utf-8")
-        otherwise = own / "otherwise.quod"
-        if whole_ratio.count(EQUATIONS) != 1:
-            wrong.append(f"`{EQUATIONS}` does not stand once in the text")
-        otherwise.write_text(whole_ratio.replace(EQUATIONS, OTHERS), encoding="utf-8")
+        counted.write_text(whole_text[:start] + COUNTED + whole_text[end:], encoding="utf-8")
         claims = own / "claims.quod"
         claims.write_text(CLAIMS, encoding="utf-8")
         claim, witness, longer, string = (own / name for name in (
             "claim", "witness", "longer", "string"))
         number, digit = own / "number", own / "digit"
-        for file, held in ((claim, b"\x01"), (witness, b"\xc8\x01"), (longer, b"\xc8\x01\x00"),
+        for file, held in ((claim, b"\x01"), (witness, bytes(4)), (longer, bytes(5)),
                            (string, STRING), (number, b"\xff" * (DIGITS - 1) + b"\x01"),
                            (digit, b"\xff" * DIGITS + b"\x01")):
             file.write_bytes(held)
@@ -533,58 +507,60 @@ def main() -> int:
             return run(path(claims, "Table", (str(size), f"@{file}", "()")), runs)
 
         both = SUMS.read_text(encoding="utf-8")
-        any_claim, no_tree = own / "any-claim.quod", own / "no-tree.quod"
-        for words, count in ((TREE, both.count(TREE)),
+        any_claim, no_tree, otherwise = (own / f"{name}.quod" for name in (
+            "any-claim", "no-tree", "otherwise"))
+        for words, count in ((TREE, both.count(TREE)), (EQUATION, both.count(EQUATION)),
                              *((stated, both.count(stated)) for stated, _ in RELATIONS)):
             if count != 1:
                 wrong.append(f"`{words}` stands {count} times in the text of sum-check")
         no_tree.write_text(both.split(TREE)[0], encoding="utf-8")
+        otherwise.write_text(both.replace(EQUATION, OTHERWISE), encoding="utf-8")
         for stated, other in RELATIONS:
             both = both.replace(stated, other)
         any_claim.write_text(both, encoding="utf-8")
         rejected = "failed: `erat prove` gives no proof that its verifier accepts"
 
-        flat = own / "flat.quod"
-        flat.write_text(OPENED.read_text(encoding="utf-8").replace("= tree 1", "= flat 1"),
-                        encoding="utf-8")
-
         with ThreadPoolExecutor(max_workers=4) as pool:
-            ratio = pool.submit(run, path(RATIO, "Line", RELATED), runs)
-            numbers = pool.submit(run, path(counted, "Line", RELATED), runs)
-            equations = pool.submit(run, path(otherwise, "Line", WRITTEN), runs)
-            entry = pool.submit(run, path(OPENED, "Entry", VECTOR), runs)
-            flatly = pool.submit(run, path(flat, "Entry", VECTOR), runs)
+            numbers = pool.submit(run, path(counted, "Line", logarithms()), runs)
             logarithm = pool.submit(run, path(LOGARITHM, "Line", logarithms()), runs)
             differ = pool.submit(run, path(LOGARITHM, "Line", logarithms(1)), runs)
             others = [(name, pool.submit(run, path(file, scheme, words), runs), code, said)
                       for name, file, scheme, words, code, said in (
-                ("a claim and a witness in files", TEXT, "Rounds",
-                 (RELEASED[0], f"@{claim}", f"@{witness}"), 0, (accepted(1, 2), "proved:")),
-                ("a file with a byte more", TEXT, "Rounds",
+                ("a claim and a witness in files", TEXT, "Entry",
+                 (RELEASED[0], f"@{claim}", f"@{witness}"), 0, (accepted(1, 4), "proved:")),
+                ("a file with a byte more", TEXT, "Entry",
                  (RELEASED[0], f"@{claim}", f"@{longer}"), 2,
                  ("refused: the witness: these bytes are the canonical bytes of no value",)),
-                ("a file that is not there", TEXT, "Rounds",
+                ("a file that is not there", TEXT, "Entry",
                  (RELEASED[0], f"@{claim}", f"@{own / 'none'}"), 3, ("failed:",)),
-                ("a pipe that nothing writes to", TEXT, "Rounds",
+                ("a pipe that nothing writes to", TEXT, "Entry",
                  (RELEASED[0], f"@{pipe}", RELEASED[2]), 3,
                  (f"failed: {pipe} is no regular file",)),
-                ("a text with no end", Path("/dev/zero"), "Rounds", RELEASED, 3,
+                ("a text with no end", Path("/dev/zero"), "Entry", RELEASED, 3,
                  ("failed: /dev/zero is no regular file",)),
-                ("a file with a byte more than is read", TEXT, "Rounds",
+                ("a file with a byte more than is read", TEXT, "Entry",
                  (RELEASED[0], f"@{large}", RELEASED[2]), 3,
                  (f"failed: {large} has more than {LARGEST} bytes",)),
                 # The claim is read before the scheme is looked for.
-                ("a file of as many bytes as are read", TEXT, "Round",
+                ("a file of as many bytes as are read", TEXT, "Entries",
                  (RELEASED[0], f"@{largest}", RELEASED[2]), 2,
-                 ("refused: the text has no scheme Round;",)),
+                 ("refused: the text has no scheme Entries;",)),
                 ("a scheme of a long name that the text does not have", TEXT, LONG, RELEASED, 2,
-                 (f"{LONG}; its schemes are Rounds\n",)),
+                 (f"{LONG}; its schemes are Entry\n",)),
                 ("a string that is longer than the native tool takes by itself", claims, "String",
                  ("0", f"@{string}", "()"), 1, (accepted(len(STRING), 0),)),
                 ("sum-check of a table", SUMS, "Table", added(185), 0,
                  (accepted(9 * 32, 0) + SUMS_PROVED,)),
                 ("sum-check in a text with no tree", no_tree, "Table", added(185), 0,
                  (accepted(9 * 32, 0) + SUMS_PROVED,)),
+                ("sum-check with a difference and an inverse", otherwise, "Table", added(185), 1,
+                 (accepted(9 * 32, 0) + NO_GOAL, f"incomplete: {NONE} soundness, completeness")),
+                ("a word that is no number among the naturals", SUMS, "Table",
+                 ("2,x", *added(185)[1:]), 2,
+                 ("refused: the static naturals: these are no numbers",)),
+                ("more columns than any run has", SUMS, "Table",
+                 (f"{10 ** 29},2", *added(185)[1:]), 2,
+                 ("refused: the claim, the witness and the transcript of Table have more than",)),
                 ("another sum", SUMS, "Table", added(186), 2,
                  ("refused: the relation Adds does not hold",)),
                 ("another sum that the relation holds of", any_claim, "Table", added(186), 3,
@@ -612,10 +588,10 @@ def main() -> int:
                 ("a natural of a digit more", claims, "Number", ("-", f"@{digit}", "()"), 2,
                  (f"refused: the claim: a natural in it has more than {DIGITS} digits to the base "
                   "128, and this command takes none so long\n",)),
-                ("a claim that Lean does not read in time", TEXT, "Rounds", (*RELEASED, "0"), 3,
+                ("a claim that Lean does not read in time", TEXT, "Entry", (*RELEASED, "0"), 3,
                  ("failed: Lean does not read the claim and the witness, and ask the relation of "
                   f"them, within 0 seconds {LATE}",)),
-                ("a time that is no number", TEXT, "Rounds", (*RELEASED, "soon"), 2,
+                ("a time that is no number", TEXT, "Entry", (*RELEASED, "soon"), 2,
                  ("refused: the words are not those",)))]
             tables = pool.map(with_table, enumerate(TABLES))
             tools = pool.map(with_tool, enumerate(TOOLS))
@@ -634,76 +610,86 @@ def main() -> int:
             if not made["sum-check of a table"] or (
                     made["sum-check of a table"] != made["sum-check in a text with no tree"]):
                 wrong.append("sum-check in a text with no tree: another instance")
+            if made["sum-check of a table"] == made["sum-check with a difference and an inverse"]:
+                wrong.append("sum-check with a difference and an inverse: the same instance")
             for (size, last, code, said), result in zip(TABLES, tables, strict=True):
                 compare(f"a table of {size} entries, the last one {last}", result, code, (said,))
-            compare("the equal ratio over the line", ratio.result(), 0, (
-                f"soundness: {RATIO_THEOREMS}sound_p25519_goal\n{RATIO_BOUND}completeness: "
-                f"{RATIO_THEOREMS}complete_p25519_goal\n{NOTHING}proved:",))
             compare("a bound that reads the size of a field", numbers.result(), 1, (
-                f"soundness: {NONE} this goal; {RATIO_THEOREMS}sound_p25519_goal is about this "
-                f"instance with another bound\ncompleteness: {RATIO_THEOREMS}complete_p25519_goal",
+                f"soundness: {NONE} this goal; {LOGARITHM_THEOREMS}sound_goal is about this "
+                f"instance with another bound\ncompleteness: {LOGARITHM_THEOREMS}complete_goal",
                 f"incomplete: {NONE} soundness"))
-            if digests(numbers.result()) != digests(ratio.result()):
+            if digests(numbers.result()) != digests(logarithm.result()):
                 wrong.append("a bound that reads the size of a field: another instance")
-            compare("a check with a difference and an inverse", equations.result(), 1, (
-                f"{accepted(128, 32)}soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
-                f"incomplete: {NONE} soundness, completeness"))
             compare("the equality of two logarithms", logarithm.result(), 0, (
                 f"{accepted(2048, 32)}soundness: {LOGARITHM_THEOREMS}sound_goal\n{LOGARITHM_BOUND}"
                 f"completeness: {LOGARITHM_THEOREMS}complete_goal\n{NOTHING}proved:",))
             compare("two logarithms that differ", differ.result(), 2,
                     ("refused: the relation SameLogarithm does not hold",))
-            compare("a scheme with a commitment", entry.result(), 0, (
-                f"soundness: {OPENED_THEOREMS}sound_opening_goal\n"
-                f"{bound(opened, 'line', 'entries')}"
-                f"completeness: {OPENED_THEOREMS}complete_opening_goal\n{NOTHING}proved:",))
-            compare("another commitment", flatly.result(), 1, (
-                f"soundness: {NONE} this goal\ncompleteness: {NONE} this goal\n",
-                f"incomplete: {NONE} soundness, completeness"))
 
         # The folder of an instance is that of the instance which is run at the same naturals.
-        folder_of = own / "instance"
-        written = run(instance(TEXT, OTHER[0], folder_of), runs)
-        compare("an instance that is written", written, 0, (
-            f"written: {folder_of}, which `erat` takes as `--release {folder_of}`\n"
-            f"soundness: {THEOREMS}sound_goal at count = 3, top = 255", "proved:"))
-        shown = digests(written)
-        if not shown or shown != next(
-                digests(result) for case, result in results.items() if case.words == OTHER):
-            wrong.append("an instance that is written: another one than that which is run")
-        else:
-            proof = own / "proof"
+        sums, row = own / "sums", (3, 5, 4, 6, 7, 8, 9, 10, 185)
+        sums.write_bytes(b"".join(number.to_bytes(32, "little") for number in row))
+        nothing = own / "nothing"
+        nothing.touch()
+        for name, file, words, given, said, ran_as in (
+                ("sums", SUMS, ("Table", "2,2"), (sums, nothing), SUMS_PROVED,
+                 made["sum-check of a table"]),
+                ("entry", TEXT, ("Entry", "-"), (claim, witness),
+                 f"soundness: {THEOREMS}sound_opening_goal\n{OPENED_BOUND}", digests(whole))):
+            folder_of, proof = own / f"instance-of-{name}", own / f"proof-of-{name}"
+            written = run(instance(file, *words, folder_of), runs)
+            compare(f"an instance that is written, {name}", written, 0, (
+                f"written: {folder_of}, which `erat` takes as `--release {folder_of}`\n{said}",
+                "proved:"))
+            shown = digests(written)
+            if not shown or shown != ran_as:
+                wrong.append(f"an instance that is written, {name}: another one than that which is "
+                             "run")
+                continue
             whole_of, prover = (line.split(" ")[1] for line in shown)
-            words = ("--release", str(folder_of), "--instance", whole_of, "--claim", str(claim),
+            asked = ("--release", str(folder_of), "--instance", whole_of, "--claim", str(given[0]),
                      "--proof", str(proof))
-            compare("`erat prove` on the folder of an instance", run(
-                (erat, "prove", *words, "--prover", prover, "--witness", str(witness)), runs), 0)
-            compare("`erat verify` on the folder of an instance", run(
-                (erat, "verify", *words), runs), 0)
+            compare(f"`erat prove` on the folder of an instance, {name}", run(
+                (erat, "prove", *asked, "--prover", prover, "--witness", str(given[1])), runs), 0)
+            compare(f"`erat verify` on the folder of an instance, {name}", run(
+                (erat, "verify", *asked), runs), 0)
         files = {file.name: file.read_bytes() for file in folder_of.iterdir()}
         if sorted(files) != ["items.txt", "theorems.txt"] or files["theorems.txt"]:
             wrong.append(f"an instance that is written: the files {sorted(files)}, or a theorem")
-        compare("a folder that is there", run(instance(TEXT, RELEASED[0], folder_of), runs), 2,
+        compare("a folder that is there", run(instance(TEXT, "Entry", "-", folder_of), runs), 2,
                 (f"refused: {folder_of} is there",))
         if files != {file.name: file.read_bytes() for file in folder_of.iterdir()}:
             wrong.append("a folder that is there: it is not as it was")
-        for name, naturals, seconds, code, said in (
-                ("an instance at which a premise does not hold", "8,7", (), 1,
-                 (f"soundness: {NONE} this goal; {THEOREMS}sound_goal asks that", "incomplete:")),
-                ("an instance with too many rounds", f"{10 ** 29},255", (), 2,
-                 ("refused: the transcript of Rounds has more than",)),
-                ("an instance that is none", "3,254", (), 2, ("refused: Rounds has no instance:",)),
-                ("an instance that Lean does not make in time", "4,255", ("0",), 3,
-                 ("failed: Lean does not make the instance within 0 seconds\n",)),
-                ("an instance with a time that is no number", "5,255", ("soon",), 2,
-                 ("refused: the words are not those",))):
-            other = own / f"instance-{naturals}"
-            compare(name, run(instance(TEXT, naturals, other, *seconds), runs), code, said)
-            if (other / "items.txt").exists() != (code == 1) or other.exists() != (code == 1):
-                wrong.append(f"{name}: its folder is there, or is not")
+        # With a relation that holds of every claim the goals have no theorem, and the folder is
+        # that of the same instance.
+        unproved = own / "instance-of-any-claim"
+        written = run(instance(any_claim, "Table", "2,2", unproved), runs)
+        compare("an instance whose goals have no theorem", written, 1, (NO_GOAL, "incomplete:"))
+        if digests(written) != made["sum-check of a table"] or {
+                file.name: file.read_bytes() for file in unproved.iterdir()} != {
+                file.name: file.read_bytes() for file in (own / "instance-of-sums").iterdir()}:
+            wrong.append("an instance whose goals have no theorem: another folder")
+        # A slot of a byte, which gives no natural below 2 ^ 128.
+        narrow = own / "narrow.quod"
+        narrow.write_text(TEXT.read_text(encoding="utf-8").replace("slot = 32", "slot = 1"),
+                          encoding="utf-8")
+        for name, file, words, seconds, said in (
+                ("an instance with too many columns", SUMS, ("Table", f"{10 ** 29},2"), (),
+                 "refused: the transcript of Table has more than"),
+                ("an instance that is none", narrow, ("Entry", "-"), (),
+                 "refused: Entry has no instance:"),
+                ("an instance that Lean does not make in time", TEXT, ("Entry", "-"), ("0",),
+                 "failed: Lean does not make the instance within 0 seconds\n"),
+                ("an instance with a time that is no number", TEXT, ("Entry", "-"), ("soon",),
+                 "refused: the words are not those")):
+            other = own / name.replace(" ", "-")
+            compare(name, run(instance(file, *words, other, *seconds), runs),
+                    3 if said.startswith("failed") else 2, (said,))
+            if other.exists():
+                wrong.append(f"{name}: its folder is there")
         nowhere = own / "none" / "instance"
         compare("a folder in one that is not there",
-                run(instance(TEXT, OTHER[0], nowhere), runs), 3,
+                run(instance(TEXT, "Entry", "-", nowhere), runs), 3,
                 (f"failed: no such file or directory (error code: 2)\n  file: {nowhere}\n",))
 
         # Each of these ends with 3. The build that fails gives the code 1 itself, as an error of a

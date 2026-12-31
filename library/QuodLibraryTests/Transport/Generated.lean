@@ -442,6 +442,10 @@ example : ¬ LineDeployed (overLineAt 2 1) table guessed purpose 0 guessingLinke
 example : ¬ LineDeployed overLine table guessed purpose 0 guessingLinked guessHearerR guessDecisionR
     .bool .nat :=
   fun line => absurd (line.inputs.symm.trans guessed_inputs) (by decide)
+-- A decision of the line asks nothing: a record with the hearer in its place is refused.
+example : ¬ LineDeployed overLine table guessed purpose 0 guessingLinked guessHearerR guessHearerR
+    .bool .bool :=
+  fun line => absurd line.quiet (by decide +kernel)
 
 /-- The hearing over values has one block. -/
 theorem guess_atMost (stated : El L.carrier .bool) :

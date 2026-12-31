@@ -24,8 +24,8 @@ writes the runs, whose lines are described in `QuodSchemesTests.Support.RunCases
 * `hashes.txt`: operations that a hash computes, and the functions of the line's unit;
 * `outputs.txt`: long outputs of the functions of a hash that are known, and what they give of a
   long input, each by the front of its SHA-256;
-* `schemes.txt`: provers and verifiers of schemes;
-* `fields.txt`: the functions of the arithmetic unit, and a scheme over a field;
+* `schemes.txt`: the prover and the verifier of a scheme that commits to a message;
+* `fields.txt`: the functions of the arithmetic unit, and a scheme over two fields;
 * `groups.txt`: the functions of a group of residues, the reader of its elements, and a scheme over
   two such groups;
 * `digests.txt`: the digests of a tree and of a flat hash, their two functions and their format.
@@ -61,7 +61,7 @@ public meta def main (arguments : List String) : IO UInt32 := do
   let runs := [("runs.txt", Task.spawn fun _ => formLines),
     ("hashes.txt", Task.spawn fun _ => RunHashes.lines),
     ("outputs.txt", Task.spawn fun _ => .ok RunHashes.outputs),
-    ("schemes.txt", Task.spawn fun _ => RunSchemes.lines),
+    ("schemes.txt", Task.spawn fun _ => RunSchemes.OpenedEntry.lines),
     ("fields.txt", Task.spawn fun _ => RunFields.lines),
     ("groups.txt", Task.spawn fun _ => RunGroups.lines),
     ("digests.txt", Task.spawn fun _ => RunDigests.lines)]

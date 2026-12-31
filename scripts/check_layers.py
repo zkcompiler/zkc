@@ -66,7 +66,7 @@ Additional rules for imports and coverage
   statement reads, and no law of the digest. A proof is imported in private. The schemes whose
   module imports its proofs in public are listed, and are refused on the list where they need no
   place there.
-- the two equal-ratio proofs reach the same statement and neither imports the other.
+- the two proofs of the opened entry reach the same statement and neither imports the other.
 - the axiom audits import every library module and invoke the check on the library roots.
 - every Lean source lies under the root of a library of the package file, in that library's
   source folder, with a name below the root: a library takes the modules under its root, so a
@@ -237,7 +237,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         "unit, wrapper", "unit, read", "unit", "scheme of a record", "scheme, data",
         "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
-        "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
+        "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
         "tests of the formal library", "tests of the units"},
     "tests of the schemes, data": frozenset({"datum", "description"}),
     "tests of the schemes": FORMAL | {
@@ -342,29 +342,11 @@ READ = frozenset({
 })
 STATEMENT = "Demonstrandum.Statement.GoalStatement"
 APPROVED = {
-    "QuodSchemes.EqualRatio.Spec": frozenset({
-        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.EqualRatio.Datum",
-        "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
-        "QuodLibrary.Hash.Datum", "QuodLibrary.Hash.Spec",
-    }),
-    "QuodSchemes.EqualRatioLine.Spec": frozenset({
-        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.EqualRatioLine.Datum",
-        "QuodLibrary.Arguments.Datum",
-        "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
-        "QuodLibrary.Arithmetic.Spec.Presented", "QuodLibrary.Transport.Datum",
-        "QuodLibrary.Transport.Wrapper", "QuodLibrary.Transport.Spec",
-    }),
     "QuodSchemes.Schnorr.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.Schnorr.Datum",
         "QuodLibrary.Arithmetic.Datum", "QuodLibrary.Arithmetic.Spec",
         "QuodLibrary.Group.Datum", "QuodLibrary.Group.Spec",
         "QuodLibrary.MessageHash.Datum", "QuodLibrary.MessageHash.Spec",
-    }),
-    "QuodSchemes.RepeatedRound.Spec": frozenset({
-        STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.RepeatedRound.Datum",
-        "QuodLibrary.Arguments.Datum",
-        "QuodLibrary.Transport.Datum", "QuodLibrary.Transport.Wrapper",
-        "QuodLibrary.Transport.Spec",
     }),
     "QuodSchemes.OpenedEntry.Spec": frozenset({
         STATEMENT, "Demonstrandum.Statement.Registry", "QuodSchemes.OpenedEntry.Datum",
@@ -410,16 +392,11 @@ PUBLISHED_LAWS = frozenset({"Law", "Laws"})
 # is read against more than `PUBLISHED_READ`. A scheme is taken off this list once nothing of
 # another layer is among what its module imports in public. The script refuses one that stands here
 # without need.
-PUBLISHED_WITH_PROOFS = frozenset({
-    "QuodSchemes.EqualRatioLine.Published", "QuodSchemes.OpenedEntry.Published",
-    "QuodSchemes.RepeatedRound.Published",
-})
+PUBLISHED_WITH_PROOFS = frozenset({"QuodSchemes.OpenedEntry.Published"})
 # Check independence wherever the two proofs are meant to stand separately.
 INDEPENDENT_PROOFS = {
-    "QuodSchemes.EqualRatio.Spec": (
-        "QuodSchemes.EqualRatio.Soundness", "QuodSchemes.EqualRatio.Completeness"),
-    "QuodSchemes.RepeatedRound.Spec": (
-        "QuodSchemes.RepeatedRound.Soundness", "QuodSchemes.RepeatedRound.Completeness"),
+    "QuodSchemes.OpenedEntry.Spec": (
+        "QuodSchemes.OpenedEntry.Soundness", "QuodSchemes.OpenedEntry.Prover"),
 }
 # The module that lists the published theorems for the command from a text to them.
 THEOREMS = "QuodSchemesTests.Support.Path"
@@ -1076,8 +1053,8 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
     ("a specification that is part of no approved statement",
      {"QuodSchemes.Example.Spec": []}, "no import audit for this scheme statement"),
     ("a proof that does not reach its statement",
-     {"QuodSchemes.EqualRatio.Soundness": []},
-     "QuodSchemes.EqualRatio.Soundness does not reach QuodSchemes.EqualRatio.Spec"),
+     {"QuodSchemes.OpenedEntry.Soundness": []},
+     "QuodSchemes.OpenedEntry.Soundness does not reach QuodSchemes.OpenedEntry.Spec"),
     ("the statement of a goal reaches the theory",
      {STATEMENT: [("Demonstrandum.Theory.Route", False)]},
      f"{STATEMENT} reaches Demonstrandum.Theory.Route"),

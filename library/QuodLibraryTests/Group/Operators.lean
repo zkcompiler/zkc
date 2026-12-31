@@ -1,5 +1,7 @@
 module
 
+import DemonstrandumTests.Support.KernelRfl
+import Mathlib.Algebra.Field.ZMod
 import QuodLibrary.Group.Spec
 
 /-!
@@ -9,6 +11,9 @@ import QuodLibrary.Group.Spec
 two operators exchanged. The two take values of different types, so each is an error at the operands
 of the other operator. Nor does it hold with a function of two scalars under `+`. The five functions
 of the arithmetic, which are beside the group what they are alone, are those of the field.
+
+The kernel computes whether two elements of the group are equal, and whether two scalars are, here
+at the field of five elements as a group over itself.
 -/
 
 namespace QuodLibraryTests.Group.Operators
@@ -54,5 +59,21 @@ theorem scalars_refused :
     ¬ OperatorLaw F G generator (operating key% "field.add" key% "group.scale") := by
   intro law
   cases congrArg Prod.snd (List.cons.inj (law 0 0 0)).1
+
+/-! ## The equality of elements -/
+
+local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+
+/-- **Three and eight are one element of the group, and three and four are two.** -/
+example : @decide _ (equal (ZMod 5) (ZMod 5) key% "group" (3 : ZMod 5) (8 : ZMod 5)) = true := by
+  kernel_rfl
+example : @decide _ (equal (ZMod 5) (ZMod 5) key% "group" (3 : ZMod 5) (4 : ZMod 5)) = false := by
+  kernel_rfl
+
+/-- So it is of the scalars, which are the values of another primitive type. -/
+example : @decide _ (equal (ZMod 5) (ZMod 5) key% "field" (3 : ZMod 5) (8 : ZMod 5)) = true := by
+  kernel_rfl
+example : @decide _ (equal (ZMod 5) (ZMod 5) key% "field" (3 : ZMod 5) (4 : ZMod 5)) = false := by
+  kernel_rfl
 
 end QuodLibraryTests.Group.Operators

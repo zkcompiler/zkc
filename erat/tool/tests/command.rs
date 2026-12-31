@@ -26,11 +26,15 @@ fn one() -> InstanceCase {
     instances.find(|case| case.accepted).expect("a proof")
 }
 
-/// A claim at the instance over a field, with a proof that is accepted. Its prover samples.
-fn over_a_field() -> InstanceCase {
-    let mut instances = instances().into_iter();
-    let field = instances.find(|case| case.accepted && case.samples);
-    field.expect("a proof")
+/// A claim at an instance of a scheme, with a proof that is accepted. The name of a scheme is a
+/// part of the names of its theorems.
+fn one_of(scheme: &str) -> InstanceCase {
+    let theorems = of_releases("theorems.txt");
+    let named = |line: &&str| line.split([' ', '.']).any(|part| part == scheme);
+    let named: Vec<_> = theorems.lines().filter(named).collect();
+    let mut instances = instances().into_iter().filter(|case| case.accepted);
+    let of_it = instances.find(|case| named.iter().any(|line| line.contains(&case.digest)));
+    of_it.expect("a proof")
 }
 
 /// The line under which the theorems of a release are told.
@@ -122,17 +126,23 @@ fn a_proof_is_made_and_verified_from_files() {
     assert!(provers > 4, "{provers}");
 }
 
-/// An element of a claim and of a witness is below the modulus that the instance names, the prime
-/// `2^255 - 19`.
+/// An element of a claim is below the modulus that the instance names, the prime `2^255 - 19`, and
+/// a scalar of a witness is below the order of the group that its instance names, `2^256 - 189`.
 #[test]
 fn an_element_at_the_modulus_is_no_value() {
-    let (files, case) = (files("elements"), over_a_field());
+    let (files, case) = (files("elements"), one_of("Table"));
     let mut modulus = [0xff; 32];
     modulus[0] = 0xed;
     modulus[31] = 0x7f;
     let mut below = modulus;
     below[0] = 0xec;
-    let first = |element: [u8; 32]| [&element, &case.claim[32..]].concat();
+    // The place that is changed is that of the first element that is not the greatest one.
+    let mut elements = case.claim.as_chunks::<32>().0.iter();
+    let place = 32 * elements.position(|element| *element != below).expect("one");
+    let changed = |element: [u8; 32]| {
+        let (before, after) = (&case.claim[..place], &case.claim[place + 32..]);
+        [before, &element, after].concat()
+    };
     let proof = files.with("proof", &case.proof);
     let verify = |claim: &[u8]| {
         let of = Of {
@@ -145,9 +155,13 @@ fn an_element_at_the_modulus_is_no_value() {
     };
     let accepted = format!("accepted\ninstance {}\n", case.digest);
     assert_eq!(verify(&case.claim), (0, accepted));
-    assert_eq!(verify(&first(below)), (1, "rejected\n".into()));
+    assert_eq!(verify(&changed(below)), (1, "rejected\n".into()));
     let no_value = |of: &str| (2, format!("refused: the {of} is no value of its type\n"));
-    assert_eq!(verify(&first(modulus)), no_value("claim"));
+    assert_eq!(verify(&changed(modulus)), no_value("claim"));
+
+    let case = one_of("EqualLogarithm");
+    let mut order = [0xff; 32];
+    order[0] = 0x43;
     let made = files.at("made");
     let of = Of {
         release: &case.release,
@@ -155,7 +169,7 @@ fn an_element_at_the_modulus_is_no_value() {
         claim: &files.with("claim", &case.claim),
         proof: &made,
     };
-    let witness = files.with("witness", &modulus);
+    let witness = files.with("witness", &order);
     assert_eq!(erat(&of.prove(&case.prover, &witness)), no_value("witness"));
     assert!(!fs::exists(&made).expect("a folder"));
 }
@@ -518,23 +532,30 @@ fn a_release_names_instances_that_are_served() {
 fn an_instance_is_shown() {
     let prime = (BigUint::from(1_u8) << 255_u8) - 19_u8;
     let arithmetic = format!(r#"unit "arithmetic": "arithmetic" 1 at ({prime}, 32) with ()"#);
-    for (case, purpose, uses, naturals, claim) in [
+    let row = r#"["field", "field"]"#;
+    let claim_of_sums = format!(r#"claim ([{}], "field")"#, [row; 8].join(", "));
+    for (case, purpose, uses, coins, naturals, claim) in [
         (
-            one(),
-            "02",
-            &[r#"transport "line": "transport" 1 at (1) with ("sha2-256.mgf1")"#][..],
-            "naturals 24, 255",
+            one_of("OpenedEntry"),
+            "03",
+            &[
+                r#"transport "line": "transport" 1 at (32) with ("sha2-256.mgf1")"#,
+                r#"commitment "entries": "tree" 1 at (32) with ("sha2-256.mgf1"), its kind not told"#,
+            ][..],
+            3,
+            "naturals ",
             "claim bool",
         ),
         (
-            over_a_field(),
-            "04",
+            one_of("Table"),
+            "06",
             &[
                 r#"transport "line": "transport" 1 at (64) with ("sha2-256.mgf1")"#,
                 &arithmetic,
             ],
-            "naturals ",
-            r#"claim ("field", "field", "field", "field")"#,
+            1,
+            "naturals 2, 3",
+            &claim_of_sums,
         ),
     ] {
         let (release, digest) = (&case.release, &case.digest);
@@ -550,11 +571,13 @@ fn an_instance_is_shown() {
             .filter(|line| line.contains(digest))
             .collect();
         assert_eq!(named.len(), 2, "the theorems of the instance");
-        let coins = "coins 1, not compared with what the units declare, nor are their arguments";
+        let coins = format!(
+            "coins {coins}, not compared with what the units declare, nor are their arguments"
+        );
         let lines = [
             &[&*first, "language 0", "format 0", &line],
             uses,
-            &[coins, naturals, verifier.expect("a verifier"), claim],
+            &[&coins, naturals, verifier.expect("a verifier"), claim],
             &[NAMED],
             &named,
         ];

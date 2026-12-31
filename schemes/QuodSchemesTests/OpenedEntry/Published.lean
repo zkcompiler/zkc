@@ -193,13 +193,31 @@ theorem complete_units : Complete lineWithTree
     plainCarriers .bool vectorOf Zeros fun _ => 0 :=
   ⟨deployed, proverCode, digest_opening, prover_number, Published.complete.at_units agree⟩
 
--- With one of the two alone the deployment does not close.
-example (unit : CatalogueUnit) (one : unit ∈ lineWithTree) (types : Carriers)
+-- And back: what holds at these two units holds at the library's catalogue, since the two agree in
+-- both directions.
+example {types : Carriers} {claim witness : GroundTy} {relation : Relates types claim witness}
+    {bound : Budget → ENNReal}
+    (holds : deployed.Sound lineWithTree types claim witness relation bound) :
+    deployed.Sound catalogue types claim witness relation bound := holds.at_units agree.symm
+
+-- With one of the two alone the library does not agree,
+example (unit : CatalogueUnit) (one : unit ∈ lineWithTree) :
+    ¬ Catalogue.Agree catalogue [unit] deployed.deployment.choices.all := by
+  intro agree
+  rcases List.mem_pair.mp one with rfl | rfl
+  · exact absurd (congrArg Option.isSome (agree treeUse.use (by decide +kernel)))
+      (by decide +kernel)
+  · exact absurd (congrArg Option.isSome (agree lineUse (by decide +kernel))) (by decide +kernel)
+
+-- and the deployment does not close, so the instance is not sound there, and not complete with any
+-- prover.
+example (unit : CatalogueUnit) (one : unit ∈ lineWithTree) (prover : Resolved) (types : Carriers)
     (claim witness : GroundTy) (relation : Relates types claim witness) (bound : Budget → ENNReal) :
-    ¬ deployed.Sound [unit] types claim witness relation bound := by
+    ¬ deployed.Sound [unit] types claim witness relation bound ∧
+      ¬ deployed.Complete [unit] prover types claim witness relation bound := by
   have refused : deployed.wellFormed [unit] = false := by
     rcases List.mem_pair.mp one with rfl | rfl <;> decide +kernel
-  exact Instance.not_sound_of_refused refused
+  exact ⟨Instance.not_sound_of_refused refused, Instance.not_complete_of_refused refused⟩
 
 /-! ## Relations and bounds that are refused -/
 

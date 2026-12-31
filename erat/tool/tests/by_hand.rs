@@ -34,15 +34,12 @@ fn release() -> Release {
 
 /// Each instance that is tried and whose scheme is written by hand, by the name of the scheme and
 /// the static naturals.
-const INSTANCES: [&str; 11] = [
+const INSTANCES: [&str; 8] = [
     "Circuit [0, 2]",
     "Circuit [1, 0]",
     "Circuit [1, 2]",
     "Circuit [2, 1]",
     "EqualLogarithm []",
-    "RepeatedRound [2, 255]",
-    "RepeatedRound [24, 255]",
-    "RepeatedRound [4, 15]",
     "Table [2, 3]",
     "Table [3, 2]",
     "Tree [3]",
@@ -216,27 +213,38 @@ fn each_element_of_a_proof_is_below_the_modulus() {
     assert_eq!(counts, [8, 9, 12, 14, 18, 22, 28]);
 }
 
-/// At more rounds than the cases have, so that many full pieces of the line are hashed before the
-/// last coin. On the false claim, where the verdict rests on each coin, the two sides agree.
+/// At more variables than the cases have, so that many full pieces of the line are hashed before
+/// each coin, and some between two of them. No two rows of the table are alike, so what is said
+/// after a coin rests on it, and a proof is refused where the two sides have other coins. They
+/// agree at the sum of the products of the rows, and at one more.
 #[test]
 fn the_verdicts_are_alike_where_the_line_is_long() {
     let mut both = both();
-    both.retain(|both| both.name == "RepeatedRound");
-    let mut both = both.pop().expect("an instance of the repeated round");
+    both.retain(|both| both.name == "Table");
+    let mut both = both.pop().expect("an instance of sum-check of a table");
     let mut record = both.instance.record().clone();
-    record.naturals = vec![300_u16.into(), 255_u8.into()];
+    record.naturals = vec![2_u8.into(), 8_u8.into()];
     let mut items = Items::default();
     let digest = items.add(ItemKind::Instance, &record);
     let items = of_releases("items.txt") + &items.text();
     let release = Release::read(&items).expect("a release");
     both.instance = Instance::open(&release, digest, LIMIT).expect("an instance");
-    both.by_hand = by_hand(&both.name, &record).expect("the repeated round");
-    let verdict = |value| {
-        let proof = both.made(&[0], &[value]).expect("a proof");
-        let verdict = both.by_hand(&[0], &proof);
-        assert_eq!(verdict, both.by_erat(&[0], &proof), "at {value}");
+    both.by_hand = by_hand(&both.name, &record).expect("sum-check of a table");
+    let element = |value: u32| {
+        let mut bytes = value.to_le_bytes().to_vec();
+        bytes.resize(32, 0);
+        bytes
+    };
+    let rows = (0..256).map(|row| [row + 2, 3 * row + 1]);
+    let sum = rows.clone().map(|[left, right]| left * right).sum::<u32>();
+    let table: Vec<u8> = rows.flatten().flat_map(element).collect();
+    let verdict = |sum| {
+        let claim = [&table[..], &element(sum)].concat();
+        let proof = both.made(&claim, &[]).expect("a proof");
+        let verdict = both.by_hand(&claim, &proof);
+        assert_eq!(verdict, both.by_erat(&claim, &proof), "at the sum {sum}");
         verdict
     };
-    let found: BTreeSet<_> = (0..16).map(verdict).collect();
-    assert_eq!(found.len(), 2, "{found:?}");
+    let verdicts = [sum, sum + 1].map(verdict);
+    assert_eq!(verdicts, [Some(true), Some(false)]);
 }

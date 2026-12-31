@@ -17,8 +17,8 @@ its transcript, over the line, and over the line with a commitment
 (`QuodSchemesTests.<scheme>.PrivateCode`). The control is the same value computed by everyone: the
 verifier computes it too, and is another program.
 
-The repeated round and the opened entry are changed elsewhere too: in the round that the protocol
-calls, in what a loop carries, in the witness of the prover and in what it asks.
+Sum-check and the opened entry are changed elsewhere too: in the round that the protocol calls, in
+what a loop carries, in the witness of the prover and in what it asks.
 -/
 
 @[expose] public section

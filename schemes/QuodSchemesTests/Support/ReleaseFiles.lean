@@ -2,15 +2,12 @@ module
 
 public meta import DemonstrandumTests.Support.Published
 public meta import QuodSchemes.EqualLogarithm.Published
-public meta import QuodSchemes.EqualRatioLine.Published
 public meta import QuodSchemes.OpenedEntry.Published
-public meta import QuodSchemes.RepeatedRound.Published
 public meta import QuodSchemes.SumCheck.Released
 public meta import QuodSchemesTests.Support.Releases
 public meta import QuodTests.Support.NativeCommand
-import QuodSchemesTests.EqualRatioLine.Published
-import QuodSchemesTests.RepeatedRound.Unlisted
-import QuodSchemesTests.RepeatedRound.Unreleased
+import QuodSchemesTests.OpenedEntry.Unlisted
+import QuodSchemesTests.OpenedEntry.Unreleased
 
 /-!
 # The theorems of a release, and what they lead to
@@ -72,27 +69,27 @@ end
 /-! ## Theorems that are refused, and theorems that are not seen -/
 
 /--
-error: QuodSchemesTests.RepeatedRound.Unreleased.checked says a published form through
-QuodSchemesTests.RepeatedRound.Abbreviated.Checked and is no theorem of it
-QuodSchemesTests.RepeatedRound.Unreleased.elsewhere is stated at the catalogue
-RepeatedRound.Unreleased.renamed
-QuodSchemesTests.RepeatedRound.Unreleased.given says a published form through
-QuodSchemesTests.RepeatedRound.Abbreviated.Rejects and is no theorem of it
-QuodSchemesTests.RepeatedRound.Unreleased.kept is stated over
-[QuodSchemesTests.RepeatedRound.Abbreviated.Kept], of which no body is seen here
-QuodSchemesTests.RepeatedRound.Unreleased.overlong has a digest that is no numeral of 32 bytes
-QuodSchemesTests.RepeatedRound.Unreleased.rejects says a published form through
-QuodSchemesTests.RepeatedRound.Abbreviated.Rejects and is no theorem of it
-QuodSchemesTests.RepeatedRound.Unreleased.rejects₁ has a character in its name that is no visible
+error: QuodSchemesTests.OpenedEntry.Unreleased.checked says a published form through
+QuodSchemesTests.OpenedEntry.Abbreviated.Checked and is no theorem of it
+QuodSchemesTests.OpenedEntry.Unreleased.elsewhere is stated at the catalogue
+OpenedEntry.Unreleased.renamed
+QuodSchemesTests.OpenedEntry.Unreleased.given says a published form through
+QuodSchemesTests.OpenedEntry.Abbreviated.Rejects and is no theorem of it
+QuodSchemesTests.OpenedEntry.Unreleased.kept is stated over
+[QuodSchemesTests.OpenedEntry.Abbreviated.Kept], of which no body is seen here
+QuodSchemesTests.OpenedEntry.Unreleased.overlong has a digest that is no numeral of 32 bytes
+QuodSchemesTests.OpenedEntry.Unreleased.rejects says a published form through
+QuodSchemesTests.OpenedEntry.Abbreviated.Rejects and is no theorem of it
+QuodSchemesTests.OpenedEntry.Unreleased.rejects₁ has a character in its name that is no visible
 one of ASCII
-QuodSchemesTests.RepeatedRound.Unreleased.supposing says a published form through
+QuodSchemesTests.OpenedEntry.Unreleased.supposing says a published form through
 Demonstrandum.Sound and is no theorem of it
-QuodSchemesTests.RepeatedRound.Unreleased.twice says a published form through Demonstrandum.Sound
+QuodSchemesTests.OpenedEntry.Unreleased.twice says a published form through Demonstrandum.Sound
 and is no theorem of it
-QuodSchemesTests.RepeatedRound.Unreleased.unshown has a digest that is no numeral of 32 bytes
+QuodSchemesTests.OpenedEntry.Unreleased.unshown has a digest that is no numeral of 32 bytes
 -/
 #guard_msgs (whitespace := lax) in
-#published_theorems QuodSchemesTests.RepeatedRound.Unreleased at QuodLibrary.catalogue
+#published_theorems QuodSchemesTests.OpenedEntry.Unreleased at QuodLibrary.catalogue
 
 -- A root that no module has.
 /-- error: no declaration in a module under QuodScheme -/
@@ -103,12 +100,8 @@ QuodSchemesTests.RepeatedRound.Unreleased.unshown has a digest that is no numera
 /--
 error: QuodSchemes.EqualLogarithm.Published.complete rests on the axiom Classical.choice
 QuodSchemes.EqualLogarithm.Published.sound rests on the axiom Classical.choice
-QuodSchemes.EqualRatioLine.Published.complete_p25519 rests on the axiom Classical.choice
-QuodSchemes.EqualRatioLine.Published.sound_p25519 rests on the axiom Classical.choice
 QuodSchemes.OpenedEntry.Published.complete_opening rests on the axiom Classical.choice
 QuodSchemes.OpenedEntry.Published.sound_opening rests on the axiom Classical.choice
-QuodSchemes.RepeatedRound.Published.complete_bytes rests on the axiom Classical.choice
-QuodSchemes.RepeatedRound.Published.sound_bytes rests on the axiom Classical.choice
 QuodSchemes.SumCheck.Released.Circuit.complete_1_2 rests on the axiom Classical.choice
 QuodSchemes.SumCheck.Released.Circuit.sound_1_2 rests on the axiom Classical.choice
 QuodSchemes.SumCheck.Released.CircuitAt.complete_1_1 rests on the axiom Classical.choice
@@ -124,27 +117,23 @@ run_meta discard (DemonstrandumTests.Support.publishedUnder `QuodSchemes ``QuodL
 
 -- Two theorems that name neither form, and a private one in a form: none is listed, and none is
 -- refused.
-example : (published_theorems% QuodSchemesTests.RepeatedRound.Unlisted at
+example : (published_theorems% QuodSchemesTests.OpenedEntry.Unlisted at
     QuodLibrary.catalogue).map (·.name) = [] := by decide
 
 -- What is asked of every published theorem is refused at this root, and does not hold of none.
-/-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
+/-- error: nothing is published under QuodSchemesTests.OpenedEntry.Unlisted -/
 #guard_msgs in
-#published_shared_programs with QuodLibrary.provers in QuodSchemesTests.RepeatedRound.Unlisted
+#published_shared_programs with QuodLibrary.provers in QuodSchemesTests.OpenedEntry.Unlisted
   at QuodLibrary.catalogue
-/-- error: nothing is published under QuodSchemesTests.RepeatedRound.Unlisted -/
+/-- error: nothing is published under QuodSchemesTests.OpenedEntry.Unlisted -/
 #guard_msgs in
-#published_places_of_code QuodSchemesTests.RepeatedRound.Unlisted at QuodLibrary.catalogue
+#published_places_of_code QuodSchemesTests.OpenedEntry.Unlisted at QuodLibrary.catalogue
 
 -- The list has the theorems of the schemes, and none of those that the tests state in the forms.
 example : published.map (·.name) = ["QuodSchemes.EqualLogarithm.Published.complete",
     "QuodSchemes.EqualLogarithm.Published.sound",
-    "QuodSchemes.EqualRatioLine.Published.complete_p25519",
-    "QuodSchemes.EqualRatioLine.Published.sound_p25519",
     "QuodSchemes.OpenedEntry.Published.complete_opening",
     "QuodSchemes.OpenedEntry.Published.sound_opening",
-    "QuodSchemes.RepeatedRound.Published.complete_bytes",
-    "QuodSchemes.RepeatedRound.Published.sound_bytes",
     "QuodSchemes.SumCheck.Released.Circuit.complete_1_2",
     "QuodSchemes.SumCheck.Released.Circuit.sound_1_2",
     "QuodSchemes.SumCheck.Released.CircuitAt.complete_1_1",

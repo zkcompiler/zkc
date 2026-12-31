@@ -59,10 +59,9 @@ the one that a test or a theorem names.
 namespace QuodSchemesTests.Support.ReleaseCases
 
 open Demonstrandum Quod.Datum
-open QuodSchemes.EqualRatioLine (fieldUse)
 open QuodSchemes.OpenedEntry (treeUse)
-open QuodSchemes.RepeatedRound (Rounds.choices Rounds.scheme lineUse purpose library)
 open QuodSchemesTests.Support.RunCases
+open QuodSchemesTests.Support.RunFields (fieldUse)
 open QuodSchemesTests.Support.RunGroups (groupUse)
 open QuodTests.NativeCommand (digestText itemLines writeLines)
 
@@ -122,17 +121,25 @@ def ofKind : UnitRecord where
 and `ofKind`. -/
 def records : List UnitRecord := overLine :: ofCore :: ofKind :: QuodLibrary.records
 
-/-- The choices of the repeated round with another use of the transport. -/
+/-- The purpose of a line. -/
+def purpose : List UInt8 := [2]
+
+/-- The use of the transport at slots of one byte, with the hash that is known. -/
+def lineUse : UnitUse := ⟨key% "line", QuodLibrary.Transport.record.name, [1], [sha]⟩
+
+/-- **A line with nothing beside it**: no commitment, and no unit of a protocol. -/
+def lineAlone : DeploymentChoices := ⟨0, .line purpose lineUse, [], []⟩
+
+/-- The line alone with another use of the transport. -/
 def over (line : UnitUse) : DeploymentChoices :=
-  { Rounds.choices with carrier := .line purpose line }
+  { lineAlone with carrier := .line purpose line }
 
 /-- The use of a unit that has no record. -/
 def other (name : Key) : UnitUse := { lineUse with key := name, unit := ⟨key% "unknown", 1⟩ }
 
-/-- The choices of the repeated round with a use of the arithmetic beside, at a modulus and the
-bytes of an element. -/
+/-- The line with a use of the arithmetic beside it, at a modulus and the bytes of an element. -/
 def overField (modulus bytes : Nat) : DeploymentChoices :=
-  { Rounds.choices with uses := [fieldUse modulus bytes] }
+  { lineAlone with uses := [fieldUse modulus bytes] }
 
 /-- The choices of the opened entry with other commitments and other units of the protocol. -/
 def committing (commitments : List CommitmentUse) (uses : List UnitUse) : DeploymentChoices :=
@@ -157,12 +164,12 @@ number that is none and modulo the most that the bytes hold, one beside a group 
 most that the bytes of both hold too, one with each commitment of the library, one with two of them,
 one beside `overLine`, and the two carriers that are no line. -/
 def closing : List (String × DeploymentChoices × Nat) := [
-  ("whole", Rounds.choices, 1),
-  ("wider", Rounds.choices, 300),
+  ("whole", lineAlone, 1),
+  ("wider", lineAlone, 300),
   ("wide-slots", over { lineUse with arguments := [16] }, 2),
-  ("elsewhere", { Rounds.choices with carrier := .line [3] lineUse }, 1),
-  ("nowhere", { Rounds.choices with carrier := .line [] lineUse }, 1),
-  ("long-purpose", { Rounds.choices with carrier := .line (List.replicate 200 7) lineUse }, 1),
+  ("elsewhere", { lineAlone with carrier := .line [3] lineUse }, 1),
+  ("nowhere", { lineAlone with carrier := .line [] lineUse }, 1),
+  ("long-purpose", { lineAlone with carrier := .line (List.replicate 200 7) lineUse }, 1),
   ("other-key", over { lineUse with key := key% "seed" }, 1),
   ("other-hash", over { lineUse with implementations := [.named key% "sha3"] }, 1),
   ("most-bytes", over { lineUse with arguments := [2 ^ 32] }, 32),
@@ -171,15 +178,15 @@ def closing : List (String × DeploymentChoices × Nat) := [
   ("field", overField (2 ^ 31 - 1) 4, 1),
   ("no-prime", overField 6 1, 1),
   ("full-bytes", overField 256 1, 1),
-  ("group", { Rounds.choices with uses := [groupUse ⟨23, 11, 1, 1⟩] }, 1),
-  ("full-group", { Rounds.choices with uses := [groupUse ⟨256, 2 ^ 16, 1, 2⟩] }, 1),
+  ("group", { lineAlone with uses := [groupUse ⟨23, 11, 1, 1⟩] }, 1),
+  ("full-group", { lineAlone with uses := [groupUse ⟨256, 2 ^ 16, 1, 2⟩] }, 1),
   ("tree", committing [treeUse] [], 3),
   ("flat", committing [flatUse] [], 3),
   ("clear", committing [clearUse] [], 3),
   ("two-kinds", committing [flatUse, second] [], 3),
-  ("over-line", { Rounds.choices with uses := [⟨key% "reader", overLine.name, [], []⟩] }, 1),
-  ("transcript", { Rounds.choices with carrier := .transcript }, 1),
-  ("channel", { Rounds.choices with carrier := .channel }, 1)]
+  ("over-line", { lineAlone with uses := [⟨key% "reader", overLine.name, [], []⟩] }, 1),
+  ("transcript", { lineAlone with carrier := .transcript }, 1),
+  ("channel", { lineAlone with carrier := .channel }, 1)]
 
 /-- The records with the pins of a closed deployment, or others, that are not closed. -/
 def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
@@ -189,18 +196,18 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
   let field : Pin :=
     ⟨QuodLibrary.Arithmetic.declarations.digest, QuodLibrary.Arithmetic.record.meaning⟩
   let fields := fun (uses : List UnitUse) => { whole with
-    choices := { Rounds.choices with uses }, pins := whole.pins ++ uses.map fun _ => field }
+    choices := { lineAlone with uses }, pins := whole.pins ++ uses.map fun _ => field }
   let group : Pin :=
     ⟨QuodLibrary.PrimeGroup.declarations.digest, QuodLibrary.PrimeGroup.record.meaning⟩
   let groups := fun (use : UnitUse) => { whole with
-    choices := { Rounds.choices with uses := [use] }, pins := whole.pins ++ [group] }
+    choices := { lineAlone with uses := [use] }, pins := whole.pins ++ [group] }
   [("no-pin", pins fun _ => []),
     ("two-pins", pins fun pin => [pin, pin]),
     ("declarations", pins fun pin => [{ pin with declarations := pin.declarations + 1 }]),
     ("meaning", pins fun pin => [{ pin with meaning := pin.meaning + 1 }]),
     ("pin-exchanged", pins fun pin => [⟨pin.meaning, pin.declarations⟩]),
     ("capacity", { whole with capacity := whole.capacity + 1 }),
-    ("other-format", with' { Rounds.choices with format := 1 } 1),
+    ("other-format", with' { lineAlone with format := 1 } 1),
     ("empty-key", with' (over { lineUse with key := key% "" }) 1),
     ("argument-more", with' (over { lineUse with arguments := [1, 1] }) 1),
     ("no-width", { with' (over { lineUse with arguments := [0] }) 1 with
@@ -212,12 +219,12 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
       with' (over { lineUse with implementations := lineUse.implementations ++ [sha] }) 1),
     ("version", with' (over { lineUse with unit := ⟨lineUse.unit.key, 2⟩ }) 1),
     ("unit", with' (over (other lineUse.key)) 1),
-    ("twice", with' { Rounds.choices with uses := [lineUse] } 2),
-    ("beside", with' { Rounds.choices with uses := [{ lineUse with key := key% "second" }] } 2),
+    ("twice", with' { lineAlone with uses := [lineUse] } 2),
+    ("beside", with' { lineAlone with uses := [{ lineUse with key := key% "second" }] } 2),
     ("committing", with'
-      { Rounds.choices with commitments := [⟨treeUse.kind, lineUse.unit, [1], [sha]⟩] } 2),
+      { lineAlone with commitments := [⟨treeUse.kind, lineUse.unit, [1], [sha]⟩] } 2),
     ("parts-exchanged", { whole with
-      choices := { Rounds.choices with
+      choices := { lineAlone with
         carrier := .line purpose (fieldUse 256 1), uses := [lineUse] }
       pins := field :: whole.pins }),
     ("no-residue", fields [fieldUse 0 1]),
@@ -231,10 +238,10 @@ def changed (whole : ClosedDeployment) : List (String × ClosedDeployment) :=
     ("short-scalar", groups (groupUse ⟨23, 257, 1, 1⟩)),
     ("three-numbers", groups { groupUse ⟨23, 11, 1, 1⟩ with arguments := [23, 11, 1] }),
     ("group-and-field", { whole with
-      choices := { Rounds.choices with uses := [fieldUse 11 1, groupUse ⟨23, 11, 1, 1⟩] }
+      choices := { lineAlone with uses := [fieldUse 11 1, groupUse ⟨23, 11, 1, 1⟩] }
       pins := whole.pins ++ [field, group] }),
     ("unknown", with'
-      { Rounds.choices with
+      { lineAlone with
         commitments := [{ clearUse with unit := (other key% "").unit }]
         uses := [other key% "a", other key% "b"] } 4)]
 
@@ -431,115 +438,8 @@ def answerCase (name : String) (declaration : OperationDecl) : List String :=
 
 /-! ## What is tried at an instance -/
 
-/-! ### The repeated round -/
-
 /-- The chunk of a proof that says a value. -/
 def saying (value : Nat) : List UInt8 := Bytes.writeBytes (Bytes.writeNatural value)
-
-/-- The pairs that are tried at an instance of the repeated round, each a claim and a proof.
-
-- The false claim and the true one, with proofs that say one value at each round: the top value, and
-  those below it up to 14. The verdict of the false claim rests on every byte that is hashed.
-- The true claim, with bytes that are no proof of it. Any coin accepts it, so these are rejected for
-  what they are. The first five are the proof that says the top value with a byte more, a chunk
-  more, a byte less and a chunk less, and no byte. In the others the last chunk says a value above
-  the top, says the top value in two longer forms, says nothing, has a length that is too large, and
-  has one in a longer form.
-- Bytes that are no claim, with a proof: none, a byte that is no Boolean, the true claim with a byte
-  more, and in a longer form. -/
-def roundPairs (count top : Nat) : List (List UInt8 × List UInt8) :=
-  let rounds := fun (count value : Nat) => (List.replicate count (saying value)).flatten
-  let proof := rounds count top
-  let last := fun chunk : List UInt8 => rounds (count - 1) top ++ chunk
-  let value := Bytes.writeNatural top
-  [[0], [1]].flatMap (fun claim =>
-    (top :: List.range (min top 15)).map fun value => (claim, rounds count value)) ++
-  [proof ++ [0], proof ++ saying top, proof.dropLast, last [], [],
-    last (saying (top + 1)), last (Bytes.writeBytes (value ++ [0])),
-    last (Bytes.writeBytes (longer value)),
-    last (Bytes.writeBytes []), last ((value.length + 1).toUInt8 :: value),
-    last ((value.length + 128).toUInt8 :: 0 :: value)].map (([1], ·)) ++
-  [[], [2], [1, 0], [129, 0]].map ((·, proof))
-
-/-- The repeated round, at a count of rounds and the top value of a challenge, with claims there.
-The proof of a true one is accepted at any coins. That of a false one is accepted where a coin is
-the value that the prover says, so its verdict rests on every byte that is hashed: here are the
-first value with each verdict. An error where one of the three is not so. -/
-def repeatedRound (count top : Nat) : Except String Tested := do
-  let released ← Released.of "RepeatedRound" Rounds.scheme [count, top]
-  let said := fun (holds : Bool) (value : Nat) =>
-    proved QuodSchemes.RepeatedRound.library.interpretation released (.bool holds) (.nat value)
-  let whole ← said true top
-  unless whole.accepted do throw "a true claim has a proof that is refused"
-  let mut proofs := [("true-claim", whole)]
-  let mut verdicts := [true, false]
-  for value in List.range (top + 1) do
-    if verdicts.isEmpty then break
-    let one ← said false value
-    if verdicts.contains one.accepted then
-      let verdict := if one.accepted then "accepted" else "rejected"
-      proofs := proofs ++ [(s!"false-claim-{verdict}", one)]
-      verdicts := verdicts.erase one.accepted
-  unless verdicts.isEmpty do throw "the proofs of a false claim have one verdict"
-  let last := fun value : List UInt8 =>
-    (List.replicate (count - 1) (saying top)).flatten ++ Bytes.writeBytes value
-  let refused : List Example :=
-    [{ name := "value-too-large", claim := whole.claim,
-        proof := last (Bytes.writeNatural (top + 1)) },
-      { name := "value-past-a-word", claim := whole.claim,
-        proof := last (Bytes.writeNatural (top + 2 ^ 64)) },
-      { name := "value-in-long-form", claim := whole.claim,
-        proof := last (longer (Bytes.writeNatural top)) },
-      { name := "claim-not-boolean", claim := [2], proof := whole.proof, verdicts := [none] }]
-  return ⟨released, proofs, refused, roundPairs count top⟩
-
-/-! ### Equal ratio over the line -/
-
-/-- The pairs that are tried at equal ratio modulo a number whose elements have 32 bytes, from two
-claims with their proofs. A claim is four elements. A proof is a message of two elements and one of
-the element that answers the coin, each after its length, so its elements begin at three places.
-
-- Each claim with each proof.
-- The first claim, with bytes that are no proof of it: with a bit turned at each element, with each
-  element written as the number that is the modulus more, with a byte more, with a byte less, and no
-  byte.
-- Bytes that are no claim, with the first proof: the first claim with each element written as the
-  number that is the modulus more, with a byte more, with a byte less, and no byte. -/
-def ratioPairs (modulus : Nat) (first second : Proved) : List (List UInt8 × List UInt8) :=
-  let raised := fun (bytes : List UInt8) (place : Nat) => renumbered bytes place 32 (· + modulus)
-  let elements := [1, 33, 66]
-  [first, second].flatMap (fun one => [first, second].map fun other => (one.claim, other.proof)) ++
-    (elements.map (turned first.proof) ++ elements.map (raised first.proof) ++
-      lengths first.proof).map ((first.claim, ·)) ++
-    ([0, 32, 64, 96].map (raised first.claim) ++ lengths first.claim).map ((·, first.proof))
-
-/-- Equal ratio over the line as it is published, modulo the prime of 255 bits at a slot of 64
-bytes, with a claim that has the witness, and two that have none: at each, one of the two
-equations fails alone. An error where the proof of the first is refused or that of another is
-accepted, or where a proof has another form than `ratioPairs` says. -/
-def equalRatio : Except String Tested := do
-  let modulus := QuodLibraryTests.Primes.large
-  let released ← Released.of "EqualRatioLine" QuodSchemes.EqualRatioLine.Line.scheme []
-  let I := RunFields.Means RunFields.takes_large QuodSchemesTests.EqualRatioLine.wide
-  let exponent := 2 ^ 200 + 7
-  let said := fun third last =>
-    proved I released (RunFields.claimed (modulus := modulus) third last)
-      (RunFields.element (modulus := modulus) exponent)
-  let related ← said exponent (5 * exponent)
-  let other ← said exponent (5 * exponent + 1)
-  let another ← said (exponent + 1) (5 * exponent)
-  unless related.accepted do throw "a true claim has a proof that is refused"
-  if other.accepted || another.accepted then throw "the proof of a false claim is accepted"
-  unless related.proof.length == 98 && related.proof[0]? == some 64 &&
-      related.proof[65]? == some 32 do throw "a proof of another form"
-  let refused : List Example :=
-    [{ name := "residue-too-large", claim := related.claim,
-        proof := renumbered related.proof 66 32 (· + modulus) },
-      { name := "claim-residue-too-large", proof := related.proof, verdicts := [none],
-        claim := QuodLibrary.Arithmetic.naturalBytes 32 modulus ++ related.claim.drop 32 }]
-  return ⟨released,
-    [("true-claim", related), ("second-equation-fails", other), ("first-equation-fails", another)],
-    refused, ratioPairs modulus related other⟩
 
 /-! ### The opened entry -/
 
@@ -725,6 +625,11 @@ def unevenBlocks : Except String Tested := do
   return ⟨released, proofs,
     [{ name := "index-too-large", claim := known.claim,
        proof := known.proof.take last ++ saying (repeated + 200) },
+      { name := "index-past-a-word", claim := known.claim,
+        proof := known.proof.take last ++ saying (repeated + 2 ^ 64) },
+      { name := "index-in-long-form", claim := known.claim,
+        proof := known.proof.take last ++
+          Bytes.writeBytes (longer (Bytes.writeNatural repeated)) },
       { name := "claim-residue-too-large", claim := element (50 + 97), proof := known.proof,
         verdicts := [none] }],
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
@@ -821,19 +726,18 @@ def lateOpenings : Except String Tested := do
 
 /-! ## The files -/
 
-/-- **The instances that are tried**, each released one among them: of the repeated round the
-longest proof with the widest challenge, a short one and the released one, equal ratio, the opened
-entry, the equality of two logarithms, sum-check of a table with two columns and of one with three,
-the product of eight values, the outputs of a layer of four gates, whose first coins are a block of
-two, of two layers of two gates, of a circuit with no layer, and of two layers of one gate, where
-no coin comes before the first message, the value of the outputs of a layer of two gates at a point,
-and the two schemes of these tests: the one whose blocks are uneven and the one whose openings come
-after a later message. -/
+/-- **The instances that are tried**, each released one among them: the opened entry, the equality
+of two logarithms, sum-check of a table with two columns and of one with three, the product of eight
+values, the outputs of a layer of four gates, whose first coins are a block of two, of two layers of
+two gates, of a circuit with no layer, and of two layers of one gate, where no coin comes before the
+first message, the value of the outputs of a layer of two gates at a point, and the two schemes of
+these tests: the one whose blocks are uneven and the one whose openings come after a later
+message. -/
 def instances : Except String (List Tested) :=
-  [repeatedRound 24 255, repeatedRound 4 15, repeatedRound 2 255, equalRatio, openedEntry,
-    equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2, SumCheckCases.tree 3,
-    SumCheckCases.outputs 2 1, SumCheckCases.outputs 1 2, SumCheckCases.outputs 1 0,
-    SumCheckCases.outputs 0 2, SumCheckCases.outputsAt 1 1, unevenBlocks, lateOpenings].mapM id
+  [openedEntry, equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2,
+    SumCheckCases.tree 3, SumCheckCases.outputs 2 1, SumCheckCases.outputs 1 2,
+    SumCheckCases.outputs 1 0, SumCheckCases.outputs 0 2, SumCheckCases.outputsAt 1 1, unevenBlocks,
+    lateOpenings].mapM id
 
 /-- The instances of each release, in the order of its schemes and of the naturals of each. An error
 where a record makes none there, and where one is not tried. -/

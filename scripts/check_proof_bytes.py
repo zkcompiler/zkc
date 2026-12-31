@@ -21,7 +21,7 @@ refused there. Here the Python of the page is to say what the examples say:
   the end of a reply. A question is asked at the line up to its block, and a proof that is accepted
   has one for each block;
 * a proof that is not frames to its end is not accepted, and nothing is asked;
-* the verifier that the page writes out gives each verdict of its release, `WHOLE`.
+* the verifier that the page writes out gives each verdict at its instance, that of `WHOLE`.
 
 Each instance that a theorem names has examples, each of another name, and one of them is accepted
 and asks a question. More of the page is compared:
@@ -90,8 +90,8 @@ CASES = ROOT / "erat" / "cases" / "release"
 # What the Python of the page may import, what it may name of the language itself, and some Python
 # that it may not have.
 IMPORT = "from hashlib import sha256"
-PLAIN = {"ValueError", "any", "append", "bytes", "digest", "from_bytes", "int", "join", "len",
-         "range", "to_bytes"}
+PLAIN = {"ValueError", "any", "append", "bytes", "digest", "enumerate", "from_bytes", "int", "join",
+         "len", "range", "sum", "to_bytes", "zip"}
 FOREIGN = ("import os", "import hashlib", "from hashlib import __builtins__ as sha256", "open",
            "def unused():\n    return open", "def other(open):\n    return open\n\n\nopen",
            "int.__base__", "(one for one in bytes()).gi_frame")
@@ -104,107 +104,107 @@ ROW = r"^\| ([0-9]+) \| `([0-9a-f ]+)` \|$"
 # A link to the text of a scheme of the tests, by its folder, which the cases name it by.
 TESTED = r"\]\(\.\./schemes/QuodSchemesTests/Support/([A-Za-z]+)/"
 
-# The release whose verifier the page writes out, and the folders of the two examples that it draws:
-# of the one the proof, and of the other the first question.
-WHOLE = "equal-ratio-line"
+# The theorem at whose instance the page writes the verifier out, and the folders of the two
+# examples that it draws: of the one the proof, and of the other the first question.
+WHOLE = "QuodSchemes.SumCheck.Released.Table.sound_2_3"
 PROOF = "release"
-QUESTION = "repeated-round"
+QUESTION = "opened-entry"
 
 # Wrong readings: what is misread, the Python of the page, what stands in its place, and where it is
 # refused: at an example, at a line of an instance, or at the table of naturals.
 WRONG = (
     ("a natural with its highest digit first",
      "[digit + 128 for digit in digits[:-1]] + digits[-1:]",
-     "[digit + 128 for digit in digits[:0:-1]] + digits[:1]", "equal-ratio-line/true-claim"),
+     "[digit + 128 for digit in digits[:0:-1]] + digits[:1]", "sum-check/true-claim"),
     ("the lowest digit of a natural for the whole",
-     "while value := value // 128:", "while value := 0:", "equal-ratio-line/true-claim"),
+     "while value := value // 128:", "while value := 0:", "sum-check/true-claim"),
     ("a natural of three digits, written by another base",
      "digits.append(value % 128)", "digits.append(value % 127)", "naturals/100000"),
     ("a natural of three digits, read as one of two",
      "unit * 128", "128", "naturals/100000"),
     ("a frame with the number after the bytes",
      "return natural(len(data)) + data", "return data + natural(len(data))",
-     "repeated-round/true-claim"),
+     "sum-check/true-claim"),
     ("a list without the number of its items",
-     "return natural(len(items)) + ", "return ", "repeated-round/true-claim"),
+     "return natural(len(items)) + ", "return ", "sum-check/true-claim"),
     ("a natural in a longer form",
-     "if digit == 0 and unit > 1:", "if digit < 0:", "equal-ratio-line/length-in-long-form"),
+     "if digit == 0 and unit > 1:", "if digit < 0:", "sum-check/length-in-long-form"),
     ("a length that is taken modulo 2^64",
      "return value + digit * unit", "return (value + digit * unit) % 2 ** 64",
-     "equal-ratio-line/length-past-a-word"),
+     "sum-check/length-past-a-word"),
     ("bytes that end within a frame",
-     "if count > len(self.rest):", "if count < 0:", "equal-ratio-line/length-too-large"),
+     "if count > len(self.rest):", "if count < 0:", "sum-check/length-too-large"),
     ("a record that is taken at any digest",
-     "if sha256(item).digest() != instance:", "if not item:", "repeated-round/record"),
+     "if sha256(item).digest() != instance:", "if not item:", "sum-check/record"),
     ("a record in any form",
-     "reader.take(5) != bytes([0, 4, 0, 0, 2])", "not reader.take(5)", "repeated-round/record"),
+     "reader.take(5) != bytes([0, 4, 0, 0, 2])", "not reader.take(5)", "sum-check/record"),
     ("a record with a commitment that is passed over",
-     "if reader.natural():", "if reader.natural() < 0:", "repeated-round/record"),
+     "if reader.natural():", "if reader.natural() < 0:", "sum-check/record"),
     ("a record with one digest for each unit",
-     "reader.take(64)", "reader.take(32)", "repeated-round/record"),
+     "reader.take(64)", "reader.take(32)", "sum-check/record"),
     ("a tag without the two bytes before the digest",
-     "sha256(bytes([0, 6]) + instance)", "sha256(instance)", "repeated-round/tag"),
+     "sha256(bytes([0, 6]) + instance)", "sha256(instance)", "sum-check/tag"),
     ("a tag without its frame",
-     "given = frame(run_tag(instance))", "given = run_tag(instance)", "repeated-round/true-claim"),
+     "given = frame(run_tag(instance))", "given = run_tag(instance)", "sum-check/true-claim"),
     ("the naturals before the tag",
      "frame(run_tag(instance)) + frame(numbers)", "frame(numbers) + frame(run_tag(instance))",
-     "repeated-round/true-claim"),
+     "sum-check/true-claim"),
     ("the naturals without a frame for each",
-     "frame(natural(value)) for value", "natural(value) for value", "repeated-round/true-claim"),
+     "frame(natural(value)) for value", "natural(value) for value", "sum-check/true-claim"),
     ("the naturals without a frame for all",
-     "frame(numbers)", "numbers", "repeated-round/true-claim"),
-    ("a claim without its frame", "+ frame(claim)", "+ claim", "repeated-round/true-claim"),
+     "frame(numbers)", "numbers", "sum-check/true-claim"),
+    ("a claim without its frame", "+ frame(claim)", "+ claim", "sum-check/true-claim"),
     ("the tag, the naturals and the claim without the frame of the three",
-     "frame(given) + ", "given + ", "repeated-round/true-claim"),
+     "frame(given) + ", "given + ", "sum-check/true-claim"),
     ("a purpose without its frame",
-     "return frame(purpose)", "return purpose", "repeated-round/true-claim"),
+     "return frame(purpose)", "return purpose", "sum-check/true-claim"),
     ("the chunks without their frames",
-     "frame(chunk) for chunk", "chunk for chunk", "repeated-round/true-claim"),
+     "frame(chunk) for chunk", "chunk for chunk", "sum-check/true-claim"),
     ("the key of each use for `line`",
      "frame(key) + frame(unit)", 'frame(b"line") + frame(unit)', "release/true-claim"),
     ("the unit before the key of its use",
-     "frame(key) + frame(unit)", "frame(unit) + frame(key)", "repeated-round/true-claim"),
+     "frame(key) + frame(unit)", "frame(unit) + frame(key)", "sum-check/true-claim"),
     ("the arguments without their number",
      "listed([natural(argument) for argument in arguments])", "natural(arguments[0])",
-     "repeated-round/true-claim"),
+     "sum-check/true-claim"),
     ("the slot in one byte among the arguments",
      "listed([natural(argument) for argument in arguments])",
      "listed([bytes([argument]) for argument in arguments])", "release/true-claim"),
     ("an operation without the byte before its name",
-     'natural(0) + frame(b"line.hash")', 'frame(b"line.hash")', "repeated-round/true-claim"),
+     'natural(0) + frame(b"line.hash")', 'frame(b"line.hash")', "sum-check/true-claim"),
     ("an operation without its frame",
-     "return (frame(operation)", "return (operation", "repeated-round/true-claim"),
+     "return (frame(operation)", "return (operation", "sum-check/true-claim"),
     ("a question without one of the two numbers that are 0",
-     "natural(0) + natural(0) +", "natural(0) +", "repeated-round/true-claim"),
+     "natural(0) + natural(0) +", "natural(0) +", "sum-check/true-claim"),
     ("the number of the coins for that of the bytes",
-     "natural(arguments[0] * coins)", "natural(coins)", "equal-ratio-line/true-claim"),
+     "natural(arguments[0] * coins)", "natural(coins)", "sum-check/true-claim"),
     ("the number of the bytes of a reply in one byte",
      "natural(arguments[0] * coins)", "bytes([arguments[0] * coins % 256])", "release/true-claim"),
-    ("the line in a frame", "pieces(said)", "frame(said)", "equal-ratio-line/true-claim"),
+    ("the line in a frame", "pieces(said)", "frame(said)", "sum-check/true-claim"),
     ("the line after the number of the bytes of the reply",
      "pieces(said) + natural(0) + natural(0) +\n            natural(arguments[0] * coins))",
      "natural(0) + natural(0) +\n            natural(arguments[0] * coins) + pieces(said))",
-     "repeated-round/true-claim"),
+     "sum-check/true-claim"),
     ("a line without the last of its pieces",
-     "range(full + 1)", "range(full)", "repeated-round/true-claim"),
+     "range(full + 1)", "range(full)", "sum-check/true-claim"),
     ("a line without the last of its pieces where that has no bytes",
      "for at in range(full + 1)]", "for at in range(full + 1) if data[127 * at:]]",
      "release/true-claim"),
     ("a piece without the number of its bytes",
-     "bytes([len(piece)]) + piece", "piece", "repeated-round/true-claim"),
+     "bytes([len(piece)]) + piece", "piece", "sum-check/true-claim"),
     ("pieces of 126 bytes", "len(data) // 127\n    cut = [data[127 * at:127 * at + 127]",
-     "len(data) // 126\n    cut = [data[126 * at:126 * at + 126]", "equal-ratio-line/true-claim"),
-    ("a counter with its lowest byte first", '"big"', '"little"', "equal-ratio-line/true-claim"),
+     "len(data) // 126\n    cut = [data[126 * at:126 * at + 126]", "sum-check/true-claim"),
+    ("a counter with its lowest byte first", '"big"', '"little"', "sum-check/true-claim"),
     ("a counter that begins at 1",
-     "asked + at.to_bytes", "asked + (at + 1).to_bytes", "repeated-round/true-claim"),
-    ("a counter of eight bytes", "at.to_bytes(4", "at.to_bytes(8", "repeated-round/true-claim"),
+     "asked + at.to_bytes", "asked + (at + 1).to_bytes", "sum-check/true-claim"),
+    ("a counter of eight bytes", "at.to_bytes(4", "at.to_bytes(8", "sum-check/true-claim"),
     ("a counter before the question",
      'asked + at.to_bytes(4, "big")', 'at.to_bytes(4, "big") + asked',
-     "repeated-round/true-claim"),
+     "sum-check/true-claim"),
     ("a slot with its highest byte first",
-     '"little") % size', '"big") % size', "equal-ratio-line/true-claim"),
+     '"little") % size', '"big") % size', "sum-check/true-claim"),
     ("the first 32 bytes for the whole slot",
-     "slot * (place + 1)", "slot * place + 32", "equal-ratio-line/true-claim"),
+     "slot * (place + 1)", "slot * place + 32", "sum-check/true-claim"),
     ("a slot with the byte after it",
      "slot * (place + 1)", "slot * (place + 1) + 1", "release/true-claim"),
     ("each coin from the first slot",
@@ -212,22 +212,30 @@ WRONG = (
     ("each coin from the slot after its own", "slot * place:slot * (place + 1)",
      "slot * (place + 1):slot * (place + 2)", "opened-entry/zero-at-0"),
     ("a coin past the end of the reply",
-     "if len(found) < slot:", "if len(found) < 0:", "repeated-round/true-claim"),
+     "if len(found) < slot:", "if len(found) < 0:", "sum-check/true-claim"),
     ("a coin drawn before the message",
-     "claim, [said])", "claim, [])", "equal-ratio-line/true-claim"),
+     "claim, said[:heard])", "claim, said[:heard - 1])", "sum-check/true-claim"),
     ("an element with its highest byte first",
-     '32], "little")', '32], "big")', "equal-ratio-line/true-claim"),
+     '32], "little")', '32], "big")', "sum-check/true-claim"),
     ("a residue that is not below the modulus",
-     "any(value >= PRIME for value in values)", "any([])", "equal-ratio-line/residue-too-large"),
+     "any(value >= PRIME for value in values)", "any([])", "sum-check/residue-too-large"),
     ("the modulus for a residue",
-     "value >= PRIME", "value > PRIME", "equal-ratio-line/claim-residue-too-large"),
+     "value >= PRIME", "value > PRIME", "sum-check/claim-modulus-for-zero"),
     ("a byte that is left after a value",
-     "len(data) != 32 * count", "len(data) < 32 * count", "equal-ratio-line/value-byte-added"),
+     "len(data) != 32 * count", "len(data) < 32 * count", "sum-check/value-byte-added"),
     ("a value without its last byte",
-     "len(data) != 32 * count", "len(data) > 32 * count", "equal-ratio-line/claim-byte-cut"),
+     "len(data) != 32 * count", "len(data) > 32 * count", "sum-check/claim-byte-cut"),
     ("a chunk that is left at the end",
-     "said, answered = chunks(proof)", "said, answered = chunks(proof)[:2]",
-     "equal-ratio-line/chunk-added"),
+     "said = chunks(proof)", "said = chunks(proof)[:n]", "sum-check/chunk-added"),
+    ("the coefficients of a message in the opposite order",
+     "enumerate(polynomial)", "enumerate(polynomial[::-1])", "sum-check/true-claim"),
+    ("the rows of a table without the coin",
+     "(low + r * (high - low))", "low", "sum-check/true-claim"),
+    ("a round whose message is not compared with the claim",
+     "if (polynomial[0] + sum(polynomial) - total) % PRIME != 0:", "if n < 0:",
+     "sum-check/false-claim"),
+    ("a last row that is not compared with the claim",
+     "return product == total", "return True", "sum-check/zeros-changed-at-message-3"),
 )
 
 
@@ -539,6 +547,13 @@ def verdict(page: SimpleNamespace, instance: Instance, item: bytes, example: Exa
     return "accepted" if accepted else "rejected"
 
 
+def written_out(release: Release) -> bytes:
+    """The digest of the instance whose verifier the page writes out, or nothing where the release
+    has not the theorem of `WHOLE`."""
+    return next((digest(line.split(" ")[2]) for line in release.theorems.splitlines()
+                 if line.split(" ")[1] == WHOLE), b"")
+
+
 def differences(page: SimpleNamespace, release: Release) -> Iterator[tuple[str, str]]:
     """What differs between the page and a release, each after the place where it does."""
     items = {hashlib.sha256(item).digest(): item
@@ -560,7 +575,8 @@ def differences(page: SimpleNamespace, release: Release) -> Iterator[tuple[str, 
         for one in instance.examples:
             if what := questions_differ(page, instance, one):
                 yield one.name, f"{what}, at 0x{instance.digest.hex()}"
-            elif release.name == WHOLE and one.verdict != verdict(page, instance, item, one):
+            elif (instance.digest == written_out(release) and
+                  one.verdict != verdict(page, instance, item, one)):
                 yield one.name, "the verdict is another one"
 
 
@@ -655,9 +671,10 @@ def misreadings(text: str, given: list[Release]) -> Iterator[str]:
         if code.count(written) != 1:
             yield f"{what}: the page has {code.count(written)} times `{written}`"
             continue
-        page, release = rules(code.replace(written, wrong)), named.get(place.partition("/")[0])
-        found = compare(page, release) if release else naturals_differ(page, naturals(text))
-        yield "" if place in found else f"{what}: not refused at {place}"
+        page, (name, _, at) = rules(code.replace(written, wrong)), place.partition("/")
+        found = (any(at == there for there, _ in differences(page, named[name])) if name in named
+                 else place in naturals_differ(page, naturals(text)))
+        yield "" if found else f"{what}: not refused at {place}"
 
 
 def takings() -> Iterator[str]:
@@ -832,7 +849,7 @@ def main() -> int:
         every = [one for instance in read_examples(release.examples) for one in instance.examples]
         print(f"{(folder / 'examples.txt').relative_to(ROOT)}: {len(every)} examples, "
               f"{sum(len(one.asked) for one in every)} questions with their coins"
-              f"{', and each verdict' if release.name == WHOLE else ''}")
+              f"{', and each verdict at one instance' if written_out(release) else ''}")
     print("docs/proof-bytes.md: its Python says what the examples say. Refused: "
           + ", ".join(f"{len(found)} {what}" for what, found in tried.items()))
     return 0

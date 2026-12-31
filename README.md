@@ -17,10 +17,10 @@ The project has three parts:
 
 The `next` branch is rebuilding Quod. Lean defines the compiled data, checks and links
 joint descriptions, interprets the resulting programs and runs security games. The
-[equal-ratio example](docs/selected-goals.md) proves soundness and completeness of
-written code over a finite field with a named ideal random oracle. The account of
-[checked code](docs/composing-code.md) explains the separate results on generated
-roles, stored messages and decisions.
+[example of an opened entry](docs/selected-goals.md) proves soundness and completeness
+of generated code that commits to its message, with two ideal random oracles. The
+account of [checked code](docs/composing-code.md) explains the separate results on
+generated roles, stored messages and decisions.
 
 These results concern typed execution in Lean. The frontend turns the definitions, the
 relations and the protocols of a [text of the language](docs/language.md) into code
@@ -32,8 +32,8 @@ Of the native side, `erat` holds the reader and writer of the canonical bytes of
 an interpreter that runs them with the hash of a deployment, and a command that reads a
 release, and proves and verifies with files. All are tested against Lean's definitions and rest
 on no proof.
-The [table of holes](docs/holes.md) lists the proofs that are still open; the
-equal-ratio results rest on none of them. The [development guide](docs/development.md)
+The [table of holes](docs/holes.md) lists the proofs that are still open; the results on
+the opened entry rest on none of them. The [development guide](docs/development.md)
 lists the current libraries and their tests. The earlier implementation remains on
 [`main`](https://github.com/zkcompiler/zkc/tree/main).
 

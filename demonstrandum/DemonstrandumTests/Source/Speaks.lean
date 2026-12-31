@@ -22,9 +22,6 @@ whatever answers its own operations: an end answers nothing. So a loop does not 
 carries a value that the group does not hold, or where its body yields one; and a call does not
 pass where its child returns a value that is no packet, or a packet with another count of
 results than the call keeps.
-
-The rules at a description with a wire, a loop of calls of a child that says a value and hears a
-coin, are at the repeated round (`QuodSchemes.RepeatedRound.Speaks`).
 -/
 
 namespace DemonstrandumTests.Source.Speaks
