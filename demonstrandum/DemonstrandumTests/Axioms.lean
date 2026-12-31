@@ -247,7 +247,6 @@ import Demonstrandum.Bridge.Line.LineReader
 import Demonstrandum.Bridge.Line.Sampled
 import Demonstrandum.Bridge.Program.Speaking
 import Demonstrandum.Bridge.Line.Speaker
-import Demonstrandum.Bridge.Table.Completeness
 import Demonstrandum.Bridge.World.Units
 import Demonstrandum.Publication
 import Demonstrandum.Publication.Carried

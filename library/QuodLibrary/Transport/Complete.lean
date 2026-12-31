@@ -8,8 +8,8 @@ public import Demonstrandum.Bridge.Line.Sampled
 public import Demonstrandum.Bridge.Line.Speaker
 public import Demonstrandum.Bridge.World.Sampled
 public import Demonstrandum.Theory.Compose.Heard
-public import Demonstrandum.Bridge.Table.Completeness
-import Demonstrandum.Bridge.Goal.Route
+public import Demonstrandum.Bridge.Table.OracleTable
+import Demonstrandum.Bridge.Opening.Complete
 
 /-!
 # The completeness of a scheme deployed over the line
@@ -52,9 +52,9 @@ of a type that a slot of the width reduces to (`Demonstrandum.Hearing.permits`,
 seed (`Demonstrandum.Hearing.slotDraw_isSome`), so at every table the two sides return a value,
 the honest run of a related claim accepts from every state of the hash
 (`accepted_of_related`), the game of completeness is won by no player
-(`Demonstrandum.OracleTable.search_never`), and the goal's error is any value. A bound with a
-positive error does not carry over the line: a player that asks the hash learns the coins of a
-claim before it chooses the witness, so no such form is stated.
+(`Demonstrandum.Opening.ServiceTable.search_never`), and the goal's error is any value. A bound
+with a positive error does not carry over the line: a player that asks the hash learns the coins of
+a claim before it chooses the witness, so no such form is stated.
 
 SKELETON: real.
 -/
@@ -799,40 +799,16 @@ theorem complete_of_line (a : OracleTable v ByteArray (Seed width capacity))
     (stated : ∀ budget, ∃ bound,
       errorAt scheme.naturals budget [] scheme.goals[position].error = some bound) :
     GoalStatement deployment a.model scheme position := by
-  classical
-  have programs := line.prover
-  refine ⟨completeness, by rw [property]; simp [Demonstrandum.property], fun budget =>
-    ⟨_, by
-      rw [unconstructed]
-      exact completeness_of_generated a.model scheme programs.generated programs.proving
-        programs.bare programs.offline programs.convention budget,
-      by rw [unconstructed]; simp, fun player _ => ⟨[], by rw [alone]; rfl,
-        by rw [alone]; exact .nil, ?_⟩⟩⟩
-  obtain ⟨bound, valued⟩ := stated budget
-  refine ⟨bound, valued, ?_⟩
-  show (a.model.search _).advantage player ≤ bound
-  rw [a.search_never line.table.valid _ ?_ player]
-  · exact zero_le
-  intro given cache won member
-  simp only [StateT.run'_eq, StateT.run_bind, StateT.run_pure, map_bind, map_pure, support_bind,
-    Set.mem_iUnion, support_pure, Set.mem_singleton_iff] at member
-  obtain ⟨⟨accepted, after⟩, inside, rfl⟩ := member
-  by_cases related : relates a.model.interpretation scheme.relation scheme.naturals
-    [encode a.model.interpretation.carrier claim given.2.1,
-      encode a.model.interpretation.carrier witness given.2.2.1]
-  · cases accepted with
-    | true => simp
-    | false =>
-      have accepts := accepted_of_related a line.table purpose profile hearing
-        decision speaker scheme.naturals stage.source.signature.roles.length
-        stage.source.signature.claim stage.source.signature.transcript
-        stage.source.signature.output witnessSlot _ claim witness line.typed
-        (fun _ _ => line.speaks _ _ _) (fun _ => line.only _ _ _)
-        (fun _ _ => line.decides _ _ _)
-        given (passes _ _ related) (readable given.2.1)
-        (permits given.2.1) cache _ inside
-      cases accepts
-  · simp [inRelation, related]
+  refine (Demonstrandum.Opening.ServiceTable.ofOracle a).complete_of_accepts line.table.valid scheme
+    position property alone unconstructed line.prover (fun given related cache _ => ?_) stated
+  exact accepted_of_related a line.table purpose profile hearing
+    decision speaker scheme.naturals stage.source.signature.roles.length
+    stage.source.signature.claim stage.source.signature.transcript
+    stage.source.signature.output witnessSlot _ claim witness line.typed
+    (fun _ _ => line.speaks _ _ _) (fun _ => line.only _ _ _)
+    (fun _ _ => line.decides _ _ _)
+    given (passes _ _ related) (readable given.2.1)
+    (permits given.2.1) cache
 
 end
 

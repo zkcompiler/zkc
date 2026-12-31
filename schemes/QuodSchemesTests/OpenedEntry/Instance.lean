@@ -248,8 +248,8 @@ theorem table_means : ∃ (lineFound : _) (hash : Opening.HashService
       assembly.library.interpretation),
     hash.charge = hashCharge ∧ hash.counted = hash.charge ∧
     (Opening.ServiceTable.mk (X := ByteArray) (Seed := QuodLibrary.Transport.Seed slot 3)
-      assembly.library assembly.sampling key% "line" lineCharge
-      [QuodLibrary.Transport.port slot 3] (QuodLibrary.Transport.linePort _ lineFound)
+      ⟨assembly.library, assembly.sampling, key% "line", lineCharge,
+        [QuodLibrary.Transport.port slot 3], QuodLibrary.Transport.linePort _ lineFound⟩
       [hash]).assembly = assembly := by
   obtain ⟨lineFound, hashes, counted, is, -⟩ :=
     QuodLibrary.Transport.table_of_means (catalogue := catalogue) rfl (choices := choices) rfl meant

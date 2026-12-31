@@ -50,10 +50,10 @@ and its nodes. -/
 @[expose] noncomputable def table : ServiceTable vocabulary ByteArray (Seed slot 3) where
   library := library
   sampling := sampling
-  lineName := lineService
-  lineCharge := lineCharge
-  linePorts := [port slot 3]
-  linePort := linePort library.interpretation lineFound
+  name := lineService
+  charge := lineCharge
+  ports := [port slot 3]
+  port := linePort library.interpretation lineFound
   hashes := [treeHash]
 
 /-- The interpretation of the scheme's library, as the table holds it. -/

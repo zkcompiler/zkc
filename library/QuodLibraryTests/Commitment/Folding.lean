@@ -213,10 +213,10 @@ commitments. -/
 noncomputable def table : ServiceTable vocabulary ByteArray (QuodLibrary.Transport.Seed 1 4) where
   library := library
   sampling := sampling
-  lineName := key% "line.random"
-  lineCharge := key% "line"
-  linePorts := [QuodLibrary.Transport.port 1 4]
-  linePort := QuodLibrary.Transport.linePort J lineFound
+  name := key% "line.random"
+  charge := key% "line"
+  ports := [QuodLibrary.Transport.port 1 4]
+  port := QuodLibrary.Transport.linePort J lineFound
   hashes := [treeHash, flatHash]
 
 -- The service of the flat hash in the table's assembly is the library's random function of the

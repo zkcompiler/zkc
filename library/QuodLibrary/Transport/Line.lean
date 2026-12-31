@@ -118,7 +118,7 @@ theorem isChunked_eq (bytes : List UInt8) :
 /-- The world of the library's table answers the hash at the cell of a line as the random
 function at the cell's bytes, from the state of a cache, with the state of the world the state
 of the cache that the random function leaves: the table is one of services with no other hash
-(`ServiceTable.ofOracle`), so this is the answer of the line's hash there
+(`Demonstrandum.Opening.ServiceTable.ofOracle`), so this is the answer of the line's hash there
 (`ServiceTable.line_answer`). -/
 theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
     (found : v.operationInScope? (hash width capacity).key = some (hash width capacity))
@@ -135,8 +135,9 @@ theorem lineTable_answers (a : OracleTable v ByteArray (Seed width capacity))
   dsimp only [lineTable] at line
   cases line
   exact ServiceTable.line_answer
-    (ServiceTable.ofOracle (lineTable library sampling name charge found)) installed admitted _
-    (by simp [ServiceTable.ofOracle, lineTable, within, hashAt, port]) rfl cache ∅
+    (.ofOracle (lineTable library sampling name charge found)) installed admitted _
+    (by simp [Demonstrandum.Opening.ServiceTable.ofOracle, lineTable, within, hashAt, port]) rfl
+    cache ∅
 
 /-- A valid library holds the vocabulary of the unit that it supplies. -/
 theorem holds_of_valid (library : Library v)

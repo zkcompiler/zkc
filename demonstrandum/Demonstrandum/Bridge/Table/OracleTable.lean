@@ -26,11 +26,18 @@ open Quod.Datum OracleSpec OracleComp
 /-- A view of a concrete assembly. A proof uses this view by equality
 with the actual model selected in the statement. -/
 structure OracleTable (v : Vocabulary) (X Seed : Type) where
+  /-- The library of the assembly. -/
   library : Library v
+  /-- The sampling of the library's interpretation. -/
   sampling : Sampling library.interpretation
+  /-- The name of the function's service. -/
   name : Key
+  /-- The entry of the budget of a goal that bounds the queries of the service. -/
   charge : Key
+  /-- The ports of the service. -/
   ports : List PortName
+  /-- The port of the service: an operation of its ports asks the function at a key of the table,
+  and the type of its reply is that of a seed. -/
   port : Ideal.Port library.interpretation (ports.map (·.operation)) X Seed
 
 namespace OracleTable

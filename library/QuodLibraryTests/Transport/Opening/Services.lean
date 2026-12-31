@@ -71,10 +71,10 @@ def table (hashes : List (HashService J)) :
     ServiceTable (jointAt 3) ByteArray drawing.Seed where
   library := QuodLibraryTests.VectorStage.library
   sampling := sampling
-  lineName := key% "line.random"
-  lineCharge := chargeLine
-  linePorts := [QuodLibrary.Transport.port 1 1]
-  linePort := QuodLibrary.Transport.linePort J (width := 1) (capacity := 1) rfl
+  name := key% "line.random"
+  charge := chargeLine
+  ports := [QuodLibrary.Transport.port 1 1]
+  port := QuodLibrary.Transport.linePort J (width := 1) (capacity := 1) rfl
   hashes := hashes
 
 /-- The table of services of the tree: `treeHash`. -/

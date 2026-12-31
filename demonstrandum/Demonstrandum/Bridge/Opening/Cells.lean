@@ -78,7 +78,7 @@ abbrev Cells := (X →ₒ Seed) + a.prim
 
 /-- The keys of the operations that a cell answers. -/
 def served : List OperationKey :=
-  a.linePorts.map (·.operation) ++ HashService.operations a.hashes
+  a.ports.map (·.operation) ++ HashService.operations a.hashes
 
 /-- **Each served operation as its cell**: an operation of the line's port asks the line's cell at
 its projection, an operation of a hash asks the primitive at its query, any other operation is a
@@ -87,9 +87,9 @@ noncomputable def asCell : QueryImpl (signature a.model.interpretation)
     (ExceptT Ending (OracleComp a.Cells)) :=
   ⟨fun
     | .inl op =>
-      if paid : within (a.linePorts.map (·.operation)) op = true then
-        ExceptT.lift (cast (a.linePort.project ⟨op, paid⟩).property <$>
-          (liftM (a.Cells.query (.inl (a.linePort.project ⟨op, paid⟩).val)) :
+      if paid : within (a.ports.map (·.operation)) op = true then
+        ExceptT.lift (cast (a.port.project ⟨op, paid⟩).property <$>
+          (liftM (a.Cells.query (.inl (a.port.project ⟨op, paid⟩).val)) :
             OracleComp a.Cells Seed))
       else if hashed : within (HashService.operations a.hashes) op = true then
         ExceptT.lift (cast (HashService.project a.hashes ⟨op, hashed⟩).property <$>
@@ -105,13 +105,13 @@ noncomputable def overCells {α : Type} (p : Process a.model.interpretation α) 
 
 /-- Over the cells, an operation of the line's port asks the line's cell at its projection. -/
 theorem overCells_line (op : Operation a.model.interpretation)
-    (paid : within (a.linePorts.map (·.operation)) op = true) {α : Type}
+    (paid : within (a.ports.map (·.operation)) op = true) {α : Type}
     (rest : (signature a.model.interpretation).Range (.inl op) →
       Process a.model.interpretation α) :
     a.overCells (liftM ((signature a.model.interpretation).query (.inl op)) >>= rest) =
-      (liftM (a.Cells.query (.inl (a.linePort.project ⟨op, paid⟩).val)) :
+      (liftM (a.Cells.query (.inl (a.port.project ⟨op, paid⟩).val)) :
         OracleComp a.Cells Seed) >>= fun seed =>
-          a.overCells (rest (cast (a.linePort.project ⟨op, paid⟩).property seed)) := by
+          a.overCells (rest (cast (a.port.project ⟨op, paid⟩).property seed)) := by
   unfold overCells
   rw [simulateQ_bind, simulateQ_spec_query]
   show (a.asCell (.inl op) >>= _).run = _
@@ -121,7 +121,7 @@ theorem overCells_line (op : Operation a.model.interpretation)
 
 /-- Over the cells, an operation of a hash asks the primitive at its query. -/
 theorem overCells_hash (op : Operation a.model.interpretation)
-    (unpaid : ¬ within (a.linePorts.map (·.operation)) op = true)
+    (unpaid : ¬ within (a.ports.map (·.operation)) op = true)
     (hashed : within (HashService.operations a.hashes) op = true) {α : Type}
     (rest : (signature a.model.interpretation).Range (.inl op) →
       Process a.model.interpretation α) :
@@ -139,7 +139,7 @@ theorem overCells_hash (op : Operation a.model.interpretation)
 /-- A served operation that the line's port does not pay is an operation of a hash. -/
 theorem hashed_of_served (op : Operation a.model.interpretation)
     (member : op.declaration.key ∈ a.served)
-    (unpaid : ¬ within (a.linePorts.map (·.operation)) op = true) :
+    (unpaid : ¬ within (a.ports.map (·.operation)) op = true) :
     within (HashService.operations a.hashes) op = true := by
   simp only [within, served, List.mem_append, List.contains_iff_mem] at member unpaid ⊢
   exact member.resolve_left unpaid
@@ -167,7 +167,7 @@ theorem run_overCells (valid : a.assembly.valid = true) {α : Type}
       rfl
     | inl op =>
       have later := only.2
-      by_cases paid : within (a.linePorts.map (·.operation)) op = true
+      by_cases paid : within (a.ports.map (·.operation)) op = true
       · have cell := a.overCells_line op paid rest
         show Prod.fst <$> (Execution.run a.model.services (perform op >>= rest)).run
           (a.state lineCache hashCache) = _
@@ -196,9 +196,9 @@ other operation has one. -/
 noncomputable def fixedAt (table : (index : X ⊕ HashService.Asked a.hashes) → a.Cells.Range index)
     (op : Operation a.model.interpretation) :
     Option (El a.model.interpretation.carrier op.reply) :=
-  if paid : within (a.linePorts.map (·.operation)) op = true then
-    some (cast (a.linePort.project ⟨op, paid⟩).property
-      (table (.inl (a.linePort.project ⟨op, paid⟩).val)))
+  if paid : within (a.ports.map (·.operation)) op = true then
+    some (cast (a.port.project ⟨op, paid⟩).property
+      (table (.inl (a.port.project ⟨op, paid⟩).val)))
   else if hashed : within (HashService.operations a.hashes) op = true then
     some (cast (HashService.project a.hashes ⟨op, hashed⟩).property
       (table (.inr (HashService.project a.hashes ⟨op, hashed⟩).val)))
@@ -252,11 +252,11 @@ theorem settled_overCells (apart : ∀ key ∈ a.served, Core.isInteraction key 
     | inl op =>
       have calm : Core.isInteraction op.declaration.key = false := apart _ only.1
       rw [simulateQ_bind, simulateQ_spec_query]
-      by_cases paid : within (a.linePorts.map (·.operation)) op = true
+      by_cases paid : within (a.ports.map (·.operation)) op = true
       · rw [a.overCells_line op paid rest, Tables.atTable_ask]
         have step : settling a.model.interpretation (a.fixedAt table) (.inl op) =
-            pure (cast (a.linePort.project ⟨op, paid⟩).property
-              (table (.inl (a.linePort.project ⟨op, paid⟩).val))) := by
+            pure (cast (a.port.project ⟨op, paid⟩).property
+              (table (.inl (a.port.project ⟨op, paid⟩).val))) := by
           simp only [settling, calm, Bool.false_eq_true, ↓reduceIte, fixedAt, dite_eq_left paid]
           rfl
         rw [step]

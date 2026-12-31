@@ -153,22 +153,22 @@ theorem verifier_checked : verifierCode.checked vocabulary false = true := by
 /-- The verifier in hand performs the hash of the line and the hashes of the tree and nothing
 else. -/
 theorem verifier_interface : verifierCode.signature.interface.keys ⊆
-    table.linePorts.map (·.operation) ++ HashService.operations table.hashes := by
+    table.ports.map (·.operation) ++ HashService.operations table.hashes := by
   decide +kernel
 
 /-- No operation that a service of the table answers is an operation of the interaction. -/
 theorem services_apart :
-    ∀ key ∈ table.linePorts.map (·.operation) ++ HashService.operations table.hashes,
+    ∀ key ∈ table.ports.map (·.operation) ++ HashService.operations table.hashes,
       Core.isInteraction key = false := by
   decide +kernel
 
 /-- The line's port pays for the hash of every line. -/
-theorem paid (line : List UInt8) : within (table.linePorts.map (·.operation))
+theorem paid (line : List UInt8) : within (table.ports.map (·.operation))
     (hashAt L lineInstalled.admitted line) = true := rfl
 
 /-- The line's port asks the hash of a line at the bytes of the line. -/
 theorem projected (line : List UInt8) :
-    (table.linePort.project ⟨hashAt L lineInstalled.admitted line, paid line⟩).val =
+    (table.port.project ⟨hashAt L lineInstalled.admitted line, paid line⟩).val =
       ⟨line.toArray⟩ := rfl
 
 /-! ## The answers of a table -/

@@ -64,9 +64,9 @@ the hash of an address and projects it to the address. -/
 theorem lineCell_settles {width capacity : Nat}
     (a : ServiceTable v ByteArray (QuodLibrary.Transport.Seed width capacity))
     (admitted : admits v (hash width capacity) [] [] = true)
-    (paid : ∀ line, within (a.linePorts.map (·.operation))
+    (paid : ∀ line, within (a.ports.map (·.operation))
       (hashAt a.model.interpretation admitted line) = true)
-    (projected : ∀ line, (a.linePort.project
+    (projected : ∀ line, (a.port.project
       ⟨hashAt a.model.interpretation admitted line, paid line⟩).val = ⟨line.toArray⟩)
     (table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index)
     (root input : List UInt8) (before : List (List UInt8)) :
@@ -83,7 +83,7 @@ theorem lineCell_settles {width capacity : Nat}
     pure_bind, simulateQ_pure]
   congr 1
   have at_ := projected (addressCell root input before)
-  generalize a.linePort.project ⟨hashAt a.model.interpretation admitted
+  generalize a.port.project ⟨hashAt a.model.interpretation admitted
     (addressCell root input before), paid _⟩ = cell at at_ ⊢
   obtain ⟨index, property⟩ := cell
   subst at_
@@ -115,9 +115,9 @@ theorem verifier_at_table {width capacity : Nat}
       (meaning a.model.interpretation decision naturals
         [encode a.model.interpretation.carrier claim stated, view]))
     (injective : Function.Injective (taggedLine a.model.interpretation root profile naturals claim))
-    (paid : ∀ line, within (a.linePorts.map (·.operation))
+    (paid : ∀ line, within (a.ports.map (·.operation))
       (hashAt a.model.interpretation install.admitted line) = true)
-    (projected : ∀ line, (a.linePort.project
+    (projected : ∀ line, (a.port.project
       ⟨hashAt a.model.interpretation install.admitted line, paid line⟩).val = ⟨line.toArray⟩)
     (given : ElAll a.model.interpretation.carrier [.bytes, claim, .bytes])
     (table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index)
@@ -232,9 +232,9 @@ theorem reads_of_inHand {v : Vocabulary} {width capacity : Nat}
         [encode a.model.interpretation.carrier claim stated] =
       pure (setupsValue a.model.interpretation setups))
     (injective : Function.Injective (taggedLine a.model.interpretation root profile naturals claim))
-    (paid : ∀ line, within (a.linePorts.map (·.operation))
+    (paid : ∀ line, within (a.ports.map (·.operation))
       (hashAt a.model.interpretation install.admitted line) = true)
-    (projected : ∀ line, (a.linePort.project
+    (projected : ∀ line, (a.port.project
       ⟨hashAt a.model.interpretation install.admitted line, paid line⟩).val = ⟨line.toArray⟩)
     (decides : ∀ table : (index : ByteArray ⊕ HashService.Asked a.hashes) → a.Cells.Range index,
       ∃ (valid : Occurrence a.model.interpretation (groundsOf uses) → Prop)
