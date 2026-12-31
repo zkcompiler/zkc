@@ -97,12 +97,10 @@ With `n` child roles the joint positions just after the invocation are as follow
 | `n+1` | Child transcript | Everyone |
 | `n+2` onward | Earlier bindings | Their original holders |
 
-When migrating the old protocol step `Step.call`, reindex references to older bindings,
-including block results and operands inside nested scopes. Leave references to the
-child output and private results unchanged. In [this example](../quod/QuodTests/Description/Calls.lean),
-the previous position 2 now denotes the message. The old copy of the claim is at 3.
-Both versions check, but [their decisions can disagree](../demonstrandum/DemonstrandumTests/Semantics/Checked/Description.lean).
-Ordinary calls to definition slots use the same layout as before.
+A reference to another position can have the same type. In [this
+example](../quod/QuodTests/Description/Calls.lean), with one child role, the position 2 denotes the
+child's message, and an earlier copy of the claim is at 3. Both versions check, but [their decisions
+can disagree](../demonstrandum/DemonstrandumTests/Semantics/Checked/Description.lean).
 
 ## Select a program
 

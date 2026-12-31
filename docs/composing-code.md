@@ -45,50 +45,13 @@ about the computation, format laws or security of a particular implementation.
 
 ## Calling a core function
 
-The [core](../quod/Quod/Datum/Core.lean) declares the functions on the language's own types,
-and every unit has them in scope. A function is the core's when three things hold.
-
-- Its meaning reads only the language's own types. Of a primitive type it reads only what an
-  interpretation gives every primitive type alike: its format and its equality.
-- Code cannot write it, or can write it only through a check that cannot fail or through a
-  loop or a branch whose only purpose is plain data.
-- It is total. A partial operation says so in its result type.
-
-A composition of core functions is written as code. A unit declares no function that the core
-has. The structure of a primitive type (a field's arithmetic, a group's law, a hash) and the
-structure of a protocol stay with a unit.
-
-Sizes are sums, products and powers of two. Positions and sequences follow them. The static
-naturals of a function name the sizes in the order of the values that carry them, the outer
-first: `bounded.pair` at `(n, k)` takes a position below `n` and a position below `k`,
-`bounded.split` at `(n, k)` returns that pair, and `sequence.chunks` at `(n, k)` returns `n`
-rows of `k` items. Code that takes the rows of a level, splits a position and pairs it again
-writes the three calls at one pair of static naturals. A product of sizes is one size in either
-order, so the order is a convention of the declarations.
-
-| Function | Statics | Type | Meaning |
-|---|---|---|---|
-| `data.eq` | a type of data | `[T, T] → bool` | whether the two values are equal |
-| `bool.or`, `bool.and`, `bool.not` | | | |
-| `nat.add`, `nat.mul` | | `[nat, nat] → nat` | |
-| `nat.lt` | | `[nat, nat] → bool` | whether the first is below the second |
-| `bounded.of` | `n` | `nat → variant [unit, bounded n]` | the natural as a position, where it is below `n` |
-| `bounded.natural` | `n` | `bounded n → nat` | the position as a natural |
-| `bounded.is` | `n` | `[nat, bounded n] → bool` | whether the natural is the position |
-| `bounded.add` | `m`, `n` | `[bounded m, bounded n] → bounded (m + n)` | the sum |
-| `bounded.left` | `m`, `n` | `bounded m → bounded (m + n)` | the same position |
-| `bounded.pair` | `n`, `k` | `[bounded n, bounded k] → bounded (n * k)` | the first times `k`, and the second |
-| `bounded.split` | `n`, `k` | `bounded (n * k) → tuple [bounded n, bounded k]` | the quotient and the remainder by `k` |
-| `bounded.reverse` | `n` | `bounded n → bounded n` | `n - 1 - i` |
-| `bounded.bits` | `n` | `bounded (2^n) → sequence bool n` | the bits, the lowest first |
-| `sequence.get` | the position, the items after it | | the item at a position known statically |
-| `sequence.item` | `n` | `[sequence T n, bounded n] → T` | the item at a position of the run |
-| `sequence.update` | `n` | `[sequence T n, bounded n, T] → sequence T n` | one item replaced |
-| `sequence.append` | `m`, `n` | `[sequence T m, sequence T n] → sequence T (m + n)` | the first, then the second |
-| `sequence.chunks` | `n`, `k` | `sequence T (n * k) → sequence (sequence T k) n` | `n` rows of `k` |
-| `bytes.concat` | | `[bytes, bytes] → bytes` | the bytes of the first, then those of the second |
-| `format.write`, `format.read` | a profile, a type of data | | a value as bytes, and back |
-| `coin.decode` | a coin type | `bytes → variant [unit, T]` | the coin that bytes reduce to |
+The [core](../quod/Quod/Datum/Core.lean) declares the functions on the language's own types, and
+every unit has them in scope. [The language guide](language.md#the-functions-of-the-language) has
+them in a table, as a text writes them: `bounded::pair<n, k>` there is the function of the key
+`bounded.pair` at the naturals `n` and `k`, `x == y` that of `data.eq`, and `xs[e]` that of
+`sequence.get`. When a function is the core's is said at the head of its module. A composition of
+core functions is written as code. The structure of a primitive type (a field's arithmetic, a
+group's law, a hash) and the structure of a protocol stay with a unit.
 
 `data.eq` compares values of one type of data. It is the equality of the typed values: the
 carrier of a primitive type is the mathematical object, and an interpretation says how its
@@ -113,10 +76,6 @@ value by its form where a bound is zero. Their arguments have no value there eit
 function returns at every typed argument by
 [a theorem about its meaning](../demonstrandum/Demonstrandum/Semantics/Checked/Function.lean),
 and the rule on the form of a result is a rule of a unit's functions.
-
-A difference of two naturals and a division of a natural with no bound are not declared:
-each comes with its first use, in a form whose result type says where it has no answer. A
-position that is already below a product divides by `bounded.split`.
 
 ## Listing an operation
 
@@ -301,7 +260,7 @@ and a change of a part touches the digests on the way to the root and no other.
 the sequences of bytes that were hashed for them (`Resolved.inputs`) are different and have one
 SHA-256. The digest says nothing of whether the code is checked. An
 [instance](../quod/Quod/Codec/Instance.lean) names a verifier by it, and a
-[release](development.md#releases) has the sequences of bytes behind it.
+[release](releases.md) has the sequences of bytes behind it.
 
 ## Reading a decision
 

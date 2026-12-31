@@ -4,7 +4,7 @@ Where a scheme is [deployed over a line](language.md#schemes), a proof is a stri
 verifier reads each random value that it needs from a hash of what came before it. This page gives
 the rules for these bytes: how a proof is cut into messages, what the hash is asked at, and how a
 random value is read from its reply. It is for someone who writes a verifier of their own, in any
-language, for an instance of a [release](development.md#releases).
+language, for an instance of a [release](releases.md).
 
 The rules are given in words, and those of the line in Python too, which takes nothing but
 `hashlib`. `just check` runs this Python on [examples](#the-examples-of-a-release), which Lean
@@ -34,7 +34,7 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 - **What a unit means**, such as the arithmetic of a field, or the check of an opening and what it
   asks its hashes. That is said in Lean, and an instance has the digest of it.
 - **Which claim is meant.** A verdict is of the claim that the verifier is given, and
-  [whoever asks compares it](development.md#what-a-theorem-asks-of-an-instance-and-what-erat-asks)
+  [whoever asks compares it](releases.md#what-a-theorem-asks-of-an-instance-and-what-erat-asks)
   with the one that they mean.
 
 So a verifier that is written by this page is meant to hash and to draw as the one in Lean does.
@@ -151,7 +151,7 @@ The code reads no record with a commitment, and this page does not say how one i
 `CommitmentUse.write` and `KindDecl.write` do, in the modules below. The examples of such an
 instance have its purpose, use, coins and naturals too, and `erat show` reads them in the record.
 Another number of the language or of the formats stands for other rules than these. As long as no
-release is [given out](development.md#releases) the rules may change while the numbers stay, so this
+release is [given out](releases.md) the rules may change while the numbers stay, so this
 page is of the tree that it stands in.
 
 ```python
@@ -438,9 +438,9 @@ the deployment has a commitment, and
 
 `examples.txt` in the folder of a release has proofs at its instances, to try a verifier on. No
 digest that a theorem names covers this file: it is a test, and no part of a statement.
-[`just check`](development.md#releases) refuses it where its examples are others than those of the
+[`just check`](releases.md) refuses it where its examples are others than those of the
 cases of the native side, which Lean writes too, and where [a definition that writes
-them](development.md#tests-of-the-native-side) has another text than when they were written. It
+them](native-side.md#tests-of-the-native-side) has another text than when they were written. It
 builds no Lean, so it need not find an example that is changed or left out by hand in the release,
 in the cases and in their index alike. It finds one where the Python of this page gives something
 else.
@@ -512,7 +512,7 @@ coins. This proof passes all but one check in `zero-result`, and so does what is
 examples whose names begin with `zeros-`, but for three. A verifier without that check accepts the
 example. The examples are chosen so that each equation of the verifier fails alone in one of these,
 but for the first one, which does in `false-claim`. No test asks this of each equation. It is tested
-that a [program written by hand](development.md#programs-written-by-hand) which leaves out one kind
+that a [program written by hand](native-side.md#programs-written-by-hand) which leaves out one kind
 of equation, wherever it stands, gives another verdict at an example or at another case of the
 native side. In `modulus-for-zero` the modulus stands for the last element of the proof, and in
 `claim-modulus-for-zero` for the first one of the claim. It is no element at any other place either,
@@ -556,7 +556,7 @@ schemes of the tests:
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the
-examples are few. The command [`erat verify`](development.md#the-native-side) gives a verdict at any
+examples are few. The command [`erat verify`](releases.md#the-command-erat) gives a verdict at any
 other claim and proof. No theorem is about this command either, so where the two differ, one of them
 is wrong.
 
