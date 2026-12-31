@@ -18,11 +18,9 @@ another test, a theorem of this form, where the text begins with `module NAME`:
 
 It has these parts and no other. The records and the lines are a name or stand in brackets. Nothing
 stands between the name and the statement, and nothing follows the lines, so nothing weakens it. The
-proof is the tactic, and after it may stand names of theorems that have some of the lines
-(`text_says using first, second`). No error is expected of it. The rest is of the build: the
-statement asks for a line of each definition and each relation and for the lines of each protocol,
-the tactic refuses other code than the data has, and a line from another theorem is of the same
-text.
+proof is the tactic alone, and no error is expected of it. The rest is of the build: the statement
+asks for a line of each definition and each relation and for the lines of each protocol, and the
+tactic refuses other code than the data has.
 
 The tactic proves a line that has no arguments, where a parameter has a type with no value. So the
 theorem of a scheme's text has another one right after it, that no line of it is such where each of
@@ -41,11 +39,10 @@ Each run also checks that damage is refused, at each text: a byte added to the t
 of the digest, a module with no digest, a module that names another file, no module, no test of the
 module, no text, and in the place of the theorem another statement, one of other data or of another
 file, one with a premise or a variable, one with something after the lines, one by another tactic,
-one with another proof, alone, beside the tactic or after the names, one that names no theorem but
-has a term there, and one of which an error is expected. At a text of a scheme it is also checked
-that in the place of the second theorem none is taken, nor one of another theorem, nor one of
-another number, nor one that names a line without arguments, nor one with a premise, nor one in
-another namespace, nor one of which an error is expected.
+one with another proof, alone or beside the tactic, and one of which an error is expected. At a text
+of a scheme it is also checked that in the place of the second theorem none is taken, nor one of
+another theorem, nor one of another number, nor one that names a line without arguments, nor one
+with a premise, nor one in another namespace, nor one of which an error is expected.
 """
 
 from __future__ import annotations
@@ -73,8 +70,6 @@ STRING = re.compile(r'"([^"\\\n]*)"')
 STATEMENT = "Says"
 CHARACTERS = "file_characters"
 PROOF = "text_says"
-# What stands in it before the names of theorems that have some of the lines.
-TAKING = "using"
 # The lines of such a theorem that have no arguments, and the proof that there are none.
 WITHOUT = "withoutArguments"
 COMPUTED = "kernel_rfl"
@@ -209,12 +204,6 @@ def said_by(tokens: list[Token], start: int) -> tuple[str, Token, bool]:
     place.skip(")")
     place.term()
     place.skip(":", "=", "by", PROOF)
-    if place.sees(TAKING):
-        place.skip(TAKING)
-        place.name()
-        while place.sees(","):
-            place.skip(",")
-            place.name()
     place.end()
     return vocabulary, file, is_of(theorem, tokens, place.at)
 
@@ -330,9 +319,6 @@ def damaged(tree: Tree, path: Path) -> Iterator[tuple[str, Tree]]:
             ("another tactic", rf"\b{PROOF}\b", "decide"),
             ("another proof", rf"\b{PROOF}\b", "exact proof"),
             ("another proof beside this one", rf"\b{PROOF}\b", f"{PROOF} <|> exact proof"),
-            ("another proof after the names", rf"\b{PROOF}\b",
-             f"{PROOF} {TAKING} one, two <|> exact proof"),
-            ("a term where names stand", rf"\b{PROOF}\b", f"{PROOF} {TAKING} (proof)"),
             ("a statement of which an error is expected", r"\btheorem\b", f"{GUARD} in theorem")):
         yield kind, replace(tree, speaking=tree.speaking | {
             name: re.sub(old, new, source) for name, source in tree.speaking.items()})
