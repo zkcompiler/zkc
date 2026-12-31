@@ -6,6 +6,7 @@ import Demonstrandum.Semantics.Checked.Stops
 import QuodSchemes.EqualLogarithm.Published
 import QuodSchemes.OpenedEntry.Instance
 import QuodSchemes.Record.Instance
+import QuodSchemes.SumCheck.Author.Given
 import QuodSchemes.SumCheck.Datum
 import QuodSchemes.SumCheck.Stated
 import QuodTests.Cli.Row.Datum
@@ -25,7 +26,9 @@ with the tree alone the record makes no instance (`entry_alone`).
 
 What a statement asks of the instance and the scheme together is had too, once the relation computes
 the published one: of the opened entry, that the claim is true and each entry is zero
-(`entry_publishes`), and not that the claim is false (`entry_apart`). Nothing is said of a goal.
+(`entry_publishes`), and not that the claim is false (`entry_apart`); of sum-check at its static
+naturals, that the value is the sum over the rows of the products (`table_publishes`), and not that
+it is another (`table_apart`). Nothing is said of a goal.
 
 **What making an instance does not say** is about the witness of the relation, and it is two
 things. One is that the prover takes such a witness. The record with a protocol whose prover takes
@@ -152,6 +155,48 @@ theorem entry_apart : ¬ Publishes OpenedEntry.assembly
   let zeros : Fin 4 → Nat := fun _ => 0
   exact Bool.false_ne_true
     ((falsely true zeros).mp ((truly true zeros).mpr ⟨rfl, fun _ => rfl⟩)).symm
+
+/-- The residues of the prime of the text of sum-check. -/
+abbrev Residue : Type := ZMod QuodLibrary.Arithmetic.Primes.p25519
+
+/-- What a statement asks of an instance and of sum-check of a table together, at two columns and
+eight rows and an assembly, where a relation of tables and values is the published one. -/
+def TablePublishes (whole : Instance) {v : Vocabulary} (a : Assembly v)
+    (relation : (Fin (2 ^ 3) → Fin 2 → Residue) × Residue × Unit → Unit → Prop) : Prop :=
+  Publishes a (catalogue.deployment provers SumCheck.Table.scheme.choices
+      (SumCheck.Table.scheme.capacity [2, 3])) (SumCheck.Table.scheme.checkedAt [2, 3]) catalogue
+    whole (types := QuodLibrary.Arithmetic.carrier Residue)
+    (claim := SumCheckRules.Table.claim 2 3) (witness := SumCheckRules.Table.witness) relation
+
+/-- **What a statement asks of sum-check's instance and scheme together at these naturals**, of the
+two that the record makes (`table_made`), where the published relation is what the record's relation
+computes: that the value of a claim is the sum over the rows of its table of the products of their
+entries. -/
+theorem table_publishes {whole : Instance} {prover : Resolved}
+    (made : SumCheck.Table.scheme.made [2, 3] catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v} (means : catalogue.assembly SumCheck.Table.scheme.choices
+      (SumCheck.Table.scheme.capacity [2, 3]) = some ⟨v, a⟩) :
+    TablePublishes whole a (SumCheck.Author.Table.Related 2 3) :=
+  let _ : ∀ type, SampleableType (CoinOf a.model.interpretation type) := a.sampling.uniform
+  have line : SumCheck.Table.scheme.choices.carrier.transport?.map (·.unit) =
+      some QuodLibrary.Transport.record.name := by decide +kernel
+  have related : parametersAt SumCheck.Table.scheme.relation [2, 3] =
+      [SumCheckRules.Table.claim 2 3, SumCheckRules.Table.witness] := by decide +kernel
+  Scheme.publishes_of_made line made means rfl
+    (Scheme.typed_of_made line made means rfl related rfl)
+    ((SumCheck.Author.Table.soundness 2 3).given.argues made means).computes
+
+/-- **It is not so of a relation that the code does not compute**: that the value is another. -/
+theorem table_apart {whole : Instance} {prover : Resolved}
+    (made : SumCheck.Table.scheme.made [2, 3] catalogue provers = some (whole, prover))
+    {v : Vocabulary} {a : Assembly v} (means : catalogue.assembly SumCheck.Table.scheme.choices
+      (SumCheck.Table.scheme.capacity [2, 3]) = some ⟨v, a⟩) :
+    ¬ TablePublishes whole a fun claim known =>
+      ¬ SumCheck.Author.Table.Related 2 3 claim known := by
+  rintro ⟨-, -, -, -, _, _, falsely⟩
+  obtain ⟨_, _, truly⟩ := (table_publishes made means).computes
+  let zeros : (Fin (2 ^ 3) → Fin 2 → Residue) × Residue × Unit := (fun _ _ => 0, 0, ())
+  exact iff_not_self ((truly zeros ()).symm.trans (falsely zeros ()))
 
 /-! ## A prover that takes no witness of the relation -/
 

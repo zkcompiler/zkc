@@ -40,7 +40,8 @@ proved:
 - the hearing and the acceptance of a description on its source (`Demonstrandum.Source`)
   import descriptions, the reading of code as a hearing and the theory, whose composition
   they are read as; of the other layers their laws, the schemes, which state their records through
-  them, and the tests import them;
+  them, and the tests import them. Of the tests of the units those of an opening alone do
+  (`QuodLibraryTests.Transport.Opening`), where the routes of a source around one are tried;
 - the laws by which a description is followed and its soundness composed
   (`Demonstrandum.Source.Law`), and the same for values without their lengths
   (`Demonstrandum.Source.Unsized`), import the sources and what the formal library imports; the
@@ -160,6 +161,7 @@ PREFIXES = (
     ("Demonstrandum.Derive", "metaprogram"),
     ("Demonstrandum.Gate", "gate"),
     ("DemonstrandumTests", "tests of the formal library"),
+    ("QuodLibraryTests.Transport.Opening", "tests of the units, openings"),
     ("QuodLibraryTests", "tests of the units"),
     ("QuodSchemesTests", "tests of the schemes"),
 )
@@ -237,8 +239,11 @@ ALLOWED: dict[str, frozenset[str]] = {
         "unit, wrapper", "unit, read", "unit", "scheme of a record", "scheme, data",
         "scheme, read", "scheme"},
     "tests of the units": FORMAL | {
+        "metaprogram", "unit, data", "unit, wrapper", "unit, read", "unit",
+        "tests of the formal library", "tests of the units", "tests of the units, openings"},
+    "tests of the units, openings": FORMAL | {
         "metaprogram", "sources", "unit, data", "unit, wrapper", "unit, read", "unit",
-        "tests of the formal library", "tests of the units"},
+        "tests of the formal library", "tests of the units", "tests of the units, openings"},
     "tests of the schemes, data": frozenset({"datum", "description"}),
     "tests of the schemes": FORMAL | {
         "codec", "metaprogram", "inputs of a hash", "published", "publication", "sources",
@@ -246,7 +251,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         "unit, data", "unit, wrapper", "unit, read", "unit", "scheme, data", "scheme, read",
         "challenge", "scheme of a record", "scheme", "tests of the compiler",
         "tests of the formal library",
-        "tests of the units",
+        "tests of the units", "tests of the units, openings",
         "tests of the schemes, data",
         "tests of the schemes"},
     "texts of the schemes": frozenset({
@@ -307,6 +312,8 @@ ONLY: dict[tuple[str, str], frozenset[str]] = {
     ("texts and instances", "command line"): frozenset(),
     ("tests of the units", "published"): frozenset(),
     ("tests of the units", "publication"): frozenset(),
+    ("tests of the units, openings", "published"): frozenset(),
+    ("tests of the units, openings", "publication"): frozenset(),
     ("tests of the schemes", "frontend"): frozenset(),
     ("tests of the schemes", "printer"): frozenset(),
     ("tests of the schemes", "command line"): frozenset(),
@@ -382,7 +389,8 @@ PUBLISHED_NOT_READ = frozenset({
     "meaning of a text", "meaning, laws", "metaprogram", "path", "printer", "publication",
     "sources", "sources, laws", "tests of the compiler", "tests of the formal library",
     "tests of the schemes", "tests of the schemes, data", "tests of the units",
-    "texts and instances", "texts of the schemes", "theory, definitions", "theory, proofs",
+    "tests of the units, openings", "texts and instances", "texts of the schemes",
+    "theory, definitions", "theory, proofs",
 })
 # The last name of a module of laws. One in a permitted layer is refused all the same: a proof
 # imports it, and no published statement does in public.
@@ -960,6 +968,20 @@ CASES: tuple[tuple[str, dict[str, list[Import]], str], ...] = (
      {"QuodLibraryTests.Example.Law": [("DemonstrandumTests.Statement.Model", False)],
       "DemonstrandumTests.Statement.Model": [("Demonstrandum.Publication", False)]},
      "of the layer 'publication' it reaches nothing"),
+    ("the tests of an opening reach what is published through those of the formal library",
+     {"QuodLibraryTests.Transport.Opening.Example": [("DemonstrandumTests.Statement.Model", False)],
+      "DemonstrandumTests.Statement.Model": [("Demonstrandum.Statement.Published", False)]},
+     "of the layer 'published' it reaches nothing"),
+    ("the tests of an opening reach the passage through those of the formal library",
+     {"QuodLibraryTests.Transport.Opening.Example": [("DemonstrandumTests.Statement.Model", False)],
+      "DemonstrandumTests.Statement.Model": [("Demonstrandum.Publication", False)]},
+     "of the layer 'publication' it reaches nothing"),
+    ("a test of a unit that is of no opening imports the source of a description",
+     {"QuodLibraryTests.Example.Law": [("Demonstrandum.Source.Hearing", False)]},
+     "which its layer does not"),
+    ("a test of an opening imports a law of the sources",
+     {"QuodLibraryTests.Transport.Opening.Example": [("Demonstrandum.Source.Law.Example", False)]},
+     "which its layer does not"),
     ("the passage to what is published imports the theory",
      {"Demonstrandum.Publication": [("Demonstrandum.Theory.Route", False)]},
      "which its layer does not"),
@@ -1226,6 +1248,9 @@ ACCEPTED: dict[str, list[Import]] = {
     "Demonstrandum.Source.Law.Example": [
         ("Demonstrandum.Source.Hearing", False), ("Demonstrandum.Semantics.Types.Size", False)],
     "DemonstrandumTests.Source.Decides": [("Demonstrandum.Source.Decides", False)],
+    "QuodLibraryTests.Transport.Opening.Example": [
+        ("Demonstrandum.Source.Hearing", False), ("QuodLibrary.Example.Law", False)],
+    "QuodLibraryTests.Example.Law": [("QuodLibraryTests.Transport.Opening.Example", False)],
     "QuodSchemesTests.Support.ReaderCases": [("QuodTests.Codec.Forms", False)],
     "QuodSchemesTests.Support.Units": [
         ("Quod.Frontend.File", False), ("QuodLibrary.Example.Datum", False)],
