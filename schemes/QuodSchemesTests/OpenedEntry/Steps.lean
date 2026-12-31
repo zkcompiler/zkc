@@ -181,8 +181,8 @@ theorem opening_follows (handles : HearsHandles read) (stated : Bool)
     (more := fun _ rest => [rest.1.1] ++ ([rest.2.1.1] ++ ([rest.2.2.1.1] ++ ([] ++ []))))
     (FollowsAt.hearHandle (site (Salt := Salt) read payloads) (start _) entries.key ⟨[], []⟩
       handleNode (handle_at _ _) _) fun _ message heard => ?_
-  obtain ⟨salt, payload, rfl⟩ := (handle_heard handles payloads entriesLabel handleNode rfl rfl
-    table).ended heard
+  obtain ⟨_, _, rfl, salt, payload, rfl⟩ := (handle_heard handles payloads entriesLabel handleNode
+    rfl rfl table).endAt _ heard
   have held := Handles.holds_last table entriesLabel salt payload
   generalize table ++ [⟨entriesLabel, salt, payload⟩] = after at held
   refine FollowsAt.seq (others := verifierView.body.steps.drop 2)
@@ -192,8 +192,8 @@ theorem opening_follows (handles : HearsHandles read) (stated : Bool)
     (more := fun _ rest => [rest.1.1] ++ ([rest.2.1.1] ++ ([] ++ [])))
     (FollowsAt.draw (site (Salt := Salt) read payloads) _ position positionNode
       (position_at _ _) _) fun _ first heard => ?_
-  obtain ⟨left, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl
-    after).ended heard
+  obtain ⟨_, _, rfl, left, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode
+    rfl after).endAt _ heard
   refine FollowsAt.seq (others := verifierView.body.steps.drop 3)
     (readers := decisionView.body.steps.drop 3)
     (after := fun (frame : ((Entry × Entry) × Entry) × Entry) rest =>
@@ -201,16 +201,16 @@ theorem opening_follows (handles : HearsHandles read) (stated : Bool)
     (more := fun _ rest => [rest.1.1] ++ ([] ++ []))
     (FollowsAt.draw (site (Salt := Salt) read payloads) _ position positionNode
       (position_at _ _) _) fun _ second heard => ?_
-  obtain ⟨right, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl
-    after).ended heard
+  obtain ⟨_, _, rfl, right, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads)
+    positionNode rfl after).endAt _ heard
   refine FollowsAt.seq (others := verifierView.body.steps.drop 4)
     (readers := decisionView.body.steps.drop 4)
     (after := fun (frame : (((Entry × Entry) × Entry) × Entry) × Entry) (rest : Unit × Entry) =>
       (frame, rest.2)) (more := fun _ _ => [] ++ [])
     (FollowsAt.draw (site (Salt := Salt) read payloads) _ target targetNode
       (target_at _ _) _) fun _ last heard => ?_
-  obtain ⟨drawn, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) targetNode rfl
-    after).ended heard
+  obtain ⟨_, _, rfl, drawn, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) targetNode
+    rfl after).endAt _ heard
   refine FollowsAt.seq
     (after := fun (frame : (((Entry × Entry) × Entry) × Entry) × Entry) (rest : Entry) =>
       (frame, rest)) (more := fun _ _ => [])

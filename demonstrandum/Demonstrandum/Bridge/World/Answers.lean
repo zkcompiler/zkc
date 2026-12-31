@@ -101,12 +101,6 @@ namespace Execution
 
 variable {keys : List OperationKey} (base : World I keys) {α β : Type}
 
-theorem run_map (change : α → β) (process : Process I α) :
-    run base (change <$> process) = (·.map change) <$> run base process := by
-  dsimp only [run]
-  rw [simulateQ_map]
-  exact ExceptT.run_map _ _
-
 /-- **A run whose answers are those of a function ends as the process does at the function**, with
 the same log, in whatever world and from whatever state. -/
 theorem answered_of_logged {answer : AnswerFunction I} {process : Process I α}
@@ -132,12 +126,12 @@ theorem answered_of_logged {answer : AnswerFunction I} {process : Process I α}
       cases reply with
       | error which => cases (Set.ext_iff.mp (support_pure _) _).mp goes
       | ok reply =>
+        simp only [map_eq_bind_pure_comp] at goes
         have goes := (congrArg (fun run => ((.ok (ended, log) : Except Ending _), last) ∈
-          support (run.run next)) (run_map base _ (Process.logged (rest reply)))).mp goes
-        rw [StateT.run_map] at goes
-        obtain ⟨⟨_ | ⟨ended, log⟩, _⟩, there, same⟩ := (Set.ext_iff.mp (support_map _ _) _).mp goes
-        · cases same
-        · cases same
+          support (run.run next)) (run_bind base (Process.logged (rest reply)) _)).mp goes
+        obtain ⟨⟨_ | ⟨ended, log⟩, _⟩, there, same⟩ := (mem_support_bind_iff _ _ _).mp goes
+        · cases (Set.ext_iff.mp (support_pure _) _).mp same
+        · cases (Set.ext_iff.mp (support_pure _) _).mp same
           obtain ⟨head, tail⟩ := List.forall_mem_cons.mp given
           refine (Process.answered_logged_operation_bind answer operation rest).trans ?_
           refine (congrArg (Option.bind · _) head).trans ?_
@@ -303,20 +297,18 @@ theorem logged_service_bind_iff {target : Ideal a.model.interpretation}
       ∃ later, (.ok (ended, later), last) ∈ support ((Execution.run a.model.services
           (rest reply).logged).run (a.model.state said sent (ref.set installed after))) ∧
         log = ⟨operation, reply⟩ :: later := by
+    rw [map_eq_bind_pure_comp]
     refine (Iff.of_eq (congrArg
       (fun run => ((.ok (ended, log) : Except Ending _), last) ∈ support (StateT.run run _))
-      (Execution.run_map a.model.services _ (Process.logged (rest reply))))).trans ?_
-    refine (Iff.of_eq (congrArg
-      (fun run => ((.ok (ended, log) : Except Ending _), last) ∈ support run)
-      (StateT.run_map _ _ _))).trans ?_
-    refine (Set.ext_iff.mp (support_map _ _) _).trans ?_
+      (Execution.run_bind a.model.services (Process.logged (rest reply)) _))).trans ?_
+    refine (mem_support_bind_iff _ _ _).trans ?_
     constructor
     · rintro ⟨⟨_ | ⟨ended, later⟩, _⟩, there, same⟩
-      · cases same
-      · cases same
+      · cases (Set.ext_iff.mp (support_pure _) _).mp same
+      · cases (Set.ext_iff.mp (support_pure _) _).mp same
         exact ⟨later, there, rfl⟩
     · rintro ⟨later, there, rfl⟩
-      exact ⟨(.ok (ended, later), last), there, rfl⟩
+      exact ⟨(.ok (ended, later), last), there, (Set.ext_iff.mp (support_pure _) _).mpr rfl⟩
   constructor
   · rintro ⟨⟨reply, after⟩, step, goes⟩
     obtain ⟨later, there, same⟩ := (after_step reply after).mp goes

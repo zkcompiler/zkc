@@ -92,17 +92,6 @@ theorem returns_of_answeredBy {process : Process I α} (only : Effects.Only [] p
     rfl
   | error which => cases gives
 
-theorem answeredBy_bind (process : Process I α) (next : α → Process I β) :
-    answeredBy I answers (process >>= next) =
-      (answeredBy I answers process).bind fun value => answeredBy I answers (next value) := by
-  simp only [answeredBy, decidingOf_bind, OptionT.run_bind, Option.elimM, simulateQ_bind]
-  generalize simulateQ answers (decidingOf I process).run = first
-  cases first with
-  | none =>
-    show (simulateQ answers (pure none : OracleComp (Asks I) (Option β))).run = none
-    simp
-  | some value => rfl
-
 end Answered
 
 variable (I) in
@@ -155,12 +144,6 @@ theorem Exported.interaction_agree_detailed {Message : Type} (read : Reader I Me
     exact accepted
   · rintro packet _ rfl output accepted
     exact accepted
-
-theorem answeredBy_map {answers : QueryImpl (Asks I) Id} {α β : Type} (change : α → β)
-    (process : Process I α) :
-    answeredBy I answers (change <$> process) = change <$> answeredBy I answers process := by
-  rw [map_eq_bind_pure_comp, answeredBy_bind]
-  cases answeredBy I answers process <;> rfl
 
 end
 

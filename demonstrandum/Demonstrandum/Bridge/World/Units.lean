@@ -19,11 +19,10 @@ A key that a unit declares twice is found at its first declaration, by the unit 
 interpretation alike; a key that two units declare gives no meaning, and a library has a meaning
 for every function of its vocabulary, so no two units of a library declare one key of it.
 
-Whether units own a vocabulary, and whether services route its operations, does not depend on the
-order of the units (`Ownership.valid_perm`, `Ownership.routes_perm`). Units own the vocabulary that
-they declare together exactly where they stand together (`Ownership.valid_vocabulary`), which is
-what closing a deployment asks of its uses. So closing refuses no deployment for its units that has
-a meaning at a catalogue (`Catalogue.together_of_assembly`).
+Units own the vocabulary that they declare together exactly where they stand together
+(`Ownership.valid_vocabulary`), which is what closing a deployment asks of its uses. So closing
+refuses no deployment for its units that has a meaning at a catalogue
+(`Catalogue.together_of_assembly`).
 
 SKELETON: real.
 -/
@@ -42,18 +41,6 @@ theorem exactly_perm {α : Type} [DecidableEq α] (expected : List α) {supplied
   have held : supplied.contains = other.contains := funext fun entry => by
     rw [Bool.eq_iff_iff, List.contains_iff_mem, List.contains_iff_mem, same.mem_iff]
   simp only [exactly, same.nodup_iff, same.all_eq, held]
-
-/-- Whether units own a vocabulary does not depend on their order. -/
-theorem valid_perm (whole : Vocabulary) {units others : List UnitData} (same : units.Perm others) :
-    valid whole units = valid whole others := by
-  simp only [valid, (same.map _).nodup_iff, same.all_eq, exactly_perm _ (same.flatMap_right _)]
-
-/-- Whether services route the operations of units does not depend on the order of the units. -/
-theorem routes_perm {units others : List UnitData} (same : units.Perm others)
-    (services : List ServiceName) : routes units services = routes others services := by
-  have owned : owns units = owns others := funext fun _ => same.any_eq
-  have served : service units = service others := funext fun _ => by simp only [service, owned]
-  simp only [routes, served]
 
 /-- Entries that a vocabulary lists in increasing order of keys are exactly those of units, in any
 order of the units, by a name that says the key. -/

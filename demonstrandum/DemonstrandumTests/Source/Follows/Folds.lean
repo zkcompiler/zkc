@@ -191,16 +191,16 @@ theorem fold_follows (handles : HearsHandles read) (claim : Entry I Salt Payload
     (more := fun _ rest => [rest.1.1] ++ ([] ++ []))
     (FollowsAt.hearHandle (siteAt (Salt := Salt) read payloads foldLinked []) start layer.key
       ⟨[], []⟩ handleNode (handle_at _ _ _) _) fun _ message heard => ?_
-  obtain ⟨salt, other, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl rfl
-    table).ended heard
+  obtain ⟨_, _, rfl, salt, other, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl
+    rfl table).endAt _ heard
   refine FollowsAt.seq (others := foldView.body.steps.drop 2)
     (readers := foldDecision.body.steps.drop 2)
     (after := fun (frame : (Entry I Salt Payload × Entry I Salt Payload) × Entry I Salt Payload)
       (rest : Unit × Entry I Salt Payload) => (frame, rest.2)) (more := fun _ _ => [] ++ [])
     (FollowsAt.draw (siteAt (Salt := Salt) read payloads foldLinked []) start.with position
       positionNode (position_at _ _ _) _) fun _ drawn at_ => ?_
-  obtain ⟨place, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl
-    _).ended at_
+  obtain ⟨_, _, rfl, place, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads)
+    positionNode rfl _).endAt _ at_
   refine FollowsAt.seq
     (after := fun (frame : (Entry I Salt Payload × Entry I Salt Payload) × Entry I Salt Payload)
       (rest : Entry I Salt Payload) => (frame, rest)) (more := fun _ _ => [])
@@ -260,8 +260,8 @@ theorem fold_keeps (handles : HearsHandles read) (claim : Entry I Salt Payload)
       claim).advance path = some (.done packet)) : Held (claimAfter packet) := by
   obtain ⟨heard, along, rfl, -⟩ := (fold_root read payloads handles claim held).swap.endAt path
     reached
-  obtain ⟨salt, payload, message, -, last⟩ :=
-    (fold_ends (Salt := Salt) read payloads handles claim).ended along
+  obtain ⟨heard, _, rfl, salt, payload, message, -, last⟩ :=
+    (fold_ends (Salt := Salt) read payloads handles claim).endAt _ along
   refine ⟨claim.2.length, payload, congrArg Prod.fst message, ?_⟩
   show Handles.Holds heard.2.2.2.2 layerLabel claim.2.length payload
   rw [last]
@@ -417,8 +417,8 @@ theorem folds_follows (handles : HearsHandles read) (count : Nat) (claim : Entry
     (more := fun frame rest => [(foldsNext count frame rest.1).2] ++ [wireOf rest.2.1])
     (FollowsAt.hearHandle (siteAt (Salt := Salt) read payloads foldsLinked [count]) start layer.key
       ⟨[], []⟩ handleNode (handle_at _ _ _) _) fun _ message heard => ?_
-  obtain ⟨salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl rfl
-    claim.2).ended heard
+  obtain ⟨_, _, rfl, salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl
+    rfl claim.2).endAt _ heard
   have held : Held (I := I) (Salt := Salt) (.handle layer.key [] [] claim.2.length,
       claim.2 ++ [⟨layerLabel, salt, payload⟩]) :=
     ⟨_, payload, rfl, Handles.holds_last claim.2 layerLabel salt payload⟩
@@ -427,7 +427,8 @@ theorem folds_follows (handles : HearsHandles read) (count : Nat) (claim : Entry
     (after := fun frame (rest : Entry I Salt Payload) => (frame, rest))
     (more := fun _ rest => [wireOf rest.1])
     (folds_loop read payloads handles count _ held) fun _ transcript along => ?_
-  obtain ⟨name, last, same, holds⟩ := (folds_held read payloads handles count _ held).ended along
+  obtain ⟨_, _, rfl, name, last, same, holds⟩ :=
+    (folds_held read payloads handles count _ held).endAt _ along
   have root := probe_root (Salt := Salt) read payloads name last _ holds
   rw [← same] at root
   exact FollowsAt.linked (siteAt (Salt := Salt) read payloads foldsLinked [count])

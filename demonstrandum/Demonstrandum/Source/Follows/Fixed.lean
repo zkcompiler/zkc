@@ -11,8 +11,6 @@ beforehand (`fixedAnswers`), where nothing is kept. Its claims are values
 (`Exported.detailed`), and the claims of the rules are values with nothing kept. This module
 carries what is known of an export at values to the rules and back, once for every export:
 
-- a check that passes exactly where a condition holds judges it (`judges_fixed`), and a decision is
-  settled at every claim (`Exported.settledAt_fixed`);
 - an output claim selected at values is selected (`Exported.selects_fixed`);
 - the interaction at values agrees with the one at what is kept (`Exported.agree_fixed`);
 - an export at values is one at values with nothing kept (`Exported.exportFixed`), with the same
@@ -54,31 +52,6 @@ theorem Exported.detailed_agree_fixed {Message : Type} (read : Reader I Message)
 
 variable {Message : Type} (read : Reader I Message)
   (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat)
-
-variable {exported sizes} in
-/-- A check that passes at answers fixed beforehand exactly where a condition holds judges it: a
-reading there is always settled. -/
-theorem judges_fixed {process : Process I Unit} {accepts : Prop} (kept : Unit)
-    (same : answeredBy I answers process = some () ↔ accepts) :
-    Judges (judgedBy I ((fixedAnswers Message answers).answers kept) process) accepts () := by
-  rw [judgedBy_fixedAnswers]
-  refine ⟨fun holds => OptionT.ext (congrArg some (same.mpr holds)), fun fails => ?_⟩
-  cases found : answeredBy I answers process with
-  | none => rfl
-  | some value => exact absurd (same.mp found) fails
-
-/-- A decision at answers fixed beforehand is settled. -/
-theorem Exported.settledAt_fixed (claim : Val I.carrier × Unit) :
-    exported.SettledAt I read (fixedAnswers Message answers) sizes claim := by
-  intro path packet _
-  rw [judgedBy_fixedAnswers]
-  exact Option.some_ne_none _
-
-/-- The interaction at what is kept hears what the one at values does, with nothing kept. -/
-theorem Exported.hearing_fixed (claim : Val I.carrier × Unit) :
-    (exported.detailedAt I read (fixedAnswers Message answers) sizes).hearing claim =
-      ((exported.detailed I read answers sizes).hearing claim.1).map fun packet => (packet, ()) :=
-  keeping_fixedAnswers answers _ _
 
 /-- At an end that a path reaches at answers fixed beforehand, the detailed interaction reaches
 the packet, and accepts there what the interaction at what is kept accepts. -/

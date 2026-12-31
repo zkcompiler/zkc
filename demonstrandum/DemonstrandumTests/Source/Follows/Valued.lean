@@ -178,8 +178,8 @@ theorem valued_follows (handles : HearsHandles read) (plain : HearsPlain read)
     (more := fun _ rest => [rest.1.1] ++ ([rest.2.1.1] ++ ([] ++ [])))
     (FollowsAt.hearHandle (siteAt (Salt := Salt) read payloads valuedLinked []) start layer.key
       ⟨[], []⟩ handleNode (handle_at _ _ _) _) fun _ message heard => ?_
-  obtain ⟨salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl rfl
-    claim.2).ended heard
+  obtain ⟨_, _, rfl, salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl
+    rfl claim.2).endAt _ heard
   refine FollowsAt.seq (others := valuedView.body.steps.drop 2)
     (readers := valuedDecision.body.steps.drop 2)
     (after := fun (frame : (Entry I Salt Payload × Entry I Salt Payload) × Entry I Salt Payload)
@@ -187,7 +187,8 @@ theorem valued_follows (handles : HearsHandles read) (plain : HearsPlain read)
     (more := fun _ rest => [rest.1.1] ++ ([] ++ []))
     (FollowsAt.hear (siteAt (Salt := Salt) read payloads valuedLinked []) start.with .nat
       valueNode (value_at _ _ _) _) fun _ said along => ?_
-  obtain ⟨value, rfl⟩ := (plain_heard plain payloads valueNode nat_other rfl _).ended along
+  obtain ⟨_, _, rfl, value, rfl⟩ :=
+    (plain_heard plain payloads valueNode nat_other rfl _).endAt _ along
   refine FollowsAt.seq (others := valuedView.body.steps.drop 3)
     (readers := valuedDecision.body.steps.drop 3)
     (after := fun (frame : ((Entry I Salt Payload × Entry I Salt Payload) ×
@@ -195,8 +196,8 @@ theorem valued_follows (handles : HearsHandles read) (plain : HearsPlain read)
       (rest : Unit × Entry I Salt Payload) => (frame, rest.2)) (more := fun _ _ => [] ++ [])
     (FollowsAt.draw (siteAt (Salt := Salt) read payloads valuedLinked []) start.with.with position
       positionNode (position_at _ _ _) _) fun _ drawn at_ => ?_
-  obtain ⟨place, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl
-    _).ended at_
+  obtain ⟨_, _, rfl, place, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads)
+    positionNode rfl _).endAt _ at_
   refine FollowsAt.seq
     (after := fun (frame : ((Entry I Salt Payload × Entry I Salt Payload) ×
         Entry I Salt Payload) × Entry I Salt Payload)
@@ -270,8 +271,8 @@ theorem valued_ideal (handles : HearsHandles read) (plain : HearsPlain read)
     rfl rfl rfl (output := fun after => after.2.1) (kept := fun after => [after.2.1]) (fun _ => rfl)
     (fun _ => rfl) rfl (gives := fun after => after.2.1) (fun _ => rfl)
   obtain ⟨heard, along, rfl, judged⟩ := root.swap.endAt path reached
-  obtain ⟨salt, payload, said, place, rfl⟩ :=
-    (valuedPart_ends read payloads handles plain claim).ended along
+  obtain ⟨_, _, rfl, salt, payload, said, place, rfl⟩ :=
+    (valuedPart_ends read payloads handles plain claim).endAt _ along
   refine ⟨salt, payload, said, place, rfl, fun output => ?_⟩
   rw [Exported.ideal_accepts, Exported.detailedAt_accepts judged]
   refine (and_congr (valuedPart_accepts read payloads _ _) (Prod.mk_inj.trans

@@ -217,7 +217,6 @@ import Demonstrandum.Bridge.Line.Chunks
 import Demonstrandum.Bridge.World.Coins
 import Demonstrandum.Bridge.World.Assembly
 import Demonstrandum.Bridge.World.Coverage
-import Demonstrandum.Bridge.World.Direct
 import Demonstrandum.Bridge.Goal.Knowledge
 import Demonstrandum.Bridge.World.Total
 import Demonstrandum.Bridge.World.Ownership

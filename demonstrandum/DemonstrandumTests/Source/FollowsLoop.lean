@@ -265,10 +265,7 @@ example (evidence : ∀ round, Export (childAt read keeping instanced child roun
     (claim : AtKept I Kept) (path : Path Message (CoinTypeOf vocabulary) (CoinOf I)) :
     (loopedExport read keeping instanced own child signed related fits supported
       evidence).error claim path ≤ largest :=
-  le_trans (Export.seq_error_le
-    (calledRoundsExport (childAt read keeping instanced child) id own related
-      (fun round claim => (fits round claim).selected) evidence)
-    (computedExport own related)
+  le_trans (Interaction.seqError_le
     (calledRoundsExport_error_le (childAt read keeping instanced child) id own related
       (fun round claim => (fits round claim).selected) evidence largest below hears)
     (fun _ _ => le_of_eq rfl) claim path) (le_of_eq (add_zero _))

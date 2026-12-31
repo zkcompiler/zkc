@@ -153,8 +153,8 @@ theorem probe_follows (name : Nat) (payload : Payload layerLabel)
     (more := fun _ _ => [] ++ [])
     (FollowsAt.draw (siteAt (Salt := Salt) read payloads probeLinked []) start position positionNode
       (position_at _ _ _) _) fun _ first heard => ?_
-  obtain ⟨place, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads) positionNode rfl
-    table).ended heard
+  obtain ⟨_, _, rfl, place, rfl⟩ := (coin_drawn read (payloadsHeard Plain Salt payloads)
+    positionNode rfl table).endAt _ heard
   refine FollowsAt.seq (after := fun (frame : Entry I Salt Payload × Entry I Salt Payload)
       (rest : Entry I Salt Payload) => (frame, rest)) (more := fun _ _ => [])
     (FollowsAt.check (siteAt (Salt := Salt) read payloads probeLinked []) start.with 0 []
@@ -222,8 +222,8 @@ theorem caller_follows (handles : HearsHandles read) (claim : Entry I Salt Paylo
     (more := fun _ rest => [wireOf rest.1])
     (FollowsAt.hearHandle (siteAt (Salt := Salt) read payloads callerLinked []) start layer.key
       ⟨[], []⟩ handleNode (handle_at _ _ _) _) fun _ message heard => ?_
-  obtain ⟨salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl rfl
-    claim.2).ended heard
+  obtain ⟨_, _, rfl, salt, payload, rfl⟩ := (handle_heard handles payloads layerLabel handleNode rfl
+    rfl claim.2).endAt _ heard
   have held := Handles.holds_last claim.2 layerLabel salt payload
   have root := probe_root (Salt := Salt) read payloads _ payload _ held
   exact FollowsAt.linked (siteAt (Salt := Salt) read payloads callerLinked []) start.with caller 0

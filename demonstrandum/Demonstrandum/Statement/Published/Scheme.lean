@@ -95,12 +95,6 @@ theorem of_deployed (made : scheme.deployed catalogue provers choices = some (wh
   obtain ⟨_, verifies, _, proves, ⟨⟨admitted, drawn⟩, formed⟩, rfl, rfl⟩ := made
   exact ⟨formed, rfl, _, _, means, rfl, verifies, proves, admitted, drawn⟩
 
-/-- **The instance of a scheme is one that a statement can be about**, at the choices that it is
-made from. -/
-theorem deployed_formed (made : scheme.deployed catalogue provers choices = some (whole, prover)) :
-    whole.wellFormed catalogue = true ∧ whole.deployment.choices = choices :=
-  ⟨(of_deployed made).1, (of_deployed made).2.1⟩
-
 /-- **The prover of an instance is what its deployment makes** of a decision and a program that
 speaks. -/
 theorem prover_of_deployed

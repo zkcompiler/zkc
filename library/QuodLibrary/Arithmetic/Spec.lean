@@ -57,9 +57,6 @@ def functionsAt {F : Type} [Ring F] (inverses : Inverses F) {carrier : Carriers}
 
 variable (F : Type) [Field F] [DecidableEq F]
 
-def plus (left right : F) : F := left + right
-def times (left right : F) : F := left * right
-
 /-- The carriers, by key. -/
 def carrier : Carriers := fun key => if key = key% "field" then F else Unit
 

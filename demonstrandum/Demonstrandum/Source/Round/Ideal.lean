@@ -147,16 +147,6 @@ noncomputable def idealExport (code : Code I exported sizes)
         fun _ _ holds => holds.2)
     (code.ideal_inside sized handles plain Salt)
 
-/-- Its error is the author's. -/
-theorem idealExport_error (code : Code I exported sizes)
-    (sized : sizes.length = naturalsOf exported.description) (handles : HearsHandles hears)
-    (plain : HearsPlain hears) (Salt : OracleLabel → Type)
-    (evidence : Export (atPayloads Salt hears read exported.description sizes) relationIn
-      relationOut) (claim : Val I.carrier)
-    (path : Path (Heard Plain OracleLabel (Salted Salt Payload)) (CoinTypeOf v) (CoinOf I)) :
-    (code.idealExport sized handles plain Salt evidence).error claim path =
-      evidence.error claim path := rfl
-
 omit [∀ type, SampleableType (CoinOf I type)] in
 /-- **Where acceptance of the round closes a relation, acceptance of the ideal interaction
 does.** -/

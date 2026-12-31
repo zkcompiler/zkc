@@ -97,10 +97,6 @@ theorem Knows.of_beside {c : Carriers} {values : List (Val c)}
     Knows P values :=
   Knows.combine (fun _ _ either not => either.resolve_left not) values held apart
 
-theorem Known.of_beside_nil {c : Carriers} {value : Val c} (held : Known (beside [] P) value) :
-    Known P value :=
-  held.wider fun _ _ either => either.resolve_left (List.not_mem_nil)
-
 theorem Knows.of_beside_nil {c : Carriers} {values : List (Val c)}
     (held : Knows (beside [] P) values) : Knows P values :=
   held.wider fun _ _ either => either.resolve_left (List.not_mem_nil)

@@ -143,12 +143,6 @@ theorem Hearing.coinsAtMost.mono {Message Transcript : Type}
     (held : hearing.coinsAtMost width) (le : width ≤ larger) : hearing.coinsAtMost larger :=
   Hearing.permits.mono held le
 
-/-- What a profile permits is within the static bound of the same width. -/
-theorem Hearing.permits.coinsAtMost {Message Transcript : Type} {ok : CoinType → Prop}
-    {hearing : Hearing Message CoinType Coin Transcript} {width : Nat}
-    (held : hearing.permits ok width) : hearing.coinsAtMost width :=
-  hearing.permitsWithin_mono (fun _ _ => trivial) held le_rfl le_rfl
-
 /-- With a decoder that never misses, a block with no more coins left than the slots after
 its next index is always drawn. -/
 theorem Hearing.blockFrom_slotDraw_isSome {Message Transcript Chunk : Type} {capacity : Nat}

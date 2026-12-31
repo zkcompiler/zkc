@@ -312,14 +312,6 @@ theorem Aligned.found (aligned : Aligned names held everyone shown) {joint mine 
     (first : names.position joint = .ok mine) : mine < held.length :=
   (valueAt_position aligned.deep aligned.below first).2
 
-/-- A position that the second group has is of a value that it holds. -/
-theorem Aligned.shownAt (aligned : Aligned names held everyone shown) {joint theirs : Nat}
-    (second : everyone.position joint = .ok theirs) : theirs < shown.length := by
-  obtain ⟨level, there, rfl⟩ := position_ok.mp second
-  have inside := aligned.within joint level there
-  have := aligned.shallow
-  omega
-
 /-! ## The group that holds every value -/
 
 theorem wholeLevels_bind (count : Nat) :

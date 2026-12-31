@@ -158,11 +158,6 @@ theorem Hearing.errorsInside_blockFrom (draw : Nat → (type : CoinType) → See
 
 /-! ## The backward maps along a segment -/
 
-@[simp] theorem Backward.along_nil {Claim Output Witness OutputWitness Candidate : Type}
-    (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)
-    (claim : Claim) (before : Path Message CoinType Coin) (candidate : Candidate) :
-    back.along claim before [] candidate = some candidate := rfl
-
 /-- A candidate after one step taken back across it. -/
 @[simp] theorem Backward.along_singleton {Claim Output Witness OutputWitness Candidate : Type}
     (back : Backward Message CoinType Coin Claim Output Witness OutputWitness Candidate)

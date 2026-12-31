@@ -317,12 +317,6 @@ def allServices {v : Vocabulary} (I : Interpretation v) :
     | some here, some there => some (here ++ there)
     | _, _ => none
 
-theorem allServices_cons {v : Vocabulary} {I : Interpretation v} {unit : PlacedUnit}
-    {rest : List PlacedUnit} {here there : List (Ideal.Recipe I)}
-    (first : unit.services I = some here) (others : allServices I rest = some there) :
-    allServices I (unit :: rest) = some (here ++ there) := by
-  rw [allServices, first, others]
-
 /-- The assembly of units placed: their library, the draws of their types, and their services. -/
 def assembly? (kinds : List KindDecl) (placed : List PlacedUnit) :
     Option (Assembly (vocabulary kinds placed)) :=
