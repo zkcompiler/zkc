@@ -28,66 +28,28 @@ definitions and the relations and the programs of the protocols mean what the te
 [a theorem of each text](#what-a-text-says) of the repository, and not of every text. That a bound says what the text
 says is compared in tests and not proved.
 
-Four texts of the repository say its schemes, and each is the source of what it says: the
-[module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of a scheme speaks of that
-module. The texts of the [equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod) and of
-the [opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. That of the
-[signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) says the definitions, the protocols and the
-relation, and its goal is stated in Lean. The text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says
-four whole schemes, and [the goals of all](../schemes/QuodSchemes/SumCheck/Published.lean) are proved over their static
-naturals: at all at which the record makes an instance, and for soundness the stated error covers the protocol. A
-program decides both.
-
-The first scheme of the text of sum-check, `Table`, is about a table with `2 ^ n` rows that both sides have, and the sum
-of the products of its rows. In each round the prover sends a polynomial by its coefficients, and at the coin the table
-becomes one with half as many rows, so the types of what the loop carries change with the round. The second scheme,
-`Tree`, is about the product of `2 ^ n` values. Its protocol takes the layers of a tree of products one after the other,
-and calls sum-check once for each, with as many variables as the number of the layer. Its prover computes the layers
-once and keeps them in one sequence, whose item at each place is twice as long as the one before it. Its verifier
-computes no layer.
-
-The other two are about a circuit of `n` layers, each of `2 ^ w` gates that add or multiply. The layers are part of the
-claim. `CircuitAt` is about the value of the list of outputs at a point, and `Circuit` about the outputs. A gate has an
-element for its kind and a point for each of its two inputs. These may be any elements of the field: the relation says
-what such a gate gives, and the verifier refuses none. Where the kinds are zeros and ones and the points are corners,
-which are the digits of positions of the layer below, the gates are ordinary ones that add or multiply the values at two
-positions. Then the relation of `Circuit` says that the outputs are the ones that the gates compute, and at a corner
-that of `CircuitAt` says that the value is the output there (`Circuit.related_ordinary` and
-`CircuitAt.related_ordinary`, in [`Author/Ordinary`](../schemes/QuodSchemes/SumCheck/Author/Ordinary.lean)). Whoever
-wants an ordinary circuit asks of the claim that each kind, and each coordinate of a gate's points, is zero or one, and
-that is enough (`exists_ordinary`).
-
-The protocol takes the layers from the outputs down. A claim on a layer is a weight for each of its values and their
-weighted sum, and sum-check brings it down to a gate's place: a point for each of its two inputs and an element for its
-kind. There the prover says two values of the layer below, and a coin makes them one claim. The verifier goes through
-the gates of each layer once, and computes no value that a gate gives. In `Circuit` it draws a point first, and calls
-the protocol of `CircuitAt` at the value there of the outputs in the claim.
-
-The verifier reads the whole claim, and for each gate it multiplies `2 * w + 1` factors. That is more than it takes to
-compute an ordinary gate: the claim gives a circuit gate by gate, and a verifier saves work only where the layers have a
-shorter description. For each layer the prover adds up `2 ^ w` tables, one for each gate, and each has
-`2 ^ (2 * w + 1)` rows. So its work grows as `8 ^ w`, and it is a prover for narrow layers. Of one layer with 64, 128
-and 256 ordinary gates [`erat`](releases.md#the-command-erat), in a release build, took 0.7, 5 and 42 seconds to make
-a proof, and less than a tenth of a second to verify it.
-
-The stated errors of `Tree`, `CircuitAt` and `Circuit` are not the least that the protocols have, since each counts the
-same for every block of coins. The first two count three elements of the field: a round of sum-check lets a false claim
-pass at three elements at the most, and the coin that joins two values at one. `Circuit` counts `w + 3` elements, and
-the bias of a coin, which is `(2 ^ 256 + 1) / 2 ^ 256`, to the power `w + 1`. Its first block is the point that the
-verifier draws, with `w` coins, and needs `w` elements. Every other block has one coin, and needs three elements at the
-most.
-
-A text says a scheme at one deployment, with its numbers. The goals of a scheme are stated at a deployment, and the
-`Spec` of the opened entry writes out its own (`overLine`): the purpose, the format and the slot of the line, how many
-coins a block has, and the tree as the commitment to its kind. It has no place for the key of the line's use, nor for
-the names of what computes the hashes. How many values a type has is not said of a deployment either: a model says it of
-its own types, and covers a goal only where a slot gives the coins of the scheme at these numbers. Beside the statement
-it is proved that the text chooses the same ([`chosen`](../schemes/QuodSchemes/OpenedEntry/Spec.lean)). So the purpose,
-the format, the bytes of a slot and those of a digest of the tree, which `Spec` writes, are those of the text. That the
-library makes this deployment of the choices is proved in the module `Instance` (`overLine_chosen`). The number of coins
-of a block, which is three, is in `Spec` alone.
-
 What a text cannot say is [listed last](#what-has-no-form-in-a-text).
+
+## The texts of the repository
+
+Each text is the source of what it says: the [module of its data](#the-data-of-a-text) is written from it, and what is
+stated and proved of a scheme speaks of that module. A test has the kernel compare the two, and a theorem says that the
+code [means what the text says](#what-a-text-says).
+
+| Text | What it says | Its data | The test that compares | The theorem |
+|---|---|---|---|---|
+| [`equal_logarithm`](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod) | the equality of two logarithms, the whole scheme | [`Datum`](../schemes/QuodSchemes/EqualLogarithm/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean) | [`Meaning`](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean) |
+| [`opened_entry`](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) | the opened entry, the whole scheme, which commits to a message | [`Datum`](../schemes/QuodSchemes/OpenedEntry/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/OpenedEntry/Text.lean) | [`Meaning`](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean) |
+| [`sum_check`](../schemes/QuodSchemes/SumCheck/sum_check.quod) | four whole schemes: sum-check of a table, a tree of products, and a circuit in two forms | [`Datum`](../schemes/QuodSchemes/SumCheck/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/SumCheck/Text.lean) | [`Meaning`](../schemes/QuodSchemesTests/SumCheck/Text/Meaning.lean) |
+| [`schnorr`](../schemes/QuodSchemes/Schnorr/schnorr.quod) | the signature of Schnorr: the definitions, the protocols and the relation. Its goal is stated in Lean | [`Datum`](../schemes/QuodSchemes/Schnorr/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Schnorr/Text.lean) | [`Meaning`](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean) |
+| [`linear`](../quod/QuodTests/Cli/Linear/linear.quod) | one round about a product in the field, a small scheme with both goals | [`Datum`](../quod/QuodTests/Cli/Linear/Datum.lean) | [`Text`](../quod/QuodTests/Cli/Linear/Text.lean) | [`Meaning`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean) |
+| [`row`](../quod/QuodTests/Cli/Row/row.quod) | an oracle message of four numbers of the field, asked at a position that the verifier draws | [`Datum`](../quod/QuodTests/Cli/Row/Datum.lean) | [`Text`](../quod/QuodTests/Cli/Row/Text.lean) | [`Meaning`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean) |
+| [`shapes`](../quod/QuodTests/Cli/Shapes/shapes.quod) | protocols of several forms, and no scheme | [`Datum`](../quod/QuodTests/Cli/Shapes/Datum.lean) | [`Text`](../quod/QuodTests/Cli/Shapes/Text.lean) | [`Meaning`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean) |
+| [`random_multiple`](../schemes/QuodSchemesTests/Support/RandomMultiple/random_multiple.quod) | a claim that an element is zero, in rounds of random multiples. Its [rules](#the-rules-of-a-text) are printed too | [`Datum`](../schemes/QuodSchemesTests/Support/RandomMultiple/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/RandomMultiple/Text.lean) | the same `Text` |
+| [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) | blocks of one, three and one coin, a scheme with no goal | [`Datum`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) | the same `Text` |
+| [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod) | openings of two oracle messages at several places of a proof, a scheme with no goal | [`Datum`](../schemes/QuodSchemesTests/Support/LateOpenings/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean) | the same `Text` |
+
+The first four are [the schemes](schemes.md) of the repository, and the others are texts of the tests.
 
 ## The text
 
@@ -574,17 +536,12 @@ slots, or the code of what has no name, stand beside the description.
 
 A proof speaks of data in Lean and of no text. The data that a text gives is printed as a module of Lean that stands
 beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.quod) has its data in
-[`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the [signature of
-Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean), of the [opened
-entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean), of the [equality of two
-logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean), of
-[sum-check](../schemes/QuodSchemes/SumCheck/Datum.lean) and of two schemes of the tests,
-[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Datum.lean) and
-[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Datum.lean). `just data` writes these modules, and
-nobody edits them, so the limit on the lines of a source does not hold of them. The texts of the schemes and of their
-tests are read beside [one list of units and one of records](../schemes/QuodSchemesTests/Support/Units.lean)
-(`textUnits`, `textRecords`). A module declares the digest, the kinds of the text and the vocabulary, and then what the
-definitions, the protocols, the relations and the schemes give, of each sort in the order of the text:
+[`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so has [each text of the
+repository](#the-texts-of-the-repository). `just data` writes these modules, and nobody edits them, so the limit on the
+lines of a source does not hold of them. The texts of the schemes and of their tests are read beside [one list of units
+and one of records](../schemes/QuodSchemesTests/Support/Units.lean) (`textUnits`, `textRecords`). A module declares the
+digest, the kinds of the text and the vocabulary, and then what the definitions, the protocols, the relations and the
+schemes give, of each sort in the order of the text:
 
 | Name | Value |
 |---|---|
@@ -605,27 +562,19 @@ The programs of the roles are no part of the module: the projection of the print
 takes them from there in its module [`Generated`](../schemes/QuodSchemes/OpenedEntry/Generated.lean), and the proofs of
 the scheme say what they do.
 
-**The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of
-[`row`](../quod/QuodTests/Cli/Row/Text.lean), of [`shapes`](../quod/QuodTests/Cli/Shapes/Text.lean), of the [signature
-of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean), of the [opened
-entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), of the [equality of two
-logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean), of
-[sum-check](../schemes/QuodSchemesTests/SumCheck/Text.lean), of
-[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and of
-[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean)) reads the file, and the kernel finds that
-under each of its names the text gives the values that the module declares there. The test also asks that the module is,
-word for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or
-a value under another name, the test fails. That the data says what the text means is another question. Of the code of
-the definitions and the relations and of the programs of the protocols [it is proved](#what-a-text-says), and of the
-schemes it rests on the frontend.
+**The kernel ties the two.** A [test of each text](#the-texts-of-the-repository) reads the file, and the kernel finds
+that under each of its names the text gives the values that the module declares there. The test also asks that the
+module is, word for word, the one that is written from the text. So nothing rests on the printer: where it writes
+another value, or a value under another name, the test fails. That the data says what the text means is another
+question. Of the code of the definitions and the relations and of the programs of the protocols [it is
+proved](#what-a-text-says), and of the schemes it rests on the frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
 changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the
-SHA-256 of each text with the one in the module beside it, and refuses a text that no test compares, or of whose code
-no test says that it means what the text says. The other is of a
-comment or of a private declaration that is written into the module by hand. It changes no value. The test refuses it
-in a tree where the test was not built, and `just data` writes the module without it: where every module is the one of
-its text, `just data` leaves each file as it is.
+SHA-256 of each text with the one in the module beside it, and refuses a text that no test compares, or of whose code no
+test says that it means what the text says. The other is of a comment or of a private declaration that is written into
+the module by hand. It changes no value. The test refuses it in a tree where the test was not built, and `just data`
+writes the module without it: where every module is the one of its text, `just data` leaves each file as it is.
 
 `just check` does not say whether a scheme fits a text that was changed and whose module was written again. The build of
 the scheme says it of what the proofs are about: the checks, the relation, the bounds and the numbers of the deployment.
@@ -720,15 +669,8 @@ function at different sides.
 Of the frontend the module has the parser and nothing that comes after it. It has nothing of a description and nothing
 of projection, and `just check` keeps it so.
 
-**The code means what the text says.** Each text of the repository has a theorem of this, `code_as_said`: the texts
-[`linear`, `row` and `shapes`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean), the [signature of
-Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean), the [opened
-entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean), the [equality of two
-logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean),
-[sum-check](../schemes/QuodSchemesTests/SumCheck/Text/Meaning.lean), and two schemes of the tests,
-[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and
-[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean). For the equality of two logarithms it is
-the first of the two theorems that follow:
+**The code means what the text says.** [Each text of the repository](#the-texts-of-the-repository) has a theorem of
+this, `code_as_said`. For the equality of two logarithms it is the first of the two theorems that follow:
 
 ```lean
 theorem code_as_said : Says equal_logarithm.vocabulary textRecords

@@ -21,7 +21,7 @@
 | `schemes/` | schemes, their statements and proofs (`QuodSchemes`) and their tests (`QuodSchemesTests`) |
 | `releases/` | [what is released](releases.md): for each text with released schemes their published theorems, the bytes behind the digests of these, and proofs as examples, written from Lean |
 | `erat/` | [the native side](native-side.md), a Cargo workspace: what reads code in hand from its canonical bytes and runs it, and the cases that Lean writes for its tests |
-| `docs/` | the [index](README.md), this guide, descriptions, checked code, selected goals, the bytes of a proof and the list of holes |
+| `docs/` | the guides, with [an index](README.md) of them |
 | `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the check of the rules for the bytes of a proof, the list of modules, the check of the index of the native cases, the check that the native tests find a mistake, with the mistakes, and the check that known faults are refused, with their list |
 | `.github/` | the contribution guide, the pull request template and CI |
 
@@ -74,119 +74,16 @@ The folders of `Demonstrandum`:
 | `Text` | [what a text says](language.md#what-a-text-says): its definitions, its relations and what each side of its protocols does as functions, by recursion on the tree that the parser makes, and the statement that code means the same |
 | `Statement` | the worlds, the model, the games of the properties over a scheme's code, what a deployment makes of the programs of a scheme, the statement of a goal at a deployment, and a catalogue of units with their meanings and the primitive types that they supply, which gives the choices of an author their vocabulary, their model and their verifier, with the list beside it of what makes provers; and `Published`, what is published of a scheme at the digest of an instance, and the verdict of an instance |
 | `Theory` | the theory of interactions, over games and with no code: a module directly under it holds definitions, and the folder of the same name holds what is proved about them |
-| `Bridge` | what joins code to the theory, in folders by what is joined: `World` (one operation through a model's world), `Program` (a program read as a hearing, a speaking or a decision), `Table` (the game at one random function), `Line` (the line's reader and speaker), `Opening` (the game at a table of the line's hash and the hashes of the commitments, and the two handlers that check and commit) and `Goal` (from a route to the statement of a goal) |
+| `Bridge` | what joins code to the theory, in [folders by what is joined](architecture.md#the-layers-of-demonstrandum) |
 | `Source` | the hearing and the acceptance of a description on its source, and the interaction that they give, read as the composition of the theory, the bounds of the hearing, each a fold of the description, and under `Round` the round of a description of one round, read off it, with the theorem that its code is that round; the schemes and the tests import it |
 | `Source/Law` | the laws by which a description is read as one joint meaning over the values of all its roles: the whole of each step over one scope (`Whole`), that the steps of a group and of the reader follow it (`Follows`), that the interaction of an export is inside it (`Inside`), what is owed at one claim (`Owes`), the soundness of a whole from the relation after it (`Sound`), and what an author uses of a round (`Round`) |
 | `Source/Unsized` | the same laws for values without their lengths, on which [the rules of a text](language.md#the-rules-of-a-text) rest: what a step gives where a description runs (`Site`, `Computed`), a round as typed code (`Round`), evidence of a protocol at relations of typed values (`Relations`), and what the roles that speak pass (`Speaking`) |
 | `Publication` (a module, and a folder of the same name) | from the statement of a goal to what is published of an instance, for a scheme with no setup and a goal whose error names no advantage of a solver; and, in the folder, from the games of a goal to that it is published as it is written (`Goal`; what that says is `Statement/Published/Goal`), and from the run of a game to the verdict of an instance (`Verdict`), with what the units of a deployment supply (`Services`), that each of them is installed in what the deployment means (`Installed`), and that a verifier which the deployment carries runs alone and asks what the model answers (`Carried`); the schemes, their tests and those of `Demonstrandum` import them |
 
-The modules under `Semantics` do not import `Demonstrandum.Probability`, and no module under
-`Theory` imports one under `Semantics`, `Statement` or `Bridge`. The table of what each folder
-imports is in `scripts/check_layers.py`, which `just check-layers` runs: a module that is added
-takes the layer of its folder, and an import that the table does not have is refused. A module that a
-statement reads may import a law for a proof alone, privately, where the script lists it.
-`Statement/Published` is a layer of its own: it names programs by digest, so it imports the
-canonical bytes, which the rest of `Statement` does not. A scheme imports it, and a bridge does
-not. `Publication` is a layer above the two: it imports the bridges and what is published, and
-neither imports it. The tests of a unit reach neither of the two, not through other tests either.
-`QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record imports the
-units, the bridges and what is published, and no scheme; a scheme imports it.
-`Source/Law` and `Source/Unsized` are a layer above the rest of `Source`: their proofs import what
-the formal library does, the laws of the meaning too, which a module of `Source` reaches through a
-bridge alone. The schemes and the tests import them, and no other module of `Source` does.
-`Text` is a layer too: of the frontend it imports the parser and nothing that comes after it, and no
-library imports it. The tests put the code that the frontend gives beside it. What a text says of
-the instance of its record (`QuodSchemesTests.Support.InstanceAsSaid`) needs both `Text` and
-`QuodSchemes.Record`, so it has a layer of its own, with the test that uses it at each published
-scheme (`QuodSchemesTests.Record.Said`), and no other test imports it. The command from a
-text to its theorems (`QuodSchemesTests.Support.Path`, with `QuodSchemesTests.Support.Bound` for the
-bound of a goal in numbers) has a layer of its own too. It imports the frontend, which of the tests
-of the schemes the texts alone import besides it, and the published theorems of every scheme, which
-no text imports. It reaches nothing of `Text`, and nothing imports it but the commands that count
-the lines under these theorems (`QuodSchemesTests.Support.CountLines`) and the lines to read for
-them (`QuodSchemesTests.Support.CountLinesToRead`), which are of the same layer.
-
-An interaction of a description is composed from those of its parts by the rules under
-`Source/Follows`: the steps of the public verifiers and the steps of the decision follow an
-interaction of the theory together, one step after another, through a call of a linked child and
-through a loop at any count of rounds. What is kept of what has been heard (`Source/Kept`) goes
-along with them and answers the queries of the decision, so a step asks only messages heard by
-then, and what a child owes is asked at the claims that it is called with. A decision that asks
-oracle messages is read at the table of the payloads heard, where the interaction is the theory's
-ideal one (`Source/Follows/Ideal`); what a step adds to that table is in
-`Source/Follows/Messages`. A decision that asks none is read at answers fixed beforehand, where
-nothing is kept (`Source/Follows/Fixed`). An export is owed of the parts: a call and the rounds of
-a child take it from the part that the child's steps follow (`Source/Follows/Parts`).
-
-A bound of what the public verifiers hear or draw is a fold of the description, at the naturals of
-a run and with no program (`Description/Tally` of `Quod`): a tally keeps something of each value
-heard and each coin drawn, or refuses it. One theorem (`Source/Tally/Tells`) carries what a tally
-says to the hearing of the hearer that projection gives. The blocks are such a tally
-(`Description/Blocks` of `Quod`), and so are the values heard and their types
-(`Source/Tally/Counts`), and the demand of coins that admission and coverage read
-(`Description/Demand` of `Quod`), which bounds the coins of a block.
-`Source/Tally/Bounds` states the bound that each gives of a checked stage. At given sizes a tally is
-computed; at a symbolic count of rounds the author states its value in closed form and proves it
-from what one round does to it. A checked description whose public verifiers only hear has the
-value of every tally that refuses nothing (`Source/Tally/Total`), so the fold of one is none only of
-a tally that refuses something. A bound that is not here is a tally with the rules of the theorem,
-not a proof about one description. What the kind of an oracle message says is not among them: how
-many answers the decision asks and what each costs speak of a commitment, and stay with the scheme.
-
-A description of one round has its round read off it (`Source/Round`). Its steps are a value heard,
-a committed message, a challenge given, a row of challenges, a computation of everyone and a told
-check, its decision asks nothing but queries of the kinds that it commits to, and no loop of its
-public verifiers reads a sequence. The last of these refuses more than it must: a description whose
-verifiers read a copy of their own of an earlier row, or of a sequence that the prover said, is
-outside the class, and the tests hold one of each whose code is its round
-(`DemonstrandumTests/Source/Round/Rows`). The class is a test of the datum (`Round.isRound`, and
-`Round.isPlain` where the round commits to no message). The wire, the hearing and the decision are
-folds over the view of no role, so an author writes none of them. That the code of a description is
-this round is one statement (`Round.Code`), and it is proved of every description of the class at
-every size, by induction over the steps (`Round.Code.of_round`, in `Source/Round/Steps`). Over the
-round an author says what each computation and each told check gives where it stands, and gives a
-condition before each message, before each block of challenges and at the end, with an error for
-each block (`Round.Argument`). The rounds of a row draw their challenges apart. So where each has a
-condition on its own challenges, all of them hold together with at most the product of the bounds of
-each (`Round.prEvent_drawRow_le`). The library gives the record of the round, the export of the code
-and what the code of a caller asks of it. The hearer and the decision that are generated from a
-description, of any number of rounds, are inside the interaction of its export
-(`Exported.programs_inside`, in `Source/Round/Programs`), so a record over a description is one over
-its two programs, which is what the goal of a scheme over the line takes.
-
-The speaking roles of a round are read off their view of the description in the same way
-(`Source/Round/Prover`). They are the roles outside the public verifiers, and the class is a test of
-the datum (`Round.isSpoken`): they say values that they hold, commit to messages, are given the
-challenges, one or a row of them at a time, compute and sample, and nothing else. This refuses more
-than it must too: a prover that reads its witness round by round through a row is outside, and the
-tests hold one whose run passes its round (`DemonstrandumTests/Source/Round/Rows`). An author says
-that the round completes (`Round.Completes`), with the computations of the description computed
-where they stand: at every value of each sample and of each challenge, each call gives a value,
-each message committed is a payload of its kind, each told check holds with its queries answered by
-the payloads committed before it, and a relation that the author chooses holds of the output claim
-and the results. How what the roles say is written as messages is a value too, the dual of how a
-round is read (`Round.Writing`, in `Source/Round/Writing`). One induction over the steps proves of
-every such round, at every size and at every writing of its wire, that the run of the speaking roles
-then passes the round at every tape and at the addresses that a caller gives, and returns the output
-claim and the result of each role by its value (`Round.Prover.of_round`, in `Source/Round/Spoken`).
-
-What each use takes of a prover follows from it. Over universal values these are the bound on the
-generated prover that completeness over the line takes (`Round.Prover.accepts`) and the bound that
-the rule of a call takes (`Round.Prover.called`), both of a round that commits to nothing, with rows
-of challenges or without. At names over chunks, where a committed message is its payload in the
-clear, it is what completeness over a commitment takes (`Round.Prover.sent`, in
-`Source/Round/Sent`), of a round whose labels the deployment serves and whose values its formats
-read back. The rules of a call and of a loop (`Source/Speaks`) are of a run over universal values
-and with no tape. So a round that samples or commits has its prover at a deployment and not in a
-loop.
-
-The goals of a scheme are stated at a deployment, a value that makes the verifier and the prover of
-the programs of the scheme (`Demonstrandum.Deployment`). The unit of the line gives such values: its
-wrappers at a purpose, which is the root of the line, a format and a slot, with commitments or
-without. The module that holds a unit's wrapper and the deployments that it makes, named `Wrapper`,
-has a layer of its own: it imports what a statement does and no writer of canonical bytes. A
-scheme's statement imports it, and what the unit declares, its `Spec`, does not. So a statement over
-the line reaches the line's wrapper, and nothing of the codec, the laws, the theory or the bridges.
+Which layer imports which, and why, is said at the head of `scripts/check_layers.py`, which
+`just check-layers` runs: a module that is added takes the layer of its folder, and an import that
+the table does not have is refused. What the laws in these folders give an author is on [a page of
+its own](proving.md).
 
 ### The library `QuodLibrary`
 
@@ -213,53 +110,9 @@ each request, including a hit, uses the class of that instance.
 
 ### The library `QuodSchemes`
 
-| Folder | Content |
-|---|---|
-| `Schnorr` | the Schnorr signature over a group of prime order: no model covers its goal |
-| `OpenedEntry` | an entry of a committed vector opened, deployed over the line with a hash tree as the commitment of its kind |
-| `EqualLogarithm` | the equality of two logarithms in a group of residues, deployed over the line: its text and its data, whose record passes what is decided of a scheme over the line, the author's part of its two goals, and what is published of it at the group of its text |
-| `SumCheck` | sum-check of a table that both sides have, and two protocols whose layers are checked by it: a tree of products, and a circuit of gates, by the value of its outputs at a point or by its outputs. The four schemes are deployed over the line: one text, its data and its rules, the author's part of the goals (`Author`), and what is published of each at every size and at the digest of one instance (`Released`) |
-
-`Record` is of no one scheme: what holds of the scheme of every record that a text gives. The module
-`Record` makes an instance and a prover of a record at a catalogue and what makes provers beside it,
-and says what making them has checked: the record has one protocol (`stage_of_made`), whose
-programs the two are made of (`programs_of_made`), and its relation is one of what the protocol
-claims (`relation_of_made`).
-`Record.Instance` says that the protocol is in the class of the sources and takes the given naturals
-(`supported_of_made`, `protocol_of_made`), and what the two are where the proof goes over the line,
-whatever the record
-commits to. A statement can be about the instance (`runsAt_of_made`), and its verifier is the one
-that the games run (`verifier_of_made`). The model runs the prover (`runsProver_of_made`), which is
-the one that the games run where it takes a witness of the relation (`prover_of_made`). Where the
-witness is data, the relation is typed as the games read it (`typed_of_made`). What a published
-statement asks of the instance and the scheme together is had once the relation computes the
-published one (`publishes_of_made`).
-`Record.OverLine.Choices` defines the numbers of a record over the line that a program reads and a
-published statement names: the bytes of a slot, the class of the queries and the number of the
-blocks of coins. `Record.Placed` says when the choices of a scheme are over the line alone and what
-they make at a catalogue, and `Record.OverLine` gives what is published of such a record from that,
-the form of its goal and the argument of its author. Where the one protocol of the record is a plain
-round, `Record.Round` gives that argument from the author's part of the round, which is one
-statement for soundness (`RoundSound`) and one for completeness (`RoundComplete`). The hearer, the
-decision and the program that speaks are those that the instance is made of
-(`Quod.Datum.Scheme.protocol_of_made`), so the author says nothing of a program. The author states
-the part at the units that the uses of the text place, and it holds at whatever the catalogue means
-by the choices (`Argues.of_placed`, `Honest.of_placed`), so the author says nothing of an assembly.
-Where the protocol has another shape, `Record.Law` gives the argument from evidence of the protocol
-(`Argues.of_stage_placed`) and from what its speaking roles owe (`Honest.of_stage_placed`). Of a
-record over the line and the arithmetic of one field, `Record.OverLine.Soundness` and
-`Record.OverLine.Completeness` have the units once for all, and publish the goals from such evidence
-at typed values. Whether the error of a goal covers the protocol is decided at given sizes
-(`Record.OverLine.Covers`).
-These modules import no scheme.
-
-Start with [selected goals](selected-goals.md), which reads the two goals of `OpenedEntry`.
-The layer check requires each proof to reach the approved statement and
-refuses a dependency on the other proof through any number of imports.
-It checks each scheme specification, including files below `Spec`, against
-the list of approved statements and the modules they are allowed to read.
-Both proofs still depend on the shared scheme datum and the generated programs, which include the
-prover.
+The folders of `QuodSchemes` are the schemes, and [the page on the schemes](schemes.md) says what
+each is and what is published of it. `Record` is of no one scheme: what holds of the scheme of every
+record that a text gives.
 
 In `Schnorr`, the text `schnorr.quod` says the generation of a key, the signing of a
 message, the relation and the extraction of the secret, and `Datum` is the module of its data.
@@ -268,129 +121,11 @@ checked scheme and the assembly. The template of unforgeability prepares the goa
 reduction names a generic part that the registry does not have, so no model covers the goal and its
 statement is false; the tests show each of the three.
 
-Of the schemes over the line `OpenedEntry` has its programs in Lean. `Generated` defines the hearer,
-the decision and the program of the roles that speak as what projection gives of the text's protocol
-(`stagePrograms`), and over them the verifier and the prover, the wrappers of the line around the
-three (`verifierCode`, `proverCode`). `Code` says what the hearer and the decision mean, and
-`Speaker` what the prover's program does. `Spec` writes the deployment over the line that the goals
-are stated at (`overLine`). That it makes this verifier and this prover, at the types that the games
-write by, is `programs`, which follows in `Instance` from the record of the text
-(`Quod.Datum.Scheme.prover_of_made`).
-
-It writes no program out. What a program means is proved in one of two ways. A law of
-descriptions says it of every description, at every number of rounds: the program of a group of
-roles is the run of the group (`ResolvedDescription.roleProgram_run`), the hearer is the hearing of
-the description (`hearing_code`) and the decision, read as deciding, is its decision fold
-(`roleDecision_code`). Or `cbv` computes the program that projection gives, and its meaning at a
-claim is computed from there. That needs a fixed number of steps, and it gives the values that a
-proof goes on with.
-
-In `EqualLogarithm`, the text `equal_logarithm.quod` says the scheme, and `Datum` is the module of
-its data. No program and no deployment is written in Lean. `Instance` names the instance and the
-prover that the record of the text makes at the library's catalogue (`deployed`). `Argument` is the
-author's part, at every group that the unit takes: the relation that the code of the text's relation
-computes (`Multiple`, `computes`), the conditions of the round along the wire with the error of one
-coin (`argument`), and that the run at a witness passes (`completes`). They are the two statements
-that the round of a record asks of its author (`sound_round`, `complete_round`). `Published` has
-what is so of the numbers of the text: the unit of the group takes them (`takes`), so the uses place
-the line and the group (`placed`), the order is a prime
-(`QuodLibrary.Arithmetic.Primes.below256_prime`), and an element of the group is not its zero
-(`other_ne`). The kernel decides the checks of the record there (`ready`, `proves`), and the module
-states the soundness and the completeness of the instance at its digest, with no premise (`sound`,
-`complete`), each by the theorems of a record over the line, and says that these are the goals of
-the text as they are written (`sound_goal`, `complete_goal`). The bound of soundness is the one of
-the text: the lines that a player hashes and one more, times the share of a scalar in a slot of 64
-bytes, `(2 ^ 256 + 1) / 2 ^ 256` over the order. No theorem asks that the modulus is a prime, nor
-how many elements the group has. The tests pin the digests of the two programs, decide what the
-record fails at other naturals and at a catalogue without its units, and compare the text with its
-data.
-
 In `OpenedEntry`, the text `opened_entry.quod` says the scheme, and `Datum` is the module of its
-data. The claim of its protocol is a Boolean. Its hearer hears one oracle message, a vector of four
-naturals, and draws one block of three coins, two positions below the length and a natural below
-`2 ^ 128`. Its decision computes the position asked as the sum of the two positions by the core's
-functions, asks the vector there and accepts where the answer is the natural drawn, or the claim is
-true and the answer is zero. The relation is that the claim is true and every entry of the vector is
-zero. The error of soundness is one in `2 ^ 128` at the lines asked and four more, times the ratio
-of the bias of a block of three slots of 32 bytes, and the loss of the tree's hash over digests of
-32 bytes, and that of completeness is zero.
-The scheme is deployed over the line with the library's hash tree as the commitment of the vector,
-whose kind the text declares and the commitment of the deployment holds. `Spec` fixes the checked
-scheme, the deployment that its goals are stated at, whose purpose and numbers are those that the
-text chooses (`chosen`), the library of the transport unit and the unit of the tree at the key of
-the kind, the assembly of two services, the line's hash and the tree's hash,
-and the statement over the assembly's registry. `Protocol` gives
-the decision of code as one query of the vector at the sum of the positions, by the core's sum of
-positions and its equality of data. `Relation` gives the relation's meaning: a true claim with a
-vector exactly where every entry is zero, and a false claim with none. In `Generated` the verifier
-and the prover are the wrappers of the line with the tree around the scheme's programs. `Code` has
-the hearer and the
-decision from the laws of descriptions, and the kinds of the hearer fixed by place; `Speaker` says
-that the round completes, and gives what the speaking group's program does at names. `Evidence`
-gives the hearing of the ideal interaction at names in closed form, the decision's acceptance there
-exactly where the answer at the sum is the natural drawn or the claim is true and the answer is
-zero, the record of soundness at one block with the error one in the size, whatever the positions
-drawn, and the route from the ideal game at tagged claims with its error. `Installation` proves the
-installation of the assembly at a table of the two services, the admission and the coverage of the
-goals. `Tree` gives the side of every label of code, the library's tree at the labels that the use
-serves beside the labels with no commitment: the rules of the commitment at the types of the code,
-with the bound of its game, its test and its honest prover; the test and the prover's two programs
-are the code of the use. `Stage` gives the conditions that the laws of the two wrappers ask of the
-scheme.
-
-`Soundness` proves the goal from the four routes of a deployment, and its statement at the
-scheme's assembly, with the error of the deployed route at most the goal's at every budget.
-`Knowledge` states straight-line knowledge at the ideal game of the commitment, where the player
-says each payload beside its commitment and no hash is asked: the extractor reads the vector of
-the commitment heard first; the record of knowledge has the error of a block, three in four and
-one in `2 ^ 130`, the chance over the block's three coins that a vector zero at
-all positions but one passes with a true claim, which bounds the rest of the block from each coin;
-and the state-restoration game of knowledge is bounded by the cells asked and one at that error,
-and at the scheme's table at that error times the ratio of the bias of a block of three slots.
-Knowledge at the game over wire messages is not stated, and the template of straight-line
-knowledge of the model is not instantiated: its extractor is code that performs no operation,
-called on the proof, which holds the root and one opening and not the leaves. `Speaker` has the
-author's part of the prover: what the check means behind its handle, and that the round completes at
-a related claim, with the witness as the payload that the group commits. The speaking group is the
-prover of the round by the library's theorem on its class (`Round.Prover.of_round`), so the program
-that projection gives of it ends the hearing at names where the ideal decision accepts, and nothing
-of that program or of its run is written by hand. `Prover` proves the goal of completeness, with the
-error zero, and its statement at the scheme's assembly, from the statement of the library that the
-verifier in hand accepts every proof that the prover in hand writes, every premise of which the
-modules before it give; a slot of 32 bytes gives every coin of the block.
-
-The tests show the player that commits zeros accepted with a false claim with exactly one in the
-size, the position asked computed from both coins (at positions one and two, the entry at three),
-the player that commits zero, zero, zero and five with a true claim attaining the error of
-knowledge of a block exactly, the vector of zeros in the relation, the error of the evidence of
-soundness at the scheme's table below the bound of knowledge there, a related claim accepted by
-the ideal interaction at its witness, a vector with an entry zero that the relation of some entry
-zero would admit and that the ideal decision refuses, that the goal's error cannot leave out the
-loss of the tree's hash, the honest proof of the generated prover accepted by the generated
-verifier at fixed functions, the honest run from full caches an acceptance with certainty, and two
-other speaking groups: one that commits another vector than its witness, at which that run is a
-refusal, and one that gives the second position for the first in its transcript, at which the
-premise of the speaking group fails.
-
-`QuodSchemesTests/OpenedEntry/Completeness` states completeness of the ideal interaction by itself,
-and the goal does not read it: at a related claim, a witness that is the vector of zeros with a true
-claim, the ideal decision accepts at every two positions and natural drawn, where the payload
-committed answers each entry of the witness, and it gives the empty tuple; the payload of a witness
-is the witness itself.
-
-`Instance` closes the deployment that the text chooses at the library's catalogue, with the tree as
-the commitment to the kind of the entries, and says that the record of the text makes the instance
-and its prover (`made`). It shows that the model there is that of the scheme's assembly, and that
-what the catalogue makes of the choices is the deployment that the goals are stated at. The two
-programs are then the ones that the games run, and what a published statement asks of the instance
-and the scheme together is had from the record (`Record.Instance`). `Published` states the soundness
-and the completeness of the instance, each from the goal, and both at its digest with no premise
-(`sound_opening`, `complete_opening`), and says that these are the goals of the text as they are
-written. The tests show the deployments that close and give the scheme another verifier or none, as
-with a flat hash in the place of the tree; that the verifier in such a deployment has no published
-statement at any bound; and that the published soundness is stated over nothing that only a prover
-runs. The kernel decides that the verifier of the digest accepts the bytes of a proof, and that it
-rejects them with one bit turned.
+data. `Spec` fixes the checked scheme, the deployment that its goals are stated at, whose purpose
+and numbers are those that the text chooses (`chosen`), the library of the transport unit and the
+unit of the tree at the key of the kind, the assembly of two services, the line's hash and the
+tree's hash, and the statement over the assembly's registry.
 
 ### The lines under a published theorem
 
@@ -474,10 +209,8 @@ A declaration of a library may be a hole. In that case its body is still open. [
 holes](holes.md) names each one and gives the form and the check; no other guide says which
 declarations are open.
 
-What is owed and not yet stated is no hole; the documentation of its module names it. Among it:
-a decoder of a coin of a sequence and of a tuple from a slot, with the bias of a slot stated for
-it, without which the line refuses those coin types. A coin of a primitive type is drawn over the
-line where the library ranks the type's values (`Library.ranks`).
+What has no declaration yet [is listed](architecture.md#what-has-no-code-yet) on the page on the
+architecture.
 
 ## Commands
 

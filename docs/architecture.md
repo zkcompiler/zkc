@@ -27,9 +27,10 @@ that is written by hand in a library.
 | [`QuodLibrary`](../library/QuodLibrary) | the units: components written in code, each with its meaning and its law | the two above |
 | [`QuodSchemes`](../schemes/QuodSchemes) | the schemes: a protocol with its deployment, its statement and the proofs of its goals | the three above |
 
-Each has its tests beside it. Which folder may import which is a table in
-`scripts/check_layers.py`, checked by `just check`: a module takes the layer of its folder, and
-an import outside the table is refused.
+Each has its tests beside it. Which folder may import which is a table in `scripts/check_layers.py`,
+checked by `just check`: a module takes the layer of its folder, and an import outside the table is
+refused. `QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record
+imports the units, the bridges and what is published, and no scheme; a scheme imports it.
 
 Beside them stands `erat`, a Cargo workspace with no Lean in it. It reads and writes the canonical
 bytes of code in hand (`erat-code`), runs them (`erat-run`), computes what the hash of a deployment
@@ -149,30 +150,21 @@ The goals of a scheme are stated at a
 [deployment](../demonstrandum/Demonstrandum/Statement/Deployment.lean), which is a value: what makes
 the verifier and the prover of the programs of a scheme. A catalogue and the list beside it make one
 of the choices of an author (`Catalogue.deployment`). The statement of a goal names one and reads
-neither of the two. So it says in one way
-[which verifier it is about](selected-goals.md#from-names-to-a-game), whether the scheme is over the
-line, has a commitment or gives its transcript as the proof.
+neither of the two. So it says in one way [which verifier it is
+about](selected-goals.md#from-names-to-a-game), whether the scheme is over the line, has a
+commitment or gives its transcript as the proof. The unit of the line gives deployments: its
+wrappers at a purpose, which is the root of the line, a format and a slot, with commitments or
+without.
 
 No unit declares a kind of oracle message. A scheme says what the messages are that it commits to,
 and its deployment holds each kind whole, beside the unit that commits to it. So
 [the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
 two deployments that say another thing of a kind have two digests.
 
-[`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) is published so
-at one digest, in the group of 4,096 bits that its text deploys.
-[`QuodSchemes.OpenedEntry`](../schemes/QuodSchemes/OpenedEntry/Published.lean) is published at one
-digest, and its deployment has a commitment: a tree of hashes. Which unit commits to its message
-stands in the instance, and of the two statements only the bound speaks of it, by the queries of
-the tree's hash.
-[`QuodSchemes.SumCheck`](../schemes/QuodSchemes/SumCheck/Published.lean) has the two statements of
-each of its four schemes, at every size at which the record makes an instance and the numbers of the
-goal cover its protocol, and at one digest of each
-([`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean)): the deployment
-gives the modulus, and the statement says that the primitive type is the integers modulo it.
-
-Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
-[`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
-scheme with no setup. `Publishes` is what the instance and the scheme have in common:
+What is published [of each scheme](schemes.md#what-is-published-of-each) is the statement of a goal
+of the scheme, carried to an instance by one of two theorems, [`Publishes.sound` and
+`Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a scheme with no setup.
+`Publishes` is what the instance and the scheme have in common:
 
 - the language is this one, the deployment is closed, the functions that it names answer what its
   units declare, and it carries the verifier: it makes this one of the programs in it, at the purpose
@@ -200,63 +192,8 @@ statement, which the proof does not give. Each published theorem of a scheme has
 it, under its own name with `_goal`, as `sound_opening_goal`. Those of sum-check have it at every
 size alone, as `Table.sound_goal`.
 
-Where a scheme is deployed over the line with no commitment, both follow from the record that its
-text gives
-([`sound_of_record` and `complete_of_record`](../schemes/QuodSchemes/Record/OverLine.lean)), and
-with them the goals of the record (`published_sound`, `published_complete`). The instance and its
-prover are what the record makes at a catalogue, with what makes provers beside it
-([`Quod.Datum.Scheme.made`](../schemes/QuodSchemes/Record.lean)); the slot, the capacity and the
-number of blocks of coins are functions of the record. Making the two has checked the record: that
-it has one protocol, which is admitted at the naturals, that the relation is one of its claim, which
-is data and has a value, and that the two programs are checked code, which the model then runs
-(`Quod.Datum.Scheme.of_made`, `runsAt_of_made`, `runsProver_of_made`). The two theorems ask none of
-this: each part is had from a theorem on what making the two has checked. Two things are given
-beside it:
-
-- what making the two does not say, which the kernel decides of the record and which reads neither
-  the instance nor what the catalogue means: the line's unit carries, nothing is committed to and no
-  other unit in use counts queries (`overLine`), the goal is one of the property with no reduction
-  and no algorithm (`plainGoal`), and for completeness the program that speaks takes a witness of
-  the relation, and says, hears a coin and samples (`lineProves`);
-- the argument of the author about the hearer, the decision and the program that speaks, at whatever
-  model the catalogue means by the choices: that the relation computes the published one, with a
-  record of soundness round by round (`Argues`) or with the honest run passing (`Honest`).
-
-Completeness asks one thing more of what makes provers: that it holds the line's unit under its
-name, as the catalogue does. This is also what gives that a slot has room for each coin of the
-verifier (`deployed_of_overLine`): making the two takes the word of what makes provers for which
-coins are drawn, and the line's own unit says what the line does. Soundness does not ask it. Beside
-another unit under that name, one which says that every coin is drawn, a record can make an instance
-whose slot has no room for a coin
-([`Record.Checks`](../schemes/QuodSchemesTests/Record/Checks.lean), `room_by_word`). The theorem of
-soundness holds of such an instance (`narrow_sound`) and says little, since the verifier rejects
-where it comes to such a coin
-([`Transport.Undrawn`](../library/QuodLibraryTests/Transport/Undrawn.lean), `accepts_none`).
-
-The author states nothing about the table of the line or the generated programs. Of the deployment
-the author says which model the catalogue means by the choices, since the argument is about that
-model. The equality of two logarithms says it by the units that the catalogue places at the uses of
-its text (`placed`, a private theorem of `QuodSchemes.EqualLogarithm.Published`), with no assembly
-written. This is open to every record whose one protocol is a round that commits to nothing
-([`Argues.of_placed` and `Honest.of_placed`](../schemes/QuodSchemes/Record/Round.lean)): its author
-proves one statement of the round for soundness and one for completeness.
-
-Where the choices are the line and the arithmetic of one field, the units are said once for every
-such record, and the protocol may have any shape
-([`OverField`](../schemes/QuodSchemes/Record/OverLine/Soundness.lean)). The author names no unit and
-no model: evidence of the protocol at typed values, wherever the arithmetic is, publishes the goal
-of soundness, and that its speaking roles pass publishes that of completeness. Most of it is
-[written from the text](language.md#the-rules-of-a-text), as it is for
-[sum-check, a tree of products and a circuit](../schemes/QuodSchemes/SumCheck/Published.lean).
-
-Where the deployment has commitments, the scheme proves its goals, and the rest is had from the
-record as well, at a catalogue that holds the line's unit under its name
-([`publishes_of_made`](../schemes/QuodSchemes/Record/Instance.lean)). That the record makes the
-instance has checked each part of `Publishes` but what the relation computes. A scheme says beside
-it what the choices mean and which types its relation takes, of which the witness has to be data
-(`typed_of_made`). The generated prover is then the one that the games run (`prover_of_made`), where
-it takes a witness of the relation's type: making the instance compares the claim of the relation
-with that of the protocol, and not the witness, which soundness reads of the relation alone.
+What the record of a text gives of an instance and its theorems, and what the author proves beside
+it, is said [on a page of its own](proving.md#from-the-record-of-a-text-to-what-is-published).
 
 The digest stands for the instance as far as the hash has no collision. A theorem at a digest says
 that some instance with that digest has the property. So whoever holds an instance has the theorem
@@ -307,15 +244,15 @@ the theory says.
 |---|---|---|---|---|
 | the programs generated from a description | the description itself | `Source` | generated, not written | yes, for every description |
 | the line: messages as bytes, coins from a hash | `Theory/Line`, `Theory/Transport` | `Bridge/Table`, `Bridge/Line` | [`QuodLibrary/Transport`](../library/QuodLibrary/Transport) | yes |
-| a commitment: an oracle message heard as a commitment, and each answer with its evidence | `Theory/Opening` | `Bridge/Opening` | [`QuodLibrary/Transport/Opening`](../library/QuodLibrary/Transport/Opening), [`QuodLibrary/Commitment`](../library/QuodLibrary/Commitment), and a commitment such as [`QuodLibrary/HashTree`](../library/QuodLibrary/HashTree) | the theory's transfer, the bound of the game of a hash, the laws of the wrappers and those of the tree's code, yes; that an honest run accepts is stated, and the [list of holes](holes.md) says whether it is open |
+| a commitment: an oracle message heard as a commitment, and each answer with its evidence | `Theory/Opening` | `Bridge/Opening` | [`QuodLibrary/Transport/Opening`](../library/QuodLibrary/Transport/Opening), [`QuodLibrary/Commitment`](../library/QuodLibrary/Commitment), and a commitment such as [`QuodLibrary/HashTree`](../library/QuodLibrary/HashTree) | the theory's transfer, the bound of the game of a hash, the laws of the wrappers and those of the tree's code, and that an honest run accepts, yes |
 
 A scheme whose stage sends an oracle message rests on two statements about the wrappers in hand,
 each made once over the code of a commitment: that the verifier accepts at most as often as the
 theory accepts the proof, which its soundness takes, and that the verifier accepts what the prover
-writes, which its completeness takes. The second is about a prover of the theory that draws
-nothing, so a commitment that draws a salt is outside it. A scheme with no oracle message takes
-neither. Which declarations are open, and which goals rest on them, is said in one place, the
-[list of holes](holes.md).
+writes, which its completeness takes. The second is about a prover of the theory that draws nothing,
+so a commitment that draws a salt is outside it. A scheme with no oracle message takes neither. The
+[laws behind the two](proving.md#the-line-and-its-commitments) have their names on the page on what
+is proved.
 
 The wrappers are written once over the code of a commitment, which has two parts
 ([`Quod.Datum.Commitment`](../quod/Quod/Datum/Commitment.lean)). What a verifier has is the type of
@@ -330,13 +267,17 @@ programs are proved; of the payload in the clear, the laws of its rules, whose g
 ## What has no code yet
 
 The gate of a release has a layer in the table and no module: tests and scripts check what is
-[released](releases.md). Of the command line there is the part that writes the data of a
-text. The frontend reads a text of [the language](language.md) at the units that the text uses and
-gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
-its relations, and its schemes with their deployments and goals. This data is printed as a module
-beside the text, but for the names of the types, and the kernel ties the two. The data of every
-scheme is printed so. What is published of a scheme is about the programs that are generated from
-this data. Of the properties, the two of zero knowledge and strong unforgeability have no template.
-Of the protocols, there is no proximity test, and no scheme joins sum-check to a commitment: its
-verifier reads the whole claim. The other schemes are small ones that exercise the parts. The [list
-of holes](holes.md) names the parts that have no declaration.
+[released](releases.md). The layers `constructions`, `metaprogram` and `challenge` have none either.
+Of the properties, the two of zero knowledge and strong unforgeability have no template, so [a goal
+with one of them](holes.md#bodies-that-stand-in) is false. Of the protocols, there is no proximity
+test, and no scheme joins sum-check to a commitment: its verifier reads the whole claim.
+
+These have no declaration yet:
+
+- the canonical bytes of descriptions, linked items and schemes;
+- the generic part that forks an adversary at a query, whose key a reduction may name (a goal with
+  such a reduction is not covered, and its statement is false);
+- a decoder of a coin of a sequence and of a tuple from a slot, with the bias of a slot stated for
+  it (until then the line refuses those coin types, as it refuses a primitive type whose values the
+  library does not rank, and no model covers a goal over the line of a scheme whose hearer draws
+  one).
