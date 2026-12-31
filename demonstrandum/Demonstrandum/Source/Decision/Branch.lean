@@ -207,8 +207,8 @@ theorem branch_decided {bench : Bench I} {transcript : Val I.carrier} {form : Br
       (Local.decides bench (.branch form subject among results arms) indices transcript
         scope.entry held) after values := by
   simp only [Local.decision] at built
-  obtain ⟨chosen, placed, built⟩ := ok_of_bind built
-  obtain ⟨⟨bodies, sites⟩, armed, last⟩ := ok_of_bind built
+  obtain ⟨chosen, placed, built⟩ := Check.of_bind built
+  obtain ⟨⟨bodies, sites⟩, armed, last⟩ := Check.of_bind built
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj last)
   obtain ⟨sameCount, armsAt⟩ := armsDecide bodies sites
     (unpack_sites scope.extra.taken.depth 0 results { scope.extra.taken.extra with sites }).symm

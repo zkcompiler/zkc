@@ -64,26 +64,26 @@ theorem checkStatement_makesNoHandle (providesNone : place.provides = none) {all
     exact checkArms_makesNoHandle providesNone arms check
   | .loop _ _ _ _ _ _ body, check => by
     rw [Place.checkStatement] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
     split at check
     · cases check
-    obtain ⟨_, part, _⟩ := ok_of_bind check
+    obtain ⟨_, part, _⟩ := Check.of_bind check
     rw [Statement.makesNoHandle]
     exact checkBody_makesNoHandle providesNone body part
   | .search _ _ _ _ _ _ body, check => by
     rw [Place.checkStatement] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
     split at check
     · cases check
-    obtain ⟨_, part, _⟩ := ok_of_bind check
+    obtain ⟨_, part, _⟩ := Check.of_bind check
     rw [Statement.makesNoHandle]
     exact checkBody_makesNoHandle providesNone body part
   | .run _ body .., check => by
     rw [Place.checkStatement] at check
     split at check
     · cases check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
-    obtain ⟨_, part, _⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
+    obtain ⟨_, part, _⟩ := Check.of_bind check
     rw [Statement.makesNoHandle]
     exact checkBody_makesNoHandle providesNone body part
 termination_by structural a => a
@@ -103,8 +103,8 @@ theorem checkStatements_makesNoHandle (providesNone : place.provides = none) {al
   | [], _, _ => rfl
   | a :: xs, j, check => by
     rw [Place.checkStatements] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
-    obtain ⟨_, head, tail⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
+    obtain ⟨_, head, tail⟩ := Check.of_bind check
     rw [Statement.makesNoHandleAll, Bool.and_eq_true]
     exact ⟨checkStatement_makesNoHandle providesNone a head,
       checkStatements_makesNoHandle providesNone xs j tail⟩
@@ -117,8 +117,8 @@ theorem checkArms_makesNoHandle (providesNone : place.provides = none) {allow : 
   | _ :: _, [], check => by cases check
   | b :: xs, _ :: _, check => by
     rw [Place.checkArms] at check
-    obtain ⟨_, head, check⟩ := ok_of_bind check
-    obtain ⟨_, _, tail⟩ := ok_of_bind check
+    obtain ⟨_, head, check⟩ := Check.of_bind check
+    obtain ⟨_, _, tail⟩ := Check.of_bind check
     rw [Body.makesNoHandleAll, Bool.and_eq_true]
     exact ⟨checkBody_makesNoHandle providesNone b head,
       checkArms_makesNoHandle providesNone xs tail⟩
@@ -129,9 +129,9 @@ end
 is provided. -/
 theorem defMakesNoHandle_of_check {code : Def} {statement : Bool}
     (checked : code.check statement = .ok ()) : code.body.makesNoHandle = true := by
-  obtain ⟨_, _, checked⟩ := ok_of_bind checked
-  obtain ⟨_, _, checked⟩ := ok_of_bind checked
-  obtain ⟨_, body, _⟩ := ok_of_bind checked
+  obtain ⟨_, _, checked⟩ := Check.of_bind checked
+  obtain ⟨_, _, checked⟩ := Check.of_bind checked
+  obtain ⟨_, body, _⟩ := Check.of_bind checked
   exact checkBody_makesNoHandle rfl _ body
 
 end
@@ -151,7 +151,7 @@ theorem view_of_bind {children : List (ProtocolView × List Size)} {call : Proje
   unfold ProjectedCall.bind at made
   split at made
   · rename_i view leading found
-    obtain ⟨code, emitted, final⟩ := ok_of_bind made
+    obtain ⟨code, emitted, final⟩ := Check.of_bind made
     cases final
     exact ⟨view, found, emitted⟩
   · cases made
@@ -169,8 +169,8 @@ theorem emit_makesNoHandle : (description : ResolvedDescription) →
     simp only [ResolvedDescription.checked, Bool.and_eq_true] at checked
     obtain ⟨⟨⟨_, slotsPlain⟩, packagesPlain⟩, childrenChecked⟩ := checked
     rw [ResolvedDescription.emit, Description.materialize] at emitted
-    obtain ⟨result, _, rest⟩ := ok_of_bind emitted
-    obtain ⟨calls, called, final⟩ := ok_of_bind rest
+    obtain ⟨result, _, rest⟩ := Check.of_bind emitted
+    obtain ⟨calls, called, final⟩ := Check.of_bind rest
     cases final
     simp only [Resolved.checked, Bool.and_eq_true] at codeChecked
     obtain ⟨⟨⟨⟨_, defChecked⟩, _⟩, fillersChecked⟩, _⟩ := codeChecked
@@ -266,22 +266,22 @@ theorem checkedStatement (prep : Prepared P whereAt env) {allow : Interface} {n 
     exact branch ok (fun _ _ => checkedArms prep arms check plain _)
   | loop _ _ _ _ _ _ body =>
     rw [Place.checkStatement] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
     rw [evalStatement_loop]
     rw [Statement.makesNoHandle] at plain
     split at check
     · cases check
-    obtain ⟨_, part, _⟩ := ok_of_bind check
+    obtain ⟨_, part, _⟩ := Check.of_bind check
     exact loop ok (fun _ _ _ _ h hs => checkedBody prep body part plain
       ⟨h, hs.mirror.both ok⟩)
   | search _ _ _ _ _ _ body =>
     rw [Place.checkStatement] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
     rw [evalStatement_search]
     rw [Statement.makesNoHandle] at plain
     split at check
     · cases check
-    obtain ⟨_, part, _⟩ := ok_of_bind check
+    obtain ⟨_, part, _⟩ := Check.of_bind check
     exact seek ok (fun _ _ _ _ h hs => checkedBody prep body part plain
       ⟨h, hs.mirror.both ok⟩)
   | run _ body =>
@@ -291,8 +291,8 @@ theorem checkedStatement (prep : Prepared P whereAt env) {allow : Interface} {n 
     split at check
     · cases check
     next =>
-      obtain ⟨_, _, check⟩ := ok_of_bind check
-      obtain ⟨_, part, _⟩ := ok_of_bind check
+      obtain ⟨_, _, check⟩ := Check.of_bind check
+      obtain ⟨_, part, _⟩ := Check.of_bind check
       exact running prep ok (checkedBody prep body part plain ok)
 termination_by structural a
 
@@ -319,8 +319,8 @@ theorem checkedMany (prep : Prepared P whereAt env) {allow : Interface} {n : Nat
   | cons a xs =>
     rw [Place.checkStatements] at check
     rw [Statement.makesNoHandleAll, Bool.and_eq_true] at plain
-    obtain ⟨_, _, check⟩ := ok_of_bind check
-    obtain ⟨_, head, tail⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
+    obtain ⟨_, head, tail⟩ := Check.of_bind check
     rw [evalStatements_cons]
     exact (checkedStatement prep a head plain.1 ok).bind
       (fun _ h => checkedMany prep xs j tail plain.2 ⟨h, ok⟩)
@@ -339,8 +339,8 @@ theorem checkedArms (prep : Prepared P whereAt env) {allow : Interface} {n : Nat
     | cons a ps =>
       rw [Place.checkArms] at check
       rw [Body.makesNoHandleAll, Bool.and_eq_true] at plain
-      obtain ⟨_, head, check⟩ := ok_of_bind check
-      obtain ⟨_, _, tail⟩ := ok_of_bind check
+      obtain ⟨_, head, check⟩ := Check.of_bind check
+      obtain ⟨_, _, tail⟩ := Check.of_bind check
       cases j with
       | zero => rw [evalArm_zero]; exact checkedBody prep b head plain.1 ok
       | succ j => rw [evalArm_succ]; exact checkedArms prep xs tail plain.2 j ok
@@ -367,9 +367,9 @@ theorem evaluates
     (ok : Prepared P (code.place statement) env)
     (check : code.check statement = .ok ()) :
     Keeps P (eval I env code) := by
-  obtain ⟨_, _, check⟩ := ok_of_bind check
-  obtain ⟨_, _, check⟩ := ok_of_bind check
-  obtain ⟨_, body, _⟩ := ok_of_bind check
+  obtain ⟨_, _, check⟩ := Check.of_bind check
+  obtain ⟨_, _, check⟩ := Check.of_bind check
+  obtain ⟨_, body, _⟩ := Check.of_bind check
   intro ns vs good
   unfold eval
   split
@@ -446,7 +446,7 @@ theorem prepareHandlers (available : ∀ q ∈ qs, Serves P (packageMeaning I q.
     intro f whereF
     rcases List.mem_cons.mp whereF with rfl | member
     · intro ns vs h known installed
-      obtain ⟨_, _, made⟩ := ok_of_bind installed
+      obtain ⟨_, _, made⟩ := Check.of_bind installed
       exact available _ (.head _) _ _ _ known made
     · exact ih (fun r h => available _ (.tail _ h)) f member
 

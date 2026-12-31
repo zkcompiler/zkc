@@ -37,17 +37,6 @@ public section
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
 
-/-! ## What a check that passed says -/
-
-/-- Two steps of a check, or of a computation that may end, that give a value: the first gave
-one, at which the second gave the value. -/
-theorem ok_of_bind {ε α β : Type} {first : Except ε α} {rest : α → Except ε β} {value : β}
-    (passed : first >>= rest = .ok value) :
-    ∃ middle, first = .ok middle ∧ rest middle = .ok value := by
-  cases first with
-  | error refusal => cases passed
-  | ok middle => exact ⟨middle, rfl, passed⟩
-
 /-! ## The keys that a body under a package may use -/
 
 /-- A key that an interface with more keys leaves unbound is one that the interface leaves
@@ -197,11 +186,11 @@ theorem loop_holds (rule : ProcessRule I) {P : OracleLabel → Nat → Prop}
       (evalStatement I environment naturals (.loop type bound state initial over item body)
         indices values) := by
   simp only [Place.checkStatement] at checked
-  obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
+  obtain ⟨⟨⟩, rules, checked⟩ := Check.of_bind checked
   split at checked
   · cases checked
   rename_i items overIs
-  obtain ⟨found, bodyChecked, roundRule⟩ := ok_of_bind checked
+  obtain ⟨found, bodyChecked, roundRule⟩ := Check.of_bind checked
   have rules := holds_of_firstRefused _ rules
   have roundRule := holds_of_firstRefused _ roundRule
   simp at rules roundRule
@@ -330,11 +319,11 @@ theorem search_holds (rule : ProcessRule I) {P : OracleLabel → Nat → Prop}
       (evalStatement I environment naturals (.search type bound state initial over result body)
         indices values) := by
   simp only [Place.checkStatement] at checked
-  obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
+  obtain ⟨⟨⟩, rules, checked⟩ := Check.of_bind checked
   split at checked
   · cases checked
   rename_i items overIs
-  obtain ⟨found, bodyChecked, roundRule⟩ := ok_of_bind checked
+  obtain ⟨found, bodyChecked, roundRule⟩ := Check.of_bind checked
   have rules := holds_of_firstRefused _ rules
   have roundRule := holds_of_firstRefused _ roundRule
   simp at rules roundRule
@@ -553,8 +542,8 @@ theorem run_at (place : Place) (bindings : List (List OperationKey))
   split at checked
   · cases checked
   next signature signatureAt =>
-    obtain ⟨⟨⟩, rules, checked⟩ := ok_of_bind checked
-    obtain ⟨result, bodyChecked, typeRule⟩ := ok_of_bind checked
+    obtain ⟨⟨⟩, rules, checked⟩ := Check.of_bind checked
+    obtain ⟨result, bodyChecked, typeRule⟩ := Check.of_bind checked
     have rules := holds_of_firstRefused _ rules
     have typeRule := holds_of_firstRefused _ typeRule
     simp [Place.naturalRules] at rules typeRule
@@ -749,8 +738,8 @@ theorem checkStatements_safe (place : Place) (bindings : List (List OperationKey
       checkStatements_safe place bindings environment naturals fits rest result allowed indices
         (statement.type :: context) (value :: values) found held readsAll
     simp only [Place.checkStatements] at checked
-    obtain ⟨⟨⟩, -, checked⟩ := ok_of_bind checked
-    obtain ⟨⟨⟩, statementChecked, restChecked⟩ := ok_of_bind checked
+    obtain ⟨⟨⟩, -, checked⟩ := Check.of_bind checked
+    obtain ⟨⟨⟩, statementChecked, restChecked⟩ := Check.of_bind checked
     rw [evalStatements_cons]
     exact safe_bind I (first statementChecked) fun value reads =>
       others value restChecked ((readsAll_cons I).mpr ⟨reads, typed⟩)
@@ -788,8 +777,8 @@ theorem checkArms_safe (place : Place) (bindings : List (List OperationKey))
     | nil => simp [Place.checkArms] at checked
     | cons first others =>
       simp only [Place.checkArms] at checked
-      obtain ⟨found, bodyChecked, checked⟩ := ok_of_bind checked
-      obtain ⟨⟨⟩, armRule, restChecked⟩ := ok_of_bind checked
+      obtain ⟨found, bodyChecked, checked⟩ := Check.of_bind checked
+      obtain ⟨⟨⟩, armRule, restChecked⟩ := Check.of_bind checked
       have armRule := holds_of_firstRefused _ armRule
       simp at armRule
       cases position with
@@ -820,9 +809,9 @@ theorem eval_safe (definition : Def) (statement : Bool)
         (eval I environment definition naturals values) := by
   intro values typed
   simp only [Def.check] at checked
-  obtain ⟨⟨⟩, -, checked⟩ := ok_of_bind checked
-  obtain ⟨⟨⟩, -, checked⟩ := ok_of_bind checked
-  obtain ⟨result, bodyChecked, resultRule⟩ := ok_of_bind checked
+  obtain ⟨⟨⟩, -, checked⟩ := Check.of_bind checked
+  obtain ⟨⟨⟩, -, checked⟩ := Check.of_bind checked
+  obtain ⟨result, bodyChecked, resultRule⟩ := Check.of_bind checked
   have resultRule := holds_of_firstRefused _ resultRule
   simp at resultRule
   subst resultRule

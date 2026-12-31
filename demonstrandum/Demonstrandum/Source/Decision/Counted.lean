@@ -78,8 +78,8 @@ theorem marked_length (names : GroupLevels) : (marks : List Bool) → (joint fou
   | false :: marks, [], _, marked => by cases marked
   | true :: marks, value :: rest, found, marked => by
     rw [GroupLevels.marked] at marked
-    obtain ⟨first, _, marked⟩ := ok_of_bind marked
-    obtain ⟨others, restMarked, final⟩ := ok_of_bind marked
+    obtain ⟨first, _, marked⟩ := Check.of_bind marked
+    obtain ⟨others, restMarked, final⟩ := Check.of_bind marked
     cases final
     simp [marked_length names marks rest others restMarked]
   | false :: marks, value :: rest, found, marked => by
@@ -100,8 +100,8 @@ theorem blockView_length {has : Nat → Bool} {marks : List Bool} {nodes : List 
     (viewed : LayoutBlock.view has marks (.mk nodes positions) names = .ok (.mk steps results)) :
     results.length = (marks.filter id).length := by
   rw [LayoutBlock.view] at viewed
-  obtain ⟨⟨_, last⟩, _, viewed⟩ := ok_of_bind viewed
-  obtain ⟨found, marked, final⟩ := ok_of_bind viewed
+  obtain ⟨⟨_, last⟩, _, viewed⟩ := Check.of_bind viewed
+  obtain ⟨found, marked, final⟩ := Check.of_bind viewed
   cases final
   exact marked_length last marks positions _ marked
 
@@ -114,8 +114,8 @@ theorem nodeView_counted (has : Nat → Bool) :
   | .node (.branch roles form subject results _) binds _ blocks, names, steps, after, viewed => by
     simp only [LayoutNode.view] at viewed
     split at viewed
-    · obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-      obtain ⟨arms, armsViewed, final⟩ := ok_of_bind viewed
+    · obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+      obtain ⟨arms, armsViewed, final⟩ := Check.of_bind viewed
       cases final
       refine stepsCounted_single ?_
       rw [StepCounted, List.length_map, ← marks_length]
@@ -125,9 +125,9 @@ theorem nodeView_counted (has : Nat → Bool) :
   | .node (.loop bound carried over _) binds _ [.mk inner yielded], names, steps, after,
       viewed => by
     simp only [LayoutNode.view] at viewed
-    obtain ⟨initial, placed, viewed⟩ := ok_of_bind viewed
-    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-    obtain ⟨block, blockViewed, final⟩ := ok_of_bind viewed
+    obtain ⟨initial, placed, viewed⟩ := Check.of_bind viewed
+    obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+    obtain ⟨block, blockViewed, final⟩ := Check.of_bind viewed
     cases final
     obtain ⟨mine, _, results, bodyViewed, rfl⟩ := blockView_ok blockViewed
     refine stepsCounted_single ?_
@@ -151,11 +151,11 @@ theorem nodeView_counted (has : Nat → Bool) :
     repeat' split at viewed
     all_goals first
       | (cases viewed; simp [StepsCounted, StepCounted])
-      | (obtain ⟨_, _, final⟩ := ok_of_bind viewed
+      | (obtain ⟨_, _, final⟩ := Check.of_bind viewed
          cases final
          simp [StepsCounted, StepCounted])
-      | (obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-         obtain ⟨_, _, final⟩ := ok_of_bind viewed
+      | (obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+         obtain ⟨_, _, final⟩ := Check.of_bind viewed
          cases final
          simp [StepsCounted, StepCounted])
 termination_by structural node => node
@@ -171,8 +171,8 @@ theorem nodeViews_counted (has : Nat → Bool) :
     exact stepsCounted_nil
   | node :: rest, names, steps, after, viewed => by
     simp only [LayoutNode.views] at viewed
-    obtain ⟨⟨first, middle⟩, nodeViewed, viewed⟩ := ok_of_bind viewed
-    obtain ⟨⟨others, last⟩, restViewed, final⟩ := ok_of_bind viewed
+    obtain ⟨⟨first, middle⟩, nodeViewed, viewed⟩ := Check.of_bind viewed
+    obtain ⟨⟨others, last⟩, restViewed, final⟩ := Check.of_bind viewed
     cases final
     exact stepsCounted_append first others (nodeView_counted has node names first middle nodeViewed)
       (nodeViews_counted has rest middle others last restViewed)
@@ -190,8 +190,8 @@ theorem blockViews_counted (has : Nat → Bool) (marks : List Bool) :
     trivial
   | .mk nodes positions :: rest, names, arms, viewed => by
     simp only [LayoutBlock.views] at viewed
-    obtain ⟨block, blockViewed, viewed⟩ := ok_of_bind viewed
-    obtain ⟨later, restViewed, final⟩ := ok_of_bind viewed
+    obtain ⟨block, blockViewed, viewed⟩ := Check.of_bind viewed
+    obtain ⟨later, restViewed, final⟩ := Check.of_bind viewed
     cases final
     obtain ⟨steps, _, results, bodyViewed, rfl⟩ := blockView_ok blockViewed
     rw [ArmsCounted]
@@ -206,7 +206,7 @@ names. -/
 theorem view_counted {d : Description} {group : List Nat} {view : View}
     (viewed : d.view group = .ok view) : StepsCounted view.body.steps := by
   unfold Description.view at viewed
-  obtain ⟨layout, _, viewed⟩ := ok_of_bind viewed
+  obtain ⟨layout, _, viewed⟩ := Check.of_bind viewed
   unfold Layout.view at viewed
   obtain ⟨block, blockViewed, rfl⟩ := Except.map_eq_ok.mp viewed
   cases body : layout.body with

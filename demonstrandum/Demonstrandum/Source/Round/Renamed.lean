@@ -43,8 +43,8 @@ theorem mapM_ok_cons {ε α β : Type} {rename : α → Except ε β} {item : α
     ∃ first others, rename item = .ok first ∧ rest.mapM rename = .ok others ∧
       found = first :: others := by
   rw [List.mapM_cons] at mapped
-  obtain ⟨first, here, mapped⟩ := ok_of_bind mapped
-  obtain ⟨others, later, mapped⟩ := ok_of_bind mapped
+  obtain ⟨first, here, mapped⟩ := Check.of_bind mapped
+  obtain ⟨others, later, mapped⟩ := Check.of_bind mapped
   exact ⟨first, others, here, later, (Except.ok.inj mapped).symm⟩
 
 theorem mapM_ok_nil {ε α β : Type} {rename : α → Except ε β} {found : List β}
@@ -250,9 +250,9 @@ theorem action_checked {d : Description} {indices : Nat} {context after : List B
   cases task with
   | compute type value =>
     simp only [Joint.action] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, typed⟩ := Check.of_bind typed
     cases typed
     obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp viewed
     refine ⟨rfl, ?_⟩
@@ -261,9 +261,9 @@ theorem action_checked {d : Description} {indices : Nat} {context after : List B
     exact checked
   | call type slot naturals arguments =>
     simp only [Joint.action] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, typed⟩ := Check.of_bind typed
     cases typed
     obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp viewed
     refine ⟨rfl, ?_⟩

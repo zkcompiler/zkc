@@ -63,8 +63,8 @@ theorem rules_of_packageCheck {package : Package} {statement : Bool}
     (∀ rule ∈ package.toHeader.rules, rule.1 = true) ∧
       package.signature.scoped package.vocabulary package.families
         package.interfaces = true := by
-  obtain ⟨_, -, passed⟩ := ok_of_bind checked
-  obtain ⟨_, rules, -⟩ := ok_of_bind passed
+  obtain ⟨_, -, passed⟩ := Check.of_bind checked
+  obtain ⟨_, rules, -⟩ := Check.of_bind passed
   have all := holds_of_firstRefused _ rules
   exact ⟨fun rule member => all rule (List.mem_append_left _ member),
     all _ (List.mem_append_right _ List.mem_cons_self)⟩
@@ -73,8 +73,8 @@ theorem rules_of_packageCheck {package : Package} {statement : Bool}
 theorem operations_apart_of_check {package : Package} {statement : Bool}
     (checked : package.check statement = .ok ()) :
     (package.operations.map (·.1)).Nodup := by
-  obtain ⟨_, -, passed⟩ := ok_of_bind checked
-  obtain ⟨_, rules, -⟩ := ok_of_bind passed
+  obtain ⟨_, -, passed⟩ := Check.of_bind checked
+  obtain ⟨_, rules, -⟩ := Check.of_bind passed
   exact of_decide_eq_true (holds_of_firstRefused _ rules _
     (List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self)))
 
@@ -82,8 +82,8 @@ theorem operations_apart_of_check {package : Package} {statement : Bool}
 theorem checkOperation_of_check {package : Package} {statement : Bool}
     (checked : package.check statement = .ok ()) :
     ∀ entry ∈ package.operations, package.checkOperation statement entry = .ok () := by
-  obtain ⟨_, -, passed⟩ := ok_of_bind checked
-  obtain ⟨_, -, passed⟩ := ok_of_bind passed
+  obtain ⟨_, -, passed⟩ := Check.of_bind checked
+  obtain ⟨_, -, passed⟩ := Check.of_bind passed
   exact Check.of_forM passed
 
 /-- The body of an operation that passes its check is one at the operation's declaration: at
@@ -99,7 +99,7 @@ theorem checkBody_of_checkOperation {package : Package} {statement : Bool} {key 
   split at checked
   · cases checked
   · rename_i declaration inScope
-    obtain ⟨result, bodyChecked, rule⟩ := ok_of_bind checked
+    obtain ⟨result, bodyChecked, rule⟩ := Check.of_bind checked
     have same := holds_of_firstRefused _ rule _ List.mem_cons_self
     simp only [beq_iff_eq] at same
     exact ⟨declaration, inScope, same ▸ bodyChecked⟩

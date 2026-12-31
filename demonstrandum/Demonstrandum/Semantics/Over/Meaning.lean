@@ -397,19 +397,19 @@ theorem evalStatement_over (has : I.Has small.functions functions) {place : Plac
       evalArm_over has same fits arms _ passes position values
   | .loop _ _ _ _ _ _ inner, _, _, _, passes, _ => by
     simp only [Place.checkStatement] at passes
-    obtain ⟨⟨⟩, _, passes⟩ := ok_of_bind passes
+    obtain ⟨⟨⟩, _, passes⟩ := Check.of_bind passes
     split at passes
     · cases passes
-    obtain ⟨_, passes, _⟩ := ok_of_bind passes
+    obtain ⟨_, passes, _⟩ := Check.of_bind passes
     rw [evalStatement_loop, evalStatement_loop]
     exact loopMeaning_over held _ _ _ _ _ _ fun _ _ _ _ =>
       evalBody_over has same fits inner passes _
   | .search _ _ _ _ _ _ inner, _, _, _, passes, _ => by
     simp only [Place.checkStatement] at passes
-    obtain ⟨⟨⟩, _, passes⟩ := ok_of_bind passes
+    obtain ⟨⟨⟩, _, passes⟩ := Check.of_bind passes
     split at passes
     · cases passes
-    obtain ⟨_, passes, _⟩ := ok_of_bind passes
+    obtain ⟨_, passes, _⟩ := Check.of_bind passes
     rw [evalStatement_search, evalStatement_search]
     exact searchMeaning_over held _ _ _ _ _ _ fun _ _ _ _ =>
       evalBody_over has same fits inner passes _
@@ -417,8 +417,8 @@ theorem evalStatement_over (has : I.Has small.functions functions) {place : Plac
     simp only [Place.checkStatement] at passes
     split at passes
     · cases passes
-    obtain ⟨⟨⟩, _, passes⟩ := ok_of_bind passes
-    obtain ⟨_, passes, _⟩ := ok_of_bind passes
+    obtain ⟨⟨⟩, _, passes⟩ := Check.of_bind passes
+    obtain ⟨_, passes, _⟩ := Check.of_bind passes
     rw [evalStatement_run, evalStatement_run, evalBody_over has same fits inner passes]
     exact runMeaning_over held same ..
 termination_by structural code => code
@@ -452,8 +452,8 @@ theorem evalStatements_over (has : I.Has small.functions functions) {place : Pla
     rw [evalStatements_nil, evalStatements_nil, Process.widen_orEnd]
   | first :: rest, target, _, _, _, _, passes, _ => by
     simp only [Place.checkStatements] at passes
-    obtain ⟨⟨⟩, _, passes⟩ := ok_of_bind passes
-    obtain ⟨⟨⟩, head, tail⟩ := ok_of_bind passes
+    obtain ⟨⟨⟩, _, passes⟩ := Check.of_bind passes
+    obtain ⟨⟨⟩, head, tail⟩ := Check.of_bind passes
     rw [evalStatements_cons, evalStatements_cons, evalStatement_over has same fits first head,
       Process.widen_bind]
     exact bind_congr fun value => evalStatements_over has same fits rest target tail _
@@ -473,8 +473,8 @@ theorem evalArm_over (has : I.Has small.functions functions) {place : Place}
   | _ :: _, [], _, _, _, _, passes, _, _ => by simp [Place.checkArms] at passes
   | first :: rest, _ :: payloads, _, _, _, _, passes, position, _ => by
     simp only [Place.checkArms] at passes
-    obtain ⟨_, head, passes⟩ := ok_of_bind passes
-    obtain ⟨⟨⟩, _, tail⟩ := ok_of_bind passes
+    obtain ⟨_, head, passes⟩ := Check.of_bind passes
+    obtain ⟨⟨⟩, _, tail⟩ := Check.of_bind passes
     cases position with
     | zero =>
       rw [evalArm_zero, evalArm_zero]
@@ -659,9 +659,9 @@ private theorem inHand_over (has : I.Has small.functions functions) {statement :
       split
       · rename_i counts
         rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at counts
-        obtain ⟨_, _, checks⟩ := ok_of_bind passes
-        obtain ⟨_, _, checks⟩ := ok_of_bind checks
-        obtain ⟨_, bodyChecked, _⟩ := ok_of_bind checks
+        obtain ⟨_, _, checks⟩ := Check.of_bind passes
+        obtain ⟨_, _, checks⟩ := Check.of_bind checks
+        obtain ⟨_, bodyChecked, _⟩ := Check.of_bind checks
         exact evalBody_over held has
           ⟨rfl, meanings_over held slotwise _, packageMeanings_over held packagewise _⟩
           (fits_instance _ code.toHeader code.signature.naturals statement rules holds

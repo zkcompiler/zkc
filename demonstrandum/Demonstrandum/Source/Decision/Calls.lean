@@ -68,7 +68,7 @@ theorem invoke_decided (benched : Benched source bench environment final) {scope
         (.invoke protocol naturals players claim witnesses played output heard results) indices
         transcript scope.entry held) after values := by
   simp only [Local.decision] at built
-  obtain ⟨claimed, placed, last⟩ := ok_of_bind built
+  obtain ⟨claimed, placed, last⟩ := Check.of_bind built
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj last)
   obtain ⟨callee, decision, filled, found, same⟩ :=
     benched.calls scope.sites.size ⟨protocol, naturals, players⟩ (site_of_prefix within)

@@ -95,8 +95,8 @@ theorem operation {k : OperationKey} {st : StaticArgs}
   unfold evalOperation
   split
   next a got =>
-    obtain ⟨_, _, rest⟩ := ok_of_bind got
-    obtain ⟨_, found, made⟩ := ok_of_bind rest
+    obtain ⟨_, _, rest⟩ := Check.of_bind got
+    obtain ⟨_, found, made⟩ := Check.of_bind rest
     have good := fromArguments (ok.atPositions (some_of_inScope found)) made
     exact (Complies.request good).map (fun _ h => h)
   next => exact .exit
@@ -129,8 +129,8 @@ theorem expression {expr : Expression} {val : Val I.carrier}
     Known P val := by
   cases expr <;> rw [evalExpression] at run
   case function key st ps =>
-    obtain ⟨sizes, _, rest⟩ := ok_of_bind run
-    obtain ⟨found, inside, called⟩ := ok_of_bind rest
+    obtain ⟨sizes, _, rest⟩ := Check.of_bind run
+    obtain ⟨found, inside, called⟩ := Check.of_bind rest
     simp only [Place.checkExpression] at checked
     split at checked <;> try contradiction
     rename_i decl declared
@@ -206,9 +206,9 @@ theorem start {s : Val c}
       let read ← inScope (valuesAt xs over)
       pure (x, num, read) : Except Ending _) = .ok (s, n, ys)) :
     Known P s ∧ Knows P ys := by
-  obtain ⟨_, found, rest⟩ := ok_of_bind made
-  obtain ⟨_, _, rest⟩ := ok_of_bind rest
-  obtain ⟨_, whereRead, rest⟩ := ok_of_bind rest
+  obtain ⟨_, found, rest⟩ := Check.of_bind made
+  obtain ⟨_, _, rest⟩ := Check.of_bind rest
+  obtain ⟨_, whereRead, rest⟩ := Check.of_bind rest
   cases rest
   exact ⟨ok.part (some_of_inScope found), ok.atPositions (some_of_inScope whereRead)⟩
 
@@ -287,9 +287,9 @@ theorem invoke (prep : Prepared P whereAt env) (ok : Knows P vs) :
   unfold callMeaning
   split
   next a b c eq =>
-    obtain ⟨_, found, rest⟩ := ok_of_bind eq
-    obtain ⟨_, _, rest⟩ := ok_of_bind rest
-    obtain ⟨_, inputs, final⟩ := ok_of_bind rest
+    obtain ⟨_, found, rest⟩ := Check.of_bind eq
+    obtain ⟨_, _, rest⟩ := Check.of_bind rest
+    obtain ⟨_, inputs, final⟩ := Check.of_bind rest
     cases final
     exact prep.slots a (List.mem_of_getElem? (some_of_inScope found)) _ _
       (ok.atPositions (some_of_inScope inputs))
@@ -369,11 +369,11 @@ theorem runningOwed {p : Process I (Val I.carrier)} {invariant : PackageState I 
   unfold runMeaning
   split
   next h s eq =>
-    obtain ⟨_, found, rest⟩ := ok_of_bind eq
-    obtain ⟨_, _, rest⟩ := ok_of_bind rest
-    obtain ⟨_, params, rest⟩ := ok_of_bind rest
-    obtain ⟨_, start, rest⟩ := ok_of_bind rest
-    obtain ⟨_, installed, final⟩ := ok_of_bind rest
+    obtain ⟨_, found, rest⟩ := Check.of_bind eq
+    obtain ⟨_, _, rest⟩ := Check.of_bind rest
+    obtain ⟨_, params, rest⟩ := Check.of_bind rest
+    obtain ⟨_, start, rest⟩ := Check.of_bind rest
+    obtain ⟨_, installed, final⟩ := Check.of_bind rest
     cases final
     have ready := owes _ _ _ _ (some_of_inScope found) (ok.atPositions (some_of_inScope params))
       installed

@@ -151,7 +151,7 @@ theorem Talk.Speaks.said (supported : Supported v root) {sender : Nat} {type : T
   have inside : (talkOf answers root callees answer sizes addresses counted).has sender = true :=
     among
   simp only [LayoutNode.view, inside, ↓reduceIte, Bool.false_eq_true] at mine theirs
-  obtain ⟨here, viewed, mine⟩ := ok_of_bind mine
+  obtain ⟨here, viewed, mine⟩ := Check.of_bind mine
   cases mine
   cases theirs
   have held : (valuesOf names.levels joint)[here]? = some (encode I.carrier _ value) :=

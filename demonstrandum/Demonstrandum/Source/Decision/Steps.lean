@@ -55,7 +55,7 @@ theorem decision_decided (benched : Benched source bench environment final) :
   | .shared action, indices, written, _, scope, code, after, values, held, transcript, built, _,
       reading => by
     simp only [Local.decision] at built
-    obtain ⟨statement, coded, last⟩ := ok_of_bind built
+    obtain ⟨statement, coded, last⟩ := Check.of_bind built
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj last)
     rw [StepScoped] at written
     simp only [Local.decides]
@@ -63,7 +63,7 @@ theorem decision_decided (benched : Benched source bench environment final) :
   | .check slot naturals arguments, indices, written, _, scope, code, after, values, held,
       transcript, built, _, reading => by
     simp only [Local.decision] at built
-    obtain ⟨positions, mapped, last⟩ := ok_of_bind built
+    obtain ⟨positions, mapped, last⟩ := Check.of_bind built
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj last)
     rw [StepScoped] at written
     simp only [Local.decides]
@@ -127,8 +127,8 @@ theorem decisions_decided (benched : Benched source bench environment final) :
     rw [StepsScoped] at written
     rw [StepsCounted] at counted
     simp only [Local.decisions] at built
-    obtain ⟨⟨front, middle⟩, first, built⟩ := ok_of_bind built
-    obtain ⟨⟨back, last⟩, others, ended⟩ := ok_of_bind built
+    obtain ⟨⟨front, middle⟩, first, built⟩ := Check.of_bind built
+    obtain ⟨⟨back, last⟩, others, ended⟩ := Check.of_bind built
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj ended)
     simp only [Local.decidesAll]
     exact Decided.append
@@ -176,9 +176,9 @@ theorem decisionArms_decided (benched : Benched source bench environment final) 
     rw [ArmsScoped] at written
     rw [ArmsCounted] at counted
     simp only [LocalBlock.decisionArms] at built
-    obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := ok_of_bind built
-    obtain ⟨places, placed, built⟩ := ok_of_bind built
-    obtain ⟨⟨others, later⟩, restBuilt, ended⟩ := ok_of_bind built
+    obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := Check.of_bind built
+    obtain ⟨places, placed, built⟩ := Check.of_bind built
+    obtain ⟨⟨others, later⟩, restBuilt, ended⟩ := Check.of_bind built
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj ended)
     have grown := decisionArms_sites _ payload total type rest (first + 1)
       { scope with sites := last.sites } others later restBuilt

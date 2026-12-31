@@ -123,8 +123,8 @@ theorem marked_named {α : Type} (other : α) {names : GroupLevels} {joint : Lis
     rfl
   | true :: marks, position :: rest, _, marked => by
     simp only [GroupLevels.marked] at marked
-    obtain ⟨first, here, marked⟩ := ok_of_bind marked
-    obtain ⟨others, later, marked⟩ := ok_of_bind marked
+    obtain ⟨first, here, marked⟩ := Check.of_bind marked
+    obtain ⟨others, later, marked⟩ := Check.of_bind marked
     cases marked
     have holds := holds_valuesOf names.levels names.depth joint numbered long
     have same := holds.along position first here
@@ -172,7 +172,7 @@ theorem call_unsized (place : LocalPlace I) (indices : List Nat) (held : List (V
     rw [all]
     split
     · next found =>
-      obtain ⟨_, _, found⟩ := ok_of_bind found
+      obtain ⟨_, _, found⟩ := Check.of_bind found
       cases found
     · exact ⟨_, rfl⟩
   · exact ⟨_, rfl⟩
@@ -190,8 +190,8 @@ theorem view_call {has : Nat → Bool} {protocol : Nat} {naturals : List Size} {
       steps = [.invoke protocol naturals players claimAt named (players.map has) output transcript
         ((((players.map has).zip results).filter (·.1)).map (·.2))] := by
   simp only [LayoutNode.view] at viewed
-  obtain ⟨claimAt, claimed, viewed⟩ := ok_of_bind viewed
-  obtain ⟨named, marked, viewed⟩ := ok_of_bind viewed
+  obtain ⟨claimAt, claimed, viewed⟩ := Check.of_bind viewed
+  obtain ⟨named, marked, viewed⟩ := Check.of_bind viewed
   cases viewed
   exact ⟨claimAt, named, claimed, marked, rfl, rfl⟩
 

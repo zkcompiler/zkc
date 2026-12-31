@@ -145,8 +145,8 @@ theorem marked_values {α : Type} {names : GroupLevels} {joint : List α}
     exact ⟨[], rfl, rfl, rfl⟩
   | true :: marks, position :: rest, start, _, marked, inside => by
     simp only [GroupLevels.marked] at marked
-    obtain ⟨first, here, marked⟩ := ok_of_bind marked
-    obtain ⟨others, later, marked⟩ := ok_of_bind marked
+    obtain ⟨first, here, marked⟩ := Check.of_bind marked
+    obtain ⟨others, later, marked⟩ := Check.of_bind marked
     cases marked
     obtain ⟨found, joined, counted, shown⟩ := marked_values numbered long marks rest (start + 1)
       later fun pair member => inside pair (List.mem_cons_of_mem _ member)
@@ -269,14 +269,14 @@ theorem view_loop {has : Nat → Bool} {bound : Size} {carried : List Carried} {
   have idle : over.filter names.holds = [] :=
     List.filter_eq_nil_iff.mpr fun position member => by simp [unread position member]
   simp only [LayoutNode.view, idle, List.mapM_nil, bindItems_unread names unread] at viewed
-  obtain ⟨initial, starts, viewed⟩ := ok_of_bind viewed
-  obtain ⟨read, none, viewed⟩ := ok_of_bind viewed
+  obtain ⟨initial, starts, viewed⟩ := Check.of_bind viewed
+  obtain ⟨read, none, viewed⟩ := Check.of_bind viewed
   cases none
-  obtain ⟨body, inside, viewed⟩ := ok_of_bind viewed
+  obtain ⟨body, inside, viewed⟩ := Check.of_bind viewed
   cases viewed
   rw [LayoutBlock.view] at inside
-  obtain ⟨⟨inner, last⟩, stepped, inside⟩ := ok_of_bind inside
-  obtain ⟨results, yielded, inside⟩ := ok_of_bind inside
+  obtain ⟨⟨inner, last⟩, stepped, inside⟩ := Check.of_bind inside
+  obtain ⟨results, yielded, inside⟩ := Check.of_bind inside
   cases inside
   rw [← marked_filter] at starts
   have count := (Demonstrandum.Source.Round.marked_ok _ _ starts).1

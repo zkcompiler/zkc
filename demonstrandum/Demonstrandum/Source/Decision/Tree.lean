@@ -41,7 +41,7 @@ theorem view_decided {source : Place} {bench : Bench I} {environment : Environme
     decidingOf I (evalBody I environment bench.naturals body [] [transcript, claim]) =
       decidingOf I (View.decides bench view claim transcript) := by
   unfold View.decisionBody at built
-  obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := ok_of_bind built
+  obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := Check.of_bind built
   unfold View.decides
   cases whole : view.body with
   | mk steps results =>
@@ -50,7 +50,7 @@ theorem view_decided {source : Place} {bench : Bench I} {environment : Environme
   cases results with
   | nil => cases built
   | cons output others =>
-  obtain ⟨result, placed, ended⟩ := ok_of_bind built
+  obtain ⟨result, placed, ended⟩ := Check.of_bind built
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj ended)
   have start : Reading { context := [0], depth := 2, source := 1 } [transcript, claim] [claim]
       transcript := ⟨⟨rfl, rfl, rfl⟩, rfl⟩

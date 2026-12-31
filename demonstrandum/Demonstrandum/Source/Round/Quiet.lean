@@ -68,9 +68,9 @@ theorem quiet_call {environment : Environment I} {slot : Nat}
   unfold callMeaning
   split
   · rename_i callee given values matched
-    obtain ⟨_, found, rest⟩ := ok_of_bind matched
-    obtain ⟨_, _, rest⟩ := ok_of_bind rest
-    obtain ⟨_, _, final⟩ := ok_of_bind rest
+    obtain ⟨_, found, rest⟩ := Check.of_bind matched
+    obtain ⟨_, _, rest⟩ := Check.of_bind rest
+    obtain ⟨_, _, final⟩ := Check.of_bind rest
     cases final
     exact quiet _ (some_of_inScope found) _ _
   · rename_i which _

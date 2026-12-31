@@ -119,13 +119,13 @@ theorem nodeView_origin (has : Nat → Bool) (step : Step) (binds : List Bound) 
   cases step
   case loop =>
     rcases blocks with _ | ⟨_, _ | _⟩ <;> simp only [LayoutNode.view] at viewed <;>
-      repeat (obtain ⟨_, _, viewed⟩ := ok_of_bind viewed)
+      repeat (obtain ⟨_, _, viewed⟩ := Check.of_bind viewed)
     all_goals cases viewed
     simp
   all_goals
     simp only [LayoutNode.view] at viewed
     (repeat' split at viewed) <;>
-      (repeat (obtain ⟨_, _, viewed⟩ := ok_of_bind viewed)) <;> cases viewed <;> simp
+      (repeat (obtain ⟨_, _, viewed⟩ := Check.of_bind viewed)) <;> cases viewed <;> simp
 
 /-- The node of a checked step is a node of that step. -/
 theorem checkStep_step {d : Description} {allowed : Holders} {indices : Nat} {step : Step}
@@ -136,19 +136,19 @@ theorem checkStep_step {d : Description} {allowed : Holders} {indices : Nat} {st
   case loop bound carried over body =>
     cases body
     simp only [Joint.checkStep] at typed
-    repeat (obtain ⟨_, _, typed⟩ := ok_of_bind typed)
+    repeat (obtain ⟨_, _, typed⟩ := Check.of_bind typed)
     cases typed
     exact ⟨_, _, _, rfl⟩
   case branch =>
     simp only [Joint.checkStep] at typed
-    repeat (obtain ⟨_, _, typed⟩ := ok_of_bind typed)
+    repeat (obtain ⟨_, _, typed⟩ := Check.of_bind typed)
     split at typed <;>
-      · repeat (obtain ⟨_, _, typed⟩ := ok_of_bind typed)
+      · repeat (obtain ⟨_, _, typed⟩ := Check.of_bind typed)
         cases typed
         exact ⟨_, _, _, rfl⟩
   all_goals
     simp only [Joint.checkStep] at typed
-    repeat (obtain ⟨_, _, typed⟩ := ok_of_bind typed)
+    repeat (obtain ⟨_, _, typed⟩ := Check.of_bind typed)
     cases typed
     exact ⟨_, _, _, rfl⟩
 
@@ -165,10 +165,10 @@ theorem checkStep_coins {d : Description} {has : Nat → Bool} {step : Step} {al
   obtain ⟨verifier, rfl⟩ := (nodeView_origin has step binds wire blocks names steps after viewed
     mine member).2.1 type isCoin
   simp only [Joint.checkStep] at typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, checked, _⟩ := ok_of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
+  obtain ⟨_, checked, _⟩ := Check.of_bind typed
   exact rules_of_op (declaration := Core.coin) rfl checked
 
 /-- The coins of checked steps are of types that a coin takes. -/
@@ -185,12 +185,12 @@ theorem checkSteps_coins {d : Description} {has : Nat → Bool} {allowed : Holde
     exact fun _ absent => nomatch absent
   | step :: rest, _, _, _, typed, _, _, _, viewed => by
     simp only [Joint.checkSteps] at typed
-    obtain ⟨node, here, typed⟩ := ok_of_bind typed
-    obtain ⟨⟨others, final⟩, later, typed⟩ := ok_of_bind typed
+    obtain ⟨node, here, typed⟩ := Check.of_bind typed
+    obtain ⟨⟨others, final⟩, later, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.views] at viewed
-    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := ok_of_bind viewed
-    obtain ⟨⟨second, lastNames⟩, viewedLater, viewed⟩ := ok_of_bind viewed
+    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := Check.of_bind viewed
+    obtain ⟨⟨second, lastNames⟩, viewedLater, viewed⟩ := Check.of_bind viewed
     cases viewed
     intro mine member type isCoin
     rcases List.mem_append.mp member with inside | inside
@@ -214,41 +214,41 @@ theorem checkStep_grounded (d : Description) (has : Nat → Bool) (step : Step)
   | hear type =>
     obtain ⟨sender, value, rfl⟩ := heard type rfl
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, _⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, _⟩ := Check.of_bind typed
     exact rules_of_op (declaration := Core.send) rfl checked
   | draw type => exact coins (.inl rfl)
   | given type => exact coins (.inr rfl)
   | check slot naturals arguments =>
     obtain ⟨joint, rfl⟩ := told slot naturals arguments rfl
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, _⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, _⟩ := Check.of_bind typed
     exact Effects.slot checked
   | loop count held read round =>
     obtain ⟨bound, carried, over, ⟨body, positions⟩, rfl⟩ := looped count held read round rfl
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨inner, entered, typed⟩ := ok_of_bind typed
-    obtain ⟨⟨nodes, last⟩, bodyTyped, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨inner, entered, typed⟩ := Check.of_bind typed
+    obtain ⟨⟨nodes, last⟩, bodyTyped, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view] at viewed
-    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-    obtain ⟨block, blockViewed, viewed⟩ := ok_of_bind viewed
+    obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+    obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+    obtain ⟨block, blockViewed, viewed⟩ := Check.of_bind viewed
     cases viewed
     cases List.mem_singleton.mp member
     obtain ⟨round, _, _, bodyViewed, rfl⟩ := blockView_ok blockViewed
     refine ⟨?_, fun type given =>
       checkSteps_coins body bodyTyped bodyViewed _ given type (.inr rfl)⟩
     unfold Joint.enterLoop at entered
-    obtain ⟨_, counted, _⟩ := ok_of_bind entered
+    obtain ⟨_, counted, _⟩ := Check.of_bind entered
     exact demand_ok counted
   | _ => trivial
 
@@ -265,12 +265,12 @@ theorem checkSteps_grounded (d : Description) (has : Nat → Bool) (allowed : Ho
     exact fun _ absent => nomatch absent
   | step :: rest, context, nodes, last, typed, names, steps, after, viewed => by
     simp only [Joint.checkSteps] at typed
-    obtain ⟨node, here, typed⟩ := ok_of_bind typed
-    obtain ⟨⟨others, final⟩, later, typed⟩ := ok_of_bind typed
+    obtain ⟨node, here, typed⟩ := Check.of_bind typed
+    obtain ⟨⟨others, final⟩, later, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.views] at viewed
-    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := ok_of_bind viewed
-    obtain ⟨⟨second, lastNames⟩, viewedLater, viewed⟩ := ok_of_bind viewed
+    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := Check.of_bind viewed
+    obtain ⟨⟨second, lastNames⟩, viewedLater, viewed⟩ := Check.of_bind viewed
     cases viewed
     intro mine member
     rcases List.mem_append.mp member with inside | inside
@@ -284,7 +284,7 @@ theorem view_grounded {d : Description} {group : List Nat} {view : View}
     (viewed : d.view group = .ok view) :
     ∀ mine ∈ view.body.steps, StepGrounded d 0 mine := by
   unfold Description.view at viewed
-  obtain ⟨layout, typed, viewed⟩ := ok_of_bind viewed
+  obtain ⟨layout, typed, viewed⟩ := Check.of_bind viewed
   cases laidOut : d.layout with
   | error _ => rw [laidOut] at typed; cases typed
   | ok found =>
@@ -387,8 +387,8 @@ theorem header_of_typed {d : Description} (typed : passed d.typed = true) :
   unfold Description.typed at laidOut
   obtain ⟨layout, laidOut, -⟩ := Except.map_eq_ok.mp laidOut
   unfold Description.layout at laidOut
-  obtain ⟨_, _, laidOut⟩ := ok_of_bind laidOut
-  obtain ⟨_, ruled, _⟩ := ok_of_bind laidOut
+  obtain ⟨_, _, laidOut⟩ := Check.of_bind laidOut
+  obtain ⟨_, ruled, _⟩ := Check.of_bind laidOut
   have rules := holds_of_firstRefused _ ruled
   have none : d.packages = [] := List.isEmpty_iff.mp
     (holds_of_rules rules (by simp [Description.headerRules]))
