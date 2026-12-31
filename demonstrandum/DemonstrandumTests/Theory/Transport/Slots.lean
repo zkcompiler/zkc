@@ -57,8 +57,8 @@ theorem real_form (a p q n : ℕ) :
 /-- A quarter of a count against a ratio times a uniform chance, as naturals. -/
 theorem quarter_iff {a p q n : ℕ} (positive : q ≠ 0) (positive' : n ≠ 0) :
     (a : ENNReal) / 4 ≤ (p : ENNReal) / q * (n : ENNReal)⁻¹ ↔ a * (q * n) ≤ p * 4 := by
-  rw [← ENNReal.toReal_le_toReal (by simp [ENNReal.div_eq_top])
-    (by simp [ENNReal.mul_eq_top, ENNReal.div_eq_top, positive, positive']),
+  rw [← ENNReal.toReal_le_toReal (by simp)
+    (by simp [ENNReal.mul_eq_top, positive, positive']),
     (real_form a p q n).1, (real_form a p q n).2, div_le_div_iff₀ (by norm_num) (by positivity)]
   exact_mod_cast Iff.rfl
 
@@ -331,8 +331,8 @@ example : ¬ DrawWithin (slotDraw (Fin 4) 2 fun (_ : Unit) => byRejection true)
         (Hearing.blockFrom (slotDraw (Fin 4) 2 fun _ => byRejection true) 0 oneResidue seed) =
           some [some 0]).card = 4 by decide,
     show Fintype.card (Fin 2 → Fin 4) = 16 by simp] at bound
-  have real := (ENNReal.toReal_le_toReal (by simp [ENNReal.div_eq_top])
-    (by simp [ENNReal.mul_eq_top, ENNReal.div_eq_top])).mpr bound
+  have real := (ENNReal.toReal_le_toReal (by simp)
+    (by simp [ENNReal.mul_eq_top])).mpr bound
   norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, ENNReal.toReal_pow] at real
 
 /-! ## Why the power is the capacity
@@ -370,8 +370,8 @@ example : ¬ DrawWithin (slotDraw (Fin 4) 2 biased) ((3 : ℕ) / (2 : ℕ)) resi
       drawnValues (residues.blockFrom (slotDraw (Fin 4) 2 biased) 0 seed) =
         some [some 0, some 0]).card = 4 by decide,
     show Fintype.card (Fin 2 → Fin 4) = 16 by simp, residues_zero] at bound
-  have real := (ENNReal.toReal_le_toReal (by simp [ENNReal.div_eq_top])
-    (by simp [ENNReal.mul_eq_top, ENNReal.div_eq_top])).mpr bound
+  have real := (ENNReal.toReal_le_toReal (by simp)
+    (by simp [ENNReal.mul_eq_top])).mpr bound
   norm_num [ENNReal.toReal_div, ENNReal.toReal_mul] at real
 
 end DemonstrandumTests.Theory.Transport.Slots

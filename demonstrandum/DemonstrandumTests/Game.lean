@@ -76,4 +76,14 @@ example : ¬ asksABit.within (fun _ => 0) asksOnce := by
   have bound := within () (asked, fun _ => true) (List.mem_singleton.mpr rfl)
   exact Nat.lt_irrefl 0 ((isQueryBoundP_query_iff (spec := oneBit) _ () 0).mp bound rfl)
 
+/-- What a budget says of a class, query by query: a query of the class needs a number that is left
+and takes one from it, and any other query is free. The library states the bound of a class by a
+charge of one for each of its queries and proves that the two say the same. -/
+example (game : Game) (budget : Budget) (player : game.Player) :
+    game.within budget player ↔ ∀ input, ∀ entry ∈ game.classes,
+      (player input).IsQueryBound (budget entry.1)
+        (fun index left => ¬ entry.2 index = true ∨ 0 < left)
+        (fun index left => if entry.2 index = true then left - 1 else left) :=
+  forall_congr' fun _ => forall_congr' fun _ => forall_congr' fun _ => isQueryBoundP_def _ _ _
+
 end DemonstrandumTests.Game

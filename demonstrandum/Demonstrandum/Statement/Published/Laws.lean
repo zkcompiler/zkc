@@ -134,7 +134,7 @@ include agree
 /-- The hashes of the units that a deployment names are the same at both. -/
 private theorem owned_of_agree :
     catalogue.owned deployed.deployment = other.owned deployed.deployment :=
-  List.filterMap_congr fun use inside => by rw [agree.place _ inside]
+  List.filterMap_congr rfl fun use inside => by rw [agree.place _ inside]
 
 /-- An instance is well formed at both of two catalogues that agree at the uses of its deployment,
 or at neither. -/

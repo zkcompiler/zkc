@@ -108,7 +108,7 @@ example : ¬ SlotWithin (Fin 4) (reduction 4 size rank) 1 := fun within => by
   rw [chance, ranked_chance size rank, one_mul,
     show (Finset.univ.filter fun chunk : Fin 4 => reduction 4 size rank true chunk = some 0).card
       = 2 by decide] at zero
-  have real := (ENNReal.toReal_le_toReal (by simp [ENNReal.div_eq_top]) (by simp)).mpr zero
+  have real := (ENNReal.toReal_le_toReal (by simp) (by simp)).mpr zero
   norm_num [ENNReal.toReal_div, ENNReal.toReal_inv] at real
 
 /-! ## The wide decoder -/

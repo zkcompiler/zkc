@@ -161,8 +161,9 @@ private theorem isQueryBoundP_nowhere {Index α : Type} {spec : OracleSpec.{0, 0
     (computation : OracleComp spec α) :
     IsQueryBoundP computation (fun _ => False) 0 := by
   induction computation using OracleComp.inductionOn with
-  | pure => trivial
-  | query_bind _ _ rest => exact ⟨.inl not_false, rest⟩
+  | pure value => exact isQueryBoundP_pure _ value 0
+  | query_bind asked next rest =>
+    exact (isQueryBoundP_query_bind_iff _ asked next 0).mpr ⟨.inl not_false, by simpa using rest⟩
 
 /-- The adversary itself, run once from the unit state, its queries passed on. -/
 def Generic.identity (face : Face) (Value : Type) : Generic face face Value where

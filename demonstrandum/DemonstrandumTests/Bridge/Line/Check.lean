@@ -268,7 +268,7 @@ theorem replay_guess {m : Type → Type} [Monad m] [LawfulMonad m] (cell : List 
 /-! ## A scheme whose verifier is code -/
 
 theorem meaning_relation (claim : ByteArray) :
-    meaning I linkedRelation [] [.bytes claim, .tuple []] = pure (.bool (holdsB claim)) := rfl
+    meaning I linkedRelation [] [.bytes claim, .tuple []] = pure (.bool (holdsB claim)) := by rfl
 
 
 /-- The verifier, written by hand. -/
@@ -308,7 +308,7 @@ def guarded (tag claim proof : ByteArray) : Process I (Val carrier) :=
 
 theorem meaning_verify_branch (tag claim proof : ByteArray) :
     meaning I linkedVerify [] [.bytes tag, .bytes claim, .bytes proof] = guarded tag claim proof :=
-  rfl
+  by rfl
 
 theorem guarded_eq (tag claim proof : ByteArray) :
     guarded tag claim proof =

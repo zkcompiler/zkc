@@ -35,7 +35,7 @@ def decisionView : View := ⟨[.bool], .mk
     [.hearHandle entries.key ⟨[], []⟩, .given position, .given position, .given target,
       .check 0 [] [3, 2, 1, 0, 4], .shared (.compute unit (.tuple []))] [0]⟩
 
-theorem opening_decided : Opening.description.view [] = .ok decisionView := rfl
+theorem opening_decided : Opening.description.view [] = .ok decisionView := by rfl
 
 variable {Plain : Type} {Salt Payload : OracleLabel → Type}
   (read : Reader I (Heard Plain OracleLabel (Name OracleLabel)))

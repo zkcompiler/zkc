@@ -545,7 +545,7 @@ info: 'Demonstrandum.Source.hearing_code' depends on axioms: [propext,
 the program of a role means what projection gives, rest on no hole. -/
 
 /--
-info: 'Demonstrandum.meaning_least' depends on axioms: [propext, Quot.sound]
+info: 'Demonstrandum.meaning_least' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.meaning_least
@@ -653,7 +653,8 @@ info: 'Demonstrandum.Opening.Rules.verdict_eq' depends on axioms: [propext,
 #print axioms Demonstrandum.Opening.Rules.verdict_eq
 
 /--
-info: 'Demonstrandum.Opening.speaking_ends' depends on axioms: [propext, Quot.sound]
+info: 'Demonstrandum.Opening.speaking_ends' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms Demonstrandum.Opening.speaking_ends

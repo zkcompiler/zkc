@@ -120,7 +120,7 @@ def turnExport : Exported vocabulary := ⟨turnLinked, by decide +kernel⟩
 told check is the decision's. -/
 theorem turn_view : turn.view [1] = .ok ⟨[unit, .bool], .mk
     [.hear (challenge 0), .draw (challenge 0), .hear (challenge 0),
-      .check 0 [.parameter 0] [4, 2, 1, 0], .shared (.compute unit (.tuple []))] [0, 0]⟩ := rfl
+      .check 0 [.parameter 0] [4, 2, 1, 0], .shared (.compute unit (.tuple []))] [0, 0]⟩ := by rfl
 
 /-- The second case with the challenge moved before the first value, which the prover then says from
 the challenge. It is in the class, and it is not sound. -/

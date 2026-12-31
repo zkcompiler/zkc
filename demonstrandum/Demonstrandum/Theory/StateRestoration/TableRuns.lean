@@ -363,7 +363,7 @@ theorem worstCaseCostBound_of_isQueryBoundP {D α : Type} {R : D → Type}
     (program : OracleComp (unifSpec + ofFn R) α) (count : Nat)
     (bounded : program.IsQueryBoundP (fun index => index.isRight = true) count)
     (cost : D → ENNReal) (largest : ENNReal) (atMost : ∀ key, cost key ≤ largest) :
-    WorstCaseCostBound program ⟨Sum.elim (fun _ => 0) cost⟩ (count * largest) := by
+    WorstCaseCostBound program (Sum.elim (fun _ => 0) cost) (count * largest) := by
   induction program using OracleComp.inductionOn generalizing count with
   | pure value => simp
   | query_bind asked next holds =>
@@ -371,14 +371,14 @@ theorem worstCaseCostBound_of_isQueryBoundP {D α : Type} {R : D → Type}
     rcases asked with n | key
     · have first : WorstCaseCostBound
           (liftM ((unifSpec + ofFn R).query (Sum.inl n)) : OracleComp (unifSpec + ofFn R) _)
-          ⟨Sum.elim (fun _ => 0) cost⟩ 0 :=
+          (Sum.elim (fun _ => 0) cost) 0 :=
         worstCaseCostBound_query (Sum.inl n) _
       exact (WorstCaseCostBound.bind first fun answer =>
         holds answer count (by simpa using bounded.2 answer)).mono (by simp)
     · have positive : 0 < count := by simpa using bounded.1
       have first : WorstCaseCostBound
           (liftM ((unifSpec + ofFn R).query (Sum.inr key)) : OracleComp (unifSpec + ofFn R) _)
-          ⟨Sum.elim (fun _ => 0) cost⟩ largest :=
+          (Sum.elim (fun _ => 0) cost) largest :=
         (worstCaseCostBound_query (Sum.inr key) _).mono (atMost key)
       refine (WorstCaseCostBound.bind first fun answer =>
         holds answer (count - 1) (by simpa using bounded.2 answer)).mono (le_of_eq ?_)
@@ -394,7 +394,7 @@ theorem worstCaseCostBound_replay (draw : Nat → (type : CoinType) → Seed →
     (before : List Message) → (bound : ENNReal) →
     hearing.errorsAtMost (keyed claim) before bound →
     WorstCaseCostBound (replay draw (cellQuery claim) hearing before rest)
-      ⟨Sum.elim (fun _ => 0) fun key => ratio * keyed key.1 key.2⟩ (ratio * bound)
+      (Sum.elim (fun _ => 0) fun key => ratio * keyed key.1 key.2) (ratio * bound)
   | [], .done _, _, _, _ => by rw [replay.eq_1]; simp [settle]
   | [], .reject, _, _, _ => by rw [replay.eq_1]; simp [settle]
   | [], .hear _, _, _, _ => by rw [replay.eq_1]; simp [settle]

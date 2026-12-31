@@ -239,7 +239,7 @@ theorem answered_isSpoken : ∀ added ∈ [0, 1], Round.isSpoken (answered added
 /-- **What the check means.** -/
 theorem check_meaning (g u a c z : Z) :
     meaning I (.mk checks 0 [] [] [] []) [] [.tuple [value g, value u], value a, value c, value z] =
-      pure (.bool (decide (z * g = a + c * u))) := rfl
+      pure (.bool (decide (z * g = a + c * u))) := by rfl
 
 /-- **The author's part of the right round**, at any list of sizes. -/
 theorem right_completes (sizes : List Nat) (g x : Z) :

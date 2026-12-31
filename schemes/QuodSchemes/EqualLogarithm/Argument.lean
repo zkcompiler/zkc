@@ -118,7 +118,7 @@ theorem check_meaning (g h u w a b : Element modulus order) (c z : ZMod order) :
             .primitive key% "group" w],
           .tuple [.primitive key% "group" a, .primitive key% "group" b],
           .primitive key% "field" c, .primitive key% "field" z] =
-      pure (.bool (decide (z • g = a + c • u) && decide (z • h = b + c • w))) := rfl
+      pure (.bool (decide (z • g = a + c • u) && decide (z • h = b + c • w))) := by rfl
 
 /-- **What the relation means**: the witness is the multiple of both pairs. -/
 theorem relates_iff (g h u w : Element modulus order) (x : ZMod order) :

@@ -13,14 +13,14 @@ warningAsError = true
 name = "mathlib"
 scope = "leanprover-community"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+rev = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
 
 # VCVio last: a later requirement shadows an earlier one, so where it and mathlib share a
 # dependency, VCVio's pin is the one taken.
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio.git"
-rev = "64dc3e8270f22d13643700fe067bedfe04c57404"
+rev = "f245a817ec6f5b1ad38ac024786bdaedcb8cdfac"
 
 # One Lake package with a library a part. Each library takes every module under its root in
 # its source folder, so a module in a new folder is built without a change here.

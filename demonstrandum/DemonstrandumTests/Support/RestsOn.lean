@@ -421,10 +421,15 @@ elab "#derives_equations_of " functions:ident+ : command => do
   logInfo m!"{modules.qsort Name.lt}"
 
 /-- Whether a name is one that Lean derives for a declaration where a proof first needs it: an
-equation of a function, the rule of its recursion, a congruence. -/
+equation of a function or of a `match`, the rule of its recursion, a congruence. The forms are the
+toolchain's own, with a number where it counts them, so a theorem that a source names `eq_of_same`
+is not one of them. -/
 private meta def onDemand : Name → Bool
-  | .str _ last => last.startsWith "eq_" || ["congr_simp", "congr", "hcongr", "induct",
-      "induct_unfolding", "fun_cases", "fun_cases_unfolding", "mutual_induct"].contains last
+  | .str _ last =>
+    ["eq_def", "eq_unfold", "congr_simp", "induct", "induct_unfolding", "mutual_induct",
+      "mutual_induct_unfolding", "fun_cases", "fun_cases_unfolding"].contains last ||
+    ["eq_", "congr_eq_", "hcongr_"].any fun counted =>
+      last.startsWith counted && (last.drop counted.length).isNat
   | _ => false
 
 /-- Lists the names that two modules under the given roots declare. Lean takes a theorem that
