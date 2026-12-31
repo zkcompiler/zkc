@@ -31,8 +31,6 @@ check at the table's primitive.
 acceptance at every table is an acceptance on the line at that table accepts at most as often
 under the random oracles. This is the premise that the entry asks of a verifier's run
 (`ServiceTable.entry`), from a comparison at fixed functions.
-
-SKELETON: real.
 -/
 
 @[expose] public section

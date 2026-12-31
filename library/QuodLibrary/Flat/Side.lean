@@ -20,8 +20,6 @@ theory's (`Answers`).
 The side asks nothing of the other uses, and the test's law asks of them that the keys of the
 kinds of all the uses are apart. A deployment puts the side among the sides of its labels
 (`QuodLibrary.Commitment.Side.cons`, `QuodLibrary.Commitment.Side.along`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

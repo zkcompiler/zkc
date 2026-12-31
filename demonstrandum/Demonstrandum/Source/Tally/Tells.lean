@@ -13,11 +13,11 @@ claim, through loops at any count of rounds, calls of linked children and branch
 
 The rules are one for each thing that a view hears or does: a value heard at a type, a coin drawn
 of a type, and the join of two arms. The rest is proved once, by an induction over the view of the
-public verifiers and the tree of linked descriptions (`Quod.Datum.ResolvedDescription.tells`): a
+public verifiers and the tree of linked descriptions (`ResolvedDescription.tells`): a
 computation in public, a told check and a call of a slot that performs nothing hear nothing; the
 rounds of a loop are folded one after another (`kept_loop`); and a run that ends early is a
 rejection, of which the property holds at every tally on the way, since a tally that is within what
-the property bounds after a step is so before it (`Quod.Datum.ResolvedDescription.back`).
+the property bounds after a step is so before it (`ResolvedDescription.back`).
 -/
 
 namespace Demonstrandum.Source

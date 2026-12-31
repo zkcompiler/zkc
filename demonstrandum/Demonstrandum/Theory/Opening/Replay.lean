@@ -30,8 +30,6 @@ valid (`Rules.committed_noted`). The advantage of the player built for the provi
 provider's referee (`Rules.referee`) wins at the trace of the same play and at the occurrences of
 the transcript that `walkThenReplay` finds, or at no occurrence where it finds none
 (`Rules.claims_noted`). The two verdicts are so read off the same play and the same replay.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

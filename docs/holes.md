@@ -98,4 +98,4 @@ form above, and the table does not list it. One such body makes statements false
 
 Parts that have no declaration yet are not holes and are not listed: [the page on the
 architecture](architecture.md#what-has-no-code-yet) has them. Neither is a law that is owed and not
-yet stated: the documentation of a module says what the module owes, in its paragraph `SKELETON`.
+yet stated: the documentation of a module says what the module owes, in its paragraph `Owed`.

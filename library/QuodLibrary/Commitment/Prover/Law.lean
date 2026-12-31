@@ -20,8 +20,6 @@ The proof follows the verifier's (`QuodLibrary.Commitment.Law`). The slots of us
 commitment and keeps the payload with what the commitment keeps (`commit_slot`, from
 `creation_body`). The body of a `query` reads the answer from the payload kept, presents its
 evidence and says the occurrence (`commit_lookup`, from `opening_body`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

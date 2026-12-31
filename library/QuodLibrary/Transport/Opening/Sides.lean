@@ -35,8 +35,6 @@ theory and then the verifier on the proof written (`honest_of_sides`, in
 `QuodLibrary.Transport.Complete`). The sender read at a tape is the sender over the speaker read at
 the tape (`sender_resolved`), and a run at the services of a table is the process settled at some
 table of its cells (`settles_of_run`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

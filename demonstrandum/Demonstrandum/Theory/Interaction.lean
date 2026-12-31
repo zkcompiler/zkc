@@ -37,22 +37,16 @@ The backward maps may give nothing, so that the candidates of two reductions in 
 a sum with no default. The extractor is the maps folded along a path, a named term.
 Soundness is the instance whose witness is a unit.
 
-SKELETON: real. Owed:
+Owed:
 
 - Zero knowledge. An interaction here is what the verifier hears and whether it accepts; the
   prover is a program at the wire beside it (`Demonstrandum.Theory.Speaking`), over which
   completeness is stated. Zero knowledge has no notion yet: it needs the view that a simulator
   is compared with.
-- The reading of a description's call as two interactions in sequence
-  (`Demonstrandum.Theory.Compose.Seq`). Until then a lemma about a called description is not
-  used in its caller.
-- Knowledge as a statement. The backward maps are any functions of Lean, so a record with a
+- Knowledge by rewinding. The backward maps are any functions of Lean, so a record with a
   witness follows from the record of soundness by a choice of the maps, and the record does
-  not rewind. It is the form of a protocol's lemma, which a route uses; the statement of
-  knowledge is a game with an extractor that is code, which does not exist yet.
-- A record over code. The records of the tests are of interactions written by hand, two of
-  them with an error above zero; one of the two is tied to a verifier in code by a theorem
-  about that verifier's run.
+  not rewind. It is the form of a protocol's lemma, which a route uses; the game of knowledge
+  (`Demonstrandum.Model.knows`) is straight-line: its extractor does not rewind either.
 -/
 
 namespace Demonstrandum

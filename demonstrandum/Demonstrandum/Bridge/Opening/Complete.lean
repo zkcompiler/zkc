@@ -10,8 +10,6 @@ A scheme whose generated prover and verifier run at a table of services meets it
 completeness with no error where every outcome of the honest run of a related claim accepts, from
 every two caches (`ServiceTable.complete_of_accepts`): no player wins the game
 (`ServiceTable.search_never`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

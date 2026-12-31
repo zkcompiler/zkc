@@ -23,8 +23,6 @@ Units own the vocabulary that they declare together exactly where they stand tog
 (`Ownership.valid_vocabulary`), which is what closing a deployment asks of its uses. So closing
 refuses no deployment for its units that has a meaning at a catalogue
 (`Catalogue.together_of_assembly`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

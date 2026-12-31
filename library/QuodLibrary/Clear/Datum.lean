@@ -16,8 +16,6 @@ verifier has of the payload, and `code?` the code at a kind. What a prover runs 
 
 The record of the unit (`record`) is what a text names and a deployment uses. Its meaning is a
 function of Lean elsewhere (`QuodLibrary.Clear.Unit`), and the record has the digest of its term.
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.Clear

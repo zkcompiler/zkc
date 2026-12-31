@@ -31,8 +31,6 @@ payloads (`Hearing.Along.advance_done`, of `Demonstrandum.Theory.Interaction.Alo
 the decision answered by the prover says a path along which the decision driven at the
 commitments ends at the same output, each recorded occurrence honest (`said_answer`), so the
 check passes. A redirected query is the query at the handle through the map (`redirect_step`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

@@ -40,8 +40,6 @@ by the service of that hash at its place in the installation, and every other ca
 (`HashService.served`). Each counted class has a hash responsible for it
 (`HashService.responsible`); where the classes are apart from each other and from the cells, that
 hash is the one found at the class (`HashService.unique`, `HashService.service_counted`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

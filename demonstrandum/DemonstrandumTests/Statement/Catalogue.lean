@@ -19,8 +19,8 @@ Its controls are here: at the terms and at what a declaration says (`digestOver`
 of declarations (`#stated_apart`), and at a statement in the same words over another declaration
 (`#variants_apart`). `#language_recorded` reports the same digest of what is under a declaration in
 the language and the semantics. `#shared_programs` reports the programs of the libraries that a
-statement shares with what something is made of, and `#places_of_code` the places of the types that a
-statement is stated over at which a program can stand.
+statement shares with what something is made of, and `#places_of_code` the places of the types that
+a statement is stated over at which a program can stand.
 -/
 
 namespace DemonstrandumTests.Statement.Catalogue
@@ -416,8 +416,8 @@ info: [DemonstrandumTests.Statement.Catalogue.asked, DemonstrandumTests.Statemen
 /-! `#places_of_code` reports the fields that are code or give it, of the types that a statement is
 stated over. -/
 
-/-- Fields that are code or give it (`held`, `gives` and `listed`, and `named`, whose type is code by
-a definition), and three that do not: a number, what takes code and gives a number, and a proof
+/-- Fields that are code or give it (`held`, `gives` and `listed`, and `named`, whose type is code
+by a definition), and three that do not: a number, what takes code and gives a number, and a proof
 about code. -/
 structure Placed where
   number : Nat

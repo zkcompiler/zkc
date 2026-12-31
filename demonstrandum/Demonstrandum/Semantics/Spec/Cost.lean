@@ -24,8 +24,8 @@ package is counted under it.
 Where a natural that code gives has no value (a bound, a static argument, a leading natural)
 the run ends there, and nothing is counted for the statement.
 
-SKELETON: real. The law that a meaning performs at most what the cost counts is
-`Demonstrandum.meaning_within_cost` (`Demonstrandum.Semantics.Spends`).
+The law that a meaning performs at most what the cost counts is `Demonstrandum.meaning_within_cost`
+(`Demonstrandum.Semantics.Spends`).
 -/
 
 namespace Demonstrandum

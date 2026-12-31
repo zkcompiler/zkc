@@ -219,8 +219,8 @@ def publishedNames (root catalogue : Ident) : TermElabM (Array Name) := do
   if found.isEmpty then throwError "nothing is published under {root.getId}"
   return (found.map (·.name.toName)).toArray
 
-/-- Reports the programs that the published theorems of the modules under a root at a catalogue, all of
-them, share with what a declaration is made of (`sharedPrograms`). -/
+/-- Reports the programs that the published theorems of the modules under a root at a catalogue, all
+of them, share with what a declaration is made of (`sharedPrograms`). -/
 elab "#published_shared_programs " "with " maker:ident " in " root:ident " at " catalogue:ident :
     command => Command.liftTermElabM do
   let names ← publishedNames root catalogue

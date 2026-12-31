@@ -26,8 +26,6 @@ along the values that the walk heard, on the table it left, gives the walk's tra
 (`replay_of_splitAtEnd`). The walks of a positioned process from two tables related through a
 map of heard values (`CellsRelated`), along the values and along them through the map, give
 one transcript in distribution (`splitAtEnd_coupled`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

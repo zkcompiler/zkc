@@ -36,8 +36,6 @@ residue modulo the number of the type's values; a slot gives a coin of a type th
 (`slotSupports`, `slotCoin_isSome`) and no coin of another. A slot of uniform bytes is within one
 plus one over the number of values of half of its bits of a uniform coin, at every coin type
 (`slotCoin_within`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

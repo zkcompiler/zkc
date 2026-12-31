@@ -27,8 +27,6 @@ sets of rules over two primitives are one set over the sum of the primitives (`R
 each is extended with its side of the log (`leftLog` and `rightLog`), and
 the two are summed. `twoClasses` joins counted classes of queries of each primitive into classes
 of queries of the sum.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

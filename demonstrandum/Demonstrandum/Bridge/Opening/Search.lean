@@ -11,8 +11,6 @@ line's cells and of the hashes, no player wins (`ServiceTable.search_never`): th
 are carried by the table's handler onto a game whose world holds the two caches, each operation by
 the step of its service (`ServiceTable.step`), and there the referee reads the state of the two
 caches.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

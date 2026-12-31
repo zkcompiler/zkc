@@ -17,8 +17,6 @@ values puts each commitment beside that payload, and leaving the payloads out gi
 
 The worlds of a game of commitments, with what the hash logged and noted forgotten, are the worlds
 of the primitive (`CommitmentPackage.logged_run_forget`, `CommitmentPackage.committedWorld_forget`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

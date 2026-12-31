@@ -17,8 +17,6 @@ A run of the check under the hash that logs its queries (`Hashed.Runs`) adds que
 and notes nothing (`Hashed.Grows`), one query for the leaf and one for each sibling of a path
 (`pathRoot_logged`). An opening that the check accepts has its path in the log afterwards
 (`checkOpening_logged`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

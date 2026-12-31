@@ -21,8 +21,6 @@ cache (`LeftPrimitive.paired`, `RightPrimitive.paired`, in `Opening.SumOracle`),
 notes the root at the trimmed log (`note_trimmed`, in `Opening.Trim`). This is the hypothesis on
 steps of `advantage_trimmed` (in `Opening.Trim`). `RightPrimitive.handler` and
 `RightPrimitive.steps` are the same with the two primitives exchanged.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

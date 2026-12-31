@@ -39,8 +39,8 @@ The writer of a proof (`lineWriter`) is the same form on the side of the prover:
 the chunk of the value to what was said, and `getCoin` opens a block with the cell at what was
 said and hears the coin from the seed. The bytes of a proof are the frames of what was said.
 
-SKELETON: real. The law of the line's package of the sender, in the form of the reader's, is
-proved where the package is (`QuodLibrary.Transport.senderInstance_process`).
+The law of the line's package of the sender, in the form of the reader's, is proved where the
+package is (`QuodLibrary.Transport.senderInstance_process`).
 -/
 
 namespace Demonstrandum

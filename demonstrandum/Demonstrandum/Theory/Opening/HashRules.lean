@@ -30,8 +30,6 @@ with the count and calls of the hash with the work: with the calls asked as the 
 key of the hash's class plus the work, and the commitments noted as the budget of declarations
 plus the count, it is the calls asked times the sum of the weight times the calls asked and the
 commitments noted, over the number of digests.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

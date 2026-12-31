@@ -25,8 +25,6 @@ plain value that the format writes, so equal commitments at two names are answer
 next query may read the reply. Where the primitive answers as one function, the run of the speaker
 under the handler is the run of the speaker with each payload said as its commitment, and what it
 keeps is the payloads saved along the path, by name (`Prover.keptAlong`, `Prover.said_committing`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

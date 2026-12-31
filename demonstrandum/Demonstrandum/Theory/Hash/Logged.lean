@@ -16,8 +16,6 @@ search of a list at whose every item is the one value or nothing finds the value
 
 What a commitment over the hash supplies for soundness, and the bound of its game, are at rules of
 openings (`Demonstrandum.Opening.Hash.Sound`, `Demonstrandum.Opening.Hash.bounded`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

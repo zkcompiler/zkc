@@ -30,8 +30,6 @@ the extracted payloads accepts at a claim that is not valid, plus the chance tha
 referee (`Rules.referee`) wins at the trace and the occurrences (`Rules.verdict_le`). The two runs
 share the check: where it passes, either the occurrences break the rules, which the referee counts
 as a win, or `Rules.ideal_accepts_of_not_broken` gives ideal acceptance.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

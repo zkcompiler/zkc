@@ -14,8 +14,6 @@ a tape and writing a proof do not see each other.
 A process that asks no sample goes before a process at a tape as it is (`resolved_bind`) and
 after one (`resolved_then`). The reader of a line over a program that hears and draws asks no
 sample (`lineReader_untaken`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

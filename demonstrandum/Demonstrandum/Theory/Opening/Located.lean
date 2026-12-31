@@ -19,8 +19,6 @@ Resolving a name by its position among the handles (`byPosition`, of
 of the query's label is there. The decision so resolved is located at the handles and fits the
 budget of the decision at names (`position_fits`): the count and the tariffs hold on every
 branch, inconsistent answers included.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

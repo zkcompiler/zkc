@@ -7,8 +7,6 @@ public import QuodLibrary.Transport.Law
 
 At a valid assembly, the run of the line's hash of the bytes `line` is the line's random oracle at
 those bytes, with every cache of the primitives as it was (`ServiceTable.line_answer`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

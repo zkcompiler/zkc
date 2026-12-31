@@ -23,8 +23,6 @@ draw of the hash gives a digest noted before: a root declared, or a child of a n
 
 How a position of a label is a position of the vector, and the rules of the tree over which an
 interaction is compiled, are at `Demonstrandum.Opening.Tree` (`Layout`, `hash`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

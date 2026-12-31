@@ -32,8 +32,6 @@ end.
 The record of the unit (`record`) is what a text names and a deployment uses: a use gives the bytes
 of a digest, and the function that computes both hashes. Its meaning is a function of Lean elsewhere
 (`QuodLibrary.HashTree.Unit`), and the record has the digest of its term.
-
-SKELETON: real.
 -/
 
 namespace QuodLibrary.HashTree

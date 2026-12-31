@@ -22,8 +22,6 @@ with the chunks of the path and the block that is open after it (`Demonstrandum.
 
 The direction is from the wire to the writer: a fact about what the theory's speaker says
 becomes a fact about what the deployed sender writes.
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -16,8 +16,6 @@ the tree's hashes, which keeps its rows, and the siblings of a position read off
 the programs that the code gives there (`programs_commit`, `programs_present`). At fixed functions
 whose answers are the theory's, the programs that the code gives are the theory's prover of the
 tree at those labels, with the tree kept as its rows (`keptAs`, `honest`, `runs_honest`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

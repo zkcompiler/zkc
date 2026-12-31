@@ -24,8 +24,6 @@ wins where the decision accepts with an output in the relation and the extractor
 along the path is none of the claim. Soundness is that game with a unit for the witness.
 
 A cell is counted by the class of the table. Every key has a cell.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

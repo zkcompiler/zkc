@@ -12,8 +12,8 @@ gives has a route whose targets are left: the problems of the goal's reductions.
 that the reductions' constructed algorithms build are the route's built players, the counts
 that each reduction states have values that are not below the counts of the route's
 construction, and the goal's error has a value that is not below the route's bound at the
-advantages of those players. Then the goal's statement holds. What a proof of a goal owes is therefore the route, the three facts
-that tie it to the goal's data, and nothing about any player.
+advantages of those players. Then the goal's statement holds. What a proof of a goal owes is
+therefore the route, the three facts that tie it to the goal's data, and nothing about any player.
 -/
 
 namespace Demonstrandum

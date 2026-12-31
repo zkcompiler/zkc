@@ -19,7 +19,7 @@ through unchanged. The outcome is the outer layer, so what answered the operatio
 exit stays as it is: a world's state at a rejection is the state after the operations that
 the run did perform.
 
-SKELETON: real. Its equations are `Demonstrandum.Semantics.Exits`.
+The equations of a run with exits are in `Demonstrandum.Semantics.Exits`.
 -/
 
 namespace Demonstrandum

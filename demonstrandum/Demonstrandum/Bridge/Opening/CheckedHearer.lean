@@ -15,8 +15,6 @@ mapped to their chunks, is reached (`Checking.Via`): a value of data reads no ha
 (`Checking.matching`), where the formats read one to one and a commitment is read back from its
 bytes. So the checked hearing and the hearing at names, positioned at the table, reach the same
 values (`checked_hearer`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

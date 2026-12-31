@@ -19,7 +19,7 @@ the message of the handle there. The caller (`caller`) hears the message and cal
 its handle. The steps of both follow their parts by the rules, at the payloads heard:
 
 - the callee from any claim whose handle the table holds (`probe_follows`), and from there its
-  decision asks what is kept (`probe_settled`);
+  decision asks what is kept (`probe_root`);
 - the caller from any table: the message that it hears is held at the call, so the call is one
   of a claim of that kind (`caller_follows`).
 

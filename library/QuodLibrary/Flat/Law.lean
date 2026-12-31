@@ -27,8 +27,6 @@ its label (`typesOf`).
 **The meaning of the code's commit under fixed functions is the hash of the payload, as it is said,
 with nothing kept** (`flatCommit_law`), and **the meaning of its present is the payload**
 (`flatPresent`), which asks nothing.
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -55,8 +55,9 @@ stream of the hearing, and the world's answer to a cell. The goal then follows f
 equation of the verifier's run (`Demonstrandum.OracleTable.goal_of_reads`), by the bound of a check
 that is the verifier of a line (`Demonstrandum.OracleTable.line_bound`).
 
-SKELETON: real. The goal of completeness is in `QuodLibrary.Transport.Complete`. Owed and not
-stated: a coin of a sequence and of a tuple from the line, which the line refuses; and a format of
+The goal of completeness is in `QuodLibrary.Transport.Complete`.
+
+Owed: a coin of a sequence and of a tuple from the line, which the line refuses; and a format of
 proofs other than chunks by length.
 -/
 

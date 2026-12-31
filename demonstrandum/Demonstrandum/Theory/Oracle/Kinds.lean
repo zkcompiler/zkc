@@ -19,8 +19,6 @@ may hear different kinds, or different numbers of values, from one place; and a 
 child at a claim that may be such a coin. A loop keeps it, since its count of rounds is a size
 of the naturals. So the hearing gives it where no branch on a coin has arms that hear differently
 and no call passes a coin to a child whose kinds depend on its claim.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

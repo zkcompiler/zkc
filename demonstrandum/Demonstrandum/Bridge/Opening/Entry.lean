@@ -14,8 +14,6 @@ given by its process semantics, the advantage is no larger under the same condit
 (`execution_le`). `entry_le` gives a route with no added loss (`ServiceTable.entry`). A route from
 the game of soundness through the game over wire messages to the end, at a generated verifier and
 within the goal's error, states the goal (`goal_of_closed`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -11,8 +11,6 @@ A program that fits one budget, followed at each of its results by a program tha
 fits the sum of the two (`Fits.bind`), so a decision made of parts in sequence is bounded by the
 sum of their budgets. A query followed at each reply by a program that fits a budget fits one
 query more and the tariff of the query's label more (`Fits.after`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

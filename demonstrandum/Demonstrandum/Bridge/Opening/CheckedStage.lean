@@ -12,8 +12,6 @@ theory's hearing of the openings, accepted by the compiled interaction (`Checkin
 With the checked hearer and the checked decision this gives the stage: the code reaches a value
 from chunks exactly where the interaction at names, compiled by the rules of the commitments,
 hears a transcript on those chunks and accepts it at the value (`checked_stage`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

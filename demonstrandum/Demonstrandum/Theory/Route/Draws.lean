@@ -10,8 +10,6 @@ A player of a game draws coins of its own beside the oracles that the game answe
 draws alone, lifted beside those oracles, asks none of them (`isQueryBoundP_liftComp_left`), and
 under a world that passes draws on it is the draws, with the state of the world as it was
 (`run_simulateQ_liftComp`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

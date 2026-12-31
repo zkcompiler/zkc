@@ -25,8 +25,6 @@ Chunks at a place are heard at names as the kind that the interaction at names h
 (`namedPlace`): a plain chunk as itself, a commitment as a handle named by the handles before it.
 Once the interaction at names has ended at a place, every later place is heard as it is
 (`namedPlace_ended`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

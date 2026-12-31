@@ -35,8 +35,6 @@ Settling leaves an end, a result and the line's operations as they are
 (`CheckedEffects.settles_line`), and a `receive` heard from chunks reads one value
 (`Checking.receive_ends`). A process that performs only what a stage of kinds may perform settles,
 after checking, to the line's operations alone (`CheckedEffects.remaining`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

@@ -13,8 +13,6 @@ functions give for the cells (`LineProof.commute`, `LineProof.ended`). The strea
 hearing at fixed seeds is the stream mapped (`LineProof.project`), and the end of a stream with
 every end a rejection returns a value exactly where the stream reached one
 (`LineProof.returned`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

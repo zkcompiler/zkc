@@ -22,8 +22,6 @@ the blocks of the hearing at names and permits what the profile permits of it
 
 A hearing that draws no coin permits every type of coin, at every width
 (`Hearing.permitsWithin_of_blocksAtMost_zero`).
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum

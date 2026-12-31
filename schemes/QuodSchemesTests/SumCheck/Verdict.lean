@@ -25,8 +25,8 @@ polynomial of the one round by its three coefficients: that of the true claim is
   and 32 bytes hold it. In a message the verifier rejects it (`rejected`), and in a claim the bytes
   are no claim, so there is no verdict.
 
-**A claim that has no witness may be accepted** (`by_chance`). The published bound says how small the
-chance of it is at the prime of the text. Over three elements few tries find such a proof.
+**A claim that has no witness may be accepted** (`by_chance`). The published bound says how small
+the chance of it is at the prime of the text. Over three elements few tries find such a proof.
 -/
 
 namespace QuodSchemesTests.SumCheck.Verdict

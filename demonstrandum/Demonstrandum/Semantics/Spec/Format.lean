@@ -47,8 +47,8 @@ reader of a natural (`Quod.Bytes.Natural`), which the canonical bytes of the dat
 take a step on the whole of a natural for each digit of it, so the time of one natural grows as the
 square of its digits, also where it is the length of bytes or the position of a case.
 
-SKELETON: real. The laws that a read of what was written gives the value and the bytes after
-it, and that a read which gives a value has read the bytes of that value and no other, are in
+The laws that a read of what was written gives the value and the bytes after it, and that a read
+which gives a value has read the bytes of that value and no other, are in
 `Demonstrandum.Semantics.Format`. The bias of a coin reduced from uniform bytes is in
 `Demonstrandum.Bridge.Line.Transport`.
 -/

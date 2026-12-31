@@ -32,10 +32,10 @@ of any size and a line with slots of any width.
 The scheme that has the goals is `Quod.Datum.Scheme` in `Quod.Description.Scheme`. What is published
 names an instance and a prover by digest (`Quod.Datum.Instance`).
 
-SKELETON: the data is real. Owed: canonical bytes of a goal; the cost of the code part beside its
-calls; what a number is worth in a model over a deployment, and the statement of a goal that reads
-one. The statement of a goal gives its error a value at the scheme's naturals alone, so an error
-that reads a number has none, and its goal is published of no instance.
+Owed: canonical bytes of a goal; the cost of the code part beside its calls; what a number is worth
+in a model over a deployment, and the statement of a goal that reads one. The statement of a goal
+gives its error a value at the scheme's naturals alone, so an error that reads a number has none,
+and its goal is published of no instance.
 -/
 
 namespace Quod.Datum

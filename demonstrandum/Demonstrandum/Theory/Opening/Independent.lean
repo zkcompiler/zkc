@@ -16,8 +16,6 @@ kept by `LeftPrimitive.within` and `RightPrimitive.within`, and the advantages a
 `LeftPrimitive.advantage` and `RightPrimitive.advantage` (in `Opening.SideGames`). So each side's
 player has its own primitive and simulates only the other, and the player of the whole may ask the
 two primitives and declare roots in any order.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum.Opening

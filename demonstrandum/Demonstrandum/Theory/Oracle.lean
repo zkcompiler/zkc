@@ -26,8 +26,7 @@ where a world holds what was sent.
 An interaction whose decision asks is the common form: the decision is a process over
 oracles, and what answers them is a game's matter.
 
-SKELETON: real. Owed: a claim that holds handles; the hearing process of a program with the
-label of each handle.
+Owed: a claim that holds handles.
 -/
 
 namespace Demonstrandum

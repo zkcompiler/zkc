@@ -18,8 +18,6 @@ A round of the present's loop (`siblingRound`) at a row and a position gives hal
 the digest at the other position of its pair, as it is said (`follow_one`), so the rounds over
 complete rows give the siblings selected (`follows_rows`), and so do the run of the present's code
 (`presentRun`) and its body (`presentBody`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

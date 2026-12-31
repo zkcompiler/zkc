@@ -31,8 +31,6 @@ down is a climb from the leaf up
 the check's code is the path (`stepPath`), and so are its body (`checkBody`) and, by the meaning of
 a closed program (`interpret`), its meaning. The length of a layout of a kind that the tree serves
 and the leaves past it fill the tree (`sum`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

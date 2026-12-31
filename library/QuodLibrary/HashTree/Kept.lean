@@ -11,8 +11,6 @@ leaves' first, as a value of one type: a sequence of the levels, each a sequence
 `listed`, `listed_rows`), which is written as the rows are (`written_listed`). The siblings of a
 place, as many as the depth, are a value of the type of the evidence (`siblingsAt`,
 `written_siblings`).
-
-SKELETON: real.
 -/
 
 @[expose] public section

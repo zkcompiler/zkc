@@ -20,8 +20,6 @@ writing is injective.
 A line is the bytes that a hash is asked at: a root, a claim and the messages heard so far.
 With the root and the claim framed as well, the line is injective in all three together, so
 two roots have no line in common whatever their lengths.
-
-SKELETON: real.
 -/
 
 namespace Demonstrandum
