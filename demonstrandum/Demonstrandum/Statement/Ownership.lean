@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Joined
-public import Quod.Datum.Selection
+public import Quod.Datum.Service
 public import Demonstrandum.Game
 public import Demonstrandum.Semantics.Spec.Cost
 public import Demonstrandum.Semantics.Spec.Interpretation

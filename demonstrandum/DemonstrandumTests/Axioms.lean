@@ -464,7 +464,7 @@ import Quod.Cli.Rules.Text
 import Quod.Cli.Rules.Type
 import Quod.Cli.Write
 import Quod.Datum.Resolved
-import Quod.Datum.Selection
+import Quod.Datum.Service
 import Quod.Datum.Binders
 import Quod.Datum.Commitment
 import Quod.Datum.Goal

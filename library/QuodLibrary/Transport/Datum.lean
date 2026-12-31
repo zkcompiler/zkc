@@ -1,7 +1,7 @@
 module
 
 public import Quod.Datum.Resolved
-public import Quod.Datum.Selection
+public import Quod.Datum.Service
 public import Quod.Datum.Unit
 public import Quod.Description.Code
 public import QuodLibrary.Arguments.Datum
