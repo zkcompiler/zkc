@@ -15,8 +15,8 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from check_layers import check_package, module_of
-from check_lean_hygiene import ROOT, lean_sources
+from layers import check_package, module_of
+from sources import ROOT, lean_sources
 
 
 def main() -> int:

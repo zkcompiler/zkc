@@ -18,27 +18,23 @@ texts may be longer: the module of the data of a text, and those of its rules. W
 recipe says, with the folders that it gives its commands, and the printer, with its table of the
 modules of the rules. Every other rule holds of them.
 
-Before it reads the sources it reads its own cases, so a rule on names or on lengths that stopped
-refusing fails the check.
+Before it reads the sources it runs its own cases, so a rule that stopped refusing fails the check.
+Among them are those of the reader of Lean that all the scripts share (`sources.py`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
 from pathlib import Path
 import re
-import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+from sources import (
+    DATA_MODULE, Import, ROOT, Token, header, in_code, lean_sources, texts, tokenize,
+    without_comments)
 
 MAX_LINES = 1000
 
-# What the file of a text of the language ends with, and the name of the module of its data, which
-# `just data` writes beside it.
-TEXT_SUFFIX = ".quod"
-DATA_MODULE = "Datum.lean"
 # The table of the modules of the rules of a text, which `just data` writes beside the data, and a
 # row of it.
 RULE_TABLE = ROOT / "quod/Quod/Cli/Rules/Modules.lean"
@@ -54,315 +50,14 @@ LOGGING_CMDS = frozenset({
     "#exit",
 })
 
-# The prefixes of an interpolated string, and the macros of the toolchain whose string
-# argument is interpolated without a prefix. A string after any other word is plain: read as
-# interpolated, a brace in it would open an expression that the source does not have, and the
-# rest of the file would be read out of step.
-INTERP_PREFIXES = frozenset({"s!", "m!", "f!"})
-INTERP_MESSAGE_MACROS = frozenset({
-    "throwError", "println!", "reportIssue!", "reportDbgIssue!", "reportEMatchIssue!"})
-# The macros with a class in brackets or a term between the word and the string.
-INTERP_BRACKET_MACROS = frozenset({"trace", "trace_goal"})
-INTERP_AT_MACROS = frozenset({"throwErrorAt"})
-
 # Modifiers that may sit between `#guard_msgs ... in` and the guarded command.
 GUARD_MODIFIERS = frozenset({"open", "set_option", "attribute", "local", "scoped", "universe"})
-
-# Lean single-line character literal: `'c'`, `'\n'`, `'\''`, `'\x41'`, `'\u0041'`.
-CHAR_LIT_RE = re.compile(
-    r"'(?:\\(?:[ntr\"'\\]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^'\\\n])'"
-)
-
-# Raw string prefix after leading `r`: zero or more `#` followed immediately by `"`.
-RAW_STR_PREFIX_RE = re.compile(r'(#*)"')
 
 # The commands that declare a name, and the words that may stand before one.
 DECLARING = frozenset({
     "abbrev", "class", "def", "inductive", "instance", "lemma", "opaque", "structure", "theorem"})
 MODIFIERS = frozenset({
     "local", "meta", "noncomputable", "nonrec", "private", "protected", "public", "scoped"})
-
-
-@dataclass(frozen=True)
-class Token:
-    kind: str  # "CMD", "IDENT", "LIT", "NAME_LIT", "PUNCT"
-    text: str
-    line: int
-    col: int
-
-
-def _is_ident_start(ch: str) -> bool:
-    return ch == "_" or ch.isalpha()
-
-
-def _is_ident_continue(ch: str) -> bool:
-    return ch in "_'?!" or ch.isalnum()
-
-
-def _interpolated_after(tokens: list[Token]) -> bool:
-    """Whether a string that follows these tokens is interpolated without a prefix."""
-    if not tokens:
-        return False
-    last = tokens[-1]
-    if last.kind == "IDENT" and last.text in INTERP_MESSAGE_MACROS:
-        return True
-    if last.kind == "IDENT" and len(tokens) >= 2 and tokens[-2].text in INTERP_AT_MACROS:
-        return True
-    if last.text == "]":
-        for back in range(2, min(len(tokens), 12) + 1):
-            if tokens[-back].text == "[":
-                return back < len(tokens) and tokens[-back - 1].text in INTERP_BRACKET_MACROS
-    return False
-
-
-def tokenize(text: str) -> list[Token]:
-    """Tokenize Lean 4.36 source, accurately skipping comments, strings, chars, and guillemets."""
-    tokens: list[Token] = []
-    n = len(text)
-    i = 0
-    line = 1
-    col = 0
-
-    # Stack of active interpolated-string scopes. Each entry stores the current
-    # `{...}` brace depth inside an active interpolation expression. When `}`
-    # drops the top depth to 0, lexing resumes scanning the enclosing string.
-    interp_brace_depths: list[int] = []
-
-    def advance(k: int = 1) -> None:
-        nonlocal i, line, col
-        for _ in range(k):
-            if text[i] == "\n":
-                line += 1
-                col = 0
-            else:
-                col += 1
-            i += 1
-
-    def scan_plain_string() -> None:
-        """Scan from the opening `"` of a plain Lean string literal."""
-        start_line, start_col = line, col
-        advance(1)  # opening `"`
-        while i < n:
-            ch = text[i]
-            if ch == "\\":
-                advance(2 if i + 1 < n else 1)
-                continue
-            if ch == '"':
-                advance(1)
-                break
-            advance(1)
-        tokens.append(Token("LIT", '""', start_line, start_col))
-
-    def scan_raw_string(hashes: int, start_line: int, start_col: int) -> None:
-        """Scan a raw string `r#*"..."#*` starting right after the opening `"`."""
-        closing_hashes = "#" * hashes
-        while i < n:
-            if text[i] == '"':
-                if hashes == 0 or text[i + 1 : i + 1 + hashes] == closing_hashes:
-                    advance(1 + hashes)
-                    break
-                # Advance by only 1 so `""#` re-checks the second `"` as the closing quote.
-                advance(1)
-                continue
-            advance(1)
-        tokens.append(Token("LIT", 'r""', start_line, start_col))
-
-    def scan_interp_string(start_line: int, start_col: int, emit_lit: bool) -> None:
-        """Scan an interpolated string body until closing `"` or interpolation `{`."""
-        while i < n:
-            ch = text[i]
-            if ch == "\\":
-                advance(2 if i + 1 < n else 1)
-                continue
-            if ch == '"':
-                advance(1)
-                if emit_lit:
-                    tokens.append(Token("LIT", 's!""', start_line, start_col))
-                return
-            if ch == "{":
-                advance(1)
-                interp_brace_depths.append(1)
-                if emit_lit:
-                    tokens.append(Token("LIT", 's!""', start_line, start_col))
-                return
-            advance(1)
-        if emit_lit:
-            tokens.append(Token("LIT", 's!""', start_line, start_col))
-
-    while i < n:
-        ch = text[i]
-        nxt = text[i + 1] if i + 1 < n else ""
-
-        # Whitespace
-        if ch in " \t\r\n":
-            advance(1)
-            continue
-
-        # Line comment `-- ...`
-        if ch == "-" and nxt == "-":
-            advance(2)
-            while i < n and text[i] != "\n":
-                advance(1)
-            continue
-
-        # Nested block comment `/- ... -/` (includes `/--` and `/-!`). Lean takes one character
-        # after `/-` before it looks for the end, so `/-/` and `/--/` open a comment and close none.
-        if ch == "/" and nxt == "-":
-            depth = 1
-            advance(min(3, n - i))
-            while i < n and depth > 0:
-                if text[i] == "/" and i + 1 < n and text[i + 1] == "-":
-                    depth += 1
-                    advance(2)
-                elif text[i] == "-" and i + 1 < n and text[i + 1] == "/":
-                    depth -= 1
-                    advance(2)
-                else:
-                    advance(1)
-            continue
-
-        # Guillemet-escaped identifier `«...»`
-        if ch == "«":
-            start_line, start_col = line, col
-            start_i = i
-            advance(1)
-            while i < n and text[i] != "»":
-                advance(1)
-            if i < n:
-                advance(1)
-            tokens.append(Token("IDENT", text[start_i:i], start_line, start_col))
-            continue
-
-        # `#command` token (e.g. `#print`, `#check`, `#reduce`, `#eval`, `#guard_msgs`)
-        if ch == "#" and i + 1 < n and _is_ident_start(text[i + 1]):
-            start_line, start_col = line, col
-            start_i = i
-            advance(2)
-            while i < n and _is_ident_continue(text[i]):
-                advance(1)
-            tokens.append(Token("CMD", text[start_i:i], start_line, start_col))
-            continue
-
-        # Backtick Name literal `` `foo.bar `` or `` ``foo.bar `` (not syntax quotation `` `( ``)
-        if ch == "`":
-            ticks = 2 if nxt == "`" else 1
-            after = i + ticks
-            if after < n and (_is_ident_start(text[after]) or text[after] == "«"):
-                start_line, start_col = line, col
-                start_i = i
-                advance(ticks)
-                while i < n:
-                    if text[i] == "«":
-                        advance(1)
-                        while i < n and text[i] != "»":
-                            advance(1)
-                        if i < n:
-                            advance(1)
-                    elif _is_ident_start(text[i]):
-                        advance(1)
-                        while i < n and _is_ident_continue(text[i]):
-                            advance(1)
-                    else:
-                        break
-                    if i < n and text[i] == "." and i + 1 < n and (
-                        _is_ident_start(text[i + 1]) or text[i + 1] == "«"
-                    ):
-                        advance(1)
-                    else:
-                        break
-                tokens.append(Token("NAME_LIT", text[start_i:i], start_line, start_col))
-                continue
-            tokens.append(Token("PUNCT", "`", line, col))
-            advance(1)
-            continue
-
-        # Raw strings `r#*"..."#*`, interpolated strings `s!"..."`, or plain identifiers.
-        # Identifiers are consumed whole before char-literal matching so `x'` and `a'b` never
-        # trigger `'...'` matching.
-        if _is_ident_start(ch):
-            start_line, start_col = line, col
-            if ch == "r":
-                raw_match = RAW_STR_PREFIX_RE.match(text, i + 1)
-                if raw_match is not None:
-                    hashes = len(raw_match.group(1))
-                    advance(1 + hashes + 1)  # `r`, `#*`, `"`
-                    scan_raw_string(hashes, start_line, start_col)
-                    continue
-            start_i = i
-            advance(1)
-            while i < n and _is_ident_continue(text[i]):
-                advance(1)
-            ident = text[start_i:i]
-            if ident in INTERP_PREFIXES and i < n and text[i] == '"':
-                advance(1)  # opening `"`
-                scan_interp_string(start_line, start_col, emit_lit=True)
-                continue
-            tokens.append(Token("IDENT", ident, start_line, start_col))
-            continue
-
-        # Plain string literal `"..."` (or bare interpolated string after `throwError` and its like)
-        if ch == '"':
-            if _interpolated_after(tokens):
-                start_line, start_col = line, col
-                advance(1)
-                scan_interp_string(start_line, start_col, emit_lit=True)
-            else:
-                scan_plain_string()
-            continue
-
-        # Single-line character literal `'...'` (only matches valid Lean char literals; `''` falls through)
-        if ch == "'":
-            char_match = CHAR_LIT_RE.match(text, i)
-            if char_match is not None:
-                start_line, start_col = line, col
-                advance(char_match.end() - i)
-                tokens.append(Token("LIT", "''", start_line, start_col))
-                continue
-            tokens.append(Token("PUNCT", "'", line, col))
-            advance(1)
-            continue
-
-        # Track `{` and `}` when nested inside an interpolated string expression
-        if ch == "{" and interp_brace_depths:
-            interp_brace_depths[-1] += 1
-            tokens.append(Token("PUNCT", "{", line, col))
-            advance(1)
-            continue
-        if ch == "}" and interp_brace_depths:
-            interp_brace_depths[-1] -= 1
-            if interp_brace_depths[-1] == 0:
-                interp_brace_depths.pop()
-                advance(1)  # closing `}`
-                scan_interp_string(line, col, emit_lit=False)
-                continue
-            tokens.append(Token("PUNCT", "}", line, col))
-            advance(1)
-            continue
-
-        # Other punctuation / digits
-        tokens.append(Token("PUNCT", ch, line, col))
-        advance(1)
-
-    return tokens
-
-
-def tracked(suffix: str) -> list[Path]:
-    """The files with this suffix that git tracks or would track: ignored files are no sources."""
-    listing = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", f"*{suffix}"],
-        cwd=ROOT, check=True, capture_output=True).stdout
-    paths = [ROOT / name.decode() for name in listing.split(b"\0") if name]
-    return sorted(path for path in paths if path.is_file())
-
-
-def lean_sources() -> list[Path]:
-    """The sources in Lean."""
-    return tracked(".lean")
-
-
-def texts() -> list[Path]:
-    """The texts of the language, each by its path from the root."""
-    return [path.relative_to(ROOT) for path in tracked(TEXT_SUFFIX)]
 
 
 def written_modules(justfile: str, table: str, sources: Iterable[Path]) -> set[Path]:
@@ -448,6 +143,58 @@ def declared_twice(names: dict[str, dict[str, int]]) -> list[str]:
         for name, found in places.items() if len(found) > 1]
 
 
+# Sources, with the code that is read in them, word by word. A literal is one word, and of an
+# interpolated string what stands before its first term is one, and the rest is none.
+READ: tuple[tuple[str, list[str]], ...] = (
+    # Lean takes one character after `/-` before it looks for the end of the comment.
+    ("/-/- a -/ b", ["b"]), ("/-/ a -/ b", ["b"]), ('/--/ " -/ b -- "', ["b"]),
+    ("/--/- a -/ c -/ b", ["b"]), ("/- /-/ a -/ c -/ b", ["b"]), ("/-!-/ b", ["b"]), ("/-", []),
+    ("a /- b", ["a"]), ('a -- "\nb', ["a", "b"]), ('"--" a "/-" b', ['"--"', "a", '"/-"', "b"]),
+    (r'"\"" a "\\" b', [r'"\""', "a", r'"\\"', "b"]), ('"{" a', ['"{"', "a"]), ('"a', ['"a']),
+    ('r"\\" a r#"b"c"# d', ['r"\\"', "a", 'r#"b"c"#', "d"]), ('ar"b" c', ["ar", '"b"', "c"]),
+    ("'\"' a", ["'\"'", "a"]), (r"'\'' a", [r"'\''", "a"]), ("'ab' c", ["'", "ab'", "c"]),
+    ("a' 'b' c'", ["a'", "'b'", "c'"]), ("a? b! d.1", ["a?", "b!", "d", ".", "1"]),
+    ("a²b ²c", ["a²b", "²", "c"]),
+    ("«a \"b» c", ['«a "b»', "c"]), ("`a.b.c ``d.«e f»", ["`a.b.c", "``d.«e f»"]),
+    ("`(a) `[b]", ["`", "(", "a", ")", "`", "[", "b", "]"]),
+    ("#a b #[c]", ["#a", "b", "#", "[", "c", "]"]),
+    ('s!"a {b "c}"} d {e}" f', ['s!"a {', "b", '"c}"', "e", "f"]),
+    ('m!"{ {a} }" b f!"\\{" c', ['m!"{', "{", "a", "}", "b", 'f!"\\{"', "c"]),
+    ('s!"{s!"{a}"}" b', ['s!"{', 's!"{', "a", "b"]),
+    ('throwError "{a}" b', ["throwError", '"{', "a", "b"]),
+    ('throwErrorAt a "{b}" c', ["throwErrorAt", "a", '"{', "b", "c"]),
+    ('trace[a.b] "{c}" d', ["trace", "[", "a", ".", "b", "]", '"{', "c", "d"]),
+    ('a[b] "{" c', ["a", "[", "b", "]", '"{"', "c"]),
+)
+# A source with the places of its words: the line of each, and what stands before it in the line.
+PLACED = ('a /- b\n -/ c\n  "d\ne" f\n\n#g', [(1, 0), (2, 4), (3, 2), (4, 3), (6, 0)])
+# A source with its text without the comments. The last `b` alone is code.
+PLAIN = ('a/- b -/c "/- b\n-/" -- b\nb', 'a c "/- b\0-/" \nb')
+# The beginnings of sources, with the words before their imports, and with the imports.
+HEADERS: tuple[tuple[str, list[str], list[Import]], ...] = (
+    ("module\n\npublic import A.B\nmeta import C\npublic meta import D\nimport all E\n\n"
+     "/-!\nimport F\n-/\n\nnamespace A\nimport G\n", ["module"],
+     [Import("A.B", public=True), Import("C"), Import("D", public=True), Import("E", opened=True)]),
+    ("-- module\nimport A import B.\nC", [], [Import("A"), Import("B.")]),
+    ("module\n\nprelude\npublic import Init\n", ["module", "prelude"],
+     [Import("Init", public=True)]),
+    ("private import A\nmeta import B\nprivate def c := 0\n", [], [Import("A"), Import("B")]),
+    ("", [], []),
+)
+
+# Sources, each with whether one of its commands is refused.
+LOGS: tuple[tuple[str, bool], ...] = (
+    ("#eval 1\n", True), ("-- #eval 1\n", False), ("#guard 1 == 1\n", False),
+    ("#guard_msgs in\n#eval 1\n", False), ("#guard_msgs in\n#eval 1\n#eval 2\n", True),
+    ("#guard_msgs (drop info) in open A in\n#print axioms b\n", False),
+    ("#guard_msgs in set_option trace.a true in\n#check b\n", True),
+    ("#guard_msgs\n#check b\n", True), ("#guard_msgs in\ndef a := 1\n#check b\n", True),
+    ("set_option profiler true\n", True), ("set_option maxRecDepth 9 in\ndef a := 1\n", False),
+    ("def a := dbg_trace \"b\"; 1\n", True), ("def a := b.dbg_trace\n", False),
+    ("run_cmd\n  logInfo a\n", True), ("#guard_msgs in\nrun_cmd\n  logInfo a\n", False),
+    ("run_cmd\n  pure ()\ndef a := logInfo b\n", False),
+)
+
 # Sources, with the names that a module which imports one sees.
 NAMED: tuple[tuple[str, set[str]], ...] = (
     ("module\n\npublic meta def main (words : List String) : IO Unit := pure ()\n", {"main"}),
@@ -515,9 +262,30 @@ def length_test() -> list[str]:
         if bool(too_long(Path(path), lines, WRITTEN)) != refused]
 
 
-def self_test() -> list[str]:
-    """What the rule on names reads wrongly in its own cases."""
+def reader_test() -> list[str]:
+    """What the reader of Lean reads wrongly in its own cases."""
     failures = [
+        f"self-test: the words of a source are read as {found}: {source!r}"
+        for source, words in READ if (found := [token.text for token in tokenize(source)]) != words]
+    source, places = PLACED
+    if (found := [(token.line, token.col) for token in tokenize(source)]) != places:
+        failures.append(f"self-test: the places of the words are read as {found}: {source!r}")
+    source, plain = PLAIN
+    if (found := without_comments(source)) != plain:
+        failures.append(f"self-test: without its comments a source is {found!r}: {source!r}")
+    if [word.end() for word in in_code(r"\b(?P<word>b)\b", source)] != [len(source)]:
+        failures.append(f"self-test: more or less than the last `b` is read as code: {source!r}")
+    return failures + [
+        f"self-test: the header of a source is read as {found}: {source!r}"
+        for source, words, imports in HEADERS if (found := header(source)) != (words, imports)]
+
+
+def self_test() -> list[str]:
+    """What the rules on commands and on names read wrongly in their own cases."""
+    failures = [
+        f"self-test: a source is {'taken' if refused else 'refused'}: {source!r}"
+        for source, refused in LOGS if bool(check_tokens(tokenize(source), "")) != refused]
+    failures += [
         f"self-test: the names of a source are read as {sorted(found)}: {source!r}"
         for source, names in NAMED if (found := public_names(tokenize(source)).keys()) != names]
     one, other = "public def main := 0\n", "namespace B\npublic def main := 0\nend B\n"
@@ -559,8 +327,8 @@ def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
     for idx, tok in enumerate(tokens):
         prev = tokens[idx - 1] if idx > 0 else None
 
-        # Close active `run_cmd`/`run_meta` block when a subsequent line starts at or left of its column
-        # outside parenthesized expressions.
+        # Close active `run_cmd`/`run_meta` block when a subsequent line starts at or left of its
+        # column outside parenthesized expressions.
         if (
             in_run_block
             and tok.line > run_block_line
@@ -630,11 +398,10 @@ def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
         is_guarded_start = False
         if guard_state == "GUARDED_CMD":
             if tok.kind == "IDENT" and tok.text in GUARD_MODIFIERS:
+                # The guard is of the command after the `in` of the modifier. The modifier itself
+                # is read by the rules below, so a guarded `set_option trace.*` is refused too.
                 guard_state = "GUARDED_MOD_AWAIT_IN"
                 guard_paren_depth = 0
-                # Still inspect `set_option trace.*` / `profiler*` below even if guarded?
-                # Wait: allow `#guard_msgs in set_option ... in` to proceed normally while
-                # still flagging `set_option trace.*`/`profiler*` below if ever committed.
             elif tok.kind == "IDENT" and tok.text in ("run_cmd", "run_meta"):
                 is_guarded_start = True
                 guard_state = None
@@ -687,8 +454,8 @@ def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
             and tok.text in ("logInfo", "logInfoAt")
         ):
             findings.append(
-                f"{rel_label}:{tok.line}: `{tok.text}` inside `{run_block_kind}` logs at compile time"
-            )
+                f"{rel_label}:{tok.line}: `{tok.text}` inside `{run_block_kind}` logs at compile "
+                "time")
             continue
 
     return findings
@@ -708,7 +475,7 @@ def main() -> int:
     if not sources:
         print("lean hygiene: no Lean source found", file=sys.stderr)
         return 1
-    findings = self_test() + length_test()
+    findings = reader_test() + self_test() + length_test()
     table = RULE_TABLE.read_text(encoding="utf-8")
     if not RULE_MODULE.search(table):
         findings.append(f"{RULE_TABLE.relative_to(ROOT)}: no row of the table of modules is read")

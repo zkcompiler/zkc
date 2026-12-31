@@ -14,7 +14,12 @@ use crate::natural::{Limit, Natural};
 use crate::operation::core_operation;
 use crate::primitive::{Basis, Primitive, Values};
 use crate::value::Value;
-use alloc::{collections::BTreeSet, rc::Rc, vec, vec::Vec};
+use alloc::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+    vec,
+    vec::Vec,
+};
 use erat_code::{
     Bytes, Digest, FunctionDecl, Key, KindDecl, OperationKey, Ty, UnitName, Vocabulary,
     natural_prefix,
@@ -181,6 +186,8 @@ pub struct Units {
     kinds: Vec<KindDecl>,
     uses: Vec<Use>,
     primitives: Rc<Vec<Rc<Primitive>>>,
+    /// What computes each function that a unit declares, with the place of its use.
+    functions: BTreeMap<Key, (Function, usize)>,
 }
 
 /// The sorts of things that a unit declares by a name.
@@ -228,10 +235,19 @@ impl Units {
         }
         let primitives = uses.iter().flat_map(|one| &one.primitives);
         let primitives = Rc::new(primitives.cloned().collect());
+        let functions = uses.iter().enumerate().flat_map(|(place, one)| {
+            let declared = one.declared.vocabulary.functions.iter();
+            declared.filter_map(move |own| {
+                let function = (one.computed?.function)(&one.key, &own.key.0.0)?;
+                Some((own.key.clone(), (function, place)))
+            })
+        });
+        let functions = functions.collect();
         let units = Self {
             kinds,
             uses,
             primitives,
+            functions,
         };
         for one in &units.uses {
             units.declare(&one.declared.fragment, Refused::Over)?;
@@ -307,12 +323,8 @@ impl Units {
 
     /// The function of a name, of the unit that declares it, with the primitive types of that unit.
     pub(crate) fn function(&self, key: &Key) -> Option<(Function, &[Rc<Primitive>])> {
-        let found = self.uses.iter().find(|one| {
-            let mut declared = one.declared.vocabulary.functions.iter();
-            declared.any(|own| own.key == *key)
-        })?;
-        let function = (found.computed?.function)(&found.key, &key.0.0)?;
-        Some((function, &found.primitives))
+        let (function, place) = self.functions.get(key)?;
+        Some((*function, &self.uses.get(*place)?.primitives))
     }
 }
 

@@ -27,7 +27,7 @@ that is written by hand in a library.
 | [`QuodLibrary`](../library/QuodLibrary) | the units: components written in code, each with its meaning and its law | the two above |
 | [`QuodSchemes`](../schemes/QuodSchemes) | the schemes: a protocol with its deployment, its statement and the proofs of its goals | the three above |
 
-Each has its tests beside it. Which folder may import which is a table in `scripts/check_layers.py`,
+Each has its tests beside it. Which folder may import which is a table in `scripts/layers.py`,
 checked by `just check`: a module takes the layer of its folder, and an import outside the table is
 refused. `QuodSchemes.Record` is a layer of its own: what holds of the scheme of every record
 imports the units, the bridges and what is published, and no scheme; a scheme imports it.
@@ -60,8 +60,8 @@ its protocols ([what a text says](language.md#what-a-text-says)). One law for ev
 the instance which the record of the text makes is made of these programs. Nothing under `Statement`
 imports the theory or a bridge, and nothing there but `Statement/Rule` a law of the meaning, save
 for a proof that a definition holds. Such an import is private and the module hides no body, so Lean
-refuses whatever the module says with the law. `scripts/check_layers.py` lists the import and asks
-for both.
+refuses whatever the module says with the law. `scripts/layers.py` lists the import, and the check
+of the layers asks for both.
 
 What a scheme publishes is read in the same way. Its module `Published` imports in public only what
 its statements are said with: the statement that a goal is published
@@ -266,12 +266,10 @@ programs are proved; of the payload in the clear, the laws of its rules, whose g
 
 ## What has no code yet
 
-The gate of a release has a layer in the table and no module: tests and scripts check what is
-[released](releases.md). The layers `constructions`, `metaprogram` and `challenge` have none either.
-Of the properties, the two of zero knowledge and strong unforgeability have no template, so [the
-statement of a goal with one of them](holes.md#bodies-that-stand-in) is false. Of the protocols,
-there is no proximity test, and no scheme joins sum-check to a commitment: its verifier reads the
-whole claim.
+The gate of a release has no module: tests and scripts check what is [released](releases.md). Of the
+properties, the two of zero knowledge and strong unforgeability have no template, so [the statement
+of a goal with one of them](holes.md#bodies-that-stand-in) is false. Of the protocols, there is no
+proximity test, and no scheme joins sum-check to a commitment: its verifier reads the whole claim.
 
 These have no declaration yet:
 

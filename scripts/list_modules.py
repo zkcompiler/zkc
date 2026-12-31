@@ -3,8 +3,8 @@
 
 The text at the head of a module says what the module holds, and this list is read from it, so
 no page keeps a second record. The folders are the libraries and their tests, those of the
-table `SOURCE_FOLDERS` of `check_layers`. A module with no text at its head is printed with
-that said.
+table `SOURCE_FOLDERS` of `sources.py`. A module with no text at its head is printed with that
+said.
 """
 
 from __future__ import annotations
@@ -13,8 +13,7 @@ from itertools import groupby
 from pathlib import Path
 import re
 
-from check_layers import SOURCE_FOLDERS
-from check_lean_hygiene import ROOT
+from sources import ROOT, SOURCE_FOLDERS
 
 # What may stand before a module's text: the header, the imports, comments of a line and blank
 # lines.

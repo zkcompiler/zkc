@@ -39,7 +39,7 @@ build-schemes:
 test-schemes:
     lake build --iofail QuodSchemes QuodSchemesTests
 
-# Check the index of the native cases, then lint and test the native side. It builds no Lean.
+# Check the index of the native cases, then lint the native side as it is shipped and with its tests, and test it. It builds no Lean.
 test-native:
     python3 scripts/check_native_cases.py
     cd erat && cargo fmt --check
@@ -48,9 +48,14 @@ test-native:
     cd erat && cargo test --locked
     python3 scripts/check_native_tests.py
 
-# Write the cases of the native side, the examples of the releases among them, and their index again. It builds the schemes.
+# Write the cases of the native side, the examples of the releases among them, and their index again, and try the check of the bytes of a proof on these examples. It builds the schemes.
 cases:
     python3 scripts/check_native_cases.py --write
+    python3 scripts/try_proof_bytes.py
+
+# Try what the check of the bytes of a proof is to refuse: wrong readings of the page, and changes of the page and of the examples by hand, with no build.
+test-proof-bytes:
+    python3 scripts/try_proof_bytes.py
 
 # Run a scheme of a text on a claim and a witness, natively, and say whether its goals are proved.
 [no-exit-message]
@@ -103,17 +108,17 @@ releases:
     python3 scripts/check_digests.py
     python3 scripts/check_proof_bytes.py
 
-# Check the public tree, documents, Lean sources, holes, layers, digests, the rules for the bytes of a proof, native cases and the data of texts without a build.
+# Check the public tree, documents, layers, native cases, digests, the rules for the bytes of a proof and the data of texts without a build, and then the two that read every Lean source whole: hygiene and holes.
 check:
     bash .github/scripts/public-tree-guard.sh
     python3 scripts/check_docs.py
-    python3 scripts/check_lean_hygiene.py
-    python3 scripts/check_holes.py
     python3 scripts/check_layers.py
+    python3 scripts/check_native_cases.py
     python3 scripts/check_digests.py
     python3 scripts/check_proof_bytes.py
-    python3 scripts/check_native_cases.py
     python3 scripts/check_texts.py
+    python3 scripts/check_lean_hygiene.py
+    python3 scripts/check_holes.py
 
 # Check which module imports which, with no build: the layers, private openings, what a goal's statement reaches.
 check-layers:

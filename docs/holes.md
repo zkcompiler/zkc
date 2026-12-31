@@ -65,7 +65,7 @@ under a hole's statement changes the second, so each has a line of the audit in 
 
 A hole that is stated over a definition whose body the audit does not see has no digest: the
 command refuses it and names the definition. The audit then opens the module of the definition with
-`import all`, and `scripts/check_layers.py` lists what it opens. So a change of the body of any
+`import all`, and `scripts/layers.py` lists what it opens. So a change of the body of any
 definition of this package that is under a hole's statement shows. Of an opaque definition no module
 sees the body, so a hole that is stated over one is refused in every audit.
 

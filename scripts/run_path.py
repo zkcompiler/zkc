@@ -65,7 +65,7 @@ def native_tool() -> str | None:
     import json
     import subprocess
 
-    from check_lean_hygiene import ROOT
+    from sources import ROOT
 
     built = subprocess.run(
         ("cargo", "build", "--locked", "--quiet", "--bin", "erat", "--target-dir", "target",
@@ -89,7 +89,7 @@ def run_path(words: list[str]) -> int:
     import subprocess
     from tempfile import TemporaryDirectory
 
-    from check_lean_hygiene import ROOT
+    from sources import ROOT
 
     if words[:1] == ["path"]:
         tool = native_tool()
