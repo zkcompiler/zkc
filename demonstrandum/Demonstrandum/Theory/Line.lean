@@ -20,8 +20,9 @@ own.
 The line here is one random oracle on whole lines.
 
 Owed: a line that absorbs piece by piece (a chain of hashes, a sponge), whose bound is by the
-structure of the chain and not by one table; that the line's table and the hash of a commitment
-package are apart, which is by a domain of each and is stated nowhere.
+structure of the chain and not by one table; that the line's table and the table of a commitment
+package's hash are apart, which is stated of the bytes that each hash is asked
+(`Demonstrandum.HashRule.eq_of_prefix_of_ordered`) and not of the tables here.
 -/
 
 namespace Demonstrandum

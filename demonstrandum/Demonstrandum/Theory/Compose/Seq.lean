@@ -35,9 +35,11 @@ empty path from the first's law, a heard value and the end from the laws of both
 from the bounds of both, by a union bound where the block is shared. A run of the whole has
 at most the blocks of a run of each part together.
 
-Owed: the reading of a description's call as this sequence, by which the record of a called
-description is used in its caller's; and a count of blocks that counts once a block that the two
-parts share.
+The steps of a description are read as this sequence (`Demonstrandum.Source.FollowsAt.seq`), and
+its call of a linked description as the interaction of the called one
+(`Demonstrandum.Source.FollowsAt.linked`).
+
+Owed: a count of blocks that counts once a block that the two parts share.
 -/
 
 namespace Demonstrandum

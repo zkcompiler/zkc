@@ -28,9 +28,9 @@ a goal's reductions is the order of the advantages in its error.
 Owed: the map of a construction is any function of Lean, and nothing holds it to what an algorithm
 computes. So a route as it is typed here proves nothing about a problem by itself: for any game
 there is a route whose built player wins the problem by a choice that no algorithm makes. A route is
-a tool of a proof. What a statement of a goal may name as a built player is a construction of a list
-that the theory states, each given with its counts and with the work of its own; that list does not
-exist.
+a tool of a proof. What a statement of a goal may name as a built player is a part of the registry
+that the theory states (`Demonstrandum.genericParts`), each given with its counts; the work of a
+part is not stated.
 -/
 
 namespace Demonstrandum
