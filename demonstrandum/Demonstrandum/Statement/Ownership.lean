@@ -64,12 +64,15 @@ def available : OperationKey → Bool
   | .ofKind .. => false
   | .declared k => (Core.vocabulary.operation? (.declared k)).isNone
 
+/-- Whether units provide a service: it has a port, no operation of the core has the key of its
+class, and each port is of an operation that a service may answer (`available`) and names the unit
+that owns it. -/
 def service (units : List UnitData) (s : ServiceName) : Bool :=
   !s.ports.isEmpty && available (.declared s.charge) &&
     s.ports.all fun port => available port.operation && owns units port
 
-/-- A name denotes one state, each class has one counter, and no operation
-can be routed by two services or by two ports of the same service. -/
+/-- **Whether services are routed**: units provide each (`service`), no two have one state or one
+class, and no operation has two ports, of one service or of two. -/
 def routes (units : List UnitData) (services : List ServiceName) : Bool :=
   decide (services.map (·.instanceName)).Nodup &&
     decide (services.map (·.charge)).Nodup &&

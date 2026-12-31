@@ -17,10 +17,9 @@ namespace QuodLibraryTests.Hash.Selection
 open Demonstrandum Quod.Datum Shared
 
 private def units := [firstUnit, secondUnit]
-private def service : ServiceName := ⟨cache, Ideal.oracleKey, charge, [direct, group]⟩
+private def service : ServiceName := ⟨cache, charge, [direct, group]⟩
 private def single : ServiceName := { service with ports := [direct] }
-private def other : ServiceName :=
-  ⟨key% "other", Ideal.oracleKey, key% "other.queries", [group]⟩
+private def other : ServiceName := ⟨key% "other", key% "other.queries", [group]⟩
 
 example : shared.library.declarations = units ∧ shared.model.ideals.map (·.service) = [service] ∧
     shared.model.problems = [] := ⟨rfl, rfl, rfl⟩
