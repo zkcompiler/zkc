@@ -101,25 +101,23 @@ theorem position_label (label : OracleLabel) (place : QueryPosition I label) :
     simp [OracleLabel.admitted, Vocabulary.kind?, vocabulary, same] at admitted
 
 variable (I) in
-/-- A computation that fits a count of queries at the price of one each fits the count and that many
-times the price of the kind's label: every query is at that label. -/
+/-- A computation within a count of queries at the price of one each is within the count and that
+many times the price of the kind's label: every query is at that label, so the bound of the count
+scales to the work. -/
 theorem reprice {Result : Type} {cost : OracleLabel → Nat}
     {program : OracleComp (Queries OracleLabel (Name OracleLabel) (QueryPosition I) (AnswerOf I))
-      Result} {count work : Nat} (fits : Opening.Fits (fun _ => 1) program count work) :
-    Opening.Fits cost program count (count * cost entriesLabel) := by
-  induction program using OracleComp.inductionOn generalizing count work with
-  | pure _ => trivial
-  | query_bind asked next ih =>
-    change 0 < count ∧ 1 ≤ work ∧ ∀ answer, Opening.Fits (fun _ => 1) (next answer)
-      (count - 1) (work - 1) at fits
-    cases count with
-    | zero => exact (Nat.lt_irrefl 0 fits.1).elim
-    | succ rest =>
-      change 0 < rest + 1 ∧ cost asked.1 ≤ (rest + 1) * cost entriesLabel ∧
-        ∀ answer, Opening.Fits cost (next answer) rest
-          ((rest + 1) * cost entriesLabel - cost asked.1)
-      rw [congrArg cost (position_label asked.1 asked.2.2), Nat.succ_mul, Nat.add_sub_cancel]
-      exact ⟨by omega, Nat.le_add_left _ _, fun answer => ih answer (fits.2.2 answer)⟩
+      Result} {count work : Nat}
+    (fits : PFunctor.FreeM.IsChargeBound program (Opening.charge fun _ => 1) (count, work)) :
+    PFunctor.FreeM.IsChargeBound program (Opening.charge cost)
+      (count, count * cost entriesLabel) := by
+  have counted := (PFunctor.FreeM.isChargeBound_prod_iff.1 fits).1
+  have same : (Opening.charge cost :
+      (label : OracleLabel) × Name OracleLabel label × QueryPosition I label → Nat × Nat) =
+      fun asked => (1, cost entriesLabel • 1) :=
+    funext fun asked => by rw [Opening.charge, ← position_label asked.1 asked.2.2, smul_eq_mul,
+      Nat.mul_one]
+  rw [same, Nat.mul_comm]
+  exact PFunctor.FreeM.isChargeBound_prod_iff.2 ⟨counted, counted.nsmul (cost entriesLabel)⟩
 
 /-! ## The tree at the scheme's use -/
 
@@ -279,7 +277,8 @@ theorem commits (setups : SetupsOf L uses) (answers : QueryImpl Family Id)
 
 /-- **The decision asks one opening, at three hashes**, at every claim and view. -/
 theorem asksOne (stated view : Val L.carrier) :
-    Opening.Fits tariff (decidingOf L (meaning L decision [] [stated, view])).run 1 3 := by
+    PFunctor.FreeM.IsChargeBound (decidingOf L (meaning L decision [] [stated, view])).run
+      (Opening.charge tariff) (1, 3) := by
   let price : Performing := fun _ _ => Cost.one (.operation (.ofKind entries.key .query))
   have pays : Charges L (fun _ => 1) price
       (.operation (.ofKind entries.key .query)) (.operation (.ofKind entries.key .query)) :=

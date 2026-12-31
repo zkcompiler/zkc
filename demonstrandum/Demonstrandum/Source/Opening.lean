@@ -169,10 +169,11 @@ theorem bounded_of_cost {Plain : Type}
     (checks : costIn decision price sizes work ≤ total) :
     Bounded (root.names I read sizes) tariff count total := by
   intro claim packet
-  change Opening.Fits tariff (decidingOf I (linkedDecision I root.description sizes claim
-    (wireOf packet))).run count total
+  change PFunctor.FreeM.IsChargeBound (decidingOf I (linkedDecision I root.description sizes claim
+    (wireOf packet))).run (Opening.charge tariff) (count, total)
   rw [← decision_code projected]
-  exact (fits_of_within charges (within_meaning decision price sizes _)).mono reads checks
+  exact (fits_of_within charges (within_meaning decision price sizes _)).mono
+    (Prod.mk_le_mk.2 ⟨reads, checks⟩)
 
 end Cost
 

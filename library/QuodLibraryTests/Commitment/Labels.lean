@@ -131,27 +131,23 @@ theorem heard (stated : El J.carrier claim) : (names.hearing stated).heardAtMost
   | none => trivial
   | some _ => intro; trivial
 
-/-- **A decision of the stage is repriced at any tariff**: a decision that fits the tariff 1 at a
-count and a work fits any tariff at the count and the count times the tariff at the label served,
-since every query is at that label. -/
+/-- **A decision of the stage is repriced at any tariff**: a decision within a count and a work
+at the tariff 1 is, at any tariff, within the count and the count times the tariff at the label
+served, since every query is at that label and the bound of the count scales to the work. -/
 theorem reprice {α : Type}
     {program : OracleComp (Queries OracleLabel (Name OracleLabel) (QueryPosition J) (AnswerOf J)) α}
     {count work : Nat} (tariff : OracleLabel → Nat)
-    (fits : Opening.Fits (fun _ => 1) program count work) :
-    Opening.Fits tariff program count (count * tariff served) := by
-  induction program using OracleComp.inductionOn generalizing count work with
-  | pure _ => trivial
-  | query_bind q next ih =>
-    change 0 < count ∧ 1 ≤ work ∧ ∀ a, Opening.Fits (fun _ => 1) (next a)
-      (count - 1) (work - 1) at fits
-    cases count with
-    | zero => exact (Nat.lt_irrefl 0 fits.1).elim
-    | succ n =>
-      change 0 < n + 1 ∧ tariff q.1 ≤ (n + 1) * tariff served ∧
-        ∀ a, Opening.Fits tariff (next a) n ((n + 1) * tariff served - tariff q.1)
-      have eq := congrArg tariff (query_label q.1 q.2.2)
-      rw [eq, Nat.succ_mul, Nat.add_sub_cancel]
-      exact ⟨by omega, Nat.le_add_left _ _, fun a => ih a (fits.2.2 a)⟩
+    (fits : PFunctor.FreeM.IsChargeBound program (Opening.charge fun _ => 1) (count, work)) :
+    PFunctor.FreeM.IsChargeBound program (Opening.charge tariff)
+      (count, count * tariff served) := by
+  have counted := (PFunctor.FreeM.isChargeBound_prod_iff.1 fits).1
+  have same : (Opening.charge tariff :
+      (label : OracleLabel) × Name OracleLabel label × QueryPosition J label → Nat × Nat) =
+      fun asked => (1, tariff served • 1) :=
+    funext fun asked => by rw [Opening.charge, ← query_label asked.1 asked.2.2, smul_eq_mul,
+      Nat.mul_one]
+  rw [same, Nat.mul_comm]
+  exact PFunctor.FreeM.isChargeBound_prod_iff.2 ⟨counted, counted.nsmul (tariff served)⟩
 
 /-- **The decision of the stage is bounded at two queries**: at any tariff, the interaction at names
 is bounded at the count 2 and the work of twice the tariff at the label served. -/

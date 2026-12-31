@@ -28,13 +28,15 @@ The compiled interaction (`Rules.compile`) hears the interaction at names positi
 commitments (`NamedInteraction.over`, of `Demonstrandum.Theory.Oracle`) and then the decision
 driven at the view and the commitments heard (`openingHearing`); its transcript (`Transcript`) holds
 both. Its decision checks the recorded occurrences and gives the output where the check passes.
-The compilation counts neither queries nor handles. A query budget is apart from it: a program
-fits a count and a work (`Fits`) where along every branch of answers, inconsistent answers to
-one query included, it asks at most the count of queries and the tariffs of their labels add up
-to at most the work; a tariff of zero counts queries only. An interaction at names is bounded
-(`Bounded`) where its decision fits at every claim and view, and the cost of a list of
-occurrences (`cost`) is the sum of their tariffs, so that what is said and the work of the check
-are counted apart.
+The compilation counts neither queries nor handles. A query budget is apart from it: a query
+is charged one question and the tariff of its label (`charge`), and a program stays within a
+count and a work by the probability library's charge bound (`PFunctor.FreeM.IsChargeBound`) at
+that charge: along every branch of answers, inconsistent answers to one query included, it asks
+at most the count of queries and the tariffs of their labels add up to at most the work; a
+tariff of zero counts queries only. An interaction at names is bounded (`Bounded`) where its
+decision stays within the two at every claim and view, and the cost of a list of occurrences
+(`cost`) is the sum of their tariffs, so that what is said and the work of the check are counted
+apart.
 -/
 
 namespace Demonstrandum
@@ -166,21 +168,17 @@ def Rules.compile :
     let report ← P.check t.2.2
     pure (if report.passed then some t.2.1 else none)
 
-/-- A structural query budget. Every reply branch is covered, including inconsistent
-replies to the same question. A tariff of zero counts just occurrences. -/
-def Fits {Handle : Label → Type} {α : Type} (tariff : Label → Nat)
-    (program : OracleComp (Queries Label Handle Position Reply) α) : Nat → Nat → Prop :=
-  OracleComp.construct (C := fun _ => Nat → Nat → Prop)
-    (fun _ _ _ => True)
-    (fun q _ rest count work =>
-      0 < count ∧ tariff q.1 ≤ work ∧
-        ∀ answer, rest answer (count - 1) (work - tariff q.1))
-    program
+/-- The charge of a query at a tariff: one question, and the tariff of the query's label. A
+tariff of zero counts just occurrences. -/
+abbrev charge {Handle : Label → Type} (tariff : Label → Nat)
+    (query : (label : Label) × Handle label × Position label) : Nat × Nat :=
+  (1, tariff query.1)
 
-/-- An interaction at names whose decision fits the count and the work at every claim and
-view. -/
+/-- An interaction at names whose decision stays within the count and the work at every claim
+and view. Every reply branch is covered, including inconsistent replies to the same question. -/
 def Bounded (tariff : Label → Nat) (count work : Nat) : Prop :=
-  ∀ claim view, Fits tariff (names.decision claim view).run count work
+  ∀ claim view,
+    PFunctor.FreeM.IsChargeBound (names.decision claim view).run (charge tariff) (count, work)
 
 /-- The argument of the provider game accounts separately for communication and
 the total verification work. This admits unbounded families of labels. -/
