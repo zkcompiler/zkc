@@ -15,10 +15,11 @@ is the bytes of its elements one after the other, the result last, and a message
 some elements, as the coefficients of a polynomial. So both are given here by the residues of their
 elements.
 
-**Each equation that a verifier checks fails alone somewhere**, so a verifier without it accepts
-what is refused here. The first one is of the result, and fails alone where the prover answers a
-claim with another result. For the others there is the claim of zeros: all messages of its prover
-are zeros too, whatever the coins are. This proof is right in all but one check
+**The cases are chosen so that each equation of a verifier fails alone at one of them**, where a
+verifier without it accepts what is refused here. The first one is of the result, and fails alone
+where the prover answers a claim with another result. For the others there is the claim of zeros:
+all messages of its prover are zeros too, whatever the coins are. This proof is right in all but one
+check
 
 * where one message is changed: in the equation that the message goes into next. The exception is
   the message at the end of a layer of a circuit, whose two values go into two equations. Where they
@@ -28,9 +29,18 @@ are zeros too, whatever the coins are. This proof is right in all but one check
   of these elements;
 * where one message has a zero more or less: in the number of its elements, which is the check of
   the degree where the message is a polynomial;
-* where one element is written as the modulus and not as zero, which is tried at the first one of
-  each message, the last one of the proof and the first one of the claim: in that an element is
-  below the modulus.
+* where one element is written as the modulus and not as zero: in that an element is below the
+  modulus. The cases have this at the first element of each message, at the last one of the proof
+  and at the first one of the claim.
+
+**What `just test-native` asks of this.** The modulus is refused for each element of the proof of
+zeros, which a test writes (`erat/tool/tests/by_hand.rs`). Of the equations it asks less: a program
+by hand that leaves out one kind of equation, wherever it stands, gives another verdict than Lean at
+some case. The mistakes that leave them out (`scripts/native_tool_mistakes.py`) have names that end
+in `is not asked`: the sum of a polynomial at zero and at one, the first sum of a later layer of a
+circuit, the product of two halves or at the end of a layer, and the value of the table or of the
+inputs. One more holds no polynomial after the first to the one before it. So no test asks that the
+equation of each round and layer fails alone, and `CircuitAt` has no program by hand.
 -/
 
 namespace QuodSchemesTests.Support.SumCheckCases

@@ -1,11 +1,11 @@
-//! What is written by hand gives the verdicts of Lean, and it and `erat` take the proofs of each
-//! other.
+//! What is written by hand gives the verdicts of Lean, it and `erat` take the proofs of each other,
+//! and neither takes a proof with an element that is not below the modulus.
 
 use erat::{Goal, Instance, Release, System, theorems};
 use erat_by_hand::{RANDOM, Scheme};
 use erat_cases::release::Items;
 use erat_cases::runs::LIMIT;
-use erat_cases::{instances, of_releases, verdicts};
+use erat_cases::{examples, instances, of_releases, verdicts};
 use erat_code::{Digest, InstanceRecord, ItemKind};
 use erat_run::End;
 use std::collections::BTreeSet;
@@ -158,6 +158,62 @@ fn each_takes_the_proofs_of_the_other() {
         }
         assert_eq!(tried.len(), 2, "{both}: {tried:?}");
     }
+}
+
+/// The places of the elements in a proof where all of them are zero. A byte that is not zero is one
+/// of the length of a message.
+fn places(zeros: &[u8]) -> Vec<usize> {
+    let (mut found, mut place) = (vec![], 0);
+    while let Some(byte) = zeros.get(place) {
+        if *byte == 0 {
+            found.push(place);
+            place += 32;
+        } else {
+            place += 1;
+        }
+    }
+    found
+}
+
+/// Neither side takes a proof with an element that is not below the modulus. The proof of zeros is
+/// right at any coins, so where another number stands for one of its elements, only the reading of
+/// this element refuses it. The numbers are the modulus, as it stands for the last element in
+/// `modulus-for-zero`, and 2^255, which is taken for zero where the highest bit is not looked at.
+/// Each stands for each element in turn, at each instance that has these examples. `erat` alone is
+/// tried where nothing is written by hand.
+#[test]
+fn each_element_of_a_proof_is_below_the_modulus() {
+    let (release, both) = (release(), both());
+    let mut highest_bit = [0; 32];
+    highest_bit[31] = 128;
+    let mut counts = vec![];
+    for at in examples() {
+        let Some(last) = at.examples.get("modulus-for-zero") else {
+            continue;
+        };
+        let modulus = last.proof.last_chunk().expect("an element");
+        let digest = Digest::named(&at.digest).expect("a digest");
+        let instance = Instance::open(&release, digest, LIMIT).expect("an instance");
+        let by_hand = both.iter().find(|both| both.instance.digest() == digest);
+        let zeros = &at.examples["true-claim-of-zeros"];
+        assert_eq!(zeros.accepted, Some(true), "{digest}");
+        let places = places(&zeros.proof);
+        for &place in &places {
+            for number in [modulus, &highest_bit] {
+                let mut other = zeros.proof.clone();
+                other[place..place + 32].copy_from_slice(number);
+                let verdict = instance.verify(&zeros.claim, &other);
+                assert_eq!(verdict, Err(End::Reject), "{digest}: {number:?} at {place}");
+                if let Some(both) = by_hand {
+                    let verdict = both.by_hand(&zeros.claim, &other);
+                    assert_eq!(verdict, Some(false), "{both}: {number:?} at {place}");
+                }
+            }
+        }
+        counts.push(places.len());
+    }
+    counts.sort_unstable();
+    assert_eq!(counts, [8, 9, 12, 14, 18, 22, 28]);
 }
 
 /// At more rounds than the cases have, so that many full pieces of the line are hashed before the

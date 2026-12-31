@@ -137,6 +137,15 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "given.chunks(line.slot).map(|_| F::coin(&given[..line.slot]))"),
         ("a message is taken after any length", "self.rest.strip_prefix(&front[..])?",
          "self.rest.get(front.len()..)?"),
+        # The cases have the modulus at the first element of a message and at the last of a proof.
+        ("an element inside a proof is the residue of any natural", "        elements(message)",
+         "        let inside = |at| at > 0 && (at + 1 < count || !rest.is_empty());\n"
+         "        let read = |(at, one)| F::read(one).or(inside(at).then(|| F::coin(one)));\n"
+         "        message.chunks(ELEMENT).enumerate().map(read).collect()"),
+        ("the highest bit of an element of a proof is not looked at", "        elements(message)",
+         "        let mut message = message.to_vec();\n"
+         "        message.chunks_mut(ELEMENT).for_each(|one| one[ELEMENT - 1] &= 127);\n"
+         "        elements(&message)"),
         ("bytes after the last message are taken", "Some(accepted && run.rest.is_empty())",
          "Some(accepted)"),
         ("a proof that is none has no verdict", "protocol.verify(said, &mut run).unwrap_or(false)",

@@ -1073,9 +1073,10 @@ recipe takes some twelve minutes where the schemes are built.
 
 No theorem is about a program by hand. Its tests (`tool/tests/by_hand.rs`) ask for the verdict of
 Lean on each claim and proof that the cases have at its instances, and that it and `erat` take the
-proofs of each other. Among the mistakes that `just test-native` seeds are checks that such a
-program leaves out, since one that asks less would be faster. The tests also run the program that
-measures, for one turn and with no table.
+proofs of each other. In a proof of sum-check they write each element in turn as a number that is
+not below the modulus, which `erat` and each program by hand are to refuse. Among the mistakes that
+`just test-native` seeds are checks that such a program leaves out, since one that asks less would
+be faster. The tests also run the program that measures, for one turn and with no table.
 
 ### What a theorem asks of an instance, and what `erat` asks
 
