@@ -16,9 +16,11 @@ meta import QuodSchemesTests.Support.Units
 
 `uneven_blocks.quod` is a scheme of these tests and of no release. The native side is tried on its
 proofs (`QuodSchemesTests.Support.ReleaseCases.unevenBlocks`), and so are the rules for the bytes of
-a proof: a block has fewer coins than another one, the first block comes before any message, and the
-use of the line has another name than `line`. The kernel finds that the text gives the values of
-`QuodSchemesTests.Support.UnevenBlocks.Datum`, and that the code means what the text says.
+a proof: a block has fewer coins than another one, the first block comes before any message, the
+static natural has two digits, a coin has more values than the square root of the number of the
+strings that it is read from, and the use of the line has another name than `line`. The kernel finds
+that the text gives the values of `QuodSchemesTests.Support.UnevenBlocks.Datum`, and that the code
+means what the text says.
 -/
 
 namespace QuodSchemesTests.Support.UnevenBlocks.Text

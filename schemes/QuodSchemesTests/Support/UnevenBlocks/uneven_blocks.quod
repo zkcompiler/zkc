@@ -6,33 +6,35 @@ module uneven_blocks
 
 use arithmetic 1
 
-type Three = (index<3>, field, bool)
+type Three<bits: nat> = (index<2 ^ bits>, field, bool)
 
-def compare(claim: field, first: bool, again: bool, known: field, three: Three, said: Three,
-        last: index<200>, repeated: index<200>) -> bool:
+def compare<bits: nat>(claim: field, first: bool, again: bool, known: field, three: Three<bits>,
+        said: Three<bits>, last: index<200>, repeated: index<200>) -> bool:
     ones = bool::and(again == first, repeated == last)
     parts = bool::and(said.0 == three.0, bool::and(said.1 == known + three.1, said.2 == three.2))
     return bool::and(known == claim, bool::and(ones, parts))
 
-pub protocol Uneven roles(P, public V)(claim: field @(P, V), known: field @P):
+pub protocol Uneven<bits: nat> roles(P, public V)(claim: field @(P, V), known: field @P):
     first <- draw bool from V to P
     again <- send first from P to V
     value <- send known to V
-    a <- draw index<3> from V to P
+    a <- draw index<2 ^ bits> from V to P
     b <- draw field from V to P
     c <- draw bool from V to P
     said <- send (a, known + b, c) to V
     last <- draw index<200> from V to P
     repeated <- send last from P to V
-    guard @V compare(claim, first, again, value, (a, b, c), said, last, repeated)
+    guard @V compare<bits>(claim, first, again, value, (a, b, c), said, last, repeated)
 
 relation Same of Uneven: claim == known
 
 // The use of the line has another name than in the other texts. Only the first slot of a reply
 // begins where a hash does, and the lengths of a slot and of a reply are naturals of two digits.
-// The purpose and an element have so many bytes that the line has 127 before the last coin.
+// The tests take 525 for the number of bits, a natural of two digits too: the power of two divides
+// the number of the strings of a slot, and is above its square root. The purpose and an element
+// have so many bytes that the line has twice 127 there before the last coin.
 scheme Line of Uneven:
     relation = Same
-    deployment = line(purpose = "\x00\xffcoins in blocks of one, three and one", format = 0):
+    deployment = line(purpose = "\x00\xffcoins in blocks of one, three and one, and an index of the three has more than 512 bits", format = 0):
         heard = transport 1 (slot = 129, hash = "sha2-256.mgf1")
         arithmetic = arithmetic 1 (modulus = 97, bytes = 15)

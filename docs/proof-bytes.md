@@ -476,6 +476,10 @@ but for these:
   are made in the same way from `true-claim-of-zeros`;
 - at sum-check `zero-result` has the claim of `true-claim` with zeros for the sum, the product, the
   outputs or their value at the point, and the proof of `true-claim-of-zeros`;
+- at sum-check `message-too-few` and `message-too-many` have the claim of `true-claim-of-twos`, that
+  eight rows of a one and a two have the sum 16. Each message of its proof is a number alone, the
+  half of the one before, whatever the coins are. One of the two leaves the last message out, and
+  the other says the next half too, so a verifier that does not count the messages accepts both;
 - at the equality of two logarithms four are made in another way, from `claim-outside-the-group` to
   `response-too-large`: every element is 1 and the response is 0, but for the one that the name
   speaks of. The equations hold there at any coin, so a verifier that does not look for what the
@@ -522,12 +526,24 @@ them, as a prover that cheats would choose them. So the first of the two equatio
 second alone fails.
 
 The cases of the native side have [examples in the same form](../erat/cases/release/examples.txt) at
-instances that no release has. The last two of these are of schemes of the tests:
+instances that no release has. The last four show what no release does, and two of them are of
+schemes of the tests:
 
+- sum-check of a table with one column and two rows, over the integers modulo 3, each in one byte,
+  and with slots of one byte. A proof of a false claim is accepted where the coins fall right, and
+  the one coin here has three values. Two false claims have the same proof, which is accepted at one
+  of them and rejected at the other, as their names say. So these two show the last coin of a
+  sum-check in a verdict;
+- the outputs of a circuit with twelve layers of one gate, over the integers modulo 256, each in one
+  byte, and with slots of one byte. A proof has 24 messages, and its 24 blocks are one coin each,
+  which has all 256 values of its slot. Two proofs are made from the proof of zeros, each by turning
+  the highest bit of one element. An even number takes that bit to zero, so the coins say whether
+  such a proof is accepted: one of the two is and the other is not, as their names say;
 - [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) has another
-  key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any
-  message. Before its last coin the line has 127 bytes, so there the last piece has none. Its two
-  true claims show both values of each `bool` that is drawn;
+  key, a static natural of two digits, slots of 129 bytes, and blocks of one, three and one coins,
+  the first of them before any message. One of the three has 2^525 values, whose number divides
+  256^129 and is above 16^129. Before its last coin the line has twice 127 bytes, so there the last
+  piece has none. Its two true claims show both values of each `bool` that is drawn;
 - [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod) has the
   proof that is [shown above](#a-proof), with three openings of two commitments, one of each unit
   that hashes what it commits to. The places are its two coins. The first is the higher one in

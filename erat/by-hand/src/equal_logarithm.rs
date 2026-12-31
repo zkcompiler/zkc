@@ -38,9 +38,6 @@ const MODULUS: &str = concat!(
 const ELEMENT: usize = 512;
 const SCALAR: usize = 32;
 
-/// The bytes that the coin is read from.
-const SLOT: usize = 64;
-
 /// The random bytes that the prover's one sample is read from.
 pub const RANDOM: usize = 64;
 
@@ -82,7 +79,7 @@ impl Group {
 
     /// The coin after the commitment.
     fn coin(&self, instance: &[u8; 32], claim: &[u8], commitment: &[u8]) -> BigUint {
-        let mut line = Line::new(PURPOSE, SLOT, instance, &[], claim);
+        let mut line = Line::new(PURPOSE, instance, &[], claim);
         line.hear(commitment);
         BigUint::from_bytes_le(&line.reply(1)) % &self.order
     }

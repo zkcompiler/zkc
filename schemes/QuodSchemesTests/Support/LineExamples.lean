@@ -41,7 +41,7 @@ A commitment is checked by hashes too. What these are asked at is no line, and i
 namespace QuodSchemesTests.Support.LineExamples
 
 open Demonstrandum Quod.Datum
-open QuodSchemesTests.Support.ReleaseCases (Example Proved Released Tested)
+open QuodSchemesTests.Support.ReleaseCases (Example Released Tested)
 open QuodTests.NativeCommand (digestText)
 open QuodSchemesTests.Support.RunCases (commas hex useLine)
 
@@ -203,16 +203,18 @@ def Line.linesOf (line : Line) (one : Example) : Except String (List String) := 
     ["verdict " ++ match verdict with
       | some true => "accepted" | some false => "rejected" | none => "none"]
 
-/-- Whether a proof is accepted and rests on the coins: at another tag, where each question is
-another one, it is rejected. -/
-def Line.restsOnCoins (line : Line) (one : Proved) : Bool :=
-  one.accepted &&
-    (line.run (line.tag.modify 0 (· ^^^ 1)) one.claim one.proof).any (·.1 == some false)
+/-- Whether an example is accepted and rests on the coins: at another tag, where each question is
+another one, it is rejected. A coin that has few values may be the same one there, so more than one
+tag is tried. -/
+def Line.restsOnCoins (line : Line) (one : Example) : Bool :=
+  let verdict := fun tag => (line.run tag one.claim one.proof).bind (·.1)
+  verdict line.tag == some true &&
+    (List.range 8).any fun place => verdict (line.tag.modify place (· ^^^ 1)) == some false
 
 /-! ## The lines of an instance -/
 
 /-- **The lines of the examples at an instance** (`ReleaseCases.Tested.examples`). An error where
-the protocol of the scheme has a branch, where the prover says something and no proof rests on the
+the protocol of the scheme has a branch, where the prover says something and no example rests on the
 coins, and where an example has another verdict than it may. -/
 def lines (tested : Tested) : Except String (List String) := do
   let released := tested.released
@@ -220,9 +222,10 @@ def lines (tested : Tested) : Except String (List String) := do
   let .line purpose use := whole.deployment.choices.carrier | throw "an instance has no line"
   let line ← Line.of released
   let some sizes := line.blocks.mapM line.sizes | throw "a coin has no number of values"
-  unless tested.proofs.all (·.2.proof.isEmpty) || tested.proofs.any (line.restsOnCoins ·.2) do
-    throw "an instance has no proof that rests on the coins"
-  let examples ← (← tested.examples).mapM line.linesOf
+  let examples ← tested.examples
+  unless tested.proofs.all (·.2.proof.isEmpty) || examples.any line.restsOnCoins do
+    throw "an instance has no example that rests on the coins"
+  let examples ← examples.mapM line.linesOf
   return [s!"instance {digestText whole.digest}", s!"purpose {hex purpose}", useLine use,
       s!"coins {whole.deployment.capacity}", s!"naturals {commas (whole.naturals.map toString)}",
       s!"tag {digestText (runTag whole.digest [])}"] ++

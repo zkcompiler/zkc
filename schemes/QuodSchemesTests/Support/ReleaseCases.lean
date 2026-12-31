@@ -584,52 +584,55 @@ two claims that their witnesses have, and one that its witness has not. Of the s
 library `Circuit` alone has blocks with unlike numbers of coins, and a block before the first
 message, and the coins of each block there are elements of one field.
 
+Its static natural is 525, which has two digits in the line, and one of the coins is an index below
+two to this power. The power divides the number of the strings of a slot, and its square is above
+that number.
+
 The prover says each coin again, so a proof is accepted at its own coins alone. Two of the coins are
 Booleans, and each is another one at the second true claim than at the first: a verifier that takes
-one value for granted refuses one of the two proofs. A proof says the first of them at its byte 1,
-the second one right before its last chunk, and there the last coin, an `index<200>`. An error where
-no claim is like the second, where the proof of a true claim is refused, and where that of the false
-one is accepted.
+one value for granted refuses one of the two proofs. A proof says the first of them in its first
+message, the second one at the end of its third, and the last coin, an `index<200>`, in its last. An
+error where no claim is like the second, where the proof of a true claim is refused, and where that
+of the false one is accepted.
 
 The pairs are each claim with each proof; the first claim with its proof changed: the lowest bit of
 each byte turned, one at a time, a byte more, a byte less, and no byte; and bytes that are no claim,
 with the first proof: the modulus, the claim with a byte more, with a byte less, and none. -/
 def unevenBlocks : Except String Tested := do
-  let released ← Released.of "UnevenBlocks" UnevenBlocks.Line.scheme []
+  let released ← Released.of "UnevenBlocks" UnevenBlocks.Line.scheme [525]
   let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
       released.whole.deployment.capacity | throw "a deployment with no meaning"
   let I := a.model.interpretation
-  let width := 15
-  let element := fun number : Nat => QuodLibrary.Arithmetic.naturalBytes width number
-  -- Chunks of a Boolean, of an element, and of an index with an element and a Boolean.
-  let last := 2 + (1 + width) + (1 + 1 + width + 1)
+  let element := fun number : Nat => QuodLibrary.Arithmetic.naturalBytes 15 number
   let [type, _] := parametersAt released.text.relation released.naturals
     | throw "a relation of another shape"
   let value := fun number : Nat => match readValue I.formats 0 type (element number) with
     | some (read, []) => .ok (encode I.carrier type read)
     | _ => .error "no element"
   let said := fun claim known : Nat => do proved I released (← value claim) (← value known)
+  let messages := fun one : Proved => chunks one.proof.length one.proof
   let known ← said 50 50
   let some exchanged := (List.range 50).findSome? fun number =>
       (said number number).toOption.filter fun one =>
-        [1, last - 1].all fun place => one.proof[place]? != known.proof[place]?
+        [0, 2].all fun message => ((messages one)[message]?.bind (·.getLast?)) !=
+          ((messages known)[message]?.bind (·.getLast?))
     | throw "no true claim has the other value of each Boolean coin"
   let other ← said 51 50
   unless known.accepted && exchanged.accepted do throw "a true claim has a proof that is refused"
   if other.accepted then throw "the proof of a false claim is accepted"
-  let some repeated := (List.range 200).find? fun value => known.proof.drop last == saying value
+  let some repeated := (List.range 200).find? fun value =>
+      (messages known).getLast? == some (Bytes.writeNatural value)
     | throw "the last message is no coin of its type"
+  let front := (messages known).dropLast.flatMap Bytes.writeBytes
   let proofs := [("true-claim", known), ("true-claim-other-coins", exchanged),
     ("false-claim", other)]
   let changed := (List.range known.proof.length).map (turned known.proof)
   return ⟨released, proofs,
-    [{ name := "index-too-large", claim := known.claim,
-       proof := known.proof.take last ++ saying (repeated + 200) },
+    [{ name := "index-too-large", claim := known.claim, proof := front ++ saying (repeated + 200) },
       { name := "index-past-a-word", claim := known.claim,
-        proof := known.proof.take last ++ saying (repeated + 2 ^ 64) },
+        proof := front ++ saying (repeated + 2 ^ 64) },
       { name := "index-in-long-form", claim := known.claim,
-        proof := known.proof.take last ++
-          Bytes.writeBytes (longer (Bytes.writeNatural repeated)) },
+        proof := front ++ Bytes.writeBytes (longer (Bytes.writeNatural repeated)) },
       { name := "claim-residue-too-large", claim := element (50 + 97), proof := known.proof,
         verdicts := [none] }],
     proofs.flatMap (fun one => proofs.map fun two => (one.2.claim, two.2.proof)) ++
@@ -730,14 +733,15 @@ def lateOpenings : Except String Tested := do
 of two logarithms, sum-check of a table with two columns and of one with three, the product of eight
 values, the outputs of a layer of four gates, whose first coins are a block of two, of two layers of
 two gates, of a circuit with no layer, and of two layers of one gate, where no coin comes before the
-first message, the value of the outputs of a layer of two gates at a point, and the two schemes of
-these tests: the one whose blocks are uneven and the one whose openings come after a later
+first message, the value of the outputs of a layer of two gates at a point, sum-check of a table
+over three elements, the outputs of twelve layers of one gate over 256 elements, and the two schemes
+of these tests: the one whose blocks are uneven and the one whose openings come after a later
 message. -/
 def instances : Except String (List Tested) :=
   [openedEntry, equalLogarithm, SumCheckCases.table 2 3, SumCheckCases.table 3 2,
     SumCheckCases.tree 3, SumCheckCases.outputs 2 1, SumCheckCases.outputs 1 2,
-    SumCheckCases.outputs 1 0, SumCheckCases.outputs 0 2, SumCheckCases.outputsAt 1 1, unevenBlocks,
-    lateOpenings].mapM id
+    SumCheckCases.outputs 1 0, SumCheckCases.outputs 0 2, SumCheckCases.outputsAt 1 1,
+    SumCheckCases.overThree, SumCheckCases.overBytes, unevenBlocks, lateOpenings].mapM id
 
 /-- The instances of each release, in the order of its schemes and of the naturals of each. An error
 where a record makes none there, and where one is not tried. -/
