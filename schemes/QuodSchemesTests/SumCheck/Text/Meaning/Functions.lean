@@ -18,9 +18,6 @@ namespace QuodSchemesTests.SumCheck.Text
 
 open Demonstrandum Demonstrandum.Text QuodSchemes.SumCheck QuodTests.Frontend
 
-set_option maxRecDepth 100000
-set_option maxHeartbeats 400000
-
 /-- The code of each definition and of each relation means what the text says of it. -/
 public theorem functions_as_said (I : Interpretation sum_check.vocabulary) : ∀ line ∈ [
       ⟨.definition key% "repeated", repeated.linked⟩,

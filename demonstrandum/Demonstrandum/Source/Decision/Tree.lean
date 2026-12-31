@@ -41,7 +41,7 @@ theorem view_decided {source : Place} {bench : Bench I} {environment : Environme
     decidingOf I (evalBody I environment bench.naturals body [] [transcript, claim]) =
       decidingOf I (View.decides bench view claim transcript) := by
   unfold View.decisionBody at built
-  obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := ok_of_bind built
+  obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := Check.of_bind built
   unfold View.decides
   cases whole : view.body with
   | mk steps results =>
@@ -50,7 +50,7 @@ theorem view_decided {source : Place} {bench : Bench I} {environment : Environme
   cases results with
   | nil => cases built
   | cons output others =>
-  obtain ⟨result, placed, ended⟩ := ok_of_bind built
+  obtain ⟨result, placed, ended⟩ := Check.of_bind built
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Except.ok.inj ended)
   have start : Reading { context := [0], depth := 2, source := 1 } [transcript, claim] [claim]
       transcript := ⟨⟨rfl, rfl, rfl⟩, rfl⟩
@@ -140,12 +140,13 @@ theorem level_decides (d : Description) (own : Nat) (families : List Ty)
     simp only [Description.view, typed, Except.mapError, bind, Except.bind, viewed]
   simp only [Resolved.checked, Bool.and_eq_true] at checked
   obtain ⟨⟨⟨⟨holds, _⟩, fits⟩, fillers⟩, _⟩ := checked
-  obtain ⟨callsCount, callAt⟩ := mapM_ok_at _ _ bound
-  obtain ⟨childrenCount, childAt⟩ := mapM_ok_at _ _ called
+  have callsBound := List.mapM_eq_ok_iff_forall₂.mp bound
+  have childrenCalled := List.mapM_eq_ok_iff_forall₂.mp called
   have slotsCount : slots.length = d.slots.length := by
     simp only [Header.fits, Bool.and_eq_true, beq_iff_eq] at fits
     have total : (slots ++ calls).length = result.code.slots.length := fits.1.1.1.2
-    rw [slotted, List.length_append, List.length_append, List.length_map, callsCount] at total
+    rw [slotted, List.length_append, List.length_append, List.length_map,
+      ← callsBound.length_eq] at total
     omega
   by_cases counted : given.length = own + d.signature.naturals
   swap
@@ -177,8 +178,8 @@ theorem level_decides (d : Description) (own : Nat) (families : List Ty)
         (meanings I (given.take own) slots)[slot]?
       rw [meanings_getElem?, meanings_getElem?,
         List.getElem?_append_left (by rw [slotsCount]; exact within)]
-    · obtain ⟨call, callFound, childOf⟩ := childAt index site found
-      obtain ⟨entry, entryFound, boundOf⟩ := callAt index call callFound
+    · obtain ⟨call, callFound, childOf⟩ := forall₂_getElem? childrenCalled found
+      obtain ⟨entry, entryFound, boundOf⟩ := forall₂_getElem? callsBound callFound
       obtain ⟨sited, asked⟩ := child_ok childOf
       obtain ⟨emit, viewFound, emitted⟩ := Provenance.view_of_bind boundOf
       rw [sited, protocolViews_getElem?] at viewFound

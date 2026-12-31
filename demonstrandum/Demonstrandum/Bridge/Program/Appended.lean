@@ -18,7 +18,7 @@ after them: the address of a role (`sized_address`).
 
 The tie reads these with the laws of a checked body, which come with this module: how a
 statement of code is checked, and that two steps of a check that give a value each gave one
-(`ok_of_bind`).
+(`Quod.Datum.Check.of_bind`).
 -/
 
 namespace Demonstrandum

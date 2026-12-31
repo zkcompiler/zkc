@@ -53,8 +53,8 @@ theorem rules_of_check {definition : Def} {statement : Bool}
     (∀ rule ∈ definition.toHeader.rules, rule.1 = true) ∧
       definition.signature.scoped definition.vocabulary definition.families
         definition.interfaces = true := by
-  obtain ⟨_, -, passed⟩ := ok_of_bind checked
-  obtain ⟨_, rules, -⟩ := ok_of_bind passed
+  obtain ⟨_, -, passed⟩ := Check.of_bind checked
+  obtain ⟨_, rules, -⟩ := Check.of_bind passed
   have all := holds_of_firstRefused _ rules
   exact ⟨fun rule member => all rule (List.mem_append_left _ member),
     all _ (List.mem_append_right _ List.mem_cons_self)⟩

@@ -105,7 +105,7 @@ theorem keepsExpression {P : OracleLabel → Nat → Prop} (free : OpenBeyond ki
       have provided := holds_of_firstRefused _ checked _ List.mem_cons_self
       simp only [beq_iff_eq] at provided
       rw [evalExpression] at ran
-      obtain ⟨sizes, -, ran⟩ := ok_of_bind ran
+      obtain ⟨sizes, -, ran⟩ := Check.of_bind ran
       split at ran
       · cases ran
         exact free _ _ (keeping.provides kind provided)
@@ -277,8 +277,8 @@ theorem keepsStatements (fits : Fits I place bindings environment naturals)
         values held
       (Bool.and_eq_true_iff.mp (by simpa only [Statement.servesApartAll] using apart)).1 typed known
     simp only [Place.checkStatements] at checked
-    obtain ⟨⟨⟩, -, checked⟩ := ok_of_bind checked
-    obtain ⟨⟨⟩, statementChecked, restChecked⟩ := ok_of_bind checked
+    obtain ⟨⟨⟩, -, checked⟩ := Check.of_bind checked
+    obtain ⟨⟨⟩, statementChecked, restChecked⟩ := Check.of_bind checked
     rw [evalStatements_cons]
     exact ((first statementChecked).with_safe (checkStatement_safe I place bindings environment
       naturals fits statement allowed indices context values statementChecked typed)).bind
@@ -314,8 +314,8 @@ theorem keepsArms (fits : Fits I place bindings environment naturals)
     | nil => simp at present
     | cons first others =>
       simp only [Place.checkArms] at checked
-      obtain ⟨found, bodyChecked, checked⟩ := ok_of_bind checked
-      obtain ⟨⟨⟩, -, restChecked⟩ := ok_of_bind checked
+      obtain ⟨found, bodyChecked, checked⟩ := Check.of_bind checked
+      obtain ⟨⟨⟩, -, restChecked⟩ := Check.of_bind checked
       cases position with
       | zero =>
         simp only [List.getElem?_cons_zero, Option.some.injEq] at present
@@ -341,9 +341,9 @@ theorem keepsDef {definition : Def} {statement : Bool}
       (groundAll naturals environment.families [] definition.signature.parameters) values)
     (known : Knows P values) :
     Complies P (Known P) (eval I environment definition naturals values) := by
-  obtain ⟨⟨⟩, -, checked⟩ := ok_of_bind checked
-  obtain ⟨⟨⟩, -, checked⟩ := ok_of_bind checked
-  obtain ⟨result, bodyChecked, -⟩ := ok_of_bind checked
+  obtain ⟨⟨⟩, -, checked⟩ := Check.of_bind checked
+  obtain ⟨⟨⟩, -, checked⟩ := Check.of_bind checked
+  obtain ⟨result, bodyChecked, -⟩ := Check.of_bind checked
   unfold eval
   split
   · exact keepsBody (place := definition.place statement) fits keeping definition.body P free
@@ -425,8 +425,8 @@ theorem heldRules_of_check {package : Package} {statement : Bool}
       (package.holds ≠ [] → ∀ key ∈ package.signature.provides,
         package.vocabulary.takesNone package.signature.holds key = true) := by
   have rules : ∀ rule ∈ package.heldRules, rule.1 = true := by
-    obtain ⟨_, -, passed⟩ := ok_of_bind checked
-    obtain ⟨_, rules, -⟩ := ok_of_bind passed
+    obtain ⟨_, -, passed⟩ := Check.of_bind checked
+    obtain ⟨_, rules, -⟩ := Check.of_bind passed
     exact fun rule member => holds_of_firstRefused _ rules rule
       (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member)))
   unfold Package.heldRules at rules

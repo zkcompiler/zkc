@@ -31,7 +31,7 @@ namespace QuodSchemesTests.SumCheck.Path
 open Demonstrandum Quod.Datum Quod.Frontend QuodSchemes.SumCheck QuodSchemesTests.Support.Path
 open QuodSchemesTests.Support.Bound (Magnitude magnitudeAt)
 
-set_option maxRecDepth 100000
+set_option maxRecDepth 50000
 
 /-- The text of the schemes. -/
 local macro "text%" : term =>

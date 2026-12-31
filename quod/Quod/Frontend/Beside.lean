@@ -153,9 +153,9 @@ theorem of_defineBody {environment : Environment} {head : Head} {signature : Sig
     ∃ asked code, made.signature = code.signature ∧
       code.signature = { signature with interface := ⟨asked, []⟩ } ∧
         ∀ whole, made.linked = some whole → ∃ slots, whole = .mk code 0 [] [] slots [] := by
-  obtain ⟨⟨level, state⟩, -, accepted⟩ := of_bind accepted
-  obtain ⟨left, -, accepted⟩ := of_bind accepted
-  obtain ⟨asked, -, accepted⟩ := of_bind accepted
+  obtain ⟨⟨level, state⟩, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨left, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨asked, -, accepted⟩ := Check.of_bind accepted
   split at accepted
   · obtain ⟨says, whole⟩ := of_checkedDefinition accepted
     exact ⟨asked, _, says, rfl, whole⟩
@@ -168,8 +168,8 @@ theorem of_value {environment : Environment} {type : Ty} {text : List Nat} {whol
     (before : environment.Checked) (accepted : environment.value type text = .ok whole) :
     InHand environment.vocabulary whole ∧ ∃ code slots, whole = .mk code 0 [] [] slots [] ∧
       code.signature = ⟨0, [], type, ⟨[], []⟩⟩ := by
-  obtain ⟨value, -, accepted⟩ := of_bind accepted
-  obtain ⟨made, given, accepted⟩ := of_bind accepted
+  obtain ⟨value, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨made, given, accepted⟩ := Check.of_bind accepted
   have checked := checked_of_defineBody before given
   obtain ⟨asked, code, same, says, whole⟩ := of_defineBody given
   unfold Environment.alone at accepted

@@ -200,34 +200,18 @@ theorem action_binds {d : Description} {indices : Nat} {context after : List Bou
   cases task with
   | compute type value =>
     simp only [Joint.action] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     exact ⟨type, rfl⟩
   | call type slot naturals arguments =>
     simp only [Joint.action] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     exact ⟨type, rfl⟩
-
-/-- Each of the things that a check goes through passes it. -/
-theorem forM_ok {ε α : Type} {check : α → Except ε Unit} : {items : List α} →
-    items.forM check = .ok () → ∀ item ∈ items, check item = .ok ()
-  | first :: others, passed, _, .head _ => by
-    have unfolded : (first :: others).forM check = check first >>= fun _ => others.forM check :=
-      rfl
-    rw [unfolded] at passed
-    obtain ⟨⟨⟩, here, -⟩ := ok_of_bind passed
-    exact here
-  | first :: others, passed, item, .tail _ member => by
-    have unfolded : (first :: others).forM check = check first >>= fun _ => others.forM check :=
-      rfl
-    rw [unfolded] at passed
-    obtain ⟨_, -, later⟩ := ok_of_bind passed
-    exact forM_ok later item member
 
 /-- **A value held within a group of roles is held by a group only where that group of roles is.**
 So a group with no part in a branch holds none of the values that the branch yields. -/
@@ -249,7 +233,7 @@ theorem heldBy_of_within {d : Description} {holders roles : Holders} {has : Nat 
         | nil => cases found
         | cons member others =>
           simp only [Holders.within] at found
-          obtain ⟨_, -, found⟩ := ok_of_bind found
+          obtain ⟨_, -, found⟩ := Check.of_bind found
           split at found
           · rename_i all
             obtain ⟨role, among, has_role⟩ := List.any_eq_true.mp held
@@ -265,7 +249,7 @@ theorem allPassive_append {protocols : List DescriptionSignature} : (first : Lis
   | [], _, passive => ⟨rfl, passive⟩
   | step :: rest, _, passive => by
     rw [List.cons_append, Local.allPassive] at passive
-    obtain ⟨⟨⟩, here, later⟩ := ok_of_bind passive
+    obtain ⟨⟨⟩, here, later⟩ := Check.of_bind passive
     obtain ⟨others, after⟩ := allPassive_append rest later
     refine ⟨?_, after⟩
     rw [Local.allPassive, here]
@@ -277,7 +261,7 @@ theorem taken_of_passive {protocols : List DescriptionSignature} : {steps : List
   | [], _ => rfl
   | step :: rest, passive => by
     rw [Local.allPassive] at passive
-    obtain ⟨⟨⟩, here, later⟩ := ok_of_bind passive
+    obtain ⟨⟨⟩, here, later⟩ := Check.of_bind passive
     rw [List.all_cons, taken_of_passive later, Bool.and_true]
     cases step with
     | branch _ _ amongEveryone _ _ =>
@@ -298,9 +282,9 @@ theorem loopView_single {has : Nat → Bool} {bound : Size} {carried : List Carr
     ∃ count held read inner, steps = [.loop count held read inner] := by
   rcases blocks with _ | ⟨_, _ | _⟩ <;> simp only [LayoutNode.view] at viewed
   · cases viewed
-  · obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
+  · obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+    obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+    obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
     cases viewed
     exact ⟨_, _, _, _, rfl⟩
   · cases viewed
@@ -319,18 +303,18 @@ theorem wire_of_challenges {d : Description} {allowed : Holders} {indices : Nat}
     simp [isChallenge] at challenges
   | branch roles form subject results arms =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     split at typed
-    · obtain ⟨_, _, typed⟩ := ok_of_bind typed
-      obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    · obtain ⟨_, _, typed⟩ := Check.of_bind typed
+      obtain ⟨_, _, typed⟩ := Check.of_bind typed
       cases typed
       simp only [LayoutNode.view] at shownAs
       split at shownAs
-      · obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
-        obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
+      · obtain ⟨_, _, shownAs⟩ := Check.of_bind shownAs
+        obtain ⟨_, _, shownAs⟩ := Check.of_bind shownAs
         cases shownAs
         simp [isChallenge] at challenges
       · rename_i unseen
@@ -338,14 +322,14 @@ theorem wire_of_challenges {d : Description} {allowed : Holders} {indices : Nat}
         cases roles with
         | everyone => exact absurd rfl unseen
         | roles _ => rfl
-    · obtain ⟨_, impossible, _⟩ := ok_of_bind typed
+    · obtain ⟨_, impossible, _⟩ := Check.of_bind typed
       cases impossible
   | _ =>
     simp only [Joint.checkStep] at typed
-    repeat obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    repeat obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at shownAs
-    repeat obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
+    repeat obtain ⟨_, _, shownAs⟩ := Check.of_bind shownAs
     cases shownAs
     rfl
 
@@ -369,12 +353,12 @@ theorem wires_of_challenges {d : Description} {allowed : Holders} {indices : Nat
     rfl
   | step :: rest, _, _, _, _, _, _, typed, shownAs, challenges => by
     simp only [Joint.checkSteps] at typed
-    obtain ⟨node, here, typed⟩ := ok_of_bind typed
-    obtain ⟨⟨others, final⟩, following, typed⟩ := ok_of_bind typed
+    obtain ⟨node, here, typed⟩ := Check.of_bind typed
+    obtain ⟨⟨others, final⟩, following, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.views] at shownAs
-    obtain ⟨⟨first, middle⟩, shownHere, shownAs⟩ := ok_of_bind shownAs
-    obtain ⟨⟨second, _⟩, shownLater, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨⟨first, middle⟩, shownHere, shownAs⟩ := Check.of_bind shownAs
+    obtain ⟨⟨second, _⟩, shownLater, shownAs⟩ := Check.of_bind shownAs
     cases shownAs
     rw [List.all_append, Bool.and_eq_true] at challenges
     show node.wire ++ LayoutNode.wires others = _
@@ -392,14 +376,14 @@ theorem loopView_bare {has : Nat → Bool} {bound : Size} {carried : List Carrie
     after = names.bindAll has binds ∧ ∀ value ∈ carried, value.holders.heldBy has = false := by
   rcases blocks with _ | ⟨_, _ | _⟩ <;> simp only [LayoutNode.view] at viewed
   · cases viewed
-  · obtain ⟨initial, positions, viewed⟩ := ok_of_bind viewed
-    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-    obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
+  · obtain ⟨initial, positions, viewed⟩ := Check.of_bind viewed
+    obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+    obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
     have same := Except.ok.inj viewed
     simp only [Prod.mk.injEq, List.cons.injEq, Local.loop.injEq, and_true] at same
     obtain ⟨⟨-, none, -, -⟩, rfl⟩ := same
     refine ⟨rfl, fun value member => ?_⟩
-    have counted := mapM_length positions
+    have counted := (List.mapM_eq_ok_iff_forall₂.mp positions).length_eq
     have empty : carried.filter (·.holders.heldBy has) = [] := by
       rcases held : carried.filter (·.holders.heldBy has) with _ | ⟨first, others⟩
       · exact held
@@ -441,17 +425,17 @@ theorem row_binds {d : Description} {allowed : Holders} {indices : Nat} {step : 
         (⟨value.holders, value.type.atRound bound (.literal 0)⟩ : Bound)).reverse := by
     have shown := shownAs
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨⟨nodes, last⟩, stepsTyped, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨⟨nodes, last⟩, stepsTyped, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view] at shown
-    obtain ⟨_, _, shown⟩ := ok_of_bind shown
-    obtain ⟨_, _, shown⟩ := ok_of_bind shown
-    obtain ⟨block, blockViewed, shown⟩ := ok_of_bind shown
+    obtain ⟨_, _, shown⟩ := Check.of_bind shown
+    obtain ⟨_, _, shown⟩ := Check.of_bind shown
+    obtain ⟨block, blockViewed, shown⟩ := Check.of_bind shown
     obtain ⟨_, _, _, stepsViewed, rfl⟩ := blockView_ok blockViewed
     have same := Except.ok.inj shown
     simp only [Prod.mk.injEq, List.cons.injEq, Local.loop.injEq, LocalBlock.mk.injEq,
@@ -486,16 +470,16 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
   cases step with
   | own role task =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, acted, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, acted, typed⟩ := Check.of_bind typed
     cases typed
     obtain ⟨type, rfl⟩ := action_binds acted
     simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at viewed shownAs
     cases shownAs
     split at viewed
     · rename_i inside
-      obtain ⟨own, here, viewed⟩ := ok_of_bind viewed
+      obtain ⟨own, here, viewed⟩ := Check.of_bind viewed
       cases viewed
       refine .kept role _ task own type acted here ?_
       simpa [LayoutNode.binds, GroupLevels.bindAll, Holders.heldBy, inside] using rest
@@ -510,18 +494,18 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
           simp [Holders.heldBy]) rest
   | perform role type key statics arguments =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at viewed shownAs
     cases shownAs
     split at viewed
     · rename_i inside
-      obtain ⟨own, here, viewed⟩ := ok_of_bind viewed
+      obtain ⟨own, here, viewed⟩ := Check.of_bind viewed
       cases viewed
       refine .performed role _ type key statics arguments own checked here ?_
       simpa [LayoutNode.binds, GroupLevels.bindAll, Holders.heldBy, inside] using rest
@@ -536,47 +520,47 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
           simp [Holders.heldBy]) rest
   | shared task =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, acted, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, acted, typed⟩ := Check.of_bind typed
     cases typed
     obtain ⟨type, rfl⟩ := action_binds acted
     simp only [LayoutNode.view] at viewed shownAs
-    obtain ⟨own, here, viewed⟩ := ok_of_bind viewed
+    obtain ⟨own, here, viewed⟩ := Check.of_bind viewed
     cases viewed
-    obtain ⟨shown, there, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨shown, there, shownAs⟩ := Check.of_bind shownAs
     cases shownAs
     exact .computed task own shown type acted here there rest
   | send sender type value =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at viewed shownAs
     cases shownAs
     split at viewed
-    · obtain ⟨own, here, viewed⟩ := ok_of_bind viewed
+    · obtain ⟨own, here, viewed⟩ := Check.of_bind viewed
       cases viewed
       exact .spoken type _ value own checked here rest
     · cases viewed
       exact .said type (grounded (.hear type) (.head _)) rest
   | sendTo sender receiver type value =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view, List.contains_nil] at viewed shownAs
     cases shownAs
     split at viewed
-    · obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
+    · obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
       cases viewed
       simp [isTaken] at taken
-    · obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
+    · obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
       cases viewed
       simp [isTaken] at taken
     · cases viewed
@@ -592,26 +576,26 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
           simp [Holders.heldBy]) rest
   | sendOracle sender kind statics payload =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at viewed shownAs
     cases shownAs
     split at viewed
-    · obtain ⟨own, here, viewed⟩ := ok_of_bind viewed
+    · obtain ⟨own, here, viewed⟩ := Check.of_bind viewed
       cases viewed
       exact .pledged kind statics _ payload own checked here rest
     · cases viewed
       exact .committed kind statics _ payload checked rest
   | coin verifier type =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view, List.contains_nil, Bool.false_eq_true, ite_false] at viewed shownAs
     cases shownAs
@@ -623,38 +607,38 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
       exact .given type (grounded (.given type) (.head _)) rest
   | tell check naturals arguments =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.view] at viewed shownAs
-    obtain ⟨own, ownAt, viewed⟩ := ok_of_bind viewed
+    obtain ⟨own, ownAt, viewed⟩ := Check.of_bind viewed
     cases viewed
-    obtain ⟨shown, shownAt, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨shown, shownAt, shownAs⟩ := Check.of_bind shownAs
     cases shownAs
     exact .told check naturals arguments own shown ownAt shownAt rest
   | branch roles form subject results arms =>
     simp only [Joint.checkStep] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, inside, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, inside, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
     split at typed
-    · obtain ⟨_, _, typed⟩ := ok_of_bind typed
-      obtain ⟨_, _, typed⟩ := ok_of_bind typed
+    · obtain ⟨_, _, typed⟩ := Check.of_bind typed
+      obtain ⟨_, _, typed⟩ := Check.of_bind typed
       cases typed
       simp only [LayoutNode.view] at viewed shownAs
       split at shownAs
-      · obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
-        obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
+      · obtain ⟨_, _, shownAs⟩ := Check.of_bind shownAs
+        obtain ⟨_, _, shownAs⟩ := Check.of_bind shownAs
         cases shownAs
         simp [isStep, isPlainStep, isRow] at inClass
       · rename_i unseen
         cases shownAs
         split at viewed
         · rename_i seen
-          obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
-          obtain ⟨_, _, viewed⟩ := ok_of_bind viewed
+          obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
+          obtain ⟨_, _, viewed⟩ := Check.of_bind viewed
           cases viewed
           cases roles with
           | everyone => exact absurd rfl unseen
@@ -662,7 +646,7 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
             simp [isTaken, Holders.isEveryone] at taken
         · rename_i unheld
           cases viewed
-          have within := forM_ok inside
+          have within := Check.of_forM inside
           refine .hidden results.reverse (fun bound member => ?_) (fun bound member => ?_) rest
           · cases held : bound.holders.heldBy has with
             | false => rfl
@@ -674,7 +658,7 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
             | true =>
               exact absurd (heldBy_of_within (within bound (List.mem_reverse.mp member)) held)
                 unseen
-    · obtain ⟨_, impossible, _⟩ := ok_of_bind typed
+    · obtain ⟨_, impossible, _⟩ := Check.of_bind typed
       cases impossible
   | loop bound carried over body =>
     obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
@@ -688,8 +672,8 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
   | invoke protocol naturals players claim witnesses output results transcript =>
     obtain ⟨binds, wire, blocks, rfl⟩ := checkStep_step typed
     simp only [LayoutNode.view] at shownAs
-    obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
-    obtain ⟨_, _, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨_, _, shownAs⟩ := Check.of_bind shownAs
+    obtain ⟨_, _, shownAs⟩ := Check.of_bind shownAs
     cases shownAs
     simp [isStep, isPlainStep, isRow] at inClass
 
@@ -718,15 +702,15 @@ theorem paired_of_checked (d : Description) (has : Nat → Bool) (indices : Nat)
   | step :: rest, context, nodes, last, typed, names, everyone, mine, theirs, after, later, viewed,
       shownAs, taken, inClass => by
     simp only [Joint.checkSteps] at typed
-    obtain ⟨node, here, typed⟩ := ok_of_bind typed
-    obtain ⟨⟨others, final⟩, following, typed⟩ := ok_of_bind typed
+    obtain ⟨node, here, typed⟩ := Check.of_bind typed
+    obtain ⟨⟨others, final⟩, following, typed⟩ := Check.of_bind typed
     cases typed
     simp only [LayoutNode.views] at viewed shownAs
-    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := ok_of_bind viewed
-    obtain ⟨⟨second, _⟩, viewedLater, viewed⟩ := ok_of_bind viewed
+    obtain ⟨⟨first, middle⟩, viewedHere, viewed⟩ := Check.of_bind viewed
+    obtain ⟨⟨second, _⟩, viewedLater, viewed⟩ := Check.of_bind viewed
     cases viewed
-    obtain ⟨⟨firstT, between⟩, shownHere, shownAs⟩ := ok_of_bind shownAs
-    obtain ⟨⟨secondT, _⟩, shownLater, shownAs⟩ := ok_of_bind shownAs
+    obtain ⟨⟨firstT, between⟩, shownHere, shownAs⟩ := Check.of_bind shownAs
+    obtain ⟨⟨secondT, _⟩, shownLater, shownAs⟩ := Check.of_bind shownAs
     cases shownAs
     rw [List.all_append, Bool.and_eq_true] at taken inClass
     exact paired_node here viewedHere shownHere taken.1 inClass.1
@@ -745,18 +729,18 @@ theorem layout_root {d : Description} {layout : Layout} (typed : d.layout = .ok 
       results.length = d.signature.roles.length ∧
       Joint.matchesAt last .everyone claim d.signature.output = true := by
   unfold Description.layout at typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
   dsimp only at typed
   split at typed
-  obtain ⟨⟨nodes, last⟩, stepsTyped, typed⟩ := ok_of_bind typed
+  obtain ⟨⟨nodes, last⟩, stepsTyped, typed⟩ := Check.of_bind typed
   dsimp only at typed
   split at typed
   · cases typed
-  · obtain ⟨_, counted, typed⟩ := ok_of_bind typed
-    obtain ⟨_, output, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, final⟩ := ok_of_bind typed
+  · obtain ⟨_, counted, typed⟩ := Check.of_bind typed
+    obtain ⟨_, output, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, final⟩ := Check.of_bind typed
     cases final
     exact ⟨_, nodes, last, _, _, stepsTyped, rfl, beq_iff_eq.mp (demand_ok counted),
       demand_ok output⟩
@@ -772,8 +756,8 @@ theorem marked_ok {names : GroupLevels} : (marks : List Bool) → (joints : List
     exact ⟨rfl, fun _ absent => nomatch absent⟩
   | true :: marks, joint :: rest, _, marked => by
     simp only [GroupLevels.marked] at marked
-    obtain ⟨first, here, marked⟩ := ok_of_bind marked
-    obtain ⟨others, later, marked⟩ := ok_of_bind marked
+    obtain ⟨first, here, marked⟩ := Check.of_bind marked
+    obtain ⟨others, later, marked⟩ := Check.of_bind marked
     cases marked
     obtain ⟨count, each⟩ := marked_ok marks rest later
     refine ⟨by simp [count], fun position member => ?_⟩
@@ -802,14 +786,14 @@ theorem view_root {signature : DescriptionSignature} {nodes : List LayoutNode} {
       view.body.results = own :: kept ∧ after.position claim = .ok own ∧
       after.marked ((List.range signature.roles.length).map group.contains) results = .ok kept := by
   unfold Layout.view at viewed
-  obtain ⟨block, blockViewed, rfl⟩ := map_ok viewed
+  obtain ⟨block, blockViewed, rfl⟩ := Except.map_eq_ok.mp viewed
   rw [LayoutBlock.view] at blockViewed
-  obtain ⟨⟨steps, last⟩, stepsViewed, blockViewed⟩ := ok_of_bind blockViewed
-  obtain ⟨positions, marked, final⟩ := ok_of_bind blockViewed
+  obtain ⟨⟨steps, last⟩, stepsViewed, blockViewed⟩ := Check.of_bind blockViewed
+  obtain ⟨positions, marked, final⟩ := Check.of_bind blockViewed
   cases final
   simp only [GroupLevels.marked] at marked
-  obtain ⟨own, here, marked⟩ := ok_of_bind marked
-  obtain ⟨kept, later, marked⟩ := ok_of_bind marked
+  obtain ⟨own, here, marked⟩ := Check.of_bind marked
+  obtain ⟨kept, later, marked⟩ := Check.of_bind marked
   cases marked
   refine ⟨last, own, kept, stepsViewed, rfl, here, ?_⟩
   have counted : (startOf signature).length - 1 = signature.roles.length := by
@@ -892,7 +876,7 @@ theorem verifiers_view {root : ResolvedDescription} (supported : Supported v roo
   simp only [ResolvedDescription.passive, Bool.and_eq_true] at only
   have passive : d.passive = .ok () := ok_of_passed only.1
   unfold Description.passive at passive
-  obtain ⟨layout, laidOut, passive⟩ := ok_of_bind passive
+  obtain ⟨layout, laidOut, passive⟩ := Check.of_bind passive
   dsimp only at passive
   split at passive
   swap

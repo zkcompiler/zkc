@@ -142,7 +142,7 @@ theorem Local.tallies_isSome (total : RefusesNothing t) {place : TallyPlace S}
   | step :: rest, indices, inScope, read, only, s => by
     rw [StepsScoped] at inScope
     simp only [Local.allPassive] at only
-    obtain ⟨_, here, only⟩ := ok_of_bind only
+    obtain ⟨_, here, only⟩ := Check.of_bind only
     exact isSome_bind (Local.tally_isSome total fits step indices inScope.1 read.1 here s)
       fun _ => Local.tallies_isSome total fits rest indices inScope.2 read.2 only _
 termination_by structural steps => steps
@@ -156,12 +156,12 @@ theorem LocalBlock.tallyArms_isSome (total : RefusesNothing t) {place : TallyPla
   | [.mk arm _], indices, inScope, read, only, s => by
     rw [ArmsScoped] at inScope
     simp only [LocalBlock.armsPassive] at only
-    obtain ⟨_, here, _⟩ := ok_of_bind only
+    obtain ⟨_, here, _⟩ := Check.of_bind only
     exact Local.tallies_isSome total fits arm indices inScope.1 read.1 here s
   | .mk arm _ :: next :: rest, indices, inScope, read, only, s => by
     rw [ArmsScoped] at inScope
     simp only [LocalBlock.armsPassive] at only
-    obtain ⟨_, here, only⟩ := ok_of_bind only
+    obtain ⟨_, here, only⟩ := Check.of_bind only
     exact isSome_bind (Local.tallies_isSome total fits arm indices inScope.1 read.1 here s)
       fun _ => isSome_bind
         (LocalBlock.tallyArms_isSome total fits (next :: rest) indices inScope.2 read.2 only s)
@@ -246,7 +246,7 @@ theorem ResolvedDescription.tally_isSome (total : RefusesNothing t) :
       | ok => rfl
       | error => rw [outcome] at own; cases own
     unfold Description.passive at own
-    obtain ⟨layout, laidOut, own⟩ := ok_of_bind own
+    obtain ⟨layout, laidOut, own⟩ := Check.of_bind own
     dsimp only at own
     split at own
     swap

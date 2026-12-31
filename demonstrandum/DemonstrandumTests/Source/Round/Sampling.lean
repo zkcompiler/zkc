@@ -246,7 +246,7 @@ theorem accepts_meaning (positions top : Nat) (claim : Bool) (row : Row I positi
         (itemAt places index)) 0 = .ok (.nat (itemAt places index).1.val) := rfl
     simp only [Round.run_item, Round.run_code, Code.run_compute, Code.run_ret, Expression.value,
       orEnd, List.mapM_cons, List.mapM_nil, List.map_nil, limited, except_bind_ok, exceptBind_ok,
-      except_pure_ok, except_map_ok, strict_literal, pure_bind, read, natural]
+      except_pure_ok, Except.map_ok, strict_literal, pure_bind, read, natural]
     rfl
   · obtain ⟨nothing, kept⟩ := rounds_keep items 0 true
     exact (congrArg (· >>= _) kept).trans rfl

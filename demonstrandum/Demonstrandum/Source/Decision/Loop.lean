@@ -210,7 +210,7 @@ theorem loop_decided {bench : Bench I} {transcript : Val I.carrier} {bound : Siz
     exact atLevel_top sequence values
   -- The initial values.
   obtain ⟨initial, heldAt, valuesAt'⟩ := taken.found (carried.map (·.2)) initialPlaces
-    (by rw [mapM_map_except]; exact initialBuilt)
+    (by rw [List.mapM_map]; exact initialBuilt)
   have initialLength : initial.length = carried.length := by
     rw [valuesAt_length _ _ _ heldAt, List.length_map]
   have started := taken.extra (Val.tuple initial)
@@ -264,7 +264,7 @@ theorem loop_decided {bench : Bench I} {transcript : Val I.carrier} {bound : Siz
     | some items =>
     simp only [loopRound, foldRound, itemsFound]
     have itemsLength : items.length = over.length + 1 := by
-      rw [mapM_some_length _ _ _ itemsFound, List.length_append,
+      rw [← (List.mapM_eq_some_iff_forall₂.mp itemsFound).length_eq, List.length_append,
         valuesAt_length _ _ _ heldOver]
       rfl
     have nonempty : items ≠ [] := by

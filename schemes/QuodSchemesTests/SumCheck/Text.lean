@@ -25,7 +25,7 @@ namespace QuodSchemesTests.SumCheck.Text
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend QuodSchemes.SumCheck
 
-set_option maxRecDepth 100000
+set_option maxRecDepth 50000
 
 file_gives_data "../../QuodSchemes/SumCheck/sum_check.quod" textUnits textRecords
   QuodSchemes.SumCheck

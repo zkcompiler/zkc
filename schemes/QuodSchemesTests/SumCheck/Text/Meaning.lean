@@ -35,8 +35,7 @@ namespace QuodSchemesTests.SumCheck.Text
 
 open Demonstrandum.Text QuodSchemes.SumCheck
 
-set_option maxRecDepth 100000
-set_option maxHeartbeats 400000
+set_option maxRecDepth 50000
 
 /-- **The code means what the text says**, in the definitions, the protocols and the relations of
 `sum_check.quod`. -/

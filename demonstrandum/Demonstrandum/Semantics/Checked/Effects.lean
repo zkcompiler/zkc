@@ -215,9 +215,9 @@ theorem Only.call {f : Meaning I}
   unfold callMeaning
   split
   next a b c eq =>
-    obtain ⟨_, found, rest⟩ := ok_of_bind eq
-    obtain ⟨_, _, rest⟩ := ok_of_bind rest
-    obtain ⟨_, _, final⟩ := ok_of_bind rest
+    obtain ⟨_, found, rest⟩ := Check.of_bind eq
+    obtain ⟨_, _, rest⟩ := Check.of_bind rest
+    obtain ⟨_, _, final⟩ := Check.of_bind rest
     cases final
     cases Option.some.inj ((some_of_inScope found).symm.trans hit)
     exact limit _ _
@@ -240,8 +240,8 @@ theorem Only.operation {st : StaticArgs} (ok : k ∈ keys) :
   unfold evalOperation
   split
   next a eq =>
-    obtain ⟨_, _, rest⟩ := ok_of_bind eq
-    obtain ⟨_, _, hit⟩ := ok_of_bind rest
+    obtain ⟨_, _, rest⟩ := Check.of_bind eq
+    obtain ⟨_, _, hit⟩ := Check.of_bind rest
     refine Only.map ?_ _
     exact ⟨(actualKey hit).symm ▸ ok, fun _ => trivial⟩
   next => exact .exit
@@ -254,11 +254,11 @@ theorem Only.running {f : PackageMeaning I} {p : Process I (Val I.carrier)} {st 
   unfold runMeaning
   split
   next h s eq =>
-    obtain ⟨_, found, rest⟩ := ok_of_bind eq
-    obtain ⟨_, _, rest⟩ := ok_of_bind rest
-    obtain ⟨_, _, rest⟩ := ok_of_bind rest
-    obtain ⟨_, _, rest⟩ := ok_of_bind rest
-    obtain ⟨_, installed, final⟩ := ok_of_bind rest
+    obtain ⟨_, found, rest⟩ := Check.of_bind eq
+    obtain ⟨_, _, rest⟩ := Check.of_bind rest
+    obtain ⟨_, _, rest⟩ := Check.of_bind rest
+    obtain ⟨_, _, rest⟩ := Check.of_bind rest
+    obtain ⟨_, installed, final⟩ := Check.of_bind rest
     cases final
     cases Option.some.inj ((some_of_inScope found).symm.trans hit)
     refine (body.run ?_ _).map _

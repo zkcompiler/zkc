@@ -683,7 +683,7 @@ theorem follows_linked_at (protocol : Nat) (naturals : List Size) (players : Lis
       rw [inOrder, List.length_range]] at marks
     simp only [childrenOf, here, Option.map_some, marks]
   · have total : (leading ++ sizes).length = naturalsOf child.description := by
-      rw [List.length_append, Demonstrandum.Source.Round.mapM_length counts, long]
+      rw [List.length_append, ← (List.mapM_eq_ok_iff_forall₂.mp counts).length_eq, long]
     have among := List.mem_of_getElem? here
     have run := reads (child, leading) among (by rw [← groupBelow_length, below]) sizes total value
     exact CalledAt.linked (siteOf I read keeping

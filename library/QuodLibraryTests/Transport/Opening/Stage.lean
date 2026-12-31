@@ -107,7 +107,6 @@ theorem speaks (s w : Val J.carrier) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
   exact Or.inr h.symm
 
-set_option maxHeartbeats 1200000 in
 /-- At a claim and a witness in the universal form, no path of the speaker ends with a fault, and
 it gives a tuple of three items. -/
 theorem triple (s : El J.carrier claim) (w : El J.carrier witness) :

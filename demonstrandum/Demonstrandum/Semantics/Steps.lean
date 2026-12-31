@@ -40,9 +40,6 @@ theorem exceptBind_ok {ε α β : Type} (value : α) (next : α → Except ε β
 
 theorem except_pure_ok {ε α : Type} (value : α) : (pure value : Except ε α) = .ok value := rfl
 
-theorem except_map_ok {ε α β : Type} (value : α) (change : α → β) :
-    (change <$> (Except.ok value : Except ε α)) = .ok (change value) := rfl
-
 /-! ## A statement -/
 
 theorem evalStatement_compute (type : Ty) (value : Expression) :

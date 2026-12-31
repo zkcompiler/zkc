@@ -478,7 +478,7 @@ theorem sound_of_none {environment : Environment} (declared : environment.vocabu
 theorem sound_of_using {environment made : Environment} {units : List UnitData} {item : UseItem}
     (before : environment.Sound) (accepted : environment.using units item = .ok made) :
     made.Sound := by
-  obtain ⟨unit, -, accepted⟩ := of_bind accepted
+  obtain ⟨unit, -, accepted⟩ := Check.of_bind accepted
   split at accepted
   · nomatch accepted
   next passes =>
@@ -491,8 +491,8 @@ theorem sound_of_using {environment made : Environment} {units : List UnitData} 
         split at accepted
         · nomatch accepted
         next joins =>
-          obtain ⟨operators, -, accepted⟩ := of_bind accepted
-          obtain ⟨meanings, given, accepted⟩ := of_bind accepted
+          obtain ⟨operators, -, accepted⟩ := Check.of_bind accepted
+          obtain ⟨meanings, given, accepted⟩ := Check.of_bind accepted
           cases accepted
           have both := together_of_joined before.vocabulary joins
           have held := holds_of_lacking? kinds owned
@@ -510,7 +510,7 @@ theorem sound_of_usingAll {units : List UnitData} : ∀ {uses : List UseItem}
       Environment.usingAll units environment uses = .ok made → made.Sound
   | [], _, _, before, accepted => by cases accepted; exact before
   | _ :: _, _, _, before, accepted => by
-    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    obtain ⟨next, first, accepted⟩ := Check.of_bind accepted
     exact sound_of_usingAll (sound_of_using before first) accepted
 
 end

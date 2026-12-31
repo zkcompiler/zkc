@@ -91,59 +91,61 @@ theorem rounds_of_row {d : Description} {has : Nat → Bool} {indices : Nat} {st
       rfl
   obtain ⟨stands, bare⟩ := loopView_bare shownAs
   simp only [Joint.checkStep] at typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨inner, entered, typed⟩ := ok_of_bind typed
-  obtain ⟨⟨nodes, last⟩, stepsTyped, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
-  obtain ⟨_, _, typed⟩ := ok_of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
+  obtain ⟨inner, entered, typed⟩ := Check.of_bind typed
+  obtain ⟨⟨nodes, last⟩, stepsTyped, typed⟩ := Check.of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
+  obtain ⟨_, _, typed⟩ := Check.of_bind typed
   cases typed
   simp only [LayoutNode.view] at viewed shownAs
-  obtain ⟨initial, initialAt, viewed⟩ := ok_of_bind viewed
-  obtain ⟨read, readAt, viewed⟩ := ok_of_bind viewed
-  obtain ⟨block, blockViewed, viewed⟩ := ok_of_bind viewed
+  obtain ⟨initial, initialAt, viewed⟩ := Check.of_bind viewed
+  obtain ⟨read, readAt, viewed⟩ := Check.of_bind viewed
+  obtain ⟨block, blockViewed, viewed⟩ := Check.of_bind viewed
   have same := Except.ok.inj viewed
   simp only [Prod.mk.injEq, List.cons.injEq, Local.loop.injEq, and_true] at same
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩ := same
-  obtain ⟨initialT, initialTAt, shownAs⟩ := ok_of_bind shownAs
-  obtain ⟨readT, readTAt, shownAs⟩ := ok_of_bind shownAs
-  obtain ⟨blockT, blockShown, shownAs⟩ := ok_of_bind shownAs
+  obtain ⟨initialT, initialTAt, shownAs⟩ := Check.of_bind shownAs
+  obtain ⟨readT, readTAt, shownAs⟩ := Check.of_bind shownAs
+  obtain ⟨blockT, blockShown, shownAs⟩ := Check.of_bind shownAs
   have same := Except.ok.inj shownAs
   simp only [Prod.mk.injEq, List.cons.injEq, Local.loop.injEq, and_true] at same
   obtain ⟨⟨rfl, -, rfl, rfl⟩, rfl⟩ := same
   have sizedHere : d.place.sizes indices size = true := by
     unfold Joint.enterLoop at entered
-    obtain ⟨_, sized, _⟩ := ok_of_bind entered
+    obtain ⟨_, sized, _⟩ := Check.of_bind entered
     exact demand_ok sized
   have silent {found : GroupLevels}
       (none : (over.filter found.holds).mapM found.position = .ok []) :
       ∀ joint ∈ over, found.holds joint = false := by
     intro joint member
-    have empty := List.eq_nil_of_length_eq_zero (mapM_length none).symm
+    have empty := List.eq_nil_of_length_eq_zero (List.mapM_eq_ok_iff_forall₂.mp none).length_eq
     simpa using List.filter_eq_nil_iff.mp empty joint member
   rw [LayoutBlock.view] at blockViewed blockShown
-  obtain ⟨⟨steps, finish⟩, stepsViewed, blockViewed⟩ := ok_of_bind blockViewed
-  obtain ⟨results, marked, final⟩ := ok_of_bind blockViewed
+  obtain ⟨⟨steps, finish⟩, stepsViewed, blockViewed⟩ := Check.of_bind blockViewed
+  obtain ⟨results, marked, final⟩ := Check.of_bind blockViewed
   cases final
-  obtain ⟨⟨stepsT, finishShown⟩, stepsShown, blockShown⟩ := ok_of_bind blockShown
-  obtain ⟨resultsT, -, final⟩ := ok_of_bind blockShown
+  obtain ⟨⟨stepsT, finishShown⟩, stepsShown, blockShown⟩ := Check.of_bind blockShown
+  obtain ⟨resultsT, -, final⟩ := Check.of_bind blockShown
   cases final
   obtain ⟨counted, each⟩ := marked_ok _ _ marked
   have carries : ((carried.map (·.holders.heldBy has)).filter id).length =
       (carried.filter (·.holders.heldBy has)).length := by
     rw [List.filter_map, List.length_map]
     rfl
+  have initials := List.mapM_eq_ok_iff_forall₂.mp initialAt
   have width : ((List.map (·.type) (carried.filter (·.holders.heldBy has))).zip initial).length =
       (carried.filter (·.holders.heldBy has)).length := by
-    rw [List.length_zip, List.length_map, mapM_length initialAt, Nat.min_self]
+    rw [List.length_zip, List.length_map, ← initials.length_eq, Nat.min_self]
   have inClass : body.all isStep = true := List.all_eq_true.mpr fun step member =>
     isStep_of_isChallenge (List.all_eq_true.mp (challenges_of_row row) step member)
   refine ⟨rfl, sizedHere, fun position member => ?_, (counted.trans carries).trans width.symm,
     ⟨inner, last, _, _, finish, finishShown, paired_of_checked d has (indices + 2) joint inner
       nodes last stepsTyped _ _ _ _ _ _ stepsViewed stepsShown taken inClass, each,
       fun aligned current long => ?_⟩, fun aligned sequence finals long => ?_⟩
-  · rw [List.map_snd_zip (by rw [List.length_map, mapM_length initialAt])] at member
-    obtain ⟨value, -, found⟩ := Provenance.mem_of_mapM_ok initialAt position member
+  · rw [List.map_snd_zip (by rw [List.length_map, ← initials.length_eq])] at member
+    obtain ⟨_, place⟩ := List.mem_iff_getElem?.mp member
+    obtain ⟨value, -, found⟩ := forall₂_getElem? initials.flip place
     exact ⟨_, found⟩
   · refine Aligned.keepInOrder _ _ carried (aligned.keepInOrder _ _ over [] ?_ (silent readTAt))
       current (long.trans width) bare
@@ -178,7 +180,7 @@ theorem rounds_of_passive {protocols : List DescriptionSignature} {d : Descripti
   obtain rfl : read = [] := List.isEmpty_iff.mp reads
   have hears : Local.allPassive protocols round = .ok () := by
     simp only [Local.allPassive, Local.passive] at passive
-    obtain ⟨⟨⟩, here, -⟩ := ok_of_bind passive
+    obtain ⟨⟨⟩, here, -⟩ := Check.of_bind passive
     exact here
   obtain ⟨rfl, apart⟩ := rounds_of_row typed viewed shownAs row (taken_of_passive hears)
   exact ⟨own, round, yields, rfl, hears, apart⟩

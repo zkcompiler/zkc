@@ -19,9 +19,6 @@ namespace QuodSchemesTests.SumCheck.Text
 
 open Demonstrandum Demonstrandum.Text QuodSchemes.SumCheck QuodTests.Frontend
 
-set_option maxRecDepth 100000
-set_option maxHeartbeats 1000000
-
 /-- What is heard in `Gates`, and its decision, is what the text says. -/
 public theorem gates_verdict_as_said (I : Interpretation sum_check.vocabulary) : ∀ line ∈ [
       ⟨.heard key% "Gates", Gates.linked.hearer? sum_check.vocabulary⟩,

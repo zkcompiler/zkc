@@ -81,12 +81,12 @@ theorem decision_sites (base : Nat) :
     exact List.prefix_refl _
   | .shared action, scope, code, after, built => by
     simp only [Local.decision] at built
-    obtain ⟨_, _, final⟩ := ok_of_bind built
+    obtain ⟨_, _, final⟩ := Check.of_bind built
     obtain ⟨_, rfl⟩ := Except.ok.inj final
     exact List.prefix_refl _
   | .check _ _ arguments, scope, code, after, built => by
     simp only [Local.decision] at built
-    obtain ⟨_, _, final⟩ := ok_of_bind built
+    obtain ⟨_, _, final⟩ := Check.of_bind built
     obtain ⟨_, rfl⟩ := Except.ok.inj final
     exact List.prefix_refl _
   | .invoke _ _ _ _ _ _ _ _ _, scope, code, after, built => by
@@ -94,17 +94,17 @@ theorem decision_sites (base : Nat) :
     exact List.prefix_append _ _
   | .branch form subject _ results arms, scope, code, after, built => by
     simp only [Local.decision] at built
-    obtain ⟨_, _, built⟩ := ok_of_bind built
-    obtain ⟨⟨bodies, sites⟩, armed, final⟩ := ok_of_bind built
+    obtain ⟨_, _, built⟩ := Check.of_bind built
+    obtain ⟨⟨bodies, sites⟩, armed, final⟩ := Check.of_bind built
     obtain ⟨_, rfl⟩ := Except.ok.inj final
     rw [unpack_sites]
     exact decisionArms_sites base form.binds _ _ arms 0 scope.extra.taken bodies sites armed
   | .loop bound carried over (.mk steps positions), scope, code, after, built => by
     simp only [Local.decision] at built
-    obtain ⟨_, _, built⟩ := ok_of_bind built
-    obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := ok_of_bind built
-    obtain ⟨_, _, built⟩ := ok_of_bind built
-    obtain ⟨_, _, final⟩ := ok_of_bind built
+    obtain ⟨_, _, built⟩ := Check.of_bind built
+    obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := Check.of_bind built
+    obtain ⟨_, _, built⟩ := Check.of_bind built
+    obtain ⟨_, _, final⟩ := Check.of_bind built
     obtain ⟨_, rfl⟩ := Except.ok.inj final
     have grown := decisions_sites base steps _ statements last stepsBuilt
     change (CodeScope.unpack _ _ _ _).2.sites.toList <+: _ at grown
@@ -129,8 +129,8 @@ theorem decisions_sites (base : Nat) :
     exact List.prefix_refl _
   | step :: rest, scope, code, after, built => by
     simp only [Local.decisions] at built
-    obtain ⟨⟨front, middle⟩, first, built⟩ := ok_of_bind built
-    obtain ⟨⟨back, last⟩, others, final⟩ := ok_of_bind built
+    obtain ⟨⟨front, middle⟩, first, built⟩ := Check.of_bind built
+    obtain ⟨⟨back, last⟩, others, final⟩ := Check.of_bind built
     obtain ⟨_, rfl⟩ := Except.ok.inj final
     exact (decision_sites base step scope front middle first).trans
       (decisions_sites base rest middle back last others)
@@ -148,9 +148,9 @@ theorem decisionArms_sites (base payload count : Nat) (type : Ty) :
     exact List.prefix_refl _
   | .mk steps positions :: rest, index, scope, bodies, sites, built => by
     simp only [LocalBlock.decisionArms] at built
-    obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := ok_of_bind built
-    obtain ⟨_, _, built⟩ := ok_of_bind built
-    obtain ⟨⟨others, later⟩, restBuilt, final⟩ := ok_of_bind built
+    obtain ⟨⟨statements, last⟩, stepsBuilt, built⟩ := Check.of_bind built
+    obtain ⟨_, _, built⟩ := Check.of_bind built
+    obtain ⟨⟨others, later⟩, restBuilt, final⟩ := Check.of_bind built
     obtain ⟨_, rfl⟩ := Except.ok.inj final
     have grown := decisions_sites base steps _ statements last stepsBuilt
     have start : ({ (if payload == 0 then scope else scope.bind).extra with

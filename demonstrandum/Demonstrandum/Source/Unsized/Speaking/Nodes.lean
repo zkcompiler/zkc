@@ -229,8 +229,8 @@ theorem Stands.reads (stands : Stands names reader joint masked) {count : Nat} :
       simpa only [List.map_cons, held, levelsFrom, itemsOf, valuesOf] using aligned round below
     | true =>
       rw [List.filter_cons_of_pos held, List.mapM_cons] at found
-      obtain ⟨first, at_first, found⟩ := ok_of_bind found
-      obtain ⟨others, later, found⟩ := ok_of_bind found
+      obtain ⟨first, at_first, found⟩ := Check.of_bind found
+      obtain ⟨others, later, found⟩ := Check.of_bind found
       cases found
       obtain ⟨sequences, here, aligned⟩ := stands.reads rest (start + 1) later
         fun other member => wide other (List.mem_cons_of_mem _ member)
@@ -268,13 +268,13 @@ theorem view_reading {has : Nat → Bool} {bound : Size} {carried : List Carried
       last.marked (carried.map (·.holders.heldBy has)) positions = .ok results ∧
       results.length = shown.length := by
   simp only [LayoutNode.view] at viewed
-  obtain ⟨initial, starts, viewed⟩ := ok_of_bind viewed
-  obtain ⟨read, reads, viewed⟩ := ok_of_bind viewed
-  obtain ⟨body, inside, viewed⟩ := ok_of_bind viewed
+  obtain ⟨initial, starts, viewed⟩ := Check.of_bind viewed
+  obtain ⟨read, reads, viewed⟩ := Check.of_bind viewed
+  obtain ⟨body, inside, viewed⟩ := Check.of_bind viewed
   cases viewed
   rw [LayoutBlock.view] at inside
-  obtain ⟨⟨inner, last⟩, stepped, inside⟩ := ok_of_bind inside
-  obtain ⟨results, yielded, inside⟩ := ok_of_bind inside
+  obtain ⟨⟨inner, last⟩, stepped, inside⟩ := Check.of_bind inside
+  obtain ⟨results, yielded, inside⟩ := Check.of_bind inside
   cases inside
   rw [← marked_filter] at starts
   have count := (Demonstrandum.Source.Round.marked_ok _ _ starts).1
@@ -524,8 +524,8 @@ theorem Talk.Speaks.shared {action : Action} {value : Val I.carrier}
   refine Talk.Speaks.cons (middle := (· = value :: joint)) ?_ fun _ same => same ▸ later
   intro names reader last readerLast steps readerSteps masked mine theirs stands
   simp only [LayoutNode.view] at mine theirs
-  obtain ⟨here, found, mine⟩ := ok_of_bind mine
-  obtain ⟨readerHere, readerFound, theirs⟩ := ok_of_bind theirs
+  obtain ⟨here, found, mine⟩ := Check.of_bind mine
+  obtain ⟨readerHere, readerFound, theirs⟩ := Check.of_bind theirs
   cases mine
   cases theirs
   have runs : Local.runs talk.place [.shared here] indices (valuesOf names.levels joint) =
@@ -554,7 +554,7 @@ theorem Talk.Speaks.own {role : Nat} {action : Action} {value : Val I.carrier}
   refine Talk.Speaks.cons (middle := (· = value :: joint)) ?_ fun _ same => same ▸ later
   intro names reader last readerLast steps readerSteps masked mine theirs stands
   simp only [LayoutNode.view, among, ↓reduceIte, Bool.false_eq_true] at mine theirs
-  obtain ⟨here, found, mine⟩ := ok_of_bind mine
+  obtain ⟨here, found, mine⟩ := Check.of_bind mine
   cases mine
   cases theirs
   have runs : Local.runs talk.place [.own here] indices (valuesOf names.levels joint) =
@@ -602,8 +602,8 @@ theorem Talk.Speaks.tell {check : Nat} {naturals : List Size} {arguments : List 
   refine Talk.Speaks.cons (middle := (· = joint)) ?_ fun _ same => same ▸ later
   intro names reader last readerLast steps readerSteps masked mine theirs stands
   simp only [LayoutNode.view] at mine theirs
-  obtain ⟨here, found, mine⟩ := ok_of_bind mine
-  obtain ⟨readerHere, readerFound, theirs⟩ := ok_of_bind theirs
+  obtain ⟨here, found, mine⟩ := Check.of_bind mine
+  obtain ⟨readerHere, readerFound, theirs⟩ := Check.of_bind theirs
   cases mine
   cases theirs
   have runs : Local.runs talk.place [.check check naturals here] indices

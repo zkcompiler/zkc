@@ -107,15 +107,15 @@ structure KindItem.Says (item : KindItem) (kind : KindDecl) : Prop where
 
 theorem says_of_declaredKind {environment : Environment} {item : KindItem} {kind : KindDecl}
     (accepted : declaredKind environment item = .ok kind) : item.Says kind := by
-  obtain ⟨scope, -, accepted⟩ := of_bind accepted
+  obtain ⟨scope, -, accepted⟩ := Check.of_bind accepted
   split at accepted
   case h_2 => nomatch accepted
   next name statics reader =>
     split at accepted
     · nomatch accepted
-    obtain ⟨given, -, accepted⟩ := of_bind accepted
-    obtain ⟨answer, -, accepted⟩ := of_bind accepted
-    obtain ⟨types, -, accepted⟩ := of_bind accepted
+    obtain ⟨given, -, accepted⟩ := Check.of_bind accepted
+    obtain ⟨answer, -, accepted⟩ := Check.of_bind accepted
+    obtain ⟨types, -, accepted⟩ := Check.of_bind accepted
     dsimp only at accepted
     split at accepted
     case h_2 => nomatch accepted
@@ -141,7 +141,7 @@ theorem of_withKind {environment made : Environment} {item : KindItem}
   · nomatch accepted
   split at accepted
   · nomatch accepted
-  obtain ⟨kind, declared, accepted⟩ := of_bind accepted
+  obtain ⟨kind, declared, accepted⟩ := Check.of_bind accepted
   split at accepted
   · nomatch accepted
   next kinds there =>
@@ -165,7 +165,7 @@ theorem sound_of_withKinds : ∀ {items : List KindItem} {environment made : Env
     environment.Sound → environment.withKinds items = .ok made → made.Sound
   | [], _, _, before, accepted => by cases accepted; exact before
   | _ :: _, _, _, before, accepted => by
-    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    obtain ⟨next, first, accepted⟩ := Check.of_bind accepted
     exact sound_of_withKinds (sound_of_withKind before first) accepted
 
 /-- **The kinds of a text are those of its lines**: there are as many, and each is what the line in
@@ -183,7 +183,7 @@ theorem of_withKinds : ∀ {items : List KindItem} {environment made : Environme
     cases accepted
     exact ⟨[], _, rfl, fun _ none => (List.not_mem_nil none).elim, rfl, by rw [List.append_nil]⟩
   | _ :: _, _, _, accepted => by
-    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    obtain ⟨next, first, accepted⟩ := Check.of_bind accepted
     obtain ⟨kind, _, here, there, rfl, -⟩ := of_withKind first
     obtain ⟨own, kinds, many, says, all, rfl⟩ := of_withKinds accepted
     refine ⟨kind :: own, kinds, congrArg Nat.succ many, fun entry member => ?_, ?_,

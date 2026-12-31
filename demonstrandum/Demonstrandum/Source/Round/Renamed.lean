@@ -43,24 +43,14 @@ theorem mapM_ok_cons {ε α β : Type} {rename : α → Except ε β} {item : α
     ∃ first others, rename item = .ok first ∧ rest.mapM rename = .ok others ∧
       found = first :: others := by
   rw [List.mapM_cons] at mapped
-  obtain ⟨first, here, mapped⟩ := ok_of_bind mapped
-  obtain ⟨others, later, mapped⟩ := ok_of_bind mapped
+  obtain ⟨first, here, mapped⟩ := Check.of_bind mapped
+  obtain ⟨others, later, mapped⟩ := Check.of_bind mapped
   exact ⟨first, others, here, later, (Except.ok.inj mapped).symm⟩
 
 theorem mapM_ok_nil {ε α β : Type} {rename : α → Except ε β} {found : List β}
     (mapped : ([] : List α).mapM rename = .ok found) : found = [] := by
   rw [List.mapM_nil] at mapped
   exact (Except.ok.inj mapped).symm
-
-/-- Renamed positions are as many. -/
-theorem mapM_length {ε α β : Type} {rename : α → Except ε β} : {items : List α} →
-    {found : List β} → items.mapM rename = .ok found → found.length = items.length
-  | [], _, mapped => by
-    rw [mapM_ok_nil mapped]
-    rfl
-  | _ :: _, _, mapped => by
-    obtain ⟨_, _, _, later, rfl⟩ := mapM_ok_cons mapped
-    simp [mapM_length later]
 
 /-- **The values at positions of two groups** are the same, where a position that both have is of
 the same value. -/
@@ -115,8 +105,8 @@ theorem evalExpression_renamed (environment : Environment I) (naturals indices :
       evalExpression I environment naturals indices held mine =
         evalExpression I environment naturals indices shown theirs
   | .function key statics arguments, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [evalExpression, valuesAt_renamed same arguments here there]
   | .natural _, _, _, viewed, shownAs | .boolean _, _, _, viewed, shownAs
   | .bytes _, _, _, viewed, shownAs => by
@@ -124,24 +114,24 @@ theorem evalExpression_renamed (environment : Environment I) (naturals indices :
     cases shownAs
     rfl
   | .tuple items, _, _, viewed, shownAs | .sequence items, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [evalExpression, valuesAt_renamed same items here there]
   | .project source position, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [evalExpression, same source _ _ here there]
   | .inject position payload, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [evalExpression, same payload _ _ here there]
   | .handleName handle, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [evalExpression, same handle _ _ here there]
   | .namedHandle kind statics name, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [evalExpression, same name _ _ here there]
 
 /-- **The check of an expression in the positions of two groups** is one, where a position that
@@ -156,8 +146,8 @@ theorem checkExpression_renamed (place : Place) (indices : Nat) (type : Ty)
       place.checkExpression indices context type mine =
         place.checkExpression indices types type theirs
   | .function key statics arguments, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [Place.checkExpression, typesAt_eq, valuesAt_renamed same arguments here there]
   | .natural _, _, _, viewed, shownAs | .boolean _, _, _, viewed, shownAs
   | .bytes _, _, _, viewed, shownAs => by
@@ -165,29 +155,30 @@ theorem checkExpression_renamed (place : Place) (indices : Nat) (type : Ty)
     cases shownAs
     rfl
   | .tuple items, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [Place.checkExpression, typesAt_eq, valuesAt_renamed same items here there]
   | .sequence items, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [Place.checkExpression, typesAt_eq, valuesAt_renamed same items here there,
-      mapM_length here, mapM_length there]
+      ← (List.mapM_eq_ok_iff_forall₂.mp here).length_eq,
+      ← (List.mapM_eq_ok_iff_forall₂.mp there).length_eq]
   | .project source position, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [Place.checkExpression, same source _ _ here there]
   | .inject position payload, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [Place.checkExpression, same payload _ _ here there]
   | .handleName handle, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [Place.checkExpression, same handle _ _ here there]
   | .namedHandle kind statics name, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     simp only [Place.checkExpression, same name _ _ here there]
 
 
@@ -215,12 +206,12 @@ theorem actionMeaning_renamed (bench : Bench I) (indices : List Nat)
       task.local second = .ok theirs →
       actionMeaning bench indices held mine = actionMeaning bench indices shown theirs
   | .compute type value, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     exact congrArg orEnd (evalExpression_renamed _ _ _ same value here there)
   | .call type slot naturals arguments, _, _, viewed, shownAs => by
-    obtain ⟨_, here, rfl⟩ := map_ok viewed
-    obtain ⟨_, there, rfl⟩ := map_ok shownAs
+    obtain ⟨_, here, rfl⟩ := Except.map_eq_ok.mp viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp shownAs
     exact callMeaning_renamed _ _ _ same slot naturals here there
 
 /-- The value of an action where a group runs is its value where the description is decided. -/
@@ -259,22 +250,22 @@ theorem action_checked {d : Description} {indices : Nat} {context after : List B
   cases task with
   | compute type value =>
     simp only [Joint.action] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, typed⟩ := Check.of_bind typed
     cases typed
-    obtain ⟨_, there, rfl⟩ := map_ok viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp viewed
     refine ⟨rfl, ?_⟩
     change d.place.checkExpression indices types type _ = .ok ()
     rw [← checkExpression_renamed d.place indices type renamed value (rename_ok value) there]
     exact checked
   | call type slot naturals arguments =>
     simp only [Joint.action] at typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, _, typed⟩ := ok_of_bind typed
-    obtain ⟨_, checked, typed⟩ := ok_of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, _, typed⟩ := Check.of_bind typed
+    obtain ⟨_, checked, typed⟩ := Check.of_bind typed
     cases typed
-    obtain ⟨_, there, rfl⟩ := map_ok viewed
+    obtain ⟨_, there, rfl⟩ := Except.map_eq_ok.mp viewed
     refine ⟨rfl, ?_⟩
     simp only [statementOf, Place.checkStatement, typesAt_eq] at checked ⊢
     rw [← valuesAt_renamed renamed arguments (mapM_ok arguments) there]

@@ -54,7 +54,7 @@ theorem loopMeaning_congr {naturals naturals' indices : List Nat}
   | none => rfl
   | some found =>
     have length : found.length = over'.length := by
-      rw [← counted]; exact mapM_some_length _ _ _ items
+      rw [← counted]; exact (List.mapM_eq_some_iff_forall₂.mp items).length_eq.symm
     simp only [same _ _ _ _ length]
 
 /-- What follows a loop is read at pairs alone. -/
@@ -119,7 +119,7 @@ theorem loop_means {environment : Environment I} (place : LocalPlace I) (base : 
   have depth := tied.depth
   -- The initial tuple.
   obtain ⟨initial, heldAt, valuesAt'⟩ := tied.found (carried.map (·.2)) initialPlaces
-    (by rw [mapM_map_except]; exact initialBuilt)
+    (by rw [List.mapM_map]; exact initialBuilt)
   have tiedStart := tied.extra (Val.tuple initial)
   -- The sequences that the loop reads.
   obtain ⟨sequences, heldOver, valuesOver⟩ := tiedStart.found over (levels.map scope.extra.at)

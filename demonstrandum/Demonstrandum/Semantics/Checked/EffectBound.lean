@@ -80,19 +80,19 @@ theorem checkedStatement (ok : Supports bs whereAt env) {allow : Interface} {n :
     exact Only.branch (fun _ _ => checkedArms ok arms check _)
   | loop _ _ _ _ _ _ body =>
     rw [Place.checkStatement] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
     rw [evalStatement_loop]
     split at check
     · cases check
-    obtain ⟨_, part, _⟩ := ok_of_bind check
+    obtain ⟨_, part, _⟩ := Check.of_bind check
     exact .loop (fun _ _ _ _ => checkedBody ok body part)
   | search _ _ _ _ _ _ body =>
     rw [Place.checkStatement] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
     rw [evalStatement_search]
     split at check
     · cases check
-    obtain ⟨_, part, _⟩ := ok_of_bind check
+    obtain ⟨_, part, _⟩ := Check.of_bind check
     exact .atSearch (fun _ _ _ _ => checkedBody ok body part)
   | run _ body =>
     rw [Place.checkStatement] at check
@@ -100,8 +100,8 @@ theorem checkedStatement (ok : Supports bs whereAt env) {allow : Interface} {n :
     split at check
     · cases check
     next pkg present =>
-      obtain ⟨_, rules, check⟩ := ok_of_bind check
-      obtain ⟨_, part, _⟩ := ok_of_bind check
+      obtain ⟨_, rules, check⟩ := Check.of_bind check
+      obtain ⟨_, part, _⟩ := Check.of_bind check
       have uses : pkg.uses.inside allow = true :=
         holds_of_firstRefused _ rules (pkg.uses.inside allow, .role "interface") (by simp)
       obtain ⟨f, found, limit⟩ := forall₂_getElem? ok.packages present
@@ -127,8 +127,8 @@ theorem checkedMany (ok : Supports bs whereAt env) {allow : Interface} {n : Nat}
   | nil => rw [evalStatements_nil]; exact .orEnd
   | cons a xs =>
     rw [Place.checkStatements] at check
-    obtain ⟨_, _, check⟩ := ok_of_bind check
-    obtain ⟨_, head, tail⟩ := ok_of_bind check
+    obtain ⟨_, _, check⟩ := Check.of_bind check
+    obtain ⟨_, head, tail⟩ := Check.of_bind check
     rw [evalStatements_cons]
     exact (checkedStatement ok a head).bind (fun _ => checkedMany ok xs j tail)
 termination_by structural xs
@@ -144,8 +144,8 @@ theorem checkedArms (ok : Supports bs whereAt env) {allow : Interface} {n : Nat}
     | nil => cases check
     | cons a ps =>
       rw [Place.checkArms] at check
-      obtain ⟨_, head, check⟩ := ok_of_bind check
-      obtain ⟨_, _, tail⟩ := ok_of_bind check
+      obtain ⟨_, head, check⟩ := Check.of_bind check
+      obtain ⟨_, _, tail⟩ := Check.of_bind check
       cases j with
       | zero => rw [evalArm_zero]; exact checkedBody ok b head
       | succ j => rw [evalArm_succ]; exact checkedArms ok xs tail j
@@ -166,9 +166,9 @@ theorem evaluates
     (ok : Supports bs (code.place statement) env)
     (check : code.check statement = .ok ()) :
     Restricts bs code.signature (eval I env code) := by
-  obtain ⟨_, _, check⟩ := ok_of_bind check
-  obtain ⟨_, _, check⟩ := ok_of_bind check
-  obtain ⟨_, body, _⟩ := ok_of_bind check
+  obtain ⟨_, _, check⟩ := Check.of_bind check
+  obtain ⟨_, _, check⟩ := Check.of_bind check
+  obtain ⟨_, body, _⟩ := Check.of_bind check
   intro ns vs
   unfold eval
   split
@@ -224,7 +224,7 @@ theorem packageLift {r : ResolvedPackage} {arg : List Size}
       (arg.mapM (sized own [])).bind fun vals => packageMeaning I r (vals ++ ns) vs) := by
   simp only [PackageSignature.fills, Bool.and_eq_true_iff] at fits
   intro ns vs h ready
-  obtain ⟨vals, _, ready⟩ := ok_of_bind ready
+  obtain ⟨vals, _, ready⟩ := Check.of_bind ready
   exact (ok _ _ _ ready).mono (ofWithin fits.1.2)
     (fun _ hk => List.contains_iff_mem.mp (List.all_eq_true.mp fits.1.1.2 _ hk))
 

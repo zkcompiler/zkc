@@ -70,13 +70,13 @@ theorem view_after {has : Nat → Bool} {node : LayoutNode} {names after : Group
   cases step
   case loop =>
     rcases blocks with _ | ⟨_, _ | _⟩ <;> simp only [LayoutNode.view] at viewed <;>
-      repeat (obtain ⟨_, _, viewed⟩ := ok_of_bind viewed)
+      repeat (obtain ⟨_, _, viewed⟩ := Check.of_bind viewed)
     all_goals cases viewed
     rfl
   all_goals
     simp only [LayoutNode.view] at viewed
     (repeat' split at viewed) <;>
-      (repeat (obtain ⟨_, _, viewed⟩ := ok_of_bind viewed)) <;> cases viewed <;> rfl
+      (repeat (obtain ⟨_, _, viewed⟩ := Check.of_bind viewed)) <;> cases viewed <;> rfl
 
 /-- **Levels stay numbered through the views of nodes.** -/
 theorem Numbered.views {has : Nat → Bool} : ∀ {nodes : List LayoutNode}
@@ -88,8 +88,8 @@ theorem Numbered.views {has : Nat → Bool} : ∀ {nodes : List LayoutNode}
     exact numbered
   | node :: rest, names, _, _, viewed, numbered => by
     rw [LayoutNode.views] at viewed
-    obtain ⟨⟨first, middle⟩, here, viewed⟩ := ok_of_bind viewed
-    obtain ⟨⟨others, last⟩, later, viewed⟩ := ok_of_bind viewed
+    obtain ⟨⟨first, middle⟩, here, viewed⟩ := Check.of_bind viewed
+    obtain ⟨⟨others, last⟩, later, viewed⟩ := Check.of_bind viewed
     cases viewed
     refine Numbered.views later ?_
     rw [view_after here]

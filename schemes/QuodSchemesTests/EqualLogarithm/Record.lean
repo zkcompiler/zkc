@@ -26,8 +26,6 @@ namespace QuodSchemesTests.EqualLogarithm.Record
 open Demonstrandum Quod.Datum QuodSchemes.EqualLogarithm
 open QuodSchemes.OverLine (plainGoal)
 
-set_option maxRecDepth 100000
-
 public section
 
 /-- The record makes its instance and passes the checks for soundness and for completeness. -/

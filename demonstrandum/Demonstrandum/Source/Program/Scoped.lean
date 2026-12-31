@@ -137,13 +137,6 @@ structure Linked (source : Place) (place : LocalPlace I) (environment : Environm
   calls : ∀ index site, final[index]? = some site →
     environment.slots[source.slots.length + index]? = place.child site.protocol site.players
 
-theorem map_ok {ε α β : Type} {change : α → β} {outcome : Except ε α} {value : β}
-    (mapped : change <$> outcome = .ok value) :
-    ∃ found, outcome = .ok found ∧ change found = value := by
-  cases outcome with
-  | ok found => exact ⟨found, rfl, Except.ok.inj mapped⟩
-  | error _ => cases mapped
-
 namespace Linked
 
 variable {source : Place} {place : LocalPlace I} {environment : Environment I}
@@ -190,7 +183,7 @@ theorem expression (linked : Linked source place environment final)
     evalExpression I environment (place.naturals ++ place.addresses) indices values renamed =
       evalExpression I place.environment place.naturals indices held value
   | .function key statics arguments, renamed, written, built => by
-    obtain ⟨places, mapped, rfl⟩ := map_ok built
+    obtain ⟨places, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨found, heldAt, valuesAt'⟩ := tied.found _ _ mapped
     have written : StaticsScoped source indices.length statics := written
     simp only [evalExpression, linked.sizes written.1, linked.familiesAlike written.2, heldAt,
@@ -205,27 +198,27 @@ theorem expression (linked : Linked source place environment final)
   | .boolean _, _, _, built => by cases built; rfl
   | .bytes _, _, _, built => by cases built; rfl
   | .tuple items, renamed, _, built => by
-    obtain ⟨places, mapped, rfl⟩ := map_ok built
+    obtain ⟨places, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨found, heldAt, valuesAt'⟩ := tied.found _ _ mapped
     simp only [evalExpression, heldAt, valuesAt']
   | .project tuple position, renamed, _, built => by
-    obtain ⟨at_, mapped, rfl⟩ := map_ok built
+    obtain ⟨at_, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨value, here, there⟩ := tied.position mapped
     simp only [evalExpression, here, there]
   | .inject position payload, renamed, _, built => by
-    obtain ⟨at_, mapped, rfl⟩ := map_ok built
+    obtain ⟨at_, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨value, here, there⟩ := tied.position mapped
     simp only [evalExpression, here, there]
   | .sequence items, renamed, _, built => by
-    obtain ⟨places, mapped, rfl⟩ := map_ok built
+    obtain ⟨places, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨found, heldAt, valuesAt'⟩ := tied.found _ _ mapped
     simp only [evalExpression, heldAt, valuesAt']
   | .handleName handle, renamed, _, built => by
-    obtain ⟨at_, mapped, rfl⟩ := map_ok built
+    obtain ⟨at_, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨value, here, there⟩ := tied.position mapped
     simp only [evalExpression, here, there]
   | .namedHandle kind statics name, renamed, written, built => by
-    obtain ⟨at_, mapped, rfl⟩ := map_ok built
+    obtain ⟨at_, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨value, here, there⟩ := tied.position mapped
     have written : StaticsScoped source indices.length statics := written
     simp only [evalExpression, linked.sizes written.1, linked.types written.2, here, there]
@@ -252,11 +245,11 @@ theorem action (linked : Linked source place environment final)
     evalStatement I environment (place.naturals ++ place.addresses) statement indices values =
       place.action indices held action
   | .compute type value, statement, written, built => by
-    obtain ⟨renamed, mapped, rfl⟩ := map_ok built
+    obtain ⟨renamed, mapped, rfl⟩ := Except.map_eq_ok.mp built
     rw [evalStatement_compute, linked.expression tied indices value renamed written mapped]
     rfl
   | .call type slot naturals arguments, statement, written, built => by
-    obtain ⟨places, mapped, rfl⟩ := map_ok built
+    obtain ⟨places, mapped, rfl⟩ := Except.map_eq_ok.mp built
     obtain ⟨found, heldAt, valuesAt'⟩ := tied.found _ _ mapped
     have written : slot < source.slots.length ∧
         naturals.all (·.wellScoped source.naturals indices.length) = true := written

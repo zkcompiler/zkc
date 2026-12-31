@@ -1,5 +1,6 @@
 module
 
+public import Quod.Datum.Check.Mentions
 public import Quod.Datum.Check.Static
 public import Quod.Frontend.Token
 
@@ -330,14 +331,6 @@ def Refusal.stage (refusal : Refusal) : Stage := refusal.rule.stage
 /-- A refusal in the place of a value. -/
 def refuse {α : Type} (position : Position) (rule : Rule) : Except Refusal α :=
   .error ⟨position, rule⟩
-
-/-- What a computation has done where it was not refused. -/
-theorem of_bind {α β : Type} {first : Except Refusal α} {next : α → Except Refusal β} {result : β}
-    (accepted : first.bind next = .ok result) :
-    ∃ value, first = .ok value ∧ next value = .ok result := by
-  cases first with
-  | error => nomatch accepted
-  | ok value => exact ⟨value, rfl, accepted⟩
 
 end
 

@@ -74,7 +74,7 @@ theorem sums_held {text : Scheme}
     rfl
   · rfl
 
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 50000 in
 /-- **The four schemes of the text of sum-check**, each at every size at which its record makes an
 instance. They are said together, so the kernel reads the text once. -/
 theorem sums_as_said {naturals : List Nat} {whole : Instance} {prover : Resolved} :

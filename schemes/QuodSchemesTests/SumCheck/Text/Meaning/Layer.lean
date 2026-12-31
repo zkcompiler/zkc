@@ -18,9 +18,6 @@ namespace QuodSchemesTests.SumCheck.Text
 
 open Demonstrandum Demonstrandum.Text QuodSchemes.SumCheck QuodTests.Frontend
 
-set_option maxRecDepth 100000
-set_option maxHeartbeats 400000
-
 /-- The four programs of `Layer` mean what the text says of it. -/
 public theorem layer_as_said (I : Interpretation sum_check.vocabulary) : ∀ line ∈ [
       ⟨.live key% "Layer" [key% "P"], Layer.linked.roleProgram? sum_check.vocabulary (.live [0])⟩,

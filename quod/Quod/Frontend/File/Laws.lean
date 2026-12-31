@@ -66,9 +66,9 @@ theorem checked_of_defineBody {environment : Environment} {head : Head} {signatu
     (before : environment.Checked)
     (accepted : defineBody environment head signature listed start body = .ok made) :
     made.Checked environment.vocabulary := by
-  obtain ⟨⟨level, state⟩, -, accepted⟩ := of_bind accepted
-  obtain ⟨left, -, accepted⟩ := of_bind accepted
-  obtain ⟨same, -, accepted⟩ := of_bind accepted
+  obtain ⟨⟨level, state⟩, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨left, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨same, -, accepted⟩ := Check.of_bind accepted
   split at accepted
   · exact checked_of_checkedDefinition before accepted
   · nomatch accepted
@@ -76,10 +76,10 @@ theorem checked_of_defineBody {environment : Environment} {head : Head} {signatu
 theorem checked_of_define {environment : Environment} {item : DefItem} {made : Definition}
     (before : environment.Checked) (accepted : define environment item = .ok made) :
     made.Checked environment.vocabulary := by
-  obtain ⟨scope, -, accepted⟩ := of_bind accepted
-  obtain ⟨parameters, -, accepted⟩ := of_bind accepted
-  obtain ⟨result, -, accepted⟩ := of_bind accepted
-  obtain ⟨keys, -, accepted⟩ := of_bind accepted
+  obtain ⟨scope, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨parameters, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨result, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨keys, -, accepted⟩ := Check.of_bind accepted
   dsimp only at accepted
   split at accepted
   · cases accepted
@@ -117,8 +117,8 @@ theorem checked_of_performing {environment : Environment} {item : ProtocolItem}
     {made : ProtocolDefinition} (before : environment.Checked)
     (accepted : performing environment item = .ok made) :
     made.Checked environment.vocabulary := by
-  obtain ⟨scope, -, accepted⟩ := of_bind accepted
-  obtain ⟨⟨body, state⟩, -, accepted⟩ := of_bind accepted
+  obtain ⟨scope, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨⟨body, state⟩, -, accepted⟩ := Check.of_bind accepted
   exact checked_of_checkedProtocol before accepted
 
 theorem checked_of_relate {environment : Environment} {item : RelationItem} {made : Relation}
@@ -130,12 +130,12 @@ theorem checked_of_relate {environment : Environment} {item : RelationItem} {mad
   case h_2 => nomatch accepted
   split at accepted
   case h_2 => nomatch accepted
-  obtain ⟨scope, -, accepted⟩ := of_bind accepted
+  obtain ⟨scope, -, accepted⟩ := Check.of_bind accepted
   split at accepted
   · nomatch accepted
   split at accepted
   case h_2 => nomatch accepted
-  obtain ⟨definition, given, accepted⟩ := of_bind accepted
+  obtain ⟨definition, given, accepted⟩ := Check.of_bind accepted
   split at accepted
   · cases accepted
     exact checked_of_defineBody before given
@@ -177,30 +177,30 @@ theorem checked_of_declare {environment made : Environment} {item : Item}
   split at accepted
   · nomatch accepted
   split at accepted
-  · obtain ⟨type, -, accepted⟩ := of_bind accepted
+  · obtain ⟨type, -, accepted⟩ := Check.of_bind accepted
     cases accepted
     exact ⟨⟨before.definitions, before.protocols, before.relations, before.schemes, before.named⟩,
       rfl, rfl, rfl, rfl⟩
-  · obtain ⟨definition, given, accepted⟩ := of_bind accepted
+  · obtain ⟨definition, given, accepted⟩ := Check.of_bind accepted
     cases accepted
     have here := checked_of_define before given
     exact ⟨⟨of_mem_append before.definitions here, before.protocols, before.relations,
       before.schemes, before.named⟩, rfl, rfl, rfl, rfl⟩
-  · obtain ⟨protocol, given, accepted⟩ := of_bind accepted
+  · obtain ⟨protocol, given, accepted⟩ := Check.of_bind accepted
     cases accepted
     have here := checked_of_performing before given
     exact ⟨⟨before.definitions, of_mem_append before.protocols here, before.relations,
       before.schemes, fun scheme there =>
         (before.named scheme there).mono (List.subset_append_left _ _) (List.Subset.refl _)⟩,
       rfl, rfl, rfl, rfl⟩
-  · obtain ⟨relation, given, accepted⟩ := of_bind accepted
+  · obtain ⟨relation, given, accepted⟩ := Check.of_bind accepted
     cases accepted
     have here := checked_of_relate before given
     exact ⟨⟨before.definitions, before.protocols, of_mem_append before.relations here,
       before.schemes, fun scheme there =>
         (before.named scheme there).mono (List.Subset.refl _) (List.subset_append_left _ _)⟩,
       rfl, rfl, rfl, rfl⟩
-  · obtain ⟨scheme, given, accepted⟩ := of_bind accepted
+  · obtain ⟨scheme, given, accepted⟩ := Check.of_bind accepted
     cases accepted
     obtain ⟨here, named⟩ := checked_of_assemble before given
     exact ⟨⟨before.definitions, before.protocols, before.relations,
@@ -211,7 +211,7 @@ theorem checked_of_declareAll : ∀ {items : List Item} {environment made : Envi
       made.Checked ∧ made.SameAround environment
   | [], _, _, accepted, before => by cases accepted; exact ⟨before, rfl, rfl, rfl, rfl⟩
   | _ :: _, _, _, accepted, before => by
-    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    obtain ⟨next, first, accepted⟩ := Check.of_bind accepted
     obtain ⟨checked, one⟩ := checked_of_declare first before
     obtain ⟨last, others⟩ := checked_of_declareAll accepted checked
     exact ⟨last, others.vocabulary.trans one.vocabulary, others.units.trans one.units,
@@ -254,7 +254,7 @@ structure Environment.Undeclared (records : List UnitRecord) (environment : Envi
 theorem undeclared_of_using {units : List UnitData} {records : List UnitRecord}
     {environment made : Environment} {item : UseItem} (empty : environment.Undeclared records)
     (accepted : environment.using units item = .ok made) : made.Undeclared records := by
-  obtain ⟨unit, -, accepted⟩ := of_bind accepted
+  obtain ⟨unit, -, accepted⟩ := Check.of_bind accepted
   split at accepted
   · nomatch accepted
   split at accepted
@@ -263,8 +263,8 @@ theorem undeclared_of_using {units : List UnitData} {records : List UnitRecord}
   · nomatch accepted
   split at accepted
   · nomatch accepted
-  obtain ⟨operators, -, accepted⟩ := of_bind accepted
-  obtain ⟨meanings, -, accepted⟩ := of_bind accepted
+  obtain ⟨operators, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨meanings, -, accepted⟩ := Check.of_bind accepted
   cases accepted
   exact ⟨empty.definitions, empty.protocols, empty.relations, empty.schemes, empty.records⟩
 
@@ -275,7 +275,7 @@ theorem undeclared_of_usingAll {units : List UnitData} {records : List UnitRecor
     made.Undeclared records
   | [], _, _, empty, accepted => by cases accepted; exact empty
   | _ :: _, _, _, empty, accepted => by
-    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    obtain ⟨next, first, accepted⟩ := Check.of_bind accepted
     exact undeclared_of_usingAll (undeclared_of_using empty first) accepted
 
 /-- Neither the units in use nor the kinds of oracle message are such declarations. -/
@@ -283,7 +283,7 @@ theorem undeclared_of_around {units : List UnitData} {records : List UnitRecord}
     {file : File} {around : Environment}
     (accepted : Environment.around units records file = .ok around) :
     around.Undeclared records := by
-  obtain ⟨before, used, accepted⟩ := of_bind accepted
+  obtain ⟨before, used, accepted⟩ := Check.of_bind accepted
   have empty := undeclared_of_usingAll (records := records) ⟨rfl, rfl, rfl, rfl, rfl⟩ used
   obtain ⟨own, kinds, -, -, -, rfl⟩ := of_withKinds accepted
   exact ⟨empty.definitions, empty.protocols, empty.relations, empty.schemes, empty.records⟩
@@ -292,7 +292,7 @@ theorem undeclared_of_around {units : List UnitData} {records : List UnitRecord}
 theorem units_of_using {units : List UnitData} {environment made : Environment} {item : UseItem}
     (accepted : environment.using units item = .ok made) :
     made.units = environment.units ++ [⟨item.name.key, item.version⟩] := by
-  obtain ⟨unit, found, accepted⟩ := of_bind accepted
+  obtain ⟨unit, found, accepted⟩ := Check.of_bind accepted
   split at accepted
   · nomatch accepted
   split at accepted
@@ -301,8 +301,8 @@ theorem units_of_using {units : List UnitData} {environment made : Environment} 
   · nomatch accepted
   split at accepted
   · nomatch accepted
-  obtain ⟨operators, -, accepted⟩ := of_bind accepted
-  obtain ⟨meanings, -, accepted⟩ := of_bind accepted
+  obtain ⟨operators, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨meanings, -, accepted⟩ := Check.of_bind accepted
   cases accepted
   rw [(find_of_givenUnder found).1]
 
@@ -312,7 +312,7 @@ theorem units_of_usingAll {units : List UnitData} : ∀ {uses : List UseItem}
     made.units = environment.units ++ uses.map fun item => ⟨item.name.key, item.version⟩
   | [], _, _, accepted => by cases accepted; rw [List.map_nil, List.append_nil]
   | _ :: _, _, _, accepted => by
-    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    obtain ⟨next, first, accepted⟩ := Check.of_bind accepted
     rw [units_of_usingAll accepted, units_of_using first, List.append_assoc, List.map_cons,
       List.singleton_append]
 
@@ -339,7 +339,7 @@ theorem checked_of_ofFile {units : List UnitData} {records : List UnitRecord}
     made.Checked ∧ made.records = records ∧
       ∃ around, Environment.around units records file = .ok around ∧
         made.SameAround around := by
-  obtain ⟨around, before, declared⟩ := of_bind accepted
+  obtain ⟨around, before, declared⟩ := Check.of_bind accepted
   have empty := undeclared_of_around before
   obtain ⟨checked, same⟩ := checked_of_declareAll declared empty.checked
   exact ⟨checked, same.records.trans empty.records, around, before, same⟩
@@ -349,7 +349,7 @@ theorem checked_of_elaborateFile {units : List UnitData} {records : List UnitRec
     {file : File} {made : Module}
     (accepted : elaborateFile units records file = .ok made) :
     made.Checked records := by
-  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := Check.of_bind accepted
   cases accepted
   obtain ⟨checked, same, -⟩ := checked_of_ofFile declared
   exact {
@@ -387,7 +387,7 @@ the meaning of the code, and not that the code says what the text says. -/
 theorem checked_of_elaborateWith {units : List UnitData} {text : List Nat}
     {records : List UnitRecord} {made : Module}
     (accepted : elaborateWith units text records = .ok made) : made.Checked records := by
-  obtain ⟨file, -, accepted⟩ := of_bind accepted
+  obtain ⟨file, -, accepted⟩ := Check.of_bind accepted
   exact checked_of_elaborateFile accepted
 
 /-- **The units that an accepted text uses are those of its lines with `use`**, in their order, each
@@ -397,11 +397,11 @@ theorem uses_of_elaborateWith {units : List UnitData} {text : List Nat}
     (accepted : elaborateWith units text records = .ok made) :
     ∃ file, parse text = .ok file ∧
       made.uses = file.uses.map fun item => ⟨item.name.key, item.version⟩ := by
-  obtain ⟨file, tree, accepted⟩ := of_bind accepted
-  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
+  obtain ⟨file, tree, accepted⟩ := Check.of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := Check.of_bind accepted
   cases accepted
   obtain ⟨-, -, around, before, same⟩ := checked_of_ofFile declared
-  obtain ⟨after, used, before⟩ := of_bind before
+  obtain ⟨after, used, before⟩ := Check.of_bind before
   obtain ⟨own, kinds, -, -, -, rfl⟩ := of_withKinds before
   exact ⟨file, tree, same.units.trans (units_of_usingAll used)⟩
 
@@ -420,7 +420,7 @@ theorem said_of_declare {environment made : Environment} {item : Item}
   · nomatch accepted
   split at accepted
   case h_5 item _ =>
-    obtain ⟨scheme, given, accepted⟩ := of_bind accepted
+    obtain ⟨scheme, given, accepted⟩ := Check.of_bind accepted
     cases accepted
     have says := (of_assemble given).1
     refine ⟨fun other member => ?_, fun _ member => List.mem_append_left _ member,
@@ -432,7 +432,7 @@ theorem said_of_declare {environment made : Environment} {item : Item}
     · cases same
       exact says
   all_goals
-    obtain ⟨_, -, accepted⟩ := of_bind accepted
+    obtain ⟨_, -, accepted⟩ := Check.of_bind accepted
     cases accepted
     exact ⟨fun _ member => .inl member, fun _ member => member, fun _ same => nomatch same⟩
 
@@ -447,7 +447,7 @@ theorem said_of_declareAll : ∀ {items : List Item} {environment made : Environ
     exact ⟨fun _ member => .inl member, fun _ member => member,
       fun _ none => (List.not_mem_nil none).elim⟩
   | first :: _, _, _, accepted, before => by
-    obtain ⟨next, here, accepted⟩ := of_bind accepted
+    obtain ⟨next, here, accepted⟩ := Check.of_bind accepted
     obtain ⟨checked, same⟩ := checked_of_declare here before
     obtain ⟨old, kept, new⟩ := said_of_declare here
     obtain ⟨older, keeps, newer⟩ := said_of_declareAll accepted checked
@@ -469,9 +469,9 @@ theorem said_of_elaborateFile {units : List UnitData} {records : List UnitRecord
     (accepted : elaborateFile units records file = .ok made) :
     (∀ scheme ∈ made.schemes, ∃ item, .scheme item ∈ file.items ∧ item.Says records scheme) ∧
       ∀ item, .scheme item ∈ file.items → ∃ scheme ∈ made.schemes, item.Says records scheme := by
-  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := Check.of_bind accepted
   cases accepted
-  obtain ⟨around, before, declared⟩ := of_bind declared
+  obtain ⟨around, before, declared⟩ := Check.of_bind declared
   have empty := undeclared_of_around before
   obtain ⟨old, -, new⟩ := said_of_declareAll declared empty.checked
   rw [empty.records] at old new
@@ -491,7 +491,7 @@ theorem said_of_elaborateWith {units : List UnitData} {text : List Nat}
     ∃ file, parse text = .ok file ∧
       (∀ scheme ∈ made.schemes, ∃ item, .scheme item ∈ file.items ∧ item.Says records scheme) ∧
       ∀ item, .scheme item ∈ file.items → ∃ scheme ∈ made.schemes, item.Says records scheme := by
-  obtain ⟨file, tree, accepted⟩ := of_bind accepted
+  obtain ⟨file, tree, accepted⟩ := Check.of_bind accepted
   exact ⟨file, tree, said_of_elaborateFile accepted⟩
 
 /-! ## The kinds and the vocabulary are those that the text says -/
@@ -502,9 +502,9 @@ theorem kinds_of_usingAll {units : List UnitData} : ∀ {uses : List UseItem}
       made.kinds = environment.kinds
   | [], _, _, accepted => by cases accepted; rfl
   | _ :: _, _, _, accepted => by
-    obtain ⟨next, first, accepted⟩ := of_bind accepted
+    obtain ⟨next, first, accepted⟩ := Check.of_bind accepted
     rw [kinds_of_usingAll accepted]
-    obtain ⟨unit, -, first⟩ := of_bind first
+    obtain ⟨unit, -, first⟩ := Check.of_bind first
     split at first
     · nomatch first
     split at first
@@ -513,8 +513,8 @@ theorem kinds_of_usingAll {units : List UnitData} : ∀ {uses : List UseItem}
     · nomatch first
     split at first
     · nomatch first
-    obtain ⟨operators, -, first⟩ := of_bind first
-    obtain ⟨meanings, -, first⟩ := of_bind first
+    obtain ⟨operators, -, first⟩ := Check.of_bind first
+    obtain ⟨meanings, -, first⟩ := Check.of_bind first
     cases first
     rfl
 
@@ -529,11 +529,11 @@ theorem kinds_of_elaborateWith {units : List UnitData} {text : List Nat}
     ∃ file, parse text = .ok file ∧ made.kinds.length = file.kinds.length ∧
       (∀ entry ∈ file.kinds.zip made.kinds, entry.1.Says entry.2) ∧
       ∀ kind ∈ made.kinds, made.vocabulary.kind? kind.key = some kind := by
-  obtain ⟨file, tree, accepted⟩ := of_bind accepted
-  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
+  obtain ⟨file, tree, accepted⟩ := Check.of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := Check.of_bind accepted
   cases accepted
   obtain ⟨-, -, around, before, same⟩ := checked_of_ofFile declared
-  obtain ⟨after, used, before⟩ := of_bind before
+  obtain ⟨after, used, before⟩ := Check.of_bind before
   obtain ⟨own, kinds, many, says, all, rfl⟩ := of_withKinds before
   have none : after.kinds = [] := kinds_of_usingAll used
   have ordered : increasing (after.vocabulary.kinds.map (·.key)) = true :=
@@ -551,11 +551,11 @@ theorem kinds_of_elaborateWith {units : List UnitData} {text : List Nat}
 theorem vocabulary_of_elaborateWith {units : List UnitData} {text : List Nat}
     {records : List UnitRecord} {made : Module}
     (accepted : elaborateWith units text records = .ok made) : made.vocabulary.check = .ok () := by
-  obtain ⟨file, -, accepted⟩ := of_bind accepted
-  obtain ⟨environment, declared, accepted⟩ := of_bind accepted
+  obtain ⟨file, -, accepted⟩ := Check.of_bind accepted
+  obtain ⟨environment, declared, accepted⟩ := Check.of_bind accepted
   cases accepted
   obtain ⟨-, -, around, before, same⟩ := checked_of_ofFile declared
-  obtain ⟨after, used, before⟩ := of_bind before
+  obtain ⟨after, used, before⟩ := Check.of_bind before
   exact same.vocabulary ▸
     (sound_of_withKinds (sound_of_usingAll (sound_of_none rfl rfl) used) before).vocabulary
 

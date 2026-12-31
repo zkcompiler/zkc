@@ -59,10 +59,10 @@ theorem actionMeaning_local (bench : Bench I) (indices : List Nat) {names : Grou
     actionMeaning bench indices held given = actionMeaning bench indices joint action := by
   cases action with
   | compute type value =>
-    obtain ⟨renamed, found, rfl⟩ := map_ok same
+    obtain ⟨renamed, found, rfl⟩ := Except.map_eq_ok.mp same
     simp only [actionMeaning, evalExpression_rename _ _ _ along found]
   | call type slot naturals arguments =>
-    obtain ⟨places, found, rfl⟩ := map_ok same
+    obtain ⟨places, found, rfl⟩ := Except.map_eq_ok.mp same
     simp only [actionMeaning, callMeaning, valuesAt_rename along found]
 
 /-- The same at a group that runs. -/
@@ -77,10 +77,10 @@ theorem placeAction_local (place : LocalPlace I) (indices : List Nat) {names : G
           callMeaning place.environment place.naturals indices joint slot naturals arguments) := by
   cases action with
   | compute type value =>
-    obtain ⟨renamed, found, rfl⟩ := map_ok same
+    obtain ⟨renamed, found, rfl⟩ := Except.map_eq_ok.mp same
     simp only [LocalPlace.action, evalExpression_rename _ _ _ along found]
   | call type slot naturals arguments =>
-    obtain ⟨places, found, rfl⟩ := map_ok same
+    obtain ⟨places, found, rfl⟩ := Except.map_eq_ok.mp same
     simp only [LocalPlace.action, callMeaning, valuesAt_rename along found]
 
 /-- **Two groups of one joint action compute one value**: the actions that projection gives a
