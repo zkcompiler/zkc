@@ -7,7 +7,7 @@ use crate::cube::{between, evaluate, weight, weights};
 use crate::field::Field;
 use crate::line::Line;
 use crate::run::{Protocol, Prover, Verifier};
-use crate::sum_check::{self, SLOT};
+use crate::sum_check;
 
 /// The purpose that the text gives the line.
 const PURPOSE: &[u8] = &[7];
@@ -42,7 +42,7 @@ impl Protocol for Tree {
     }
 
     fn line(self, instance: &[u8; 32], claim: &[u8]) -> Line {
-        Line::new(PURPOSE, SLOT, instance, &[self.variables], claim)
+        Line::new(PURPOSE, instance, &[self.variables], claim)
     }
 
     fn prove<F: Field>(self, (inputs, _): (Vec<F>, F), run: &mut Prover) {

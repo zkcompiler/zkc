@@ -12,9 +12,6 @@ use crate::run::{Protocol, Prover, Verifier};
 /// The purpose that the text gives the line.
 const PURPOSE: &[u8] = &[6];
 
-/// The bytes that a coin is read from.
-pub const SLOT: usize = 64;
-
 /// The products of the rows, summed over zero and one in all variables but the first: the
 /// coefficients of a polynomial in the first one, the constant one first.
 fn summed<F: Field>(table: &[F], columns: usize) -> Vec<F> {
@@ -122,7 +119,7 @@ impl Protocol for Table {
 
     fn line(self, instance: &[u8; 32], claim: &[u8]) -> Line {
         let naturals = [self.columns, self.variables];
-        Line::new(PURPOSE, SLOT, instance, &naturals, claim)
+        Line::new(PURPOSE, instance, &naturals, claim)
     }
 
     fn prove<F: Field>(self, (table, _): (Vec<F>, F), run: &mut Prover) {

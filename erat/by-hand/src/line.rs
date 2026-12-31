@@ -1,7 +1,10 @@
 //! The line of a proof, and the bytes that a coin is read from: the unit `transport` of version 1
-//! with SHA-256, under the key `line`.
+//! with SHA-256, under the key `line`, at the argument that each scheme here gives it.
 
 use sha2::{Digest, Sha256};
+
+/// The argument of the unit: how many bytes a coin is read from.
+pub const SLOT: usize = 64;
 
 /// Append a natural in base 128, the lowest digit first.
 pub fn natural(mut value: usize, to: &mut Vec<u8>) {
@@ -21,8 +24,6 @@ pub fn frame(bytes: &[u8], to: &mut Vec<u8>) {
 /// The bytes that say which instance and claim a proof is for, and then each message so far. No
 /// question goes through the full pieces of an earlier one again.
 pub struct Line {
-    /// How many bytes a coin is read from.
-    pub slot: usize,
     /// The most coins of the instance that are drawn with no message between them.
     coins: usize,
     /// The hash of a question up to the last full piece of the line.
@@ -32,15 +33,8 @@ pub struct Line {
 }
 
 impl Line {
-    /// The line before the first message, for a purpose and a slot, which is the number of bytes
-    /// that a coin is read from. The instance draws one coin at a time.
-    pub fn new(
-        purpose: &[u8],
-        slot: usize,
-        instance: &[u8; 32],
-        naturals: &[usize],
-        claim: &[u8],
-    ) -> Self {
+    /// The line before the first message, for a purpose. The instance draws one coin at a time.
+    pub fn new(purpose: &[u8], instance: &[u8; 32], naturals: &[usize], claim: &[u8]) -> Self {
         let tag = Sha256::new().chain_update([0, 6]).chain_update(instance);
         let (mut numbers, mut given, mut left) = (vec![], vec![], vec![]);
         for value in naturals {
@@ -59,14 +53,13 @@ impl Line {
         frame(b"transport", &mut operation);
         // The version of the unit, and the number of its arguments, which is the slot alone.
         operation.extend([1, 1]);
-        natural(slot, &mut operation);
+        natural(SLOT, &mut operation);
         // The operation is one that the unit declares.
         operation.push(0);
         frame(b"line.hash", &mut operation);
         frame(&operation, &mut front);
         let front = Sha256::new().chain_update(front);
         let mut line = Self {
-            slot,
             coins: 1,
             front,
             left,
@@ -104,9 +97,9 @@ impl Line {
         frame(&self.left, &mut rest);
         // No static naturals and no static types.
         rest.extend([0, 0]);
-        natural(self.slot * self.coins, &mut rest);
+        natural(SLOT * self.coins, &mut rest);
         let asked = self.front.clone().chain_update(rest);
         let block = |at: u32| asked.clone().chain_update(at.to_be_bytes()).finalize();
-        (0..).flat_map(block).take(self.slot * coins).collect()
+        (0..).flat_map(block).take(SLOT * coins).collect()
     }
 }

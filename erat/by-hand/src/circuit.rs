@@ -12,7 +12,7 @@ use crate::cube::{evaluate, weighed, weight, weights};
 use crate::field::Field;
 use crate::line::Line;
 use crate::run::{Protocol, Prover, Verifier};
-use crate::sum_check::{self, SLOT};
+use crate::sum_check;
 
 /// The purpose that the text gives the line.
 const PURPOSE: &[u8] = &[9];
@@ -149,7 +149,7 @@ impl Protocol for Circuit {
     fn line(self, instance: &[u8; 32], claim: &[u8]) -> Line {
         let coins = self.width.max(usize::from(self.layers > 0));
         let naturals = [self.width, self.layers];
-        Line::new(PURPOSE, SLOT, instance, &naturals, claim).in_blocks(coins)
+        Line::new(PURPOSE, instance, &naturals, claim).in_blocks(coins)
     }
 
     fn prove<F: Field>(self, claim: Claimed<F>, run: &mut Prover) {

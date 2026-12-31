@@ -213,38 +213,42 @@ fn each_element_of_a_proof_is_below_the_modulus() {
     assert_eq!(counts, [8, 9, 12, 14, 18, 22, 28]);
 }
 
-/// At more variables than the cases have, so that many full pieces of the line are hashed before
-/// each coin, and some between two of them. No two rows of the table are alike, so what is said
-/// after a coin rests on it, and a proof is refused where the two sides have other coins. They
-/// agree at the sum of the products of the rows, and at one more.
+/// At a circuit with more layers than the cases have. Their number is a static natural of two
+/// digits, many full pieces of the line are hashed before each coin, and some between two of them.
+/// The messages take 130 and 65 bytes of the line, so before some coin its last piece has each
+/// number of bytes, from none to 126. What is said rests on most of the coins before it, so a proof
+/// is refused where the two sides have others there. They agree at the outputs of the circuit, and
+/// where the first of these is one more.
 #[test]
 fn the_verdicts_are_alike_where_the_line_is_long() {
+    const LAYERS: u32 = 130;
     let mut both = both();
-    both.retain(|both| both.name == "Table");
-    let mut both = both.pop().expect("an instance of sum-check of a table");
+    both.retain(|both| both.to_string() == "Circuit [1, 2]");
+    let mut both = both.pop().expect("an instance of a circuit");
     let mut record = both.instance.record().clone();
-    record.naturals = vec![2_u8.into(), 8_u8.into()];
+    record.naturals[1] = LAYERS.into();
     let mut items = Items::default();
     let digest = items.add(ItemKind::Instance, &record);
     let items = of_releases("items.txt") + &items.text();
     let release = Release::read(&items).expect("a release");
     both.instance = Instance::open(&release, digest, LIMIT).expect("an instance");
-    both.by_hand = by_hand(&both.name, &record).expect("sum-check of a table");
-    let element = |value: u32| {
+    both.by_hand = by_hand(&both.name, &record).expect("a circuit");
+    let element = |value: &u32| {
         let mut bytes = value.to_le_bytes().to_vec();
         bytes.resize(32, 0);
         bytes
     };
-    let rows = (0..256).map(|row| [row + 2, 3 * row + 1]);
-    let sum = rows.clone().map(|[left, right]| left * right).sum::<u32>();
-    let table: Vec<u8> = rows.flatten().flat_map(element).collect();
-    let verdict = |sum| {
-        let claim = [&table[..], &element(sum)].concat();
+    // The first gate of a layer adds its two values, and the second one squares the second value.
+    let layers = [[0, 0, 1], [1, 1, 1]].concat().repeat(LAYERS as usize);
+    let verdict = |output| {
+        let ends = [5, 1, output, 1];
+        let claim: Vec<u8> = layers.iter().chain(&ends).flat_map(element).collect();
         let proof = both.made(&claim, &[]).expect("a proof");
         let verdict = both.by_hand(&claim, &proof);
-        assert_eq!(verdict, both.by_erat(&claim, &proof), "at the sum {sum}");
+        let theirs = both.by_erat(&claim, &proof);
+        assert_eq!(verdict, theirs, "at the output {output}");
         verdict
     };
-    let verdicts = [sum, sum + 1].map(verdict);
+    let verdicts = [5 + LAYERS, 6 + LAYERS].map(verdict);
     assert_eq!(verdicts, [Some(true), Some(false)]);
 }

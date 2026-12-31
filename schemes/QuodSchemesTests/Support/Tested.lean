@@ -11,8 +11,9 @@ public meta import QuodSchemesTests.Support.RunCases
 
 What the modules share that say claims and proofs at instances, for the cases of the native command
 (`QuodSchemesTests.Support.ReleaseCases`): the instance of a text at static naturals with its
-prover, a claim with the proof that the prover gives of it, the ways in which bytes are changed, and
-what of all this is an example (`Tested.examples`).
+prover, a claim with the proof that the prover gives of it, whether the relation holds of a claim
+and a witness, the ways in which bytes are changed, and what of all this is an example
+(`Tested.examples`).
 -/
 
 namespace QuodSchemesTests.Support.ReleaseCases
@@ -43,6 +44,11 @@ def Released.of (name : String) (text : Scheme) (naturals : List Nat) :
 def Released.verdict (released : Released) (claim proof : List UInt8) : Option Bool :=
   released.whole.verdict QuodLibrary.catalogue claim proof
 
+/-- The uses of units in the deployment of the instance, with what each unit declares there. -/
+def Released.uses (released : Released) : Except String Deployed :=
+  let { capacity, choices, .. } := released.whole.deployment
+  closed QuodLibrary.records capacity choices
+
 /-- A claim at an instance with a witness, whether the prover samples there, the proof that it
 gives, and whether the verifier accepts the proof. -/
 structure Proved where
@@ -57,11 +63,9 @@ gives none, and where the claim has no verdict. -/
 def proved {v : Vocabulary} (I : Interpretation v) (released : Released)
     (claim witness : Val I.carrier) : Except String Proved := do
   let { whole, prover, .. } := released
-  let choices := whole.deployment.choices
-  let deployment ← deployed QuodLibrary.records whole.deployment.capacity choices.kinds choices.all
   let tag := runTag whole.digest []
   let program : Program := ⟨"", prover⟩
-  let (some (.bytes proof), asked) ← runLines I deployment program "" whole.naturals
+  let (some (.bytes proof), asked) ← runLines I (← released.uses) program "" whole.naturals
     [.bytes ⟨tag.write.toArray⟩, claim, witness] | throw "the prover gives no proof"
   let proof := proof.data.toList
   let ([_, claimType, witnessType], _) := groundTypes program whole.naturals
@@ -74,6 +78,15 @@ def proved {v : Vocabulary} (I : Interpretation v) (released : Released)
   let witness ← format witnessType witness
   let some accepted := released.verdict claim proof | throw "a claim has no verdict"
   return ⟨claim, witness, asked.any (·.startsWith "asked "), proof, accepted⟩
+
+/-- Whether the relation of the scheme holds of a claim and a witness. An error where it gives no
+Boolean. -/
+def relates {v : Vocabulary} (I : Interpretation v) (released : Released)
+    (claim witness : Val I.carrier) : Except String Bool := do
+  let program : Program := ⟨"", released.text.relation⟩
+  let (some (.bool holds), _) ← runLines I (← released.uses) program "" released.naturals
+    [claim, witness] | throw "the relation gives no Boolean"
+  return holds
 
 /-- Bytes that are given to a verifier as a claim and as a proof, by a name that says what they are,
 with the verdicts that they may have: the one that is none is of bytes that are no claim. -/
