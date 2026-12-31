@@ -31,15 +31,20 @@ open Quod.Datum OracleSpec OracleComp
 
 variable {vocabulary : Vocabulary}
 
+/-- What the absence of a stop asks at a node, of what it asks after each reply: what follows an
+operation does not stop at any reply, and an end is no stop. -/
+def Unstopped.contract (I : Interpretation vocabulary) :
+    PFunctor.OpSpec (signature I).toPFunctor Prop :=
+  fun asked after =>
+    match asked with
+    | .inl _ => ∀ reply, after reply
+    | .inr which => which ≠ .stop
+
 /-- No path of a process ends with a stop, at every reply of what it performs, and every value
 that it gives is good. -/
 def Unstopped {I : Interpretation vocabulary} {α : Type} (good : α → Prop) :
     Process I α → Prop :=
-  OracleComp.construct (C := fun _ => Prop) (fun value => good value)
-    fun asked _ after =>
-      match asked with
-      | .inl _ => ∀ reply, after reply
-      | .inr which => which ≠ .stop
+  fun process => PFunctor.FreeM.wpFold (Unstopped.contract I) process good
 
 /-- Whether no path of a process ends with a stop, at every reply of what it performs. -/
 def NeverStops {I : Interpretation vocabulary} {α : Type} (process : Process I α) : Prop :=
@@ -53,6 +58,12 @@ variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 
 /-! ## Through what the interpreter builds a process with -/
 
+/-- What the absence of a stop asks at a node holds where it asks less after each reply. -/
+theorem Unstopped.contract_monotone : (Unstopped.contract I).Monotone := fun node _ _ less =>
+  match node with
+  | .inl _ => fun held reply => less reply (held reply)
+  | .inr _ => id
+
 /-- A good value does not stop. -/
 theorem unstopped_pure {α : Type} {good : α → Prop} {value : α} (isGood : good value) :
     Unstopped good (pure value : Process I α) := isGood
@@ -62,14 +73,9 @@ not stop. -/
 theorem unstopped_bind {α β : Type} {mid : α → Prop} {good : β → Prop}
     {process : Process I α} {rest : α → Process I β} (first : Unstopped mid process)
     (next : ∀ value, mid value → Unstopped good (rest value)) :
-    Unstopped good (process >>= rest) := by
-  induction process using OracleComp.inductionOn with
-  | pure value => simpa only [pure_bind] using next value first
-  | query_bind node continuation after =>
-    rw [bind_assoc]
-    cases node with
-    | inl operation => exact fun reply => after reply (first reply)
-    | inr which => exact first
+    Unstopped good (process >>= rest) :=
+  (PFunctor.FreeM.wpFold_bind _ process rest good).mpr
+    (PFunctor.FreeM.wpFold_mono Unstopped.contract_monotone process next first)
 
 /-- A value is no stop. -/
 theorem neverStops_pure {α : Type} (value : α) : NeverStops (pure value : Process I α) :=
@@ -91,20 +97,14 @@ theorem neverStops_bind {α β : Type} {process : Process I α} {rest : α → P
 
 /-- A change of values does not stop. -/
 theorem neverStops_map {α β : Type} {process : Process I α} (change : α → β)
-    (first : NeverStops process) : NeverStops (change <$> process) := by
-  rw [map_eq_bind_pure_comp]
-  exact neverStops_bind first fun value => neverStops_pure (change value)
+    (first : NeverStops process) : NeverStops (change <$> process) :=
+  (PFunctor.FreeM.wpFold_map _ change process _).mpr first
 
 /-- A weaker condition on the values of a process that does not stop. -/
 theorem unstopped_mono {α : Type} {good better : α → Prop} {process : Process I α}
     (held : Unstopped good process) (weaker : ∀ value, good value → better value) :
-    Unstopped better process := by
-  induction process using OracleComp.inductionOn with
-  | pure value => exact weaker value held
-  | query_bind node continuation after =>
-    cases node with
-    | inl operation => exact fun reply => after reply (held reply)
-    | inr which => exact held
+    Unstopped better process :=
+  PFunctor.FreeM.wpFold_mono Unstopped.contract_monotone process weaker held
 
 /-- A value or an end never stops where the end is no stop. -/
 theorem neverStops_orEnd {α : Type} {outcome : Except Ending α}

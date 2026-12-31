@@ -23,12 +23,22 @@ section
 variable {v : Vocabulary} {I : Interpretation v} {α β : Type} {p : Process I α}
 variable {keys more : List OperationKey} {f : α → Process I β}
 
+/-- What the bound asks at a node, of what it asks after each reply: an operation is in the given
+list, and what follows is bounded at every reply; an exit is free. -/
+def Only.contract (ks : List OperationKey) : PFunctor.OpSpec (signature I).toPFunctor Prop :=
+  fun node after => match node with
+    | .inl a => a.declaration.key ∈ ks ∧ ∀ ans, after ans
+    | .inr _ => True
+
 /-- Every operation on every branch is in the given list, irrespective of replies. -/
 def Only (ks : List OperationKey) (p : Process I α) : Prop :=
-  OracleComp.construct (C := fun _ => Prop) (fun _ => True)
-    (fun node _ after => match node with
-      | .inl a => a.declaration.key ∈ ks ∧ ∀ ans, after ans
-      | .inr _ => True) p
+  PFunctor.FreeM.wpFold (Only.contract ks) p fun _ => True
+
+/-- What the bound asks at a node holds where it asks less after each reply. -/
+theorem Only.contract_monotone : (Only.contract (I := I) keys).Monotone := fun node _ _ less =>
+  match node with
+  | .inl _ => fun held => ⟨held.1, fun reply => less reply (held.2 reply)⟩
+  | .inr _ => id
 
 theorem Only.done {x : α} : Only keys (pure x : Process I α) := trivial
 theorem Only.exit {e : Ending} : Only keys (Demonstrandum.exit e : Process I α) := trivial
@@ -38,41 +48,28 @@ theorem Only.orEnd {a : Except Ending α} : Only keys (Demonstrandum.orEnd (I :=
   · exact .done
 
 theorem Only.bind (hp : Only keys p) (next : ∀ t, Only keys (f t)) :
-    Only keys (p >>= f) := by
-  induction p using OracleComp.inductionOn with
-  | pure a => rw [pure_bind]; exact next a
-  | query_bind q k ih =>
-    rw [bind_assoc]
-    cases q with
-    | inl a => exact ⟨hp.1, fun r => ih r (hp.2 r)⟩
-    | inr => exact trivial
+    Only keys (p >>= f) :=
+  (PFunctor.FreeM.wpFold_bind _ p f _).mpr
+    (PFunctor.FreeM.wpFold_mono Only.contract_monotone p (fun t _ => next t) hp)
 
-theorem Only.map (hp : Only keys p) (g : α → β) : Only keys (g <$> p) := by
-  rw [map_eq_bind_pure_comp]; exact hp.bind (fun _ => .done)
+theorem Only.map (hp : Only keys p) (g : α → β) : Only keys (g <$> p) :=
+  (PFunctor.FreeM.wpFold_map _ g p _).mpr hp
 
 /-- The first part of a process that asks only listed operations asks only them. -/
-theorem Only.first (hp : Only keys (p >>= f)) : Only keys p := by
-  induction p using OracleComp.inductionOn with
-  | pure => exact .done
-  | query_bind q k ih =>
-    rw [bind_assoc] at hp
-    cases q with
-    | inl a => exact ⟨hp.1, fun r => ih r (hp.2 r)⟩
-    | inr => exact trivial
+theorem Only.first (hp : Only keys (p >>= f)) : Only keys p :=
+  PFunctor.FreeM.wpFold_mono Only.contract_monotone p (fun _ _ => trivial)
+    ((PFunctor.FreeM.wpFold_bind _ p f _).mp hp)
 
 /-- A process whose value goes through a function asks only listed operations where the whole
 does. -/
-theorem Only.of_map {g : α → β} (hp : Only keys (g <$> p)) : Only keys p := by
-  rw [map_eq_bind_pure_comp] at hp
-  exact hp.first
+theorem Only.of_map {g : α → β} (hp : Only keys (g <$> p)) : Only keys p :=
+  (PFunctor.FreeM.wpFold_map _ g p _).mp hp
 
-theorem Only.mono (hp : Only keys p) (sub : keys ⊆ more) : Only more p := by
-  induction p using OracleComp.inductionOn with
-  | pure => exact .done
-  | query_bind q k ih =>
-    cases q with
-    | inl a => exact ⟨sub hp.1, fun r => ih r (hp.2 r)⟩
-    | inr => exact trivial
+theorem Only.mono (hp : Only keys p) (sub : keys ⊆ more) : Only more p :=
+  PFunctor.FreeM.wpFold_le_wpFold_of_le (Φ := Only.contract keys) Only.contract_monotone
+    (fun node _ => match node with
+      | .inl _ => fun held => ⟨sub held.1, held.2⟩
+      | .inr _ => id) p _ hp
 
 /-- A process that performs no operation is how it ends: a value, or an exit. -/
 theorem orEnd_of_only (only : Only [] p) : ∃ outcome, p = Demonstrandum.orEnd outcome := by

@@ -102,6 +102,23 @@ theorem Knows.of_beside_nil {c : Carriers} {values : List (Val c)}
 
 /-! ## The property -/
 
+/-- What confinement asks at a node, of what it asks after each reply: an operation that the package
+provides is asked with handles of the kinds that it made, and what follows is confined at every
+reply with such handles; another operation is asked with no handle of the kinds, and every reply has
+none and what follows is confined; an exit is free. -/
+def Confined.contract (kinds : List Key) (provides : List OperationKey)
+    (made : OracleLabel → Nat → Prop) : PFunctor.OpSpec (signature I).toPFunctor Prop :=
+  fun node after => match node with
+    | .inl operation =>
+      (operation.declaration.key ∈ provides →
+        Knows (onlyMade kinds made) (encodeAll I.carrier _ operation.arguments) ∧
+        ∀ reply, Known (onlyMade kinds made) (encode I.carrier operation.reply reply) →
+          after reply) ∧
+      (operation.declaration.key ∉ provides →
+        Knows (outside kinds) (encodeAll I.carrier _ operation.arguments) ∧
+        ∀ reply, Known (outside kinds) (encode I.carrier operation.reply reply) ∧ after reply)
+    | .inr _ => True
+
 /-- **The handles of `kinds` in a process are confined**, where `provides` are the operations of the
 package that holds the kinds and `made` says which of their handles it made: an operation that the
 package provides is asked with handles of the kinds that it made, and what it replies with is the
@@ -109,33 +126,26 @@ package's; an operation that it does not provide is asked with no handle of the 
 with none; and the value given is as `good` says. -/
 def Confined (kinds : List Key) (provides : List OperationKey) (made : OracleLabel → Nat → Prop)
     {α : Type} (good : α → Prop) (process : Process I α) : Prop :=
-  OracleComp.construct (C := fun _ => Prop) good
-    (fun node _ after => match node with
-      | .inl operation =>
-        (operation.declaration.key ∈ provides →
-          Knows (onlyMade kinds made) (encodeAll I.carrier _ operation.arguments) ∧
-          ∀ reply, Known (onlyMade kinds made) (encode I.carrier operation.reply reply) →
-            after reply) ∧
-        (operation.declaration.key ∉ provides →
-          Knows (outside kinds) (encodeAll I.carrier _ operation.arguments) ∧
-          ∀ reply, Known (outside kinds) (encode I.carrier operation.reply reply) ∧ after reply)
-      | .inr _ => True) process
+  PFunctor.FreeM.wpFold (Confined.contract kinds provides made) process good
+
+/-- What confinement asks at a node holds where it asks less after each reply. -/
+theorem Confined.contract_monotone {kinds : List Key} {provides : List OperationKey}
+    {made : OracleLabel → Nat → Prop} :
+    (Confined.contract (I := I) kinds provides made).Monotone :=
+  fun node _ _ less => match node with
+    | .inl _ => fun held =>
+      ⟨fun inside => ⟨(held.1 inside).1, fun reply known =>
+          less reply ((held.1 inside).2 reply known)⟩,
+        fun past => ⟨(held.2 past).1, fun reply =>
+          ⟨((held.2 past).2 reply).1, less reply ((held.2 past).2 reply).2⟩⟩⟩
+    | .inr _ => id
 
 theorem Confined.mono {kinds : List Key} {provides : List OperationKey}
     {made : OracleLabel → Nat → Prop} {α : Type} {good better : α → Prop} {process : Process I α}
     (confined : Confined kinds provides made good process)
     (weaker : ∀ value, good value → better value) :
-    Confined kinds provides made better process := by
-  induction process using OracleComp.inductionOn with
-  | pure value => exact weaker value confined
-  | query_bind node rest after =>
-    cases node with
-    | inl operation =>
-      exact ⟨fun inside => ⟨(confined.1 inside).1, fun reply known =>
-          after reply ((confined.1 inside).2 reply known)⟩,
-        fun past => ⟨(confined.2 past).1, fun reply =>
-          ⟨((confined.2 past).2 reply).1, after reply ((confined.2 past).2 reply).2⟩⟩⟩
-    | inr => trivial
+    Confined kinds provides made better process :=
+  PFunctor.FreeM.wpFold_mono Confined.contract_monotone process weaker confined
 
 /-! ## What the fillers of a body owe -/
 

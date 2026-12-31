@@ -37,19 +37,25 @@ open Quod.Datum OracleSpec OracleComp
 
 variable {vocabulary : Vocabulary}
 
+/-- What a budget asks at a node, of the budgets that suffice after each reply: for an operation,
+that what performing it costs is within the budget, and that what is left suffices at every reply;
+an end asks nothing. -/
+def Within.contract (I : Interpretation vocabulary) (performing : Performing) :
+    PFunctor.OpSpec (signature I).toPFunctor (Cost → Prop) :=
+  fun node after budget =>
+    match node with
+    | .inl operation =>
+      ∃ rest : Cost,
+        (∀ counted, performing operation.declaration.key operation.naturals counted +
+          rest counted ≤ budget counted) ∧
+        ∀ reply, after reply rest
+    | .inr _ => True
+
 /-- A process performs within a budget: on every path, the costs of performing its
 operations, summed thing by thing, are within the budget. -/
 def Within (I : Interpretation vocabulary) {α : Type} (performing : Performing)
     (process : Process I α) : Cost → Prop :=
-  OracleComp.construct (C := fun _ => Cost → Prop) (fun _ _ => True)
-    (fun node _ after budget =>
-      match node with
-      | .inl operation =>
-        ∃ rest : Cost,
-          (∀ counted, performing operation.declaration.key operation.naturals counted +
-            rest counted ≤ budget counted) ∧
-          ∀ reply, after reply rest
-      | .inr _ => True) process
+  PFunctor.FreeM.wpFold (Within.contract I performing) process fun _ _ => True
 
 /-- A handler with a state answers each operation, from any state, within what `inner` says
 that performing it costs, as `outer` measures what the answer performs. -/
@@ -87,6 +93,31 @@ variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 
 /-! ## A process within a budget -/
 
+/-- What a budget asks at a node holds where the same budgets suffice after each reply. -/
+theorem Within.contract_monotone (performing : Performing) :
+    (Within.contract I performing).Monotone := fun node _ _ less _ =>
+  match node with
+  | .inl _ => fun ⟨rest, first, after⟩ => ⟨rest, first, fun reply => less reply rest (after reply)⟩
+  | .inr _ => id
+
+/-- A process within a budget has at every value what a total holds beside the budget: where the
+total covers the budget and `more`, `more` is left. -/
+private theorem Within.leaves {α : Type} {performing : Performing} {process : Process I α}
+    {budget more total : Cost} (within : Within I performing process budget)
+    (covers : ∀ counted, budget counted + more counted ≤ total counted) :
+    PFunctor.FreeM.wpFold (Within.contract I performing) process
+      (fun _ left => ∀ counted, more counted ≤ left counted) total := by
+  induction process using OracleComp.inductionOn generalizing budget total with
+  | pure value => exact fun counted => (Nat.le_add_left _ _).trans (covers counted)
+  | query_bind node next after =>
+    cases node with
+    | inr which => trivial
+    | inl operation =>
+      obtain ⟨rest, first, later⟩ := within
+      exact ⟨fun counted => rest counted + more counted,
+        fun counted => by have := first counted; have := covers counted; dsimp only; omega,
+        fun reply => after reply (later reply) fun _ => Nat.le_refl _⟩
+
 /-- A value performs nothing. -/
 theorem within_pure {α : Type} (performing : Performing) (value : α) (budget : Cost) :
     Within I performing (pure value) budget :=
@@ -118,38 +149,20 @@ theorem within_exit {α : Type} (performing : Performing) (which : Ending) (budg
 theorem within_mono {α : Type} {performing : Performing} {process : Process I α}
     {budget larger : Cost} (within : Within I performing process budget)
     (le : ∀ counted, budget counted ≤ larger counted) :
-    Within I performing process larger := by
-  induction process using OracleComp.inductionOn generalizing budget larger with
-  | pure value => exact within_pure performing value larger
-  | query_bind node rest hypothesis =>
-    rcases node with operation | which
-    · obtain ⟨left, first, after⟩ := (within_operation_bind performing operation rest budget).mp
-        within
-      exact (within_operation_bind performing operation rest larger).mpr
-        ⟨left, fun counted => (first counted).trans (le counted), after⟩
-    · exact within_end_bind performing which rest larger
+    Within I performing process larger :=
+  PFunctor.FreeM.wpFold_mono (Within.contract_monotone performing) process
+    (fun _ _ _ => trivial) larger (within.leaves (more := fun _ => 0) le)
 
 /-- One process and then another: their budgets add. -/
 theorem within_bind {α β : Type} {performing : Performing} {process : Process I α}
     {next : α → Process I β} {first second : Cost}
     (before : Within I performing process first)
     (after : ∀ value, Within I performing (next value) second) :
-    Within I performing (process >>= next) (fun counted => first counted + second counted) := by
-  induction process using OracleComp.inductionOn generalizing first with
-  | pure value =>
-    rw [pure_bind]
-    exact within_mono (after value) fun counted => Nat.le_add_left _ _
-  | query_bind node rest hypothesis =>
-    rcases node with operation | which
-    · obtain ⟨left, cost, later⟩ := (within_operation_bind performing operation rest first).mp
-        before
-      rw [bind_assoc]
-      exact (within_operation_bind performing operation _ _).mpr
-        ⟨fun counted => left counted + second counted,
-          fun counted => by have := cost counted; dsimp only; omega,
-          fun reply => hypothesis reply (later reply)⟩
-    · rw [bind_assoc]
-      exact within_end_bind performing which _ _
+    Within I performing (process >>= next) (fun counted => first counted + second counted) :=
+  (congrFun (PFunctor.FreeM.wpFold_bind _ process next _) _).mpr
+    (PFunctor.FreeM.wpFold_mono (Within.contract_monotone performing) process
+      (fun value _ left => within_mono (after value) left) _
+      (before.leaves fun _ => Nat.le_refl _))
 
 /-- One process and then another that performs nothing: the budget of the first. -/
 theorem within_bind_nothing {α β : Type} {performing : Performing} {process : Process I α}
@@ -161,9 +174,8 @@ theorem within_bind_nothing {α β : Type} {performing : Performing} {process : 
 /-- A function of the value of a process performs what the process does. -/
 theorem within_map {α β : Type} {performing : Performing} {process : Process I α}
     (function : α → β) {budget : Cost} (within : Within I performing process budget) :
-    Within I performing (function <$> process) budget := by
-  rw [map_eq_bind_pure_comp]
-  exact within_bind_nothing within fun value => within_pure performing _ _
+    Within I performing (function <$> process) budget :=
+  (congrFun (PFunctor.FreeM.wpFold_map _ function process _) budget).mpr within
 
 /-- An operation performed costs what performing it costs. -/
 theorem within_perform (performing : Performing) (operation : Operation I) :

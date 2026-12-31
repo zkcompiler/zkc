@@ -34,6 +34,13 @@ theorem some_of_inScope {α : Type} {o : Option α} {a : α}
 
 /-! ## Through what the interpreter builds a process with -/
 
+/-- What safety asks at a node holds where it asks less after each reply. -/
+theorem Safe.contract_monotone (allowed : Operation I → Prop) :
+    (Safe.contract I allowed).Monotone := fun node _ _ less =>
+  match node with
+  | .inl _ => fun held => ⟨held.1, fun reply => less reply (held.2 reply)⟩
+  | .inr _ => id
+
 /-- A good value is safe. -/
 theorem safe_pure {α : Type} {allowed : Operation I → Prop} {good : α → Prop} {value : α}
     (isGood : good value) : Safe I allowed good (pure value : Process I α) := isGood
@@ -53,36 +60,30 @@ theorem safe_bind {α β : Type} {allowed : Operation I → Prop} {mid : α → 
     {process : Process I α} {rest : α → Process I β}
     (first : Safe I allowed mid process)
     (next : ∀ value, mid value → Safe I allowed good (rest value)) :
-    Safe I allowed good (process >>= rest) := by
-  induction process using OracleComp.inductionOn with
-  | pure value => simpa only [pure_bind] using next value first
-  | query_bind node continuation after =>
-    rw [bind_assoc]
-    cases node with
-    | inl operation => exact ⟨first.1, fun reply => after reply (first.2 reply)⟩
-    | inr which => exact first
+    Safe I allowed good (process >>= rest) :=
+  (PFunctor.FreeM.wpFold_bind _ process rest good).mpr
+    (PFunctor.FreeM.wpFold_mono (Safe.contract_monotone I allowed) process next first)
 
 /-- A safe process with a change of its values is safe where the change of a good value is
 good. -/
 theorem safe_map {α β : Type} {allowed : Operation I → Prop} {mid : α → Prop} {good : β → Prop}
     {process : Process I α} {change : α → β}
     (first : Safe I allowed mid process) (next : ∀ value, mid value → good (change value)) :
-    Safe I allowed good (change <$> process) := by
-  rw [map_eq_bind_pure_comp]
-  exact safe_bind I first fun value isMid => safe_pure I (next value isMid)
+    Safe I allowed good (change <$> process) :=
+  (PFunctor.FreeM.wpFold_map _ change process good).mpr
+    (PFunctor.FreeM.wpFold_mono (Safe.contract_monotone I allowed) process next first)
 
 /-- A safe process is safe within a wider allowance and at a weaker condition on values. -/
 theorem safe_mono {α : Type} {allowed wider : Operation I → Prop} {good better : α → Prop}
     {process : Process I α} (safe : Safe I allowed good process)
     (more : ∀ operation, allowed operation → wider operation)
-    (weaker : ∀ value, good value → better value) : Safe I wider better process := by
-  induction process using OracleComp.inductionOn with
-  | pure value => exact weaker value safe
-  | query_bind node continuation after =>
-    cases node with
-    | inl operation =>
-      exact ⟨more operation safe.1, fun reply => after reply (safe.2 reply)⟩
-    | inr which => exact safe
+    (weaker : ∀ value, good value → better value) : Safe I wider better process :=
+  PFunctor.FreeM.wpFold_le_wpFold_of_le (Φ := Safe.contract I allowed)
+    (Safe.contract_monotone I wider)
+    (fun node _ => match node with
+      | .inl operation => fun held => ⟨more operation held.1, held.2⟩
+      | .inr _ => id) process better
+    (PFunctor.FreeM.wpFold_mono (Safe.contract_monotone I allowed) process weaker safe)
 
 /-- A handler that answers some keys within some operations answers, within a wider
 allowance, the keys of any list that holds the same ones. -/
