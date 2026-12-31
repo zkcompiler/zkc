@@ -67,7 +67,7 @@ The verifier reads the whole claim, and for each gate it multiplies `2 * w + 1` 
 compute an ordinary gate: the claim gives a circuit gate by gate, and a verifier saves work only where the layers have a
 shorter description. For each layer the prover adds up `2 ^ w` tables, one for each gate, and each has
 `2 ^ (2 * w + 1)` rows. So its work grows as `8 ^ w`, and it is a prover for narrow layers. Of one layer with 64, 128
-and 256 ordinary gates [`erat`](development.md#the-native-side), in a release build, took 0.7, 5 and 42 seconds to make
+and 256 ordinary gates [`erat`](releases.md#the-command-erat), in a release build, took 0.7, 5 and 42 seconds to make
 a proof, and less than a tenth of a second to verify it.
 
 The stated errors of `Tree`, `CircuitAt` and `Circuit` are not the least that the protocols have, since each counts the
@@ -663,7 +663,7 @@ with `Author.R.soundness` and `Author.R.completeness`. All these modules but `Pu
 with `Rules` behind it.
 
 A theorem of `Published` is about the instance at every size, and names no digest. The statement at the digest of one
-instance, as a [release](development.md#releases) lists it, takes a few lines more, which nothing prints: those of
+instance, as a [release](releases.md) lists it, takes a few lines more, which nothing prints: those of
 sum-check stand in [`Released`](../schemes/QuodSchemes/SumCheck/Released.lean).
 
 A claim of `random_multiple` is that an element of the field is zero. In each round the prover says the element, and the
@@ -978,7 +978,7 @@ the table and more. A larger one is refused before anything is made for its roun
 types have there is not asked, nor is the setting of a deployment. So at the type `index<2 ^ n>` and an `n` of eleven
 digits, or at a `slot` of eleven digits, Lean ends and the code is 3. Lean is slow at the largest size, since it hashes
 the claim and what was said again for each block of coins.
-[`just measure-lean`](development.md#programs-written-by-hand) measures its verdicts. The command waits 600 seconds
+[`just measure-lean`](native-side.md#programs-written-by-hand) measures its verdicts. The command waits 600 seconds
 until Lean has read the claim and the witness and asked the relation of them, as long again for its verdict, and as long
 again until it has found the theorems and computed their bounds. Another number of seconds can stand as a last word, and
 near the largest size one has to: a verdict of Lean on the tree of products at 15 variables takes more than 600 seconds.
@@ -1004,7 +1004,7 @@ there. It says the digests and the theorems as `just path` does, ends with the s
 just instance schemes/QuodSchemes/SumCheck/sum_check.quod Table 2,3 table-2-3
 ```
 
-To the folder it writes what [`erat`](development.md#the-native-side) reads of the instance and of its prover, so
+To the folder it writes what [`erat`](releases.md#the-command-erat) reads of the instance and of its prover, so
 `erat prove`, `erat verify` and `erat show` take it as `--release table-2-3`. Its list of theorems has no line, since a
 line there names a theorem at a digest, and the theorems that are found here state goals. So `erat check` refuses the
 folder. The transcript alone is to have at most 65,536 parts, and the claim and the witness can be larger. The command

@@ -4,6 +4,8 @@
 |---|---|
 | [Architecture](architecture.md) | the libraries, their layers, where each component lives and what of it is proved |
 | [Development](development.md) | prerequisites, layout, commands and CI |
+| [The native side](native-side.md) | what runs a program outside Lean: its crates, its limits, its tests, and programs written by hand beside it |
+| [Releases](releases.md) | the bytes behind the digests that the theorems name, the command `erat` that proves and verifies at them, and what an accepted proof says |
 | [The language](language.md) | the text that an author writes, its grammar and how a text is refused |
 | [Descriptions](descriptions.md) | joint typing, role programs, filling a protocol slot and installing the two sides |
 | [Composing checked code](composing-code.md) | primitive meanings, code in hand and its fillers, stored messages and verdicts |

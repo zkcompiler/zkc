@@ -26,7 +26,7 @@ These results concern typed execution in Lean. The frontend turns the definition
 relations and the protocols of a [text of the language](docs/language.md) into code
 and descriptions, and its schemes into deployments and goals. General deployment from a
 description is still ahead on this branch. What is published of a scheme is a theorem about
-the program that a digest names, and a [release](docs/development.md#releases) has the bytes
+the program that a digest names, and a [release](docs/releases.md) has the bytes
 behind that digest.
 Of the native side, `erat` holds the reader and writer of the canonical bytes of code,
 an interpreter that runs them with the hash of a deployment, and a command that reads a

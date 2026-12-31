@@ -34,7 +34,7 @@ an import outside the table is refused.
 Beside them stands `erat`, a Cargo workspace with no Lean in it. It reads and writes the canonical
 bytes of code in hand (`erat-code`), runs them (`erat-run`), computes what the hash of a deployment
 answers, and proves and verifies at an instance with files (`erat`). Nothing of it is proved: it is
-a second implementation, and [its tests](development.md#tests-of-the-native-side) compare it with
+a second implementation, and [its tests](native-side.md#tests-of-the-native-side) compare it with
 Lean's on cases that Lean writes.
 
 ## The layers of `Demonstrandum`
@@ -294,7 +294,7 @@ accepts them.
 That the named functions are as good as random ones is an assumption. That `erat` gives the verdict
 of an instance is compared on cases and not proved.
 
-What a user needs to run a published scheme is a [release](development.md#releases): the bytes
+What a user needs to run a published scheme is a [release](releases.md): the bytes
 behind the digests that its theorems name. It is written from the scheme and is no part of what is
 trusted, since each item is taken by its digest.
 
@@ -330,7 +330,7 @@ programs are proved; of the payload in the clear, the laws of its rules, whose g
 ## What has no code yet
 
 The gate of a release has a layer in the table and no module: tests and scripts check what is
-[released](development.md#releases). Of the command line there is the part that writes the data of a
+[released](releases.md). Of the command line there is the part that writes the data of a
 text. The frontend reads a text of [the language](language.md) at the units that the text uses and
 gives its kinds of oracle message, its types, its definitions, the descriptions of its protocols,
 its relations, and its schemes with their deployments and goals. This data is printed as a module
