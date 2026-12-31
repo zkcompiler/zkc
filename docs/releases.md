@@ -276,7 +276,6 @@ theorem from the name after `QuodSchemes`.
 
 The [index of the native cases](native-side.md#tests-of-the-native-side) ties `examples.txt` to
 Lean. `just check` refuses an example that is changed or left out, and one that was written by a
-definition with another text. After a change of such a definition run `just cases`. `just check`
-builds no Lean, so it need not find an example that is changed or left out by hand in the release
-and in the index alike. It finds one where [the rules for the bytes of a proof](proof-bytes.md),
-which it runs on every example, give something else.
+definition with another text. After a change of such a definition run `just cases`. What the
+check need not find, since it builds no Lean, is said [with the
+examples](proof-bytes.md#the-examples-of-a-release).

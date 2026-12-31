@@ -22,7 +22,7 @@
 | `releases/` | [what is released](releases.md): for each text with released schemes their published theorems, the bytes behind the digests of these, and proofs as examples, written from Lean |
 | `erat/` | [the native side](native-side.md), a Cargo workspace: what reads code in hand from its canonical bytes and runs it, and the cases that Lean writes for its tests |
 | `docs/` | the guides, with [an index](README.md) of them |
-| `scripts/` | the document checker, the Lean source check, the check of holes, the check of layers, the check of digests, the check of the rules for the bytes of a proof, the list of modules, the check of the index of the native cases, the check that the native tests find a mistake, with the mistakes, and the check that known faults are refused, with their list |
+| `scripts/` | the checks and the programs behind the [commands](#commands), each with a text at its head that says what it does, and the list of [known faults](#known-faults) |
 | `.github/` | the contribution guide, the pull request template and CI |
 
 A directory is added with its first content, and this table with it.
@@ -127,76 +127,6 @@ and numbers are those that the text chooses (`chosen`), the library of the trans
 unit of the tree at the key of the kind, the assembly of two services, the line's hash and the
 tree's hash, and the statement over the assembly's registry.
 
-### The lines under a published theorem
-
-`just count-lines` prints a table with a row for each theorem that publishes a goal of a scheme: how
-many lines of `QuodSchemes` it rests on, beside those of the text. The theorems are the ones that
-[`just path`](language.md#from-a-text-to-a-verdict-and-its-theorems) looks through, so a scheme that
-is published has its rows with no change of this command. Each says a goal as the text writes it.
-The theorem of the same goal at the digest of an instance, which a release lists, has no row.
-
-A theorem rests on each declaration that its statement or its proof names, with what is defined in
-one block with it, and on what each of these names in turn. A declaration is counted from its
-comment to its end, and no line is counted twice. What stands between declarations is not counted,
-such as imports and the text of a module. Nor is a macro, which leaves no name in a proof.
-
-- *Text* is the lines of the text, with its comments and its empty lines. Where a text says more
-  than one scheme, each row has the lines of all of it.
-- *By hand in its folder* is the lines in the folder of the scheme, and *By module* gives them for
-  each module there.
-- *By hand in other folders* is those in the other folders of `QuodSchemes`: `Record`, which is of
-  no one scheme, and the folder of another scheme that it takes something from.
-- *Data* is the lines of the modules that `just data` writes: the data of the text, and of a text
-  whose rules are printed the modules of its rules too.
-
-What stands in the other three libraries is not counted. Two theorems of a scheme share much of what
-they rest on, and each row has all of it, so the rows are not to be added.
-
-The table does not say how much of a proof its author had to find: it sorts no line into a part that
-is the author's and a part that is general. And a number falls where a command generates the
-structure of a proof, or a library takes a part of it, while the theorem says the same.
-
-### The lines to read for a published theorem
-
-`just count-lines-to-read` prints a table with a row for each published theorem: how many lines a
-reader is led to who wants to know what the theorem says, and takes its proof as checked. The
-theorems are those at the digest of an instance, which [a release](releases.md) lists, and those
-that publish a goal as its text writes it, which `just path` looks through.
-
-The statement of a theorem names declarations, and each of these names others: in its type, in its
-value where it is a definition, and in its constructors where it is a type. All that is reached so
-is counted, with what is defined in one block with it. A declaration is counted from its comment to
-its end, and no line is counted twice. A theorem that is named on the way is not counted, and its
-proof is not gone through. So a definition that only the proof of a theorem names has no line in the
-table.
-
-- *Form* is what the statement says of an instance: `Sound` or `Complete` at a digest, and
-  `GoalPublished` of a goal of a text.
-- *By hand* is the lines in the four libraries, and *By folder* gives them for each folder of a
-  library.
-- *Data* is the lines of the modules that `just data` writes for the schemes. In the place of the
-  data of a text a reader has the text, with the theorem that
-  [the code means what the text says](language.md#what-a-text-says). Of the other modules a
-  statement can name the one with the types of a claim and of a witness and with the bound
-  (`Stated`), and its lines are read.
-- *Constants of Lean and of other packages* is how many of these the statement and the counted
-  declarations name, by the package that has them. What these name in turn is not counted.
-
-A statement that publishes a goal leads to more lines than one at a digest. It names the instance,
-the relation and the goal as the text gives them, so the data of the text is reached, and what makes
-the code of the verifier from it (`Quod.Description`). A statement at a digest has the digest in the
-place of the instance, and says the relation and the bound itself.
-
-The number is an upper bound on the declarations to read. One is counted where a definition names
-it, whether or not the meaning hangs on it. A procedure that decides an equality is such a one, and
-so is a unit of the catalogue that the scheme does not use. A law that a structure has as a field is
-counted with the structure, and a proof inside a definition is gone through with the definition.
-
-Not counted are the statement itself, which its module shows, and what leaves no name in a term,
-such as a notation. Nor is what stands between declarations, such as imports, the text of a module
-and a line that names variables. The rows share nearly all of their lines, so they are not to be
-added.
-
 ### The native side
 
 [The page on the native side](native-side.md) has the crates of `erat/` and what each does. What a
@@ -209,8 +139,8 @@ A declaration of a library may be a hole. In that case its body is still open. [
 holes](holes.md) names each one and gives the form and the check; no other guide says which
 declarations are open.
 
-What has no declaration yet [is listed](architecture.md#what-has-no-code-yet) on the page on the
-architecture.
+What has no declaration yet [is listed](architecture.md#what-has-no-code-yet) on the architecture
+page.
 
 ## Commands
 
@@ -241,12 +171,92 @@ module of them.
 | `just measure-lean` | times [verdicts in Lean](native-side.md#programs-written-by-hand) at claims of three sizes, and prints a table. It builds the schemes and the command of `erat/`, sets no bound on a time and changes no file |
 | `just count-lines` | counts [the lines that each published theorem rests on](#the-lines-under-a-published-theorem) in the folders of the schemes, and prints them beside the lines of the texts. It builds the schemes and changes no file |
 | `just count-lines-to-read` | counts [the lines that the statement of each published theorem leads to](#the-lines-to-read-for-a-published-theorem), an upper bound on the declarations to read to know what it says. It builds the schemes and changes no file |
-| `just check` | runs the public tree guard, checks document links, fragments and reachability, checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare, compares holes with [the list](holes.md), checks for unlisted compile-time code in libraries, runs the import and package checks of `just check-layers` and the hashes of `just check-digests`, compares the Lean definitions that the native cases rest on, and the cases, with [their index](#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes, compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says, and runs the rules for [the bytes of a proof](proof-bytes.md) on the examples of [the releases](releases.md) and of the cases. These are source checks. The kernel checks the proofs |
-| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved statement of the opened entry, what the published statements import in public, independence of the two proofs, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
+| `just check` | runs the nine checks of [a table](#the-checks-of-just-check) below. They read sources and build nothing |
+| `just check-layers` | checks the import layers, private openings, transitive dependencies of the generic goal and the approved statements of the schemes, what the published statements import in public, independence of the two proofs of the opened entry, imports and target roots of the axiom audits, and membership of all modules in the package's default targets |
 | `just check-digests` | computes the digests that the theorems of [the releases](releases.md) name again with Python's `hashlib`: through the sequences of bytes in the `items.txt` of a release, each record, each part and each node that a node names. An item missing, changed or left over is refused, and so are releases whose theorems are not those that the audit reports |
 | `just modules` | prints every module of the libraries and their tests with the first line of its module text, by folder |
 | `just check-sandbox` | builds the default targets, which are the four libraries and their tests, inside the toolchain's sandbox and replays every declaration through the kernel (`lake check`), which says what axioms they rest on. A declaration that was added without the kernel's check is refused here and nowhere else; so is any hole, so it passes only while no hole is open. It takes minutes and needs `bwrap` |
 | `just check-together` | builds the default targets and has Lean import all their modules into one environment, which `lake check` does before it replays a declaration. It fails where two modules declare one name, but for a theorem that both state alike, which Lean takes for one. It takes seconds after a build |
+
+### The checks of `just check`
+
+These are source checks, and none builds anything. The kernel checks the proofs.
+
+| Script | What it does | In CI |
+|---|---|---|
+| `.github/scripts/public-tree-guard.sh` | refuses a tracked path that is reserved for what is not public | yes |
+| `check_docs.py` | checks document links, fragments and reachability | yes |
+| `check_lean_hygiene.py` | checks tracked and trackable Lean sources for logging commands, for the 1,000-line limit, which does not hold of the modules that `just data` writes, and for a public name that two modules declare | yes |
+| `check_holes.py` | compares holes with [the list](holes.md), and checks for unlisted compile-time code in libraries | yes |
+| `check_layers.py` | runs what `just check-layers` runs | yes |
+| `check_digests.py` | runs what `just check-digests` runs | no |
+| `check_proof_bytes.py` | runs the rules for [the bytes of a proof](proof-bytes.md) on the examples of [the releases](releases.md) and of the cases | no |
+| `check_native_cases.py` | compares the Lean definitions that the native cases rest on, and the cases, with [their index](native-side.md#tests-of-the-native-side), asks that the programs of the schemes are among the cases with the digests that are pinned and that a case has each digest that a scheme publishes | no |
+| `check_texts.py` | compares the SHA-256 of each text with the one in the module of its data, asks that a test compares the two, and asks for a theorem [of one form](language.md#what-a-text-says), in which the code means what the text says | no |
+
+### The lines under a published theorem
+
+`just count-lines` prints a table with a row for each theorem that publishes a goal of a scheme: how
+many lines of `QuodSchemes` it rests on, beside those of the text. The theorems are the ones that
+[`just path`](language.md#from-a-text-to-a-verdict-and-its-theorems) looks through, so a scheme that
+is published has its rows with no change of this command. Each says a goal as the text writes it.
+The theorem of the same goal at the digest of an instance, which a release lists, has no row.
+
+What a theorem rests on and which lines are counted is said at the head of the command's module,
+[`CountLines`](../schemes/QuodSchemesTests/Support/CountLines.lean).
+
+- *Text* is the lines of the text, with its comments and its empty lines. Where a text says more
+  than one scheme, each row has the lines of all of it.
+- *By hand in its folder* is the lines in the folder of the scheme, and *By module* gives them for
+  each module there.
+- *By hand in other folders* is those in the other folders of `QuodSchemes`: `Record`, which is of
+  no one scheme, and the folder of another scheme that it takes something from.
+- *Data* is the lines of the modules that `just data` writes: the data of the text, and of a text
+  whose rules are printed the modules of its rules too.
+
+What stands in the other three libraries is not counted. Two theorems of a scheme share much of what
+they rest on, and each row has all of it, so the rows are not to be added.
+
+The table does not say how much of a proof its author had to find: it sorts no line into a part that
+is the author's and a part that is general. And a number falls where a command generates the
+structure of a proof, or a library takes a part of it, while the theorem says the same.
+
+### The lines to read for a published theorem
+
+`just count-lines-to-read` prints a table with a row for each published theorem: how many lines a
+reader is led to who wants to know what the theorem says, and takes its proof as checked. The
+theorems are those at the digest of an instance, which [a release](releases.md) lists, and those
+that publish a goal as its text writes it, which `just path` looks through.
+
+What a reader is led to is said at the head of the command's module,
+[`CountLinesToRead`](../schemes/QuodSchemesTests/Support/CountLinesToRead.lean).
+
+- *Form* is what the statement says of an instance: `Sound` or `Complete` at a digest, and
+  `GoalPublished` of a goal of a text.
+- *By hand* is the lines in the four libraries, and *By folder* gives them for each folder of a
+  library.
+- *Data* is the lines of the modules that `just data` writes for the schemes. In the place of the
+  data of a text a reader has the text, with the theorem that
+  [the code means what the text says](language.md#what-a-text-says). Of the other modules a
+  statement can name the one with the types of a claim and of a witness and with the bound
+  (`Stated`), and its lines are read.
+- *Constants of Lean and of other packages* is how many of these the statement and the counted
+  declarations name, by the package that has them. What these name in turn is not counted.
+
+A statement that publishes a goal leads to more lines than one at a digest. It names the instance,
+the relation and the goal as the text gives them, so the data of the text is reached, and what makes
+the code of the verifier from it (`Quod.Description`). A statement at a digest has the digest in the
+place of the instance, and says the relation and the bound itself.
+
+The number is an upper bound on the declarations to read. One is counted where a definition names
+it, whether or not the meaning hangs on it. A procedure that decides an equality is such a one, and
+so is a unit of the catalogue that the scheme does not use. A law that a structure has as a field is
+counted with the structure, and a proof inside a definition is gone through with the definition.
+
+Not counted are the statement itself, which its module shows, and what leaves no name in a term,
+such as a notation. Nor is what stands between declarations, such as imports, the text of a module
+and a line that names variables. The rows share nearly all of their lines, so they are not to be
+added.
 
 ## When a program changes
 
@@ -348,24 +358,22 @@ scheme of the tests lies there too, in a folder with its data and the test that 
 (`QuodSchemesTests.Support.UnevenBlocks`, `QuodSchemesTests.Support.LateOpenings`).
 `just check-layers` refuses a test module anywhere else.
 
-`DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the compiler and formal
-library rests on, and lists the ones that rest on a [hole](holes.md): a pull request that fills a hole, or
-that states a theorem over one, changes that list.
-It asks every declaration that a module of the
-libraries gives its importers, a part that Lean generated among them; a private declaration is
-known through what is over it, and by the sandboxed check. It also checks that no module derives an equation
-of the interpreter's recursion: a proof rewrites by one step of it
+`DemonstrandumTests.Axioms` asks the kernel what every theorem and definition of the compiler and
+formal library rests on, and lists the ones that rest on a [hole](holes.md): a pull request that
+fills a hole, or that states a theorem over one, changes that list. It asks every declaration that a
+module of the libraries gives its importers, a part that Lean generated among them; a private
+declaration is known through what is over it, and by the sandboxed check. It also checks that no
+module derives an equation of the interpreter's recursion: a proof rewrites by one step of it
 (`Demonstrandum.Semantics.Steps`) and does not unfold it, and the same of the cost of code
-(`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the
-libraries. `QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
-`QuodSchemesTests.Axioms` covers all modules of the schemes, including the two
-final goal theorems. Two of its audits ask of every published theorem which programs it is stated
-over, so whoever publishes a scheme is asked the same. The first reports, by their names, the
-programs that the theorems share with what the provers of the library are made of
-(`#published_shared_programs`, `QuodLibrary.provers`). What a prover runs of a commitment is of that,
-as what makes the prover of a transport is. A verifier runs each program of the report, and whoever
-adds a name to it answers for the same. The second lists the places at which a program can stand
-under the theorems, by the fields of the types that they are stated over
+(`Demonstrandum.Semantics.Cost`); and that no name is declared by two modules of the libraries.
+`QuodLibraryTests.Axioms` checks the unit declarations and interpretations.
+`QuodSchemesTests.Axioms` covers all modules of the schemes. Two of its audits ask of every
+published theorem which programs it is stated over, so whoever publishes a scheme is asked the same.
+The first reports, by their names, the programs that the theorems share with what the provers of the
+library are made of (`#published_shared_programs`, `QuodLibrary.provers`). What a prover runs of a
+commitment is of that, as what makes the prover of a transport is. A verifier runs each program of
+the report, and whoever adds a name to it answers for the same. The second lists the places at which
+a program can stand under the theorems, by the fields of the types that they are stated over
 (`#published_places_of_code`): so a unit that is given a place for a prover's program is seen there,
 whatever the program is called.
 
@@ -414,14 +422,11 @@ source of `erat/` it is made by one of these mistakes, which its entry names.
 
 ## CI
 
-The workflow `Check` runs these source checks of `just check`: the public tree guard, the documents,
-the Lean sources, the holes and the import layers. It runs neither the digests of the schemes'
-programs, nor the check of the [releases](releases.md), nor the rules for [the bytes of a
-proof](proof-bytes.md), nor the index of the native cases, nor the comparison of the texts with
-their data, which `just check` runs locally. It runs on a self-hosted runner for a pull request into
-`main` or `next` and for a push to either, builds nothing and runs no native test. Run the affected
-libraries and tests locally, `just check` for every change, and `just test-native` for a change of
-the canonical bytes, of the meaning of code, of a unit's functions or of `erat/`. A change to shared
-semantics should include all four test suites and, when the sandbox is available and the hole list
-is empty, `just check-sandbox`. Report the checks and any missing validation in the pull request.
-The build audits recorded axioms. The sandbox check also replays declarations through the kernel.
+The workflow `Check` runs the checks of `just check` that [their table](#the-checks-of-just-check)
+names for it. It runs on a self-hosted runner for a pull request into `main` or `next` and for a
+push to either, builds nothing and runs no native test. Run the affected libraries and tests
+locally, `just check` for every change, and `just test-native` for a change of the canonical bytes,
+of the meaning of code, of a unit's functions or of `erat/`. A change to shared semantics should
+include all four test suites and, when the sandbox is available and the hole list is empty,
+`just check-sandbox`. Report the checks and any missing validation in the pull request. The build
+audits recorded axioms. The sandbox check also replays declarations through the kernel.

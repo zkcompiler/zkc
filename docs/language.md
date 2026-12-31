@@ -570,11 +570,11 @@ question. Of the code of the definitions and the relations and of the programs o
 proved](#what-a-text-says), and of the schemes it rests on the frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
-changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the
-SHA-256 of each text with the one in the module beside it, and refuses a text that no test compares, or of whose code no
-test says that it means what the text says. The other is of a comment or of a private declaration that is written into
-the module by hand. It changes no value. The test refuses it in a tree where the test was not built, and `just data`
-writes the module without it: where every module is the one of its text, `just data` leaves each file as it is.
+changes build no test. One is of the file of the text alone. `just check` finds it [with no
+build](development.md#the-checks-of-just-check). The other is of a comment or of a private declaration that is written
+into the module by hand. It changes no value. The test refuses it in a tree where the test was not built, and
+`just data` writes the module without it: where every module is the one of its text, `just data` leaves each file as it
+is.
 
 `just check` does not say whether a scheme fits a text that was changed and whose module was written again. The build of
 the scheme says it of what the proofs are about: the checks, the relation, the bounds and the numbers of the deployment.
