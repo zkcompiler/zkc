@@ -9,8 +9,10 @@ import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Function
+import Demonstrandum.Semantics.Least
 import Demonstrandum.Semantics.PackageStep
 import Demonstrandum.Semantics.Steps
+import Quod.Datum.Induction
 
 /-!
 # What code means depends on its own vocabulary alone
@@ -22,7 +24,7 @@ deployment that has this vocabulary with the same meanings, whatever other units
 
 The two sides are processes. They are the same at all static naturals and all values, those at which
 code ends with a fault among them, and also where the code runs under packages: an installed package
-answers alike at both (`packageMeaning_over`). Of a package nothing is asked but its check, which
+answers alike at both (`Installed`). Of a package nothing is asked but its check, which
 the check of the code has in it.
 
 Both premises are needed. Code that calls a function which the smaller vocabulary does not have ends
@@ -606,20 +608,50 @@ section Hand
 
 variable (held : v.holds small = true)
 
-mutual
+/-- What fills the slots of code in hand are the same processes at both, where each filler is. -/
+private theorem meanings_over {slots : List (Resolved × List Size)}
+    (slotwise : ∀ slot ∈ slots, ∀ sizes values, meaning I slot.1 sizes values =
+      Process.widen held (meaning (I.over small checked functions) slot.1 sizes values))
+    (own : List Nat) :
+    meanings I own slots = (meanings (I.over small checked functions) own slots).map
+      fun callee sizes values => Process.widen held (callee sizes values) := by
+  simp only [meanings_eq_map, List.map_map]
+  refine List.map_congr_left fun slot member => funext fun given => funext fun values => ?_
+  dsimp only [Function.comp_apply]
+  cases slot.2.mapM (sized own []) with
+  | error which => exact (Process.widen_exit held which).symm
+  | ok sizes => exact slotwise slot member _ values
 
-/-- **What code means depends on its own vocabulary alone.** Code in hand that passes the check in a
-vocabulary is, at an interpretation that holds the vocabulary and gives its functions the same
-meanings, the process that it is there. -/
-theorem meaning_over (has : I.Has small.functions functions) {statement : Bool} :
-    (code : Resolved) → code.checked small statement = true → ∀ sizes values,
+/-- The packages of code in hand answer alike at both, where each does. -/
+private theorem packageMeanings_over {packages : List (ResolvedPackage × List Size)}
+    (packagewise : ∀ slot ∈ packages, ∀ sizes values,
+      Installed held (packageMeaning I slot.1 sizes values)
+        (packageMeaning (I.over small checked functions) slot.1 sizes values))
+    (own : List Nat) :
+    List.Forall₂ (fun install inner => ∀ sizes values,
+        Installed held (install sizes values) (inner sizes values))
+      (packageMeanings I own packages)
+      (packageMeanings (I.over small checked functions) own packages) := by
+  rw [packageMeanings_eq_map, packageMeanings_eq_map, List.forall₂_map_left_iff,
+    List.forall₂_map_right_iff, List.forall₂_same]
+  intro slot member given values
+  cases slot.2.mapM (sized own []) with
+  | error which => rfl
+  | ok sizes => exact packagewise slot member _ values
+
+private theorem inHand_over (has : I.Has small.functions functions) {statement : Bool} :
+    (∀ code : Resolved, code.checked small statement = true → ∀ sizes values,
       meaning I code sizes values =
-        Process.widen held (meaning (I.over small checked functions) code sizes values)
-  | .mk definition count families interfaces slots packages, passes, given, values => by
-    simp only [Resolved.checked, Bool.and_eq_true] at passes
-    obtain ⟨⟨⟨⟨holds, passed⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := passes
+        Process.widen held (meaning (I.over small checked functions) code sizes values)) ∧
+    ∀ code : ResolvedPackage, code.checked small statement = true → ∀ sizes values,
+      Installed held (packageMeaning I code sizes values)
+        (packageMeaning (I.over small checked functions) code sizes values) := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals
+    intro code count families interfaces slots packages holds passed fitted slotsChecked
+      packagesChecked slotwise packagewise given values
     have passes := ok_of_passed passed
-    obtain ⟨rules, -⟩ := rules_of_check passes
+  · obtain ⟨rules, -⟩ := rules_of_check passes
     rw [meaning_mk, meaning_mk]
     split
     · rename_i enough
@@ -633,76 +665,35 @@ theorem meaning_over (has : I.Has small.functions functions) {statement : Bool} 
         obtain ⟨_, _, checks⟩ := ok_of_bind checks
         obtain ⟨_, bodyChecked, _⟩ := ok_of_bind checks
         exact evalBody_over held has
-          ⟨rfl, meanings_over has slots slotsChecked _,
-            packageMeanings_over has packages packagesChecked _⟩
-          (fits_instance _ definition.toHeader definition.signature.naturals statement rules holds
+          ⟨rfl, meanings_over held slotwise _, packageMeanings_over held packagewise _⟩
+          (fits_instance _ code.toHeader code.signature.naturals statement rules holds
             families interfaces slots packages (given.take count) (by rw [own]; exact fitted)
             (meanings_safe _ statement slots slotsChecked)
             (packageMeanings_safe _ statement packages packagesChecked) _ counts.1)
-          definition.body (indices := []) bodyChecked _
+          code.body (indices := []) bodyChecked _
       · exact (Process.widen_exit held _).symm
     · exact (Process.widen_exit held _).symm
-termination_by structural code => code
-
-/-- A package in hand that passes the check answers alike at both, or ends in one way. -/
-theorem packageMeaning_over (has : I.Has small.functions functions) {statement : Bool} :
-    (code : ResolvedPackage) → code.checked small statement = true → ∀ sizes values,
-      Installed held (packageMeaning I code sizes values)
-        (packageMeaning (I.over small checked functions) code sizes values)
-  | .mk package count families interfaces slots packages, passes, given, values => by
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at passes
-    obtain ⟨⟨⟨⟨holds, passed⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := passes
-    have passes := ok_of_passed passed
-    obtain ⟨rules, -⟩ := rules_of_packageCheck passes
+  · obtain ⟨rules, -⟩ := rules_of_packageCheck passes
     rw [packageMeaning_mk, packageMeaning_mk]
     split
     · rename_i enough
       have own : (given.take count).length = count := List.length_take_of_le enough
       exact evalPackage_over held has passes
-        ⟨rfl, meanings_over has slots slotsChecked _,
-          packageMeanings_over has packages packagesChecked _⟩ holds
-        (fun naturals counted => fits_instance _ package.toHeader package.naturals statement rules
+        ⟨rfl, meanings_over held slotwise _, packageMeanings_over held packagewise _⟩ holds
+        (fun naturals counted => fits_instance _ code.toHeader code.naturals statement rules
           holds families interfaces slots packages (given.take count) (by rw [own]; exact fitted)
           (meanings_safe _ statement slots slotsChecked)
           (packageMeanings_safe _ statement packages packagesChecked) naturals counted) _ values
     · rfl
-termination_by structural code => code
 
-/-- What fills the slots of code in hand are the same processes at both. -/
-theorem meanings_over (has : I.Has small.functions functions) {statement : Bool} :
-    (slots : List (Resolved × List Size)) → checkedAll small statement slots = true → ∀ own,
-      meanings I own slots = (meanings (I.over small checked functions) own slots).map
-        fun callee sizes values => Process.widen held (callee sizes values)
-  | [], _, _ => by rw [meanings_nil, meanings_nil]; rfl
-  | (filler, leading) :: rest, passes, own => by
-    simp only [checkedAll, Bool.and_eq_true] at passes
-    rw [meanings_cons, meanings_cons, List.map_cons, meanings_over has rest passes.2 own]
-    congr 1
-    funext given values
-    cases leading.mapM (sized own []) with
-    | error which => exact (Process.widen_exit held which).symm
-    | ok sizes => exact meaning_over has filler passes.1 _ values
-termination_by structural slots => slots
-
-/-- The packages of code in hand answer alike at both. -/
-theorem packageMeanings_over (has : I.Has small.functions functions) {statement : Bool} :
-    (packages : List (ResolvedPackage × List Size)) →
-      checkedPackages small statement packages = true → ∀ own,
-      List.Forall₂ (fun install inner => ∀ sizes values,
-          Installed held (install sizes values) (inner sizes values))
-        (packageMeanings I own packages)
-        (packageMeanings (I.over small checked functions) own packages)
-  | [], _, _ => by rw [packageMeanings_nil, packageMeanings_nil]; exact .nil
-  | (filler, leading) :: rest, passes, own => by
-    simp only [checkedPackages, Bool.and_eq_true] at passes
-    rw [packageMeanings_cons, packageMeanings_cons]
-    refine .cons (fun given values => ?_) (packageMeanings_over has rest passes.2 own)
-    cases leading.mapM (sized own []) with
-    | error which => rfl
-    | ok sizes => exact packageMeaning_over has filler passes.1 _ values
-termination_by structural packages => packages
-
-end
+/-- **What code means depends on its own vocabulary alone.** Code in hand that passes the check in a
+vocabulary is, at an interpretation that holds the vocabulary and gives its functions the same
+meanings, the process that it is there. -/
+theorem meaning_over (has : I.Has small.functions functions) {statement : Bool} (code : Resolved)
+    (passes : code.checked small statement = true) : ∀ sizes values,
+      meaning I code sizes values =
+        Process.widen held (meaning (I.over small checked functions) code sizes values) :=
+  (inHand_over held has).1 code passes
 
 end Hand
 

@@ -2,6 +2,7 @@ module
 
 public import Quod.Bytes.Digest.Pieces
 public import Quod.Codec.Resolved
+import Quod.Datum.Induction
 public import Quod.Datum.Unit
 
 /-!
@@ -258,6 +259,15 @@ theorem ResolvedPackage.digestNumbers_eq (packages : List (ResolvedPackage × Li
   | nil => rfl
   | cons slot rest ih => rw [ResolvedPackage.digestNumbers, ih, List.map_cons]
 
+/-- What is hashed for the fillers is what is hashed for each. -/
+private theorem Resolved.inputsAll_eq (slots : List (Resolved × List Size)) :
+    Resolved.inputsAll slots = slots.flatMap (·.1.inputs) := by
+  induction slots <;> simp_all [Resolved.inputsAll]
+
+private theorem ResolvedPackage.inputsAll_eq (packages : List (ResolvedPackage × List Size)) :
+    ResolvedPackage.inputsAll packages = packages.flatMap (·.1.inputs) := by
+  induction packages <;> simp_all [ResolvedPackage.inputsAll]
+
 variable (naturals : Nat) (families : List Ty) (interfaces : List (List OperationKey))
   (slots : List (Resolved × List Size)) (packages : List (ResolvedPackage × List Size))
 
@@ -300,89 +310,58 @@ theorem CollisionIn.mono {first second more others : List (List UInt8)}
     CollisionIn first second → CollisionIn more others :=
   fun ⟨one, here, other, there, collide⟩ => ⟨one, left one here, other, right other there, collide⟩
 
-mutual
+/-- Two lists of fillers with one list of digests are the same, or two of the sequences hashed for
+them collide, where this is so of each filler. -/
+private theorem fillers_eq_or_collide {Code : Type} {digest : Code → DigestNumber}
+    {inputs : Code → List (List UInt8)} : (first second : List (Code × List Size)) →
+      (∀ slot ∈ first, ∀ other, digest slot.1 = digest other →
+        slot.1 = other ∨ CollisionIn (inputs slot.1) (inputs other)) →
+      (first.map fun slot => (digest slot.1, slot.2)) =
+        (second.map fun slot => (digest slot.1, slot.2)) →
+      first = second ∨ CollisionIn (first.flatMap (inputs ·.1)) (second.flatMap (inputs ·.1))
+  | [], [], _, _ => .inl rfl
+  | (filler, leading) :: rest, (other, sizes) :: more, each, same => by
+    simp only [List.map_cons, List.cons.injEq, Prod.mk.injEq] at same
+    obtain ⟨⟨filled, rfl⟩, later⟩ := same
+    have ⟨here, there⟩ := List.forall_mem_cons.mp each
+    rcases here other filled with rfl | collision
+    · exact (fillers_eq_or_collide rest more there later).imp (congrArg _)
+        (·.mono (by simp +contextual) (by simp +contextual))
+    · exact .inr (collision.mono (by simp +contextual) (by simp +contextual))
+
+private theorem inHand_eq_or_collide :
+    (∀ first second : Resolved, first.digestNumber = second.digestNumber →
+      first = second ∨ CollisionIn first.inputs second.inputs) ∧
+    ∀ first second : ResolvedPackage, first.digestNumber = second.digestNumber →
+      first = second ∨ CollisionIn first.inputs second.inputs := by
+  refine inHand_induct ?definition ?package
+  case' definition => have injective := Def.read_write.injective
+  case' package => have injective := Package.read_write.injective
+  all_goals
+    rintro code naturals families interfaces slots packages slotted packaged
+      ⟨other, counts, types, bindings, fillers, uses⟩ same
+    simp only [Resolved.digestNumber, ResolvedPackage.digestNumber, Resolved.digestNumbers_eq,
+      ResolvedPackage.digestNumbers_eq, Resolved.inputs, ResolvedPackage.inputs,
+      Resolved.inputsAll_eq, ResolvedPackage.inputsAll_eq] at same ⊢
+    rcases partDigest_eq_or_collide same with equal | collide
+    · have nodes := Node.write_injective equal
+      injection nodes with part naturals families interfaces slots packages
+      subst naturals families interfaces
+      rcases partDigest_eq_or_collide part with written | collide
+      · obtain rfl := injective written
+        rcases fillers_eq_or_collide _ _ slotted slots with rfl | collision
+        · exact (fillers_eq_or_collide _ _ packaged packages).imp (congrArg _)
+            (·.mono (by simp +contextual) (by simp +contextual))
+        · exact .inr (collision.mono (by simp +contextual) (by simp +contextual))
+      · exact .inr ⟨_, by simp, _, by simp, collide⟩
+    · exact .inr ⟨_, by simp, _, by simp, collide⟩
 
 /-- **Two pieces of code in hand with one digest are the same code, or two different sequences of
 bytes that were hashed, one for each, have one SHA-256.** -/
-theorem Resolved.eq_or_collide : (first second : Resolved) →
+theorem Resolved.eq_or_collide (first second : Resolved) :
     first.digestNumber = second.digestNumber →
-      first = second ∨ CollisionIn first.inputs second.inputs
-  | .mk code naturals families interfaces slots packages,
-    .mk other counts types bindings fillers uses, same => by
-    simp only [Resolved.digestNumber, Node.digest] at same
-    rcases partDigest_eq_or_collide same with equal | collide
-    · have nodes := Node.write_injective equal
-      injection nodes with part naturals families interfaces slotted packaged
-      subst naturals families interfaces
-      rcases partDigest_eq_or_collide part with written | collide
-      · obtain rfl := Def.read_write.injective written
-        rcases Resolved.eq_or_collideAll slots fillers slotted with rfl | collision
-        · rcases ResolvedPackage.eq_or_collideAll packages uses packaged with rfl | collision
-          · exact .inl rfl
-          · exact .inr (collision.mono (by simp +contextual [Resolved.inputs])
-              (by simp +contextual [Resolved.inputs]))
-        · exact .inr (collision.mono (by simp +contextual [Resolved.inputs])
-            (by simp +contextual [Resolved.inputs]))
-      · exact .inr ⟨_, by simp [Resolved.inputs], _, by simp [Resolved.inputs], collide⟩
-    · exact .inr ⟨_, by simp [Resolved.inputs], _, by simp [Resolved.inputs], collide⟩
-
-theorem Resolved.eq_or_collideAll : (first second : List (Resolved × List Size)) →
-    Resolved.digestNumbers first = Resolved.digestNumbers second →
-    first = second ∨ CollisionIn (Resolved.inputsAll first) (Resolved.inputsAll second)
-  | [], [], _ => .inl rfl
-  | (filler, leading) :: rest, (other, sizes) :: more, same => by
-    simp only [Resolved.digestNumbers, List.cons.injEq, Prod.mk.injEq] at same
-    obtain ⟨⟨filled, rfl⟩, later⟩ := same
-    rcases Resolved.eq_or_collide filler other filled with rfl | collision
-    · rcases Resolved.eq_or_collideAll rest more later with rfl | collision
-      · exact .inl rfl
-      · exact .inr (collision.mono (by simp +contextual [Resolved.inputsAll])
-          (by simp +contextual [Resolved.inputsAll]))
-    · exact .inr (collision.mono (by simp +contextual [Resolved.inputsAll])
-        (by simp +contextual [Resolved.inputsAll]))
-
-/-- Two packages in hand with one digest are the same, or two of the sequences hashed collide. -/
-theorem ResolvedPackage.eq_or_collide : (first second : ResolvedPackage) →
-    first.digestNumber = second.digestNumber →
-      first = second ∨ CollisionIn first.inputs second.inputs
-  | .mk code naturals families interfaces slots packages,
-    .mk other counts types bindings fillers uses, same => by
-    simp only [ResolvedPackage.digestNumber, Node.packageDigest] at same
-    rcases partDigest_eq_or_collide same with equal | collide
-    · have nodes := Node.write_injective equal
-      injection nodes with part naturals families interfaces slotted packaged
-      subst naturals families interfaces
-      rcases partDigest_eq_or_collide part with written | collide
-      · obtain rfl := Package.read_write.injective written
-        rcases Resolved.eq_or_collideAll slots fillers slotted with rfl | collision
-        · rcases ResolvedPackage.eq_or_collideAll packages uses packaged with rfl | collision
-          · exact .inl rfl
-          · exact .inr (collision.mono (by simp +contextual [ResolvedPackage.inputs])
-              (by simp +contextual [ResolvedPackage.inputs]))
-        · exact .inr (collision.mono (by simp +contextual [ResolvedPackage.inputs])
-            (by simp +contextual [ResolvedPackage.inputs]))
-      · exact .inr
-          ⟨_, by simp [ResolvedPackage.inputs], _, by simp [ResolvedPackage.inputs], collide⟩
-    · exact .inr
-        ⟨_, by simp [ResolvedPackage.inputs], _, by simp [ResolvedPackage.inputs], collide⟩
-
-theorem ResolvedPackage.eq_or_collideAll : (first second : List (ResolvedPackage × List Size)) →
-    ResolvedPackage.digestNumbers first = ResolvedPackage.digestNumbers second →
-    first = second ∨
-      CollisionIn (ResolvedPackage.inputsAll first) (ResolvedPackage.inputsAll second)
-  | [], [], _ => .inl rfl
-  | (filler, leading) :: rest, (other, sizes) :: more, same => by
-    simp only [ResolvedPackage.digestNumbers, List.cons.injEq, Prod.mk.injEq] at same
-    obtain ⟨⟨filled, rfl⟩, later⟩ := same
-    rcases ResolvedPackage.eq_or_collide filler other filled with rfl | collision
-    · rcases ResolvedPackage.eq_or_collideAll rest more later with rfl | collision
-      · exact .inl rfl
-      · exact .inr (collision.mono (by simp +contextual [ResolvedPackage.inputsAll])
-          (by simp +contextual [ResolvedPackage.inputsAll]))
-    · exact .inr (collision.mono (by simp +contextual [ResolvedPackage.inputsAll])
-        (by simp +contextual [ResolvedPackage.inputsAll]))
-
-end
+      first = second ∨ CollisionIn first.inputs second.inputs :=
+  inHand_eq_or_collide.1 first second
 
 end
 

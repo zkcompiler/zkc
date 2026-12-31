@@ -3,6 +3,7 @@ module
 public import Quod.Description.Linked
 import Demonstrandum.Semantics.Checked.Operation
 import Quod.Datum.Check.Header
+import Quod.Datum.Induction
 
 /-!
 # What is checked in a vocabulary is checked in a larger one
@@ -51,51 +52,36 @@ theorem Header.fits_of_holds (held : whole.holds part = true) {header : Header} 
     obtain ⟨_, found⟩ := Option.isSome_iff_exists.mp declared
     exact Option.isSome_iff_exists.mpr ⟨_, Vocabulary.operationInScope?_of_holds held found⟩
 
-mutual
+private theorem inHand_checked_of_holds (held : whole.holds part = true) {statement : Bool} :
+    (∀ code : Resolved, code.checked part statement = true → code.checked whole statement = true) ∧
+    ∀ code : ResolvedPackage, code.checked part statement = true →
+      code.checked whole statement = true := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals
+    intro _ _ _ _ _ _ holds passes fits _ _ filled packed
+    simp only [Resolved.checked, ResolvedPackage.checked, Bool.and_eq_true]
+    exact ⟨⟨⟨⟨Vocabulary.holds_trans held holds, passes⟩, Header.fits_of_holds held fits⟩,
+      checkedAll_iff.mpr filled⟩, checkedPackages_iff.mpr packed⟩
 
 /-- **Code in hand that is checked in a vocabulary is checked in every one that holds it.** -/
-theorem Resolved.checked_of_holds (held : whole.holds part = true) {statement : Bool} :
-    (code : Resolved) → code.checked part statement = true → code.checked whole statement = true
-  | .mk _ _ _ _ slots packages, checked => by
-    rw [Resolved.checked] at checked ⊢
-    simp only [Bool.and_eq_true] at checked ⊢
-    obtain ⟨⟨⟨⟨holds, passes⟩, fits⟩, filled⟩, packed⟩ := checked
-    exact ⟨⟨⟨⟨Vocabulary.holds_trans held holds, passes⟩, Header.fits_of_holds held fits⟩,
-      checkedAll_of_holds held slots filled⟩, checkedPackages_of_holds held packages packed⟩
-
-/-- A package in hand that is checked in a vocabulary is checked in every one that holds it. -/
-theorem ResolvedPackage.checked_of_holds (held : whole.holds part = true) {statement : Bool} :
-    (package : ResolvedPackage) → package.checked part statement = true →
-      package.checked whole statement = true
-  | .mk _ _ _ _ slots packages, checked => by
-    rw [ResolvedPackage.checked] at checked ⊢
-    simp only [Bool.and_eq_true] at checked ⊢
-    obtain ⟨⟨⟨⟨holds, passes⟩, fits⟩, filled⟩, packed⟩ := checked
-    exact ⟨⟨⟨⟨Vocabulary.holds_trans held holds, passes⟩, Header.fits_of_holds held fits⟩,
-      checkedAll_of_holds held slots filled⟩, checkedPackages_of_holds held packages packed⟩
+theorem Resolved.checked_of_holds (held : whole.holds part = true) {statement : Bool}
+    (code : Resolved) : code.checked part statement = true → code.checked whole statement = true :=
+  (inHand_checked_of_holds held).1 code
 
 /-- The same of the definitions that fill slots. -/
-theorem checkedAll_of_holds (held : whole.holds part = true) {statement : Bool} :
-    (slots : List (Resolved × List Size)) → checkedAll part statement slots = true →
-      checkedAll whole statement slots = true
-  | [], _ => by rw [checkedAll]
-  | (filler, _) :: rest, checked => by
-    rw [checkedAll, Bool.and_eq_true] at checked ⊢
-    exact ⟨Resolved.checked_of_holds held filler checked.1,
-      checkedAll_of_holds held rest checked.2⟩
+theorem checkedAll_of_holds (held : whole.holds part = true) {statement : Bool}
+    (slots : List (Resolved × List Size)) (checked : checkedAll part statement slots = true) :
+    checkedAll whole statement slots = true :=
+  checkedAll_iff.mpr fun entry member =>
+    entry.1.checked_of_holds held (checkedAll_iff.mp checked entry member)
 
 /-- The same of the packages that fill slots. -/
-theorem checkedPackages_of_holds (held : whole.holds part = true) {statement : Bool} :
-    (packages : List (ResolvedPackage × List Size)) →
-      checkedPackages part statement packages = true →
-        checkedPackages whole statement packages = true
-  | [], _ => by rw [checkedPackages]
-  | (filler, _) :: rest, checked => by
-    rw [checkedPackages, Bool.and_eq_true] at checked ⊢
-    exact ⟨ResolvedPackage.checked_of_holds held filler checked.1,
-      checkedPackages_of_holds held rest checked.2⟩
-
-end
+theorem checkedPackages_of_holds (held : whole.holds part = true) {statement : Bool}
+    (packages : List (ResolvedPackage × List Size))
+    (checked : checkedPackages part statement packages = true) :
+    checkedPackages whole statement packages = true :=
+  checkedPackages_iff.mpr fun entry member =>
+    (inHand_checked_of_holds held).2 _ (checkedPackages_iff.mp checked entry member)
 
 /-- An instance of a description that fits in the part fits in the whole. -/
 theorem Description.fits_of_holds (held : whole.holds part = true) {description : Description}

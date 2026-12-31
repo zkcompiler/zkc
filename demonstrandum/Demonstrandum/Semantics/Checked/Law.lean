@@ -9,6 +9,7 @@ import Demonstrandum.Semantics.Types.Facts
 import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Steps
 public import Demonstrandum.Semantics.Checked.Safe
+import Quod.Datum.Induction
 
 /-!
 # The law of checked code
@@ -581,7 +582,19 @@ private theorem packageMeaning_safe_of_fillers (statement : Bool) (package : Pac
 
 /-! ## The law, by induction on the tree -/
 
-mutual
+private theorem inHand_safe (statement : Bool) :
+    (∀ code : Resolved, code.checked vocabulary statement = true →
+      ∀ given values, given.length = code.signature.naturals →
+        ReadsAll I (groundAll given [] [] code.signature.parameters) values →
+        Safe I (keyed I code.signature.interface.keys)
+          (Reads I (code.signature.result.eval given [] [])) (meaning I code given values)) ∧
+    ∀ code : ResolvedPackage, code.checked vocabulary statement = true →
+      PackageSafe I [] [] code.signature (packageMeaning I code) :=
+  inHand_checked_induct
+    (fun code _ _ _ _ _ holds passes fitted _ _ =>
+      meaning_safe_of_fillers I statement code _ _ _ _ _ (ok_of_passed passes) fitted holds)
+    fun code _ _ _ _ _ holds passes fitted _ _ =>
+      packageMeaning_safe_of_fillers I statement code _ _ _ _ _ (ok_of_passed passes) fitted holds
 
 /-- The law of checked code in hand: at as many naturals as its signature has and at values
 that read at its parameters, under an interpretation of the vocabulary in which the code is
@@ -593,15 +606,7 @@ theorem meaning_safe (statement : Bool) (code : Resolved)
       ReadsAll I (groundAll given [] [] code.signature.parameters) values →
       Safe I (keyed I code.signature.interface.keys)
         (Reads I (code.signature.result.eval given [] [])) (meaning I code given values) :=
-  match code, checked with
-  | .mk definition count families interfaces slots packages, checked => by
-    simp only [Resolved.checked, Bool.and_eq_true] at checked
-    obtain ⟨⟨⟨⟨holds, passes⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    exact meaning_safe_of_fillers I statement definition count families interfaces slots
-      packages (ok_of_passed passes) fitted holds
-      (meanings_safe statement slots slotsChecked)
-      (packageMeanings_safe statement packages packagesChecked)
-termination_by structural code
+  (inHand_safe I statement).1 code checked
 
 /-- The law of a checked package in hand: under an interpretation of the vocabulary in which
 the package is checked, it is installed or ends with no fault, and its handler answers what it
@@ -609,51 +614,23 @@ provides safely within what it uses, and passes every other operation on. -/
 theorem packageMeaning_safe (statement : Bool) (code : ResolvedPackage)
     (checked : code.checked vocabulary statement = true) :
     PackageSafe I [] [] code.signature (packageMeaning I code) :=
-  match code, checked with
-  | .mk package count families interfaces slots packages, checked => by
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
-    obtain ⟨⟨⟨⟨holds, passes⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    exact packageMeaning_safe_of_fillers I statement package count families interfaces slots
-      packages (ok_of_passed passes) fitted holds
-      (meanings_safe statement slots slotsChecked)
-      (packageMeanings_safe statement packages packagesChecked)
-termination_by structural code
+  (inHand_safe I statement).2 code checked
 
 /-- Each checked filler of a list of slots has the law of code in hand. -/
-theorem meanings_safe (statement : Bool) :
-    (slots : List (Resolved × List Size)) → checkedAll vocabulary statement slots = true →
+theorem meanings_safe (statement : Bool) (slots : List (Resolved × List Size))
+    (checked : checkedAll vocabulary statement slots = true) :
     ∀ entry ∈ slots, ∀ given values, given.length = entry.1.signature.naturals →
       ReadsAll I (groundAll given [] [] entry.1.signature.parameters) values →
       Safe I (keyed I entry.1.signature.interface.keys)
-        (Reads I (entry.1.signature.result.eval given [] [])) (meaning I entry.1 given values)
-  | [], _ => fun _ absent => nomatch absent
-  | (filler, _) :: rest, checked => by
-    simp only [checkedAll, Bool.and_eq_true] at checked
-    have here := meaning_safe statement filler checked.1
-    have later := meanings_safe statement rest checked.2
-    intro entry member
-    cases member with
-    | head => exact here
-    | tail _ inside => exact later entry inside
-termination_by structural slots => slots
+        (Reads I (entry.1.signature.result.eval given [] [])) (meaning I entry.1 given values) :=
+  fun entry member => meaning_safe I statement entry.1 (checkedAll_iff.mp checked entry member)
 
 /-- Each checked filler of a list of packages has the law of a package in hand. -/
-theorem packageMeanings_safe (statement : Bool) :
-    (packages : List (ResolvedPackage × List Size)) →
-    checkedPackages vocabulary statement packages = true →
-    ∀ entry ∈ packages, PackageSafe I [] [] entry.1.signature (packageMeaning I entry.1)
-  | [], _ => fun _ absent => nomatch absent
-  | (filler, _) :: rest, checked => by
-    simp only [checkedPackages, Bool.and_eq_true] at checked
-    have here := packageMeaning_safe statement filler checked.1
-    have later := packageMeanings_safe statement rest checked.2
-    intro entry member
-    cases member with
-    | head => exact here
-    | tail _ inside => exact later entry inside
-termination_by structural packages => packages
-
-end
+theorem packageMeanings_safe (statement : Bool) (packages : List (ResolvedPackage × List Size))
+    (checked : checkedPackages vocabulary statement packages = true) :
+    ∀ entry ∈ packages, PackageSafe I [] [] entry.1.signature (packageMeaning I entry.1) :=
+  fun entry member =>
+    packageMeaning_safe I statement entry.1 (checkedPackages_iff.mp checked entry member)
 
 end
 

@@ -4,6 +4,8 @@ import Demonstrandum.Semantics.PackageStep
 public import Demonstrandum.Semantics.Steps
 public import Quod.Datum.Check.Total
 import Demonstrandum.Semantics.Checked.Iteration
+import Demonstrandum.Semantics.Least
+import Quod.Datum.Induction
 
 /-!
 # Code that cannot stop never stops
@@ -613,112 +615,77 @@ theorem evalPackage_neverStops (I : Interpretation vocabulary) {environment : En
 
 /-! ## Code in hand -/
 
-mutual
+private theorem stopFreeSlots_iff {slots : List (Resolved × List Size)} :
+    stopFreeSlots slots = true ↔ ∀ entry ∈ slots, entry.1.stopFree = true := by
+  induction slots <;> simp_all [stopFreeSlots]
+
+private theorem stopFreePackages_iff {packages : List (ResolvedPackage × List Size)} :
+    stopFreePackages packages = true ↔ ∀ entry ∈ packages, entry.1.stopFree = true := by
+  induction packages <;> simp_all [stopFreePackages]
+
+/-- What an instance links never stops where what fills it never does. -/
+private theorem fillers_neverStops {slots : List (Resolved × List Size)}
+    {packages : List (ResolvedPackage × List Size)}
+    (slotwise : ∀ slot ∈ slots, ∀ given values, NeverStops (meaning I slot.1 given values))
+    (packagewise : ∀ slot ∈ packages, ∀ given values,
+      packageMeaning I slot.1 given values ≠ .error .stop ∧
+        ∀ handler, packageMeaning I slot.1 given values = .ok handler →
+          ∀ operation state, NeverStops ((handler operation).run state))
+    (families : List (List Nat → GroundTy)) (own : List Nat) :
+    Environment.NeverStops ⟨families, meanings I own slots, packageMeanings I own packages⟩ := by
+  have installed : ∀ (position : Nat) (install : PackageMeaning I),
+      (packageMeanings I own packages)[position]? = some install →
+      ∀ sizes values, install sizes values ≠ .error .stop ∧
+        ∀ handler, install sizes values = .ok handler →
+          ∀ operation state, NeverStops ((handler operation).run state) := by
+    intro position install found sizes values
+    rw [packageMeanings_eq_map, List.getElem?_map, Option.map_eq_some_iff] at found
+    obtain ⟨slot, inside, rfl⟩ := found
+    have noStop := mapM_noStop (sized_noStop own []) slot.2
+    cases sized : slot.2.mapM (sized own []) with
+    | ok sizes' => exact packagewise slot (List.mem_of_getElem? inside) _ values
+    | error which =>
+      exact ⟨fun same => noStop (sized.trans (congrArg Except.error (Except.error.inj same))),
+        nofun⟩
+  refine ⟨fun position callee found sizes values => ?_,
+    fun position install found sizes values => (installed position install found sizes values).1,
+    fun position install found sizes values => (installed position install found sizes values).2⟩
+  rw [meanings_eq_map, List.getElem?_map, Option.map_eq_some_iff] at found
+  obtain ⟨slot, inside, rfl⟩ := found
+  have noStop := mapM_noStop (sized_noStop own []) slot.2
+  cases sized : slot.2.mapM (sized own []) with
+  | ok sizes' => exact slotwise slot (List.mem_of_getElem? inside) _ values
+  | error which => exact neverStops_exit fun same => noStop (sized.trans (same ▸ rfl))
+
+private theorem inHand_neverStops (I : Interpretation vocabulary) :
+    (∀ code : Resolved, code.stopFree = true →
+      ∀ given values, NeverStops (meaning I code given values)) ∧
+    ∀ code : ResolvedPackage, code.stopFree = true →
+      ∀ given values, packageMeaning I code given values ≠ .error .stop ∧
+        ∀ handler, packageMeaning I code given values = .ok handler →
+          ∀ operation state, NeverStops ((handler operation).run state) := by
+  refine inHand_induct ?_ ?_
+  all_goals
+    intro code _ _ _ _ _ slotwise packagewise free given values
+    simp only [Resolved.stopFree, ResolvedPackage.stopFree, Bool.and_eq_true, stopFreeSlots_iff,
+      stopFreePackages_iff] at free
+    have fillers := fillers_neverStops
+      (fun slot member => slotwise slot member (free.1.2 slot member))
+      fun slot member => packagewise slot member (free.2 slot member)
+    simp only [meaning_mk, packageMeaning_mk]
+    split
+  · exact eval_neverStops I (fillers _ _) code free.1.1 _ values
+  · exact neverStops_exit nofun
+  · exact evalPackage_neverStops I (fillers _ _) code free.1.1 _ values
+  · exact ⟨nofun, nofun⟩
 
 /-- **Code that cannot stop never stops**: no path of the meaning of code that the check of
 totality admits ends with a stop, at any naturals and values, whatever replies what it
 performs gets. -/
-theorem meaning_neverStops (I : Interpretation vocabulary) :
-    (code : Resolved) → code.stopFree = true →
-    ∀ given values, NeverStops (meaning I code given values)
-  | .mk definition own families interfaces slots packages, free => by
-    simp only [Resolved.stopFree, Bool.and_eq_true] at free
-    intro given values
-    rw [meaning_mk]
-    split
-    · exact eval_neverStops I
-        ⟨meanings_neverStops I slots free.1.2 _,
-          fun position install found sizes values =>
-            (packageMeanings_neverStops I packages free.2 _ position install found sizes
-              values).1,
-          fun position install found sizes values =>
-            (packageMeanings_neverStops I packages free.2 _ position install found sizes
-              values).2⟩
-        definition free.1.1 _ values
-    · exact neverStops_exit nofun
-termination_by structural code => code
-
-/-- A package in hand that cannot stop: no stop where it is installed, and no stop in what its
-handler answers. -/
-theorem packageMeaning_neverStops (I : Interpretation vocabulary) :
-    (code : ResolvedPackage) → code.stopFree = true →
-    ∀ given values, packageMeaning I code given values ≠ .error .stop ∧
-      ∀ handler, packageMeaning I code given values = .ok handler →
-        ∀ operation state, NeverStops ((handler operation).run state)
-  | .mk package own families interfaces slots packages, free => by
-    simp only [ResolvedPackage.stopFree, Bool.and_eq_true] at free
-    intro given values
-    rw [packageMeaning_mk]
-    split
-    · exact evalPackage_neverStops I
-        ⟨meanings_neverStops I slots free.1.2 _,
-          fun position install found sizes values =>
-            (packageMeanings_neverStops I packages free.2 _ position install found sizes
-              values).1,
-          fun position install found sizes values =>
-            (packageMeanings_neverStops I packages free.2 _ position install found sizes
-              values).2⟩
-        package free.1.1 _ values
-    · exact ⟨nofun, nofun⟩
-termination_by structural code => code
-
-/-- What fills slots with code that cannot stop never stops. -/
-theorem meanings_neverStops (I : Interpretation vocabulary) :
-    (slots : List (Resolved × List Size)) → stopFreeSlots slots = true →
-    ∀ (own : List Nat) (position : Nat) (callee : Meaning I),
-      (meanings I own slots)[position]? = some callee →
-      ∀ sizes values, NeverStops (callee sizes values)
-  | [], _ => fun _ _ _ found => by simp [meanings_nil] at found
-  | (filler, leading) :: rest, free => by
-    simp only [stopFreeSlots, Bool.and_eq_true] at free
-    have here := meaning_neverStops I filler free.1
-    have later := meanings_neverStops I rest free.2
-    intro own position callee found sizes values
-    rw [meanings_cons] at found
-    cases position with
-    | zero =>
-      cases Option.some.inj found
-      change NeverStops (match leading.mapM (sized own []) with
-        | .ok sizes' => _
-        | .error which => _)
-      have noStop := mapM_noStop (sized_noStop own []) leading
-      cases sized : leading.mapM (sized own []) with
-      | ok sizes' => exact here _ values
-      | error which => exact neverStops_exit fun same => noStop (sized.trans (same ▸ rfl))
-    | succ position => exact later own position callee found sizes values
-termination_by structural slots => slots
-
-/-- What fills packages with code that cannot stop: no stop where one is installed, and no
-stop in what its handler answers. -/
-theorem packageMeanings_neverStops (I : Interpretation vocabulary) :
-    (packages : List (ResolvedPackage × List Size)) → stopFreePackages packages = true →
-    ∀ (own : List Nat) (position : Nat) (install : PackageMeaning I),
-      (packageMeanings I own packages)[position]? = some install →
-      ∀ sizes values, install sizes values ≠ .error .stop ∧
-        ∀ handler, install sizes values = .ok handler →
-          ∀ operation state, NeverStops ((handler operation).run state)
-  | [], _ => fun _ _ _ found => by simp [packageMeanings_nil] at found
-  | (filler, leading) :: rest, free => by
-    simp only [stopFreePackages, Bool.and_eq_true] at free
-    have here := packageMeaning_neverStops I filler free.1
-    have later := packageMeanings_neverStops I rest free.2
-    intro own position install found sizes values
-    rw [packageMeanings_cons] at found
-    cases position with
-    | zero =>
-      cases Option.some.inj found
-      change (leading.mapM (sized own [])).bind _ ≠ .error .stop ∧
-        ∀ handler, (leading.mapM (sized own [])).bind _ = .ok handler → _
-      have noStop := mapM_noStop (sized_noStop own []) leading
-      cases sized : leading.mapM (sized own []) with
-      | ok sizes' => exact here _ values
-      | error which =>
-        exact ⟨fun same => noStop (sized.trans (congrArg Except.error (Except.error.inj same))),
-          nofun⟩
-    | succ position => exact later own position install found sizes values
-termination_by structural packages => packages
-
-end
+theorem meaning_neverStops (I : Interpretation vocabulary) (code : Resolved)
+    (free : code.stopFree = true) :
+    ∀ given values, NeverStops (meaning I code given values) :=
+  (inHand_neverStops I).1 code free
 
 end
 

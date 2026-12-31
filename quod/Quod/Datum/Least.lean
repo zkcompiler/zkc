@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Mention
 public import Quod.Datum.Resolved
+import Quod.Datum.Induction
 
 /-!
 # The least vocabulary of an item
@@ -335,6 +336,17 @@ theorem bareAll_append (first second : List (Resolved × List Size)) :
   | nil => rfl
   | cons entry rest ih => exact congrArg (_ :: ·) ih
 
+theorem mapVocabularyAll_eq_map {ofDef : Def → Vocabulary} {ofPackage : Package → Vocabulary}
+    (slots : List (Resolved × List Size)) : mapVocabularyAll ofDef ofPackage slots =
+      slots.map fun entry => (entry.1.mapVocabulary ofDef ofPackage, entry.2) := by
+  induction slots <;> simp_all [mapVocabularyAll]
+
+theorem mapVocabularyPackages_eq_map {ofDef : Def → Vocabulary}
+    {ofPackage : Package → Vocabulary} (packages : List (ResolvedPackage × List Size)) :
+    mapVocabularyPackages ofDef ofPackage packages =
+      packages.map fun entry => (entry.1.mapVocabulary ofDef ofPackage, entry.2) := by
+  induction packages <;> simp_all [mapVocabularyPackages]
+
 section
 
 variable (ofDef : Def → Vocabulary) (ofPackage : Package → Vocabulary)
@@ -345,44 +357,31 @@ theorem Resolved.signature_mapVocabulary (code : Resolved) :
   cases code
   rfl
 
-mutual
+private theorem inHand_bare_mapVocabulary :
+    (∀ code : Resolved, (code.mapVocabulary ofDef ofPackage).bare = code.bare) ∧
+    ∀ code : ResolvedPackage,
+      (code.mapVocabulary ofDef ofPackage).mapVocabulary (fun _ => .none) (fun _ => .none) =
+        code.mapVocabulary (fun _ => .none) (fun _ => .none) := by
+  refine inHand_induct ?_ ?_
+  all_goals
+    intro _ _ _ _ _ _ slotwise packagewise
+    simpa [Resolved.bare, Resolved.mapVocabulary, ResolvedPackage.mapVocabulary,
+      mapVocabularyAll_eq_map, mapVocabularyPackages_eq_map] using And.intro slotwise packagewise
 
 /-- Code in hand with another vocabulary in every header differs from it in the headers alone. -/
-theorem Resolved.bare_mapVocabulary : (code : Resolved) →
-    (code.mapVocabulary ofDef ofPackage).bare = code.bare
-  | .mk code naturals families interfaces slots packages => by
-    rw [Resolved.mapVocabulary, Resolved.bare_mk, Resolved.bare_mk,
-      bareAll_mapVocabularyAll slots, barePackages_mapVocabularyPackages packages]
-termination_by structural code => code
+theorem Resolved.bare_mapVocabulary (code : Resolved) :
+    (code.mapVocabulary ofDef ofPackage).bare = code.bare :=
+  (inHand_bare_mapVocabulary ofDef ofPackage).1 code
 
-theorem ResolvedPackage.bare_mapVocabulary : (code : ResolvedPackage) →
-    (code.mapVocabulary ofDef ofPackage).mapVocabulary (fun _ => .none) (fun _ => .none) =
-      code.mapVocabulary (fun _ => .none) (fun _ => .none)
-  | .mk code naturals families interfaces slots packages => by
-    show ResolvedPackage.mk _ _ _ _ (bareAll _) (barePackages _) =
-      .mk _ _ _ _ (bareAll slots) (barePackages packages)
-    rw [bareAll_mapVocabularyAll slots, barePackages_mapVocabularyPackages packages]
-termination_by structural code => code
+theorem bareAll_mapVocabularyAll (slots : List (Resolved × List Size)) :
+    bareAll (mapVocabularyAll ofDef ofPackage slots) = bareAll slots := by
+  simpa [bareAll, mapVocabularyAll_eq_map, Resolved.bare] using
+    fun code leading _ => (inHand_bare_mapVocabulary ofDef ofPackage).1 code
 
-theorem bareAll_mapVocabularyAll : (slots : List (Resolved × List Size)) →
-    bareAll (mapVocabularyAll ofDef ofPackage slots) = bareAll slots
-  | [] => rfl
-  | (filler, leading) :: rest => by
-    show ((filler.mapVocabulary ofDef ofPackage).bare, leading) :: bareAll _ =
-      (filler.bare, leading) :: bareAll rest
-    rw [filler.bare_mapVocabulary, bareAll_mapVocabularyAll rest]
-termination_by structural slots => slots
-
-theorem barePackages_mapVocabularyPackages : (packages : List (ResolvedPackage × List Size)) →
-    barePackages (mapVocabularyPackages ofDef ofPackage packages) = barePackages packages
-  | [] => rfl
-  | (filler, leading) :: rest => by
-    show (ResolvedPackage.mapVocabulary _ _ _, leading) :: barePackages _ =
-      (ResolvedPackage.mapVocabulary _ _ filler, leading) :: barePackages rest
-    rw [filler.bare_mapVocabulary, barePackages_mapVocabularyPackages rest]
-termination_by structural packages => packages
-
-end
+theorem barePackages_mapVocabularyPackages (packages : List (ResolvedPackage × List Size)) :
+    barePackages (mapVocabularyPackages ofDef ofPackage packages) = barePackages packages := by
+  simpa [barePackages, mapVocabularyPackages_eq_map] using
+    fun code leading _ => (inHand_bare_mapVocabulary ofDef ofPackage).2 code
 
 end
 

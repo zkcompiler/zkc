@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Resolved
 public import Quod.Datum.Check.Code
+import Quod.Datum.Induction
 
 /-!
 # Which packages serve a kind that another holds
@@ -45,44 +46,31 @@ theorem servesApart_holds (signature : PackageSignature) :
   | declared => rfl
   | ofKind kind action => exact Bool.not_or_self _
 
-mutual
+private theorem inHand_apart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds) :
+    (∀ code : Resolved, code.servesApart kinds = true → code.servesApart fewer = true) ∧
+    ∀ code : ResolvedPackage, code.servesApart kinds = true → code.servesApart fewer = true := by
+  refine inHand_induct ?_ ?_
+  all_goals
+    intro _ _ _ _ _ _ slotwise packagewise apart
+    simp only [Resolved.servesApart, ResolvedPackage.servesApart, Bool.and_eq_true,
+      fillersServeApart_iff, packagesServeApart_iff] at apart ⊢
+  · exact ⟨fun entry member => slotwise entry member (apart.1 entry member),
+      fun entry member => packagewise entry member (apart.2 entry member)⟩
+  · exact ⟨servesApart_of_subset subset apart.1,
+      fun entry member => slotwise entry member (apart.2.1 entry member),
+      fun entry member => packagewise entry member (apart.2.2 entry member)⟩
 
-theorem codeApart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds) :
-    (code : Resolved) → code.servesApart kinds = true → code.servesApart fewer = true
-  | .mk _ _ _ _ slots packages, apart => by
-    simp only [Resolved.servesApart, Bool.and_eq_true] at apart ⊢
-    exact ⟨slotsApart_of_subset subset slots apart.1,
-      packagesApart_of_subset subset packages apart.2⟩
-termination_by structural code => code
+theorem slotsApart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds)
+    (slots : List (Resolved × List Size)) (apart : fillersServeApart kinds slots = true) :
+    fillersServeApart fewer slots = true :=
+  fillersServeApart_iff.mpr fun entry member =>
+    (inHand_apart_of_subset subset).1 _ (fillersServeApart_iff.mp apart entry member)
 
-theorem packageApart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds) :
-    (code : ResolvedPackage) → code.servesApart kinds = true → code.servesApart fewer = true
-  | .mk _ _ _ _ slots packages, apart => by
-    simp only [ResolvedPackage.servesApart, Bool.and_eq_true] at apart ⊢
-    exact ⟨servesApart_of_subset subset apart.1, slotsApart_of_subset subset slots apart.2.1,
-      packagesApart_of_subset subset packages apart.2.2⟩
-termination_by structural code => code
-
-theorem slotsApart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds) :
-    (slots : List (Resolved × List Size)) → fillersServeApart kinds slots = true →
-      fillersServeApart fewer slots = true
-  | [], _ => rfl
-  | (filler, _) :: rest, apart => by
-    simp only [fillersServeApart, Bool.and_eq_true] at apart ⊢
-    exact ⟨codeApart_of_subset subset filler apart.1, slotsApart_of_subset subset rest apart.2⟩
-termination_by structural slots => slots
-
-theorem packagesApart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds) :
-    (packages : List (ResolvedPackage × List Size)) → packagesServeApart kinds packages = true →
-      packagesServeApart fewer packages = true
-  | [], _ => rfl
-  | (filler, _) :: rest, apart => by
-    simp only [packagesServeApart, Bool.and_eq_true] at apart ⊢
-    exact ⟨packageApart_of_subset subset filler apart.1,
-      packagesApart_of_subset subset rest apart.2⟩
-termination_by structural packages => packages
-
-end
+theorem packagesApart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds)
+    (packages : List (ResolvedPackage × List Size))
+    (apart : packagesServeApart kinds packages = true) : packagesServeApart fewer packages = true :=
+  packagesServeApart_iff.mpr fun entry member =>
+    (inHand_apart_of_subset subset).2 _ (packagesServeApart_iff.mp apart entry member)
 
 section
 
@@ -146,17 +134,6 @@ theorem signature_apart {kinds : List Key} : {code : ResolvedPackage} →
   | .mk _ _ _ _ _ _, apart => by
     simp only [ResolvedPackage.servesApart, Bool.and_eq_true] at apart
     exact apart.1
-
-theorem packageApart_of_member {kinds : List Key} :
-    {packages : List (ResolvedPackage × List Size)} →
-    packagesServeApart kinds packages = true → ∀ {entry}, entry ∈ packages →
-      entry.1.servesApart kinds = true
-  | [], _, _, member => nomatch member
-  | (filler, _) :: rest, apart, entry, member => by
-    simp only [packagesServeApart, Bool.and_eq_true] at apart
-    rcases List.mem_cons.mp member with rfl | inside
-    · exact apart.1
-    · exact packageApart_of_member apart.2 inside
 
 theorem reachApart_of_subset {kinds fewer : List Key} (subset : fewer ⊆ kinds) :
     {code : ResolvedPackage} → code.reachServesApart kinds = true →
