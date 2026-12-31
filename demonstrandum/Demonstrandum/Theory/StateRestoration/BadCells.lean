@@ -217,8 +217,8 @@ theorem RoundByRound.badCell_of_wins [DecidableEq Claim] [DecidableEq Message]
   obtain ⟨playerRun, playerFound, rest⟩ := (mem_support_bind_iff _ _ _).mp found
   rw [support_map] at rest
   obtain ⟨refereeRun, refereeFound, rfl⟩ := rest
-  have agrees : CacheAgrees table playerRun.2 :=
-    CacheAgrees.of_mem_support_fixedTableLoggedRun _ table (fun _ _ empty => by simp at empty)
+  have agrees : playerRun.2.AgreesWithFn (.ofFn table) :=
+    agreesWithFn_of_mem_support_fixedTableLoggedRun _ table (fun _ _ empty => by simp at empty)
       playerFound
   obtain ⟨⟨⟨claim, heard, output, outputWitness⟩, playerLog⟩, playerCache⟩ := playerRun
   rw [bind_pure_comp, fixedTableLoggedRun_map, support_map] at refereeFound

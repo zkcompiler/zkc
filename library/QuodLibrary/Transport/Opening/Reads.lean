@@ -137,7 +137,7 @@ theorem verifier_at_table {width capacity : Nat}
           [encode a.model.interpretation.carrier claim given.2.1, view])
         given.2.2.1.data.toList) = orEnd outcome)
     (accepted : accepts outcome = true) :
-    Tables.atTable table (wireProgram P
+    evalWithAnswerFn ⟨table⟩ (wireProgram P
       (fun x => Hearing.through (stageReader a.model.interpretation profile g (kindAt x.2)) []
         ((P.compile (occurrenceFormat a.model.interpretation profile g exact)
           (taggedNames a.model.interpretation profile hearer decision naturals claim)).hearing x))
